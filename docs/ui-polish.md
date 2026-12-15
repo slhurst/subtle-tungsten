@@ -233,10 +233,15 @@ pages, so the items here are smaller.
 They're lettered to keep them apart from the list's numbers. Each is independent unless it says so, and each should
 be checked at 1280 and 390 px in both themes before merging.
 
+- **Before A.** **A rendering guard** (see "Testing"), on its own, so that every later PR is checked by it.
 - **A.** **Colours, widths and clipped controls** (1.1, 1.2, 1.5, 1.6, 6.2, 7.3). CSS and the header; the biggest
-  improvement for the least code. 1.1 comes first, as the contrast check (7.3) is of its colours.
-- **B.** **Wording and confirmations** (1.3, 1.4, 3.3, 3.4, 5.5, 8.1).
-- **C.** **Busy buttons and notices** (4.1, 4.3, 4.4, 8.2).
+  improvement for the least code. It starts by capturing every page in the dark theme too, which the survey didn't,
+  as 1.1 and 7.3 set dark-theme colours. 1.1 comes first, as the contrast check (7.3) is of its colours. The market's
+  and stadium's inline styles (1.6) wait until the work in flight on those pages has landed.
+- **B.** **Wording and confirmations** (1.3, 1.4, 3.3, 3.4, 5.5). 1.4 and 3.4 go together, so Resign is never
+  without its confirmation. `Transfers`' and `MarketBook`'s messages are asserted in tests, which change with them.
+- **C.** **Busy buttons, notices and the scoreboard** (4.1, 4.3, 4.4, 8.1, 8.2). 8.1 and 8.2 change the match's
+  state and script, so `MatchFlowIntegrationTest` covers them.
 - **D.** **Grouped navigation and breadcrumbs** (2.1, 2.4, 6.3).
 - **E.** **Links to clubs and players** (2.2), then **the fixtures page** (2.3) and **the tables** (5.3).
 - **F.** **The hub** (3.1, 3.2, 3.5, 4.2).
@@ -253,7 +258,9 @@ There are no JavaScript tests (CLAUDE.md), so:
   page tests do, so a page put together key by key doesn't lose part of itself silently.
 - A cheap guard for that risk across every page: a test that renders each career template with its controller's model
   (Spring's `MockMvc` and the real Mustache view) and asserts the page has its expected headings and no section came
-  out empty where the model had something for it. It belongs in PR A, before anything moves.
+  out empty where the model had something for it. It's its own PR, before A. It finds the pages from `CareerPages.Page`
+  and the money tabs, so a new page is covered when it joins the menu, and it renders each from its page record
+  through `PageModel`, as the controllers do.
 - The CSS and layout changes are checked by eye: run the app (README, "Running"), found a career, and capture each
   page at 1280 and 390 px in both themes with a headless browser, as the 3D stage is checked (README, "Key moments in
   3D"). A short `docs/` note or README section on capturing career pages would make that repeatable; a career page
