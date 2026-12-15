@@ -26,7 +26,9 @@ ability, so they aren't added again; the team-sheet and market stages use them m
 - **A rating equal to its headline changes nothing.** Each new attribute is on the same scale as an existing one,
   its *headline*, and only the gap between them counts, as with the existing traits. A player whose finer attributes
   all equal their headlines plays exactly as now, and the old constructors give such a player. So the change is opt-in
-  per player, and `InningsSimulatorDeterminismTest` (whose teams are written out unrated) doesn't change. Where a gap
+  per player, and `InningsSimulatorDeterminismTest` (whose teams are written out unrated) doesn't change; it's the
+  guard that the neutral path stays exact through the engine stages. Generated players, men's and women's, do get
+  gaps, close catching and throwing for everyone, so careers play differently once the engine stages land. Where a gap
   of zero would still put a multiplication on the path, the code leaves it out, as `BallOdds` does for nerves, so the
   floating-point sums stay the same.
 - **Nothing is drawn from a match's streams, nor from the world's.** A generated player's finer attributes are
@@ -36,7 +38,8 @@ ability, so they aren't added again; the team-sheet and market stages use them m
 - **Old saves and new players agree.** The same derivation fills in an old save's players when it's loaded, so a
   career saved before is as if it had been founded with them.
 - **Mean gap zero.** Each gap is drawn symmetrically about zero, so a squad is on average as strong as before and the
-  calibration should move little. It's checked rather than assumed (see Calibration).
+  calibration should move little. Clamping to 0–100 biases it a little for the best and the worst, so it's checked
+  rather than assumed (see Calibration).
 
 ## The attributes
 
@@ -104,7 +107,8 @@ attributes, from a `SplittableRandom` seeded by their id and a salt of its own.
 - Stamina, death, close catching and throwing: the headline plus a Gaussian gap, rounded, each with its own spread.
 - Every rating is clamped to 0–100, the range `Development` keeps ratings in.
 
-A player is derived once: when generated, or when an old save is loaded, from the ratings saved then. They aren't
+A player is derived once: when generated, or when an old save is loaded, from the ratings saved then, so an old
+player's gaps are measured from the ratings they've grown or faded to by that save. They aren't
 derived again, so whether a player counts as rated is only decided at that moment. The finer attributes are saved from
 then on.
 
@@ -120,10 +124,10 @@ them; the determinism and calibration tests use their own unrated teams, so neit
 
 `Development.winter` moves each new attribute with its headline's change, as it moves the existing traits, so a gap
 lasts a career: composure and close catching with batting and fielding, stamina and death with bowling, throwing with
-speed (only ever down, as an arm goes with age). Each moves by exactly its headline's change, so the gap stays as it
+speed (which `Development` only ever lowers, so both only fall, as an arm goes with age). Each moves by exactly its headline's change, so the gap stays as it
 was drawn, bounded by its spread, until a rating reaches 0 or 100 and is clamped; and a player's other traits move
-together in the same way, so whether they'd count as rated doesn't drift either. A coach's growth (#312) reaches them through their headline's change,
-and an academy's youngsters (#318) come from `PlayerGenerator`.
+together in the same way, so whether they'd count as rated doesn't drift either. A coach's growth reaches them through their headline's change,
+and an academy's youngsters come from `PlayerGenerator`.
 
 ## Saves
 
@@ -144,7 +148,7 @@ and an academy's youngsters (#318) come from `PlayerGenerator`.
 - **The field.** `FieldPlacement` puts the best close catchers close in (above).
 - **Selection.** `SquadSelector` weighs a bowler's death rating into their score for a T20 and a 50-over match, and
   their stamina for a four-day one, as it weighs a batter's aggression and defence. The market's valuation
-  (`PlayerValuation`) and the computer clubs' spending (`league.finance`, being reworked in #351) are left alone: a player's value stays their headline ability.
+  (`PlayerValuation`) and the computer clubs' spending (`league.finance`, being reworked alongside this) are left alone: a player's value stays their headline ability.
 - **Pages.** The player card shows the new ratings beside the old, and the market's search can filter on them.
 
 ## Calibration
