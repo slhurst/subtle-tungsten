@@ -87,6 +87,14 @@ public class ClubService {
                 recallable));
     }
 
+    public UserMarket.Outcome promote(UUID clientId, int playerId) {
+        return act(clientId, career -> market.promote(career, playerId));
+    }
+
+    public UserMarket.Outcome letGo(UUID clientId, int playerId) {
+        return act(clientId, career -> market.letGo(career, playerId));
+    }
+
     public UserMarket.Outcome recall(UUID clientId, int playerId) {
         return act(clientId, career -> market.recall(career, playerId));
     }

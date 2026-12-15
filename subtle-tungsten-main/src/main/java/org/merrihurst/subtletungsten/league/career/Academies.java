@@ -15,9 +15,11 @@ import org.merrihurst.subtletungsten.repository.ClubRepository;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.OptionalInt;
+import java.util.Set;
 import java.util.random.RandomGenerator;
 
 /**
@@ -62,6 +64,12 @@ final class Academies {
         RandomGenerator intakes = Streams.of(career.seed(), Purpose.YOUTH, career.season(), 0);
         RandomGenerator growth = Streams.of(career.seed(), Purpose.YOUTH, career.season(), 1);
         Academy academy = career.squads().academy();
+        if (winter) {
+            // Those who have retired or drifted out of the game since are forgotten
+            Set<Integer> inGame = new HashSet<>();
+            career.market().players().forEach(p -> inGame.add(p.id()));
+            academy = academy.keepingGraduates(inGame::contains);
+        }
         for (int clubId : divisions.keySet().stream().sorted().toList()) {
             StaffBudget budget = career.money().staff().get(clubId);
             int people = clubs.support(clubId).people();
@@ -119,6 +127,7 @@ final class Academies {
                         || PlayerValuation.ability(player.player()) > regular);
                 if (wanted && book.hasRoom(clubId)) {
                     book.promote(player, clubId);
+                    academy = academy.promoted(player.id(), clubId);
                 } else if (leaving) {
                     released.add(player);
                     if (user.isPresent() && user.getAsInt() == clubId) {

@@ -8,6 +8,7 @@ import org.merrihurst.subtletungsten.league.finance.ClubFinances;
 import org.merrihurst.subtletungsten.league.market.Bid;
 import org.merrihurst.subtletungsten.league.market.BidResponse;
 import org.merrihurst.subtletungsten.league.market.Deal;
+import org.merrihurst.subtletungsten.league.market.MarketState;
 import org.merrihurst.subtletungsten.league.market.MarketBook;
 import org.merrihurst.subtletungsten.league.market.PersonalTerms;
 import org.merrihurst.subtletungsten.league.market.PlayerLoan;
@@ -458,6 +459,50 @@ public final class UserMarket {
         } catch (IllegalStateException e) {
             return Outcome.refused(career, e.getMessage());
         }
+    }
+
+    // The academy
+
+    /**
+     * Brings a youngster up from the user's academy onto a youth contract, which needs only room in the roster.
+     */
+    public Outcome promote(Career career, int playerId) {
+        int me = club(career);
+        Optional<LeaguePlayer> youngster = career.squads().academy().of(me).stream()
+                .filter(p -> p.id() == playerId).findFirst();
+        if (youngster.isEmpty()) {
+            return Outcome.refused(career, "They aren't in your academy");
+        }
+        MarketBook book = open(career);
+        try {
+            Deal deal = book.promote(youngster.get(), me);
+            Career out = career.withSquads(career.squads().withAcademy(
+                    career.squads().academy().promoted(playerId, me)));
+            return done(out, book, List.of(deal));
+        } catch (IllegalStateException e) {
+            return Outcome.refused(career, e.getMessage());
+        }
+    }
+
+    /**
+     * Lets a youngster go from the user's academy, which costs nothing as he has no contract. He becomes a free agent.
+     */
+    public Outcome letGo(Career career, int playerId) {
+        int me = club(career);
+        Optional<LeaguePlayer> youngster = career.squads().academy().of(me).stream()
+                .filter(p -> p.id() == playerId).findFirst();
+        if (youngster.isEmpty()) {
+            return Outcome.refused(career, "They aren't in your academy");
+        }
+        MarketState market = career.market();
+        List<LeaguePlayer> players = new ArrayList<>(market.players());
+        players.add(youngster.get());
+        String message = youngster.get().player().name() + " has left your academy";
+        Career out = career.withSquads(career.squads().withAcademy(career.squads().academy().without(playerId)))
+                .withMarket(new MarketState(market.season(), players, market.clubs(), market.contracts(),
+                        market.loans()))
+                .withNews(List.of(new NewsItem(career.season(), career.week(), message)));
+        return Outcome.done(out, message);
     }
 
     // Loans

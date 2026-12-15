@@ -91,6 +91,13 @@ public final class PlayerValuation {
         return roundToHundred(averageWage(seller) * FEE_PER_WAGE * quality * ageFactor * promise * contract);
     }
 
+    /**
+     * @return what a youngster brought up from a club's academy is paid in the division
+     */
+    public static long youthWage(Division division) {
+        return roundToHundred(averageWage(division) * MarketRules.YOUTH_WAGE);
+    }
+
     static long roundToHundred(double pounds) {
         return Math.round(pounds / 100) * 100;
     }

@@ -81,7 +81,7 @@ final class Newcomers {
                 Optional<LeaguePlayer> best = academy.of(clubId).stream()
                         .filter(p -> !keeper || p.player().wicketkeeper())
                         .max(BEST);
-                best.ifPresent(p -> academy = academy.without(p.id()));
+                best.ifPresent(p -> academy = academy.promoted(p.id(), clubId));
                 return best;
             }
         };
