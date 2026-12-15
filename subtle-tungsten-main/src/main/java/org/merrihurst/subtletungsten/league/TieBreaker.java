@@ -69,7 +69,8 @@ final class TieBreaker {
     }
 
     /**
-     * One over, which ends early at the second wicket or once the target is passed. The best three batters go in.
+     * One over, which ends early at the second wicket or once the target is passed. The best three batters go in. It's
+     * open to the package so that a test can play one alone.
      *
      * @return the runs scored
      */

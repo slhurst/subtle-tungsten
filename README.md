@@ -394,11 +394,11 @@ innings page's conditions say what it's doing now.
   8 rating points and seamers 4, so a side chasing in the dew scores about 5% more.
 
 The computer's captain bowls first on winning the toss in a T20, when dew is forecast, on a green seamer, or on a
-balanced pitch under an overcast first day. Otherwise it bats. Bowling first in the dew doesn't make the toss decide
-the match: between equal sides (`DewTossCalibrationTest`, 2,000 fixtures of each format), the side that won the toss
-and chased in the dew won 52% of the decided matches in both formats, against 47% (T20) and 48% (50 overs) for the side
-chasing without dew. A super over to settle a cup tie comes after the match, so it's played in any dew that was
-forecast for it (`Match.weatherAfterPlay`).
+balanced pitch under an overcast first day. Otherwise it bats. Bowling first in the dew doesn't make the toss decide the
+match: between equal sides (`DewTossCalibrationTest`, 2,000 fixtures of each format), the side that won the toss and
+chased in the dew won 52% of the decided matches in both formats (of about 600 and 750, so within about 4 points),
+against 47% (T20) and 48% (50 overs) for the side chasing without dew. A super over to settle a cup tie comes after the
+match, so it's played in any dew that was forecast for it (`Match.weatherAfterPlay`).
 
 Cloudy with no dew is the neutral weather, which plays exactly as matches did before the weather counted; matches saved
 before then load in it. The batch simulator plays every innings in it too, as it plays them on a midway pitch, so its
