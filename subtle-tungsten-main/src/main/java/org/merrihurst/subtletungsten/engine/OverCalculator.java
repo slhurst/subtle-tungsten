@@ -399,7 +399,17 @@ public class OverCalculator {
 
         public Conditions withGround(GroundEffect ground) {
             return new Conditions(matchType, yetToBat, bowlingTeam, runsNeeded, onWicket, pitch, minds, ballAge,
-                             boolean freeHits, double knockRisk) {
+                    weather, phase, reviews, landingOn, end, field, ground, category, freeHits, knockRisk);
+        }
+
+        public Conditions withFreeHits(boolean freeHits) {
+            return new Conditions(matchType, yetToBat, bowlingTeam, runsNeeded, onWicket, pitch, minds, ballAge,
+                    weather, phase, reviews, landingOn, end, field, ground, category, freeHits, knockRisk);
+        }
+
+        public Conditions withKnockRisk(double knockRisk) {
+            return new Conditions(matchType, yetToBat, bowlingTeam, runsNeeded, onWicket, pitch, minds, ballAge,
+                    weather, phase, reviews, landingOn, end, field, ground, category, freeHits, knockRisk);
         }
 
         public Conditions withCategory(Category category) {
