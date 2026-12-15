@@ -72,6 +72,26 @@ function drawPitchMap() {
                 + (ball.landing.fromStumpsM <= 0 ? " pitched-full-toss" : "");
         dots.appendChild(svgElement("circle", { "class": classes, cx: spot.x, cy: spot.y, r: last ? 3.5 : 2.5 }));
     });
+    $("#pitchCaption").text(describeLengths(pitchBalls));
+}
+
+// The lengths the pitch map's dots show, in words, as its picture is hidden from screen readers and tells them apart
+// only by where the dots are. The server names each ball's length, which depends on the bowler's pace
+var LENGTH_ORDER = ["full toss", "yorker", "full", "good length", "back of a length", "short"];
+
+function describeLengths(balls) {
+    var counts = {};
+    balls.forEach(function (ball) {
+        if (ball.landing && ball.landing.length) {
+            counts[ball.landing.length] = (counts[ball.landing.length] || 0) + 1;
+        }
+    });
+    var said = LENGTH_ORDER.filter(function (length) {
+        return counts[length];
+    }).map(function (length) {
+        return counts[length] + " " + length;
+    });
+    return said.length ? "Where this over's balls landed: " + said.join(", ") + "." : "";
 }
 
 // Called with each state reply, once any replay of it is over

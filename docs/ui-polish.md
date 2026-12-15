@@ -327,3 +327,8 @@ manager's past job with an empty list of seasons.
   market's results do, and its caption says how it's ordered. The squad's badges have a key under the table, the
   overseas badge says "Overseas" to screen readers, and the stats' and market's abbreviated headings are spelt out.
   The phone layouts (6.1, 6.4) are deferred, as decided.
+- **H.** The pitch map says in words where the over's balls landed (full toss to short, each ball's length named by the server from the bowler's pace, as the commentary names it), as
+  the ground's picture already did for the shots; a wicket that needs the user's choice moves focus to the batter
+  list. The audit of every `<input>` and `<select>` found each labelled, and the existing live regions (the announcer,
+  the charts' readouts, the field editor's counts) cover what changes without a page load. The contrast check (7.3)
+  was done in A.

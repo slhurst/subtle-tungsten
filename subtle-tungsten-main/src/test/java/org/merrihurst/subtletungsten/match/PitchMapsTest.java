@@ -88,9 +88,18 @@ class PitchMapsTest {
     }
 
     @Test
+    void everyLengthHasItsOwnWords() {
+        List<String> words = java.util.Arrays.stream(org.merrihurst.subtletungsten.model.pitch.Length.values())
+                .map(InningsView::lengthInWords).toList();
+        assertEquals(List.of("full toss", "yorker", "full", "good length", "back of a length", "short"), words,
+                "the words pitchMap.js lists, in the same order");
+    }
+
+    @Test
     void eachBallSaysWhereItLandedAndAtWhichEnd() {
         MatchState.Landing landing = InningsView.replayBalls(match(bowled(2))).getFirst().landing();
 
-        assertEquals(new MatchState.Landing(End.A, 6, -20, Bounce.TRUE), landing);
+        assertEquals(new MatchState.Landing(End.A, 6, -20, Bounce.TRUE, landing.length()), landing);
+        assertTrue(List.of("full", "good length", "back of a length").contains(landing.length()), landing.length());
     }
 }

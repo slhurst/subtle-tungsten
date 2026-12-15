@@ -25,6 +25,7 @@ import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.field.FieldSetting;
 import org.merrihurst.subtletungsten.model.ground.Boundary;
 import org.merrihurst.subtletungsten.model.pitch.End;
+import org.merrihurst.subtletungsten.model.pitch.Length;
 import org.merrihurst.subtletungsten.model.pitch.Trajectory;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
@@ -354,7 +355,7 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
                     tally.atCrease(innings, after.striker()), tally.atCrease(innings, after.nonStriker()),
                     ShotDirection.of(matchId, inningsNumber, overNumber, delivery, ball, bowler,
                             keeper, ball.trajectory(), placement));
-            replay.add(described.withLanding(landing(towards, ball.trajectory()))
+            replay.add(described.withLanding(landing(towards, ball.trajectory(), bowler))
                     .withMoment(moments.get(i).map(m -> moment(m, ball.awaitingReview(),
                             () -> new MomentBall(ball, bowler, keeper,
                             placement, towards, boundary, matchId, inningsNumber, overNumber, delivery))
@@ -382,9 +383,25 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
                 : described;
     }
 
-    private static MatchState.Landing landing(End towards, Trajectory trajectory) {
+    private static MatchState.Landing landing(End towards, Trajectory trajectory, Player bowler) {
         return trajectory == null ? null : new MatchState.Landing(towards, trajectory.landed().fromStumpsM(),
-                trajectory.landed().lineCm(), trajectory.bounce());
+                trajectory.landed().lineCm(), trajectory.bounce(),
+                lengthInWords(Length.of(trajectory.landed(), bowler.bowlingAttributes().speedInMph())));
+    }
+
+    /**
+     * @return the length as the pitch map's caption says it, which {@code LENGTH_ORDER} in {@code pitchMap.js} lists in
+     * the same words
+     */
+    static String lengthInWords(Length length) {
+        return switch (length) {
+            case FULL_TOSS -> "full toss";
+            case YORKER -> "yorker";
+            case FULL -> "full";
+            case GOOD -> "good length";
+            case BACK_OF_LENGTH -> "back of a length";
+            case SHORT -> "short";
+        };
     }
 
     private record Ends(Player striker, Player nonStriker) {
