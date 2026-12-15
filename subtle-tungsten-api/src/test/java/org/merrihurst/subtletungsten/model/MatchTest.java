@@ -753,6 +753,20 @@ class MatchTest {
     }
 
     @Test
+    void whatIsPlayedAfterALimitedOversMatchIsInItsDew() {
+        MatchType t = MatchType.TWENTY_OVER;
+        MatchWeather dewy = new MatchWeather(List.of(Weather.Sky.CLEAR), true);
+        Match tied = withWeather(match(t, innings(a, b, t, 150, 10), innings(b, a, t, 150, 10)), dewy);
+        assertEquals(new Weather(Weather.Sky.CLEAR, true), tied.weatherAfterPlay());
+        Match washedOut = withWeather(match(t, innings(a, b, t, 150, 10)), dewy);
+        assertTrue(washedOut.weatherAfterPlay().dew(), "a super over comes under the lights whenever the match stopped");
+        assertFalse(withWeather(match(t), new MatchWeather(List.of(Weather.Sky.CLEAR), false)).weatherAfterPlay()
+                .dew());
+        assertFalse(withWeather(match(MatchType.TEST), new MatchWeather(List.of(Weather.Sky.CLEAR), true))
+                .weatherAfterPlay().dew());
+    }
+
+    @Test
     void noDewIsToComeWithoutAnyInTheForecast() {
         MatchType t = MatchType.TWENTY_OVER;
         assertFalse(match(t, inProgress(innings(a, b, t, 100, 2))).isDewToCome());

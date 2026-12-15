@@ -34,5 +34,3 @@ The four ideas below are now planned in `grounds.md`.
 ## Longer arcs
 
 - **Series and seasons, and injuries.** Now planned as part of the League: see `league.md`.
-- **Weather follow-ups.** Check that the computer bowling first when dew is forecast doesn't skew win rates. Dew
-  assumes a limited-overs match has exactly two innings, which a super over would break.
