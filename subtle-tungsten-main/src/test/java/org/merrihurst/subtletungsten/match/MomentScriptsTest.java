@@ -12,6 +12,7 @@ import org.merrihurst.subtletungsten.engine.mind.RulebookCaptain;
 import org.merrihurst.subtletungsten.engine.moment.MomentBall;
 import org.merrihurst.subtletungsten.engine.moment.MomentThreshold;
 import org.merrihurst.subtletungsten.model.BallResult;
+import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.WicketType;
@@ -100,6 +101,18 @@ class MomentScriptsTest extends MatchFixture {
     }
 
     @Test
+    void aWomensMatchIsScriptedWithWomenAndTheirBall() {
+        Innings innings = new Innings(them, you, overs -> false, MatchType.TWENTY_OVER);
+        innings.setPartOver(new PartOver(bowler, ImmutableList.of(bowled()), first, second));
+        Match womens = new Match(1, ImmutableList.of(innings), you, them, MatchType.TWENTY_OVER)
+                .withCategory(Category.WOMEN);
+
+        MomentScript.MomentCast cast = InningsView.replayBalls(womens).getFirst().moment().script().cast();
+        assertEquals(Category.WOMEN, cast.category());
+        assertEquals(MomentScript.MomentCast.WOMENS_BALL_RADIUS_M, cast.ballRadiusM());
+    }
+
+    @Test
     void aMomentThatCannotBeScriptedKeepsTheFlourish() {
         // Obstructing the field isn't about the ball, so there's nothing to show of it
         MatchState.Ball obstructed = replayed(dot(),
@@ -178,8 +191,9 @@ class MomentScriptsTest extends MatchFixture {
         assertEquals(List.of("boundaryM", "stands", "floodlights", "crowd", "sky", "light", "boards", "boundary"),
                 List.copyOf(script.get("ground").propertyNames()));
         assertTrue(script.get("ground").get("stands").isNull());
-        assertEquals(List.of("strikerLeftHanded", "bowlerLeftArm", "bowlerPace", "batting", "fielding"),
-                List.copyOf(script.get("cast").propertyNames()));
+        assertEquals(List.of("strikerLeftHanded", "bowlerLeftArm", "bowlerPace", "batting", "fielding", "category",
+                "ballRadiusM"), List.copyOf(script.get("cast").propertyNames()));
+        assertEquals("MEN", script.get("cast").get("category").asString());
         assertTrue(script.get("cast").get("batting").isNull());
         JsonNode track = script.get("tracks").get(0);
         assertEquals("ball", track.get("actor").asString());

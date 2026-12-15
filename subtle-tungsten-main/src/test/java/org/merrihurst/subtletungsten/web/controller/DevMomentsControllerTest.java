@@ -58,16 +58,18 @@ class DevMomentsControllerTest {
         for (String kind : DevMomentBalls.names()) {
             for (String bowler : List.of("FAST", "medium", "spin")) {
                 for (String side : List.of("right", "left")) {
-                    ResponseEntity<MomentScript> script = controller.directed(kind, side, side, bowler);
+                    String category = side.equals("left") ? "women" : "MEN";
+                    ResponseEntity<MomentScript> script = controller.directed(kind, side, side, bowler, category);
                     assertEquals(HttpStatus.OK, script.getStatusCode(), kind);
                     assertNotNull(script.getBody());
                     assertEquals(side.equals("left"), script.getBody().cast().strikerLeftHanded());
                     assertEquals(side.equals("left"), script.getBody().cast().bowlerLeftArm());
                     assertEquals(bowler.toUpperCase(Locale.ROOT), script.getBody().cast().bowlerPace().name());
+                    assertEquals(category.toUpperCase(Locale.ROOT), script.getBody().cast().category().name());
                 }
             }
         }
-        assertEquals(HttpStatus.NOT_FOUND, controller.directed("googly", "right", "right", "FAST").getStatusCode());
+        assertEquals(HttpStatus.NOT_FOUND, controller.directed("googly", "right", "right", "FAST", "MEN").getStatusCode());
     }
 
     @Test
@@ -92,10 +94,10 @@ class DevMomentsControllerTest {
     @Test
     void aMadeUpRunOutIsADirectHitOnlyWhenItsAskedToBe() {
         DevMomentsController controller = new DevMomentsController();
-        assertEquals("bowler", stumps(controller.directed("runOut", "right", "right", "FAST")).actor());
-        assertNull(stumps(controller.directed("runOutDirect", "right", "right", "FAST")).actor());
-        assertEquals("keeper", stumps(controller.directed("runOutSecond", "right", "right", "FAST")).actor());
-        MomentScript fifty = controller.directed("fifty", "right", "right", "FAST").getBody();
+        assertEquals("bowler", stumps(controller.directed("runOut", "right", "right", "FAST", "MEN")).actor());
+        assertNull(stumps(controller.directed("runOutDirect", "right", "right", "FAST", "MEN")).actor());
+        assertEquals("keeper", stumps(controller.directed("runOutSecond", "right", "right", "FAST", "MEN")).actor());
+        MomentScript fifty = controller.directed("fifty", "right", "right", "FAST", "MEN").getBody();
         assertNotNull(fifty);
         assertEquals(MomentScript.CameraKind.CELEBRATION, fifty.shots().getLast().kind());
     }
@@ -104,5 +106,18 @@ class DevMomentsControllerTest {
         assertNotNull(script.getBody());
         return script.getBody().cues().stream().filter(cue -> cue.kind() == MomentScript.CueKind.STUMPS).findFirst()
                 .orElseThrow();
+    }
+
+    @Test
+    void aMadeUpWomensBallIsBowledAtAWomansSpeedInsideHerRope() {
+        DevMomentsController controller = new DevMomentsController();
+        MomentScript mens = controller.directed("runOut", "right", "right", "FAST", "MEN").getBody();
+        MomentScript womens = controller.directed("runOut", "right", "right", "FAST", "WOMEN").getBody();
+        assertNotNull(mens);
+        assertNotNull(womens);
+
+        assertEquals(MomentScript.MomentCast.WOMENS_BALL_RADIUS_M, womens.cast().ballRadiusM());
+        assertEquals(MomentScript.MomentCast.MENS_BALL_RADIUS_M, mens.cast().ballRadiusM());
+        assertEquals(mens.ground().boundaryM() - 8, womens.ground().boundaryM());
     }
 }

@@ -1,9 +1,11 @@
 package org.merrihurst.subtletungsten.api.dto.toclient;
 
+import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.ground.Boundary;
 import org.merrihurst.subtletungsten.model.pitch.End;
 
 import java.util.List;
+import java.util.Objects;
 
 /**
  * A few seconds of one ball for the page to play in 3D: where everything is and when, worked out on the server so that
@@ -161,18 +163,45 @@ public record MomentScript(int seed, int durationMs, End end, MomentGround groun
     }
 
     /**
-     * @param bowlerPace how quick the bowler is, which sets the run-up
-     * @param batting    what the batters wear, or {@code null} to take it from the match's {@link MomentSetting}
-     * @param fielding   what the fielding side wears, likewise
+     * @param bowlerPace  how quick the bowler is, which sets the run-up
+     * @param batting     what the batters wear, or {@code null} to take it from the match's {@link MomentSetting}
+     * @param fielding    what the fielding side wears, likewise
+     * @param category    whose game it is, which the players' figures show. The umpires are the same in either
+     * @param ballRadiusM how big the ball is, which is a little smaller in the women's game
      */
     public record MomentCast(boolean strikerLeftHanded, boolean bowlerLeftArm, Pace bowlerPace, Kit batting,
-                             Kit fielding) {
+                             Kit fielding, Category category, double ballRadiusM) {
+
+        /** A men's ball, 22.4 to 22.9 cm round. */
+        public static final double MENS_BALL_RADIUS_M = 0.036;
+        /** A women's ball, 21.0 to 22.5 cm round. */
+        public static final double WOMENS_BALL_RADIUS_M = 0.035;
+
+        public MomentCast {
+            Objects.requireNonNull(category, "category");
+        }
 
         /**
-         * A cast that doesn't say what it wears.
+         * A men's cast.
+         */
+        public MomentCast(boolean strikerLeftHanded, boolean bowlerLeftArm, Pace bowlerPace, Kit batting,
+                          Kit fielding) {
+            this(strikerLeftHanded, bowlerLeftArm, bowlerPace, batting, fielding, Category.MEN, MENS_BALL_RADIUS_M);
+        }
+
+        /**
+         * A men's cast that doesn't say what it wears.
          */
         public MomentCast(boolean strikerLeftHanded, boolean bowlerLeftArm, Pace bowlerPace) {
             this(strikerLeftHanded, bowlerLeftArm, bowlerPace, null, null);
+        }
+
+        /**
+         * @return the cast in the category's game, with its ball
+         */
+        public MomentCast withCategory(Category category) {
+            return new MomentCast(strikerLeftHanded, bowlerLeftArm, bowlerPace, batting, fielding, category,
+                    category == Category.WOMEN ? WOMENS_BALL_RADIUS_M : MENS_BALL_RADIUS_M);
         }
     }
 
