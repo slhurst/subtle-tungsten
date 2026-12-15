@@ -38,6 +38,7 @@ public record Women(Competition competition, MarketState market, List<ClubRoster
 
     /**
      * The first id a women's fixture can have, for the same reason: a fixture's id seeds its draws and names its match.
+     * A result is told to be the women's by its id alone ({@link WomensSeason#isWomens}), so the men's must stay below.
      */
     public static final long FIRST_FIXTURE_ID = 500_000_000;
 

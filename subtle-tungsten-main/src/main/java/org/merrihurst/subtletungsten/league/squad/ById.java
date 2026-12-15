@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.league.squad;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * Copies of maps keyed by player id, which a career keeps for every player and copies after every fixture.
@@ -18,9 +19,16 @@ public final class ById {
     }
 
     /**
-     * @return an unmodifiable copy of the map
+     * @return an unmodifiable copy of the map, which, like {@link Map#copyOf}'s, refuses a null key or value
      */
     public static <V> Map<Integer, V> copyOf(Map<Integer, V> map) {
-        return Collections.unmodifiableMap(new HashMap<>(map));
+        // Copied even when the map is already one of these: the benchmark couldn't tell the copies apart from noise,
+        // and a wrapper that could be recognised would have to be a class of its own
+        Map<Integer, V> copy = new HashMap<>(map);
+        copy.forEach((k, v) -> {
+            Objects.requireNonNull(k, "A null id");
+            Objects.requireNonNull(v, "A null value");
+        });
+        return Collections.unmodifiableMap(copy);
     }
 }
