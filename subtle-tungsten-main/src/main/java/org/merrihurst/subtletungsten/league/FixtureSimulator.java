@@ -352,7 +352,8 @@ public class FixtureSimulator {
 
     /**
      * @return by player name, how sure of themselves each of the setup's players is who brings any confidence either
-     * way from the matches before
+     * way from the matches before. Only the XIs are listed, as for nerves: a reserve who comes on for a concussed
+     * batter comes in cold, with none either way
      */
     static Map<String, Double> confidenceOf(FixtureSetup setup) {
         Map<String, Double> confidence = new HashMap<>();

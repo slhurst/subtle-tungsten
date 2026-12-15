@@ -202,7 +202,8 @@ public final class MatchMapper {
             if (storedInnings.json() == null) {
                 throw new IllegalArgumentException("Innings " + storedInnings.index() + " has overs but no row");
             }
-            // The innings and over rows changed last with fumbles: the match row has changed since
+            // Innings and over rows saved in WITHOUT_FUMBLES or earlier lack the fumble, and maybe the retirement, so
+            // they're filled in. Later versions changed only the match row
             boolean old = stored.formatVersion() <= WITHOUT_FUMBLES;
             InningsRow innings = old ? JSON.treeToValue(filled(JSON.readTree(storedInnings.json()), "partOver"),
                     InningsRow.class) : JSON.readValue(storedInnings.json(), InningsRow.class);

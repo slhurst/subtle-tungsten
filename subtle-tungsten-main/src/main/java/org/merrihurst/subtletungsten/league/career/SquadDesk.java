@@ -43,6 +43,7 @@ public final class SquadDesk {
      */
     private static final double TIRED = 8;
     private static final double VERY_TIRED = 20;
+    /** The confidence, either way, at which a player is called confident or out of touch rather than steady. */
     private static final double CONFIDENT = 1.0 / 3;
 
     private final ClubRepository repository;

@@ -149,7 +149,9 @@ before it.
 - Memory across matches. Confidence is the first (`PlayerMind.confidence`): a career's rolling form
   (`PlayerCondition.confidence`), which it already saved, is brought into each fixture through `FixtureSetup` and
   `MatchFitness`, which a user's match saves, so its minds rebuilt on each request keep it. A batter's counts while
-  they get set and a bowler's on every ball (`BallOdds.withConfidence`). Grudges and the like would go the same way.
+  they get set and a bowler's on every ball (`BallOdds.withConfidence`). Rolling form is one number for both
+  disciplines, so a bowling streak lifts an all-rounder's batting too; keeping batting and bowling form apart would
+  need a new career save. Grudges and the like would go the same way.
 
 ## Open questions
 
