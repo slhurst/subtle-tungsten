@@ -471,9 +471,19 @@ public final class WomensSeason {
                 competition.nextFixtureId(), honours, competition.rivalries());
         Career ended = WomensMoney.prizes(career.withWomen(new Women(next, women.market(), women.outside())), tables,
                 movement.moves());
-        // A women's title or cup lifts its club's following, as a men's does
-        int cupClub = ClubIds.clubOf(competition.cup().winner());
-        return Rollover.honoured(ended, champions.values().stream().map(ClubIds::clubOf).toList(),
-                competition.cup().winner() != 0 && cupClub < ClubIds.FIRST_AMATEUR ? cupClub : 0);
+        return honoured(ended, champions.values(), competition.cup().winner());
+    }
+
+    /**
+     * Lifts the following of the clubs whose women's sides won a title or the cup, as a men's honour does. An amateur
+     * side's club has no following to lift.
+     *
+     * @param champions the sides that won their divisions
+     * @param cupWinner the side that won the cup, or 0 if none did
+     */
+    static Career honoured(Career career, Collection<Integer> champions, int cupWinner) {
+        int cupClub = ClubIds.clubOf(cupWinner);
+        return Rollover.honoured(career, champions.stream().map(ClubIds::clubOf).toList(),
+                cupWinner != 0 && cupClub < ClubIds.FIRST_AMATEUR ? cupClub : 0);
     }
 }

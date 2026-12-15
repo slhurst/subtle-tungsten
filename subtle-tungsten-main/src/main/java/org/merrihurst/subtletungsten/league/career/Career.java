@@ -136,6 +136,13 @@ public record Career(long seed, int season, int week, String userName, World wor
     }
 
     /**
+     * @return the competition the side plays in: the women's for a women's side, and otherwise the men's
+     */
+    public Competition competitionFor(int side) {
+        return ClubIds.categoryOf(side) == Category.WOMEN ? women.competition() : competition;
+    }
+
+    /**
      * @return the sides a person runs, which the computer's market leaves alone
      */
     public java.util.Set<Integer> userClubs() {

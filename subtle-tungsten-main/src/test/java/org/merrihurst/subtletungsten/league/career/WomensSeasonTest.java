@@ -135,4 +135,11 @@ class WomensSeasonTest {
         }
         assertTrue(doubleHeaders > 0);
     }
+
+    @Test
+    void noTwoWomensFixturesShareAGroundOnADay() {
+        Set<List<Integer>> used = new HashSet<>();
+        Worlds.founded().women().competition().fixtures().forEach(f -> SeasonCalendar.days(f).forEach(day ->
+                assertTrue(used.add(List.of(ClubIds.clubOf(f.homeClubId()), day)), f + " shares its ground")));
+    }
 }

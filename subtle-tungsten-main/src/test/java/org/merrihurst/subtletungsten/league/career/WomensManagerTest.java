@@ -2,6 +2,8 @@ package org.merrihurst.subtletungsten.league.career;
 
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.board.Appointment;
+import org.merrihurst.subtletungsten.league.board.JobOffer;
+import org.merrihurst.subtletungsten.league.board.ManagementState;
 import org.merrihurst.subtletungsten.league.board.UserSeason;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.model.Category;
@@ -53,6 +55,36 @@ class WomensManagerTest {
         // Kent's men are the computer's
         assertNotEquals(career.management().userManagerId(),
                 career.management().appointment(18).map(Appointment::managerId).orElse(-1));
+    }
+
+    @Test
+    void aJobOfferTakesTheManagerBetweenTheGames() {
+        Career mens = Worlds.founded();
+        Career women = Worlds.QUICK.accept(offered(mens, KENT_WOMEN), KENT_WOMEN);
+        assertEquals(OptionalInt.of(KENT_WOMEN), women.userClub());
+        assertEquals(Category.WOMEN, women.userCategory());
+        assertEquals(18, women.userBusiness().orElseThrow());
+        assertTrue(women.management().appointment(18).map(a -> a.managerId() != women.management().userManagerId())
+                .orElse(true), "the men's job is left behind");
+
+        Career back = Worlds.QUICK.accept(offered(women, 18), 18);
+        assertEquals(OptionalInt.of(18), back.userClub());
+        assertEquals(Category.MEN, back.userCategory());
+    }
+
+    @Test
+    void aSideIsInItsOwnGamesCompetition() {
+        Career career = Season.FOUNDED;
+        assertSame(career.women().competition(), career.competitionFor(KENT_WOMEN));
+        assertSame(career.competition(), career.competitionFor(18));
+    }
+
+    private static Career offered(Career career, int side) {
+        ManagementState m = career.management();
+        List<JobOffer> offers = new ArrayList<>(m.offers());
+        offers.add(new JobOffer(side, career.season(), career.week()));
+        return career.withManagement(new ManagementState(m.season(), m.userManagerId(), m.managers(),
+                m.appointments(), m.targets(), m.vacancies(), offers, m.jobs(), m.seasons()));
     }
 
     @Test
