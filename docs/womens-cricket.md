@@ -43,6 +43,12 @@ Each stage in "Stages" is one PR, and updates this section as it lands.
   `WOMEN`. `names.properties` has the women's first-name lists (from stage 5, as the squads needed them) and the
   famous list has famous women. `MomentRule` weighs a women's six more and sets a woman sooner. The 3D still draws
   men.
+- **Stage 4 is built.** `MomentCast.category` and `ballRadiusM` (3.5 cm against 3.6) come from the match through
+  `MomentBall.category`, and `moments3d.js` draws a women's match's players 7% shorter (scaled about the feet, with
+  `seenBy` and `fromFigure` measuring by the figure's size so that hands still meet the ball), a little narrower at
+  the shoulders, with a ponytail below the cap or helmet; umpires are unchanged. `/dev/moments` takes
+  `category=women`, and `DevMomentBalls` bowls its women's balls at women's speeds inside the women's rope.
+  `SeasonDirector` still casts men, until a women's side can win something (stage 7).
 - **Stage 5 is built.** `Division` has the four women's constants, with `category()`, `of(category)` and
   `standing()`, and every switch over it answers for them. Everything that walked every division walks the men's
   (`Division.of(MEN)`), so a career is as it was. The static data has `club_side`: every county and city club's men's

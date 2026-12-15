@@ -7,6 +7,7 @@ import org.merrihurst.subtletungsten.engine.moment.Moment;
 import org.merrihurst.subtletungsten.engine.moment.MomentBall;
 import org.merrihurst.subtletungsten.engine.moment.MomentDirector;
 import org.merrihurst.subtletungsten.model.BallResult;
+import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.MissedChance;
 import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.field.Field;
@@ -144,11 +145,24 @@ final class DevMomentBalls {
      * @return the director's script of a made-up ball of that kind, or empty if there's no such kind
      */
     static Optional<MomentScript> script(String kind, BattingHand hand, BowlingArm arm, BowlingStyle style) {
+        return script(kind, hand, arm, style, Category.MEN);
+    }
+
+    /**
+     * As {@link #script(String, BattingHand, BowlingArm, BowlingStyle)}, in the category's game: a woman bowls at a
+     * woman's speed, inside the rope brought in for her.
+     */
+    static Optional<MomentScript> script(String kind, BattingHand hand, BowlingArm arm, BowlingStyle style,
+                                         Category category) {
         Function<Setup, Made> maker = KINDS.get(kind);
         if (maker == null) {
             return Optional.empty();
         }
-        Player bowler = new Player("Bowler", new BattingAttributes(RATING), new BowlingAttributes(RATING, arm, style));
+        boolean women = category == Category.WOMEN;
+        BowlingAttributes bowling = new BowlingAttributes(RATING, arm, style);
+        Player bowler = new Player("Bowler", new BattingAttributes(RATING),
+                women ? bowling.atWomensSpeed() : bowling);
+        Boundary rope = women ? Boundary.round(BOUNDARY_M).forWomen() : Boundary.round(BOUNDARY_M);
         List<Player> fielders = new ArrayList<>(IntStream.rangeClosed(1, 10)
                 .mapToObj(i -> new Player("Fielder " + i, new BattingAttributes(RATING), new BowlingAttributes(RATING),
                         i == 1)).toList());
@@ -160,8 +174,8 @@ final class DevMomentBalls {
         // What the engine doesn't model is made up from the ball's numbers, so another ball is another throw
         for (int delivery = 1; delivery <= TRIES; delivery++) {
             script = MomentDirector.script(new MomentBall(made.result(), bowler, setup.keeper(),
-                    FieldPlacement.of(FIELD, setup.side(), bowler), End.A, Boundary.round(BOUNDARY_M), 1, 1, 1, delivery,
-                    made.celebration()));
+                    FieldPlacement.of(FIELD, setup.side(), bowler), End.A, rope, 1, 1, 1, delivery, made.celebration(),
+                    category));
             boolean hit = script.orElseThrow().cues().stream()
                     .anyMatch(cue -> cue.kind() == CueKind.STUMPS && cue.actor() == null);
             if (made.directHit() == null || made.directHit() == hit) {

@@ -882,6 +882,10 @@ const BODY = {
     shin: .43, ankle: .07
 };
 
+// How a woman's figure differs: the whole of it a little shorter, scaled about the feet so that every pose still
+// stands on the grass and reaches what it reaches for, and a little narrower at the shoulders
+const WOMAN = { size: .93, shoulders: .9 };
+
 const DOWN = new THREE.Vector3(0, -1, 0);
 const to = new THREE.Vector3();
 const pole = new THREE.Vector3();
@@ -916,6 +920,17 @@ function buildFigure(scene, kit) {
     head.position.y = BODY.head;
     body.add(head);
     head.add(new THREE.Mesh(new THREE.SphereGeometry(.105, 12, 10), kit.skin));
+    // A woman's hair, tied back in a ponytail that shows below the cap or helmet, which only a women's match shows
+    const hair = new THREE.Group();
+    const tie = new THREE.Mesh(new THREE.SphereGeometry(.042, 8, 6), kit.hair);
+    tie.position.set(0, -.01, -.1);
+    hair.add(tie);
+    const tail = new THREE.Mesh(new THREE.CapsuleGeometry(.03, .11, 4, 8), kit.hair);
+    tail.position.set(0, -.085, -.118);
+    tail.rotation.x = -.2;
+    hair.add(tail);
+    hair.visible = false;
+    head.add(hair);
     let helmet = null;
     let helmetOff = null;
     if (kit.hat === "helmet") {
@@ -989,7 +1004,8 @@ function buildFigure(scene, kit) {
     };
     const figure = {
         root: root, body: body, head: head, armL: arm(), armR: arm(), legL: leg(), legR: leg(), bat: null,
-        handL: [0, 0, 0], handR: [0, 0, 0], heading: 0, mirror: 1, helmet: helmet, helmetOff: helmetOff
+        handL: [0, 0, 0], handR: [0, 0, 0], heading: 0, mirror: 1, helmet: helmet, helmetOff: helmetOff,
+        chest: chest, hair: hair, size: 1, shoulders: BODY.halfShoulders
     };
     if (kit.bat) {
         figure.bat = buildBat(kit.sticker);
@@ -999,6 +1015,14 @@ function buildFigure(scene, kit) {
     root.add(figure.shadow);
     scene.add(root);
     return figure;
+}
+
+// Makes a player's figure a woman's or a man's, for the match the script is of
+function castAs(figure, woman) {
+    figure.size = woman ? WOMAN.size : 1;
+    figure.shoulders = BODY.halfShoulders * (woman ? WOMAN.shoulders : 1);
+    figure.chest.scale.x = woman ? WOMAN.shoulders : 1;
+    figure.hair.visible = woman;
 }
 
 // Bends an arm or a leg from its joint to reach for a place, with its elbow or knee towards the pole. It gives back
@@ -1064,29 +1088,33 @@ function strike(figure, pose) {
         handL = bat.grip;
         handR = lerp3(pose.handR, add3(bat.grip, dir, BAT.hands), clamp(bat.hands - 1));
     }
-    figure.handL = bend(figure.armL, onBody(pose, BODY.halfShoulders, BODY.shoulder), handL, pose.elbowL);
-    figure.handR = bend(figure.armR, onBody(pose, -BODY.halfShoulders, BODY.shoulder), handR, pose.elbowR);
+    figure.handL = bend(figure.armL, onBody(pose, figure.shoulders, BODY.shoulder), handL, pose.elbowL);
+    figure.handR = bend(figure.armR, onBody(pose, -figure.shoulders, BODY.shoulder), handR, pose.elbowR);
     bend(figure.legL, onBody(pose, BODY.halfHips, 0), pose.footL, [.15, .2, 1]);
     bend(figure.legR, onBody(pose, -BODY.halfHips, 0), pose.footR, [-.15, .2, 1]);
 }
 
-// A place on the ground, seen from where a figure stands and the way it faces
+// A place on the ground, seen from where a figure stands and the way it faces, and measured by its size, so that a
+// smaller figure reaches further in its own terms for the same place
 function seenBy(figure, place) {
     const x = place.x - figure.root.position.x;
     const z = place.z - figure.root.position.z;
     const cos = Math.cos(figure.heading);
     const sin = Math.sin(figure.heading);
-    return [(x * cos - z * sin) * figure.mirror, place.y - figure.root.position.y, x * sin + z * cos];
+    const size = figure.size;
+    return [(x * cos - z * sin) * figure.mirror / size, (place.y - figure.root.position.y) / size,
+        (x * sin + z * cos) / size];
 }
 
 // A place in a figure's own space, on the ground
 function fromFigure(figure, place) {
     const cos = Math.cos(figure.heading);
     const sin = Math.sin(figure.heading);
-    const x = place[0] * figure.mirror;
+    const size = figure.size;
+    const x = place[0] * figure.mirror * size;
     return {
-        x: figure.root.position.x + x * cos + place[2] * sin, y: figure.root.position.y + place[1],
-        z: figure.root.position.z - x * sin + place[2] * cos
+        x: figure.root.position.x + x * cos + place[2] * size * sin, y: figure.root.position.y + place[1] * size,
+        z: figure.root.position.z - x * sin + place[2] * size * cos
     };
 }
 
@@ -1373,14 +1401,14 @@ function place(figure, track, t, rest, turnsAt) {
     figure.heading = going > 0 ? rest + turn(rest, Math.atan2(motion.x, motion.z)) * going : rest;
     figure.root.position.set(where.x, where.y, where.z);
     figure.root.rotation.y = figure.heading;
-    figure.root.scale.x = figure.mirror;
+    figure.root.scale.set(figure.mirror * figure.size, figure.size, figure.size);
     return { where: where, speed: motion.speed, gone: where.gone };
 }
 
 // Lifts a figure by its pose's jump, and keeps its shadow on the grass under its hips
 function finish(figure, made) {
-    figure.root.position.y += made.lift;
-    figure.shadow.position.set(made.hip[0], .02 - figure.root.position.y, made.hip[2]);
+    figure.root.position.y += made.lift * figure.size;
+    figure.shadow.position.set(made.hip[0], (.02 - figure.root.position.y) / figure.size, made.hip[2]);
     strike(figure, made);
 }
 
@@ -2198,6 +2226,7 @@ export function createStage(container) {
     // The sides' colours, which each figure's parts share, so that a cast with colours of its own changes them all
     const colours = {
         skin: new THREE.MeshLambertMaterial({ color: 0xd9a47a }),
+        hair: new THREE.MeshLambertMaterial({ color: 0x4b3323 }),
         whites: new THREE.MeshLambertMaterial({ color: PLAIN.whites }),
         pads: new THREE.MeshLambertMaterial({ color: 0xfbfaf4 }),
         boots: new THREE.MeshLambertMaterial({ color: 0xe6e6e6 }),
@@ -2215,8 +2244,8 @@ export function createStage(container) {
         hat: new THREE.MeshLambertMaterial({ color: 0xf1ead6 })
     };
     const fielderKit = {
-        shirt: colours.fieldingShirt, legs: colours.fieldingLegs, skin: colours.skin, boots: colours.boots,
-        cap: colours.fielding, dark: colours.dark, sponsor: colours.fieldingSponsor
+        shirt: colours.fieldingShirt, legs: colours.fieldingLegs, skin: colours.skin, hair: colours.hair,
+        boots: colours.boots, cap: colours.fielding, dark: colours.dark, sponsor: colours.fieldingSponsor
     };
     const batterKit = Object.assign({}, fielderKit, {
         shirt: colours.battingShirt, legs: colours.battingLegs, cap: colours.batting, sponsor: colours.battingSponsor, hat: "helmet", pads: colours.pads, gloves: colours.pads, bat: true,
@@ -2239,6 +2268,10 @@ export function createStage(container) {
         fielders.push(buildFigure(scene, fielderKit));
     }
 
+    // Whether the script's players are women, and how big its ball is against the one built, which is a men's
+    let women = false;
+    let ballSize = 1;
+
     // What only a season's moment has, which is built when the first one is played: the club's side, in the kit the
     // script gives the batting side but capped as fielders are, the two trophies and the paper
     let season = null;
@@ -2251,7 +2284,9 @@ export function createStage(container) {
             season = { squad: [], trophies: { LEAGUE: buildTrophy("LEAGUE"), CUP: buildTrophy("CUP") },
                 confetti: buildConfetti(), dressed: null };
             for (let i = 0; i < 11; i++) {
-                season.squad.push(buildFigure(scene, squadKit));
+                const player = buildFigure(scene, squadKit);
+                castAs(player, women);
+                season.squad.push(player);
             }
             scene.add(season.trophies.LEAGUE);
             scene.add(season.trophies.CUP);
@@ -2515,6 +2550,23 @@ export function createStage(container) {
             colours[side].color.set(colourOf(kit.cap, PLAIN[side]));
             dressSponsor(colours[side + "Sponsor"], kit.sponsor);
         });
+        // A script from before there were women's matches says nothing, and is a men's
+        const cast = script.cast || {};
+        women = cast.category === "WOMEN";
+        Object.keys(figures).forEach(function (actor) {
+            if (actor !== "umpire" && actor !== "squareLegUmpire") {
+                castAs(figures[actor], women);
+            }
+        });
+        fielders.forEach(function (fielder) {
+            castAs(fielder, women);
+        });
+        if (season) {
+            season.squad.forEach(function (player) {
+                castAs(player, women);
+            });
+        }
+        ballSize = (cast.ballRadiusM || BALL_RADIUS) / BALL_RADIUS;
         return ground;
     }
 
@@ -2601,13 +2653,13 @@ export function createStage(container) {
             ballShadow.visible = trail.visible = false;
         }
         if (where) {
-            ball.position.set(where.x, Math.max(where.y, BALL_RADIUS), where.z);
+            ball.position.set(where.x, Math.max(where.y, BALL_RADIUS * ballSize), where.z);
             ballShadow.position.set(where.x, .03, where.z);
             const positions = trail.geometry.attributes.position;
             let last = where;
             for (let i = 0; i < TRAIL; i++) {
                 const earlier = i && !(catcher && t > taken.t) ? ballAt(playing, t - i * 12) || last : last;
-                positions.setXYZ(i, earlier.x, Math.max(earlier.y, BALL_RADIUS), earlier.z);
+                positions.setXYZ(i, earlier.x, Math.max(earlier.y, BALL_RADIUS * ballSize), earlier.z);
                 last = earlier;
             }
             positions.needsUpdate = true;
@@ -2624,8 +2676,8 @@ export function createStage(container) {
         camera.lookAt(view.at[0], view.at[1], view.at[2]);
         camera.updateProjectionMatrix();
         // Drawn bigger the further off it is, or it would be lost against the crowd, as television picks it out
-        ball.scale.setScalar(tracking ? 1 : Math.max(1, camera.position.distanceTo(ball.position)
-                * Math.tan(camera.fov * Math.PI / 360) / 2.9));
+        ball.scale.setScalar(ballSize * (tracking ? 1 : Math.max(1, camera.position.distanceTo(ball.position)
+                * Math.tan(camera.fov * Math.PI / 360) / 2.9)));
         const lodged = tracking ? null : playing.lodged;
         lodgedMark.visible = !!lodged && t >= lodged.t;
         if (lodgedMark.visible) {

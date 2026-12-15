@@ -2,9 +2,9 @@
 // that the drawing can be looked at without playing a match until one of each turns up. The scripts are in the shape
 // the server sends (the plan's contract), and everything that decides where anything goes is here, not in the stage.
 //
-// ?moment=six&hand=left&bowler=spin&arm=left chooses what is played. Adding w=3.5 shows the one frame that many
-// seconds into watching it, and t=2600 the frame at that time in the script, as a picture, which is how a headless
-// browser's screenshot gets something to show. camera=SIDE_ON films it all with one camera, and
+// ?moment=six&hand=left&bowler=spin&arm=left&category=women chooses what is played. Adding w=3.5 shows the one
+// frame that many seconds into watching it, and t=2600 the frame at that time in the script, as a picture, which is how
+// a headless browser's screenshot gets something to show. camera=SIDE_ON films it all with one camera, and
 // from=1,2,3&at=0,1,9&fov=20 with one put anywhere. stroke=PULL has the striker play that stroke at the ball, and
 // reach=1.6 has the slip catch taken that far from where the catcher stands, which is a dive. played=1 plays the
 // moment through and then shows its last frame and how it ended, salute=1 has the striker raise the bat after a six,
@@ -501,10 +501,12 @@ function start(stage, fetched) {
     const hand = document.getElementById("hand");
     const bowler = document.getElementById("bowler");
     const arm = document.getElementById("arm");
+    const category = document.getElementById("category");
     const cameraChoice = document.getElementById("camera");
     hand.value = query.get("hand") === "left" ? "left" : "right";
     bowler.value = query.get("bowler") === "spin" ? "SPIN" : query.get("bowler") === "medium" ? "MEDIUM" : "FAST";
     arm.value = query.get("arm") === "left" ? "left" : "right";
+    category.value = query.get("category") === "women" ? "WOMEN" : "MEN";
     cameraChoice.value = query.get("camera") || "";
     const groundChoice = document.getElementById("ground");
     const endChoice = document.getElementById("end");
@@ -533,7 +535,7 @@ function start(stage, fetched) {
             return "/dev/moments/season/" + SEASON[chosen] + "?seed=" + number(query.get("seed"), 1987);
         }
         return "/dev/moments/script/" + chosen + "?hand=" + hand.value + "&arm=" + arm.value + "&bowler="
-                + bowler.value;
+                + bowler.value + "&category=" + category.value;
     };
     // Fetches the director's script of the chosen kind, if it is one of those and hasn't been fetched yet
     const ready = function () {
@@ -554,6 +556,12 @@ function start(stage, fetched) {
         const made = fetched || (DIRECTED[chosen] ? JSON.parse(JSON.stringify(directed[asked()]))
                 : scriptOf(chosen, { leftHanded: hand.value === "left", leftArm: arm.value === "left",
                     pace: bowler.value, reach: number(query.get("reach"), 0), salute: query.has("salute") }));
+        if (!fetched && !DIRECTED[chosen] && category.value === "WOMEN") {
+            // The director's are made for the category; a written-out one is a men's until it's told otherwise
+            made.cast.category = "WOMEN";
+            // As MomentScript.MomentCast.WOMENS_BALL_RADIUS_M
+            made.cast.ballRadiusM = .035;
+        }
         if (query.has("stroke")) {
             // Any stroke can be looked at, whether or not it suits the ball
             made.cues.forEach(function (cue) {
@@ -612,7 +620,7 @@ function start(stage, fetched) {
         });
         document.getElementById("moments").appendChild(button);
     });
-    [hand, bowler, arm, cameraChoice, groundChoice, endChoice].forEach(function (choice) {
+    [hand, bowler, arm, category, cameraChoice, groundChoice, endChoice].forEach(function (choice) {
         choice.addEventListener("change", play);
     });
     document.getElementById("skip").addEventListener("click", function () {

@@ -12,6 +12,7 @@ import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.StandState;
 import org.merrihurst.subtletungsten.engine.moment.SeasonDirector;
 import org.merrihurst.subtletungsten.engine.moment.SeasonScene;
 import org.merrihurst.subtletungsten.engine.moment.Stands;
+import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
 import org.merrihurst.subtletungsten.model.players.BowlingArm;
 import org.merrihurst.subtletungsten.model.players.BowlingStyle;
@@ -62,20 +63,23 @@ public class DevMomentsController {
      * @param kind   one of {@link DevMomentBalls}' kinds, e.g. {@code runOut}
      * @param hand   {@code left} for a left-handed striker
      * @param arm    {@code left} for a left-arm bowler
-     * @param bowler the bowler's pace: {@code SPIN}, {@code MEDIUM} or anything else for fast
+     * @param bowler   the bowler's pace: {@code SPIN}, {@code MEDIUM} or anything else for fast
+     * @param category {@code WOMEN} for a women's ball, in any case, and anything else for a men's
      */
     @GetMapping("/dev/moments/script/{kind}")
     public ResponseEntity<MomentScript> directed(@PathVariable String kind,
                                                  @RequestParam(defaultValue = "right") String hand,
                                                  @RequestParam(defaultValue = "right") String arm,
-                                                 @RequestParam(defaultValue = "FAST") String bowler) {
+                                                 @RequestParam(defaultValue = "FAST") String bowler,
+                                                 @RequestParam(defaultValue = "MEN") String category) {
         BowlingStyle style = switch (bowler.toUpperCase(Locale.ROOT)) {
             case "SPIN" -> BowlingStyle.FINGER_SPIN;
             case "MEDIUM" -> BowlingStyle.MEDIUM;
             default -> BowlingStyle.FAST;
         };
         return DevMomentBalls.script(kind, "left".equals(hand) ? BattingHand.LEFT : BattingHand.RIGHT,
-                        "left".equals(arm) ? BowlingArm.LEFT : BowlingArm.RIGHT, style)
+                        "left".equals(arm) ? BowlingArm.LEFT : BowlingArm.RIGHT, style,
+                        "women".equalsIgnoreCase(category) ? Category.WOMEN : Category.MEN)
                 .map(script -> ResponseEntity.ok().cacheControl(CacheControl.noCache()).body(script))
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }

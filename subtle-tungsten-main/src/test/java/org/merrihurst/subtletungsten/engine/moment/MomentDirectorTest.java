@@ -14,6 +14,7 @@ import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Track;
 import org.merrihurst.subtletungsten.engine.FieldPlacement;
 import org.merrihurst.subtletungsten.model.Appeal;
 import org.merrihurst.subtletungsten.model.BallResult;
+import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.Extra;
 import org.merrihurst.subtletungsten.model.MissedChance;
 import org.merrihurst.subtletungsten.model.WicketType;
@@ -160,6 +161,18 @@ class MomentDirectorTest {
 
     static double fromMiddle(Keyframe keyframe) {
         return Math.hypot(keyframe.x(), keyframe.z());
+    }
+
+    @Test
+    void aWomensBallIsScriptedForWomenAndAMensAsBefore() {
+        MomentScript.MomentCast mens = script(bowled(CHANNEL), QUICK).cast();
+        MomentScript.MomentCast womens = MomentDirector.script(ball(bowled(CHANNEL), QUICK)
+                .withCategory(Category.WOMEN)).orElseThrow().cast();
+
+        assertEquals(new MomentScript.MomentCast(mens.strikerLeftHanded(), mens.bowlerLeftArm(), mens.bowlerPace()),
+                mens);
+        assertEquals(mens.withCategory(Category.WOMEN), womens);
+        assertTrue(womens.ballRadiusM() < mens.ballRadiusM());
     }
 
     @Test
@@ -1109,8 +1122,8 @@ class MomentDirectorTest {
                 List.copyOf(json.propertyNames()));
         assertEquals("A", json.get("end").asString());
         assertEquals(BOUNDARY_M, json.get("ground").get("boundaryM").asInt());
-        assertEquals(List.of("strikerLeftHanded", "bowlerLeftArm", "bowlerPace", "batting", "fielding"),
-                List.copyOf(json.get("cast").propertyNames()));
+        assertEquals(List.of("strikerLeftHanded", "bowlerLeftArm", "bowlerPace", "batting", "fielding", "category",
+                "ballRadiusM"), List.copyOf(json.get("cast").propertyNames()));
         assertEquals("FAST", json.get("cast").get("bowlerPace").asString());
         JsonNode ball = json.get("tracks").get(0);
         assertEquals(List.of("actor", "keyframes"), List.copyOf(ball.propertyNames()));

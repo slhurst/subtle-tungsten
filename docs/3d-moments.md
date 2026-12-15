@@ -262,8 +262,10 @@ The script is what the Java and the JavaScript agree on, so its shape is fixed h
   filled. A reply without one (the end of an innings) leaves the last. A match outside a career has a setting too:
   its rope and its sky, with everything else `null`, which is the plain ground and the page's own colours. The
   ground is about 100 bytes a stand, so sending it in every script would add a tenth to a fifth to each.
-- **`cast`** is `MomentCast(strikerLeftHanded, bowlerLeftArm, bowlerPace, batting, fielding)`, with `bowlerPace` one
-  of `FAST`, `MEDIUM` or `SPIN`, which sets the run-up. `batting` and `fielding` are each a
+- **`cast`** is `MomentCast(strikerLeftHanded, bowlerLeftArm, bowlerPace, batting, fielding, category,
+  ballRadiusM)`, with `bowlerPace` one of `FAST`, `MEDIUM` or `SPIN`, which sets the run-up. `category` is `MEN` or
+  `WOMEN`, and draws the players (not the umpires) as men or women; `ballRadiusM` is the ball's size. A script without
+  them, from before there were women's matches, is a men's (`docs/womens-cricket.md`). `batting` and `fielding` are each a
   `Kit(shirt, trousers, cap, sponsor)` of CSS hex colours, or `null` to take the setting's, as a script from the
   server does; with neither, the page's own. A multi-day match is played in whites with the club's colour for a cap
   (and a batter's helmet); any other in the club's colour with its second colour for a cap, the side that isn't the

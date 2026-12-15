@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.engine.moment;
 
 import org.merrihurst.subtletungsten.engine.FieldPlacement;
 import org.merrihurst.subtletungsten.model.BallResult;
+import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.ground.Boundary;
 import org.merrihurst.subtletungsten.model.pitch.End;
 import org.merrihurst.subtletungsten.model.players.Player;
@@ -23,10 +24,11 @@ import java.util.Objects;
  * @param delivery  its place among the over's deliveries, wides and no-balls included, counting from 1
  * @param celebration what the ball is the occasion for, as {@link MomentRule} found: a milestone or a win, which
  *                    the script goes on to show
+ * @param category    whose game it was, which the script's players are drawn as
  */
 public record MomentBall(BallResult result, Player bowler, Player keeper, FieldPlacement placement, End end,
                          Boundary boundary, long matchId, int innings, int over, int delivery,
-                         Moment.Celebration celebration) {
+                         Moment.Celebration celebration, Category category) {
 
     /** The rope of a match played at no particular ground, which is about the middle of the grounds' sizes. */
     public static final int DEFAULT_BOUNDARY_M = Boundary.REFERENCE_M;
@@ -59,7 +61,18 @@ public record MomentBall(BallResult result, Player bowler, Player keeper, FieldP
         return (int) Math.round(boundary.meanM());
     }
 
+    /**
+     * A men's ball.
+     */
+    public MomentBall(BallResult result, Player bowler, Player keeper, FieldPlacement placement, End end,
+                      Boundary boundary, long matchId, int innings, int over, int delivery,
+                      Moment.Celebration celebration) {
+        this(result, bowler, keeper, placement, end, boundary, matchId, innings, over, delivery, celebration,
+                Category.MEN);
+    }
+
     public MomentBall {
+        Objects.requireNonNull(category, "category");
         Objects.requireNonNull(result, "result");
         Objects.requireNonNull(celebration, "celebration");
         Objects.requireNonNull(bowler, "bowler");
@@ -77,7 +90,15 @@ public record MomentBall(BallResult result, Player bowler, Player keeper, FieldP
      */
     public MomentBall withMoment(Moment moment) {
         return new MomentBall(result, bowler, keeper, placement, end, boundary, matchId, innings, over, delivery,
-                moment.celebration());
+                moment.celebration(), category);
+    }
+
+    /**
+     * @return the ball in the category's game, whose script shows its players
+     */
+    public MomentBall withCategory(Category category) {
+        return new MomentBall(result, bowler, keeper, placement, end, boundary, matchId, innings, over, delivery,
+                celebration, category);
     }
 
     /**

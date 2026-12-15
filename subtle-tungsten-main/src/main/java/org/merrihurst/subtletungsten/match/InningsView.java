@@ -358,7 +358,8 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
             replay.add(described.withLanding(landing(towards, ball.trajectory(), bowler))
                     .withMoment(moments.get(i).map(m -> moment(m, ball.awaitingReview(),
                             () -> new MomentBall(ball, bowler, keeper,
-                            placement, towards, boundary, matchId, inningsNumber, overNumber, delivery))
+                            placement, towards, boundary, matchId, inningsNumber, overNumber, delivery)
+                            .withCategory(match.category()))
                             .withScoreline(scorelines.either(runsBefore, wicketsBefore, ballsBefore,
                                     tally.runs, tally.wickets, tally.legalBalls)))
                             .orElse(null))
