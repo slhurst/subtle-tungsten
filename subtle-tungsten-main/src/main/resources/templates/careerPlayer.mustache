@@ -68,7 +68,7 @@
                     <div class="col-auto"><button type="submit" class="btn btn-primary" id="renew">Offer a new contract</button></div>
                 </form>
                 {{^onLoan}}
-                <form action="/career/squad/release" method="post" class="mb-3">
+                <form action="/career/squad/release" method="post" class="mb-3" data-confirm="Release {{name}} for {{severance}}? They leave the club at once.">
                     <input type="hidden" name="id" value="{{player.id}}">
                     <p class="small text-body-secondary mb-2" id="severance">Releasing them now costs {{severance}} in severance{{#cannotAfford}}, more than the club has, so they can't be released{{/cannotAfford}}.</p>
                     <button type="submit" class="btn btn-sm btn-outline-danger" id="release"{{#cannotAfford}} disabled{{/cannotAfford}}>Release {{name}} for {{severance}}</button>

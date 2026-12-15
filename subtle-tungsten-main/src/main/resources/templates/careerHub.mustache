@@ -31,7 +31,7 @@
                 {{#employed}}
                 <dl class="row mb-0">
                     <dt class="col-6 col-sm-3">Division</dt><dd class="col-6 col-sm-9">{{division}}</dd>
-                    <dt class="col-6 col-sm-3">Position</dt><dd class="col-6 col-sm-9">{{position}} ({{points}} points from {{played}})</dd>
+                    <dt class="col-6 col-sm-3">Position</dt><dd class="col-6 col-sm-9">{{#started}}{{position}} ({{points}} points from {{played}}){{/started}}{{^started}}Not started{{/started}}</dd>
                     <dt class="col-6 col-sm-3">Bank</dt><dd class="col-6 col-sm-9">{{balance}}{{#embargoed}} (in administration){{/embargoed}}</dd>
                     {{#confidence}}<dt class="col-6 col-sm-3">Board</dt><dd class="col-6 col-sm-9">{{confidence}} out of 100 confident{{#targetFinish}}; they expect a finish of {{targetFinish}}{{/targetFinish}}</dd>{{/confidence}}
                     {{#wageBudget}}<dt class="col-6 col-sm-3">Wage budget</dt><dd class="col-6 col-sm-9">{{wageBudget}}</dd>{{/wageBudget}}
@@ -155,17 +155,6 @@
                 </ul>
                 {{/anyVacancies}}
                 {{^anyVacancies}}{{^anyOffers}}<p class="text-body-secondary mb-0">No jobs are open yet. Continue, and see what comes up.</p>{{/anyOffers}}{{/anyVacancies}}
-            </div>
-        </section>
-        {{/employed}}
-        {{#employed}}
-        <section class="card">
-            <div class="card-body p-4">
-                <h2 class="h5">Your job <a class="small" href="/career/board">(the board)</a> <a class="small" href="/career/jobs">(jobs)</a></h2>
-                <form action="/career/job" method="post">
-                    <input type="hidden" name="action" value="resign">
-                    <button type="submit" class="btn btn-sm btn-outline-danger">Resign from {{club}}</button>
-                </form>
             </div>
         </section>
         {{/employed}}

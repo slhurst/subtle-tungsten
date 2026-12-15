@@ -38,6 +38,7 @@ class BoardReportTest {
         assertEquals(5, report.factors().size());
         assertEquals(0, report.played());
         assertTrue(factor(report, "League position").detail().startsWith("No matches played yet"));
+        assertEquals(0, factor(report, "League position").mood(), "the table's starting order neither helps nor hurts");
         assertEquals(0, factor(report, "Crowds").mood());
         assertEquals("No gates yet", factor(report, "Crowds").detail());
         assertEquals(CAREER.management().userAppointment().orElseThrow().confidence(), report.confidence());

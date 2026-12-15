@@ -59,7 +59,7 @@ public record BoardReport(int confidence, SeasonTargets targets, int position, i
                 : "You're " + ordinal(standing.position()) + " of " + clubs + "; they want "
                 + ordinal(targets.targetFinish()) + " or better. "
                 + (places > 0 ? "That's " + places + " above it." : places < 0 ? "That's " + -places + " below it."
-                : "Right on it."), Integer.signum(places)));
+                : "Right on it."), standing.played() == 0 ? 0 : Integer.signum(places)));
         factors.add(new Factor("Wage bill", pounds(wages) + " a year against a budget of " + pounds(targets.wageBudget()),
                 wages > targets.wageBudget() ? -1 : 0));
         factors.add(new Factor("Bank", balance < 0 ? "Overdrawn by " + pounds(-balance) : "In credit by " + pounds(balance),

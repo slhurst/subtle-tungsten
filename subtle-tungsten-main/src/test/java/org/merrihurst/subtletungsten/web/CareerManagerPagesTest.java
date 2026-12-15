@@ -57,6 +57,8 @@ class CareerManagerPagesTest {
         assertTrue(board.contains("The board"), board);
         assertTrue(board.contains("What moves their confidence"), board);
         assertTrue(board.contains("Unknown"), board);
+        assertEquals(!board.contains("no club"), board.contains("id=\"resign\""), "only a manager with a club can resign");
+        assertEquals(board.contains("id=\"resign\""), board.contains("data-confirm=\"Resign from"), "resigning asks first");
 
         String answer = post("/career/board/wages", "").body();
         assertTrue(answer.contains("id=\"message\""), answer);
@@ -83,6 +85,7 @@ class CareerManagerPagesTest {
         // Resigning leaves a job to look for, and the sacked page only explains a sacking
         assertTrue(post("/career/jobs", "action=resign").body().contains("You are out of work"));
         assertTrue(get("/career/sacked?clubId=18").contains("Jobs"));
-        assertTrue(get("/career/board").contains("no club"));
+        String jobless = get("/career/board");
+        assertTrue(jobless.contains("no club") && !jobless.contains("id=\"resign\""), jobless);
     }
 }

@@ -82,10 +82,12 @@ public class CareerHubController {
      * @param targetFinish the board's target, if it has set targets
      * @param wageBudget   the board's, if it has set targets
      * @param ticketPrices what the club charges in each format, so that it's seen without opening the money pages
+     * @param started      whether the club has played a league match, before which its place in the table is only
+     *                     the order the table starts in
      */
     record ClubStanding(String club, String division, int position, int points, int played, String balance,
                     boolean embargoed, Integer confidence, Integer targetFinish, String wageBudget,
-                    CareerSponsorsController.SponsorView shirtSponsor, String ticketPrices)
+                    CareerSponsorsController.SponsorView shirtSponsor, String ticketPrices, boolean started)
             implements PageModel.Part {
     }
 
@@ -267,7 +269,7 @@ public class CareerHubController {
                 targets.map(t -> CareerPages.pounds(t.wageBudget())).orElse(null),
                 career.money().sponsor(id, SlotType.SHIRT, career.season())
                         .map(CareerSponsorsController.SponsorView::of).orElse(null),
-                CareerMoney.ticketPrices(career, id));
+                CareerMoney.ticketPrices(career, id), standing.played() > 0);
     }
 
     private static Jobs jobs(Career career, Clubs names) {

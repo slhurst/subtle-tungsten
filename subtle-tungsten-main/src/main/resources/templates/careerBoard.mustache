@@ -48,9 +48,15 @@
         </section>
         <section class="card" aria-labelledby="repTitle">
             <div class="card-body p-4">
-                <h2 id="repTitle" class="h5">Reputation</h2>
-                <p class="mb-1" id="reputation"><strong>{{manager}}</strong> is {{reputationName}}: {{reputation}} out of 100.</p>
-                <p class="text-body-secondary mb-0">Clubs will take you on at: {{jobsOpenTo}}. It grows with promotions, trophies and beating the board's targets, and shrinks with sackings and relegations.</p>
+                <h2 id="repTitle" class="h5">Your career</h2>
+                <p class="mb-1" id="reputation">Your reputation as a manager: <strong>{{reputationName}}</strong> ({{reputation}} out of 100).</p>
+                <p class="text-body-secondary{{^employed}} mb-0{{/employed}}">Clubs will take you on at: {{jobsOpenTo}}. It grows with promotions, trophies and beating the board's targets, and shrinks with sackings and relegations.</p>
+                {{#employed}}
+                <form action="/career/jobs" method="post" data-confirm="Resign from {{club}}? The board will appoint someone else at once.">
+                    <input type="hidden" name="action" value="resign">
+                    <button type="submit" id="resign" class="btn btn-sm btn-outline-danger">Resign from {{club}}</button>
+                </form>
+                {{/employed}}
             </div>
         </section>
     </div>

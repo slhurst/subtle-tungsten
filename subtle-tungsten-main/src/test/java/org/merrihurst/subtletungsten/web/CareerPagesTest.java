@@ -75,6 +75,8 @@ class CareerPagesTest {
         assertTrue(get("/resume").contains("You are the new manager of"), "Resume carries on with the career");
         assertTrue(started.body().contains("Continue"), started.body());
         assertTrue(started.body().contains("You are the new manager of"));
+        assertTrue(started.body().contains("Not started"), "no place in the table before a match is played");
+        assertFalse(started.body().contains("Resign"), "resigning is on the board's page, not the hub");
 
         String tables = get("/career/tables");
         assertTrue(tables.contains("County Championship"), tables);
