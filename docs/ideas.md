@@ -12,9 +12,8 @@ each, as getting set and fielding did, so totals stay realistic.
 
 ## Players
 
-- **More detailed attributes.** A player is little more than batting, bowling, keeping and potential. Finer ones
-  (against pace and spin, temperament, running between the wickets, fielding positions) would give the market, the
-  team sheet and the ball calculators more to work with. It touches every calculator and the calibrations.
+- **More detailed attributes.** Composure, stamina, death bowling, close catching and throwing: now planned in
+  `player-attributes.md`.
 
 ## Longer arcs
 
