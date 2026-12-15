@@ -8,6 +8,7 @@ import org.merrihurst.subtletungsten.engine.ball.GroundEffect;
 import org.merrihurst.subtletungsten.engine.ball.KeeperStance;
 import org.merrihurst.subtletungsten.model.InningsPhase;
 import org.merrihurst.subtletungsten.engine.ball.Landing;
+import org.merrihurst.subtletungsten.engine.ball.SetUp;
 import org.merrihurst.subtletungsten.engine.mind.Decision;
 import org.merrihurst.subtletungsten.engine.mind.MatchMinds;
 import org.merrihurst.subtletungsten.engine.mind.PlayerMind;
@@ -174,7 +175,13 @@ public class OverCalculator {
             Trajectory trajectory = null;
             Zone towards = null;
             if (conditions.landingOn() != null) {
-                trajectory = trajectory(delivery, conditions, endInView);
+                // Planning and reading a set-up draw nothing, so only Delivering's generator is drawn from here
+                BowlingSituation situation = situation(delivery, endInView, balls);
+                BowlingPlan plan = conditions.minds().bowling().mind(bowler).plan(situation);
+                trajectory = trajectory(situation, plan, conditions);
+                if (plan.setUp() != SetUp.Kind.NONE) {
+                    delivery = delivery.withSetUp(conditions.minds().batting().mind(striker).readSetUp(plan.setUp()));
+                }
                 // Where a shot goes is only modelled for a ball that lands somewhere, which decides where it's hit
                 towards = strokeplay.aim(trajectory, striker, bowler, conditions.fieldFor(bowler),
                         delivery.reading());
@@ -293,16 +300,44 @@ public class OverCalculator {
     }
 
     /**
-     * Has the bowler decide where to aim, and bowls it.
+     * @param overSoFar the balls of the over bowled so far, from whose aims the bowler may be setting the batter up
+     * @return what the bowler knows when deciding where to aim the next ball
      */
-    private Trajectory trajectory(Delivery delivery, Conditions conditions, EndInView endInView) {
+    private static BowlingSituation situation(Delivery delivery, EndInView endInView, List<BallResult> overSoFar) {
+        // Made in one go, where a with-method for each component made and checked nine situations a ball
+        return new BowlingSituation(delivery.bowler(), delivery.batter(), delivery.phase(),
+                delivery.ballAge(), delivery.fatigue(), delivery.weather(), endInView.rough(), endInView.cracks(),
+                endInView.patches(), delivery.field(), endInView.wideLines(), delivery.category(),
+                aimedAt(overSoFar, delivery.batter()));
+    }
+
+    /**
+     * @return where the balls of the over to this batter since the other last faced were aimed, oldest first. A ball
+     * saved before balls were landed has nowhere it was aimed, so it ends the run as a ball to the other batter does
+     */
+    static List<PitchSpot> aimedAt(List<BallResult> overSoFar, Player batter) {
+        int from = overSoFar.size();
+        while (from > 0 && overSoFar.get(from - 1).trajectory() != null
+                && batter.equals(overSoFar.get(from - 1).batter())) {
+            from--;
+        }
+        if (from == overSoFar.size()) {
+            return List.of();
+        }
+        PitchSpot[] aimed = new PitchSpot[overSoFar.size() - from];
+        for (int i = from; i < overSoFar.size(); i++) {
+            aimed[i - from] = overSoFar.get(i).trajectory().target();
+        }
+        // Immutable already, so the situation keeps it rather than copying it again
+        return List.of(aimed);
+    }
+
+    /**
+     * Bowls the ball the bowler means to.
+     */
+    private Trajectory trajectory(BowlingSituation situation, BowlingPlan plan, Conditions conditions) {
         PitchInPlay pitch = conditions.landingOn();
         End end = conditions.end();
-        // Made in one go, where a with-method for each component made and checked nine situations a ball
-        BowlingSituation situation = new BowlingSituation(delivery.bowler(), delivery.batter(), delivery.phase(),
-                delivery.ballAge(), delivery.fatigue(), delivery.weather(), endInView.rough(), endInView.cracks(),
-                endInView.patches(), delivery.field(), endInView.wideLines(), delivery.category());
-        BowlingPlan plan = conditions.minds().bowling().mind(delivery.bowler()).plan(situation);
         return trajectoryModel.bowl(situation, plan, new TrajectoryModel.Surface() {
             @Override
             public PitchAttributes at(PitchSpot spot) {
@@ -480,7 +515,7 @@ public class OverCalculator {
             return new Delivery(bowler, striker, matchType, batter.intent(), pitch, batter.batterState(), ballAge,
                     ratingLost, keeping, batter.pressure(), weather, phase, nonStriker, Landing.NEUTRAL, field, null,
                     ground, reading(batter, bowler), category, arm,
-                    batter.farm(nonStriker, legalBalls, stillNeeded), false, stance);
+                    batter.farm(nonStriker, legalBalls, stillNeeded), false, stance, SetUp.NONE);
         }
 
         /**

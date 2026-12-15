@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.engine;
 
 import org.merrihurst.subtletungsten.engine.ball.AttributeBasedBallCalculator;
 import org.merrihurst.subtletungsten.engine.ball.FieldEffect;
+import org.merrihurst.subtletungsten.engine.ball.SetUp;
 import org.merrihurst.subtletungsten.model.InningsPhase;
 import org.merrihurst.subtletungsten.model.Weather;
 import org.merrihurst.subtletungsten.model.field.Depth;
@@ -18,6 +19,7 @@ import org.merrihurst.subtletungsten.model.pitch.WideLines;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
 import org.merrihurst.subtletungsten.model.players.BowlingArm;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
+import org.merrihurst.subtletungsten.model.players.BowlingStyle;
 
 import java.util.List;
 
@@ -59,23 +61,37 @@ public final class TargetChooser {
 
     /**
      * A spinner aims at deep enough rough outside the batter's off stump, going round the wicket or over it so as to
-     * bowl from that side; otherwise at an open crack, or failing that a patch known to keep low or kick; otherwise
-     * they bowl their stock ball: a good length, which at their speed is fuller than a seamer's, on the line that lets
-     * it turn past the edge or back into the stumps. A seamer bowls a good length in the off channel unless, in this
-     * order of preference, the field is set for the short ball and they're quick enough to bowl it, it's the death
-     * (yorkers are hardest to hit), there's a crack or known patch to hit, or the new ball is swinging (so it's pitched
-     * up to give it time to).
+     * bowl from that side, and wide of the crease; otherwise at an open crack, or failing that a patch known to keep
+     * low or kick; otherwise they bowl their stock ball: a good length, which at their speed is fuller than a seamer's,
+     * on the line that lets it turn past the edge or back into the stumps. A seamer bowls a good length in the off
+     * channel unless, in this order of preference, the field is set for the short ball and they're quick enough to bowl
+     * it, it's the death (yorkers are hardest to hit), there's a crack or known patch to hit, or the new ball is
+     * swinging (so it's pitched up to give it time to).
      * <p>
      * Bowlers bowl to their field: it's how the captain tells them the plan. Besides the short ball, a field packed on
      * one side moves the stock ball's line a step towards it, so that the shots it invites go where the fielders are.
      * None of the presets is packed enough to. Whether a batter is worth bouncing is the captain's call, in setting the
      * field, rather than the bowler's.
+     * <p>
+     * A bowler who has set the batter up over the over's earlier balls bowls the ball they were setting them up for
+     * instead (see {@link SetUps}).
      */
     public static BowlingPlan choose(BowlingSituation situation) {
+        BowlingPlan stock = stock(situation);
+        SetUp.Kind setUp = SetUps.next(situation);
+        return setUp == SetUp.Kind.NONE ? stock : SetUps.plan(setUp, stock, situation);
+    }
+
+    /**
+     * @return the plan for a ball that nothing has set up
+     */
+    private static BowlingPlan stock(BowlingSituation situation) {
         BowlingAttributes bowling = situation.bowler().bowlingAttributes();
         BattingHand hand = situation.batter().battingAttributes().hand();
-        // A right-arm seamer goes round the wicket to a left-hander, to stop the ball angling harmlessly across them
-        Angle angle = !bowling.style().isSpin() && bowling.arm() == BowlingArm.RIGHT && hand == BattingHand.LEFT
+        // A right-arm seamer goes round the wicket to a left-hander, to stop the ball angling harmlessly across them,
+        // and so does a right-arm off-spinner, so that the ball turning away from the bat comes in at the pads first
+        Angle angle = bowling.arm() == BowlingArm.RIGHT && hand == BattingHand.LEFT
+                && (!bowling.style().isSpin() || bowling.style() == BowlingStyle.FINGER_SPIN)
                 ? Angle.ROUND_THE_WICKET
                 : Angle.OVER_THE_WICKET;
 
@@ -208,10 +224,14 @@ public final class TargetChooser {
     }
 
     /**
-     * @return the angle that has the bowler release the ball on the same side of the stumps as a line, which for a
-     * right-armer over the wicket is their left
+     * From wide of the crease on the rough's side, the ball comes into the rough at an angle that carries on towards
+     * the batter's pads, so one that turns from it threatens the stumps and one that doesn't the pads. It costs a
+     * little accuracy (see {@code Delivering}).
+     *
+     * @return the angle that has the bowler release the ball wide of the crease on the same side of the stumps as a
+     * line, which for a right-armer over the wicket is their left
      */
     private static Angle angleFrom(BowlingArm arm, double lineCm) {
-        return (arm == BowlingArm.RIGHT) == (lineCm < 0) ? Angle.OVER_THE_WICKET : Angle.ROUND_THE_WICKET;
+        return Angle.of((arm == BowlingArm.RIGHT) == (lineCm < 0), true);
     }
 }

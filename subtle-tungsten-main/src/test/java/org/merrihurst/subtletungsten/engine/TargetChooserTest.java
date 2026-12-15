@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.engine;
 
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.engine.ball.FieldEffect;
+import org.merrihurst.subtletungsten.engine.ball.SetUp;
 import org.merrihurst.subtletungsten.model.InningsPhase;
 import org.merrihurst.subtletungsten.model.Weather;
 import org.merrihurst.subtletungsten.model.field.Field;
@@ -72,6 +73,28 @@ class TargetChooserTest {
         assertEquals(Angle.OVER_THE_WICKET, TargetChooser.choose(BowlingSituation.of(SEAMER, BATTER)).angle());
         assertEquals(Angle.OVER_THE_WICKET, TargetChooser.choose(BowlingSituation.of(
                 bowler(BowlingArm.LEFT, BowlingStyle.FAST), batter(BattingHand.LEFT, 60))).angle());
+    }
+
+    @Test
+    void offSpinnersGoRoundTheWicketToLeftHandersButLegSpinnersDoNot() {
+        Player lefty = batter(BattingHand.LEFT, 60);
+        assertEquals(Angle.ROUND_THE_WICKET, TargetChooser.choose(BowlingSituation.of(
+                bowler(BowlingArm.RIGHT, BowlingStyle.FINGER_SPIN), lefty)).angle());
+        assertEquals(Angle.OVER_THE_WICKET, TargetChooser.choose(BowlingSituation.of(
+                bowler(BowlingArm.RIGHT, BowlingStyle.WRIST_SPIN), lefty)).angle());
+        assertEquals(Angle.OVER_THE_WICKET, TargetChooser.choose(BowlingSituation.of(
+                bowler(BowlingArm.RIGHT, BowlingStyle.FINGER_SPIN), BATTER)).angle());
+    }
+
+    @Test
+    void aSetUpBallIsBowledOnceTheBatterIsSetUp() {
+        BowlingSituation situation = BowlingSituation.of(SEAMER, BATTER).withBallAge(2);
+        PitchSpot stock = TargetChooser.choose(situation).target();
+
+        BowlingPlan plan = TargetChooser.choose(situation.withAimedAt(List.of(stock, stock)));
+
+        assertEquals(new BowlingPlan(Angle.OVER_THE_WICKET, stock, SetUp.Kind.THE_OTHER_WAY), plan);
+        assertEquals(SetUp.Kind.NONE, TargetChooser.choose(situation.withAimedAt(List.of(stock))).setUp());
     }
 
     @Test
@@ -197,7 +220,7 @@ class TargetChooserTest {
                 aimer(BowlingStyle.FINGER_SPIN, 55), facer(BattingHand.LEFT)).withRough(List.of(rough)));
 
         assertEquals(rough.centre(), plan.target());
-        assertEquals(Angle.ROUND_THE_WICKET, plan.angle());
+        assertEquals(Angle.WIDE_ROUND_THE_WICKET, plan.angle());
     }
 
     @Test

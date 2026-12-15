@@ -2,8 +2,10 @@ package org.merrihurst.subtletungsten.engine;
 
 import org.merrihurst.subtletungsten.model.pitch.PitchSpot;
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.engine.ball.SetUp;
 import org.merrihurst.subtletungsten.model.PitchAttributes;
 import org.merrihurst.subtletungsten.model.Weather;
+import org.merrihurst.subtletungsten.model.pitch.Angle;
 import org.merrihurst.subtletungsten.model.pitch.Bounce;
 import org.merrihurst.subtletungsten.model.pitch.Length;
 import org.merrihurst.subtletungsten.model.pitch.Line;
@@ -136,6 +138,51 @@ class DeliveringTest {
         assertTrue(meanTurn(BowlingArm.RIGHT, BattingHand.LEFT, PitchAttributes.WORN) > 0);
         assertTrue(meanTurn(BowlingArm.LEFT, BattingHand.RIGHT, PitchAttributes.WORN) < 0);
         assertTrue(meanTurn(BowlingArm.LEFT, BattingHand.LEFT, PitchAttributes.WORN) < 0);
+    }
+
+    private static List<Trajectory> bowl(BowlingSituation situation, BowlingPlan plan, PitchAttributes surface) {
+        Delivering delivering = Delivering.seeded(new Random(1));
+        return Stream.generate(() -> delivering.bowl(situation, plan, _ -> surface)).limit(BALLS).toList();
+    }
+
+    @Test
+    void theOneThatComesBackSwingsTheOtherWay() {
+        BowlingSituation situation = BowlingSituation.of(bowler(BowlingArm.RIGHT, BowlingStyle.FAST, 70), BATTER)
+                .withBallAge(0);
+        BowlingPlan stock = TargetChooser.choose(situation);
+        BowlingPlan back = new BowlingPlan(stock.angle(), stock.target(), SetUp.Kind.THE_OTHER_WAY);
+
+        double away = bowl(situation, stock, PitchAttributes.MIDWAY).stream().mapToDouble(Trajectory::swingCm)
+                .average().orElseThrow();
+        double comingBack = bowl(situation, back, PitchAttributes.MIDWAY).stream().mapToDouble(Trajectory::swingCm)
+                .average().orElseThrow();
+
+        assertTrue(away < 0);
+        assertEquals(-away, comingBack, 0.01);
+    }
+
+    @Test
+    void theOneThatGoesStraightOnHardlyTurns() {
+        BowlingSituation situation = BowlingSituation.of(bowler(BowlingArm.RIGHT, BowlingStyle.FINGER_SPIN, 70),
+                BATTER);
+        BowlingPlan stock = TargetChooser.choose(situation);
+        BowlingPlan straight = new BowlingPlan(stock.angle(), stock.target(), SetUp.Kind.STRAIGHT_ON);
+
+        double turn = bowl(situation, stock, PitchAttributes.WORN).stream().mapToDouble(Trajectory::deviationCm)
+                .average().orElseThrow();
+        double skid = bowl(situation, straight, PitchAttributes.WORN).stream().mapToDouble(Trajectory::deviationCm)
+                .average().orElseThrow();
+
+        assertEquals(turn * Delivering.STRAIGHT_ON_TURN, skid, 0.01);
+    }
+
+    @Test
+    void bowlingWideOfTheCreaseCostsAccuracy() {
+        BowlingSituation situation = BowlingSituation.of(bowler(BowlingArm.RIGHT, BowlingStyle.FAST, 70), BATTER);
+        BowlingPlan close = TargetChooser.choose(situation);
+        BowlingPlan wide = new BowlingPlan(Angle.WIDE_OVER_THE_WICKET, close.target());
+
+        assertTrue(onTarget(situation, wide) < onTarget(situation, close) - 0.03);
     }
 
     @Test

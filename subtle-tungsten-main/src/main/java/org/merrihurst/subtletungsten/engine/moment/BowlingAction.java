@@ -7,7 +7,7 @@ import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 
 /**
  * How a bowler gets to the crease and lets go: none of it is modelled by the engine, so it follows from their pace,
- * their arm and the side of the stumps they bowled from.
+ * their arm and where on the crease they bowled from.
  *
  * @param bodyX     how far to the side of the stumps the bowler runs in
  * @param handX     how far to the side of the stumps the ball is let go
@@ -26,14 +26,17 @@ record BowlingAction(Pace pace, double bodyX, double handX, double heightM, doub
     static final int FOLLOW_THROUGH_MS = 1_200;
 
     private static final double BESIDE_STUMPS_M = 0.75;
+    /** Where a bowler wide of the crease runs in: most of the way out to the return crease, 1.32 m from the middle. */
+    private static final double WIDE_OF_STUMPS_M = 1.1;
     private static final double ARM_M = 0.35;
 
     static BowlingAction of(BowlingAttributes bowling, Angle angle) {
         boolean rightArm = bowling.arm() == BowlingArm.RIGHT;
-        boolean over = angle == Angle.OVER_THE_WICKET;
+        boolean over = angle.over();
         // Over the wicket the bowling arm is the one next to the stumps. A right-armer's body is then on the side a
         // bowler calls their left, which is +x, as Footmarks has their follow-through
-        double bodyX = rightArm == over ? BESIDE_STUMPS_M : -BESIDE_STUMPS_M;
+        double beside = angle.wide() ? WIDE_OF_STUMPS_M : BESIDE_STUMPS_M;
+        double bodyX = rightArm == over ? beside : -beside;
         double handX = bodyX + (rightArm ? -ARM_M : ARM_M);
         Pace pace = pace(bowling);
         return switch (pace) {

@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.engine;
 
 import org.merrihurst.subtletungsten.engine.ball.AttributeBasedBallCalculator;
+import org.merrihurst.subtletungsten.engine.ball.SetUp;
 import org.merrihurst.subtletungsten.model.PitchAttributes;
 import org.merrihurst.subtletungsten.model.Weather;
 import org.merrihurst.subtletungsten.model.pitch.Bounce;
@@ -48,6 +49,12 @@ public final class Delivering implements TrajectoryModel {
 
     /** How much more often a ball landing on a low patch keeps low, or one on a high spot kicks. */
     static final double PATCH_CHANCE = 0.3;
+
+    /** How much more a bowler wide of the crease spreads their line, as the angle is harder to bowl at. */
+    static final double WIDE_LINE_SPREAD = 1.1;
+
+    /** How much of their usual turn a spinner gets on the one that goes straight on (see {@link SetUps}). */
+    static final double STRAIGHT_ON_TURN = 0.2;
 
     private final Supplier<RandomGenerator> random;
 
@@ -112,7 +119,7 @@ public final class Delivering implements TrajectoryModel {
         // The same whatever the target: a full length is twice as long as a good one, which doesn't make a bowler aiming
         // for it twice as wild.
         double lengthSpread = Length.GOOD.halfWidthM(speed) / z;
-        double lineSpread = Line.of(target, hand).halfWidthCm() / z;
+        double lineSpread = Line.of(target, hand).halfWidthCm() / z * (plan.angle().wide() ? WIDE_LINE_SPREAD : 1);
 
         RandomGenerator random = this.random.get();
         double lengthDraw = random.nextGaussian();
@@ -121,7 +128,9 @@ public final class Delivering implements TrajectoryModel {
         double deviationDraw = random.nextGaussian();
         double bounceDraw = random.nextDouble();
 
-        double expectedSwing = expectedSwing(situation, movement);
+        // The one that swings the other way is held with the seam the other way, so the bowler expects that too
+        double expectedSwing = expectedSwing(situation, movement)
+                * (plan.setUp() == SetUp.Kind.THE_OTHER_WAY ? -1 : 1);
         double swingSpread = Math.min(Math.abs(expectedSwing) / 2, lineSpread / 2);
         double swingVariation = swingDraw * swingSpread;
         double lineMiss = lineDraw * Math.sqrt(lineSpread * lineSpread - swingSpread * swingSpread);
@@ -134,7 +143,8 @@ public final class Delivering implements TrajectoryModel {
             int away = hand == BattingHand.LEFT ? 1 : -1;
             int direction = bowling.turnsAwayFrom(hand) ? away : -away;
             // Some balls turn more than others, and a few hardly at all or even go the other way
-            deviation = direction * TURN_CM * movement * surface.spin() / 100 * (1 + deviationDraw / 2);
+            double turn = plan.setUp() == SetUp.Kind.STRAIGHT_ON ? STRAIGHT_ON_TURN : 1;
+            deviation = direction * TURN_CM * turn * movement * surface.spin() / 100 * (1 + deviationDraw / 2);
         } else {
             // A seamer can't tell which way the ball will go off the seam
             deviation = SEAM_CM * movement * surface.seamMovement() / 100 * deviationDraw;

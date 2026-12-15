@@ -135,8 +135,11 @@ before it.
 ## Later features this enables (the roadmap, not in this plan)
 
 - Temperament per player: a batter who ignores "defend", a nervous starter, a bowler who loses control as they tire.
-- Batter and bowler intentions resolved together: the bowler chooses a plan (short ball, line, field), the batter reads
-  it, and the calculator resolves both. This needs a new `Delivery` component, not an overload.
+- Batter and bowler intentions resolved together (done): a bowler sets a batter up over a run of balls (`SetUps`, part
+  of `TargetChooser`'s plan), the batter's mind weighs how likely they are to read the ball it sets up
+  (`PlayerMind.readSetUp`, by `SetUpReader`, from composure, the ability the ball tests and how set they are), and the
+  attribute-based calculator resolves both from `Delivery.setUp`. Nothing is drawn for the read: the chance is weighed
+  into the edges, and the set-up is worked out again from where the over's balls were aimed, so nothing new is saved.
 - Fielder and umpire minds, done as rules rather than `PlayerMind`s: how tired the fielders are, whether the keeper
   stands up and whether the umpire leans to the home side are worked out for each over (`InTheField`), from the overs
   since the last break, so they need no follower. `Fielding`, `Fumbling` and `Umpiring` keep their own random streams,

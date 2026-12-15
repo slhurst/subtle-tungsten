@@ -21,12 +21,6 @@ each, as getting set and fielding did, so totals stay realistic.
 - **Form across matches.** A run of scores lifts or lowers a player's confidence. It's the "memory across matches" of
   `player-minds.md`, and needs something saved.
 
-## Bowling
-
-- **Plans resolved against the batter.** The bowler sets a batter up (two outswingers, then the one that comes back)
-  and the batter reads it or doesn't. On the roadmap in `player-minds.md`, as a new `Delivery` component.
-- **Round the wicket, and the crease.** The angle changes the odds of an LBW and which footmarks a spinner can reach.
-
 ## Longer arcs
 
 - **Series and seasons, and injuries.** Now planned as part of the League: see `league.md`.

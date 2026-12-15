@@ -9,10 +9,13 @@ import com.google.common.collect.ImmutableList;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.engine.ball.Delivery;
 import org.merrihurst.subtletungsten.engine.ball.Landing;
+import org.merrihurst.subtletungsten.engine.ball.SetUp;
+import org.merrihurst.subtletungsten.model.pitch.Angle;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.PitchAttributes;
+import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.Weather;
 import org.merrihurst.subtletungsten.model.ground.Boundary;
 import org.merrihurst.subtletungsten.model.ground.MatchGround;
@@ -34,6 +37,7 @@ import java.util.OptionalLong;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class LandingPlayTest {
@@ -87,6 +91,40 @@ class LandingPlayTest {
             Zone towards = bowled.get(i).towards();
             assertTrue(shot.nowhere() || Zone.at(shot.angle()) == towards, shot + " " + towards);
         }
+    }
+
+    @Test
+    void aBatterWhoStaysOnStrikeIsSetUpOnce() {
+        bowl(calculator.on(new PitchInPlay(PitchSurface.NEUTRAL, Footmarks.NONE, 0, 1, List.of())));
+
+        List<SetUp.Kind> kinds = bowled.stream().map(d -> d.setUp().kind()).toList();
+        assertEquals(List.of(SetUp.Kind.NONE, SetUp.Kind.NONE), kinds.subList(0, SetUps.SET_UP_BALLS));
+        SetUp sprung = bowled.get(SetUps.SET_UP_BALLS).setUp();
+        assertNotEquals(SetUp.Kind.NONE, sprung.kind());
+        // The batter has faced the balls that set them up, and reads it as a mind that has seen them would
+        assertEquals(SetUpReader.read(sprung.kind(), batting.players().getFirst().battingAttributes(),
+                SetUps.SET_UP_BALLS), sprung);
+        assertTrue(kinds.subList(SetUps.SET_UP_BALLS + 1, kinds.size()).stream().allMatch(k -> k == SetUp.Kind.NONE));
+    }
+
+    @Test
+    void ballsBowledToTheOtherBatterOrNeverLandedSetNothingUp() {
+        Trajectory landed = new Trajectory(Angle.OVER_THE_WICKET, new PitchSpot(7, 0), new PitchSpot(7, 0), 0, 0,
+                Bounce.TRUE);
+        var striker = batting.players().get(0);
+        var other = batting.players().get(1);
+        BallResult toStriker = new BallResult(0, false, striker, null).withTrajectory(landed);
+
+        assertEquals(List.of(landed.target(), landed.target()),
+                OverCalculator.aimedAt(List.of(new BallResult(0, false, other, null).withTrajectory(landed),
+                        toStriker, toStriker), striker));
+        assertEquals(List.of(), OverCalculator.aimedAt(List.of(toStriker, new BallResult(0, false, striker, null)),
+                striker));
+        assertEquals(List.of(), OverCalculator.aimedAt(List.of(), striker));
+        // A new batter in after a wicket starts a run of their own
+        BallResult out = new BallResult(0, true, striker, WicketType.BOWLED).withTrajectory(landed);
+        BallResult toNewBatter = new BallResult(0, false, other, null).withTrajectory(landed);
+        assertEquals(List.of(landed.target()), OverCalculator.aimedAt(List.of(toStriker, out, toNewBatter), other));
     }
 
     @Test

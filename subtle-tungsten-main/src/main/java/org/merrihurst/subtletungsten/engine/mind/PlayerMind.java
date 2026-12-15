@@ -3,11 +3,13 @@ package org.merrihurst.subtletungsten.engine.mind;
 import org.merrihurst.subtletungsten.engine.BowlingPlan;
 import org.merrihurst.subtletungsten.engine.BowlingSituation;
 import org.merrihurst.subtletungsten.engine.FieldReader;
+import org.merrihurst.subtletungsten.engine.SetUpReader;
 import org.merrihurst.subtletungsten.engine.StrikeFarming;
 import org.merrihurst.subtletungsten.engine.TargetChooser;
 import org.merrihurst.subtletungsten.engine.ball.BatterState;
 import org.merrihurst.subtletungsten.engine.ball.Farming;
 import org.merrihurst.subtletungsten.engine.ball.Pressure;
+import org.merrihurst.subtletungsten.engine.ball.SetUp;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.field.Field;
@@ -128,6 +130,14 @@ public final class PlayerMind {
     public FieldReading read(Field field, Field standard, MatchType matchType, int bowlerMph) {
         return FieldReader.read(field, standard, matchType, instruction, batterState.ballsFaced(),
                 player.battingAttributes(), bowlerMph);
+    }
+
+    /**
+     * What the player makes, as a batter, of the ball a bowler has been setting them up for: how likely they are to
+     * read it, which is their own perception (see {@link SetUpReader}).
+     */
+    public SetUp readSetUp(SetUp.Kind kind) {
+        return SetUpReader.read(kind, player.battingAttributes(), batterState.ballsFaced());
     }
 
     /**
