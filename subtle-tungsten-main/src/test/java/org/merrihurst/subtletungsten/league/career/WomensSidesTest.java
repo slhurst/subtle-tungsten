@@ -1,0 +1,82 @@
+package org.merrihurst.subtletungsten.league.career;
+
+import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.league.world.ClubIds;
+import org.merrihurst.subtletungsten.league.world.ClubRoster;
+import org.merrihurst.subtletungsten.league.world.PlayerGenerator;
+import org.merrihurst.subtletungsten.league.world.WorldGenerator;
+import org.merrihurst.subtletungsten.model.Category;
+import org.merrihurst.subtletungsten.model.league.Contract;
+import org.merrihurst.subtletungsten.model.league.Division;
+import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
+import org.merrihurst.subtletungsten.model.players.BowlingStyle;
+
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class WomensSidesTest {
+
+    private static final WorldGenerator WORLDS = new WorldGenerator(new PlayerGenerator());
+
+    @Test
+    void aNewCareerHasEveryWomensSideWithItsSquad() {
+        Women women = Worlds.founded().women();
+        assertTrue(women.founded());
+        assertEquals(Map.of(Division.WOMEN_PREMIER, 10L, Division.WOMEN_CHAMPIONSHIP, 10L, Division.WOMEN_NORTH, 10L,
+                Division.WOMEN_SOUTH, 10L), women.divisions().values().stream()
+                .collect(Collectors.groupingBy(d -> d, Collectors.counting())));
+        assertEquals(8, women.outside().size());
+        for (int side : women.divisions().keySet()) {
+            assertEquals(Category.WOMEN, ClubIds.categoryOf(side));
+            long signed = women.market().contracts().stream().filter(c -> c.clubId() == side).count();
+            assertTrue(signed >= 18, side + " has " + signed);
+        }
+        for (ClubRoster roster : women.outside()) {
+            assertFalse(women.divisions().containsKey(roster.clubId()));
+            assertTrue(roster.players().size() >= 18);
+        }
+        Set<Integer> contracted = women.market().contracts().stream().map(Contract::playerId)
+                .collect(Collectors.toSet());
+        assertTrue(women.market().players().stream().anyMatch(p -> !contracted.contains(p.id())),
+                "some start out of contract");
+        assertTrue(women.players().allMatch(p -> p.category() == Category.WOMEN
+                && p.id() >= Women.FIRST_PLAYER_ID));
+    }
+
+    @Test
+    void theWomenAreNamedApartFromTheMenAndBowlAtTheirOwnPace() {
+        Career career = Worlds.founded();
+        Set<String> men = career.market().players().stream().map(p -> p.player().name()).collect(Collectors.toSet());
+        assertTrue(career.women().players().noneMatch(p -> men.contains(p.player().name())));
+        assertEquals(career.women().players().count(),
+                career.women().players().map(p -> p.player().name()).distinct().count());
+        for (BowlingStyle style : BowlingStyle.values()) {
+            double speed = career.women().players().map(LeaguePlayer::player)
+                    .filter(p -> p.bowlingAttributes().style() == style)
+                    .mapToInt(p -> p.bowlingAttributes().speedInMph()).average().orElseThrow();
+            assertEquals(style.typicalSpeedInMph(Category.WOMEN), speed, 4, style.name());
+        }
+    }
+
+    @Test
+    void foundingIsTheSameEachTimeAndOnlyOnce() {
+        Career career = Worlds.founded();
+        assertSame(career, WomensSides.found(career, Worlds.CLUBS, WORLDS));
+        assertEquals(career.women(), WomensSides.found(career.withWomen(Women.NONE), Worlds.CLUBS, WORLDS).women());
+    }
+
+    @Test
+    void aCareerWithoutWomenGetsThemAsItsNextSeasonBeginsAndTheMensWorldIsTheSame() {
+        Career held = Worlds.endOfFirstSeason();
+        Career rolled = Worlds.QUICK.advance(held.withWomen(Women.NONE), _ -> Optional.empty()).career();
+        assertEquals(held.season() + 1, rolled.season());
+        assertTrue(rolled.women().founded());
+        Career withWomen = Worlds.QUICK.advance(held, _ -> Optional.empty()).career();
+        assertEquals(withWomen.market(), rolled.market());
+        assertEquals(withWomen.competition(), rolled.competition());
+    }
+}

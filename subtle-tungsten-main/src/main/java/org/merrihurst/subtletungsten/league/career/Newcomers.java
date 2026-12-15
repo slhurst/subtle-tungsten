@@ -115,6 +115,7 @@ final class Newcomers {
             career.market().players().forEach(p -> names.add(p.player().name()));
             career.world().amateurRosters().forEach(r -> r.players().forEach(p -> names.add(p.player().name())));
             career.squads().academy().players().forEach(p -> names.add(p.player().name()));
+            career.women().players().forEach(p -> names.add(p.player().name()));
             nextId = Rollover.nextPlayerId(career);
         }
         return names;

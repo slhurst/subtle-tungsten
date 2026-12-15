@@ -117,7 +117,8 @@ public final class Development {
         // Form is carried in PlayerCondition, so a player comes out of the winter with none
         Player after = new Player(before.name(), battingAfter, bowlingAfter, before.wicketkeeper(), 0,
                 fieldingAfter);
-        return new LeaguePlayer(player.id(), after, age, player.nationality(), player.overseas(), player.potential());
+        return new LeaguePlayer(player.id(), after, age, player.nationality(), player.overseas(), player.potential(),
+                player.category());
     }
 
     private static int change(int rating, int potential, int age, Ageing ageing, double coaching, double growth,
