@@ -24,7 +24,8 @@ So:
 
 ## Status
 
-Nothing is built. Each stage in "Stages" is one PR.
+Nothing is built. Each stage in "Stages" is one PR, and updates this section as it lands. The first stage also
+adds a pointer to this plan to CLAUDE.md's layout section, as the other plans have.
 
 ## Principles
 
@@ -50,7 +51,7 @@ Nothing is built. Each stage in "Stages" is one PR.
 
 These are the figures the women's odds are tuned to, as the men's are tuned to `CalibrationReport.Targets`. **They
 are provisional**: from memory of recent international and English domestic cricket, rounded. The women's odds stage
-starts by checking each against ESPNcricinfo's Statsguru (women's ODIs and T20Is since 2022, and the domestic 50-over
+starts by checking each against ESPNcricinfo's Statsguru, as a condition of that PR being merged, (women's ODIs and T20Is since 2022, and the domestic 50-over
 and T20 competitions) and writing the sources into the targets' comments, before any odds are tuned to them. The
 targets are ranges wide enough that a source a few runs either way doesn't matter.
 
@@ -120,7 +121,11 @@ Other differences the engine needs:
   ground's 16 radii by the same factor, so that the mean is 8 metres shorter (about where English grounds put the
   women's rope), then clamps each to the women's range of 55 to 64 m. Scaling keeps the ground's shape; a round ground
   stays exactly round (`Boundary.circular`), as all its radii scale and clamp alike. Where the clamp bites on a very
-  lopsided ground, the long side is shortened more than the short one, which is what a groundsman does with a rope. `GroundEffect` judges a boundary against the category's
+  lopsided ground, the long side is shortened more than the short one, which is what a groundsman does with a rope,
+  and the mean ends up a little more or less than 8 m shorter. That's fine, because `GroundEffect` never uses the
+  nominal figure: it reads the distances the match's `Boundary` actually has, on each bearing, against the women's
+  reference, as it does for a men's ground. The reference ground (68 m round) becomes exactly the women's reference
+  (60 m round), which a test pins. `GroundEffect` judges a boundary against the category's
   reference, `Boundary.REFERENCE_M` (68) for men and a new women's reference of 60 m, so a women's match at an average
   ground scores as the women's tables say, and a short or long ground moves it as a men's ground does.
   `GroundEffect.neutral(category)` replaces `NEUTRAL` where a category is known; `NEUTRAL` stays the men's.
@@ -129,8 +134,8 @@ Other differences the engine needs:
   attempted) rather than from a new draw.
 - **Rain.** `RainRule`'s constants are fitted to how this engine scores (`RainRuleCalibrationTest`). Women's cricket
   scores differently, so the rule gets a second set of constants fitted the same way, chosen by the match's category.
-  `docs/rain.md` notes that nothing uses the rule's revision yet beyond the fixtures, so this waits for the fixtures
-  stage.
+  It's needed as soon as women's fixtures are played, so it comes with the women's season (stage 7); a rain-hit women's
+  fixture never uses the men's constants.
 - **Moments.** `MomentRule`'s weights are tuned against `MomentRateCalibrationTest`. A six is rarer in a women's match,
   so it's a bigger moment; the rule reads the category and the test gets a women's case, so that about as many balls a
   match are stopped for.
@@ -188,7 +193,9 @@ Other differences the engine needs:
 - **Side ids.** `ClubIds.sideOf(clubId, category)` is the club id for men and the club id plus 10,000 for women; an
   amateur women's side is 11,001 and up. Nothing reaches 10,000 now: static clubs are 1 to 70 (71 up for the new
   women-only clubs) and a career's amateur clubs are 1,001 to 1,060 (`WorldGenerator.AMATEUR_CLUBS`), so the women's
-  ranges can't meet the men's while the men's amateurs stay under 10,000, which `ClubIds` asserts. Ids are used as map
+  ranges can't meet the men's while the men's amateurs stay under 10,000, which `ClubIds` asserts, along with
+  static clubs staying under 1,000. There are two categories; a third would take the next 10,000 (20,000 and up), and
+  `ClubIds.categoryOf` is the one place that knows. Ids are used as map
   keys and in seeds (`Streams.of` takes fixture ids, not club ids), never as array indexes. `ClubIds.clubOf(sideId)` and `ClubIds.categoryOf(sideId)` go back. So
   `Competition.divisions`, `Fixture.homeClubId`, `MarketClub.clubId`, the squads and the tables, which are all keyed
   by an int id, take a women's side without change, and a reader of an old save sees only men's ids.
@@ -255,7 +262,9 @@ four-day Friday to Monday, and T20s and 50-over matches at weekends).
   busy, the women's side plays at its outground.
 - **Outgrounds.** A club's women's side may name its own ground in `club_side.ground_id`: a smaller ground in the same
   county, as many real women's sides use. A side without one that needs one gets a generated small ground (as an
-  amateur club's is), kept in the `World`. A women-only club has its own ground and never clashes.
+  amateur club's is), kept in the `World` and saved with it, so it's the same ground all career. An outground doesn't
+  count towards `GroundGrading`, which grades a club's main ground. A women-only club has its own ground and never
+  clashes.
 - **Semi-professional men's clubs** play at weekends, so their women's sides clash more. They are the clubs most
   likely to need the swap or the outground, which is realistic.
 
@@ -344,7 +353,10 @@ sharing. What's new is how much a women's side brings in and costs.
   as `MEN`. When it loads, `WomensSides.found` adds the women's sides, their players and their places in the women's
   pyramid (from the static data's starting divisions, as the pre-history isn't replayed), drawn from
   `Purpose.WOMEN`'s generator, seeded from the career's seed and the season it's loaded in
-  (`Streams.of(seed, Purpose.WOMEN, season, 0)`), so loading the same save twice gives the same women's world. It runs
+  (`Streams.of(seed, Purpose.WOMEN, season, 0)`), so loading the same save twice gives the same women's world. The
+  migrated career is saved in the new format at the next save, so it's migrated once; the same old save loaded in a
+  different season would get a different women's world, which nothing depends on, as nothing outside the career
+  refers to it. It runs
   in `CareerMapper.decode` for a snapshot older than format 6, as `Groundspeople.found` does for one older than format
   3, so the career is migrated once, as it loads, and saved in the new format next time. The women's divisions are
   added to `Competition.divisions` then; their fixtures start at the next season's schedule, so a season under way
@@ -373,9 +385,9 @@ few hundred lines, M up to about a thousand, L more, which may need splitting wh
 6. **The women's world.** (L) `LeaguePlayer.category`, women's squads generated at founding and for old careers at load,
    the market split by category, `CareerMapper` format 6. Women's sides exist with squads but play nothing.
 7. **The women's season.** (L) The women's calendar, `SeasonScheduler`'s second pass with shared grounds and double-headers,
-   the tables, promotion and relegation, and the pages' category switch. Women's fixtures are all computer against
+   the tables, promotion and relegation, the women's `RainRule` constants, and the pages' category switch. Women's fixtures are all computer against
    computer.
-8. **The Women's Cup.** (M) Amateur women's clubs, the draw and rounds, and the women's `RainRule` constants.
+8. **The Women's Cup.** (M) Amateur women's clubs, and the draw and rounds.
 9. **Money.** (L) `LedgerEntry.side`, women's gates, central and prize money, `SlotType.WOMEN_SHIRT`, wages and the wage
    split, the board's per-side targets, and `EconomyRunner`'s women's checks.
 10. **Managing a women's side.** (L) Appointments to sides, the club picker and the job market with women's sides, the
