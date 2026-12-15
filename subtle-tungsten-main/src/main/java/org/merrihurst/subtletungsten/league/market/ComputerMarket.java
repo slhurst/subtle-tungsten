@@ -29,6 +29,18 @@ public final class ComputerMarket {
      * cash, so the bar rises with every one, and a run of them can never take more than the club had.
      */
     private static final long SEVERANCE_CASH_DIVISOR = 2;
+    /**
+     * The share of its wage budget a computer club means to spend. It pays above what players ask until its squad, at
+     * the wages it offers, would cost this much of it, short of all of it so that a leaner season's budget isn't
+     * broken at once.
+     */
+    static final double SPENDING_SHARE = 0.8;
+    /** The most over what a player asks that a club pays, however rich. */
+    static final double MOST_PREMIUM = 1.75;
+    /** How much better than its weakest regular a club paying the going rate wants a signing to be. */
+    static final int PLAIN_UPGRADE = 6;
+    /** How much better a club with the most to spend wants a signing to be. */
+    static final int RICHEST_UPGRADE = 2;
     private static final Comparator<LeaguePlayer> BEST_FIRST = Comparator
             .<LeaguePlayer>comparingInt(p -> PlayerValuation.ability(p.player())).reversed()
             .thenComparingInt(LeaguePlayer::id);
@@ -161,12 +173,13 @@ public final class ComputerMarket {
                 .filter(p -> book.contract(p.id()).orElseThrow().expirySeason() > book.season()).count();
         boolean keeper = own.stream().anyMatch(p -> p.player().wicketkeeper()
                 && book.contract(p.id()).orElseThrow().expirySeason() > book.season());
+        double premium = premium(book, clubId);
         for (LeaguePlayer player : own) {
             if (book.contract(player.id()).orElseThrow().expirySeason() > book.season()) {
                 continue;
             }
             boolean wanted = staying < TARGET_ROSTER || !keeper && player.player().wicketkeeper();
-            if (wanted && tryRenew(book, player.id())) {
+            if (wanted && tryRenew(book, player.id(), premium)) {
                 staying++;
                 keeper |= player.player().wicketkeeper();
             }
@@ -184,14 +197,14 @@ public final class ComputerMarket {
             }
             Contract contract = book.contract(player.id()).orElseThrow();
             if (!contract.fullTime() && book.unwilling(player.id(), clubId).isEmpty()) {
-                book.extend(contract, book.demand(player.id(), clubId));
+                book.extend(contract, offer(book, player.id(), clubId, premium(book, clubId)));
             }
         }
     }
 
-    private static boolean tryRenew(MarketBook book, int playerId) {
+    private static boolean tryRenew(MarketBook book, int playerId, double premium) {
         Contract contract = book.contract(playerId).orElseThrow();
-        PersonalTerms terms = book.demand(playerId, contract.clubId());
+        PersonalTerms terms = offer(book, playerId, contract.clubId(), premium);
         long bill = book.wageBill(contract.clubId()) - contract.annualWage() + terms.annualWage();
         if (book.unwilling(playerId, contract.clubId()).isPresent()
                 || bill > book.club(contract.clubId()).wageBudget()) {
@@ -228,17 +241,54 @@ public final class ComputerMarket {
         int seller = book.contract(player.id()).orElseThrow().clubId();
         for (int buyer : buyers) {
             Bid bid = new Bid(buyer, player.id(), fee);
-            if (buyer != seller && book.saleBlock(bid).isEmpty() && affordsTerms(book, player.id(), buyer)) {
-                book.complete(bid, book.demand(player.id(), buyer));
+            PersonalTerms terms = book.demand(player.id(), buyer);
+            if (buyer != seller && book.saleBlock(bid).isEmpty() && affordsTerms(book, player.id(), buyer, terms)) {
+                book.complete(bid, terms);
                 return true;
             }
         }
         return false;
     }
 
-    private static boolean affordsTerms(MarketBook book, int playerId, int clubId) {
+    private static boolean affordsTerms(MarketBook book, int playerId, int clubId, PersonalTerms terms) {
         return book.unwilling(playerId, clubId).isEmpty()
-                && book.wageBill(clubId) + book.demand(playerId, clubId).annualWage() <= book.club(clubId).wageBudget();
+                && book.wageBill(clubId) + terms.annualWage() <= book.club(clubId).wageBudget();
+    }
+
+    /**
+     * How far over what players ask a computer club pays: as far as it takes for its squad, at those wages, to cost
+     * {@link #SPENDING_SHARE} of its budget, and no further than {@link #MOST_PREMIUM}. A rich club so spends its money
+     * on its players, which a player asking the same of every club in a division would otherwise leave in the bank, and
+     * a player it has paid above the going rate asks as much again of whoever would take him from it
+     * ({@link MarketBook#demand}), so the better offer keeps him.
+     */
+    static double premium(MarketBook book, int clubId) {
+        long going = 0;
+        for (LeaguePlayer player : book.ownPlayers(clubId)) {
+            going += book.goingRate(player.id(), clubId).annualWage();
+        }
+        return going <= 0 ? 1 : Math.clamp(SPENDING_SHARE * book.club(clubId).wageBudget() / going, 1, MOST_PREMIUM);
+    }
+
+    /**
+     * How much better than its weakest regular a player must be for a club to sign him when it isn't short: a clear
+     * upgrade for a club paying the going rate, and less of one the more money it has to spend, down to
+     * {@link #RICHEST_UPGRADE} for a club whose premium is at its most, so that a rich club spends its budget on
+     * better players rather than only on paying the same ones more.
+     */
+    static int upgradeMargin(double premium) {
+        double room = (premium - 1) / (MOST_PREMIUM - 1);
+        return (int) Math.round(PLAIN_UPGRADE - (PLAIN_UPGRADE - RICHEST_UPGRADE) * room);
+    }
+
+    /**
+     * @return the going rate for the player raised by the club's premium, or what he asks if that's more. The premium is
+     * on the going rate, not on what he's paid now, or a player passed between rich clubs would cost more each time
+     */
+    static PersonalTerms offer(MarketBook book, int playerId, int clubId, double premium) {
+        PersonalTerms asked = book.demand(playerId, clubId);
+        long raised = PlayerValuation.roundToHundred(book.goingRate(playerId, clubId).annualWage() * premium);
+        return new PersonalTerms(Math.max(asked.annualWage(), raised), asked.seasons(), asked.fullTime());
     }
 
     /**
@@ -252,9 +302,10 @@ public final class ComputerMarket {
             Optional<SquadNeed> need = need(own);
             boolean shortHanded = own.size() < TARGET_ROSTER;
             int regular = starterStandard(own);
+            double premium = premium(book, clubId);
             double floor = need.isPresent() || shortHanded
                     ? book.typicalAbility(book.club(clubId).division()) - STOPGAP_MARGIN
-                    : regular + 6;
+                    : regular + upgradeMargin(premium);
             boolean mayTakeFreeAgent = !freeAgentSigned;
             // Lazily, so that only the best candidates are looked into
             Optional<DealType> signing = book.players().stream()
@@ -264,9 +315,9 @@ public final class ComputerMarket {
                             || (mayTakeFreeAgent && wantsFreeAgent(p, need.isPresent(), shortHanded, regular, week)))
                     .filter(p -> need.map(role -> SquadNeed.of(p.player()) == role).orElse(true))
                     .sorted(BEST_FIRST)
-                    .filter(p -> available(book, p, clubId, userClubs))
+                    .filter(p -> available(book, p, clubId, userClubs, premium))
                     .limit(CANDIDATES_TRIED)
-                    .map(p -> acquire(book, p.id(), clubId))
+                    .map(p -> acquire(book, p.id(), clubId, premium))
                     .flatMap(Optional::stream)
                     .findFirst();
             if (signing.isEmpty()) {
@@ -312,7 +363,8 @@ public final class ComputerMarket {
                 .map(p -> PlayerValuation.ability(p.player())).orElse(0);
     }
 
-    private static boolean available(MarketBook book, LeaguePlayer player, int clubId, Set<Integer> userClubs) {
+    private static boolean available(MarketBook book, LeaguePlayer player, int clubId, Set<Integer> userClubs,
+                                     double premium) {
         Optional<Contract> contract = book.contract(player.id());
         if (contract.isPresent()) {
             Bid bid = new Bid(clubId, player.id(), book.askingPrice(player.id()));
@@ -320,7 +372,8 @@ public final class ComputerMarket {
                 return false;
             }
         }
-        return !book.club(clubId).embargoed() && book.hasRoom(clubId) && affordsTerms(book, player.id(), clubId);
+        return !book.club(clubId).embargoed() && book.hasRoom(clubId)
+                && affordsTerms(book, player.id(), clubId, offer(book, player.id(), clubId, premium));
     }
 
     /**
@@ -331,12 +384,12 @@ public final class ComputerMarket {
     /**
      * @return the kind of deal that brought the player in, or empty if none could
      */
-    private static Optional<DealType> acquire(MarketBook book, int playerId, int clubId) {
+    private static Optional<DealType> acquire(MarketBook book, int playerId, int clubId, double premium) {
+        PersonalTerms terms = offer(book, playerId, clubId, premium);
         // An earlier candidate's refusal changes nothing, but check again in case the budget has
-        if (!affordsTerms(book, playerId, clubId)) {
+        if (!affordsTerms(book, playerId, clubId, terms)) {
             return Optional.empty();
         }
-        PersonalTerms terms = book.demand(playerId, clubId);
         if (book.contract(playerId).isEmpty()) {
             return Optional.of(book.signFreeAgent(playerId, clubId, terms).type());
         }
@@ -443,7 +496,8 @@ public final class ComputerMarket {
                 Bid bid = new Bid(buyer, player.id(), fee);
                 boolean wants = PlayerValuation.ability(player.player())
                         > starterStandard(book.ownPlayers(buyer));
-                if (wants && book.transferBlock(bid).isEmpty() && affordsTerms(book, player.id(), buyer)) {
+                if (wants && book.transferBlock(bid).isEmpty()
+                        && affordsTerms(book, player.id(), buyer, book.demand(player.id(), buyer))) {
                     approaches.add(bid);
                 }
             }

@@ -419,4 +419,42 @@ class ComputerMarketTest {
         JsonMapper mapper = JsonMapper.builder().build();
         assertEquals(state, mapper.readValue(mapper.writeValueAsString(state), MarketState.class));
     }
+
+    @Test
+    void aRichClubPaysAboveWhatPlayersAskAndAPoorOneDoesNot() {
+        MarketWorld world = new MarketWorld().club(1, Division.ONE).squad(1, 76).club(2, Division.ONE).squad(2, 76);
+        long going = PlayerValuation.averageWage(Division.ONE) * 20;
+        world.clubs.set(0, new MarketClub(1, Division.ONE, going * 10, 0, false));
+        world.clubs.set(1, new MarketClub(2, Division.ONE, going / 2, 0, false));
+        MarketBook book = world.open(0);
+        assertEquals(ComputerMarket.MOST_PREMIUM, ComputerMarket.premium(book, 1));
+        assertEquals(1, ComputerMarket.premium(book, 2));
+        LeaguePlayer free = world.freeAgent(Role.BATTER, 76, 26);
+        book = world.open(0);
+        long asked = book.demand(free.id(), 1).annualWage();
+        assertTrue(ComputerMarket.offer(book, free.id(), 1, ComputerMarket.premium(book, 1)).annualWage() > asked);
+        assertEquals(asked, ComputerMarket.offer(book, free.id(), 2, ComputerMarket.premium(book, 2)).annualWage());
+    }
+
+    @Test
+    void aPremiumIsOnTheGoingRateSoItDoesNotGrowWithEachMove() {
+        MarketWorld world = new MarketWorld().club(1, Division.ONE).club(2, Division.ONE);
+        LeaguePlayer star = world.signed(1, Role.BATTER, 76, 26);
+        MarketBook book = world.open(0);
+        long going = book.goingRate(star.id(), 2).annualWage();
+        // Paid half as much again as he'd ask, which the next club must at least match
+        world.contracts.set(0, new Contract(star.id(), 1, going * 3 / 2, world.season + 1, true));
+        book = world.open(0);
+        assertEquals(going * 3 / 2, book.demand(star.id(), 2).annualWage());
+        assertEquals(going * 3 / 2, ComputerMarket.offer(book, star.id(), 2, 1.25).annualWage());
+        assertEquals(PlayerValuation.roundToHundred(going * 1.75),
+                ComputerMarket.offer(book, star.id(), 2, 1.75).annualWage());
+    }
+
+    @Test
+    void theRicherTheClubTheSmallerAnUpgradeItSignsFor() {
+        assertEquals(ComputerMarket.PLAIN_UPGRADE, ComputerMarket.upgradeMargin(1));
+        assertEquals(ComputerMarket.RICHEST_UPGRADE, ComputerMarket.upgradeMargin(ComputerMarket.MOST_PREMIUM));
+        assertTrue(ComputerMarket.upgradeMargin(1.4) < ComputerMarket.PLAIN_UPGRADE);
+    }
 }

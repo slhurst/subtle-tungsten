@@ -374,4 +374,16 @@ class MarketBookTest {
             before = wage;
         }
     }
+
+    @Test
+    void aPlayerAsksAtLeastWhatHesPaidToMoveWithinHisDivisionButNotToDropOne() {
+        MarketWorld world = new MarketWorld().club(1, Division.ONE).club(2, Division.ONE).club(3, Division.TWO);
+        LeaguePlayer player = world.signed(1, Role.BATTER, 70, 26);
+        long going = world.open(0).goingRate(player.id(), 2).annualWage();
+        world.contracts.set(0, new Contract(player.id(), 1, going * 2, world.season + 1, true));
+        MarketBook book = world.open(0);
+        assertEquals(going * 2, book.demand(player.id(), 2).annualWage());
+        assertEquals(going, book.demand(player.id(), 1).annualWage(), "staying, he asks the going rate");
+        assertEquals(book.goingRate(player.id(), 3), book.demand(player.id(), 3));
+    }
 }
