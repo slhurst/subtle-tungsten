@@ -4,8 +4,8 @@ import java.util.Map;
 
 /**
  * What the players bring into a match from outside it, as a league's do: tiredness from earlier matches, how likely
- * bowling is to hurt them, how much the occasion weighs on them, and how sure of themselves their form has made them. Players are named, as a match tells them apart by
- * name. A match with no league around it has {@link #NONE}.
+ * bowling is to hurt them, how much the occasion weighs on them, and how sure of themselves their form has made them.
+ * Players are named, as a match tells them apart by name. A match with no league around it has {@link #NONE}.
  *
  * @param carried  the overs of a fast bowler's effort each player still feels from earlier matches (as
  *                 {@code Workload.Tiredness.workload}); anyone not listed starts fresh

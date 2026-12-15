@@ -335,6 +335,7 @@ public class AttributeBasedBallCalculator implements BallCalculator {
         if (delivery.freeHit()) {
             told = told.times(BallOdds.FREE_HIT);
         }
+        // Each of these only multiplies the factors, so the order they're applied in makes no difference
         BallOdds.Approach chosen = odds.withConfidence(odds.inACollapse(odds.underPressure(odds.whenFaced(told,
                 delivery.batterState(), calm), delivery.pressure(), calm), delivery.pressure(), batting),
                 delivery.confidence(), delivery.batterState());
