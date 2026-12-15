@@ -8,6 +8,7 @@ import org.merrihurst.subtletungsten.league.career.Worlds;
 import org.merrihurst.subtletungsten.league.competition.PointsSystem;
 import org.merrihurst.subtletungsten.league.competition.PointsSystem.FormatPoints;
 import org.merrihurst.subtletungsten.league.competition.Standing;
+import org.merrihurst.subtletungsten.model.league.Division;
 
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -18,7 +19,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.OptionalInt;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -39,15 +40,37 @@ class CareerTablesControllerTest {
         Career career = Worlds.founded();
         Clubs names = new Clubs(Worlds.CLUBS, career);
         CareerTablesController.Row docked = CareerTablesController.row(
-                new Standing(1, 1, 2, 2, 0, 0, 0, 0, 0, 8, 12, 0.5), names, OptionalInt.empty());
+                new Standing(1, 1, 2, 2, 0, 0, 0, 0, 0, 8, 12, 0.5), names, OptionalInt.empty(), null, List.of());
         CareerTablesController.Row clean = CareerTablesController.row(
-                new Standing(2, 2, 2, 1, 1, 0, 0, 0, 0, 4, 0, null), names, OptionalInt.empty());
+                new Standing(2, 2, 2, 1, 1, 0, 0, 0, 0, 4, 0, null), names, OptionalInt.empty(), null, List.of());
 
         String page = render(List.of(docked, clean));
 
         assertTrue(page.contains("(-12)"), page);
         assertFalse(page.contains("(-0)"), page);
         assertEquals(1, page.split("Points deducted", -1).length - 1, page);
+    }
+
+    @Test
+    void theTopAndBottomPlacesAreMarkedAsTheDivisionsMovementHasThem() {
+        assertEquals("st-up", CareerTablesController.zone(2, 12, Division.TWO));
+        assertNull(CareerTablesController.zone(3, 12, Division.TWO));
+        assertEquals("st-down", CareerTablesController.zone(11, 12, Division.TWO));
+        assertNull(CareerTablesController.zone(1, 18, Division.ONE), "nobody goes up from the top");
+        assertEquals("st-up", CareerTablesController.zone(1, 14, Division.NATIONAL_NORTH));
+        assertNull(CareerTablesController.zone(2, 14, Division.NATIONAL_NORTH), "only the champions go up");
+        assertNull(CareerTablesController.zone(14, 14, Division.NATIONAL_NORTH), "and nobody goes down");
+    }
+
+    @Test
+    void aClubsFormIsItsLastFiveLeagueResults() {
+        Career career = Worlds.founded();
+        assertEquals(Map.of(), CareerTablesController.form(career, Division.TWO), "nothing is played before the season");
+        CareerTablesController.Row row = CareerTablesController.row(
+                new Standing(1, 1, 2, 2, 0, 0, 0, 0, 0, 8, 0, 0.5), new Clubs(Worlds.CLUBS, career),
+                OptionalInt.empty(), "st-up", List.of(new CareerTablesController.FormView("W", "text-bg-success", "Won")));
+        String page = render(List.of(row));
+        assertTrue(page.contains("class=\"st-up\"") && page.contains("(Won)</span>"), page);
     }
 
     @Test

@@ -23,6 +23,30 @@ public class PromotionRelegation {
     }
 
     /**
+     * @return how many clubs at the top of the division go up at the season's end if their grounds grade: two in the
+     * League below the top, a National League region's champions
+     */
+    public static int promotionPlaces(Division division) {
+        return switch (division) {
+            case ONE -> 0;
+            case TWO, THREE, FOUR -> PLACES;
+            case NATIONAL_NORTH, NATIONAL_SOUTH -> 1;
+        };
+    }
+
+    /**
+     * @return how many clubs at the bottom of the division go down at the season's end, as many as come up to it when
+     * every ground grades: two from each League division, one for each National League region's champions from the
+     * bottom one
+     */
+    public static int relegationPlaces(Division division) {
+        return switch (division) {
+            case ONE, TWO, THREE, FOUR -> PLACES;
+            case NATIONAL_NORTH, NATIONAL_SOUTH -> 0;
+        };
+    }
+
+    /**
      * @param tables   every division's final table
      * @param clubs    the clubs by id, for the region each relegated one drops into
      * @param grounds  the grounds as they are now, by club id

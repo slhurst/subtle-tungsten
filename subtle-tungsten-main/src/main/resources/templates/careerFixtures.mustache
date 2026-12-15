@@ -25,7 +25,7 @@
             <div class="card-body p-4">
                 <h2 class="h5 mb-3">Your season</h2>
                 {{#ownLines}}
-                {{#line}}<p class="mb-2"><span class="text-body-secondary">Week {{week}}.</span> {{home}} v {{away}} ({{competition}}, {{format}}){{#derby}} <span class="badge text-bg-warning derby">{{derby}}</span>{{/derby}}{{#played}}<br><span class="small">{{result}} <a href="/career/scorecard?fixtureId={{id}}">Scorecard</a></span>{{/played}}</p>{{/line}}
+                {{#line}}<p class="mb-2"><span class="text-body-secondary">Week {{week}}.</span> {{#homeHref}}<a href="{{homeHref}}">{{home}}</a>{{/homeHref}}{{^homeHref}}{{home}}{{/homeHref}} v {{#awayHref}}<a href="{{awayHref}}">{{away}}</a>{{/awayHref}}{{^awayHref}}{{away}}{{/awayHref}} ({{competition}}, {{format}}){{#derby}} <span class="badge text-bg-warning derby">{{derby}}</span>{{/derby}}{{#played}}<br><span class="small">{{result}} <a href="/career/scorecard?fixtureId={{id}}">Scorecard</a></span>{{/played}}</p>{{/line}}
                 {{#askable}}<form action="/career/fixtures/pitch" method="post" class="d-flex gap-2 align-items-center mb-3 small">
                     <input type="hidden" name="fixtureId" value="{{line.id}}">
                     <label for="pitch-{{line.id}}" class="text-body-secondary">Pitch</label>

@@ -1,4 +1,10 @@
-{{#weekLines}}
-<p class="mb-2{{#mine}} fw-semibold{{/mine}}">{{home}} v {{away}} <span class="text-body-secondary">({{competition}}, {{format}})</span>{{#derby}} <span class="badge text-bg-warning derby">{{derby}}</span>{{/derby}}{{#played}}<br><span class="small">{{result}} <a href="/career/scorecard?fixtureId={{id}}">Scorecard</a></span>{{/played}}</p>
-{{/weekLines}}
+{{#mineThisWeek}}{{#-first}}<h2 class="h6">Your club</h2><div class="mb-3 fw-semibold">{{/-first}}
+{{> partials/fixtureLine}}
+{{#-last}}</div>{{/-last}}{{/mineThisWeek}}
+{{#groups}}
+<details class="mb-2"{{#open}} open{{/open}}>
+    <summary class="h6 mb-2">{{competition}}</summary>
+    {{#lines}}{{> partials/fixtureLine}}{{/lines}}
+</details>
+{{/groups}}
 {{^weekLines}}<p class="text-body-secondary mb-0">No fixtures this week.</p>{{/weekLines}}

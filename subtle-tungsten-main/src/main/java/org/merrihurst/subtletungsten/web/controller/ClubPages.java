@@ -20,6 +20,13 @@ final class ClubPages {
     }
 
     /**
+     * @return the club's page, where its name is shown elsewhere, or {@code null} for an amateur club, which has none
+     */
+    static String href(Clubs names, int clubId) {
+        return names.amateur(clubId) ? null : "/career/clubs/" + clubId;
+    }
+
+    /**
      * The weeks at the end of the season in which contracts that run out are an alert at the top of the hub, as well as
      * business further down it: the last month, which takes in the week Continue stops to say so.
      */

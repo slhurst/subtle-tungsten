@@ -84,6 +84,8 @@ class CareerPagesTest {
         assertTrue(get("/career/tables?division=NATIONAL_NORTH").contains("National"));
         assertEquals(400, send(request("/career/tables?division=NOPE")).statusCode());
         assertTrue(get("/career/fixtures").contains("Week 1"));
+        assertTrue(tables.contains("<a href=\"/career/clubs/"), "the tables lead to the clubs' pages");
+        assertTrue(get("/career/fixtures").contains("<a href=\"/career/clubs/"), "and the fixtures do");
         assertTrue(get("/career/fixtures?week=24").contains("Week 24"));
         assertTrue(get("/career/cup").contains("hasn't been drawn"));
 
