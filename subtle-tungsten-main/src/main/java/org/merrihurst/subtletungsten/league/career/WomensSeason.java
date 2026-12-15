@@ -82,10 +82,6 @@ public final class WomensSeason {
     }
 
     /**
-     * @return the career with the women's game in the place of the men's: their competition and their market. Money,
-     * grounds and staff are the clubs', and a side looks through to its club for them ({@link Clubs})
-     */
-    /**
      * @return the share of its club's cash a women's side may spend: all of a town club's, and otherwise its central
      * money's share of the two sides'
      */
@@ -98,6 +94,10 @@ public final class WomensSeason {
         return womens / (womens + TierEconomics.of(mens).centralMoney());
     }
 
+    /**
+     * @return the career with the women's game in the place of the men's: their competition and their market. Money,
+     * grounds and staff are the clubs', and a side looks through to its club for them ({@link Clubs})
+     */
     public static Career view(Career career) {
         Women women = career.women();
         MarketState market = women.market();

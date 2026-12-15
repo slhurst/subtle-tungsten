@@ -316,6 +316,10 @@ final class Rollover {
         List<SeasonDeduction> womensDeductions = new ArrayList<>(career.women().competition().deductions());
         List<Integer> settled = new ArrayList<>(career.competition().divisions().keySet());
         settled.addAll(towns.keySet());
+        Map<Integer, Map<Integer, List<Cash>>> womensWeeks = new HashMap<>();
+        for (int week = Weekly.SEASON_WEEKS + 1; week <= Weekly.SEASON_WEEKS + WINTER_WEEKS; week++) {
+            womensWeeks.put(week, WomensMoney.week(career, week));
+        }
         for (int clubId : settled.stream().sorted().toList()) {
             Integer town = towns.get(clubId);
             if (!finances.containsKey(clubId)) {
@@ -329,7 +333,7 @@ final class Rollover {
                         .withStaff(town == null ? career.money().staff().get(clubId) : WeeklyMoney.NO_STAFF)
                         .withGroundsperson(career.groundstaff().annualWage(clubId))
                         .withSponsorships(career.money().sponsorships().getOrDefault(clubId, List.of()))
-                        .withOther(WomensMoney.week(career, week).getOrDefault(clubId, List.of()));
+                        .withOther(womensWeeks.get(week).getOrDefault(clubId, List.of()));
                 Settlement settlement = FinanceEngine.settle(finances.get(clubId), accounts);
                 finances.put(clubId, settlement.finances());
                 for (FinanceDecision decision : settlement.decisions()) {
@@ -342,6 +346,7 @@ final class Rollover {
                                     + InsolvencyNews.reason(settlement.finances().administration())
                                     + " and their side start next season on minus " + d.points()));
                         }
+                        // A town club's players are the women's market's, which isn't made to sell
                         case FinanceDecision.ForcedSale _ when town != null -> {
                         }
                         case FinanceDecision.PointsDeduction d -> {

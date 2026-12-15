@@ -9,11 +9,14 @@ import org.merrihurst.subtletungsten.league.finance.LedgerCategory;
 import org.merrihurst.subtletungsten.league.finance.Ledger;
 import org.merrihurst.subtletungsten.league.finance.PrizeMoney;
 import org.merrihurst.subtletungsten.league.finance.TierEconomics;
+import org.merrihurst.subtletungsten.league.market.MarketState;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.model.league.Contract;
 import org.merrihurst.subtletungsten.repository.ClubRepository;
 import org.merrihurst.subtletungsten.model.league.Division;
 
+import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -84,7 +87,7 @@ final class WomensMoney {
         Map<Integer, List<Cash>> cash = new TreeMap<>();
         career.women().divisions().forEach((side, division) -> {
             int club = ClubIds.clubOf(side);
-            List<Cash> lines = new java.util.ArrayList<>();
+            List<Cash> lines = new ArrayList<>();
             lines.add(new Cash(LedgerCategory.WAGES, Ledger.weeklyShare(wages.getOrDefault(side, 0L), week),
                     "Women's wages"));
             lines.add(new Cash(LedgerCategory.SPONSORSHIP,
@@ -105,11 +108,11 @@ final class WomensMoney {
      * @return by men's division
      */
     static Map<Division, Long> commercial(Career career) {
-        Map<Division, List<Long>> fees = new java.util.EnumMap<>(Division.class);
+        Map<Division, List<Long>> fees = new EnumMap<>(Division.class);
         career.competition().divisions().forEach((club, division) -> fees.computeIfAbsent(division,
-                _ -> new java.util.ArrayList<>()).add(career.money().sponsorships().getOrDefault(club, List.of())
+                _ -> new ArrayList<>()).add(career.money().sponsorships().getOrDefault(club, List.of())
                 .stream().filter(s -> s.activeIn(career.season())).mapToLong(s -> s.annualFee()).sum()));
-        Map<Division, Long> average = new java.util.EnumMap<>(Division.class);
+        Map<Division, Long> average = new EnumMap<>(Division.class);
         fees.forEach((division, list) -> average.put(division,
                 Math.round(list.stream().mapToLong(Long::longValue).average().orElse(0) * SHIRT_SHARE)));
         return average;
@@ -119,7 +122,7 @@ final class WomensMoney {
      * Fits a newly founded women's side's contracts to what its board would allow ({@link Rollover#womensTargets}): a
      * side whose wage bill is over its budget has every wage cut in proportion, so that founding doesn't give a club a
      * side it can't pay for. A side's budget is reckoned from what a men's side of its standing would take in, so the
-     * two games' money stays equal.
+     * two games' money stays equal. No wage is cut below 100, so a side far over its budget may stay a little over.
      */
     static Career fitted(Career career, ClubRepository repository) {
         Map<Integer, Long> budgets = new HashMap<>();
@@ -136,7 +139,7 @@ final class WomensMoney {
             return new Contract(c.playerId(), c.clubId(), wage, c.expirySeason(), c.fullTime());
         }).toList();
         var market = career.women().market();
-        return career.withWomen(career.women().withMarket(new org.merrihurst.subtletungsten.league.market.MarketState(
+        return career.withWomen(career.women().withMarket(new MarketState(
                 market.season(), market.players(), market.clubs(), contracts, market.loans())));
     }
 
@@ -150,7 +153,7 @@ final class WomensMoney {
                 .map(ClubMove::clubId).collect(Collectors.toSet());
         Money money = career.money();
         OptionalInt user = career.userClub();
-        List<NewsItem> news = new java.util.ArrayList<>();
+        List<NewsItem> news = new ArrayList<>();
         for (LeagueTable table : tables.values()) {
             for (Standing standing : table.standings()) {
                 int side = standing.clubId();
