@@ -60,6 +60,8 @@ class WomensManagerTest {
         Career career = Season.FOUNDED;
         career.women().competition().divisions().keySet().forEach(side ->
                 assertTrue(career.management().appointment(side).isPresent(), side + " has a manager"));
+        // Once they have, there's no one to appoint, so nothing changes
+        assertSame(career, WomensSides.managed(career));
     }
 
     @Test
