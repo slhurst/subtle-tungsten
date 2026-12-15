@@ -173,6 +173,7 @@ class InningsViewTest {
 
         MatchState state = view.toMatchState();
         assertTrue(state.needsBatter());
+        assertEquals(bowler.bowlingAttributes().overallRating(), state.nextBowlerAbility());
         assertNull(state.striker());
         assertEquals("You1 b Them11 4", state.wicket());
         assertEquals(9, state.batterChoices().size());
