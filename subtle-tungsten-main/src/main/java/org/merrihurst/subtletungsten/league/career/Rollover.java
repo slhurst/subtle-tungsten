@@ -68,6 +68,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
 import java.util.TreeSet;
@@ -154,8 +155,8 @@ final class Rollover {
 
         // The season's prize money is banked before the winter's bills, which a club may need it to pay. The sponsors'
         // deals only change afterwards, as they pay through the winter as they stood.
-        Career career = offSeasonMoney(seasonMoney(start, before, tables, divisions, promoted, cup.winner(), news),
-                news);
+        Career career = dividends(offSeasonMoney(seasonMoney(start, before, tables, divisions, promoted, cup.winner(),
+                news), news));
         Clubs clubs = new Clubs(repository, career);
         // Players are coached by the clubs they ended the season with, judged against the divisions they played in
         Map<Integer, Coaching> coaching = CoachingStaff.coaching(start);
@@ -360,6 +361,33 @@ final class Rollover {
             career = weekly.forcedSale(career, sale.clubId(), sale.playerIds().size(), news);
         }
         return career;
+    }
+
+    /**
+     * The owners of the computer's professional clubs take a dividend from the year's spare cash, once its last week's
+     * money is in. The user's club keeps its money, as what it does with it is the user's to decide. An amateur club
+     * pays none, as its players' wages are too small a reserve to judge by.
+     */
+    static Career dividends(Career career) {
+        Set<Integer> userClubs = CoachingStaff.businesses(career);
+        Map<Integer, Long> wageBills = Stream.concat(career.market().contracts().stream(),
+                        career.women().market().contracts().stream())
+                .collect(Collectors.groupingBy(c -> ClubIds.clubOf(c.clubId()),
+                        Collectors.summingLong(Contract::annualWage)));
+        Money money = career.money();
+        for (var entry : career.competition().divisions().entrySet().stream()
+                .sorted(Map.Entry.comparingByKey()).toList()) {
+            int club = entry.getKey();
+            ClubFinances finances = money.finances().get(club);
+            if (userClubs.contains(club) || !entry.getValue().professional() || finances == null) {
+                continue;
+            }
+            Optional<Cash> dividend = ComputerClubPolicy.dividend(finances, wageBills.getOrDefault(club, 0L));
+            if (dividend.isPresent()) {
+                money = Treasury.post(money, club, career.season(), Ledger.WEEKS, List.of(dividend.get()));
+            }
+        }
+        return career.withMoney(money);
     }
 
     /**
