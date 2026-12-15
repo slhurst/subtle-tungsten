@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.career;
 
+import org.merrihurst.subtletungsten.league.squad.Academy;
 import org.merrihurst.subtletungsten.league.squad.CareerRecord;
 import org.merrihurst.subtletungsten.league.squad.PlayerCondition;
 
@@ -11,9 +12,11 @@ import java.util.Map;
  *
  * @param unsigned how many seasons running each player without a club has ended without one; a player with a club isn't
  *                 in it. A career saved before this was counted reads as none
+ * @param academy  each club's youngsters not yet in its squad. A career saved before there were academies reads as
+ *                 none founded, and each club's is founded the next winter
  */
 public record Squads(Map<Integer, PlayerCondition> conditions, Map<Integer, CareerRecord> records, Desk desk,
-                     Map<Integer, Integer> unsigned) {
+                     Map<Integer, Integer> unsigned, Academy academy) {
 
     public Squads {
         conditions = Map.copyOf(conditions);
@@ -21,6 +24,15 @@ public record Squads(Map<Integer, PlayerCondition> conditions, Map<Integer, Care
         // A career saved before the desk existed has none
         desk = desk == null ? Desk.EMPTY : desk;
         unsigned = unsigned == null ? Map.of() : Map.copyOf(unsigned);
+        academy = academy == null ? Academy.NONE : academy;
+    }
+
+    /**
+     * Squads without academies.
+     */
+    public Squads(Map<Integer, PlayerCondition> conditions, Map<Integer, CareerRecord> records, Desk desk,
+                  Map<Integer, Integer> unsigned) {
+        this(conditions, records, desk, unsigned, Academy.NONE);
     }
 
     /**
@@ -31,18 +43,22 @@ public record Squads(Map<Integer, PlayerCondition> conditions, Map<Integer, Care
     }
 
     public Squads withConditions(Map<Integer, PlayerCondition> newConditions) {
-        return new Squads(newConditions, records, desk, unsigned);
+        return new Squads(newConditions, records, desk, unsigned, academy);
     }
 
     public Squads withRecords(Map<Integer, CareerRecord> newRecords) {
-        return new Squads(conditions, newRecords, desk, unsigned);
+        return new Squads(conditions, newRecords, desk, unsigned, academy);
     }
 
     public Squads withDesk(Desk newDesk) {
-        return new Squads(conditions, records, newDesk, unsigned);
+        return new Squads(conditions, records, newDesk, unsigned, academy);
     }
 
     public Squads withUnsigned(Map<Integer, Integer> newUnsigned) {
-        return new Squads(conditions, records, desk, newUnsigned);
+        return new Squads(conditions, records, desk, newUnsigned, academy);
+    }
+
+    public Squads withAcademy(Academy newAcademy) {
+        return new Squads(conditions, records, desk, unsigned, newAcademy);
     }
 }

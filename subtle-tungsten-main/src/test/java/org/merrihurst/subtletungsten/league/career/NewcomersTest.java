@@ -68,7 +68,9 @@ class NewcomersTest {
                         PlayerValuation.ability(p.player()) < floor - 15))
                 .toList(), market.clubs(), market.contracts().stream().filter(c -> c.clubId() != KENT).toList(),
                 market.loans());
-        Career career = founded.withMarket(empty);
+        // With nobody in its academy either, so that it's down to the market
+        Career career = founded.withMarket(empty).withSquads(founded.squads().withAcademy(
+                founded.squads().academy().with(KENT, List.of())));
         List<NewsItem> news = new ArrayList<>();
         Career after = WeeklyMarket.business(career, 1, new Newcomers(career, Worlds.CLUBS, PLAYERS), news,
                 new ArrayList<>());
@@ -100,5 +102,28 @@ class NewcomersTest {
         Random random = new Random(3);
         assertEquals(99, Newcomers.ability(200, new Popularity(100), random));
         assertEquals(1, Newcomers.ability(-50, new Popularity(0), random));
+    }
+
+    @Test
+    void aClubShortOfPlayersBringsUpItsAcademyBeforeSigningAnyone() {
+        Career founded = Worlds.founded();
+        MarketState market = founded.market();
+        // Two short of a roster, its keepers kept
+        MarketBook before = MarketBook.open(market, 1);
+        List<LeaguePlayer> others = before.ownPlayers(KENT).stream().filter(p -> !p.player().wicketkeeper())
+                .toList();
+        Set<Integer> gone = new HashSet<>(others.stream().limit(before.ownPlayers(KENT).size() - 16)
+                .map(LeaguePlayer::id).toList());
+        Career career = founded.withMarket(new MarketState(market.season(), market.players().stream()
+                .filter(p -> !gone.contains(p.id())).toList(), market.clubs(),
+                market.contracts().stream().filter(c -> !gone.contains(c.playerId())).toList(), market.loans()));
+        List<LeaguePlayer> academy = career.squads().academy().of(KENT);
+        List<NewsItem> news = new ArrayList<>();
+        Career after = WeeklyMarket.business(career, 1, new Newcomers(career, Worlds.CLUBS, PLAYERS), news,
+                new ArrayList<>());
+        assertEquals(academy.size() - 2, after.squads().academy().of(KENT).size());
+        assertEquals(18, MarketBook.open(after.market(), 1).ownPlayers(KENT).size());
+        assertEquals(2, news.stream().filter(n -> n.text().endsWith("has come up from your academy")).count(),
+                news.toString());
     }
 }

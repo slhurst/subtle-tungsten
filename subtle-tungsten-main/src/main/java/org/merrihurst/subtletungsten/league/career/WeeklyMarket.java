@@ -44,8 +44,9 @@ final class WeeklyMarket {
             ComputerMarket.fillRoster(book, club.clubId(), stopgaps);
         }
         deals.addAll(book.deals());
-        Career moved = career.withMarket(book.state()).withMoney(Treasury.postDeals(career.money(), deals,
-                career.season(), week));
+        Career moved = career.withMarket(book.state())
+                .withSquads(career.squads().withAcademy(newcomers.academy()))
+                .withMoney(Treasury.postDeals(career.money(), deals, career.season(), week));
         news.addAll(Transfers.news(moved, deals, week));
         news.addAll(Transfers.approachNews(moved, approaches, week));
         Career after = moved.withSquads(moved.squads().withDesk(moved.squads().desk()

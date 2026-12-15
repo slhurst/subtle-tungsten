@@ -237,6 +237,54 @@ class ComputerMarketTest {
     }
 
     @Test
+    void aClubMakesUpItsNumbersFromItsAcademyFirst() {
+        MarketWorld world = new MarketWorld().club(1, Division.ONE).club(2, Division.ONE).squad(2, 75);
+        for (int i = 0; i < MarketRules.MIN_ROSTER; i++) {
+            world.freeAgent(Role.BATTER, 74, 27);
+        }
+        MarketBook book = MarketBook.open(world.state(), 0);
+        List<LeaguePlayer> academy = new ArrayList<>();
+        academy.add(MarketWorld.player(20_000, Role.KEEPER, 40, 18, false));
+        academy.add(MarketWorld.player(20_001, Role.BATTER, 45, 19, false));
+        List<Double> floors = new ArrayList<>();
+        Stopgaps stopgaps = new Stopgaps() {
+            @Override
+            public Optional<LeaguePlayer> find(int clubId, boolean keeper, double floor) {
+                return madeAtTheFloor(floors).find(clubId, keeper, floor);
+            }
+
+            @Override
+            public Optional<LeaguePlayer> academy(int clubId, boolean keeper) {
+                return academy.isEmpty() ? Optional.empty() : Optional.of(academy.removeFirst());
+            }
+        };
+        assertTrue(ComputerMarket.fillRoster(book, 1, stopgaps));
+        List<Deal> promotions = book.deals().stream().filter(d -> d.type() == DealType.PROMOTION).toList();
+        assertEquals(List.of(20_000, 20_001), promotions.stream().map(Deal::playerId).toList());
+        Contract contract = book.contract(20_000).orElseThrow();
+        assertEquals(book.season() + MarketRules.YOUTH_CONTRACT_SEASONS - 1, contract.expirySeason());
+        assertEquals(PlayerValuation.roundToHundred(PlayerValuation.averageWage(Division.ONE) * MarketRules.YOUTH_WAGE),
+                contract.annualWage());
+        assertTrue(contract.fullTime());
+        // The rest came from the free agents, who were at the club's level
+        assertTrue(floors.isEmpty());
+        assertEquals(MarketRules.MIN_ROSTER, book.ownPlayers(1).size());
+    }
+
+    @Test
+    void aYoungsterCannotBePromotedIntoAFullRosterOrTwice() {
+        MarketWorld world = new MarketWorld().club(1, Division.ONE).squad(1, 75);
+        for (int i = 0; i < MarketRules.MAX_ROSTER - 20; i++) {
+            world.signed(1, Role.BATTER, 60, 25);
+        }
+        LeaguePlayer free = world.freeAgent(Role.BATTER, 60, 27);
+        MarketBook book = MarketBook.open(world.state(), 0);
+        assertThrows(IllegalStateException.class,
+                () -> book.promote(MarketWorld.player(20_000, Role.BATTER, 40, 18, false), 1));
+        assertThrows(IllegalArgumentException.class, () -> book.promote(free, 1));
+    }
+
+    @Test
     void aStopgapCannotBeSomeoneAlreadyInTheMarket() {
         MarketWorld world = new MarketWorld().club(1, Division.ONE).squad(1, 75);
         LeaguePlayer free = world.freeAgent(Role.BATTER, 60, 27);

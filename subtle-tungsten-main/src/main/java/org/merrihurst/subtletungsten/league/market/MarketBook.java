@@ -546,6 +546,27 @@ public final class MarketBook {
     }
 
     /**
+     * Brings a youngster up from the club's academy, new to the market, onto a youth contract: a share of the division's
+     * average wage for {@value MarketRules#YOUTH_CONTRACT_SEASONS} seasons, full-time in the League. Neither the
+     * budget nor an embargo stops it, as the club already has him; only a full roster does.
+     */
+    public Deal promote(LeaguePlayer player, int clubId) {
+        if (players.containsKey(player.id())) {
+            throw new IllegalArgumentException("Player " + player.id() + " is already in the market");
+        }
+        if (!hasRoom(clubId)) {
+            refuse("The roster is full");
+        }
+        Division division = club(clubId).division();
+        long wage = PlayerValuation.roundToHundred(
+                Math.round(PlayerValuation.averageWage(division) * MarketRules.YOUTH_WAGE));
+        players.put(player.id(), player);
+        sign(player.id(), clubId, new PersonalTerms(wage, MarketRules.YOUTH_CONTRACT_SEASONS,
+                division.professional()));
+        return record(new Deal(DealType.PROMOTION, player.id(), 0, clubId, 0, wage));
+    }
+
+    /**
      * Brings a player new to the market into it and signs him in an emergency, as {@link #signInEmergency}.
      */
     Deal signStopgap(LeaguePlayer player, int clubId) {

@@ -1,13 +1,17 @@
 package org.merrihurst.subtletungsten.league.career;
 
 import org.merrihurst.subtletungsten.league.finance.Popularity;
+import org.merrihurst.subtletungsten.league.market.PlayerValuation;
 import org.merrihurst.subtletungsten.league.market.Stopgaps;
+import org.merrihurst.subtletungsten.league.squad.Academy;
 import org.merrihurst.subtletungsten.league.squad.YoungPlayerGenerator;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.league.world.YoungPlayers;
 import org.merrihurst.subtletungsten.model.league.Club;
+import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.repository.ClubRepository;
 
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.Optional;
 import java.util.Set;
@@ -15,9 +19,11 @@ import java.util.random.RandomGenerator;
 
 /**
  * Players new to a career, made as it needs them: a youth intake's, and the stopgaps a club signs when the free agents
- * are below it. Every new player takes the next id and a name nobody in the career has, so both are worked out from
- * the career the first time one is made, and only then, since most weeks nobody is. An instance is for one piece of
- * business on one thread, as it counts the ids it has given out.
+ * are below it. A club making up its numbers takes from its academy first, so the stopgaps promote from a copy of the
+ * academies that the caller puts back in the career afterwards ({@link #academy()}). Every new player takes the next
+ * id and a name nobody in the career has, so both are worked out from the career the first time one is made, and only
+ * then, since most weeks nobody is. An instance is for one piece of business on one thread, as it counts the ids it
+ * has given out.
  */
 final class Newcomers {
     /**
@@ -29,9 +35,15 @@ final class Newcomers {
     /** The luck of who is free, as a standard deviation in points of ability. */
     static final double SPREAD = 2;
 
+    /** The most able first, and of those the oldest, as the nearest to ready. */
+    private static final Comparator<LeaguePlayer> BEST = Comparator
+            .<LeaguePlayer>comparingInt(p -> PlayerValuation.ability(p.player()))
+            .thenComparingInt(LeaguePlayer::age).thenComparingInt(p -> -p.id());
+
     private final Career career;
     private final ClubRepository repository;
     private final YoungPlayers players;
+    private Academy academy;
     private Set<String> names;
     private int nextId;
 
@@ -39,6 +51,7 @@ final class Newcomers {
         this.career = career;
         this.repository = repository;
         this.players = players;
+        this.academy = career.squads().academy();
     }
 
     /**
@@ -54,12 +67,31 @@ final class Newcomers {
      */
     Stopgaps stopgaps(int week, int round) {
         RandomGenerator random = Streams.of(career.seed(), Purpose.STOPGAPS, career.season(), week, round);
-        return (clubId, keeper, floor) -> {
-            Set<String> taken = taken();
-            int ability = ability(floor, career.money().popularity().getOrDefault(clubId, Popularity.ORDINARY),
-                    random);
-            return Optional.of(players.stopgap(origin(clubId), keeper, ability, taken, nextId++, random));
+        return new Stopgaps() {
+            @Override
+            public Optional<LeaguePlayer> find(int clubId, boolean keeper, double floor) {
+                Set<String> taken = taken();
+                int ability = ability(floor, career.money().popularity().getOrDefault(clubId, Popularity.ORDINARY),
+                        random);
+                return Optional.of(players.stopgap(origin(clubId), keeper, ability, taken, nextId++, random));
+            }
+
+            @Override
+            public Optional<LeaguePlayer> academy(int clubId, boolean keeper) {
+                Optional<LeaguePlayer> best = academy.of(clubId).stream()
+                        .filter(p -> !keeper || p.player().wicketkeeper())
+                        .max(BEST);
+                best.ifPresent(p -> academy = academy.without(p.id()));
+                return best;
+            }
         };
+    }
+
+    /**
+     * @return the academies, less those the stopgaps have promoted
+     */
+    Academy academy() {
+        return academy;
     }
 
     /**
@@ -82,6 +114,7 @@ final class Newcomers {
             names = new HashSet<>();
             career.market().players().forEach(p -> names.add(p.player().name()));
             career.world().amateurRosters().forEach(r -> r.players().forEach(p -> names.add(p.player().name())));
+            career.squads().academy().players().forEach(p -> names.add(p.player().name()));
             nextId = Rollover.nextPlayerId(career);
         }
         return names;

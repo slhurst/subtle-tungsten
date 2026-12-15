@@ -87,15 +87,16 @@ class StaffServiceTest {
                 StaffService.effects(StaffService.Kind.MEDICAL, 100_000, 100_000, Division.ONE).get(1));
         assertEquals("Bowlers carry a match's tiredness into the next as usual.",
                 StaffService.effects(StaffService.Kind.MEDICAL, 100_100, 100_000, Division.ONE).get(1));
-        assertEquals(List.of("The winter's intake is as large as usual.", "Its youngsters' potential is as usual."),
+        assertEquals(List.of("The academy's winter intake is as large as usual.", "Its youngsters' potential is as usual.",
+                        "With the coaching, it decides how fast the academy's youngsters grow."),
                 StaffService.effects(StaffService.Kind.YOUTH, 60_000, 60_000, Division.FOUR));
         List<String> more = StaffService.effects(StaffService.Kind.YOUTH, 150_000, 60_000, Division.FOUR);
-        assertEquals("The winter's intake has 1 more youngster than usual.", more.get(0));
+        assertEquals("The academy's winter intake has 1 more youngster than usual.", more.get(0));
         assertTrue(more.get(1).endsWith("higher than usual."), more.get(1));
         List<String> none = StaffService.effects(StaffService.Kind.YOUTH, 0, 60_000, Division.FOUR);
-        assertEquals("The winter's intake has 1 fewer youngster than usual.", none.get(0));
+        assertEquals("The academy's winter intake has 1 fewer youngster than usual.", none.get(0));
         assertTrue(none.get(1).endsWith("lower than usual."), none.get(1));
-        assertEquals("The winter's intake has 2 fewer youngsters than usual.",
+        assertEquals("The academy's winter intake has 2 fewer youngsters than usual.",
                 StaffService.effects(StaffService.Kind.YOUTH, 0, 150_000, Division.ONE).get(0));
         assertEquals(1, StaffService.effects(StaffService.Kind.GROUND_STAFF, 35_000, 35_000, Division.FOUR).size());
         List<String> poor = StaffService.effects(StaffService.Kind.GROUND_STAFF, 0, 35_000, Division.FOUR);
