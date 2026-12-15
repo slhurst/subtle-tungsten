@@ -50,6 +50,12 @@ class TargetChooserTest {
         assertEquals(line, Line.of(plan.target(), situation.batter().battingAttributes().hand()));
     }
 
+    private static void assertAim(Length length, Line line, BowlingSituation situation, String message) {
+        BowlingPlan plan = TargetChooser.choose(situation);
+        assertEquals(length, Length.of(plan.target(), situation.bowler().speedInMph()), message);
+        assertEquals(line, Line.of(plan.target(), situation.batter().battingAttributes().hand()), message);
+    }
+
     @Test
     void seamersStockBallIsAGoodLengthInTheOffChannel() {
         for (BattingHand hand : BattingHand.values()) {
@@ -112,6 +118,35 @@ class TargetChooserTest {
                 BowlingSituation.of(SEAMER, BATTER).withPhase(InningsPhase.DEATH_OVERS).withField(trap));
         assertAim(Length.GOOD, Line.OFF_CHANNEL,
                 BowlingSituation.of(bowler(BowlingArm.RIGHT, BowlingStyle.MEDIUM), BATTER).withField(trap));
+    }
+
+    @Test
+    void aBowlerWithNoBouncersLeftInTheOverBowlsToTheTrapWithoutOne() {
+        FieldEffect trap = FieldEffect.of(FieldPreset.SHORT_BALL_TRAP.field(InningsPhase.NONE, BowlingStyle.FAST));
+        BowlingSituation situation = BowlingSituation.of(SEAMER, BATTER).withField(trap);
+        assertAim(Length.SHORT, Line.STUMPS, situation.withBouncersLeft(1));
+        assertTrue(Length.of(TargetChooser.choose(situation.withBouncersLeft(0)).target(), SEAMER.speedInMph())
+                != Length.SHORT);
+    }
+
+    @Test
+    void quickBowlersBounceTheTailWhateverTheFieldThenPitchItUp() {
+        Player tailEnder = Players.named("Tail").batting(25).bowling(70).build();
+        BowlingSituation situation = BowlingSituation.of(SEAMER, tailEnder);
+        assertAim(Length.SHORT, Line.STUMPS, situation);
+        assertAim(Length.FULL, Line.STUMPS, situation.withBouncersLeft(0));
+        assertAim(Length.YORKER, Line.STUMPS,
+                situation.withBouncersLeft(0).withPhase(InningsPhase.DEATH_OVERS), "the death's yorkers come first");
+        assertAim(Length.GOOD, Line.OFF_CHANNEL,
+                BowlingSituation.of(bowler(BowlingArm.RIGHT, BowlingStyle.MEDIUM), tailEnder), "too slow to bounce");
+        assertAim(Length.GOOD, Line.OFF_CHANNEL,
+                BowlingSituation.of(SEAMER, Players.named("Bat").batting(TargetChooser.TAIL_RATING).build()));
+    }
+
+    @Test
+    void situationRejectsNegativeBouncersLeft() {
+        assertThrows(IllegalArgumentException.class,
+                () -> BowlingSituation.of(SEAMER, BATTER).withBouncersLeft(-1));
     }
 
     @Test

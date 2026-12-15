@@ -198,6 +198,27 @@ class FieldChooserTest {
                 over(chase, seamer, newcomer(), FieldChooser.SET_IN_MULTI_DAY), new MatchStage(0.9, false), OLD_BALL));
     }
 
+    @Test
+    void crowdsASideBlockingOnTheLastDay() {
+        Innings test = after(MatchType.TEST, 100);
+        test.setMaxOvers(100 + MatchType.TEST.getOversPerDay() + 1);
+        Player striker = newcomer();
+        PartOver set = over(test, seamer, striker, FieldChooser.SET_IN_MULTI_DAY);
+        test.setAggression(striker, BattingAggression.DEFEND);
+        assertEquals(FieldPreset.DEFENSIVE, choose(test, set, MatchStage.NO_MATCH, OLD_BALL), "not yet the last day");
+
+        test.setMaxOvers(100 + MatchType.TEST.getOversPerDay());
+        assertEquals(FieldPreset.ATTACKING, choose(test, set, MatchStage.NO_MATCH, OLD_BALL));
+        assertEquals(FieldPreset.SPIN_ATTACKING, choose(test,
+                over(test, spinner, striker, FieldChooser.SET_IN_MULTI_DAY), MatchStage.NO_MATCH, OLD_BALL));
+        // However few runs a chase needs, when the side is batting for the draw
+        test.setRunsToWin(test.getRuns() + FieldChooser.RUNS_TO_DEFEND);
+        assertEquals(FieldPreset.ATTACKING, choose(test, set, MatchStage.NO_MATCH, OLD_BALL));
+
+        test.setAggression(striker, BattingAggression.NEUTRAL);
+        assertEquals(FieldPreset.DEFENSIVE, choose(test, set, MatchStage.NO_MATCH, OLD_BALL), "not blocking");
+    }
+
     private static final Field ONE_DEEP_ON_THE_LEG_SIDE = Field.of(Position.FIRST_SLIP, Position.SECOND_SLIP,
             Position.GULLY, Position.POINT, Position.COVER, Position.MID_OFF, Position.MID_ON, Position.MIDWICKET,
             Position.DEEP_SQUARE_LEG);

@@ -207,8 +207,8 @@ and the simulator's neutral mode is unchanged.
 The rows are tried from the short ball down, then in the order shown. A field is set for the short ball, and a
 side is packed, as the bowler judges it (`TargetChooser`: a close catcher on the leg side and two out at square or
 behind, or six on the leg side or seven on the off), and only when the standard field isn't, so the batter reads the
-field as the bowler bowls to it. The short ball comes first because a quick bowler bowls short to that field whatever
-else it says, and only a bowler quick enough to bowl short (80 mph) is read for it. A batter weak against the short
+field as the bowler bowls to it. The short ball comes first because a quick bowler bowls short to that field, as
+often as the format's bouncers an over allow, whatever else it says, and only a bowler quick enough to bowl short (80 mph) is read for it. A batter weak against the short
 ball, whom the computer sets the trap for, ducks, so the trap stops runs more than it takes wickets, unless they've been
 told to attack. No preset packs a side, so only a field the user has moved fielders in is read that way.
 

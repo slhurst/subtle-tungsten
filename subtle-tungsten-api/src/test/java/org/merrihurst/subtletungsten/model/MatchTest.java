@@ -222,6 +222,8 @@ class MatchTest {
                 innings(b, a, t, 251, 4));
         assertEquals(450, match.runsFor(a));
         assertEquals(451, match.runsFor(b));
+        assertEquals(-1, match.leadOf(a));
+        assertEquals(1, match.leadOf(b));
         MatchResult result = match.result();
         assertEquals(b, result.winner());
         assertEquals("by 6 wickets", result.margin());

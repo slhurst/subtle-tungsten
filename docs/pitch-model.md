@@ -127,7 +127,8 @@ tends to collapse, so the range may want lowering rather than the chase easing f
   `BowlingPlan(angle, target, setUp)` by asking a new rulebook class, `TargetChooser`. The stock ball depends on style (a
   seamer on a good length in the off channel, a spinner fuller), and changes for rough outside the batter's off stump at
   this end (spinners aim at it from wide of the crease on its side, changing angle if they must), a visible crack, a
-  field set for the short ball, yorkers at the death, a swinging new ball, and the batter's hand (right-arm seamers
+  field set for the short ball or a tail-ender to bounce (up to the format's bouncers an over,
+  `MatchType.getBouncersPerOver`, beyond which `Bouncer` has the umpire call a no-ball), yorkers at the death, a swinging new ball, and the batter's hand (right-arm seamers
   and off-spinners go round the wicket to left-handers). A bowler who has kept a batter on strike may set them up
   (`SetUps`): after two that swing the usual way, one that swings back; after two that turn, one that goes straight
   on; after a short ball, a yorker. `BowlingSituation` holds only what the bowler can see, including where they aimed

@@ -85,6 +85,7 @@ class UserCaptainTest {
         UserCaptain captain = new UserCaptain();
 
         captain.instructBatters(innings);
+        captain.instructBatters(innings, -500);
 
         batting.players().forEach(batter -> assertEquals(DEFEND, innings.getAggression(batter), batter.name()));
     }

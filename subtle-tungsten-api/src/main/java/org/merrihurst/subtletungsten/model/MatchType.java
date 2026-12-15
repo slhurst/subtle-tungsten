@@ -96,6 +96,14 @@ public enum MatchType {
         };
     }
 
+    /**
+     * The short-pitched balls a bowler may bowl in an over before the umpire calls the next one a no-ball: two in
+     * first-class and 50-over cricket, and one in a T20, as the ICC's playing conditions have it.
+     */
+    public int getBouncersPerOver() {
+        return this == TWENTY_OVER ? 1 : 2;
+    }
+
     public int getMaxInningsesPerTeam() {
         return maxInningsesPerTeam;
     }

@@ -35,6 +35,15 @@ import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Players;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.players.Teams;
+import org.merrihurst.subtletungsten.model.players.BowlingArm;
+import org.merrihurst.subtletungsten.model.players.BattingHand;
+import org.merrihurst.subtletungsten.model.pitch.PitchSpot;
+import org.merrihurst.subtletungsten.model.pitch.Trajectory;
+import org.merrihurst.subtletungsten.model.pitch.Bounce;
+import org.merrihurst.subtletungsten.model.pitch.Angle;
+import org.merrihurst.subtletungsten.model.pitch.PitchSurface;
+import org.merrihurst.subtletungsten.model.pitch.Footmarks;
+import org.merrihurst.subtletungsten.model.pitch.End;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 import org.merrihurst.subtletungsten.model.scorekeeping.PartOver;
 
@@ -774,5 +783,31 @@ class OverCalculatorTest {
                 null, OptionalInt.empty(), OverCalculator.OnWicket.SEND_IN_NEXT, PitchAttributes.MIDWAY, minds));
 
         Assertions.assertEquals(List.of(3.5, 3.5, 3.5, 3.5, 3.5, 3.5), fatigue);
+    }
+    @Test
+    void eachBallKnowsTheBouncersAlreadyBowledInTheOver() {
+        Player quick = Players.named("Bowler 1").batting(0).bowling(70, BowlingArm.RIGHT, BowlingStyle.FAST, 90).build();
+        List<Integer> bouncers = new ArrayList<>();
+        List<Integer> bouncersLeft = new ArrayList<>();
+        // Every ball lands short, whatever the bowler meant, and the first was bowled before the over stopped
+        PitchSpot short_ = PitchSpot.forBatter(12, 0, BattingHand.RIGHT);
+        TrajectoryModel alwaysShort = (situation, plan, _) -> {
+            bouncersLeft.add(situation.bouncersLeft());
+            return new Trajectory(plan.angle(), plan.target(), short_, 0, 0, Bounce.TRUE);
+        };
+        OverCalculator calculator = new OverCalculator(d -> {
+            bouncers.add(d.bouncersBowled());
+            return new BallResult(0, false, d.batter(), null);
+        }, Fielding.unseeded(), Umpiring.perfect(), alwaysShort);
+        BallResult first = new BallResult(0, false, player1, null)
+                .withTrajectory(new Trajectory(Angle.OVER_THE_WICKET, short_, short_, 0, 0, Bounce.TRUE));
+
+        calculator.bowl(new PartOver(quick, ImmutableList.of(first), player1, player2),
+                OverCalculator.Conditions.of(MatchType.TEST, List.of(), null, OptionalInt.empty(),
+                        OverCalculator.OnWicket.SEND_IN_NEXT, PitchAttributes.MIDWAY, minds(null))
+                        .withLandingOn(new PitchInPlay(PitchSurface.NEUTRAL, Footmarks.NONE, 0, 1, List.of()), End.B));
+
+        Assertions.assertEquals(List.of(1, 2, 3, 4, 5), bouncers);
+        Assertions.assertEquals(List.of(1, 0, 0, 0, 0), bouncersLeft);
     }
 }

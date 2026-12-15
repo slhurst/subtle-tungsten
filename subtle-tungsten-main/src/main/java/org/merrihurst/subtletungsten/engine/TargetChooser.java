@@ -34,6 +34,12 @@ public final class TargetChooser {
      */
     static final int SHORT_BALL_MPH = 80;
 
+    /**
+     * A batter rated below this is a tail-ender, whom a quick bowler bounces whatever the field: they're there to
+     * bowl, and few of them have the technique to play a bouncer at pace.
+     */
+    static final int TAIL_RATING = 40;
+
     /** Square leg's angle, from straight past the bowler: a fielder this far round or further is square or behind. */
     private static final int SQUARE_LEG_ANGLE = -90;
 
@@ -64,14 +70,17 @@ public final class TargetChooser {
      * bowl from that side, and wide of the crease; otherwise at an open crack, or failing that a patch known to keep
      * low or kick; otherwise they bowl their stock ball: a good length, which at their speed is fuller than a seamer's,
      * on the line that lets it turn past the edge or back into the stumps. A seamer bowls a good length in the off
-     * channel unless, in this order of preference, the field is set for the short ball and they're quick enough to bowl
-     * it, it's the death (yorkers are hardest to hit), there's a crack or known patch to hit, or the new ball is
-     * swinging (so it's pitched up to give it time to).
+     * channel unless, in this order of preference: they're quick enough to bowl the short ball, have bouncers left in
+     * the over (see {@link BowlingSituation#bouncersLeft()}), and either the field is set for it or the batter is a
+     * tail-ender; it's the death (yorkers are hardest to hit); they're that quick and bowling at a tail-ender, with
+     * their bouncers used up, when they pitch it up at the stumps; there's a crack or known patch to hit; or the new
+     * ball is swinging (so it's pitched up to give it time to). A bouncer beyond the format's allowance is a no-ball,
+     * so a bowler with none left doesn't aim one, whatever the field.
      * <p>
      * Bowlers bowl to their field: it's how the captain tells them the plan. Besides the short ball, a field packed on
      * one side moves the stock ball's line a step towards it, so that the shots it invites go where the fielders are.
      * None of the presets is packed enough to. Whether a batter is worth bouncing is the captain's call, in setting the
-     * field, rather than the bowler's.
+     * field, rather than the bowler's, except for a tail-ender, whom any quick bowler softens up.
      * <p>
      * A bowler who has set the batter up over the over's earlier balls bowls the ball they were setting them up for
      * instead (see {@link SetUps}).
@@ -117,11 +126,17 @@ public final class TargetChooser {
             if (bowling.turnsAwayFrom(hand)) {
                 line = Line.STUMPS;
             }
-        } else if (bowling.speedAsMensInMph(situation.category()) >= SHORT_BALL_MPH && isSetForTheShortBall(field)) {
+        } else if (bowling.speedAsMensInMph(situation.category()) >= SHORT_BALL_MPH && situation.bouncersLeft() > 0
+                && (isSetForTheShortBall(field) || isTailEnder(situation))) {
             length = Length.SHORT;
             line = Line.STUMPS;
         } else if (situation.phase() == InningsPhase.DEATH_OVERS) {
             length = Length.YORKER;
+            line = Line.STUMPS;
+        } else if (bowling.speedAsMensInMph(situation.category()) >= SHORT_BALL_MPH && isTailEnder(situation)) {
+            // With the bouncers used up, the ball that follows them is pitched up at the stumps, to a batter pushed
+            // back onto the back foot
+            length = Length.FULL;
             line = Line.STUMPS;
         } else if (situation.ballAge() < AttributeBasedBallCalculator.NEW_BALL_OVERS
                 && situation.weather().sky() == Weather.Sky.OVERCAST) {
@@ -140,6 +155,13 @@ public final class TargetChooser {
         }
         return new BowlingPlan(angle,
                 PitchSpot.forBatter(length.middleM(bowling.speedInMph()), line.middleOffsideCm(), hand));
+    }
+
+    /**
+     * @return whether the batter is a tail-ender, rated below {@link #TAIL_RATING}
+     */
+    static boolean isTailEnder(BowlingSituation situation) {
+        return situation.batter().battingAttributes().overallRating() < TAIL_RATING;
     }
 
     /**

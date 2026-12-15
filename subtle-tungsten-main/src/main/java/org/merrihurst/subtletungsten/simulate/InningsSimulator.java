@@ -376,7 +376,7 @@ public class InningsSimulator {
             while (innings.getStatus() != InningsStatus.COMPLETE) {
                 MatchStage stage = MatchStage.of(match, workload, wear);
                 Player bowler = captain.chooseBowler(innings, stage);
-                captain.instructBatters(innings);
+                captain.instructBatters(innings, match.leadOf(batting));
                 int before = ballsIn(innings);
                 inningsCalculator.on(PitchInPlay.of(match, stage))
                         .settingFields(stage)

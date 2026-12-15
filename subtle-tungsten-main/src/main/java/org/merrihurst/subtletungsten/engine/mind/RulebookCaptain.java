@@ -67,8 +67,8 @@ public class RulebookCaptain implements Captain {
     }
 
     @Override
-    public void instructBatters(Innings innings) {
-        battingApproachChooser.applyTo(innings);
+    public void instructBatters(Innings innings, int lead) {
+        battingApproachChooser.applyTo(innings, lead);
     }
 
     @Override

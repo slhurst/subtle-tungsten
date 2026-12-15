@@ -548,7 +548,7 @@ public class FixtureSimulator {
                     ? captain.chooseBowler(innings, stage)
                     : bowlerChooser.choose(bowling, innings.getOvers(), innings.getMaxOversPerBowler(), stage,
                     innings.battersAtTheCrease(), unfit);
-            captain.instructBatters(innings);
+            captain.instructBatters(innings, match.leadOf(innings.getBattingTeam()));
             int before = innings.getOvers().size();
             inningsCalculator.on(PitchInPlay.of(match, stage))
                     .settingFields(stage)

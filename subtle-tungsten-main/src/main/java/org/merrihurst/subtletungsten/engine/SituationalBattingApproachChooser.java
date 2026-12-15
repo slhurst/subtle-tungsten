@@ -16,6 +16,10 @@ import static org.merrihurst.subtletungsten.model.players.BattingAggression.*;
  *     <li>In a Test a draw is worth saving, so a side chasing a target it can't reach, or can only reach by risking
  *     its last few wickets, bats the time out instead. A target that's well within reach, though, is worth chasing
  *     normally even with only the tail left, as defending would throw away a likely win.</li>
+ *     <li>Before that, a side in a multi-day match that no longer has the time to win bats it out too: one with too
+ *     few overs left to make up what it's behind by at a normal rate and then bowl the other side out. It's judged by
+ *     the overs left as well as the runs, as {@link DeclarationRule} is, so a side well behind starts blocking early,
+ *     and even a side ahead does once there's no time left to bowl the other side out.</li>
  *     <li>In limited-overs cricket a side attacks in the death overs, the last fifth of the innings, as wickets lost
  *     then cost few runs. Before that, with only the tail left, it defends so as to last the overs.</li>
  *     <li>In a T20, the openers attack the powerplay while they're still together, to make the most of the field
@@ -62,10 +66,26 @@ public final class SituationalBattingApproachChooser {
     static final int TAIL = 3;
 
     /**
-     * @param innings the innings the computer's side is batting in, which the chooser only reads
-     * @return how every batter on the side should play the next over
+     * The overs it takes to bowl a side out on a last-day pitch, which a side that wants to win must leave itself
+     * after it has got ahead. A side bowled at for fewer than this usually survives, so with fewer left there's
+     * nothing to be won and only the match to be saved.
+     */
+    static final int OVERS_TO_BOWL_A_SIDE_OUT = 50;
+
+    /**
+     * Chooses as {@link #choose(Innings, int)} does for an innings that's the first of its match, or played on its
+     * own, where the side is ahead by what it has scored.
      */
     public BattingAggression choose(Innings innings) {
+        return choose(innings, innings.getRuns());
+    }
+
+    /**
+     * @param innings the innings the computer's side is batting in, which the chooser only reads
+     * @param lead    the runs the side is ahead in the match, counting this innings; negative if it's behind
+     * @return how every batter on the side should play the next over
+     */
+    public BattingAggression choose(Innings innings, int lead) {
         MatchType type = innings.getMatchType();
         int wicketsInHand = innings.getBattingTeam().players().size() - 1 - innings.getWickets();
         // A Test innings outside a match has no limit, Integer.MAX_VALUE overs, so count the balls in a long
@@ -91,7 +111,7 @@ public final class SituationalBattingApproachChooser {
             }
         }
         if (type.isMultiDay()) {
-            return NEUTRAL;
+            return isOutOfTime(type, lead, oversLeft) ? DEFEND : NEUTRAL;
         }
         InningsPhase phase = InningsPhase.of(type, innings.getMaxOvers(), innings.getOvers().size());
         if (phase == InningsPhase.DEATH_OVERS) {
@@ -105,11 +125,28 @@ public final class SituationalBattingApproachChooser {
     }
 
     /**
-     * Tells every batter on the side, not just the two at the crease, so that a batter who comes in part way through
-     * the over plays the same way.
+     * Whether a side that isn't chasing has too little time left to win: to make up what it's behind by at a normal
+     * rate and still bowl the other side out. An innings outside a match has no limit, so always has the time.
+     */
+    static boolean isOutOfTime(MatchType type, int lead, long oversLeft) {
+        return oversLeft < OVERS_TO_BOWL_A_SIDE_OUT + Math.max(0, -lead) / parRate(type);
+    }
+
+    /**
+     * As {@link #applyTo(Innings, int)}, for an innings that's the first of its match, or played on its own.
      */
     public void applyTo(Innings innings) {
-        BattingAggression approach = choose(innings);
+        applyTo(innings, innings.getRuns());
+    }
+
+    /**
+     * Tells every batter on the side, not just the two at the crease, so that a batter who comes in part way through
+     * the over plays the same way.
+     *
+     * @param lead the runs the side is ahead in the match, counting this innings; negative if it's behind
+     */
+    public void applyTo(Innings innings, int lead) {
+        BattingAggression approach = choose(innings, lead);
         innings.getBattingTeam().players().forEach(batter -> innings.setAggression(batter, approach));
     }
 

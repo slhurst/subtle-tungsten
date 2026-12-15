@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.engine.ball;
 
+import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.PitchAttributes;
 import org.merrihurst.subtletungsten.model.pitch.Angle;
 import org.merrihurst.subtletungsten.model.pitch.Length;
@@ -7,6 +8,7 @@ import org.merrihurst.subtletungsten.model.pitch.Line;
 import org.merrihurst.subtletungsten.model.pitch.PitchSpot;
 import org.merrihurst.subtletungsten.model.pitch.Trajectory;
 import org.merrihurst.subtletungsten.model.pitch.WideLines;
+import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
 import org.merrihurst.subtletungsten.model.players.BowlingArm;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
@@ -27,9 +29,12 @@ import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
  * @param bowledFactor   multiplies the bowled share of the dismissal mix
  * @param lbwFactor      multiplies the LBW share
  * @param stumpedFactor  multiplies the stumped share
+ * @param noBall         whether the umpire has called it a no-ball for being a bouncer beyond the format's allowance
+ *                       for the over (see {@link Bouncer})
  */
 record LandingEffect(PitchAttributes surface, double survivalEdge, double scoringEdge, double boundaryFactor,
-                     BallOdds.Wide wide, double bowledFactor, double lbwFactor, double stumpedFactor) {
+                     BallOdds.Wide wide, double bowledFactor, double lbwFactor, double stumpedFactor,
+                     boolean noBall) {
 
     /**
      * What one thing about a landing is worth.
@@ -67,6 +72,15 @@ record LandingEffect(PitchAttributes surface, double survivalEdge, double scorin
      */
     static final double FULL_ROUGH_SPIN_POINTS = 40;
 
+    /** A batter with less short-ball ability than this can't cope with a bouncer at pace (see {@link #bouncerFear}). */
+    static final int BOUNCER_FEAR_BELOW = 50;
+
+    /**
+     * What each point of short-ball ability below {@link #BOUNCER_FEAR_BELOW} takes off a batter's edges against a
+     * bouncer at full pace: a tail-ender of 20 is 15 rating points worse off against it, as it rears at the body.
+     */
+    static final double BOUNCER_FEAR_PER_POINT = 0.5;
+
     /** How many more stumpings a spinner gets out of the full rough. */
     static final double ROUGH_STUMPED = 1;
 
@@ -95,15 +109,20 @@ record LandingEffect(PitchAttributes surface, double survivalEdge, double scorin
      */
     static LandingEffect of(Delivery delivery) {
         return switch (delivery.landing()) {
-            case Landing.Neutral _ -> new LandingEffect(delivery.pitch(), 0, 0, 1, BallOdds.Wide.DRAWN, 1, 1, 1);
+            case Landing.Neutral _ -> new LandingEffect(delivery.pitch(), 0, 0, 1, BallOdds.Wide.DRAWN, 1, 1, 1,
+                    false);
             case Landing.Pitched pitched -> of(pitched, delivery.pitch(), delivery.bowler().bowlingAttributes(),
-                    delivery.batter().battingAttributes().hand(), WideLines.of(delivery.matchType()));
+                    delivery.batter().battingAttributes(), delivery.category(), WideLines.of(delivery.matchType()),
+                    delivery.bouncersBowled() >= delivery.matchType().getBouncersPerOver());
         };
     }
 
     private static LandingEffect of(Landing.Pitched pitched, PitchAttributes whole, BowlingAttributes bowling,
-                                    BattingHand hand, WideLines wideLines) {
+                                    BattingAttributes batting, Category category, WideLines wideLines,
+                                    boolean bouncersUsedUp) {
+        BattingHand hand = batting.hand();
         Trajectory trajectory = pitched.trajectory();
+        boolean bouncer = Bouncer.is(trajectory, bowling);
         Length length = Length.of(trajectory.landed(), bowling.speedInMph());
         Line line = Line.of(trajectory.landed(), hand);
         // A full toss never touches the pitch, so nothing the pitch does can count
@@ -125,6 +144,7 @@ record LandingEffect(PitchAttributes surface, double survivalEdge, double scorin
             case OFF_CHANNEL -> new Worth(-0.5, -1.5, 0.99, 1);
             case WIDE_OUTSIDE_OFF -> new Worth(12, 8, 1.14, 0.5);
         };
+        double fear = bouncer ? bouncerFear(batting, bowling, category) : 0;
         Worth byBounce = !bounced ? Worth.NOTHING : switch (trajectory.bounce()) {
             case KEPT_LOW -> new Worth(-8, 0, 0.8, 1.8);
             case TRUE -> Worth.NOTHING;
@@ -147,11 +167,12 @@ record LandingEffect(PitchAttributes surface, double survivalEdge, double scorin
         double stumped = spin ? (1 + STUMPED_PER_DEVIATION * Math.max(0, deviation)) * (1 + ROUGH_STUMPED * rough) : 1;
 
         return new LandingEffect(pitched.surface(),
-                byLength.survival() + byLine.survival() + byBounce.survival() + SURVIVAL_PER_DEVIATION * deviation,
-                byLength.scoring() + byLine.scoring() + byBounce.scoring(),
+                byLength.survival() + byLine.survival() + byBounce.survival() + SURVIVAL_PER_DEVIATION * deviation
+                        - fear,
+                byLength.scoring() + byLine.scoring() + byBounce.scoring() - fear,
                 byLength.boundaries() * byLine.boundaries() * byBounce.boundaries(),
                 wide, stumps, pitchedOutsideLeg ? 0 : stumps * lbwByAngle(trajectory.angle(), bowling.arm(), hand),
-                stumped);
+                stumped, bouncersUsedUp && bouncer);
     }
 
     /**
@@ -165,6 +186,18 @@ record LandingEffect(PitchAttributes surface, double survivalEdge, double scorin
             return comesIn ? WIDE_IN_LBW : WIDE_ACROSS_LBW;
         }
         return comesIn ? 1 : ACROSS_LBW;
+    }
+
+    /**
+     * What a bouncer takes off the survival and scoring edges of a batter without the technique for it:
+     * {@link #BOUNCER_FEAR_PER_POINT} for each point of short-ball ability below {@link #BOUNCER_FEAR_BELOW}, as much
+     * of it as the bowler's pace makes the short ball a threat. It goes by the ability itself rather than its gap from
+     * the overall rating, as the gap already counts on every ball the bowler bowls, and a tail-ender whose abilities
+     * are all alike is still out of their depth against a bouncer. It's why a quick bowler bounces the tail.
+     */
+    static double bouncerFear(BattingAttributes batting, BowlingAttributes bowling, Category category) {
+        return Math.max(0, BOUNCER_FEAR_BELOW - batting.shortBallAbility()) * BOUNCER_FEAR_PER_POINT
+                * AttributeBasedBallCalculator.shortBallThreat(bowling, category);
     }
 
     /**

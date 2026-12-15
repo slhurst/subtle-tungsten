@@ -40,8 +40,18 @@ public interface Captain {
 
     /**
      * Tells the side batting in the innings how to play the next over.
+     *
+     * @param lead the runs the batting side is ahead in the match, counting this innings; negative if it's behind
      */
-    void instructBatters(Innings innings);
+    void instructBatters(Innings innings, int lead);
+
+    /**
+     * As {@link #instructBatters(Innings, int)}, for an innings that's the first of its match, or played on its own,
+     * where the side is ahead by what it has scored.
+     */
+    default void instructBatters(Innings innings) {
+        instructBatters(innings, innings.getRuns());
+    }
 
     /**
      * Sets the field of the side bowling in the innings, with {@link Innings#setField}, before an over and after each

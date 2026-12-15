@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.engine;
 
 import com.google.common.collect.ImmutableList;
 import org.merrihurst.subtletungsten.engine.ball.BallCalculator;
+import org.merrihurst.subtletungsten.engine.ball.Bouncer;
 import org.merrihurst.subtletungsten.engine.ball.Delivery;
 import org.merrihurst.subtletungsten.engine.ball.FieldEffect;
 import org.merrihurst.subtletungsten.engine.ball.GroundEffect;
@@ -162,11 +163,13 @@ public class OverCalculator {
         // ball that needs it and kept
         FieldPlacement placement = null;
         EndInView endInView = conditions.landingOn() == null ? null : EndInView.of(conditions);
+        // Only a ball that lands can be a bouncer, so without landings none is ever counted
+        int bouncers = Bouncer.in(balls, bowler.bowlingAttributes());
         while (legalBalls < 6) {
             OptionalInt stillNeeded = runsNeeded.isPresent()
                     ? OptionalInt.of(runsNeeded.getAsInt() - runsInOver) : OptionalInt.empty();
             Delivery delivery = conditions.delivery(bowler, striker, nonStriker, keeping, stance, arm, legalBalls,
-                    stillNeeded);
+                    stillNeeded, bouncers);
             boolean freeHit = conditions.freeHits() && FreeHit.isNext(conditions.matchType(), balls);
             if (freeHit) {
                 // Only a run out can get them out, so whatever they've been told, the batter has a swing
@@ -187,6 +190,9 @@ public class OverCalculator {
                         delivery.reading());
                 delivery = delivery.withLanding(new Landing.Pitched(trajectory,
                         conditions.landingOn().at(conditions.end(), trajectory.landed()))).withTowards(towards);
+                if (Bouncer.is(trajectory, bowler.bowlingAttributes())) {
+                    bouncers++;
+                }
             }
             BallResult ballResult = ballCalculator.calculateBall(delivery);
             if (freeHit) {
@@ -308,7 +314,8 @@ public class OverCalculator {
         return new BowlingSituation(delivery.bowler(), delivery.batter(), delivery.phase(),
                 delivery.ballAge(), delivery.fatigue(), delivery.weather(), endInView.rough(), endInView.cracks(),
                 endInView.patches(), delivery.field(), endInView.wideLines(), delivery.category(),
-                aimedAt(overSoFar, delivery.batter()));
+                aimedAt(overSoFar, delivery.batter()),
+                Math.max(0, delivery.matchType().getBouncersPerOver() - delivery.bouncersBowled()));
     }
 
     /**
@@ -507,15 +514,17 @@ public class OverCalculator {
          *
          * @param legalBalls  the legal balls already bowled in the over
          * @param stillNeeded the runs the batting side still needs to win, if it's chasing
+         * @param bouncersBowled the bouncers already bowled in the over
          */
         Delivery delivery(Player bowler, Player striker, Player nonStriker, int keeping, KeeperStance stance,
-                          double arm, int legalBalls, OptionalInt stillNeeded) {
+                          double arm, int legalBalls, OptionalInt stillNeeded, int bouncersBowled) {
             PlayerMind batter = minds.batting().mind(striker);
             double ratingLost = minds.bowling().mind(bowler).bowlingRatingLost();
             return new Delivery(bowler, striker, matchType, batter.intent(), pitch, batter.batterState(), ballAge,
                     ratingLost, keeping, batter.pressure(), weather, phase, nonStriker, Landing.NEUTRAL, field, null,
                     ground, reading(batter, bowler), category, arm,
-                    batter.farm(nonStriker, legalBalls, stillNeeded), false, stance, SetUp.NONE);
+                    batter.farm(nonStriker, legalBalls, stillNeeded), false, stance, SetUp.NONE,
+                    bouncersBowled);
         }
 
         /**

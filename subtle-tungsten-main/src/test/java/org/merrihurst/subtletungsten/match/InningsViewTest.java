@@ -87,7 +87,7 @@ class InningsViewTest {
             }
 
             @Override
-            public void instructBatters(Innings innings) {
+            public void instructBatters(Innings innings, int lead) {
             }
         };
     }
