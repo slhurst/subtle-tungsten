@@ -12,6 +12,7 @@ import org.merrihurst.subtletungsten.league.competition.PromotionRelegation;
 import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
 import org.merrihurst.subtletungsten.league.competition.SeasonMovement;
 import org.merrihurst.subtletungsten.league.competition.SeasonScheduler;
+import org.merrihurst.subtletungsten.league.competition.SharedGrounds;
 import org.merrihurst.subtletungsten.league.finance.TierEconomics;
 import org.merrihurst.subtletungsten.league.finance.ClubFinances;
 import org.merrihurst.subtletungsten.league.market.MarketBook;
@@ -168,9 +169,11 @@ public final class WomensSeason {
                 members.put(division, sides);
             }
         });
-        List<Fixture> fixtures = SCHEDULER.schedule(career.season(), members,
+        // The men's fixtures are made first, and a women's fixture gives way to them where the two share a ground
+        List<Fixture> fixtures = SharedGrounds.arranged(SCHEDULER.schedule(career.season(), members,
                 new Clubs(repository, view(career)).rivalries(), competition.lastFourDay(),
-                competition.nextFixtureId(), Streams.of(career.seed(), Purpose.WOMEN, career.season(), SCHEDULE));
+                competition.nextFixtureId(), Streams.of(career.seed(), Purpose.WOMEN, career.season(), SCHEDULE)),
+                career.competition().fixtures());
         // Each woman starts the season as the men do, in a form of her own
         RandomGenerator form = Streams.of(career.seed(), Purpose.WOMEN, career.season(), FORM);
         Map<Integer, PlayerCondition> conditions = new HashMap<>(career.squads().conditions());

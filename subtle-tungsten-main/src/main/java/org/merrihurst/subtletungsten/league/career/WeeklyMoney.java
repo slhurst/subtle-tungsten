@@ -7,6 +7,8 @@ import org.merrihurst.subtletungsten.league.FixtureSimulator;
 import org.merrihurst.subtletungsten.league.competition.CupRound;
 import org.merrihurst.subtletungsten.league.competition.PointsDeduction;
 import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
+import org.merrihurst.subtletungsten.league.competition.SharedGrounds;
+import org.merrihurst.subtletungsten.league.squad.SeasonDays;
 import org.merrihurst.subtletungsten.league.commerce.Commerce;
 import org.merrihurst.subtletungsten.league.finance.AttendanceModel;
 import org.merrihurst.subtletungsten.league.finance.Attendance;
@@ -55,6 +57,8 @@ final class WeeklyMoney implements WeeklyStep {
     static final int FILLS_KEPT = 8;
     /** The women's generator's second argument after the season, for the women's crowds; the week comes after. */
     private static final int WOMENS_CROWDS = 11;
+    /** How much bigger a double-header's crowd is than the bigger of its two matches' would be. */
+    static final double DOUBLE_HEADER_CROWD = 1.1;
     /** A town club's staff, which it has none of. */
     static final StaffBudget NO_STAFF = new StaffBudget(0, 0, 0, 0);
 
@@ -73,6 +77,8 @@ final class WeeklyMoney implements WeeklyStep {
         private final List<Cash> other = new ArrayList<>();
         private int travelDays;
         private final Map<Long, Commerce.Crowd> crowds = new HashMap<>();
+        /** Where in the home days each of the club's league T20s is, which may be one half of a double-header. */
+        private final Map<Long, Integer> evenings = new HashMap<>();
     }
 
     @Override
@@ -94,7 +100,7 @@ final class WeeklyMoney implements WeeklyStep {
             }
         }
         career = WomensMoney.opened(career);
-        Map<Integer, Integer> towns = womensTakings(career, takings);
+        Map<Integer, Integer> towns = womensTakings(career, takings, fixtures);
         Map<Integer, ClubFinances> finances = new HashMap<>(career.money().finances());
         List<SeasonDeduction> deductions = new ArrayList<>(career.competition().deductions());
         List<SeasonDeduction> womensDeductions = new ArrayList<>(career.women().competition().deductions());
@@ -170,7 +176,7 @@ final class WeeklyMoney implements WeeklyStep {
      *
      * @return the town clubs, which are settled by their women's side's division, with their sides, by club id
      */
-    private Map<Integer, Integer> womensTakings(Career career, Map<Integer, Takings> takings) {
+    private Map<Integer, Integer> womensTakings(Career career, Map<Integer, Takings> takings, List<Fixture> mens) {
         if (!career.women().founded() || career.women().divisions().isEmpty()) {
             return Map.of();
         }
@@ -185,6 +191,7 @@ final class WeeklyMoney implements WeeklyStep {
                 .sorted(java.util.Comparator.comparingLong(Fixture::id))
                 // A women's crowd isn't one of the fills a club's prices are judged by
                 .forEach(f -> gate(women, clubs, f, results.get(f.id()), crowds, sides, new HashMap<>()));
+        doubleHeaders(women, takings, sides, mens);
         sides.forEach((side, money) -> {
             int club = ClubIds.clubOf(side);
             if (club >= ClubIds.FIRST_AMATEUR) {
@@ -198,6 +205,50 @@ final class WeeklyMoney implements WeeklyStep {
         WomensMoney.week(career, career.week()).forEach((club, cash) ->
                 takings.computeIfAbsent(club, _ -> new Takings()).other.addAll(cash));
         return WomensMoney.townSides(career);
+    }
+
+    /**
+     * Makes each double-header one crowd: a club's two sides' T20s on the same evening at its ground are watched by the
+     * bigger of their crowds and a tenth more, as people come early or stay on, though never more than the two would
+     * have been apart. Each side's takings have the share of it that their own crowd was of the two.
+     */
+    private static void doubleHeaders(Career women, Map<Integer, Takings> takings, Map<Integer, Takings> sides,
+                                      List<Fixture> mens) {
+        Map<List<Integer>, Fixture> evenings = new HashMap<>();
+        mens.stream().filter(SharedGrounds::doubleHeader).filter(f -> !f.neutralVenue())
+                .forEach(f -> evenings.put(List.of(f.homeClubId(), SeasonDays.start(f)), f));
+        women.competition().fixtures().stream()
+                .filter(f -> f.week() == women.week() && SharedGrounds.doubleHeader(f))
+                .forEach(f -> {
+                    Fixture men = evenings.get(List.of(ClubIds.clubOf(f.homeClubId()), SeasonDays.start(f)));
+                    Takings side = sides.get(f.homeClubId());
+                    Takings club = men == null ? null : takings.get(men.homeClubId());
+                    if (side == null || club == null || !side.evenings.containsKey(f.id())
+                            || !club.evenings.containsKey(men.id())) {
+                        return;
+                    }
+                    int w = side.evenings.get(f.id());
+                    int m = club.evenings.get(men.id());
+                    int[] shared = sharedCrowd(club.homeDays.get(m).crowd(), side.homeDays.get(w).crowd());
+                    club.homeDays.set(m, withCrowd(club.homeDays.get(m), shared[0]));
+                    side.homeDays.set(w, withCrowd(side.homeDays.get(w), shared[1]));
+                });
+    }
+
+    /**
+     * @return a double-header's crowd, split between its two matches: the men's first, then the women's
+     */
+    static int[] sharedCrowd(int men, int women) {
+        int total = (int) Math.min(men + (long) women, Math.round(Math.max(men, women) * DOUBLE_HEADER_CROWD));
+        if (total == 0) {
+            return new int[]{0, 0};
+        }
+        int first = (int) Math.round((double) total * men / (men + women));
+        return new int[]{first, total - first};
+    }
+
+    private static HomeDay withCrowd(HomeDay day, int crowd) {
+        return new HomeDay(crowd, day.ticketPrice(), day.cup(), day.format(), day.sky());
     }
 
     Career forcedSale(Career career, int clubId, int count, List<NewsItem> news) {
@@ -325,7 +376,11 @@ final class WeeklyMoney implements WeeklyStep {
             dayCrowds.add(attendance.crowd());
             gate += attendance.crowd() * price;
             if (!neutral) {
-                takings.computeIfAbsent(home, _ -> new Takings()).homeDays
+                Takings into = takings.computeIfAbsent(home, _ -> new Takings());
+                if (SharedGrounds.doubleHeader(fixture)) {
+                    into.evenings.put(fixture.id(), into.homeDays.size());
+                }
+                into.homeDays
                         .add(new HomeDay(attendance.crowd(), price, fixture.isCup(), fixture.format(),
                                 matchDay.forecast()));
             }

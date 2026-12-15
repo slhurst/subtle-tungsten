@@ -1,14 +1,17 @@
 package org.merrihurst.subtletungsten.league;
 
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.merrihurst.subtletungsten.Slow;
 import org.merrihurst.subtletungsten.engine.RainForecast;
+import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.league.world.Nationality;
 import org.merrihurst.subtletungsten.league.world.PlayerBrief;
 import org.merrihurst.subtletungsten.league.world.PlayerGenerator;
 import org.merrihurst.subtletungsten.league.world.PlayerRole;
 import org.merrihurst.subtletungsten.model.BallResult;
+import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.RainRule;
 import org.merrihurst.subtletungsten.model.ground.Boundary;
@@ -29,6 +32,7 @@ import java.util.List;
 import java.util.OptionalLong;
 import java.util.Random;
 import java.util.Set;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -66,16 +70,21 @@ class RainRuleCalibrationTest {
     private record Fit(double[] z0, double[] b) {
     }
 
+    static Stream<Arguments> formats() {
+        return Stream.of(Category.values()).flatMap(category -> Stream.of(MatchType.FIFTY_OVER, MatchType.TWENTY_OVER)
+                .map(type -> Arguments.of(type, category)));
+    }
+
     @ParameterizedTest
-    @EnumSource(value = MatchType.class, names = {"FIFTY_OVER", "TWENTY_OVER"})
-    void theRuleMatchesHowTheEngineScores(MatchType type) {
+    @MethodSource("formats")
+    void theRuleMatchesHowTheEngineScores(MatchType type, Category category) {
         int innings = Integer.getInteger("calibration.innings", 4000);
         int overs = type.getMaxOvers();
-        Sample sample = sample(type, innings);
-        RainRule rule = RainRule.of(type);
+        Sample sample = sample(type, category, innings);
+        RainRule rule = RainRule.of(type, category);
         double average = sample.mean(overs, 0);
         Fit fit = fit(sample);
-        System.out.printf("CALIBRATION %s average %.1f%n  Z0 %s%n  b  %s%n", type, average,
+        System.out.printf("CALIBRATION %s %s average %.1f%n  Z0 %s%n  b  %s%n", category, type, average,
                 format(fit.z0(), "%.1f"), format(fit.b(), "%.4f"));
 
         double squares = 0;
@@ -157,7 +166,7 @@ class RainRuleCalibrationTest {
         return new Fit(z0, b);
     }
 
-    private Sample sample(MatchType type, int innings) {
+    private Sample sample(MatchType type, Category category, int innings) {
         int overs = type.getMaxOvers();
         CompetitionFormat format = type == MatchType.FIFTY_OVER ? CompetitionFormat.ONE_DAY : CompetitionFormat.T20;
         Sample sample = new Sample(new double[overs + 1][WICKETS + 1], new int[overs + 1][WICKETS + 1]);
@@ -169,13 +178,18 @@ class RainRuleCalibrationTest {
             Set<String> taken = new HashSet<>();
             // Sides from weak to strong, meeting their equals and their betters, as a pyramid and its cup have them
             int strength = MEAN_STRENGTH - 12 + 8 * (pair % 4);
-            FixtureSide home = side(1, strength, random, taken);
-            FixtureSide away = side(2, pair % 8 < 4 ? strength : 2 * MEAN_STRENGTH - strength, random, taken);
+            // A women's fixture is one between women's sides, by their ids
+            int first = ClubIds.sideOf(1, category);
+            int second = ClubIds.sideOf(2, category);
+            FixtureSide home = side(first, category, strength, random, taken);
+            FixtureSide away = side(second, category, pair % 8 < 4 ? strength : 2 * MEAN_STRENGTH - strength, random,
+                    taken);
             for (int i = 0; i < Math.ceilDiv(innings, pairs); i++) {
-                Fixture fixture = new Fixture(id, 2000, 1, format, Division.ONE, 0, 1, 2, false);
+                Fixture fixture = new Fixture(id, 2000, 1, format,
+                        category == Category.WOMEN ? Division.WOMEN_PREMIER : Division.ONE, 0, first, second, false);
                 setups.add(FixtureSetup.of(fixture, home, away, PitchType.BALANCED, FixtureSimulator.seedFor(11, id++))
                         .withInfluences(new Influences(true, false, true, false))
-                        .withGround(new MatchGround("Club 1's ground", Boundary.REFERENCE, OptionalLong.of(1))));
+                        .withGround(new MatchGround("Club 1's ground", Boundary.REFERENCE, OptionalLong.of(first))));
             }
         }
         setups.parallelStream()
@@ -204,11 +218,11 @@ class RainRuleCalibrationTest {
         }
     }
 
-    private FixtureSide side(int clubId, int strength, Random random, Set<String> taken) {
+    private FixtureSide side(int clubId, Category category, int strength, Random random, Set<String> taken) {
         List<LeaguePlayer> xi = new ArrayList<>();
         for (PlayerRole role : ROLES) {
             xi.add(generator.generate(clubId * 100 + xi.size(),
-                    new PlayerBrief(role, Nationality.ENGLISH, Region.NORTH, 27, strength), taken, random));
+                    new PlayerBrief(role, Nationality.ENGLISH, Region.NORTH, 27, strength), category, taken, random));
         }
         return new FixtureSide(clubId, "Club " + clubId, xi, null);
     }

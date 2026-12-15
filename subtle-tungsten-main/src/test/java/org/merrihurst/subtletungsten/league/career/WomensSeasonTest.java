@@ -2,7 +2,10 @@ package org.merrihurst.subtletungsten.league.career;
 
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.competition.CupRound;
+import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
+import org.merrihurst.subtletungsten.league.competition.SharedGrounds;
 import org.merrihurst.subtletungsten.league.history.WomensPreHistory;
+import org.merrihurst.subtletungsten.league.squad.SeasonDays;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
@@ -10,6 +13,8 @@ import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
 
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -105,5 +110,29 @@ class WomensSeasonTest {
         assertFalse(women.fixtures().isEmpty());
         assertTrue(women.fixtures().stream().allMatch(f -> f.season() == career.season()));
         assertFalse(women.lastFourDay().isEmpty());
+    }
+
+    @Test
+    void aWomensSideIsAtHomeWithItsMenOnlyForADoubleHeaderOrWhenBothGroundsAreTaken() {
+        Career career = Worlds.founded();
+        Map<Integer, Set<Integer>> mens = new HashMap<>();
+        Map<Integer, Set<Integer>> evenings = new HashMap<>();
+        career.competition().fixtures().forEach(f -> {
+            mens.computeIfAbsent(f.homeClubId(), _ -> new HashSet<>()).addAll(SeasonCalendar.days(f));
+            if (SharedGrounds.doubleHeader(f)) {
+                evenings.computeIfAbsent(f.homeClubId(), _ -> new HashSet<>()).add(SeasonDays.start(f));
+            }
+        });
+        int doubleHeaders = 0;
+        for (Fixture f : career.women().competition().fixtures()) {
+            int home = ClubIds.clubOf(f.homeClubId());
+            if (SharedGrounds.doubleHeader(f) && evenings.getOrDefault(home, Set.of()).contains(SeasonDays.start(f))) {
+                doubleHeaders++;
+            } else if (SeasonCalendar.days(f).stream().anyMatch(mens.getOrDefault(home, Set.of())::contains)) {
+                Set<Integer> away = mens.getOrDefault(ClubIds.clubOf(f.awayClubId()), Set.of());
+                assertTrue(SeasonCalendar.days(f).stream().anyMatch(away::contains), f + " could have moved");
+            }
+        }
+        assertTrue(doubleHeaders > 0);
     }
 }

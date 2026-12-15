@@ -13,6 +13,9 @@ package org.merrihurst.subtletungsten.model;
  * before a ball is bowled.
  * <p>
  * Stoppages only come between overs, so overs are whole.
+ * <p>
+ * Women's cricket scores differently, so it has constants of its own, fitted the same way, and a rain-hit women's
+ * match never uses the men's ({@code docs/womens-cricket.md}).
  */
 public final class RainRule {
 
@@ -32,6 +35,13 @@ public final class RainRule {
             new double[]{208.6, 208.5, 176.1, 139.5, 109.2, 83.5, 59.8, 40.1, 26.9, 15.0},
             new double[]{0.0582, 0.0513, 0.0594, 0.0750, 0.0944, 0.1164, 0.1608, 0.2277, 0.3033, 0.4403});
 
+    private static final RainRule WOMENS_FIFTY_OVER = new RainRule(50, 183,
+            new double[]{216.0, 200.4, 171.6, 144.1, 115.8, 88.5, 69.7, 47.2, 32.4, 16.3},
+            new double[]{0.0418, 0.0396, 0.0454, 0.0523, 0.0651, 0.0777, 0.0908, 0.1342, 0.1508, 0.2818});
+    private static final RainRule WOMENS_TWENTY_OVER = new RainRule(20, 109,
+            new double[]{142.9, 142.9, 117.4, 95.5, 78.5, 58.9, 45.4, 34.6, 22.0, 11.2},
+            new double[]{0.0738, 0.0653, 0.0795, 0.0970, 0.1118, 0.1409, 0.1681, 0.2038, 0.2960, 0.5378});
+
     private final int overs;
     private final double averageScore;
     private final double[] z0;
@@ -49,9 +59,18 @@ public final class RainRule {
      * @throws IllegalArgumentException for a multi-day match, where lost time needs no target
      */
     public static RainRule of(MatchType type) {
+        return of(type, Category.MEN);
+    }
+
+    /**
+     * @return the rule for a limited-overs format of the category's game
+     * @throws IllegalArgumentException for a multi-day match, where lost time needs no target
+     */
+    public static RainRule of(MatchType type, Category category) {
+        boolean women = category == Category.WOMEN;
         return switch (type) {
-            case FIFTY_OVER -> FIFTY_OVER;
-            case TWENTY_OVER -> TWENTY_OVER;
+            case FIFTY_OVER -> women ? WOMENS_FIFTY_OVER : FIFTY_OVER;
+            case TWENTY_OVER -> women ? WOMENS_TWENTY_OVER : TWENTY_OVER;
             case TEST, FOUR_DAY -> throw new IllegalArgumentException(type.getLabel() + " matches have no rain rule");
         };
     }

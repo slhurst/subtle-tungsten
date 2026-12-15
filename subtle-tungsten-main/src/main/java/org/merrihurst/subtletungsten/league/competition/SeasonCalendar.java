@@ -1,10 +1,13 @@
 package org.merrihurst.subtletungsten.league.competition;
 
+import org.merrihurst.subtletungsten.league.world.ClubIds;
+import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 
 import java.time.DayOfWeek;
 import java.util.List;
+import java.util.stream.IntStream;
 
 /**
  * The template of the 24-week season, from April to September, which is the same every year. Weeks are numbered from 1
@@ -17,6 +20,11 @@ import java.util.List;
  * <p>
  * A club can play in more than one format in a week, as in week 8 of the professional template. That's deliberate: the
  * formats fall on different days, and a club plays at most one match a day.
+ * <p>
+ * The women's sides play in their standing's weeks, on its days, except that a professional women's side's 50-over
+ * matches are on Saturdays, which no professional men's fixture uses, and the Women's Cup is on Tuesdays, so that a
+ * club's two sides are less often at home on the same day ({@code docs/womens-cricket.md}). Their T20s are on the men's
+ * evenings, so that both of a club's sides at home make a double-header.
  */
 public final class SeasonCalendar {
     public static final int WEEKS = 24;
@@ -73,13 +81,23 @@ public final class SeasonCalendar {
      *                     played midweek
      */
     public static MatchDays matchDays(Fixture fixture, boolean professional) {
+        boolean women = ClubIds.categoryOf(fixture.homeClubId()) == Category.WOMEN;
         if (fixture.isCup()) {
-            return new MatchDays(DayOfWeek.WEDNESDAY, 1, false);
+            return new MatchDays(women ? DayOfWeek.TUESDAY : DayOfWeek.WEDNESDAY, 1, false);
         }
         return switch (fixture.format()) {
             case FOUR_DAY -> new MatchDays(professional ? DayOfWeek.MONDAY : DayOfWeek.FRIDAY, 4, false);
-            case ONE_DAY -> new MatchDays(DayOfWeek.SUNDAY, 1, false);
+            case ONE_DAY -> new MatchDays(women && professional ? DayOfWeek.SATURDAY : DayOfWeek.SUNDAY, 1, false);
             case T20 -> new MatchDays(professional ? DayOfWeek.FRIDAY : DayOfWeek.SATURDAY, 1, true);
         };
+    }
+
+    /**
+     * @return the fixture's days, numbered from 0 on the season's first Monday, the first of them first
+     */
+    public static List<Integer> days(Fixture fixture) {
+        MatchDays days = matchDays(fixture, !fixture.isCup() && fixture.division().professional());
+        int first = (fixture.week() - 1) * 7 + days.first().getValue() - 1;
+        return IntStream.range(first, first + days.days()).boxed().toList();
     }
 }

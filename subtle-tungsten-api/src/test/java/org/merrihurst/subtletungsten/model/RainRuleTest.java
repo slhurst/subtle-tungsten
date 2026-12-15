@@ -31,7 +31,20 @@ class RainRuleTest {
     @ParameterizedTest
     @EnumSource(value = MatchType.class, names = {"FIFTY_OVER", "TWENTY_OVER"})
     void fewerOversOrMoreWicketsNeverMeanMoreResources(MatchType type) {
-        RainRule rule = RainRule.of(type);
+        for (Category category : Category.values()) {
+            neverMore(type, RainRule.of(type, category));
+        }
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = MatchType.class, names = {"FIFTY_OVER", "TWENTY_OVER"})
+    void aWomensMatchHasItsOwnRule(MatchType type) {
+        assertSame(RainRule.of(type), RainRule.of(type, Category.MEN));
+        assertTrue(RainRule.of(type, Category.WOMEN).averageScore() < RainRule.of(type).averageScore());
+        assertThrows(IllegalArgumentException.class, () -> RainRule.of(MatchType.FOUR_DAY, Category.WOMEN));
+    }
+
+    private static void neverMore(MatchType type, RainRule rule) {
         for (int overs = 0; overs <= type.getMaxOvers(); overs++) {
             for (int wickets = 0; wickets <= 10; wickets++) {
                 double here = rule.resources(overs, wickets);
