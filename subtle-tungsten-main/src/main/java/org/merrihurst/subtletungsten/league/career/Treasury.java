@@ -32,7 +32,9 @@ final class Treasury {
     private Treasury() {
     }
 
-    static Money post(Money money, int clubId, int season, int week, List<Cash> cash) {
+    static Money post(Money money, int sideId, int season, int week, List<Cash> cash) {
+        // A side's money is its club's
+        int clubId = ClubIds.clubOf(sideId);
         ClubFinances finances = money.finances().get(clubId);
         if (finances == null || cash.isEmpty()) {
             return money;

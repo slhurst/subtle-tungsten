@@ -1,0 +1,143 @@
+package org.merrihurst.subtletungsten.league.career;
+
+import org.merrihurst.subtletungsten.league.competition.ClubMove;
+import org.merrihurst.subtletungsten.league.competition.LeagueTable;
+import org.merrihurst.subtletungsten.league.competition.Standing;
+import org.merrihurst.subtletungsten.league.finance.Cash;
+import org.merrihurst.subtletungsten.league.finance.ClubFinances;
+import org.merrihurst.subtletungsten.league.finance.LedgerCategory;
+import org.merrihurst.subtletungsten.league.finance.Ledger;
+import org.merrihurst.subtletungsten.league.finance.PrizeMoney;
+import org.merrihurst.subtletungsten.league.finance.TierEconomics;
+import org.merrihurst.subtletungsten.league.world.ClubIds;
+import org.merrihurst.subtletungsten.model.league.Contract;
+import org.merrihurst.subtletungsten.model.league.Division;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.OptionalInt;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.stream.Collectors;
+
+/**
+ * The women's game's money (stage 9 of {@code docs/womens-cricket.md}), which is the men's equal: a women's side earns
+ * and costs what a men's side of its division's standing does ({@link TierEconomics#of} maps one to the other), and its
+ * money is its club's, posted to the club's one ledger.
+ * <p>
+ * A club with both sides is settled as one, with the women's side's crowds, travel, wages and central money added to
+ * the men's week ({@link WeeklyMoney}). A town club has only its women's side, so it's settled by that side's division.
+ */
+final class WomensMoney {
+
+    /**
+     * The share of a club's sponsorship that its shirt brings, which a women's side's own shirt is worth as the men's
+     * is.
+     */
+    static final double SHIRT_SHARE = 0.5;
+
+    private WomensMoney() {
+    }
+
+    /**
+     * The women's sides of the pyramid that belong to a town club, whose club has no men's side to be settled with.
+     *
+     * @return the town clubs' sides, by club id
+     */
+    static Map<Integer, Integer> townSides(Career career) {
+        Map<Integer, Integer> towns = new TreeMap<>();
+        career.women().divisions().keySet().forEach(side -> {
+            int club = ClubIds.clubOf(side);
+            if (!career.competition().divisions().containsKey(club) && club < ClubIds.FIRST_AMATEUR) {
+                towns.put(club, side);
+            }
+        });
+        return towns;
+    }
+
+    /**
+     * Opens the books of the town clubs that have none yet: a new career's, or one whose women came before their
+     * money. A town club starts with half a season of its division's central money in the bank.
+     */
+    static Career opened(Career career) {
+        Map<Integer, Integer> towns = townSides(career);
+        if (towns.keySet().stream().allMatch(career.money().finances()::containsKey)) {
+            return career;
+        }
+        Map<Integer, ClubFinances> finances = new HashMap<>(career.money().finances());
+        towns.forEach((club, side) -> finances.computeIfAbsent(club, _ -> ClubFinances.opening(club,
+                TierEconomics.of(career.women().divisions().get(side)).centralMoney() / 2)));
+        return career.withMoney(career.money().withFinances(finances));
+    }
+
+    /**
+     * What each women's side costs and brings in this week beyond its matches, by club id: its wages and, for a side
+     * whose club is settled by its men's division, its own division's central money.
+     */
+    static Map<Integer, List<Cash>> week(Career career, int week) {
+        Map<Integer, Long> wages = career.women().market().contracts().stream()
+                .collect(Collectors.groupingBy(Contract::clubId, Collectors.summingLong(Contract::annualWage)));
+        Set<Integer> towns = townSides(career).keySet();
+        Map<Division, Long> commercial = commercial(career);
+        Map<Integer, List<Cash>> cash = new TreeMap<>();
+        career.women().divisions().forEach((side, division) -> {
+            int club = ClubIds.clubOf(side);
+            List<Cash> lines = new java.util.ArrayList<>();
+            lines.add(new Cash(LedgerCategory.WAGES, Ledger.weeklyShare(wages.getOrDefault(side, 0L), week),
+                    "Women's wages"));
+            lines.add(new Cash(LedgerCategory.SPONSORSHIP,
+                    Ledger.weeklyShare(commercial.getOrDefault(division.standing(), 0L), week), "Women's sponsors"));
+            if (!towns.contains(club)) {
+                lines.add(new Cash(LedgerCategory.CENTRAL,
+                        Ledger.weeklyShare(TierEconomics.of(division).centralMoney(), week), "Women's central money"));
+            }
+            cash.put(club, lines);
+        });
+        return cash;
+    }
+
+    /**
+     * What a women's side's own shirt brings in a year: the shirt's share of what a men's club of its division's
+     * standing makes from its sponsors on average, since the two games' money is equal.
+     *
+     * @return by men's division
+     */
+    static Map<Division, Long> commercial(Career career) {
+        Map<Division, List<Long>> fees = new java.util.EnumMap<>(Division.class);
+        career.competition().divisions().forEach((club, division) -> fees.computeIfAbsent(division,
+                _ -> new java.util.ArrayList<>()).add(career.money().sponsorships().getOrDefault(club, List.of())
+                .stream().filter(s -> s.activeIn(career.season())).mapToLong(s -> s.annualFee()).sum()));
+        Map<Division, Long> average = new java.util.EnumMap<>(Division.class);
+        fees.forEach((division, list) -> average.put(division,
+                Math.round(list.stream().mapToLong(Long::longValue).average().orElse(0) * SHIRT_SHARE)));
+        return average;
+    }
+
+    /**
+     * Pays the women's sides their League prize money for where they finished and for going up.
+     *
+     * @return the career with the prizes posted, and news of the user's side's
+     */
+    static Career prizes(Career career, Map<Division, LeagueTable> tables, List<ClubMove> moves) {
+        Set<Integer> promoted = moves.stream().filter(m -> m.reason() == ClubMove.Reason.PROMOTED)
+                .map(ClubMove::clubId).collect(Collectors.toSet());
+        Money money = career.money();
+        OptionalInt user = career.userClub();
+        List<NewsItem> news = new java.util.ArrayList<>();
+        for (LeagueTable table : tables.values()) {
+            for (Standing standing : table.standings()) {
+                int side = standing.clubId();
+                List<Cash> prizes = PrizeMoney.season(table.division(), standing.position(),
+                        table.standings().size(), promoted.contains(side));
+                money = Treasury.post(money, side, career.season(), Weekly.SEASON_WEEKS, prizes);
+                long won = prizes.stream().mapToLong(Cash::amount).sum();
+                if (won > 0 && user.equals(OptionalInt.of(side))) {
+                    news.add(new NewsItem(career.season(), Weekly.SEASON_WEEKS, "Your side receive "
+                            + PrizeMoney.pounds(won) + " in Women's League prize money"));
+                }
+            }
+        }
+        return career.withMoney(money).withNews(news);
+    }
+}

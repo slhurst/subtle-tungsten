@@ -88,14 +88,18 @@ class WomensSidesTest {
     }
 
     @Test
-    void aCareerWithoutWomenGetsThemAsItsNextSeasonBeginsAndTheMensWorldIsTheSame() {
+    void aCareerWithoutWomenGetsThemAsItsNextSeasonBeginsAndTheMensLeagueIsTheSame() {
         Career held = Worlds.endOfFirstSeason();
         Career rolled = Worlds.QUICK.advance(held.withWomen(Women.NONE), _ -> Optional.empty()).career();
         assertEquals(held.season() + 1, rolled.season());
         assertTrue(rolled.women().founded());
         Career withWomen = Worlds.QUICK.advance(held, _ -> Optional.empty()).career();
-        assertEquals(withWomen.market(), rolled.market());
-        assertEquals(withWomen.competition(), rolled.competition());
+        // The clubs' money, and so the men's market and who goes into administration over the winter, isn't: their
+        // women's sides' prizes and winter wages are posted
+        assertEquals(withWomen.competition().divisions(), rolled.competition().divisions());
+        assertEquals(withWomen.competition().honours(), rolled.competition().honours());
+        assertEquals(withWomen.competition().fixtures(), rolled.competition().fixtures());
+        assertEquals(withWomen.competition().cup(), rolled.competition().cup());
     }
 
     @Test

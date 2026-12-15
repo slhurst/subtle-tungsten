@@ -161,14 +161,15 @@ final class Weekly {
                         .toList())
                 .withDecided(List.of());
 
+        // The women play before the steps, so that the week's money has their crowds
+        career = WomensSeason.play(career, repository, simulator, choices, womensDecided);
+        // The user's own women's fixtures of the week are played now too
+        career = career.withOwn(career.own().stream().filter(o -> !WomensSeason.isWomens(o.fixtureId())).toList());
         WeeklyStep.Week thisWeek = new WeeklyStep.Week(season, week, clubs, book, fixtures, full, news, arrivals,
                 pitches);
         for (WeeklyStep step : steps) {
             career = step.apply(career, thisWeek);
         }
-        career = WomensSeason.play(career, repository, simulator, choices, womensDecided);
-        // The user's own women's fixtures of the week are played now too
-        career = career.withOwn(career.own().stream().filter(o -> !WomensSeason.isWomens(o.fixtureId())).toList());
         return new Played(career.at(season, week + 1).withNews(news), List.copyOf(full.values()), arrivals);
     }
 
