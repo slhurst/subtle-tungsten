@@ -6,6 +6,7 @@ import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.CareerService;
 import org.merrihurst.subtletungsten.league.career.Clubs;
 import org.merrihurst.subtletungsten.league.career.Tables;
+import org.merrihurst.subtletungsten.league.career.WomensSeason;
 import org.merrihurst.subtletungsten.league.competition.LeagueTable;
 import org.merrihurst.subtletungsten.league.competition.PointsSystem;
 import org.merrihurst.subtletungsten.league.competition.PromotionRelegation;
@@ -13,6 +14,7 @@ import org.merrihurst.subtletungsten.league.competition.Standing;
 import org.merrihurst.subtletungsten.league.finance.Cash;
 import org.merrihurst.subtletungsten.league.finance.PrizeMoney;
 import org.merrihurst.subtletungsten.league.squad.SeasonDays;
+import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Division;
@@ -67,7 +69,7 @@ public class CareerTablesController {
      */
     public record Row(int position, int clubId, String club, boolean mine, int played, int won, int lost, int tied,
                       int drawn, int noResult, int fourDayWins, int points, boolean deduction, int deducted,
-                      String netRunRate, String zone, List<FormView> form) {
+                      String netRunRate, String zone, List<FormView> form, String link) {
     }
 
     /**
@@ -103,10 +105,14 @@ public class CareerTablesController {
     /**
      * A division's table.
      *
+     * @param categories a tab for each game, men's and women's, or none while there's only the one
+     * @param tabbed     whether there are tabs
+     * @param paid       whether the division's clubs are paid prize money, which the women's aren't yet
      * @param promotionPrize what going up is worth on top, or null for the top division
      */
-    record TablesPage(CareerPages.Menu menu, String title, List<Row> rows, List<Choice> divisions,
-                      List<Scoring> scoring, List<Prize> prizes, String promotionPrize, boolean othersPending) {
+    record TablesPage(CareerPages.Menu menu, String title, List<Row> rows, List<Choice> categories,
+                      List<Choice> divisions, List<Scoring> scoring, List<Prize> prizes, String promotionPrize,
+                      boolean othersPending, boolean tabbed, boolean paid) {
     }
 
     @GetMapping("/career/tables")
@@ -116,20 +122,33 @@ public class CareerTablesController {
         if (visit.career().isEmpty()) {
             return new ModelAndView(CareerPages.START);
         }
-        Career career = visit.career().get();
-        OptionalInt mine = career.userClub();
-        Division shown = division(career, division);
+        Career whole = visit.career().get();
+        OptionalInt mine = whole.userClub();
+        Division shown = division(whole, division);
+        boolean women = shown.category() == Category.WOMEN;
+        if (women && !whole.women().founded()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "The career has no women's sides yet");
+        }
+        // The women's tables are their game's, seen as a career of its own
+        Career career = women ? WomensSeason.view(whole) : whole;
         Clubs names = new Clubs(clubs, career);
         LeagueTable table = Tables.of(career, shown);
         Map<Integer, List<FormView>> form = form(career, shown);
         int clubs = table.standings().size();
         List<Row> rows = table.standings().stream().map(s -> row(s, names, mine,
                 zone(s.position(), clubs, shown), form.getOrDefault(s.clubId(), List.of()))).toList();
-        return PageModel.view("careerTables", new TablesPage(CareerPages.menu(CareerPages.Page.TABLES, career),
-                shown.label(), rows, Division.of(Category.MEN).stream()
+        // A tab for each game, once there's more than one; each opens on its top division
+        List<Choice> categories = !whole.women().founded() ? List.of() : Arrays.stream(Category.values())
+                .map(c -> Division.of(c).getFirst())
+                .map(d -> new Choice(d.name(), d.category() == Category.MEN ? "Men's" : "Women's",
+                        d.category() == shown.category())).toList();
+        // The women's sides aren't paid prize money until the women's money is kept
+        return PageModel.view("careerTables", new TablesPage(CareerPages.menu(CareerPages.Page.TABLES, whole),
+                shown.label(), rows, categories, Division.of(shown.category()).stream()
                 .map(d -> new Choice(d.name(), d.label(), d == shown)).toList(), scoring(Tables.POINTS),
-                prizes(shown, rows.size()), PrizeMoney.promotion(shown) == 0 ? null
-                : PrizeMoney.pounds(PrizeMoney.promotion(shown)), visit.othersPending()));
+                women ? List.of() : prizes(shown, rows.size()),
+                women || PrizeMoney.promotion(shown) == 0 ? null : PrizeMoney.pounds(PrizeMoney.promotion(shown)),
+                visit.othersPending(), !categories.isEmpty(), !women));
     }
 
     static List<Prize> prizes(Division division, int clubs) {
@@ -162,7 +181,16 @@ public class CareerTablesController {
         return new Row(s.position(), s.clubId(), names.club(s.clubId()).name(),
                 mine.isPresent() && mine.getAsInt() == s.clubId(), s.played(), s.won(), s.lost(), s.tied(), s.drawn(),
                 s.noResult(), s.fourDayWins(), s.points(), s.deducted() != 0, s.deducted(),
-                s.netRunRate() == null ? "" : String.format("%+.2f", s.netRunRate()), zone, form);
+                s.netRunRate() == null ? "" : String.format("%+.2f", s.netRunRate()), zone, form, link(s.clubId()));
+    }
+
+    /**
+     * @return the page of the side's club, or {@code null} for a town club's women's side, as the clubs pages are of
+     * the men's pyramid's clubs
+     */
+    static String link(int sideId) {
+        int club = ClubIds.clubOf(sideId);
+        return club > ClubIds.LAST_CITY && club < ClubIds.FIRST_AMATEUR ? null : "/career/clubs/" + club;
     }
 
     /**

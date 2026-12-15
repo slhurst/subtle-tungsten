@@ -67,6 +67,21 @@ Each stage in "Stages" is one PR, and updates this section as it lands.
   `CareerMapper` hasn't, and the women play nothing until stage 7 anyway. A test checks that the men's market and
   competition after a season's end are the same with the women or without. The women don't age, develop or sign
   anyone yet.
+- **Stage 7 is built.** `WomensSeason` runs the women's league on `WomensSeason.view`, the career with the women's
+  competition and market in the men's places, so the scheduler, tables, matchmaking, captains and simulator work on it
+  as they are; `Clubs` takes a side's id (a women's side is "Kent Women", at Kent's ground with the rope brought in,
+  with Kent's physio). As a season begins its fixtures are made, from `Purpose.WOMEN`'s generator, and each woman
+  starts in a form of her own; each week its fixtures are played, computer against computer, after the men's, day by
+  day as theirs are, and the players' conditions and records are kept with the men's, by player id (the season's
+  review and statistics take each game's alone: `SeasonStats.of(career, category, wanted)`); and at its end
+  `PromotionRelegation.settle(category, ...)` moves the sides, graded by `GroundGrading.WOMEN`, and the champions are
+  kept as the women's honours. A fixture between women's sides is a women's match (`FixtureSimulator` takes the
+  category from the home side's id). The tables page has a tab for each game once the women are founded; the women's
+  divisions show no prize money, as none is paid until stage 9. Left for later: the calendar's own days and shared
+  grounds (a women's fixture is on the days of its standing's, and nothing yet stops a ground being used twice, as
+  nothing yet depends on it), the women's `RainRule` constants (nothing uses the rule yet), the other pages' category
+  switch, and the women's winter (ageing, development, contracts and the market), so their squads stand still between
+  seasons. The women's fixtures aren't decided ahead while the user plays theirs, so a week takes longer to end.
 
 ## Principles
 

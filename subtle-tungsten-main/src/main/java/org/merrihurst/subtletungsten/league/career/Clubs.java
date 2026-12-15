@@ -7,6 +7,8 @@ import org.merrihurst.subtletungsten.league.finance.Popularity;
 import org.merrihurst.subtletungsten.league.finance.Stadium;
 import org.merrihurst.subtletungsten.league.finance.StaffBudget;
 import org.merrihurst.subtletungsten.league.finance.Support;
+import org.merrihurst.subtletungsten.league.world.ClubIds;
+import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.ground.MatchGround;
 import org.merrihurst.subtletungsten.model.league.Club;
 import org.merrihurst.subtletungsten.model.league.Division;
@@ -47,11 +49,22 @@ public final class Clubs {
                 Catchments.split(repository.club(county), shared, career.money().popularity())));
     }
 
+    /**
+     * @param clubId a club's id or a side's ({@link ClubIds#sideOf})
+     */
     public boolean amateur(int clubId) {
-        return clubId >= org.merrihurst.subtletungsten.league.world.ClubIds.FIRST_AMATEUR;
+        return ClubIds.clubOf(clubId) >= ClubIds.FIRST_AMATEUR;
     }
 
+    /**
+     * @param clubId a club's id or a side's. A women's side is its club named for them, with the side's id
+     */
     public Club club(int clubId) {
+        if (ClubIds.categoryOf(clubId) == Category.WOMEN) {
+            Club club = club(ClubIds.clubOf(clubId));
+            return new Club(clubId, club.name() + " Women", club.shortName(), club.kind(), club.region(),
+                    club.population(), club.founded(), club.colour(), club.trim());
+        }
         return amateur(clubId)
                 ? career.world().amateur(clubId).orElseThrow(() -> new IllegalArgumentException("No club " + clubId))
                 : repository.club(clubId);
@@ -61,6 +74,10 @@ public final class Clubs {
      * @return the club's ground now, which building changes, or the cup's headquarters for club 0
      */
     public Ground ground(int clubId) {
+        if (ClubIds.categoryOf(clubId) == Category.WOMEN) {
+            // A women's side plays at its club's ground
+            return ground(ClubIds.clubOf(clubId));
+        }
         if (clubId == ClubRepository.HEADQUARTERS) {
             return repository.headquarters();
         }
@@ -85,8 +102,9 @@ public final class Clubs {
      */
     public MatchGround venue(Fixture fixture) {
         Ground ground = ground(groundOwner(fixture));
-        return new MatchGround(ground.name(), ground.boundary(),
+        MatchGround venue = new MatchGround(ground.name(), ground.boundary(),
                 fixture.neutralVenue() ? OptionalLong.empty() : OptionalLong.of(fixture.homeClubId()));
+        return ClubIds.categoryOf(fixture.homeClubId()) == Category.WOMEN ? venue.forWomen() : venue;
     }
 
     /**
@@ -95,7 +113,7 @@ public final class Clubs {
      */
     public Groundkeeping groundkeeping(Fixture fixture) {
         int owner = groundOwner(fixture);
-        StaffBudget staff = career.money().staff().get(owner);
+        StaffBudget staff = career.money().staff().get(ClubIds.clubOf(owner));
         Division division = career.competition().divisions().get(owner);
         return staff == null || division == null ? Groundkeeping.STANDARD : staff.groundkeeping(division);
     }
@@ -104,14 +122,15 @@ public final class Clubs {
      * @return how many can get in: a stand being built closes
      */
     public int capacity(int clubId) {
-        Stadium stadium = career.money().stadiums().get(clubId);
+        Stadium stadium = career.money().stadiums().get(ClubIds.clubOf(clubId));
         return stadium == null ? ground(clubId).capacity() : stadium.openCapacity();
     }
 
     public Support support(int clubId) {
-        Popularity popularity = career.money().popularity().getOrDefault(clubId, Popularity.ORDINARY);
+        int club = ClubIds.clubOf(clubId);
+        Popularity popularity = career.money().popularity().getOrDefault(club, Popularity.ORDINARY);
         Division division = career.competition().divisions().get(clubId);
-        return new Support(people.getOrDefault(clubId, club(clubId).population()), popularity, division);
+        return new Support(people.getOrDefault(club, club(club).population()), popularity, division);
     }
 
     /**

@@ -69,7 +69,10 @@ class WomensSidesTest {
     void foundingIsTheSameEachTimeAndOnlyOnce() {
         Career career = Worlds.founded();
         assertSame(career, WomensSides.found(career, Worlds.CLUBS, WORLDS));
-        assertEquals(career.women(), WomensSides.found(career.withWomen(Women.NONE), Worlds.CLUBS, WORLDS).women());
+        Women again = WomensSides.found(career.withWomen(Women.NONE), Worlds.CLUBS, WORLDS).women();
+        assertEquals(career.women().divisions(), again.divisions());
+        assertEquals(career.women().market(), again.market());
+        assertEquals(career.women().outside(), again.outside());
     }
 
     @Test

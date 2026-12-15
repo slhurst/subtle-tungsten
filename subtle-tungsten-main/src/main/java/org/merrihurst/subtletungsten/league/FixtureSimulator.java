@@ -21,6 +21,7 @@ import org.merrihurst.subtletungsten.engine.mind.Captain;
 import org.merrihurst.subtletungsten.engine.mind.MatchMinds;
 import org.merrihurst.subtletungsten.engine.mind.RulebookCaptain;
 import org.merrihurst.subtletungsten.league.squad.Injuries;
+import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchFitness;
 import org.merrihurst.subtletungsten.model.MatchType;
@@ -440,8 +441,10 @@ public class FixtureSimulator {
             boolean weatherCounts = setup.influences().weather();
             MatchWeather weather = weatherCounts ? draw(type, setup.groundkeeping(), weatherRandom)
                     : MatchWeather.NEUTRAL;
+            // Whose game it is follows from whose sides play it
             Match match = new Match(setup.fixture().id(), ImmutableList.of(), home, away, type, null, weather, surface)
-                    .withGround(setup.ground());
+                    .withGround(setup.ground())
+                    .withCategory(ClubIds.categoryOf(setup.fixture().homeClubId()));
             Team battingFirst = home;
             if (setup.influences().toss()) {
                 Toss.Coin landed = tossRandom.nextBoolean() ? Toss.Coin.HEADS : Toss.Coin.TAILS;

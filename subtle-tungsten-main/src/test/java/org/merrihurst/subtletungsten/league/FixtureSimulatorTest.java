@@ -1,15 +1,20 @@
 package org.merrihurst.subtletungsten.league;
 
-import org.merrihurst.subtletungsten.model.MatchType;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.Slow;
 import org.merrihurst.subtletungsten.engine.Groundkeeping;
 import org.merrihurst.subtletungsten.engine.RainForecast;
 import org.merrihurst.subtletungsten.league.squad.Injuries;
+import org.merrihurst.subtletungsten.league.squad.Temperament;
+import org.merrihurst.subtletungsten.league.world.ClubIds;
+import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.Match;
+import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.ground.Boundary;
 import org.merrihurst.subtletungsten.model.ground.MatchGround;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
+import org.merrihurst.subtletungsten.model.league.Division;
+import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
 import org.merrihurst.subtletungsten.model.league.InningsScore;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
@@ -18,10 +23,9 @@ import org.merrihurst.subtletungsten.model.league.PlayerPerformance;
 import org.merrihurst.subtletungsten.model.pitch.PitchType;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
 import org.merrihurst.subtletungsten.model.players.BowlingArm;
+import org.merrihurst.subtletungsten.model.players.Players;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
-import org.merrihurst.subtletungsten.model.players.Players;
-import org.merrihurst.subtletungsten.league.squad.Temperament;
 
 import java.util.HashMap;
 import java.util.List;
@@ -60,6 +64,22 @@ class FixtureSimulatorTest {
                 .filter(wanted)
                 .findFirst()
                 .orElseThrow();
+    }
+
+    @Test
+    void aFixtureBetweenWomensSidesIsAWomensMatch() {
+        FixtureSetup men = t20(5);
+        Fixture f = men.fixture();
+        int home = ClubIds.sideOf(f.homeClubId(), Category.WOMEN);
+        int away = ClubIds.sideOf(f.awayClubId(), Category.WOMEN);
+        FixtureSetup women = FixtureSetup.of(new Fixture(f.id(), f.season(), f.week(), f.format(),
+                        Division.WOMEN_PREMIER, 0, home, away, false),
+                new FixtureSide(home, "Kent Women", men.home().xi(), men.home().wicketkeeperId()),
+                new FixtureSide(away, "Essex Women", men.away().xi(), men.away().wicketkeeperId()), PitchType.BALANCED,
+                men.seed());
+
+        assertEquals(Category.MEN, simulator.simulate(men).match().category());
+        assertEquals(Category.WOMEN, simulator.simulate(women).match().category());
     }
 
     @Test

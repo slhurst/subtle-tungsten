@@ -56,8 +56,24 @@ public class PromotionRelegation {
      */
     public SeasonMovement settle(Map<Division, LeagueTable> tables, Map<Integer, Club> clubs,
                                  Map<Integer, Ground> grounds, ToDoubleFunction<Club> northing) {
+        return settle(Category.MEN, tables, clubs, grounds, northing);
+    }
+
+    /**
+     * As {@link #settle(Map, Map, Map, ToDoubleFunction)}, in the category's pyramid, which is shaped as the men's is:
+     * a league whose lowest division swaps with two regions' champions.
+     *
+     * @param clubs a side's club by the side's id, for its region and northing
+     */
+    public SeasonMovement settle(Category category, Map<Division, LeagueTable> tables, Map<Integer, Club> clubs,
+                                 Map<Integer, Ground> grounds, ToDoubleFunction<Club> northing) {
+        List<Division> pyramid = Division.of(category);
+        Division northern = region(pyramid, Division.NATIONAL_NORTH);
+        Division southern = region(pyramid, Division.NATIONAL_SOUTH);
+        List<Division> league = pyramid.stream().filter(d -> d != northern && d != southern).toList();
+        Division lowest = league.getLast();
         Map<Division, List<Integer>> divisions = new EnumMap<>(Division.class);
-        for (Division division : Division.of(Category.MEN)) {
+        for (Division division : pyramid) {
             LeagueTable table = Objects.requireNonNull(tables.get(division), () -> "No table for " + division.inSentence());
             divisions.put(division, new ArrayList<>(table.clubIds()));
         }
@@ -65,10 +81,9 @@ public class PromotionRelegation {
         List<Integer> refused = new ArrayList<>();
         Set<Integer> promoted = new HashSet<>();
 
-        Division[] league = {Division.ONE, Division.TWO, Division.THREE, Division.FOUR};
-        for (int i = 0; i + 1 < league.length; i++) {
-            Division upper = league[i];
-            Division lower = league[i + 1];
+        for (int i = 0; i + 1 < league.size(); i++) {
+            Division upper = league.get(i);
+            Division lower = league.get(i + 1);
             List<Integer> up = eligible(tables.get(lower), upper, grounds, PLACES, refused);
             up.forEach(club -> moves.add(new ClubMove(club, lower, upper, ClubMove.Reason.PROMOTED)));
             promoted.addAll(up);
@@ -78,24 +93,22 @@ public class PromotionRelegation {
         }
 
         List<Integer> champions = new ArrayList<>();
-        for (Division region : List.of(Division.NATIONAL_NORTH, Division.NATIONAL_SOUTH)) {
-            for (int club : eligible(tables.get(region), Division.FOUR, grounds, 1, refused)) {
+        for (Division region : List.of(northern, southern)) {
+            for (int club : eligible(tables.get(region), lowest, grounds, 1, refused)) {
                 champions.add(club);
-                moves.add(new ClubMove(club, region, Division.FOUR, ClubMove.Reason.PROMOTED));
+                moves.add(new ClubMove(club, region, lowest, ClubMove.Reason.PROMOTED));
             }
         }
-        for (int club : bottom(tables.get(Division.FOUR), promoted, champions.size())) {
-            Division region = club(clubs, club).region() == Region.NORTH
-                    ? Division.NATIONAL_NORTH
-                    : Division.NATIONAL_SOUTH;
-            moves.add(new ClubMove(club, Division.FOUR, region, ClubMove.Reason.RELEGATED));
+        for (int club : bottom(tables.get(lowest), promoted, champions.size())) {
+            Division region = club(clubs, club).region() == Region.NORTH ? northern : southern;
+            moves.add(new ClubMove(club, lowest, region, ClubMove.Reason.RELEGATED));
         }
 
         for (ClubMove move : moves) {
             divisions.get(move.from()).remove(Integer.valueOf(move.clubId()));
             divisions.get(move.to()).add(move.clubId());
         }
-        evenRegions(divisions, clubs, northing, moves);
+        evenRegions(divisions, northern, southern, clubs, northing, moves);
         divisions.replaceAll((_, ids) -> List.copyOf(ids));
         return new SeasonMovement(divisions, moves, refused);
     }
@@ -123,10 +136,10 @@ public class PromotionRelegation {
     }
 
     /** The club nearest the border, from the bigger region, moves until the two are within one of each other. */
-    private static void evenRegions(Map<Division, List<Integer>> divisions, Map<Integer, Club> clubs,
-                                    ToDoubleFunction<Club> northing, List<ClubMove> moves) {
-        List<Integer> north = divisions.get(Division.NATIONAL_NORTH);
-        List<Integer> south = divisions.get(Division.NATIONAL_SOUTH);
+    private static void evenRegions(Map<Division, List<Integer>> divisions, Division northern, Division southern,
+                                    Map<Integer, Club> clubs, ToDoubleFunction<Club> northing, List<ClubMove> moves) {
+        List<Integer> north = divisions.get(northern);
+        List<Integer> south = divisions.get(southern);
         while (Math.abs(north.size() - south.size()) > 1) {
             boolean southward = north.size() > south.size();
             Comparator<Integer> byNorthing =
@@ -138,10 +151,15 @@ public class PromotionRelegation {
             (southward ? north : south).remove(moving);
             (southward ? south : north).add(moving);
             moves.add(new ClubMove(moving,
-                    southward ? Division.NATIONAL_NORTH : Division.NATIONAL_SOUTH,
-                    southward ? Division.NATIONAL_SOUTH : Division.NATIONAL_NORTH,
+                    southward ? northern : southern,
+                    southward ? southern : northern,
                     ClubMove.Reason.REGION_TRANSFER));
         }
+    }
+
+    /** The pyramid's division that stands with the men's region. */
+    private static Division region(List<Division> pyramid, Division standing) {
+        return pyramid.stream().filter(d -> d.standing() == standing).findFirst().orElseThrow();
     }
 
     private static Club club(Map<Integer, Club> clubs, int id) {

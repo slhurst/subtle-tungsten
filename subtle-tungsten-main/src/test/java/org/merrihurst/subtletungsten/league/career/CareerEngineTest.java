@@ -107,6 +107,7 @@ class CareerEngineTest {
         Set<Integer> ids = new HashSet<>();
         career.market().players().forEach(p -> assertTrue(ids.add(p.id())));
         career.world().amateurRosters().forEach(r -> r.players().forEach(p -> assertTrue(ids.add(p.id()))));
+        career.women().players().forEach(p -> assertTrue(ids.add(p.id())));
         assertEquals(ids.size(), career.squads().conditions().size(), "everyone has a condition");
     }
 

@@ -20,6 +20,15 @@ public record GroundGrading(Map<Division, GroundRequirement> requirements) {
             Division.THREE, new GroundRequirement(5_000, false, 3),
             Division.FOUR, new GroundRequirement(2_500, false, 2)));
 
+    /**
+     * The women's pyramid's, which asks less ({@code docs/womens-cricket.md}): the Premier Division what the men's
+     * Division Three does and the Championship what Division Four does, so that a town club can go up. It's kept apart
+     * from {@link #STANDARD}, which the men's pre-history walks.
+     */
+    public static final GroundGrading WOMEN = new GroundGrading(Map.of(
+            Division.WOMEN_PREMIER, STANDARD.requirementOf(Division.THREE),
+            Division.WOMEN_CHAMPIONSHIP, STANDARD.requirementOf(Division.FOUR)));
+
     public GroundGrading {
         requirements = Map.copyOf(requirements);
     }
