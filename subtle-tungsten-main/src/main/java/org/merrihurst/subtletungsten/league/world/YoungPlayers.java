@@ -12,8 +12,9 @@ import java.util.function.IntSupplier;
 import java.util.random.RandomGenerator;
 
 /**
- * Makes a career's youth-intake players out of {@link PlayerGenerator}. A {@link YoungPlayerGenerator} has to know
- * the career's names and next player id, so a career asks for its own with {@link #forCareer}.
+ * Makes a career's new players out of {@link PlayerGenerator}: its youth intakes, and the stopgaps a club signs when the
+ * free agents are below it. A {@link YoungPlayerGenerator} has to know the career's names and next player id, so a
+ * career asks for its own with {@link #forCareer}, and passes the same to {@link #stopgap}.
  */
 @Component
 public final class YoungPlayers {
@@ -23,6 +24,10 @@ public final class YoungPlayers {
             Objects.requireNonNull(region, "region");
         }
     }
+
+    /** A stopgap is someone who has knocked around the game: never a youngster, and not yet retiring. */
+    private static final int STOPGAP_YOUNGEST = 26;
+    private static final int STOPGAP_OLDEST = 32;
 
     private final PlayerGenerator players;
 
@@ -38,6 +43,22 @@ public final class YoungPlayers {
     public YoungPlayerGenerator forCareer(IntFunction<Origin> origins, Set<String> taken, IntSupplier nextId) {
         return (prospect, random) -> youngPlayer(origins.apply(prospect.clubId()), prospect, taken,
                 nextId.getAsInt(), random);
+    }
+
+    /**
+     * A player in their prime or past it, at the ability asked for and with no more to come, of the club's region.
+     *
+     * @param keeper whether they must be a wicketkeeper; if not, their role is drawn as a youngster's is
+     * @param taken  the names of the career's players, which the new one is added to
+     */
+    public LeaguePlayer stopgap(Origin origin, boolean keeper, int ability, Set<String> taken, int id,
+                                RandomGenerator random) {
+        PlayerRole role = keeper ? PlayerRole.WICKETKEEPER : PlayerGenerator.randomRole(random);
+        int age = Draws.between(STOPGAP_YOUNGEST, STOPGAP_OLDEST, random);
+        LeaguePlayer made = players.generate(id, new PlayerBrief(role, Nationality.home(origin.welsh()),
+                origin.region(), age, PlayerGenerator.strengthFor(ability, age)), taken, random);
+        return new LeaguePlayer(made.id(), made.player(), made.age(), made.nationality(), made.overseas(),
+                PlayerGenerator.ability(made.player()));
     }
 
     private LeaguePlayer youngPlayer(Origin origin, YoungPlayerGenerator.Prospect prospect, Set<String> taken,

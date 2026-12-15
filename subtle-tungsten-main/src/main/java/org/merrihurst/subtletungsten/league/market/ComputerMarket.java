@@ -20,6 +20,11 @@ public final class ComputerMarket {
     private static final int CANDIDATES_TRIED = 8;
     private static final int TARGET_ROSTER = 22;
     /**
+     * How far below its division's typical player a club in need will go for a free agent before it takes a stopgap.
+     * It's as far as a club will go to fill a gap in the market ({@link #shop}).
+     */
+    static final int STOPGAP_MARGIN = 8;
+    /**
      * A computer club releases a player only if his severance is at most its cash divided by this. Each release spends
      * cash, so the bar rises with every one, and a run of them can never take more than the club had.
      */
@@ -38,6 +43,15 @@ public final class ComputerMarket {
      * @param userClubs the clubs the computer doesn't run
      */
     public static MarketRound trade(MarketState state, int week, Set<Integer> userClubs, RandomGenerator random) {
+        return trade(state, week, userClubs, random, Stopgaps.NONE);
+    }
+
+    /**
+     * Like {@link #trade(MarketState, int, Set, RandomGenerator)}, with players made for clubs that can't find good
+     * enough free agents to make up their numbers.
+     */
+    public static MarketRound trade(MarketState state, int week, Set<Integer> userClubs, RandomGenerator random,
+                                    Stopgaps stopgaps) {
         MarketBook book = MarketBook.open(state, week);
         if (TransferWindow.at(week).isEmpty()) {
             return new MarketRound(book.state(), List.of(), List.of());
@@ -52,7 +66,7 @@ public final class ComputerMarket {
         for (int clubId : computers) {
             lendYoungsters(book, clubId, computers, random);
         }
-        computers.forEach(clubId -> fill(book, clubId));
+        computers.forEach(clubId -> fill(book, clubId, stopgaps));
         // Bids made in a window's last week would come too late to answer, so they aren't made
         List<Bid> bids = TransferWindow.closing(week) ? List.of() : approaches(book, computers, userClubs, random);
         return new MarketRound(book.state(), book.deals(), bids);
@@ -64,6 +78,13 @@ public final class ComputerMarket {
      * {@link #fillRoster} if they're still short when the next season starts.
      */
     public static SeasonEnd endSeason(MarketState state, Set<Integer> userClubs) {
+        return endSeason(state, userClubs, Stopgaps.NONE);
+    }
+
+    /**
+     * Like {@link #endSeason(MarketState, Set)}, with players made for clubs that can't find good enough free agents.
+     */
+    public static SeasonEnd endSeason(MarketState state, Set<Integer> userClubs, Stopgaps stopgaps) {
         MarketBook book = MarketBook.open(state, MarketRules.SEASON_WEEKS);
         List<Integer> computers = computerClubs(book, userClubs);
         // Loans end with the season, so they mustn't hide a player from their parent's renewals
@@ -71,7 +92,7 @@ public final class ComputerMarket {
         computers.forEach(clubId -> renewSquad(book, clubId));
         book.expireContracts();
         MarketBook next = MarketBook.open(book.nextSeason(), 0);
-        List<Integer> shortClubs = computers.stream().filter(clubId -> !fill(next, clubId)).toList();
+        List<Integer> shortClubs = computers.stream().filter(clubId -> !fill(next, clubId, stopgaps)).toList();
         List<Deal> deals = new ArrayList<>(book.deals());
         deals.addAll(next.deals());
         return new SeasonEnd(next.state(), deals, shortClubs);
@@ -83,7 +104,15 @@ public final class ComputerMarket {
      * @return whether it now has one; if not, there was nobody left to sign
      */
     public static boolean fillRoster(MarketBook book, int clubId) {
-        return fill(book, clubId);
+        return fill(book, clubId, Stopgaps.NONE);
+    }
+
+    /**
+     * Like {@link #fillRoster(MarketBook, int)}, but a club takes one of the stopgaps rather than a free agent below
+     * its level.
+     */
+    public static boolean fillRoster(MarketBook book, int clubId, Stopgaps stopgaps) {
+        return fill(book, clubId, stopgaps);
     }
 
     /**
@@ -224,7 +253,7 @@ public final class ComputerMarket {
             boolean shortHanded = own.size() < TARGET_ROSTER;
             int regular = starterStandard(own);
             double floor = need.isPresent() || shortHanded
-                    ? book.typicalAbility(book.club(clubId).division()) - 8
+                    ? book.typicalAbility(book.club(clubId).division()) - STOPGAP_MARGIN
                     : regular + 6;
             boolean mayTakeFreeAgent = !freeAgentSigned;
             // Lazily, so that only the best candidates are looked into
@@ -351,7 +380,11 @@ public final class ComputerMarket {
         }
     }
 
-    private static boolean fill(MarketBook book, int clubId) {
+    /**
+     * Signs players until the club has a legal roster: the best free agent at its level, or failing that a stopgap if
+     * the free agents left are below it, or failing that the least good of the free agents above it.
+     */
+    private static boolean fill(MarketBook book, int clubId, Stopgaps stopgaps) {
         while (true) {
             List<LeaguePlayer> own = book.ownPlayers(clubId);
             boolean keeperless = own.stream().noneMatch(p -> p.player().wicketkeeper());
@@ -359,7 +392,9 @@ public final class ComputerMarket {
             if (own.size() >= MarketRules.MIN_ROSTER && !keeperless && !foreign || !book.hasRoom(clubId)) {
                 return !keeperless && !foreign && own.size() >= MarketRules.MIN_ROSTER;
             }
-            double ceiling = book.typicalAbility(book.club(clubId).division()) + 8;
+            double typical = book.typicalAbility(book.club(clubId).division());
+            double ceiling = typical + 8;
+            double floor = typical - STOPGAP_MARGIN;
             // The best of those at the club's level, or failing that the least good of the rest
             List<LeaguePlayer> candidates = book.freeAgents().stream()
                     .filter(p -> !keeperless || p.player().wicketkeeper())
@@ -369,6 +404,13 @@ public final class ComputerMarket {
             Optional<LeaguePlayer> signing = candidates.stream()
                     .filter(p -> PlayerValuation.ability(p.player()) <= ceiling).findFirst()
                     .or(() -> candidates.stream().reduce((_, worse) -> worse));
+            if (signing.isEmpty() || PlayerValuation.ability(signing.get().player()) < floor) {
+                Optional<LeaguePlayer> stopgap = stopgaps.find(clubId, keeperless, floor);
+                if (stopgap.isPresent()) {
+                    book.signStopgap(stopgap.get(), clubId);
+                    continue;
+                }
+            }
             if (signing.isEmpty()) {
                 return false;
             }

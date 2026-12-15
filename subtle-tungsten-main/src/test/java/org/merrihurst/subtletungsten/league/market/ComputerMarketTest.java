@@ -8,11 +8,13 @@ import tools.jackson.databind.json.JsonMapper;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.Random;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ComputerMarketTest {
@@ -156,6 +158,74 @@ class ComputerMarketTest {
         assertTrue(book.ownPlayers(1).isEmpty());
         assertTrue(ComputerMarket.fillRoster(book, 1));
         assertLegal(book.state(), Set.of());
+    }
+
+    /**
+     * Stopgaps of the floor's ability, made with ids from 10,000, which records the floor each was asked for.
+     */
+    private static Stopgaps madeAtTheFloor(List<Double> floors) {
+        int[] ids = {10_000};
+        return (_, keeper, floor) -> {
+            floors.add(floor);
+            return Optional.of(MarketWorld.player(ids[0]++, keeper ? Role.KEEPER : Role.BATTER,
+                    (int) Math.round(floor), 28, false));
+        };
+    }
+
+    @Test
+    void aClubLeftWithOnlyWeakFreeAgentsSignsStopgapsAtItsLevel() {
+        MarketWorld world = MarketWorld.pyramid(6);
+        world.contracts.replaceAll(c -> c.clubId() == 1
+                ? new Contract(c.playerId(), 1, c.annualWage(), world.season, true) : c);
+        SeasonEnd end = ComputerMarket.endSeason(world.state(), Set.of(1));
+        MarketBook book = MarketBook.open(end.state(), 0);
+        // Only those far below the club's level are left
+        double floor = book.typicalAbility(book.club(1).division()) - ComputerMarket.STOPGAP_MARGIN;
+        MarketState weak = book.state();
+        MarketState left = new MarketState(weak.season(), weak.players().stream()
+                .filter(p -> book.contract(p.id()).isPresent() || PlayerValuation.ability(p.player()) < floor - 10)
+                .toList(), weak.clubs(), weak.contracts(), weak.loans());
+        MarketBook short1 = MarketBook.open(left, 0);
+        List<Double> floors = new ArrayList<>();
+        assertTrue(ComputerMarket.fillRoster(short1, 1, madeAtTheFloor(floors)));
+        assertLegal(short1.state(), Set.of());
+        assertEquals(MarketRules.MIN_ROSTER, short1.ownPlayers(1).size());
+        assertTrue(short1.ownPlayers(1).stream().allMatch(p -> p.id() >= 10_000));
+        assertTrue(floors.stream().allMatch(f -> f == floor));
+        assertTrue(short1.deals().stream().allMatch(d -> d.type() == DealType.FREE_SIGNING && d.toClubId() == 1));
+    }
+
+    @Test
+    void aClubTakesAFreeAgentAtItsLevelBeforeAStopgap() {
+        MarketWorld world = new MarketWorld().club(1, Division.ONE).club(2, Division.ONE).squad(2, 75);
+        world.freeAgent(Role.KEEPER, 74, 27);
+        for (int i = 0; i < MarketRules.MIN_ROSTER - 1; i++) {
+            world.freeAgent(Role.BATTER, 73, 27);
+        }
+        MarketBook book = MarketBook.open(world.state(), 0);
+        List<Double> floors = new ArrayList<>();
+        assertTrue(ComputerMarket.fillRoster(book, 1, madeAtTheFloor(floors)));
+        assertTrue(floors.isEmpty());
+    }
+
+    @Test
+    void withoutStopgapsAClubSignsWhoeverIsLeft() {
+        MarketWorld world = new MarketWorld().club(1, Division.ONE).club(2, Division.ONE).squad(2, 75);
+        world.freeAgent(Role.KEEPER, 30, 27);
+        for (int i = 0; i < MarketRules.MIN_ROSTER - 1; i++) {
+            world.freeAgent(Role.BATTER, 30, 27);
+        }
+        MarketBook book = MarketBook.open(world.state(), 0);
+        assertTrue(ComputerMarket.fillRoster(book, 1, Stopgaps.NONE));
+        assertEquals(MarketRules.MIN_ROSTER, book.ownPlayers(1).size());
+    }
+
+    @Test
+    void aStopgapCannotBeSomeoneAlreadyInTheMarket() {
+        MarketWorld world = new MarketWorld().club(1, Division.ONE).squad(1, 75);
+        LeaguePlayer free = world.freeAgent(Role.BATTER, 60, 27);
+        MarketBook book = MarketBook.open(world.state(), 0);
+        assertThrows(IllegalArgumentException.class, () -> book.signStopgap(free, 1));
     }
 
     /**

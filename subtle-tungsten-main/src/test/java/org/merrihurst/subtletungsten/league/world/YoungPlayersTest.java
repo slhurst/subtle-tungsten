@@ -66,4 +66,30 @@ class YoungPlayersTest {
             assertTrue(player.potential() >= PlayerGenerator.ability(player.player()));
         }
     }
+
+    @Test
+    void stopgapsAreAtTheAbilityAskedForWithNoMoreToCome() {
+        Set<String> taken = new HashSet<>();
+        Random random = new Random(5);
+        double total = 0;
+        for (int i = 0; i < 100; i++) {
+            LeaguePlayer player = young.stopgap(new YoungPlayers.Origin(Region.NORTH, false), false, 62, taken, i,
+                    random);
+            assertEquals(i, player.id());
+            assertTrue(player.age() >= 26 && player.age() <= 32, "aged " + player.age());
+            assertFalse(player.overseas());
+            assertEquals(PlayerGenerator.ability(player.player()), player.potential());
+            total += PlayerGenerator.ability(player.player());
+        }
+        assertEquals(100, taken.size());
+        assertEquals(62, total / 100, 3);
+    }
+
+    @Test
+    void aStopgapForAClubWithoutAKeeperKeepsWicket() {
+        for (int i = 0; i < 20; i++) {
+            assertTrue(young.stopgap(new YoungPlayers.Origin(Region.SOUTH, true), true, 50, new HashSet<>(), i,
+                    new Random(i)).player().wicketkeeper());
+        }
+    }
 }

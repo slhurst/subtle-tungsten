@@ -42,12 +42,12 @@ import org.merrihurst.subtletungsten.league.market.MarketRound;
 import org.merrihurst.subtletungsten.league.market.MarketState;
 import org.merrihurst.subtletungsten.league.market.PlayerValuation;
 import org.merrihurst.subtletungsten.league.market.SeasonEnd;
+import org.merrihurst.subtletungsten.league.market.Stopgaps;
 import org.merrihurst.subtletungsten.league.squad.Ageing;
 import org.merrihurst.subtletungsten.league.squad.Development;
 import org.merrihurst.subtletungsten.league.squad.PlayerCondition;
 import org.merrihurst.subtletungsten.league.squad.YouthIntake;
 import org.merrihurst.subtletungsten.league.world.YoungPlayers;
-import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.league.squad.YoungPlayerGenerator;
 import org.merrihurst.subtletungsten.model.league.Club;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
@@ -98,6 +98,9 @@ final class Rollover {
      * The fall in a veteran's ability over one winter that the user is told of.
      */
     private static final int NOTICEABLE_DECLINE = 3;
+
+    /** The week, after the season's last, whose generators the winter's business draws from. */
+    private static final int WINTER_WEEK = 25;
 
     /**
      * Gates a season's worth for the board's idea of what a club will take in.
@@ -486,14 +489,15 @@ final class Rollover {
      */
     private Career contracts(Career career, List<NewsItem> news) {
         // The user renews their own players, who go if they haven't
-        SeasonEnd end = ComputerMarket.endSeason(Treasury.sync(career), career.userClubs());
+        SeasonEnd end = ComputerMarket.endSeason(Treasury.sync(career), career.userClubs(),
+                new Newcomers(career, repository, players).stopgaps(WINTER_WEEK, 0));
         for (int club : end.shortClubs()) {
             news.add(new NewsItem(career.season(), 24, repository.club(club).name()
                     + " can't find enough players to field a side"));
         }
-        news.addAll(Transfers.news(career, end.deals(), 24));
-        return career.withMarket(end.state()).withMoney(Treasury.postDeals(career.money(), end.deals(),
-                career.season(), 24));
+        Career signed = career.withMarket(end.state());
+        news.addAll(Transfers.news(signed, end.deals(), 24));
+        return signed.withMoney(Treasury.postDeals(career.money(), end.deals(), career.season(), 24));
     }
 
     /**
@@ -501,14 +505,7 @@ final class Rollover {
      */
     private Career youth(Career career, Map<Integer, Division> divisions) {
         Clubs clubs = new Clubs(repository, career);
-        Set<String> names = new HashSet<>();
-        career.market().players().forEach(p -> names.add(p.player().name()));
-        career.world().amateurRosters().forEach(r -> r.players().forEach(p -> names.add(p.player().name())));
-        int[] ids = {nextPlayerId(career)};
-        YoungPlayerGenerator generator = players.forCareer(id -> {
-            Club club = clubs.club(id);
-            return new YoungPlayers.Origin(club.region(), ClubIds.isWelsh(id));
-        }, names, () -> ids[0]++);
+        YoungPlayerGenerator generator = new Newcomers(career, repository, players).youth();
         RandomGenerator random = Streams.of(career.seed(), Purpose.YOUTH, career.season(), 0);
         List<LeaguePlayer> everyone = new ArrayList<>(career.market().players());
         List<Contract> contracts = new ArrayList<>(career.market().contracts());
@@ -692,20 +689,23 @@ final class Rollover {
         for (int round = 0; round < PRE_SEASON_ROUNDS; round++) {
             MarketState state = Treasury.sync(current);
             MarketRound traded = ComputerMarket.trade(state, 0, current.userClubs(),
-                    Streams.of(current.seed(), Purpose.MARKET, current.season(), 0, round));
-            news.addAll(Transfers.news(current, traded.deals(), 0));
+                    Streams.of(current.seed(), Purpose.MARKET, current.season(), 0, round),
+                    new Newcomers(current, repository, players).stopgaps(0, round));
+            Career moved = current.withMarket(traded.state());
+            news.addAll(Transfers.news(moved, traded.deals(), 0));
             approaches.addAll(traded.approaches());
-            current = current.withMarket(traded.state())
-                    .withMoney(Treasury.postDeals(current.money(), traded.deals(), current.season(), 0));
+            current = moved.withMoney(Treasury.postDeals(current.money(), traded.deals(), current.season(), 0));
         }
         MarketBook book = MarketBook.open(Treasury.sync(current), 0);
+        Stopgaps stopgaps = new Newcomers(current, repository, players).stopgaps(0, PRE_SEASON_ROUNDS);
         for (var club : book.clubs()) {
-            ComputerMarket.fillRoster(book, club.clubId());
+            ComputerMarket.fillRoster(book, club.clubId(), stopgaps);
         }
+        Career filled = current.withMarket(book.state());
         // Those signed to keep the user's squad able to play would otherwise appear unannounced
-        news.addAll(Transfers.news(current, book.deals(), 0));
-        news.addAll(Transfers.approachNews(current, Desk.best(approaches), 0));
-        return current.withMarket(book.state()).withMoney(Treasury.postDeals(current.money(), book.deals(),
+        news.addAll(Transfers.news(filled, book.deals(), 0));
+        news.addAll(Transfers.approachNews(filled, Desk.best(approaches), 0));
+        return filled.withMoney(Treasury.postDeals(current.money(), book.deals(),
                 current.season(), 0)).withSquads(current.squads().withDesk(
                         current.squads().desk().withApproaches(Desk.best(approaches))));
     }

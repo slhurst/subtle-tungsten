@@ -173,8 +173,8 @@ public final class CareerEngine {
         career = Groundspeople.found(career);
         career = CoachingStaff.found(career);
         career = career.withMarket(Treasury.sync(career));
-        Rollover rollover = new Rollover(repository, players, new Weekly(repository, simulator, choicesFor(career), observer),
-                choicesFor(career));
+        Rollover rollover = new Rollover(repository, players,
+                new Weekly(repository, players, simulator, choicesFor(career), observer), choicesFor(career));
         Career begun = UserFinance.withOffers(rollover.begin(career).career());
         return begun.withNews(List.of(new NewsItem(season, 0, "You are the new manager of "
                 + repository.club(begun.userClub().orElseThrow()).name())));
@@ -286,7 +286,7 @@ public final class CareerEngine {
 
     private Ticked week(Career career, boolean holdSeasonEnd) {
         Matchmaking.ClubChoicesFor choices = choicesFor(career);
-        Weekly weekly = new Weekly(repository, simulator, choices, observer);
+        Weekly weekly = new Weekly(repository, players, simulator, choices, observer);
         if (career.week() == 0) {
             return new Ticked(weekly.drawCup(professionalised(career).at(career.season(), 1)), List.of(), List.of());
         }
@@ -433,7 +433,8 @@ public final class CareerEngine {
      */
     public List<DecidedFixture> decideAhead(Career career, BooleanSupplier cancelled) {
         Set<Long> waiting = own(career).stream().map(Fixture::id).collect(Collectors.toSet());
-        return new Weekly(repository, simulator, choicesFor(career), observer).decideAhead(career, waiting, cancelled);
+        return new Weekly(repository, players, simulator, choicesFor(career), observer)
+                .decideAhead(career, waiting, cancelled);
     }
 
     /**

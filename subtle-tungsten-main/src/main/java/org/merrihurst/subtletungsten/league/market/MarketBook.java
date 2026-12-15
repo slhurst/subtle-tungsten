@@ -545,6 +545,17 @@ public final class MarketBook {
         return record(new Deal(DealType.FREE_SIGNING, playerId, 0, clubId, 0, terms.annualWage()));
     }
 
+    /**
+     * Brings a player new to the market into it and signs him in an emergency, as {@link #signInEmergency}.
+     */
+    Deal signStopgap(LeaguePlayer player, int clubId) {
+        if (players.containsKey(player.id())) {
+            throw new IllegalArgumentException("Player " + player.id() + " is already in the market");
+        }
+        players.put(player.id(), player);
+        return signInEmergency(player.id(), clubId);
+    }
+
     // Loans
 
     /**
