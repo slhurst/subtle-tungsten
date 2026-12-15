@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.league.commerce;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.Worlds;
+import org.merrihurst.subtletungsten.league.coaches.Coaches;
 import org.merrihurst.subtletungsten.league.finance.StaffBudget;
 import org.merrihurst.subtletungsten.model.league.Division;
 
@@ -16,17 +17,19 @@ class StaffServiceTest {
     private static final int CLUB = START.userClub().orElseThrow();
     private static final Division DIVISION = START.competition().divisions().get(CLUB);
     private static final StaffBudget STANDARD = StaffBudget.standard(DIVISION);
+    private static final long COACHES = START.coaches().annualWages(CLUB);
 
     @Test
-    void aNewClubSpendsTheStandardOnEveryLine() {
+    void aNewClubSpendsTheStandardOnEveryLineButCoachingWhichPaysItsCoaches() {
         StaffService.Report report = new StaffService(null).report(START);
         assertEquals(List.of(StaffService.Kind.values()), report.lines().stream().map(StaffService.Line::kind).toList());
         for (StaffService.Line line : report.lines()) {
-            assertEquals(line.standard(), line.spending(), line.kind().label());
-            assertEquals(line.standard() * 2, line.most());
+            boolean coaching = line.kind() == StaffService.Kind.COACHING;
+            assertEquals(coaching ? COACHES : line.standard(), line.spending(), line.kind().label());
+            assertEquals(coaching ? Math.max(COACHES, line.standard() * 2) : line.standard() * 2, line.most());
             assertFalse(line.effects().isEmpty());
         }
-        assertEquals(STANDARD.total(), report.total());
+        assertEquals(STANDARD.withCoaching(COACHES).total(), report.total());
         assertTrue(report.ceiling() >= report.standardTotal());
     }
 
@@ -34,10 +37,20 @@ class StaffServiceTest {
     void theUserSetsTheLinesAndSeesWhatTheyDo() {
         StaffBudget set = new StaffBudget(0, STANDARD.medical(), STANDARD.youth(), STANDARD.groundStaff() * 2);
         Career changed = StaffService.set(START, set);
-        assertEquals(set, changed.money().staff().get(CLUB));
+        // Coaching is what the coaches are paid, whatever is asked
+        assertEquals(set.withCoaching(COACHES), changed.money().staff().get(CLUB));
         StaffService.Report report = new StaffService(null).report(changed);
         List<String> ground = report.lines().get(StaffService.Kind.GROUND_STAFF.ordinal()).effects();
         assertTrue(ground.stream().anyMatch(e -> e.contains("30% less")), ground.toString());
+    }
+
+    @Test
+    void aClubWithoutCoachesSetsItsCoachingLineAsAnyOther() {
+        Career uncoached = START.withCoaches(Coaches.NONE);
+        assertEquals(STANDARD.withCoaching(0), StaffService.set(uncoached, STANDARD.withCoaching(0)).money().staff()
+                .get(CLUB));
+        assertThrows(IllegalArgumentException.class, () -> StaffService.set(uncoached,
+                STANDARD.withCoaching(STANDARD.coaching() * 2 + 1)));
     }
 
     @Test
@@ -50,7 +63,7 @@ class StaffServiceTest {
     @Test
     void theTotalCantBeBeyondWhatTheBoardAllows() {
         long ceiling = new StaffService(null).report(START).ceiling();
-        StaffBudget most = new StaffBudget(STANDARD.coaching() * 2, STANDARD.medical() * 2, STANDARD.youth() * 2,
+        StaffBudget most = new StaffBudget(COACHES, STANDARD.medical() * 2, STANDARD.youth() * 2,
                 STANDARD.groundStaff() * 2);
         if (most.total() > ceiling) {
             assertThrows(IllegalArgumentException.class, () -> StaffService.set(START, most));
@@ -61,7 +74,8 @@ class StaffServiceTest {
 
     @Test
     void eachLineSaysWhatItDoes() {
-        assertEquals(List.of("Pays the coaches. It doesn't yet change how players develop."),
+        assertEquals(List.of("Pays the head, batting and bowling coaches, so it follows whom the club hires."
+                        + " Better coaches bring players on faster and keep them in better form."),
                 StaffService.effects(StaffService.Kind.COACHING, 1, 2, Division.ONE));
         assertTrue(StaffService.effects(StaffService.Kind.MEDICAL, 200_000, 100_000, Division.ONE).getFirst()
                 .contains("40% less long"));

@@ -133,6 +133,18 @@ class CareerMapperTest {
     }
 
     @Test
+    void aCareerSavedBeforeCoachesIsGivenItsOwnAndPaysThem() throws Exception {
+        Career career = Worlds.founded();
+        tools.jackson.databind.node.ObjectNode tree = (tools.jackson.databind.node.ObjectNode)
+                tools.jackson.databind.json.JsonMapper.builder().build().readTree(json(CareerMapper.encode(career)));
+        tree.remove("coaches");
+        Career read = CareerMapper.decode(new StoredSnapshot(career.season(), 0, true, 5, gzip(tree.toString())));
+        assertEquals(career.coaches(), read.coaches());
+        assertFalse(read.coaches().people().isEmpty());
+        assertEquals(career.money().staff(), read.money().staff());
+    }
+
+    @Test
     void staffBudgetsSavedBeforeGroundstaffSpendTheStandardOnThem() throws Exception {
         Career career = Worlds.founded();
         String json = json(CareerMapper.encode(career));

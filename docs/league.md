@@ -320,8 +320,8 @@ Every winter each player's abilities move towards their potential, or away from 
 
 - A player's batting and bowling each decline at their own rate. When they retire follows their bowling if it trails
   their batting by no more than 10 points, so an all-rounder needs no rule of their own.
-- Matches played, the club's facilities and professional status all speed up growth. Semi-professionals train less
-  and grow more slowly.
+- Matches played, the club's facilities, its coaches (see "Coaches") and professional status all speed up growth.
+  Semi-professionals train less and grow more slowly.
 - The chance of retiring rises each year, and is higher for the weak and for those no club has under contract.
 - A player of any age who goes without a club drifts out of the game: nobody after one season, a rising chance from
   the second (the weak sooner than the good), and everybody by the fourth. `Squads.unsigned` counts the seasons. Without
@@ -334,6 +334,59 @@ signings keep every club able to field a side.
 Older players retire, and each club gets a youth intake whose size and quality depend on its youth spending and its
 catchment. `YoungPlayers.forCareer` gives `YouthIntake` its `YoungPlayerGenerator`: it draws the role, nationality
 and name as for any generated player, aims the ability at the prospect's, and sets the potential to the prospect's.
+
+### Coaches
+
+A club employs three named coaches: a head coach, a batting coach and a bowling coach. Better ones help players reach
+their potential sooner and keep them in better form. Coaching was a staff cost with nothing to buy; now what it pays
+for is the coaches.
+
+**Who they are** (`Coach`, `CoachContract` in `model.league`):
+
+- A name, an age, a role (`CoachRole`: head, batting or bowling) and a skill from 1 to 100. They're generated with
+  the career, from their own generator (`Purpose.COACHES`), and their names are checked against the players' and the
+  groundspeople's.
+- Skill rises a little each winter until about 50, then falls, and they retire in their sixties. A few newcomers of
+  each role join the pool each winter.
+
+**What they cost.** A coach's wage follows their skill against what's usual at the club's level, as a groundsperson's
+does (`CoachMarket.demand`): the role's share of the division's standard coaching spending, scaled by the square of
+their skill against the usual skill. The head coach's share is 3/7 and the other two 2/7 each, so a club whose three
+coaches are of the usual skill pays the standard coaching line, as every club did before. The coaching line of the
+staff budget (`StaffBudget.coaching`) is kept equal to the coaches' wages, so the ledger, the forecast and anything
+else that reads the line still see what the club spends; the user no longer sets it as a figure, but by whom they
+hire.
+
+**What they do.** Each role is judged by its coach's skill against the usual skill at the club's level
+(`Coaching`), so a club with the usual coaches develops and plays exactly as before, at every level. Ten points of
+skill above the usual are worth:
+
+- **Development.** The batting coach speeds batting growth towards potential by 6%, the bowling coach bowling's, and
+  the head coach fielding's and keeping's (`Development.winter`), up to 30% either way. Only growth is scaled: decline
+  with age isn't, and the winter's luck is drawn as before, so the same numbers are drawn whatever the coaching.
+  A player is coached by the club he was with when the season ended, judged against the division it played in.
+- **Form.** The head coach adds 0.3 of a rating point to the form each player of the club brings to a match
+  (`PlayerCondition.matchForm`), up to 1.5 either way. The lift is added before the form is rounded, so with the usual
+  head coach nothing changes.
+
+A club without a coach in a role (only possible briefly, as vacancies are filled at once) counts as having one of
+the usual skill.
+
+**Hiring.** Staff aren't bound by the transfer windows, so the user can hire from the pool on the staff page in any
+week. The new coach replaces the one in that role, who joins the pool and is paid half their remaining wages
+(`MarketRules.SEVERANCE_SHARE`), as a groundsperson is. A coach turns down a wage below their demand.
+
+**The computer keeps the standard.** Its clubs hire the best coach whose demand is no more than the usual wage for
+the role (that is, of no more than the usual skill), and the cheapest if none is that cheap. When a contract ends it
+renews the coach if their skill is still within 10 of the usual for its division, and otherwise lets them go and hires
+another. So promotion or a coach's decline is put right within a few seasons, and the computer's coaching spending
+stays near the standard.
+
+`league.coaches` holds the rules (`Coaches`, `CoachMarket`, `Coaching`), and `CoachingStaff` joins them to the
+career: founding, the winter (after the groundspeople's), hiring, and keeping the coaching line equal to the wages.
+
+**Saving.** The coaches (pool and contracts) are saved with the career. A career saved before there were coaches
+gets them when it loads, as a new one does, and its coaching line becomes their wages.
 
 ### Injuries
 
@@ -412,7 +465,7 @@ ledger apart from the repayment.
 **Costs:**
 
 - Player wages.
-- Staff: coaching, medical and youth.
+- Staff: coaching (the coaches' wages), medical and youth.
 - Ground upkeep, which grows with capacity.
 - Travel.
 - Loan repayments.

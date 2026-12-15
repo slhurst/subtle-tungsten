@@ -65,7 +65,16 @@ public record PlayerCondition(double form, double load, int asOfDay, int fitFrom
      * @return the form to play a match in: the rolling form and a little luck on the day
      */
     public int matchForm(RandomGenerator random) {
-        return Math.clamp(Math.round(form + Form.draw(random) * DAY_SHARE), -FORM_LIMIT, FORM_LIMIT);
+        return matchForm(random, 0);
+    }
+
+    /**
+     * @param lift what the club's head coach adds, in rating points, before the form is rounded, so that nothing
+     *             changes with the usual head coach
+     * @return the form to play a match in: the rolling form, the coach's lift and a little luck on the day
+     */
+    public int matchForm(RandomGenerator random, double lift) {
+        return Math.clamp(Math.round(form + Form.draw(random) * DAY_SHARE + lift), -FORM_LIMIT, FORM_LIMIT);
     }
 
     /**

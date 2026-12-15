@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.league.career;
 import org.merrihurst.subtletungsten.league.FixtureSetup;
 import org.merrihurst.subtletungsten.league.FixtureSide;
 import org.merrihurst.subtletungsten.league.FixtureSimulator;
+import org.merrihurst.subtletungsten.league.coaches.Coaching;
 import org.merrihurst.subtletungsten.league.squad.Availability;
 import org.merrihurst.subtletungsten.league.squad.Candidate;
 import org.merrihurst.subtletungsten.league.squad.Injuries;
@@ -38,6 +39,7 @@ final class Matchmaking {
     private final Clubs clubs;
     private final MarketBook book;
     private final ClubChoicesFor choices;
+    private final Map<Integer, Coaching> coaching;
 
     /**
      * @param choices says whose decisions a club's are
@@ -51,6 +53,7 @@ final class Matchmaking {
         this.clubs = clubs;
         this.book = book;
         this.choices = choices;
+        this.coaching = CoachingStaff.coaching(career);
     }
 
     /**
@@ -123,10 +126,11 @@ final class Matchmaking {
         Map<Integer, Candidate> byId = new HashMap<>();
         picked.roster().forEach(c -> byId.put(c.player().id(), c));
         List<LeaguePlayer> xi = new ArrayList<>();
+        double lift = coaching.getOrDefault(clubId, Coaching.STANDARD).formLift();
         for (int id : picked.selection().xi()) {
             Candidate candidate = byId.get(id);
             LeaguePlayer player = candidate.player();
-            int today = candidate.condition().matchForm(form);
+            int today = candidate.condition().matchForm(form, lift);
             xi.add(new LeaguePlayer(player.id(), player.player().withForm(today), player.age(), player.nationality(),
                     player.overseas(), player.potential()));
         }

@@ -1,5 +1,7 @@
 package org.merrihurst.subtletungsten.league.squad;
 
+import org.merrihurst.subtletungsten.league.coaches.Coaching;
+import org.merrihurst.subtletungsten.model.league.CoachRole;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
@@ -61,6 +63,15 @@ public final class Development {
      */
     public static LeaguePlayer winter(LeaguePlayer player, int appearances, int facilities, boolean fullTime,
                                       RandomGenerator random) {
+        return winter(player, appearances, facilities, fullTime, Coaching.STANDARD, random);
+    }
+
+    /**
+     * @param coached what the club's coaches do: each speeds the growth of what they coach, and nothing else, so the
+     *                winter draws as it would with any other coaching
+     */
+    public static LeaguePlayer winter(LeaguePlayer player, int appearances, int facilities, boolean fullTime,
+                                      Coaching coached, RandomGenerator random) {
         Player before = player.player();
         PlayerType type = PlayerType.of(before);
         int age = player.age() + 1;
@@ -79,13 +90,15 @@ public final class Development {
         int bowlingPotential = bowler ? player.potential()
                 : Math.min(player.potential(), bowling.overallRating() + SECONDARY_ROOM);
         int battingChange = change(batting.overallRating(), battingPotential, age,
-                bat, coaching, random);
-        int bowlingChange = change(bowling.overallRating(), bowlingPotential, age, ball, coaching, random);
+                bat, coaching, coached.growth(CoachRole.BATTING), random);
+        int bowlingChange = change(bowling.overallRating(), bowlingPotential, age, ball, coaching,
+                coached.growth(CoachRole.BOWLING), random);
         FieldingAttributes fielding = before.fielding();
+        double head = coached.growth(CoachRole.HEAD);
         int fieldingChange = change(fielding.fielding(), Math.max(player.potential(), fielding.fielding()), age,
-                FIELDING_PEAK, 0.6, coaching / 2, random);
+                FIELDING_PEAK, 0.6, coaching / 2, head, random);
         int keepingChange = before.wicketkeeper() ? change(fielding.keeping(),
-                Math.max(player.potential(), fielding.keeping()), age, Ageing.KEEPER, coaching, random) : 0;
+                Math.max(player.potential(), fielding.keeping()), age, Ageing.KEEPER, coaching, head, random) : 0;
 
         BattingAttributes battingAfter = new BattingAttributes(rating(batting.overallRating(), battingChange),
                 rating(batting.seamAbility(), battingChange), rating(batting.spinAbility(), battingChange),
@@ -107,17 +120,20 @@ public final class Development {
         return new LeaguePlayer(player.id(), after, age, player.nationality(), player.overseas(), player.potential());
     }
 
-    private static int change(int rating, int potential, int age, Ageing ageing, double coaching,
+    private static int change(int rating, int potential, int age, Ageing ageing, double coaching, double growth,
                               RandomGenerator random) {
-        return change(rating, potential, age, ageing.peak(), ageing.decline(), coaching, random);
+        return change(rating, potential, age, ageing.peak(), ageing.decline(), coaching, growth, random);
     }
 
+    /**
+     * @param growth how much the club's coach speeds growth towards potential: 1 for the usual coach
+     */
     private static int change(int rating, int potential, int age, int peak, double decline, double coaching,
-                              RandomGenerator random) {
+                              double growth, RandomGenerator random) {
         double change;
         if (age <= peak) {
             double youth = age <= PROMISING_UNTIL ? 1 : 0.5;
-            change = Math.max(0, potential - rating) * GROWTH * youth * coaching;
+            change = Math.max(0, potential - rating) * GROWTH * youth * coaching * growth;
         } else {
             change = -(age - peak) * decline;
         }

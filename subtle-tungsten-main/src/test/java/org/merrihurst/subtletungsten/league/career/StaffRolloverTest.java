@@ -12,7 +12,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class StaffRolloverTest {
 
     @Test
-    void theUsersLinesKeepTheirShareAndTheComputersGoBackToTheStandard() {
+    void theUsersLinesKeepTheirShareAndTheComputersGoBackToTheStandardButCoachingPaysTheCoaches() {
         Career held = Worlds.endOfFirstSeason();
         int user = held.userClub().orElseThrow();
         int computer = held.competition().divisions().keySet().stream().filter(c -> c != user).findFirst()
@@ -34,8 +34,9 @@ class StaffRolloverTest {
         }
 
         Division userNow = career.competition().divisions().get(user);
-        assertEquals(chosen.movedTo(userWas, userNow), career.money().staff().get(user));
-        assertEquals(StaffBudget.standard(career.competition().divisions().get(computer)),
-                career.money().staff().get(computer));
+        assertEquals(chosen.movedTo(userWas, userNow).withCoaching(career.coaches().annualWages(user)),
+                career.money().staff().get(user));
+        assertEquals(StaffBudget.standard(career.competition().divisions().get(computer))
+                        .withCoaching(career.coaches().annualWages(computer)), career.money().staff().get(computer));
     }
 }

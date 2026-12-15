@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.persistence;
 
 import org.merrihurst.subtletungsten.league.career.Career;
+import org.merrihurst.subtletungsten.league.career.CoachingStaff;
 import org.merrihurst.subtletungsten.league.career.Groundspeople;
 import org.merrihurst.subtletungsten.league.commerce.TicketService;
 import org.merrihurst.subtletungsten.league.finance.StaffBudget;
@@ -38,7 +39,7 @@ import java.util.zip.GZIPOutputStream;
  */
 public final class CareerMapper {
 
-    public static final int FORMAT_VERSION = 5;
+    public static final int FORMAT_VERSION = 6;
 
     private static final JsonMapper JSON = JsonMapper.builder()
             .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
@@ -76,8 +77,10 @@ public final class CareerMapper {
                 groundShapes(json);
             }
             Career career = JSON.treeToValue(json, Career.class);
-            // Version 3 added head groundspeople, whom an older career is given now as a new one is when founded
-            return snapshot.formatVersion() < 3 ? Groundspeople.found(career) : career;
+            // Version 3 added head groundspeople, and version 6 coaches, whom an older career is given now as a new one
+            // is when founded
+            career = snapshot.formatVersion() < 3 ? Groundspeople.found(career) : career;
+            return snapshot.formatVersion() < 6 ? CoachingStaff.found(career) : career;
         } catch (RuntimeException e) {
             throw new CareerStoreException("The saved career can't be read", e);
         }

@@ -113,6 +113,15 @@ class CarriedTest {
     }
 
     @Test
+    void aHeadCoachLiftsTheFormOfTheDay() {
+        PlayerCondition condition = new PlayerCondition(2.4, 0, 0, 0, 0);
+        for (int seed = 0; seed < 20; seed++) {
+            assertEquals(condition.matchForm(new Random(seed)), condition.matchForm(new Random(seed), 0));
+            assertTrue(condition.matchForm(new Random(seed), 1.5) >= condition.matchForm(new Random(seed)) + 1);
+        }
+    }
+
+    @Test
     void matchFormStaysNearRollingFormAndWithinLimits() {
         Random random = new Random(1);
         PlayerCondition inForm = new PlayerCondition(15, 0, 0, 0, 0);

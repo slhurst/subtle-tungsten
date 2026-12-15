@@ -29,6 +29,7 @@ import org.merrihurst.subtletungsten.league.finance.SponsorSeasonEnd;
 import org.merrihurst.subtletungsten.league.finance.SponsorSlot;
 import org.merrihurst.subtletungsten.league.finance.Sponsorship;
 import org.merrihurst.subtletungsten.league.finance.SponsorshipMarket;
+import org.merrihurst.subtletungsten.league.coaches.Coaching;
 import org.merrihurst.subtletungsten.league.finance.StaffBudget;
 import org.merrihurst.subtletungsten.league.finance.Stadium;
 import org.merrihurst.subtletungsten.league.finance.TicketPrices;
@@ -153,6 +154,8 @@ final class Rollover {
         Career career = offSeasonMoney(seasonMoney(start, before, tables, divisions, promoted, cup.winner(), news),
                 news);
         Clubs clubs = new Clubs(repository, career);
+        // Players are coached by the clubs they ended the season with, judged against the divisions they played in
+        Map<Integer, Coaching> coaching = CoachingStaff.coaching(start);
         career = seasonDeals(career, tables, divisions, cup.winner());
         career = changeDivisions(career, clubs, movement, divisions, news);
         Map<Division, Integer> champions = new EnumMap<>(Division.class);
@@ -184,11 +187,12 @@ final class Rollover {
         // From here on the clubs are in the divisions they'll play in next season
         career = career.withCompetition(career.competition().withDivisions(divisions));
         career = winterBuilding(career);
-        Developed developed = develop(career, clubs);
+        Developed developed = develop(career, clubs, coaching);
         Honour honour = new Honour(season, champions, cup.winner(), movement.moves(),
                 review.withRetirements(SeasonReview.retirements(start, developed.retired())));
         career = developed.career();
         career = Groundspeople.winter(career, news);
+        career = CoachingStaff.winter(career, news);
         career = contracts(career, news);
         career = youth(career, divisions);
         // Added after the rest of the winter's, as the latest news is what's read first
@@ -417,7 +421,7 @@ final class Rollover {
      * The winter: players a year older and moved towards their potential or away from it, and some retire or, long
      * without a club, drift out of the game.
      */
-    private Developed develop(Career career, Clubs clubs) {
+    private Developed develop(Career career, Clubs clubs, Map<Integer, Coaching> coaching) {
         List<NewsItem> news = new ArrayList<>();
         RandomGenerator random = Streams.of(career.seed(), Purpose.DEVELOPMENT, career.season(), 0);
         Map<Integer, Contract> contracts = career.market().contracts().stream()
@@ -436,7 +440,9 @@ final class Rollover {
             int facilities = contract == null ? 1 : clubs.ground(contract.clubId()).pavilion();
             boolean fullTime = contract != null && contract.fullTime();
             boolean yours = contract != null && user.isPresent() && contract.clubId() == user.getAsInt();
-            LeaguePlayer older = Development.winter(player, appearances, facilities, fullTime, random);
+            Coaching coached = contract == null ? Coaching.STANDARD
+                    : coaching.getOrDefault(contract.clubId(), Coaching.STANDARD);
+            LeaguePlayer older = Development.winter(player, appearances, facilities, fullTime, coached, random);
             // Contracts haven't run out yet, so this is whether they had a club when the season ended
             int seasonsUnsigned = contract != null ? 0
                     : career.squads().unsigned().getOrDefault(player.id(), 0) + 1;
