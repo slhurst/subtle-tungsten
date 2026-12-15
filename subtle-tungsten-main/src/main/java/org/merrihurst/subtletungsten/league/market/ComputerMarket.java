@@ -284,8 +284,8 @@ public final class ComputerMarket {
     /**
      * How much better than its weakest regular a player must be for a club to sign him when it isn't short: a clear
      * upgrade for a club paying the going rate, and less of one the more money it has to spend, down to
-     * {@link #RICHEST_UPGRADE} for a club whose premium is {@link #UPGRADE_PREMIUM} or more, so that a rich club spends its budget on
-     * better players rather than only on paying the same ones more. It moves in whole points, as abilities do.
+     * {@link #RICHEST_UPGRADE} for a club whose premium is {@link #UPGRADE_PREMIUM} or more, so that a rich club spends
+     * its budget on better players rather than only on paying the same ones more. It moves in whole points, as abilities do.
      */
     static int upgradeMargin(double premium) {
         double room = Math.min(1, (premium - 1) / (UPGRADE_PREMIUM - 1));

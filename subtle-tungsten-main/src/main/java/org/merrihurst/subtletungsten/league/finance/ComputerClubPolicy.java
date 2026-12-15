@@ -21,6 +21,8 @@ public final class ComputerClubPolicy {
      * Crowds must have been full this often among a club's recent days before it builds for them.
      */
     static final double OFTEN_FULL = 0.5;
+    /** The fewest seats a club adds for its crowds, or a fifth of its ground if that's more. */
+    static final int LEAST_SEATS_ADDED = 500;
 
     /**
      * The share of the annual wage bill kept in the bank rather than spent on building.
@@ -125,7 +127,7 @@ public final class ComputerClubPolicy {
         Ground ground = stadium.ground();
         long full = fills.stream().filter(f -> f >= FULL).count();
         if (!fills.isEmpty() && full >= fills.size() * OFTEN_FULL_WITH_SURPLUS) {
-            wanted.add(moreSeats(stadium, Math.max(500, ground.capacity() / 5)));
+            wanted.add(moreSeats(stadium, Math.max(LEAST_SEATS_ADDED, ground.capacity() / 5)));
         }
         if (!ground.floodlights()) {
             wanted.add(BuildingProject.floodlights());
@@ -209,7 +211,7 @@ public final class ComputerClubPolicy {
         }
         long full = fills.stream().filter(f -> f >= FULL).count();
         if (!fills.isEmpty() && full >= fills.size() * OFTEN_FULL) {
-            wanted.add(moreSeats(stadium, Math.max(500, capacity / 5)));
+            wanted.add(moreSeats(stadium, Math.max(LEAST_SEATS_ADDED, capacity / 5)));
         }
         return wanted;
     }
