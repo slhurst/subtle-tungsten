@@ -6,6 +6,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.IntPredicate;
 import java.util.OptionalInt;
 import java.util.stream.Stream;
 
@@ -16,8 +17,10 @@ import java.util.stream.Stream;
  *
  * @param clubs each club's academy players, by club id. A club with no entry has never had an academy, as in a career
  *              saved before there were any, and is given one the next winter
+ * @param graduates the club each player promoted from an academy came through, by player id, for as long as they're in
+ *                  the game. A career saved before this was kept reads as none
  */
-public record Academy(Map<Integer, List<LeaguePlayer>> clubs) {
+public record Academy(Map<Integer, List<LeaguePlayer>> clubs, Map<Integer, Integer> graduates) {
 
     /** No club has an academy yet. */
     public static final Academy NONE = new Academy(Map.of());
@@ -35,8 +38,8 @@ public record Academy(Map<Integer, List<LeaguePlayer>> clubs) {
     static final double STANDARD_CRICKET = 0.5;
 
     /**
-     * How far below its division's typical player a youngster's potential may be for a computer club to keep him on
-     * when he leaves the academy.
+     * How far below its division's typical player a youngster's potential may be for a computer club to keep them on
+     * when they leave the academy.
      */
     static final int KEEPING_MARGIN = 5;
 
@@ -44,6 +47,45 @@ public record Academy(Map<Integer, List<LeaguePlayer>> clubs) {
         Map<Integer, List<LeaguePlayer>> copy = new HashMap<>();
         clubs.forEach((club, players) -> copy.put(club, List.copyOf(players)));
         clubs = Map.copyOf(copy);
+        graduates = graduates == null ? Map.of() : Map.copyOf(graduates);
+    }
+
+    /**
+     * Academies with no graduates yet.
+     */
+    public Academy(Map<Integer, List<LeaguePlayer>> clubs) {
+        this(clubs, Map.of());
+    }
+
+    /**
+     * @return whether the player came through the club's own academy
+     */
+    public boolean homeGrown(int playerId, int clubId) {
+        Integer club = graduates.get(playerId);
+        return club != null && club == clubId;
+    }
+
+    /**
+     * @return the academies with the player promoted out of the club's, and remembered as its graduate
+     */
+    public Academy promoted(int playerId, int clubId) {
+        Academy without = without(playerId);
+        Map<Integer, Integer> more = new HashMap<>(graduates);
+        more.put(playerId, clubId);
+        return new Academy(without.clubs, more);
+    }
+
+    /**
+     * @return the academies remembering only the graduates still in the game
+     */
+    public Academy keepingGraduates(IntPredicate inGame) {
+        Map<Integer, Integer> kept = new HashMap<>();
+        graduates.forEach((player, club) -> {
+            if (inGame.test(player)) {
+                kept.put(player, club);
+            }
+        });
+        return new Academy(clubs, kept);
     }
 
     /**
@@ -86,7 +128,7 @@ public record Academy(Map<Integer, List<LeaguePlayer>> clubs) {
     public Academy with(int clubId, List<LeaguePlayer> players) {
         Map<Integer, List<LeaguePlayer>> changed = new HashMap<>(clubs);
         changed.put(clubId, players);
-        return new Academy(changed);
+        return new Academy(changed, graduates);
     }
 
     /**
@@ -96,7 +138,7 @@ public record Academy(Map<Integer, List<LeaguePlayer>> clubs) {
         Map<Integer, List<LeaguePlayer>> changed = new HashMap<>();
         clubs.forEach((club, players) -> changed.put(club, players.stream().filter(p -> p.id() != playerId)
                 .toList()));
-        return new Academy(changed);
+        return new Academy(changed, graduates);
     }
 
     /**
@@ -111,7 +153,7 @@ public record Academy(Map<Integer, List<LeaguePlayer>> clubs) {
 
     /**
      * @param typical the typical ability of the club's division
-     * @return whether a computer club offers the youngster a contract when he leaves the academy, which it does if he
+     * @return whether a computer club offers the youngster a contract when they leave the academy, which it does if they
      * may grow into a player at its level
      */
     public static boolean worthKeeping(LeaguePlayer player, double typical) {
@@ -119,7 +161,7 @@ public record Academy(Map<Integer, List<LeaguePlayer>> clubs) {
     }
 
     /**
-     * @return whether he must leave the academy this winter, promoted or let go
+     * @return whether they must leave the academy this winter, promoted or let go
      */
     public static boolean leaving(LeaguePlayer player) {
         return player.age() >= LEAVING_AGE;

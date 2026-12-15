@@ -59,4 +59,16 @@ class AcademyTest {
         assertFalse(Academy.leaving(aged(player, 19, 60)));
         assertTrue(Academy.leaving(aged(player, 20, 60)));
     }
+
+    @Test
+    void aPromotedYoungsterIsRememberedAsTheClubsOwnWhileHePlays() {
+        LeaguePlayer player = SquadFixtures.batter(1, 40);
+        Academy academy = new Academy(Map.of(3, List.of(player))).promoted(1, 3);
+        assertEquals(List.of(), academy.of(3));
+        assertTrue(academy.homeGrown(1, 3));
+        assertFalse(academy.homeGrown(1, 4));
+        assertFalse(academy.homeGrown(2, 3));
+        assertFalse(academy.keepingGraduates(_ -> false).homeGrown(1, 3));
+        assertTrue(academy.keepingGraduates(id -> id == 1).homeGrown(1, 3));
+    }
 }

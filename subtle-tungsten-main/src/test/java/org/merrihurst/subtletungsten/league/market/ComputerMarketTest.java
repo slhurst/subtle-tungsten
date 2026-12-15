@@ -263,8 +263,7 @@ class ComputerMarketTest {
         assertEquals(List.of(20_000, 20_001), promotions.stream().map(Deal::playerId).toList());
         Contract contract = book.contract(20_000).orElseThrow();
         assertEquals(book.season() + MarketRules.YOUTH_CONTRACT_SEASONS - 1, contract.expirySeason());
-        assertEquals(PlayerValuation.roundToHundred(PlayerValuation.averageWage(Division.ONE) * MarketRules.YOUTH_WAGE),
-                contract.annualWage());
+        assertEquals(PlayerValuation.youthWage(Division.ONE), contract.annualWage());
         assertTrue(contract.fullTime());
         // The rest came from the free agents, who were at the club's level
         assertTrue(floors.isEmpty());

@@ -207,4 +207,24 @@ class ClubPagesTest {
             assertTrue(get(page).contains("without a club"), page);
         }
     }
+
+    @Test
+    void youngstersArePromotedAndLetGoFromTheAcademyPage() throws Exception {
+        get("/");
+        assertTrue(get("/career/academy").contains("Start a career"));
+        post("/career/new", "name=Sam&club=18&seed=43");
+        assertTrue(get("/career/squad").contains("href=\"/career/academy\""));
+        String academy = get("/career/academy");
+        assertTrue(academy.contains("Potential") && academy.contains("Promote"), academy);
+        String first = first(academy, "name=\"id\" value=\"(\\d+)\"");
+        HttpResponse<String> promoted = post("/career/academy/promote", "id=" + first);
+        assertEquals(200, promoted.statusCode());
+        assertFalse(promoted.body().contains("value=\"" + first + "\""), "he's left the academy");
+        assertTrue(get("/career/squad").contains("/career/squad/player?id=" + first), "and joined the squad");
+        String second = first(promoted.body(), "name=\"id\" value=\"(\\d+)\"");
+        assertFalse(post("/career/academy/release", "id=" + second).body().contains("value=\"" + second + "\""));
+        // Nobody can be promoted twice, or from outside the academy
+        assertTrue(post("/career/academy/promote", "id=" + first).body().contains("in your academy"));
+        assertTrue(post("/career/academy/release", "id=" + first).body().contains("in your academy"));
+    }
 }

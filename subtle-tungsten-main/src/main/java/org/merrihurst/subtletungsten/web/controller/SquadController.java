@@ -100,11 +100,12 @@ public class SquadController {
     /**
      * The squad page: the players, those lent out, and the wage bill against the board's budget.
      *
+     * @param academy how many youngsters are in the club's academy
      * @param next the next fixture, if there is one this season
      */
     record SquadPage(CareerPages.Menu menu, String club, List<PlayerRow> players, List<PlayerRow> lentOut,
                      boolean anyLentOut, String wageBill, String wageBudget, boolean overBudget, int size,
-                     long fullTime, Next next) {
+                     long fullTime, Next next, int academy) {
     }
 
     @GetMapping("/career/squad")
@@ -123,7 +124,8 @@ public class SquadController {
                 view.lentOut().stream().map(r -> row(career, r, true)).toList(), !view.lentOut().isEmpty(),
                 CareerPages.pounds(view.wageBill()), CareerPages.pounds(view.wageBudget()),
                 view.wageBill() > view.wageBudget(), view.rows().size(), view.fullTime(),
-                view.next().map(f -> new Next(names.describe(f), f.id(), f.week())).orElse(null)));
+                view.next().map(f -> new Next(names.describe(f), f.id(), f.week())).orElse(null),
+                career.squads().academy().of(view.clubId()).size()));
     }
 
     private static PlayerRow row(Career career, SquadDesk.Row r, boolean lentOut) {

@@ -349,16 +349,22 @@ either, so no other club can sign them.
   counts is the club's youth spending for two thirds and its coaching for a third, against their standards
   (`Academies.backing`), so spending on youth brings both more and better youngsters and brings them on faster. The
   pavilion counts as it does for the first team, and the National League's academies train part-time.
-- **Leaving.** A youngster still in the academy in the winter he turns 20 leaves it. A computer club promotes him if
-  his potential is within five points of its division's typical player, and otherwise lets him go; it also promotes,
+- **Leaving.** A youngster still in the academy in the winter they turn 20 leaves it. A computer club promotes them if
+  their potential is within five points of its division's typical player, and otherwise lets them go; it also promotes,
   at any age, one already better than its eleventh-best player. The user decides for their own: those they haven't
   promoted by the winter are let go, and the news says so. Those let go are free agents, whom anyone may sign.
 - **Promotion.** A promoted youngster signs a youth contract: three seasons at 30% of the division's average wage,
   full-time in the League (`MarketBook.promote`, a `PROMOTION` deal). A full roster is the only bar; neither the budget
-  nor an embargo stops a club bringing up its own.
+  nor an embargo stops a club bringing up its own. The academy remembers whose graduate they are for as long as they're
+  in the game (`Academy.graduates`), and one of the club's own feels its derbies as if they'd been there two seasons
+  more (`Temperament.loyalty`).
 - **Filling gaps.** A club short of a legal roster brings up its academy's best (a keeper first if it has none) before
   it signs anyone (`Stopgaps.academy`), then the free agents at its level, and only then a stopgap. This is what keeps
   every club able to field a side, which the old intake did by going straight into the squad.
+
+The user's academy has its own page (`/career/academy`, from the squad page): each youngster's role, age, ability and
+potential, those in their last year marked, and buttons to promote one or let them go. A youngster let go is a free
+agent, and costs nothing as they have no contract.
 
 A new career's academies are founded with it, as if they had been running for years: twice a winter's intake, of every
 age from 16 to 19, those who have been there longer the further on. A career saved before there were academies has
@@ -606,8 +612,8 @@ sort to feel it. `league.squad.Temperament` works it out for each player in both
 fixture up:
 
 - loyalty is a quarter for a newcomer, and 0.15 more for each season they've played for the club (from their
-  `CareerRecord`), so five seasons make them feel it fully. Home-grown players aren't told apart yet, so a youth
-  player's loyalty grows with their seasons like anyone's;
+  `CareerRecord`), so five seasons make them feel it fully. One who came through the club's own academy
+  (`Academy.homeGrown`) starts as if they'd been there two seasons already;
 - susceptibility, from 0 to 1, is half their nature and half their age. Players have no temperament of their own in
   the world, so their nature is drawn from a generator seeded by their id alone, the same every time and never saved,
   and their age counts from 20 (most) to 34 (least);

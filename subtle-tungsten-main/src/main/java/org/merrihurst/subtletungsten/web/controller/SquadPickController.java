@@ -139,13 +139,15 @@ public class SquadPickController {
         List<String> nervous = roster.stream()
                 .sorted(Comparator.comparingDouble((Candidate c) -> -Temperament.nerves(rivalry,
                         Temperament.loyalty(Temperament.seasonsAt(
-                                records.getOrDefault(c.player().id(), CareerRecord.NONE), mine)),
+                                records.getOrDefault(c.player().id(), CareerRecord.NONE), mine),
+                                career.squads().academy().homeGrown(c.player().id(), mine)),
                         Temperament.susceptibility(c.player()))).thenComparing(c -> c.player().player().name()))
                 .limit(NERVOUS_NAMED).map(c -> c.player().player().name()).toList();
-        // As Temperament weighs a derby: by seasons at the club, and by age as well as nature
+        // As Temperament weighs a derby: by seasons at the club and coming through its academy, and by age as well as
+        // nature
         String said = "A derby: " + clubs.club(other).name() + " are "
-                + Rivalries.describe(rivalry).toLowerCase(java.util.Locale.UK) + ". Those long at the club, and the"
-                + " young, feel it most";
+                + Rivalries.describe(rivalry).toLowerCase(java.util.Locale.UK) + ". Those long at the club or brought"
+                + " up in it, and the young, feel it most";
         return nervous.isEmpty() ? said + "." : said + ", " + String.join(", ", nervous) + " above all.";
     }
 

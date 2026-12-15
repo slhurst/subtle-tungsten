@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Academy · Subtle Tungsten</title>
+    {{> partials/head}}
+</head>
+<body>
+{{> partials/header}}
+<main class="container st-container st-career">
+    {{> partials/careerNav}}
+    <div class="vstack gap-4">
+        {{#message}}<div class="alert alert-warning" role="alert" id="message">{{message}}</div>{{/message}}
+        <section class="card">
+            <div class="card-body p-4">
+                <h1 class="h4 mb-3">{{club}}'s academy</h1>
+                <p class="text-body-secondary"><a href="/career/squad">Back to the squad</a></p>
+                <dl class="row mb-3">
+                    <dt class="col-6 col-sm-3">Youngsters</dt><dd class="col-6 col-sm-9">{{size}} of at most {{most}}</dd>
+                    <dt class="col-6 col-sm-3">Squad</dt><dd class="col-6 col-sm-9">{{squad}} players, room for {{room}} more</dd>
+                    <dt class="col-6 col-sm-3">Youth spending</dt><dd class="col-6 col-sm-9">{{youth}} a year. <a href="/career/staff">Staff</a></dd>
+                    <dt class="col-6 col-sm-3">Promotion</dt><dd class="col-6 col-sm-9">A {{seasons}}-season {{#fullTime}}full-time{{/fullTime}}{{^fullTime}}part-time{{/fullTime}} contract at {{wage}} a year</dd>
+                </dl>
+                <p>
+                    Youngsters in the academy don't play for the first team and aren't paid: your youth spending keeps
+                    them, and with your coaching decides how fast they grow. Each winter brings a new intake. One still
+                    here in the winter they turn 20 leaves without a contract unless you promote them first. If the squad
+                    is ever short of players, the best of the academy is brought up before anyone is signed.
+                </p>
+                {{^founded}}<p id="unfounded">Your academy takes its first youngsters this winter.</p>{{/founded}}
+                {{#founded}}
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle" id="academy">
+                        <thead>
+                        <tr><th>Player</th><th>Role</th><th class="text-end">Age</th><th class="text-end">Ability</th><th class="text-end" title="What they may grow into">Potential</th><th class="text-end" title="Batting rating">Bat</th><th class="text-end" title="Bowling rating">Bowl</th><th></th></tr>
+                        </thead>
+                        <tbody>
+                        {{#players}}
+                        <tr>
+                            <td class="text-nowrap">{{name}}{{#leaving}} <span class="badge text-bg-warning" title="Leaves this winter unless promoted">Last year</span>{{/leaving}}</td>
+                            <td>{{role}}</td><td class="text-end">{{age}}</td><td class="text-end">{{ability}}</td><td class="text-end">{{potential}}</td><td class="text-end">{{batting}}</td><td class="text-end">{{bowling}}</td>
+                            <td class="text-end text-nowrap">
+                                <form method="post" action="/career/academy/promote" class="d-inline">
+                                    <input type="hidden" name="id" value="{{id}}">
+                                    <button type="submit" class="btn btn-sm btn-primary">Promote</button>
+                                </form>
+                                <form method="post" action="/career/academy/release" class="d-inline">
+                                    <input type="hidden" name="id" value="{{id}}">
+                                    <button type="submit" class="btn btn-sm btn-outline-secondary">Let go</button>
+                                </form>
+                            </td>
+                        </tr>
+                        {{/players}}
+                        {{^players}}<tr><td colspan="8" class="text-body-secondary">Nobody is in the academy.</td></tr>{{/players}}
+                        </tbody>
+                    </table>
+                </div>
+                {{/founded}}
+            </div>
+        </section>
+    </div>
+</main>
+</body>
+</html>

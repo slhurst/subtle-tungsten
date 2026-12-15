@@ -558,8 +558,7 @@ public final class MarketBook {
             refuse("The roster is full");
         }
         Division division = club(clubId).division();
-        long wage = PlayerValuation.roundToHundred(
-                Math.round(PlayerValuation.averageWage(division) * MarketRules.YOUTH_WAGE));
+        long wage = PlayerValuation.youthWage(division);
         players.put(player.id(), player);
         sign(player.id(), clubId, new PersonalTerms(wage, MarketRules.YOUTH_CONTRACT_SEASONS,
                 division.professional()));

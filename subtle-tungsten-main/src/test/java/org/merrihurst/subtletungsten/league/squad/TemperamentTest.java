@@ -61,4 +61,11 @@ class TemperamentTest {
         assertEquals(1, Temperament.seasonsAt(record, 6));
         assertEquals(0, Temperament.seasonsAt(CareerRecord.NONE, 5));
     }
+
+    @Test
+    void aPlayerOfTheClubsOwnFeelsItsDerbiesMore() {
+        assertEquals(Temperament.loyalty(0), Temperament.loyalty(0, false));
+        assertEquals(Temperament.loyalty(2), Temperament.loyalty(0, true), 1e-9);
+        assertEquals(1, Temperament.loyalty(5, true));
+    }
 }

@@ -136,7 +136,8 @@ final class Matchmaking {
             for (LeaguePlayer player : side.xi()) {
                 int seasons = Temperament.seasonsAt(
                         career.squads().records().getOrDefault(player.id(), CareerRecord.NONE), side.clubId());
-                nerves.put(player.id(), Temperament.nerves(rivalry, Temperament.loyalty(seasons),
+                boolean homeGrown = career.squads().academy().homeGrown(player.id(), side.clubId());
+                nerves.put(player.id(), Temperament.nerves(rivalry, Temperament.loyalty(seasons, homeGrown),
                         Temperament.susceptibility(player)));
             }
         }

@@ -24,6 +24,12 @@ public final class Temperament {
     /** How much more each season at the club makes them feel it, so that five make them feel it all. */
     static final double PER_SEASON = 0.15;
 
+    /**
+     * How much more a player who came through the club's own academy feels its derbies, as if they'd been there two
+     * seasons more.
+     */
+    static final double HOME_GROWN = 2 * PER_SEASON;
+
     /** The ages between which a player grows out of nerves, from feeling them most to least. */
     static final int YOUNG = 20;
     static final int SEASONED = 34;
@@ -49,7 +55,15 @@ public final class Temperament {
      * @return from {@value #NEWCOMER} to 1, how much the club's derbies mean to the player
      */
     public static double loyalty(int seasons) {
-        return Math.min(1, NEWCOMER + PER_SEASON * Math.max(0, seasons));
+        return loyalty(seasons, false);
+    }
+
+    /**
+     * @param homeGrown whether they came through the club's own academy
+     * @return as {@link #loyalty(int)}, and more for one of the club's own
+     */
+    public static double loyalty(int seasons, boolean homeGrown) {
+        return Math.min(1, NEWCOMER + PER_SEASON * Math.max(0, seasons) + (homeGrown ? HOME_GROWN : 0));
     }
 
     /**
