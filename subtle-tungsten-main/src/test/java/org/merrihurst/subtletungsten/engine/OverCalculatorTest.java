@@ -786,7 +786,8 @@ class OverCalculatorTest {
     }
     @Test
     void eachBallKnowsTheBouncersAlreadyBowledInTheOver() {
-        Player quick = Players.named("Bowler 1").batting(0).bowling(70, BowlingArm.RIGHT, BowlingStyle.FAST, 90).build();
+        Player quick = Players.named("Bowler 1").batting(0)
+                .bowling(70, BowlingArm.RIGHT, BowlingStyle.FAST, 90).build();
         List<Integer> bouncers = new ArrayList<>();
         List<Integer> bouncersLeft = new ArrayList<>();
         // Every ball lands short, whatever the bowler meant, and the first was bowled before the over stopped

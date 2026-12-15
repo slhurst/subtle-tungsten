@@ -217,6 +217,15 @@ class FieldChooserTest {
 
         test.setAggression(striker, BattingAggression.NEUTRAL);
         assertEquals(FieldPreset.DEFENSIVE, choose(test, set, MatchStage.NO_MATCH, OLD_BALL), "not blocking");
+        // A four-day match's day is 96 overs
+        Innings fourDay = after(MatchType.FOUR_DAY, 100);
+        fourDay.setAggression(striker, BattingAggression.DEFEND);
+        fourDay.setMaxOvers(100 + MatchType.FOUR_DAY.getOversPerDay() + 1);
+        assertEquals(FieldPreset.DEFENSIVE, choose(fourDay, over(fourDay, seamer, striker,
+                FieldChooser.SET_IN_MULTI_DAY), MatchStage.NO_MATCH, OLD_BALL), "not yet the last day");
+        fourDay.setMaxOvers(100 + MatchType.FOUR_DAY.getOversPerDay());
+        assertEquals(FieldPreset.ATTACKING, choose(fourDay, over(fourDay, seamer, striker,
+                FieldChooser.SET_IN_MULTI_DAY), MatchStage.NO_MATCH, OLD_BALL));
     }
 
     private static final Field ONE_DEEP_ON_THE_LEG_SIDE = Field.of(Position.FIRST_SLIP, Position.SECOND_SLIP,

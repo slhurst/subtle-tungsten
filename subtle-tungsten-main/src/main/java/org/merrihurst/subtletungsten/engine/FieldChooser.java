@@ -150,8 +150,9 @@ public final class FieldChooser {
         FieldPreset attack = spin ? FieldPreset.SPIN_ATTACKING : FieldPreset.ATTACKING;
         FieldPreset defend = spin ? FieldPreset.SPIN_DEFENSIVE : FieldPreset.DEFENSIVE;
 
-        // A long, because an innings outside a match may have no limit on its overs. Batting out a draw on the last day, a side is crowded however few or many runs it needs, as only wickets
-        // can win the match now. The time left in a multi-day innings is the time left in the match
+        // A long, because an innings outside a match may have no limit on its overs. In a multi-day match an innings'
+        // limit is the time left in the match, so a side blocking with no more than a day's overs left is batting out
+        // a draw on the last day. It's crowded however few or many runs it needs, as only wickets can win the match now
         long oversLeft = (long) innings.getMaxOvers() - innings.getOvers().size();
         if (multiDay && oversLeft <= innings.getMatchType().getOversPerDay()
                 && innings.getAggression(striker) == BattingAggression.DEFEND) {

@@ -144,6 +144,7 @@ record LandingEffect(PitchAttributes surface, double survivalEdge, double scorin
             case OFF_CHANNEL -> new Worth(-0.5, -1.5, 0.99, 1);
             case WIDE_OUTSIDE_OFF -> new Worth(12, 8, 1.14, 0.5);
         };
+        // A bouncer called a no-ball is still feared, as the batter has to face it all the same
         double fear = bouncer ? bouncerFear(batting, bowling, category) : 0;
         Worth byBounce = !bounced ? Worth.NOTHING : switch (trajectory.bounce()) {
             case KEPT_LOW -> new Worth(-8, 0, 0.8, 1.8);

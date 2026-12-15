@@ -163,7 +163,10 @@ public class OverCalculator {
         // ball that needs it and kept
         FieldPlacement placement = null;
         EndInView endInView = conditions.landingOn() == null ? null : EndInView.of(conditions);
-        // Only a ball that lands can be a bouncer, so without landings none is ever counted
+        // Only a ball that lands can be a bouncer, so without landings none is ever counted. The allowance is the
+        // over's, as the playing conditions have it, so a bowler finishing an injured one's over inherits their
+        // bouncers. Whether each ball was one is judged by the bowler finishing it, as the length a ball pitched on
+        // depends on the pace it was bowled at, and a part-over is almost always one bowler's
         int bouncers = Bouncer.in(balls, bowler.bowlingAttributes());
         while (legalBalls < 6) {
             OptionalInt stillNeeded = runsNeeded.isPresent()
