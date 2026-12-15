@@ -305,6 +305,42 @@ class BasedOnPreviousSpellBowlerChooserTest {
     private static final Player OTHER_LEFT_HANDER = batter("Other lefty", BattingHand.LEFT);
     private static final Player RIGHT_HANDER = batter("Righty", BattingHand.RIGHT);
 
+    private static Player against(String name, int seam, int spin) {
+        return Players.named(name).batting(new BattingAttributes(70, seam, spin, 70, 70, BattingHand.RIGHT))
+                .bowling(0).build();
+    }
+
+    private static final Player WEAK_AGAINST_SPIN = against("Weak against spin", 75, 40);
+    private static final Player WEAK_AGAINST_SEAM = against("Weak against seam", 40, 75);
+
+    @Test
+    void theBowlerABatterIsWeakAgainstComesOn() {
+        Team side = seamerAndSpinner(76, 70);
+        assertEquals("Seamer", objUnderTest.choose(side, ImmutableList.of(), Integer.MAX_VALUE, MatchStage.NO_MATCH,
+                List.of(RIGHT_HANDER, RIGHT_HANDER)).name());
+        assertEquals("Spinner", objUnderTest.choose(side, ImmutableList.of(), Integer.MAX_VALUE, MatchStage.NO_MATCH,
+                List.of(WEAK_AGAINST_SPIN, WEAK_AGAINST_SPIN)).name());
+        Team spinFirst = seamerAndSpinner(70, 76);
+        assertEquals("Seamer", objUnderTest.choose(spinFirst, ImmutableList.of(), Integer.MAX_VALUE,
+                MatchStage.NO_MATCH, List.of(WEAK_AGAINST_SEAM, WEAK_AGAINST_SEAM)).name());
+    }
+
+    @Test
+    void eachBatterWeakAgainstABowlersKindCountsForHalfWhatItCostsThem() {
+        Team side = seamerAndSpinner(50, 50);
+        Player seamer = side.players().get(0);
+        Player spinner = side.players().get(1);
+        // 30 points weaker than their overall rating, half of which counts in each edge, and half of that for one end
+        assertEquals(57.5, BasedOnPreviousSpellBowlerChooser.expectedRating(spinner, MatchStage.NO_MATCH,
+                List.of(WEAK_AGAINST_SPIN, RIGHT_HANDER)), 1e-9);
+        assertEquals(65, BasedOnPreviousSpellBowlerChooser.expectedRating(spinner, MatchStage.NO_MATCH,
+                List.of(WEAK_AGAINST_SPIN, WEAK_AGAINST_SPIN)), 1e-9);
+        assertEquals(50, BasedOnPreviousSpellBowlerChooser.expectedRating(seamer, MatchStage.NO_MATCH,
+                List.of(WEAK_AGAINST_SPIN, WEAK_AGAINST_SPIN)), 1e-9, "a strength costs nothing");
+        assertEquals(57.5, BasedOnPreviousSpellBowlerChooser.expectedRating(seamer, MatchStage.NO_MATCH,
+                List.of(WEAK_AGAINST_SEAM, RIGHT_HANDER)), 1e-9);
+    }
+
     @Test
     void offSpinnerIsPreferredToLeftHandersAheadOfASlightlyBetterSeamer() {
         // The test side's spinner is a right-arm off-spinner, who turns the ball away from left-handers

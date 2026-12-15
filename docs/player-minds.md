@@ -39,6 +39,7 @@ feature PRs.
 | When to take the new ball        | `NewBallRule`                                             | Bowling captain               |
 | How set, tired, nervous a batter is | `BatterState`, counted from the scorecard              | The batter's own perception   |
 | How to play the field            | Nobody (added later, `FieldReader`)                       | The batter, `PlayerMind.read` |
+| Whether to farm the strike       | Nobody (added later, `StrikeFarming`)                     | The batter, `PlayerMind.farm` |
 | How tired a bowler is            | `Workload.ratingCost`                                     | The bowler's own perception   |
 | Pressure on the batting side     | `Pressure`, counted from the scorecard                    | Each batter's perception      |
 | Nerves on a big occasion         | Nobody (added later, `Temperament` in a career's derbies) | Each player, `PlayerMind.nerves` |

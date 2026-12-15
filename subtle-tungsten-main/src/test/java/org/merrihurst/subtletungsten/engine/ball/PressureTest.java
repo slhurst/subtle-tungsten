@@ -50,12 +50,12 @@ class PressureTest {
     @Test
     void aWicketEndsThePartnershipButNotTheRunOfDots() {
         BallResult bowled = new BallResult(0, true, BATTER, WicketType.BOWLED);
-        assertEquals(new Pressure(3, 0), Pressure.of(List.of(DOT, DOT, bowled)));
+        assertEquals(new Pressure(3, 0, 0, 1), Pressure.of(List.of(DOT, DOT, bowled)));
     }
 
     @Test
     void aRunOutAfterARunEndsBoth() {
-        assertEquals(new Pressure(0, 0), Pressure.of(List.of(DOT, DOT, BallResult.runOut(1, BATTER, false))));
+        assertEquals(new Pressure(0, 0, 0, 1), Pressure.of(List.of(DOT, DOT, BallResult.runOut(1, BATTER, false))));
     }
 
     @Test
@@ -81,9 +81,9 @@ class PressureTest {
         List<Over> overs = List.of(over(SINGLE, SINGLE, SINGLE), over(DOT, bowled, DOT, SINGLE, DOT, DOT),
                 over(DOT, DOT, DOT, DOT, DOT, DOT), over(), over(DOT, DOT, DOT, DOT, DOT, DOT));
 
-        assertEquals(new Pressure(14, 16), Pressure.afterOvers(overs));
+        assertEquals(new Pressure(14, 16, 0, 1), Pressure.afterOvers(overs));
         // Nothing before the wicket and the run is read, so what was there makes no difference
-        assertEquals(new Pressure(14, 16), Pressure.afterOvers(overs.subList(1, overs.size())));
+        assertEquals(new Pressure(14, 16, 0, 1), Pressure.afterOvers(overs.subList(1, overs.size())));
     }
 
     @Test
@@ -119,5 +119,52 @@ class PressureTest {
         assertEquals(new Pressure(0, 2, 0.1), nervous.after(DOT).after(SINGLE));
         assertEquals(Pressure.NONE, Pressure.NONE.feeling(0));
         assertThrows(IllegalArgumentException.class, () -> new Pressure(0, 0, -0.1));
+    }
+
+    private static final BallResult OUT = new BallResult(0, true, BATTER, WicketType.BOWLED);
+
+    private static List<BallResult> dots(int count) {
+        return java.util.Collections.nCopies(count, DOT);
+    }
+
+    private static List<BallResult> balls(List<?>... parts) {
+        List<BallResult> balls = new ArrayList<>();
+        for (List<?> part : parts) {
+            part.forEach(ball -> balls.add((BallResult) ball));
+        }
+        return balls;
+    }
+
+    @Test
+    void wicketsInQuickSuccessionAreCountedUntilTheNewPairSteady() {
+        assertEquals(1, Pressure.of(balls(dots(40), List.of(OUT))).quickWickets());
+        List<BallResult> collapse = balls(dots(40), List.of(OUT), dots(Pressure.QUICK_BALLS - 1), List.of(OUT));
+        assertEquals(2, Pressure.of(collapse).quickWickets());
+        assertEquals(3, Pressure.of(balls(collapse, List.of(OUT))).quickWickets());
+        assertEquals(2, Pressure.of(balls(collapse, dots(Pressure.QUICK_BALLS - 1))).quickWickets());
+        assertEquals(0, Pressure.of(balls(collapse, dots(Pressure.QUICK_BALLS))).quickWickets(), "steadied");
+        assertEquals(1, Pressure.of(balls(collapse, dots(Pressure.QUICK_BALLS), List.of(OUT))).quickWickets());
+    }
+
+    @Test
+    void wicketsFurtherApartAreNotQuick() {
+        List<BallResult> apart = balls(List.of(OUT), dots(Pressure.QUICK_BALLS), List.of(OUT));
+        assertEquals(1, Pressure.of(apart).quickWickets());
+        // A wide isn't faced, so it doesn't steady the new pair
+        assertEquals(2, Pressure.of(balls(List.of(OUT), dots(Pressure.QUICK_BALLS - 1),
+                List.of(BallResult.extra(Extra.WIDE, 1, BATTER), OUT))).quickWickets());
+    }
+
+    @Test
+    void aCollapseReadBackFromTheOversIsTheOneCountedForward() {
+        List<BallResult> all = balls(dots(10), List.of(OUT), dots(5), List.of(OUT, SINGLE), dots(3), List.of(OUT));
+        List<Over> overs = new ArrayList<>();
+        for (int from = 0; from < all.size(); from += 6) {
+            overs.add(new Over(FIELDER, ImmutableList.copyOf(all.subList(from, Math.min(all.size(), from + 6))),
+                    BATTER, BATTER));
+        }
+        assertEquals(new Pressure(4, 0, 0, 3), Pressure.afterOvers(overs));
+        assertEquals(Pressure.of(all), Pressure.afterOvers(overs));
+        assertThrows(IllegalArgumentException.class, () -> new Pressure(0, 0, 0, -1));
     }
 }

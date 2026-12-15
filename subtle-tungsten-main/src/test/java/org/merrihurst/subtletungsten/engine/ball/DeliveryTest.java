@@ -34,7 +34,7 @@ class DeliveryTest {
                         BatterState.NEW, AttributeBasedBallCalculator.NEW_BALL_OVERS, 0,
                         FieldingAttributes.AVERAGE_RATING, Pressure.NONE, Weather.NEUTRAL, InningsPhase.NONE, null,
                         Landing.NEUTRAL, FieldEffect.STANDARD, null, GroundEffect.NEUTRAL, FieldReading.NONE,
-                        Category.MEN, 0),
+                        Category.MEN, 0, Farming.NONE),
                 Delivery.of(BOWLER, BATTER, MatchType.TEST));
     }
 
@@ -54,10 +54,11 @@ class DeliveryTest {
                 .withBallAge(63).withFatigue(2.5).withKeeping(85).withPressure(pressure).withWeather(weather)
                 .withPhase(InningsPhase.POWERPLAY).withNonStriker(BOWLER).withLanding(landing)
                 .withField(field).withTowards(Zone.COVER).withGround(ground).withReading(FieldReading.TAKE_ON)
-                .withCategory(Category.WOMEN).withArm(3.5);
+                .withCategory(Category.WOMEN).withArm(3.5).withFarming(Farming.REFUSE_SINGLES);
         assertEquals(new Delivery(BOWLER, BATTER, MatchType.FIFTY_OVER, BattingAggression.ATTACK,
                 PitchAttributes.WORN, state, 63, 2.5, 85, pressure, weather, InningsPhase.POWERPLAY, BOWLER, landing,
-                field, Zone.COVER, ground, FieldReading.TAKE_ON, Category.WOMEN, 3.5),
+                field, Zone.COVER, ground, FieldReading.TAKE_ON, Category.WOMEN, 3.5,
+                Farming.REFUSE_SINGLES),
                 changed);
         assertEquals(BatterState.faced(12), changed.withBallsFaced(12).batterState());
     }
@@ -77,6 +78,7 @@ class DeliveryTest {
         assertThrows(NullPointerException.class, () -> ball.withGround(null));
         assertThrows(NullPointerException.class, () -> ball.withLanding(null));
         assertThrows(NullPointerException.class, () -> ball.withField(null));
+        assertThrows(NullPointerException.class, () -> ball.withFarming(null));
         assertThrows(NullPointerException.class, () -> FieldEffect.of(null));
     }
 }

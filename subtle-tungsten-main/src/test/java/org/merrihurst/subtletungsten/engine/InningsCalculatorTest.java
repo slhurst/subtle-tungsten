@@ -277,7 +277,7 @@ class InningsCalculatorTest {
         sendIn(calculator, innings, batting.players().get(5));
         assertEquals(List.of(new Pressure(0, 0), new Pressure(0, 1), new Pressure(1, 2), new Pressure(2, 3),
                 new Pressure(3, 4), new Pressure(4, 5), new Pressure(5, 6), new Pressure(6, 7), new Pressure(7, 8),
-                new Pressure(8, 9), new Pressure(9, 0), new Pressure(10, 1)), pressures);
+                new Pressure(8, 9), new Pressure(9, 0, 0, 1), new Pressure(10, 1, 0, 1)), pressures);
     }
 
     @Test

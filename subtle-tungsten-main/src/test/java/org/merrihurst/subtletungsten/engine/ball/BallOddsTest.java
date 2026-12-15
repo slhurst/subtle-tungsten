@@ -801,4 +801,28 @@ class BallOddsTest {
         double nervous = odds.underPressure(BallOdds.Approach.NEUTRAL, calm.feeling(0.1)).wicketFactor();
         assertEquals(usual * 1.1, nervous, 1e-12);
     }
+
+    private static final BattingAttributes RATED = new BattingAttributes(70, 75, 65, 70, 70, BattingHand.RIGHT);
+
+    @Test
+    void aCollapseMakesAWicketLikelierForEachQuickWicketBeyondTheFirst() {
+        BallOdds odds = BallOdds.of(MatchType.FIFTY_OVER);
+        BallOdds.Approach attack = BallOdds.Approach.of(BattingAggression.ATTACK, 50);
+        assertSame(attack, odds.inACollapse(attack, new Pressure(0, 3, 0, 1), RATED), "one wicket is no collapse");
+        BallOdds.Approach two = odds.inACollapse(attack, new Pressure(0, 3, 0, 2), RATED);
+        assertEquals(1 + BallOdds.COLLAPSE_WICKET_RISK, two.wicketFactor() / attack.wicketFactor(), 1e-9);
+        assertEquals(attack.scoringFactor(), two.scoringFactor());
+        BallOdds.Approach many = odds.inACollapse(attack, new Pressure(0, 3, 0, 6), RATED);
+        assertEquals(1 + BallOdds.COLLAPSE_WICKET_RISK * BallOdds.MOST_COLLAPSE_WICKETS,
+                many.wicketFactor() / attack.wicketFactor(), 1e-9, "capped");
+        BallOdds.Approach steady = odds.inACollapse(attack, new Pressure(0, 3, 0, 2), RATED.withComposure(95));
+        assertEquals(attack, steady, "the steadiest don't feel it");
+    }
+
+    @Test
+    void aBatterNobodyHasRatedPlaysThroughACollapseAsBefore() {
+        BallOdds.Approach attack = BallOdds.Approach.of(BattingAggression.ATTACK, 50);
+        assertSame(attack, BallOdds.of(MatchType.TEST).inACollapse(attack, new Pressure(0, 3, 0, 3),
+                new BattingAttributes(70)));
+    }
 }

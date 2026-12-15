@@ -183,7 +183,7 @@ class MatchMindsTest {
 
         assertEquals(new BatterState(6, 6, 0), minds.mind(wicket.batter()).batterState());
         assertEquals(BatterState.NEW, minds.mind(batter(3)).batterState());
-        assertEquals(new Pressure(12, 0), minds.mind(batter(3)).pressure(), "the partnership starts again");
+        assertEquals(new Pressure(12, 0, 0, 1), minds.mind(batter(3)).pressure(), "the partnership starts again");
     }
 
     @Test
@@ -243,7 +243,7 @@ class MatchMindsTest {
         assertEquals(new BatterState(14, 0, 16), afterEight.mind(batter(3)).batterState());
         assertEquals(new BatterState(2, 0, 1), afterEight.mind(batter(4)).batterState());
         assertEquals(BatterState.NEW, afterEight.mind(batter(5)).batterState());
-        assertEquals(new Pressure(0, 2), afterEight.mind(batter(1)).pressure());
+        assertEquals(new Pressure(0, 2, 0, 1), afterEight.mind(batter(1)).pressure());
 
         for (int over = 8; over < 10; over++) {
             calculator.calculateNextOver(innings, bowling.players().get(9 + over % 2), TestCaptains.COMPUTER,
@@ -255,7 +255,7 @@ class MatchMindsTest {
         assertEquals(new BatterState(8, 0, 6), afterTen.mind(batter(2)).batterState());
         assertEquals(new BatterState(14, 0, 16), afterTen.mind(batter(3)).batterState());
         assertEquals(new BatterState(8, 6, 10), afterTen.mind(batter(4)).batterState());
-        assertEquals(new Pressure(0, 14), afterTen.mind(batter(1)).pressure());
+        assertEquals(new Pressure(0, 14, 0, 1), afterTen.mind(batter(1)).pressure());
     }
 
     /**

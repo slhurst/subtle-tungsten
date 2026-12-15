@@ -924,4 +924,44 @@ class AttributeBasedBallCalculatorTest {
         }
         return new Totals(wickets, runs, boundaries);
     }
+
+    @Test
+    void aBatterFarmingTheStrikeTurnsDownSinglesEarlyInTheOver() {
+        Player batter = batter(70, 70, 70, 70);
+        int[] usual = runsByKind(SEAMER, batter, d -> d);
+        int[] refusing = runsByKind(SEAMER, batter, d -> d.withFarming(Farming.REFUSE_SINGLES));
+        assertEquals(0, refusing[1]);
+        assertEquals(usual[0] + usual[1], refusing[0], "each single becomes a dot");
+        assertEquals(usual[4], refusing[4], "the same numbers are drawn");
+    }
+
+    @Test
+    void aBatterFarmingTheStrikeLooksForOneAtTheEndOfTheOver() {
+        Player batter = batter(70, 70, 70, 70);
+        int[] usual = runsByKind(SEAMER, batter, d -> d);
+        int[] looking = runsByKind(SEAMER, batter, d -> d.withFarming(Farming.LOOK_FOR_ONE));
+        assertTrue(looking[1] > usual[1] * 1.2, "singles: looking " + looking[1] + ", usual " + usual[1]);
+        assertTrue(looking[0] < usual[0], "dots: looking " + looking[0] + ", usual " + usual[0]);
+    }
+
+    @Test
+    void aRatedBatterGetsOutMoreOftenInACollapse() {
+        Player batter = batter(75, 65, 70, 70);
+        Totals steady = bowlUnder(SEAMER, batter, new Pressure(0, 3, 0, 1));
+        Totals collapsing = bowlUnder(SEAMER, batter, new Pressure(0, 3, 0, 3));
+        assertTrue(collapsing.wickets() > steady.wickets(), "collapsing " + collapsing + ", steady " + steady);
+    }
+
+    private static int[] runsByKind(Player bowler, Player batter, java.util.function.UnaryOperator<Delivery> change) {
+        AttributeBasedBallCalculator calculator = new AttributeBasedBallCalculator(42);
+        int[] kinds = new int[7];
+        for (int i = 0; i < BALLS; i++) {
+            BallResult ball = calculator.calculateBall(change.apply(Delivery.of(bowler, batter, MatchType.FIFTY_OVER)
+                    .withBallsFaced(BallOdds.BALLS_TO_GET_SET)));
+            if (!ball.wicket() && ball.extra() == null) {
+                kinds[Math.min(6, ball.runs())]++;
+            }
+        }
+        return kinds;
+    }
 }

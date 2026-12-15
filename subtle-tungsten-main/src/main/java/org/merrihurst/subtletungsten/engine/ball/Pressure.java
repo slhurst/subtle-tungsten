@@ -19,17 +19,34 @@ import java.util.List;
  *                         chance: a derby weighs on a player who has been at the club a long time and feels it. It's
  *                         the batter's own, where the rest is the side's, and the balls don't change it. 0 for an
  *                         ordinary match, which changes nothing
+ * @param quickWickets     how many wickets have fallen in quick succession, each within {@link #QUICK_BALLS} balls of
+ *                         the one before, while the partnership since the last of them is still that young: 2 or more
+ *                         is a collapse, which unsettles the batters (see {@link BallOdds#inACollapse}). It goes back
+ *                         to 0 once the new pair have faced {@link #QUICK_BALLS} together
  */
-public record Pressure(int dotBalls, int partnershipBalls, double nerves) {
+public record Pressure(int dotBalls, int partnershipBalls, double nerves, int quickWickets) {
+    /**
+     * How many balls, not counting wides, make the wickets either side of them quick ones, and how long a new pair
+     * takes to steady a collapse: about three overs, which is how quickly the wickets of a real collapse fall.
+     */
+    public static final int QUICK_BALLS = 18;
+
     /**
      * The start of an innings: no dot balls yet, and a partnership that hasn't faced a ball.
      */
     public static final Pressure NONE = new Pressure(0, 0);
 
     public Pressure {
-        if (dotBalls < 0 || partnershipBalls < 0 || nerves < 0) {
-            throw new IllegalArgumentException("dotBalls, partnershipBalls and nerves can't be negative");
+        if (dotBalls < 0 || partnershipBalls < 0 || nerves < 0 || quickWickets < 0) {
+            throw new IllegalArgumentException("dotBalls, partnershipBalls, nerves and quickWickets can't be negative");
         }
+    }
+
+    /**
+     * The pressure of a match with no wickets in quick succession.
+     */
+    public Pressure(int dotBalls, int partnershipBalls, double nerves) {
+        this(dotBalls, partnershipBalls, nerves, 0);
     }
 
     /**
@@ -43,7 +60,7 @@ public record Pressure(int dotBalls, int partnershipBalls, double nerves) {
      * @return this pressure as a batter with these nerves feels it
      */
     public Pressure feeling(double newNerves) {
-        return newNerves == nerves ? this : new Pressure(dotBalls, partnershipBalls, newNerves);
+        return newNerves == nerves ? this : new Pressure(dotBalls, partnershipBalls, newNerves, quickWickets);
     }
 
     /**
@@ -71,19 +88,39 @@ public record Pressure(int dotBalls, int partnershipBalls, double nerves) {
         int partnership = 0;
         boolean runSeen = false;
         boolean wicketSeen = false;
-        for (int o = overs.size() - 1; o >= 0 && !(runSeen && wicketSeen); o--) {
+        // Once the last wicket is found, the wickets before it are counted back for as long as each fell quickly after
+        // the one before, as after() counts them forward, but only if the partnership since is still young
+        int quick = 0;
+        int gap = 0;
+        boolean quickDone = false;
+        for (int o = overs.size() - 1; o >= 0 && !(runSeen && wicketSeen && quickDone); o--) {
             List<BallResult> balls = overs.get(o).ballResults();
-            for (int b = balls.size() - 1; b >= 0 && !(runSeen && wicketSeen); b--) {
+            for (int b = balls.size() - 1; b >= 0 && !(runSeen && wicketSeen && quickDone); b--) {
                 BallResult ball = balls.get(b);
                 // As after(): any run ends the dot balls, so the ball it came off isn't one, and the ball a wicket
                 // falls to isn't the new pair's, so each is looked for before it is counted
                 runSeen |= ball.runs() > 0;
                 dots += runSeen ? 0 : 1;
-                wicketSeen |= ball.wicket();
+                if (wicketSeen && !quickDone) {
+                    if (ball.wicket()) {
+                        quick++;
+                        gap = 0;
+                    } else {
+                        gap += ball.faced() ? 1 : 0;
+                        quickDone = gap >= QUICK_BALLS;
+                    }
+                }
+                if (!wicketSeen && ball.wicket()) {
+                    wicketSeen = true;
+                    quick = 1;
+                    quickDone = partnership >= QUICK_BALLS;
+                }
                 partnership += !wicketSeen && ball.faced() ? 1 : 0;
+                // A partnership this long has steadied any collapse, so there's nothing before it to count
+                quickDone |= !wicketSeen && partnership >= QUICK_BALLS;
             }
         }
-        return new Pressure(dots, partnership);
+        return new Pressure(dots, partnership, 0, partnership >= QUICK_BALLS ? 0 : quick);
     }
 
     /**
@@ -92,8 +129,12 @@ public record Pressure(int dotBalls, int partnershipBalls, double nerves) {
      */
     public Pressure after(BallResult ball) {
         int dots = ball.runs() > 0 ? 0 : dotBalls + 1;
-        int partnership = ball.wicket() ? 0 : partnershipBalls + (ball.faced() ? 1 : 0);
-        return new Pressure(dots, partnership, nerves);
+        if (ball.wicket()) {
+            // A wicket in quick succession adds to the ones before it; any other starts a new count
+            return new Pressure(dots, 0, nerves, quickWickets > 0 ? quickWickets + 1 : 1);
+        }
+        int partnership = partnershipBalls + (ball.faced() ? 1 : 0);
+        return new Pressure(dots, partnership, nerves, partnership >= QUICK_BALLS ? 0 : quickWickets);
     }
 
     /**

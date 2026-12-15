@@ -3,8 +3,10 @@ package org.merrihurst.subtletungsten.engine.mind;
 import org.merrihurst.subtletungsten.engine.BowlingPlan;
 import org.merrihurst.subtletungsten.engine.BowlingSituation;
 import org.merrihurst.subtletungsten.engine.FieldReader;
+import org.merrihurst.subtletungsten.engine.StrikeFarming;
 import org.merrihurst.subtletungsten.engine.TargetChooser;
 import org.merrihurst.subtletungsten.engine.ball.BatterState;
+import org.merrihurst.subtletungsten.engine.ball.Farming;
 import org.merrihurst.subtletungsten.engine.ball.Pressure;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.MatchType;
@@ -14,6 +16,7 @@ import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.Player;
 
 import java.util.Objects;
+import java.util.OptionalInt;
 
 /**
  * One player's mind: what they perceive of the innings and the decisions that are theirs to make. It holds what the
@@ -125,6 +128,19 @@ public final class PlayerMind {
     public FieldReading read(Field field, Field standard, MatchType matchType, int bowlerMph) {
         return FieldReader.read(field, standard, matchType, instruction, batterState.ballsFaced(),
                 player.battingAttributes(), bowlerMph);
+    }
+
+    /**
+     * Whether the player, as the striker, farms the strike from a partner at the other end who is a tailender: their
+     * own decision, as {@link StrikeFarming} makes it.
+     *
+     * @param partner    the batter at the other end, or {@code null} if there's none to count
+     * @param legalBalls the legal balls already bowled in the over
+     * @param runsNeeded the runs the batting side still needs to win, if it's chasing
+     */
+    public Farming farm(Player partner, int legalBalls, OptionalInt runsNeeded) {
+        return StrikeFarming.decide(player.battingAttributes(), batterState.ballsFaced(),
+                partner == null ? null : partner.battingAttributes(), legalBalls, runsNeeded);
     }
 
     /**
