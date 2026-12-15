@@ -66,7 +66,7 @@ class ClubPagesTest {
 
         String squad = get("/career/squad");
         assertTrue(squad.contains("Injury risk") && squad.contains("Wage bill"), squad);
-        assertTrue(squad.contains("title=\"Batting rating\"") && squad.contains("title=\"Bowling rating\""),
+        assertTrue(squad.contains("title=\"Batting rating, best first\"") && squad.contains("title=\"Bowling rating, best first\""),
                 "the two disciplines are shown apart");
         String player = first(squad, "href=\"(/career/squad/player\\?id=\\d+)\"");
         String page = get(player);

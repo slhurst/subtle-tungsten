@@ -323,3 +323,7 @@ manager's past job with an empty list of seasons.
   confidence as a bar, the division's table around the club, and its form. News is grouped by week, with the club's
   own news marked. The next fixture says where it's played and how the opponents stand. After Continue the hub says
   what was played on the way (`?from=`), such as "Played weeks 3 to 5: 2 wins and one defeat".
+- **G.** The squad sorts by its column headings (name, age, ability, batting, bowling, form, contract), as the
+  market's results do, and its caption says how it's ordered. The squad's badges have a key under the table, the
+  overseas badge says "Overseas" to screen readers, and the stats' and market's abbreviated headings are spelt out.
+  The phone layouts (6.1, 6.4) are deferred, as decided.

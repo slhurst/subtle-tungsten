@@ -27,6 +27,7 @@ import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.ModelAndView;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -66,7 +67,7 @@ public class SquadController {
     public record PlayerRow(int id, String name, String role, int age, String nationality, boolean overseas, int ability,
                             int batting, int bowling, String contract, boolean fullTime, boolean expiring, boolean borrowed, boolean lentOut,
                             String form, String tiredness, String risk, String status, boolean unavailable,
-                            String matches, String runs, String wickets) {
+                            String matches, String runs, String wickets, int expires) {
     }
 
     /**
@@ -98,18 +99,49 @@ public class SquadController {
     }
 
     /**
+     * The orders the squad can be shown in, each by a link in its column's heading, as the market's results are.
+     */
+    enum SquadOrder {
+        ABILITY("best first", Comparator.comparingInt(PlayerRow::ability).reversed()),
+        NAME("by name", Comparator.comparing(PlayerRow::name)),
+        AGE("youngest first", Comparator.comparingInt(PlayerRow::age)),
+        BATTING("best batting first", Comparator.comparingInt(PlayerRow::batting).reversed()),
+        BOWLING("best bowling first", Comparator.comparingInt(PlayerRow::bowling).reversed()),
+        FORM("best form first", Comparator.comparingInt((PlayerRow r) -> Integer.parseInt(r.form())).reversed()),
+        CONTRACT("soonest ending first", Comparator.comparingInt(PlayerRow::expires));
+
+        private final String label;
+        private final Comparator<PlayerRow> order;
+
+        SquadOrder(String label, Comparator<PlayerRow> order) {
+            this.label = label;
+            this.order = order;
+        }
+
+        Comparator<PlayerRow> comparator() {
+            return order.thenComparing(PlayerRow::name);
+        }
+
+        static SquadOrder of(String name) {
+            return Arrays.stream(values()).filter(o -> o.name().equals(name)).findFirst().orElse(ABILITY);
+        }
+    }
+
+    /**
      * The squad page: the players, those lent out, and the wage bill against the board's budget.
      *
      * @param academy how many youngsters are in the club's academy
-     * @param next the next fixture, if there is one this season
+     * @param next    the next fixture, if there is one this season
+     * @param ordered how the players are ordered, in words
      */
     record SquadPage(CareerPages.Menu menu, String club, List<PlayerRow> players, List<PlayerRow> lentOut,
                      boolean anyLentOut, String wageBill, String wageBudget, boolean overBudget, int size,
-                     long fullTime, Next next, int academy) {
+                     long fullTime, Next next, int academy, String ordered) {
     }
 
     @GetMapping("/career/squad")
-    public ModelAndView squad(HttpServletRequest request, HttpServletResponse response) {
+    public ModelAndView squad(@RequestParam(name = "sort", required = false) String sort,
+                              HttpServletRequest request, HttpServletResponse response) {
         CareerPages.Visit visit = CareerPages.visit(clientSession, careers, request, response);
         Optional<ModelAndView> elsewhere = CareerPages.withClub(visit);
         if (elsewhere.isPresent()) {
@@ -120,12 +152,13 @@ public class SquadController {
         Clubs names = new Clubs(clubs, career);
         return PageModel.view("careerSquad", new SquadPage(CareerPages.menu(CareerPages.Page.SQUAD, career),
                 names.club(view.clubId()).name(), view.rows().stream().map(r -> row(career, r, false))
-                .sorted(Comparator.comparingInt(PlayerRow::ability).reversed()).toList(),
+                .sorted(SquadOrder.of(sort).comparator()).toList(),
                 view.lentOut().stream().map(r -> row(career, r, true)).toList(), !view.lentOut().isEmpty(),
                 CareerPages.pounds(view.wageBill()), CareerPages.pounds(view.wageBudget()),
                 view.wageBill() > view.wageBudget(), view.rows().size(), view.fullTime(),
                 view.next().map(f -> new Next(names.describe(f), f.id(), f.week())).orElse(null),
-                career.squads().academy().of(view.clubId()).size()));
+                career.squads().academy().of(view.clubId()).size(),
+                "Players " + SquadOrder.of(sort).label));
     }
 
     private static PlayerRow row(Career career, SquadDesk.Row r, boolean lentOut) {
@@ -141,7 +174,7 @@ public class SquadController {
                 contract, r.contract().fullTime(), r.expiring(), r.borrowed(), lentOut,
                 String.format("%+d", r.form()), r.tiredness(), r.risk().label(), status, !r.pickable(),
                 String.valueOf(total.matches()), String.valueOf(total.runs()),
-                String.valueOf(total.wickets()));
+                String.valueOf(total.wickets()), r.contract().expirySeason());
     }
 
     // One player
