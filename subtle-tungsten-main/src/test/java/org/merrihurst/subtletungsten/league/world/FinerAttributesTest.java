@@ -1,0 +1,122 @@
+package org.merrihurst.subtletungsten.league.world;
+
+import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.league.squad.Temperament;
+import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
+import org.merrihurst.subtletungsten.model.league.Region;
+import org.merrihurst.subtletungsten.model.players.BattingAttributes;
+import org.merrihurst.subtletungsten.model.players.BattingHand;
+import org.merrihurst.subtletungsten.model.players.BowlingArm;
+import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
+import org.merrihurst.subtletungsten.model.players.BowlingStyle;
+import org.merrihurst.subtletungsten.model.players.FieldingAttributes;
+import org.merrihurst.subtletungsten.model.players.Player;
+
+import java.util.HashSet;
+import java.util.List;
+import java.util.SplittableRandom;
+import java.util.stream.IntStream;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class FinerAttributesTest {
+
+    private static final BattingAttributes RATED_BATTING = new BattingAttributes(60, 62, 58, 61, 59,
+            BattingHand.RIGHT, 63, 57, 60);
+    private static final BowlingAttributes RATED_BOWLING = new BowlingAttributes(65, BowlingArm.RIGHT,
+            BowlingStyle.FAST_MEDIUM, 82, 68, 62);
+    private static final FieldingAttributes FIELDING = new FieldingAttributes(60, 0, 66);
+
+    private static Player player(BattingAttributes batting, BowlingAttributes bowling) {
+        return new Player("A Player", batting, bowling, false, 0, FIELDING);
+    }
+
+    @Test
+    void theTailAndThePartTimersKeepTheirHeadlines() {
+        Player derived = FinerAttributes.of(7, player(new BattingAttributes(20), new BowlingAttributes(30)));
+
+        assertEquals(20, derived.battingAttributes().composure());
+        assertEquals(30, derived.bowlingAttributes().stamina());
+        assertEquals(30, derived.bowlingAttributes().death());
+    }
+
+    @Test
+    void theSamePlayerIsAlwaysGivenTheSame() {
+        Player player = player(RATED_BATTING, RATED_BOWLING);
+
+        assertEquals(FinerAttributes.of(11, player).toString(), FinerAttributes.of(11, player).toString());
+    }
+
+    @Test
+    void everythingElseIsKept() {
+        Player player = player(RATED_BATTING, RATED_BOWLING);
+        Player derived = FinerAttributes.of(11, player);
+
+        assertEquals(RATED_BATTING, derived.battingAttributes().withComposure(RATED_BATTING.overallRating()));
+        assertEquals(RATED_BOWLING, derived.bowlingAttributes().withStaminaAndDeath(65, 65));
+        assertEquals(FIELDING, derived.fielding().withCloseCatchingAndThrowing(60, 66));
+    }
+
+    @Test
+    void composureFollowsTheNatureThatDerbiesWeighOn() {
+        Player player = player(RATED_BATTING, RATED_BOWLING);
+        List<Integer> ids = IntStream.range(0, 200).boxed().toList();
+        // The steadiest natures are the most composed
+        int mostComposed = ids.stream().max((a, b) -> Integer.compare(
+                FinerAttributes.of(a, player).battingAttributes().composure(),
+                FinerAttributes.of(b, player).battingAttributes().composure())).orElseThrow();
+        int leastComposed = ids.stream().min((a, b) -> Integer.compare(
+                FinerAttributes.of(a, player).battingAttributes().composure(),
+                FinerAttributes.of(b, player).battingAttributes().composure())).orElseThrow();
+        assertTrue(Temperament.nature(mostComposed) < 0.1);
+        assertTrue(Temperament.nature(leastComposed) > 0.9);
+    }
+
+    @Test
+    void theGapsAverageOutAtNothing() {
+        Player player = player(RATED_BATTING, RATED_BOWLING);
+        int n = 4000;
+        double composure = 0;
+        double stamina = 0;
+        double death = 0;
+        double close = 0;
+        double throwing = 0;
+        for (int id = 0; id < n; id++) {
+            Player derived = FinerAttributes.of(id, player);
+            composure += derived.battingAttributes().composure() - 60;
+            stamina += derived.bowlingAttributes().stamina() - 65;
+            death += derived.bowlingAttributes().death() - 65;
+            close += derived.fielding().closeCatching() - 60;
+            throwing += derived.fielding().throwing() - 66;
+            assertTrue(Math.abs(derived.battingAttributes().composure() - 60) <= FinerAttributes.COMPOSURE_SPREAD);
+        }
+        for (double total : new double[]{composure, stamina, death, close, throwing}) {
+            assertEquals(0, total / n, 0.5);
+        }
+    }
+
+    @Test
+    void ratingsStayInRange() {
+        Player best = new Player("Best", new BattingAttributes(100, 100, 100, 100, 99, BattingHand.LEFT),
+                new BowlingAttributes(100, BowlingArm.LEFT, BowlingStyle.FAST, 95, 100, 99), false, 0,
+                new FieldingAttributes(100, 0, 100));
+        for (int id = 0; id < 200; id++) {
+            // The constructors refuse anything out of range
+            assertTrue(FinerAttributes.of(id, best).battingAttributes().composure() <= 100);
+        }
+    }
+
+    @Test
+    void generatedPlayersHaveThem() {
+        PlayerGenerator generator = new PlayerGenerator();
+        SplittableRandom random = new SplittableRandom(3);
+        var taken = new HashSet<String>();
+        int rated = 0;
+        for (int id = 1; id <= 50; id++) {
+            LeaguePlayer player = generator.youth(id, Region.NORTH, false, 60, taken, random);
+            assertEquals(FinerAttributes.of(player).player().toString(), player.player().toString());
+            rated += player.player().fielding().closeCatching() != player.player().fielding().fielding() ? 1 : 0;
+        }
+        assertTrue(rated > 30, "most fielders' close catching is their own: " + rated);
+    }
+}

@@ -19,6 +19,8 @@ CREATE TABLE IF NOT EXISTS player (
 	batting_power_ability integer CHECK (batting_power_ability BETWEEN 0 AND 100),
 	-- batting against the short ball; null means the same as batting_ability
 	batting_short_ball_ability integer CHECK (batting_short_ball_ability BETWEEN 0 AND 100),
+	-- how little pressure tells on the batter; null means the same as batting_ability
+	batting_composure integer CHECK (batting_composure BETWEEN 0 AND 100),
 	bowling_ability integer not null,
 	bowling_arm varchar(5) not null CHECK (bowling_arm IN ('LEFT', 'RIGHT')),
 	bowling_style varchar(11) not null CHECK (bowling_style IN ('FAST', 'FAST_MEDIUM', 'MEDIUM_FAST', 'MEDIUM', 'FINGER_SPIN', 'WRIST_SPIN')),
@@ -28,11 +30,19 @@ CREATE TABLE IF NOT EXISTS player (
 	bowling_accuracy integer CHECK (bowling_accuracy BETWEEN 0 AND 100),
 	-- how much the bowler swings and seams the ball, or turns it for a spinner; null means the same as bowling_ability
 	bowling_movement integer CHECK (bowling_movement BETWEEN 0 AND 100),
+	-- how slowly the bowler tires in a spell; null means the same as bowling_ability
+	bowling_stamina integer CHECK (bowling_stamina BETWEEN 0 AND 100),
+	-- how well the bowler bowls at the end of a limited-overs innings; null means the same as bowling_ability
+	bowling_death integer CHECK (bowling_death BETWEEN 0 AND 100),
 	wicketkeeper integer not null default 0,
 	-- out of 100, where 70 is an average international fielder and 100 never drops a catch
 	fielding_ability integer not null default 70 CHECK (fielding_ability BETWEEN 0 AND 100),
 	-- on the same scale: how quickly the player gets to the ball and returns it
 	fielding_speed integer not null default 70 CHECK (fielding_speed BETWEEN 0 AND 100),
+	-- catching close to the bat, at slip, gully or short leg; null means the same as fielding_ability
+	fielding_close_catching integer CHECK (fielding_close_catching BETWEEN 0 AND 100),
+	-- the strength of the player's arm; null means the same as fielding_speed
+	fielding_throwing integer CHECK (fielding_throwing BETWEEN 0 AND 100),
 	-- on the same scale; only a wicketkeeper's counts, so anyone else's is left at 0
 	keeping_ability integer not null default 0 CHECK (keeping_ability BETWEEN 0 AND 100)
 );

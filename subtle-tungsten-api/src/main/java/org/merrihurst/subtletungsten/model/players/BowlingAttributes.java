@@ -16,9 +16,12 @@ import java.util.Objects;
  * @param accuracy      how consistently the bowler hits their line and length, from 0 to 100
  * @param movement      how much the bowler moves the ball, from 0 to 100: swing and seam for a seamer, turn for a
  *                      spinner
+ * @param stamina       how slowly the bowler tires in a spell, from 0 to 100
+ * @param death         how well the bowler bowls at the end of a limited-overs innings, from 0 to 100: yorkers,
+ *                      slower balls and holding their nerve
  */
 public record BowlingAttributes(int overallRating, BowlingArm arm, BowlingStyle style, int speedInMph, int accuracy,
-                                int movement) {
+                                int movement, int stamina, int death) {
 
     /** Slower than the slowest spinners */
     public static final int MIN_SPEED_IN_MPH = 30;
@@ -32,10 +35,22 @@ public record BowlingAttributes(int overallRating, BowlingArm arm, BowlingStyle 
             throw new IllegalArgumentException("speedInMph must be between " + MIN_SPEED_IN_MPH + " and "
                     + MAX_SPEED_IN_MPH + ": " + speedInMph);
         }
-        if (accuracy < 0 || accuracy > 100 || movement < 0 || movement > 100) {
-            throw new IllegalArgumentException("accuracy and movement must be between 0 and 100: " + accuracy + ", "
-                    + movement);
+        if (outOfRange(accuracy) || outOfRange(movement) || outOfRange(stamina) || outOfRange(death)) {
+            throw new IllegalArgumentException("accuracy, movement, stamina and death must be between 0 and 100: "
+                    + accuracy + ", " + movement + ", " + stamina + ", " + death);
         }
+    }
+
+    /**
+     * A bowler whose stamina and death bowling both equal their overall rating, as for anyone nobody has rated them for.
+     */
+    public BowlingAttributes(int overallRating, BowlingArm arm, BowlingStyle style, int speedInMph, int accuracy,
+                             int movement) {
+        this(overallRating, arm, style, speedInMph, accuracy, movement, overallRating, overallRating);
+    }
+
+    private static boolean outOfRange(int rating) {
+        return rating < 0 || rating > 100;
     }
 
     /**
@@ -67,7 +82,23 @@ public record BowlingAttributes(int overallRating, BowlingArm arm, BowlingStyle 
     public BowlingAttributes atWomensSpeed() {
         int gap = style.typicalSpeedInMph() - style.typicalSpeedInMph(Category.WOMEN);
         return new BowlingAttributes(overallRating, arm, style, Math.max(MIN_SPEED_IN_MPH, speedInMph - gap), accuracy,
-                movement);
+                movement, stamina, death);
+    }
+
+    /**
+     * @return the same bowler, with the given stamina and death bowling
+     */
+    public BowlingAttributes withStaminaAndDeath(int stamina, int death) {
+        return new BowlingAttributes(overallRating, arm, style, speedInMph, accuracy, movement, stamina, death);
+    }
+
+    /**
+     * @return whether the bowler has an accuracy or movement of their own, rather than both equal to their overall
+     * rating, as only those picked to bowl have. Stamina and death aren't counted, as they're given to those who have
+     * the rest
+     */
+    public boolean rated() {
+        return accuracy != overallRating || movement != overallRating;
     }
 
     /**

@@ -408,6 +408,43 @@ class MatchMapperTest {
     }
 
     @Test
+    void thePlayersFinerAttributesAreRead() throws IOException {
+        Match match = MatchMapper.decode(sampleOfVersion(MatchMapper.FORMAT_VERSION));
+        Player first = match.playerTeam().players().getFirst();
+
+        assertEquals(44, first.battingAttributes().composure());
+        assertEquals(25, first.bowlingAttributes().stamina());
+        assertEquals(26, first.bowlingAttributes().death());
+        assertEquals(new FieldingAttributes(61, 31, 70, 67, 63), first.fielding());
+        StoredMatch again = MatchMapper.encode("6c1f3e0a-2b7d-4c55-9a1e-0f3d2b8c4e71", null, match, Progress.NOTHING);
+        assertEquals(first.fielding(), MatchMapper.decode(again).playerTeam().players().getFirst().fielding());
+    }
+
+    /**
+     * Matches saved before there were finer attributes are still read, with each at its headline, as everyone's then
+     * was. Don't edit the sample to make this pass.
+     */
+    @Test
+    void aMatchSavedBeforeFinerAttributesPlaysEveryoneUnrated() throws IOException {
+        Match match = MatchMapper.decode(sampleOfVersion(MatchMapper.WITHOUT_FINER));
+
+        for (Team team : List.of(match.playerTeam(), match.opposingTeam())) {
+            for (Player player : team.players()) {
+                BattingAttributes batting = player.battingAttributes();
+                BowlingAttributes bowling = player.bowlingAttributes();
+                assertEquals(batting.overallRating(), batting.composure());
+                assertEquals(bowling.overallRating(), bowling.stamina());
+                assertEquals(bowling.overallRating(), bowling.death());
+                assertEquals(player.fielding().fielding(), player.fielding().closeCatching());
+                assertEquals(player.fielding().speed(), player.fielding().throwing());
+            }
+        }
+        // The rest of the row reads as it did, its category included
+        assertEquals(Category.WOMEN, match.category());
+        assertEquals(Map.of("You1", 0.05), match.fitness().nerves());
+    }
+
+    @Test
     void theCategoryIsSaved() {
         Match match = match(MatchType.TWENTY_OVER, new Innings(them, you, _ -> false, MatchType.TWENTY_OVER))
                 .withCategory(Category.WOMEN);

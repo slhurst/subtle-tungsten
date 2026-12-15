@@ -222,4 +222,57 @@ class PlayerAndTeamTest {
             assertTrue(style.typicalSpeedInMph(Category.WOMEN) < style.typicalSpeedInMph(), style.toString());
         }
     }
+
+    @Test
+    void finerAttributesNobodyHasRatedEqualTheirHeadlines() {
+        BattingAttributes batting = new BattingAttributes(60, 62, 58, 61, 59, BattingHand.LEFT, 63, 57, 60);
+        assertEquals(60, batting.composure());
+        BowlingAttributes bowling = new BowlingAttributes(65, BowlingArm.LEFT, BowlingStyle.FAST, 90, 70, 60);
+        assertEquals(65, bowling.stamina());
+        assertEquals(65, bowling.death());
+        FieldingAttributes fielding = new FieldingAttributes(55, 0, 75);
+        assertEquals(55, fielding.closeCatching());
+        assertEquals(75, fielding.throwing());
+        assertEquals(new FieldingAttributes(70, 70, 70, 70, 70), FieldingAttributes.AVERAGE);
+    }
+
+    @Test
+    void finerAttributesCanBeGiven() {
+        BattingAttributes batting = new BattingAttributes(60).withComposure(70);
+        assertEquals(70, batting.composure());
+        assertEquals(60, batting.overallRating());
+        BowlingAttributes bowling = new BowlingAttributes(65).withStaminaAndDeath(55, 75);
+        assertEquals(55, bowling.stamina());
+        assertEquals(75, bowling.death());
+        assertEquals(55, bowling.atWomensSpeed().stamina(), "a woman's speed keeps the rest");
+        FieldingAttributes fielding = new FieldingAttributes(60, 0, 70).withCloseCatchingAndThrowing(80, 50);
+        assertEquals(new FieldingAttributes(60, 0, 70, 80, 50), fielding);
+    }
+
+    @Test
+    void finerRatingsAreOutOf100() {
+        BowlingAttributes bowling = new BowlingAttributes(50);
+        assertThrows(IllegalArgumentException.class, () -> bowling.withStaminaAndDeath(-1, 50));
+        assertThrows(IllegalArgumentException.class, () -> bowling.withStaminaAndDeath(50, 101));
+        FieldingAttributes fielding = new FieldingAttributes(50, 50);
+        assertThrows(IllegalArgumentException.class, () -> fielding.withCloseCatchingAndThrowing(101, 50));
+        assertThrows(IllegalArgumentException.class, () -> fielding.withCloseCatchingAndThrowing(50, -1));
+    }
+
+    @Test
+    void onlyBattersAndBowlersWithTraitsOfTheirOwnAreRated() {
+        assertFalse(new BattingAttributes(60).rated());
+        assertFalse(new BattingAttributes(60).withComposure(70).rated(), "composure alone doesn't count");
+        assertTrue(new BattingAttributes(60, 61, 60, 60, 60, BattingHand.RIGHT).rated());
+        assertTrue(new BattingAttributes(60, 60, 59, 60, 60, BattingHand.RIGHT).rated());
+        assertTrue(new BattingAttributes(60, 60, 60, 61, 60, BattingHand.RIGHT).rated());
+        assertTrue(new BattingAttributes(60, 60, 60, 60, 61, BattingHand.RIGHT).rated());
+        assertTrue(new BattingAttributes(60, 60, 60, 60, 60, BattingHand.RIGHT, 61, 60, 60).rated());
+        assertTrue(new BattingAttributes(60, 60, 60, 60, 60, BattingHand.RIGHT, 60, 61, 60).rated());
+        assertTrue(new BattingAttributes(60, 60, 60, 60, 60, BattingHand.RIGHT, 60, 60, 61).rated());
+        assertFalse(new BowlingAttributes(60).rated());
+        assertFalse(new BowlingAttributes(60).withStaminaAndDeath(50, 70).rated(), "stamina and death don't count");
+        assertTrue(new BowlingAttributes(60, BowlingArm.RIGHT, BowlingStyle.FAST, 90, 61, 60).rated());
+        assertTrue(new BowlingAttributes(60, BowlingArm.RIGHT, BowlingStyle.FAST, 90, 60, 61).rated());
+    }
 }

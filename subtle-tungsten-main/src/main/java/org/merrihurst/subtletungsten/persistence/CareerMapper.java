@@ -6,9 +6,11 @@ import org.merrihurst.subtletungsten.league.career.Groundspeople;
 import org.merrihurst.subtletungsten.league.commerce.TicketService;
 import org.merrihurst.subtletungsten.league.finance.StaffBudget;
 import org.merrihurst.subtletungsten.league.finance.TicketPrices;
+import org.merrihurst.subtletungsten.league.world.FinerAttributes;
 import org.merrihurst.subtletungsten.model.ground.Boundary;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
+import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.persistence.CareerStore.CareerStoreException;
 import org.merrihurst.subtletungsten.persistence.CareerStore.StoredResult;
 import org.merrihurst.subtletungsten.persistence.CareerStore.StoredSnapshot;
@@ -39,7 +41,7 @@ import java.util.zip.GZIPOutputStream;
  */
 public final class CareerMapper {
 
-    public static final int FORMAT_VERSION = 7;
+    public static final int FORMAT_VERSION = 8;
 
     private static final JsonMapper JSON = JsonMapper.builder()
             .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
@@ -75,6 +77,9 @@ public final class CareerMapper {
             }
             if (snapshot.formatVersion() < 5) {
                 groundShapes(json);
+            }
+            if (snapshot.formatVersion() < 8) {
+                finerAttributes(json);
             }
             Career career = JSON.treeToValue(json, Career.class);
             // Version 3 added head groundspeople, and version 6 coaches, whom an older career is given now as a new one
@@ -148,6 +153,54 @@ public final class CareerMapper {
             }
         }
         node.values().forEach(CareerMapper::groundShapes);
+    }
+
+    /**
+     * Brings a version 7 career up to version 8, in which players have composure, stamina, death bowling, close catching
+     * and throwing. Each of the world's players is given them as a new career's would be, from their id and their saved
+     * ratings (see {@link FinerAttributes}), so nothing is drawn. A player held anywhere without an id, which a career
+     * shouldn't have, is given each at its headline, which plays as before.
+     */
+    static void finerAttributes(JsonNode node) {
+        if (node instanceof ObjectNode object) {
+            if (object.get("player") instanceof ObjectNode player && isPlayer(player) && object.get("id") != null
+                    && object.get("id").isInt()) {
+                unrated(player);
+                Player derived = FinerAttributes.of(object.get("id").asInt(), JSON.treeToValue(player, Player.class));
+                object.set("player", JSON.valueToTree(derived));
+                return;
+            }
+            if (isPlayer(object)) {
+                unrated(object);
+                return;
+            }
+        }
+        node.values().forEach(CareerMapper::finerAttributes);
+    }
+
+    private static boolean isPlayer(ObjectNode node) {
+        return node.get("battingAttributes") instanceof ObjectNode && node.get("bowlingAttributes") instanceof ObjectNode
+                && node.get("fielding") instanceof ObjectNode;
+    }
+
+    /**
+     * Gives a player each finer attribute at its headline, where they don't have it.
+     */
+    private static void unrated(ObjectNode player) {
+        ObjectNode batting = (ObjectNode) player.get("battingAttributes");
+        if (!batting.has("composure")) {
+            batting.set("composure", batting.get("overallRating"));
+        }
+        ObjectNode bowling = (ObjectNode) player.get("bowlingAttributes");
+        if (!bowling.has("stamina")) {
+            bowling.set("stamina", bowling.get("overallRating"));
+            bowling.set("death", bowling.get("overallRating"));
+        }
+        ObjectNode fielding = (ObjectNode) player.get("fielding");
+        if (!fielding.has("closeCatching")) {
+            fielding.set("closeCatching", fielding.get("fielding"));
+            fielding.set("throwing", fielding.get("speed"));
+        }
     }
 
     /**

@@ -53,8 +53,7 @@ public class TeamRepository {
                 battingAttributes(record),
                 bowlingAttributes(record),
                 record.getWicketkeeper() != 0,
-                new FieldingAttributes(record.getFieldingAbility(), record.getKeepingAbility(),
-                        record.getFieldingSpeed())));
+                fieldingAttributes(record)));
 
         Result<TeamPlayerRecord> teamPlayerRecords = create.selectFrom(TEAM_PLAYER).orderBy(TEAM_PLAYER.SQUAD_POSITION).fetch();
         Result<TeamRecord> teamRecords = create.selectFrom(TEAM).fetch();
@@ -81,7 +80,8 @@ public class TeamRepository {
                 BattingHand.valueOf(record.getBattingHand()),
                 Objects.requireNonNullElse(record.getBattingRunningAbility(), ability),
                 Objects.requireNonNullElse(record.getBattingPowerAbility(), ability),
-                Objects.requireNonNullElse(record.getBattingShortBallAbility(), ability));
+                Objects.requireNonNullElse(record.getBattingShortBallAbility(), ability),
+                Objects.requireNonNullElse(record.getBattingComposure(), ability));
     }
 
     private static BowlingAttributes bowlingAttributes(PlayerRecord record) {
@@ -93,7 +93,16 @@ public class TeamRepository {
         int speed = Objects.requireNonNullElse(record.getBowlingSpeedMph(), style.typicalSpeedInMph());
         return new BowlingAttributes(ability, arm, style, speed,
                 Objects.requireNonNullElse(record.getBowlingAccuracy(), ability),
-                Objects.requireNonNullElse(record.getBowlingMovement(), ability));
+                Objects.requireNonNullElse(record.getBowlingMovement(), ability),
+                Objects.requireNonNullElse(record.getBowlingStamina(), ability),
+                Objects.requireNonNullElse(record.getBowlingDeath(), ability));
+    }
+
+    private static FieldingAttributes fieldingAttributes(PlayerRecord record) {
+        // Close catching and throwing nobody has rated equal catching and speed, which leaves the fielder unadjusted
+        return new FieldingAttributes(record.getFieldingAbility(), record.getKeepingAbility(), record.getFieldingSpeed(),
+                Objects.requireNonNullElse(record.getFieldingCloseCatching(), record.getFieldingAbility()),
+                Objects.requireNonNullElse(record.getFieldingThrowing(), record.getFieldingSpeed()));
     }
 
     /**
