@@ -460,7 +460,7 @@ public final class CareerEngine {
         if (!same || !current.decided().isEmpty() || decided.isEmpty()) {
             return current;
         }
-        // The women's are kept with the women's competition
+        // The women's results belong to the women's competition, whose tables are made from its own results
         List<FixtureResult> results = new ArrayList<>(current.competition().results());
         Women women = current.women();
         List<FixtureResult> womens = new ArrayList<>(women.competition().results());

@@ -36,6 +36,7 @@ import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.repository.ClubRepository;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.HashMap;
@@ -233,7 +234,7 @@ public final class WomensSeason {
                 .sorted(Comparator.comparingLong(Fixture::id)).toList();
     }
 
-    private static java.util.Collection<List<Fixture>> days(List<Fixture> fixtures) {
+    private static Collection<List<Fixture>> days(List<Fixture> fixtures) {
         return new TreeMap<>(fixtures.stream().collect(Collectors.groupingBy(SeasonDays::start))).values();
     }
 
