@@ -25,9 +25,22 @@ var stompClient = new StompJs.Client({
     }
 });
 
+// How long the first connection may take before the page says it's connecting, and before it offers a reload
+var CONNECTING_SHOWN_MS = 1000;
+var RELOAD_OFFERED_MS = 8000;
+
 function connect() {
     stompClient.activate();
+    setTimeout(function () {
+        $("#connecting").toggleClass("hidden", everConnected);
+    }, CONNECTING_SHOWN_MS);
+    setTimeout(function () {
+        $("#reloadMatch").toggleClass("hidden", everConnected);
+    }, RELOAD_OFFERED_MS);
 }
+
+// Whether the page has connected yet, after which a lost connection is told of instead
+var everConnected = false;
 
 var connected = false;
 // Whether a request has been sent and not yet answered
@@ -43,7 +56,9 @@ function setConnected(isConnected) {
         fieldPresets.closeEditor();
     }
     updateControls();
-    $("#connectionLost").toggleClass("hidden", connected);
+    everConnected = everConnected || connected;
+    $("#connecting").toggleClass("hidden", everConnected);
+    $("#connectionLost").toggleClass("hidden", connected || !everConnected);
 }
 
 function updateControls() {
@@ -335,7 +350,10 @@ function updateState(newState, catchingUp, showStoppage) {
         $("#runs").text(newState.runs);
         $("#wickets").text(newState.wickets);
         $("#overs").text(newState.scorecard ? newState.scorecard.overs : newState.overs);
-        $("#runsPerOver").text(newState.scorecard ? newState.scorecard.runsPerOver : "-");
+        var rate = newState.scorecard ? newState.scorecard.runsPerOver : "-";
+        $("#runsPerOver").text(rate);
+        // Before a ball is bowled there's no rate to show
+        $("#rpo").toggleClass("hidden", rate === "-");
         $("#requiredRunRate").text(newState.requiredRunRate || "");
         $("#requiredRpo").toggleClass("hidden", !newState.requiredRunRate);
         $("#nextBreak").text(newState.nextBreak);

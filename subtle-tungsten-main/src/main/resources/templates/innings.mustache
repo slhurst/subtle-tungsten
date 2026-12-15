@@ -39,6 +39,8 @@
     </noscript>
 
     <div id="connectionLost" class="alert alert-warning hidden" role="status">Lost touch with the match server. Reconnecting&hellip;</div>
+    {{! Shown only if the first connection is slow, so the pale button until then doesn't look broken }}
+    <div id="connecting" class="alert alert-info hidden" role="status">Connecting to the match&hellip; <a href="" id="reloadMatch" class="alert-link hidden">Reload the page</a></div>
 
     {{! Results are added here for screen readers. It's outside the action cards, so a break hiding them doesn't silence it }}
     <div id="announcer" class="visually-hidden" aria-live="polite"></div>
@@ -57,7 +59,7 @@
                         <div class="text-end">
                             <div class="label">Overs</div>
                             <div id="overs" class="h3 mb-0">{{overs}}</div>
-                            <div class="muted">R.P.O. <span id="runsPerOver">{{runsPerOver}}</span><span id="requiredRpo"{{^requiredRunRate}} class="hidden"{{/requiredRunRate}}> · Required <span id="requiredRunRate">{{requiredRunRate}}</span></span></div>
+                            <div class="muted"><span id="rpo"{{^bowled}} class="hidden"{{/bowled}}>R.P.O. <span id="runsPerOver">{{runsPerOver}}</span></span><span id="requiredRpo"{{^chasing}} class="hidden"{{/chasing}}><span class="rpo-sep"> · </span>Required <span id="requiredRunRate">{{requiredRunRate}}</span></span></div>
                             {{#multiDay}}<div class="muted"><span id="nextBreak">{{nextBreak}}</span></div>{{/multiDay}}
                         </div>
                     </div>

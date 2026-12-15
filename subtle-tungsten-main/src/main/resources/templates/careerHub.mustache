@@ -17,9 +17,7 @@
 <main class="container st-container st-career">
     {{> partials/careerNav}}
     {{> partials/othersPending}}
-    {{#unsaved}}
-    <div class="alert alert-warning" role="alert">The career isn't being saved, so recent play will be lost if the app restarts.</div>
-    {{/unsaved}}
+    {{> partials/saveWarning}}
     <div class="vstack gap-4">
         {{#anyMoneyAlerts}}{{#moneyAlerts}}<div class="alert {{#serious}}alert-danger{{/serious}}{{^serious}}alert-info{{/serious}} mb-0{{#dismissible}} alert-dismissible{{/dismissible}}" role="alert"{{#dismissible}} data-dismiss-key="{{dismissKey}}" data-dismiss-items="{{dismissItems}}"{{/dismissible}}><a href="{{href}}" class="alert-link">{{text}}</a>{{#dismissible}}<button type="button" class="btn-close" aria-label="Dismiss" hidden></button>{{/dismissible}}</div>{{/moneyAlerts}}{{/anyMoneyAlerts}}
         {{! Straight after the alerts, so that one already dismissed is hidden before the rest of the page is shown }}
@@ -88,11 +86,11 @@
                     <a class="btn btn-outline-primary" id="pickSide" href="/career/squad/pick?fixtureId={{id}}">Pick your side</a>
                     <form action="/career/play" method="post">
                         <input type="hidden" name="fixtureId" value="{{id}}">
-                        <button type="submit" id="playFixture" class="btn btn-primary">Play it</button>
+                        <button type="submit" id="playFixture" class="btn btn-primary" data-busy="Setting up the match…">Play it</button>
                     </form>
                     <form action="/career/simulate" method="post">
                         <input type="hidden" name="fixtureId" value="{{id}}">
-                        <button type="submit" id="simulateFixture" class="btn btn-outline-primary">Have it simulated</button>
+                        <button type="submit" id="simulateFixture" class="btn btn-outline-primary" data-busy="Simulating…">Have it simulated</button>
                     </form>
                 </div>
                 {{/ownFixture}}
@@ -102,13 +100,13 @@
                     <a class="btn btn-primary" id="openFixtureMatch" href="/match?matchId={{awaitingMatchId}}">Back to the match</a>
                     <form action="/career/simulate" method="post">
                         <input type="hidden" name="fixtureId" value="{{awaitingFixtureId}}">
-                        <button type="submit" class="btn btn-outline-secondary">Give it up and simulate it</button>
+                        <button type="submit" class="btn btn-outline-secondary" data-busy="Simulating…">Give it up and simulate it</button>
                     </form>
                 </div>
                 {{/awaiting}}
                 {{^ownFixture}}{{^awaiting}}
                 <form action="/career/continue" method="post">
-                    <button type="submit" id="continueCareer" class="btn btn-primary btn-lg">Continue</button>
+                    <button type="submit" id="continueCareer" class="btn btn-primary btn-lg" data-busy="Playing on…">Continue</button>
                 </form>
                 <p class="text-body-secondary small mt-2 mb-0">Carries on to your next fixture, the end of a transfer window, or the end of the season.</p>
                 {{/awaiting}}{{/ownFixture}}
@@ -130,7 +128,7 @@
                         <form action="/career/job" method="post">
                             <input type="hidden" name="action" value="accept">
                             <input type="hidden" name="clubId" value="{{clubId}}">
-                            <button type="submit" class="btn btn-sm btn-primary">Accept</button>
+                            <button type="submit" class="btn btn-sm btn-primary" data-busy="Taking the job…">Accept</button>
                         </form>
                     </li>
                     {{/offers}}
