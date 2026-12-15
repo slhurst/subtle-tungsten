@@ -99,8 +99,8 @@ final class Rollover {
      */
     private static final int NOTICEABLE_DECLINE = 3;
 
-    /** The week, after the season's last, whose generators the winter's business draws from. */
-    private static final int WINTER_WEEK = 25;
+    /** The week after the season's last, whose generators the winter's business draws from. */
+    private static final int WINTER_WEEK = Weekly.SEASON_WEEKS + 1;
 
     /**
      * Gates a season's worth for the board's idea of what a club will take in.

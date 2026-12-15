@@ -81,4 +81,24 @@ class NewcomersTest {
         assertTrue(news.stream().filter(n -> n.text().endsWith("has signed as a free agent"))
                 .noneMatch(n -> n.text().startsWith("A player")), news.toString());
     }
+
+    @Test
+    void theSameCareerAndWeekMakeTheSameStopgap() {
+        Career career = Worlds.founded();
+        LeaguePlayer first = new Newcomers(career, Worlds.CLUBS, PLAYERS).stopgaps(3, 0).find(KENT, false, 60)
+                .orElseThrow();
+        LeaguePlayer again = new Newcomers(career, Worlds.CLUBS, PLAYERS).stopgaps(3, 0).find(KENT, false, 60)
+                .orElseThrow();
+        LeaguePlayer otherRound = new Newcomers(career, Worlds.CLUBS, PLAYERS).stopgaps(3, 1).find(KENT, false, 60)
+                .orElseThrow();
+        assertEquals(first, again);
+        assertNotEquals(first.player().name(), otherRound.player().name());
+    }
+
+    @Test
+    void aStopgapsAbilityStaysOnTheScale() {
+        Random random = new Random(3);
+        assertEquals(99, Newcomers.ability(200, new Popularity(100), random));
+        assertEquals(1, Newcomers.ability(-50, new Popularity(0), random));
+    }
 }
