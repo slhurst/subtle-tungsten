@@ -4,7 +4,6 @@ import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.field.Depth;
 import org.merrihurst.subtletungsten.model.field.Field;
 import org.merrihurst.subtletungsten.model.field.FieldReading;
-import org.merrihurst.subtletungsten.model.field.Position;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 
@@ -27,9 +26,9 @@ import java.util.Objects;
  *     who keeps swinging, as at the death.</li>
  *     <li>A field with fewer on the rope than usual, and no extra catchers, is hit over the top by a set batter or one
  *     told to attack, as when the field comes up to save the single. Anyone else keeps playing as before.</li>
- *     <li>A side packed as {@link TargetChooser} counts it, when the standard field's isn't, is played against by
- *     making room or walking across to hit into the other, open side, unless the batter has been told to defend, who
- *     lets the line go by. Packed fields come after the others, as no preset packs a side, so only a field the user
+ *     <li>A side packed as {@link TargetChooser#packedSide} counts it, when the standard field's isn't, is played
+ *     against by making room or walking across to hit into the other, open side, unless the batter has been told to
+ *     defend, who lets the line go by. Packed fields come after the others, as no preset packs a side, so only a field the user
  *     has moved fielders in is read this way.</li>
  * </ul>
  */
@@ -78,29 +77,17 @@ public final class FieldReader {
         if (outfield >= NOTICED) {
             return attacking ? FieldReading.NONE : FieldReading.WORK_SINGLES;
         }
-        int packed = packed(field);
-        if (packed != 0 && packed(standard) != packed) {
+        TargetChooser.Packed packed = TargetChooser.packedSide(field);
+        if (packed != TargetChooser.Packed.NEITHER && TargetChooser.packedSide(standard) != packed) {
             if (instruction == BattingAggression.DEFEND) {
                 return FieldReading.NONE;
             }
-            return packed > 0 ? FieldReading.INTO_THE_LEG_SIDE : FieldReading.INTO_THE_OFF_SIDE;
+            return packed == TargetChooser.Packed.OFF ? FieldReading.INTO_THE_LEG_SIDE : FieldReading.INTO_THE_OFF_SIDE;
         }
         if (outfield < 0 && catchers <= 0 && goingForIt) {
             return FieldReading.TAKE_ON;
         }
         return FieldReading.NONE;
-    }
-
-    /**
-     * @return 1 if the off side is packed, -1 if the leg side is, and 0 if neither, as {@link TargetChooser} counts
-     * them when it moves the bowler's line towards the packed side
-     */
-    static int packed(Field field) {
-        int legSide = field.count(Position::isLegSide);
-        if (legSide >= TargetChooser.LEG_SIDE_FIELD) {
-            return -1;
-        }
-        return Field.SIZE - legSide >= TargetChooser.OFF_SIDE_FIELD ? 1 : 0;
     }
 
     private static int count(Field field, Depth depth) {

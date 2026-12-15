@@ -141,11 +141,28 @@ public final class TargetChooser {
      * is on the off side.
      */
     static Line towards(Field field, Line stock) {
+        return switch (packedSide(field)) {
+            case LEG -> stock == Line.OFF_CHANNEL ? Line.STUMPS : Line.LEG;
+            case OFF -> stock == Line.STUMPS ? Line.OFF_CHANNEL : stock;
+            case NEITHER -> stock;
+        };
+    }
+
+    /** Which side of the wicket a field is packed on, if either. */
+    enum Packed {
+        OFF, LEG, NEITHER
+    }
+
+    /**
+     * @return the side with at least {@link #LEG_SIDE_FIELD} on the leg side or {@link #OFF_SIDE_FIELD} on the off,
+     * which the bowler bowls towards and the batter reads (see {@link FieldReader})
+     */
+    static Packed packedSide(Field field) {
         int legSide = field.count(Position::isLegSide);
         if (legSide >= LEG_SIDE_FIELD) {
-            return stock == Line.OFF_CHANNEL ? Line.STUMPS : Line.LEG;
+            return Packed.LEG;
         }
-        return Field.SIZE - legSide >= OFF_SIDE_FIELD && stock == Line.STUMPS ? Line.OFF_CHANNEL : stock;
+        return Field.SIZE - legSide >= OFF_SIDE_FIELD ? Packed.OFF : Packed.NEITHER;
     }
 
     /**
