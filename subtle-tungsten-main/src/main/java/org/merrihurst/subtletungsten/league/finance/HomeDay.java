@@ -30,10 +30,16 @@ public record HomeDay(int crowd, long ticketPrice, boolean cup, CompetitionForma
         this(crowd, ticketPrice, cup, format, sky, Category.MEN);
     }
 
+    /**
+     * @return the same day with another crowd, as when a double-header's is shared
+     */
     public HomeDay withCrowd(int newCrowd) {
         return new HomeDay(newCrowd, ticketPrice, cup, format, sky, side);
     }
 
+    /**
+     * @return the same day, for another side's match
+     */
     public HomeDay forSide(Category newSide) {
         return new HomeDay(crowd, ticketPrice, cup, format, sky, newSide);
     }

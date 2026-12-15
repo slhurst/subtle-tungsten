@@ -1037,8 +1037,8 @@ The men's figures count only the men's lines of a club's ledger, so a club's wom
 income or wages. The report then shows the women's sides on their own: for each women's division, a side's mean
 income, wage bill and net of what it spends itself (its club's staff and ground aren't counted against it), with its
 spreads. A town club has only a women's side, so all its money is theirs. Before the sides were told apart the report
-counted a club's women's money with its men's, which made the lower divisions' spreads look far wider than they were,
-since only some of their clubs have a women's side, and its money is the men's equal at its own division's level. The report also shows, for
+counted a club's women's money with its men's, which made the lower divisions' spreads look far wider than they were:
+only some of their clubs have a women's side, and a side in a higher women's division earns as a men's side there does. The report also shows, for
 each division after the winter, the median and the richest club's balance, the mean and the biggest ground, and what a
 club spent a season on building and staff.
 

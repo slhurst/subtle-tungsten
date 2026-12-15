@@ -29,6 +29,9 @@ public record Cash(LedgerCategory category, long amount, String note, Category s
         this(category, amount, note, Category.MEN);
     }
 
+    /**
+     * @return the same money, for another side
+     */
     public Cash forSide(Category newSide) {
         return new Cash(category, amount, note, newSide);
     }

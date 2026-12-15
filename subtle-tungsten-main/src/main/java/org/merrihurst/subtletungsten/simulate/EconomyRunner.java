@@ -387,7 +387,7 @@ public final class EconomyRunner {
         int fees = ledgers.feeCounts.getOrDefault(seen.season(), 0);
         Map<Division, EconomyReport.Holdings> holdings = new EnumMap<>(Division.class);
         clubs.forEach((division, members) -> {
-            if (!division.professional()) {
+            if (!division.professional() || members.isEmpty()) {
                 return;
             }
             List<Long> balances = members.stream().map(c -> seen.balances().getOrDefault(c, 0L)).sorted().toList();
