@@ -29,6 +29,13 @@ class PopularityTest {
     }
 
     @Test
+    void aFoundedFollowingGetsWhatItsStarsWouldBring() {
+        assertEquals(50 + 2 * Popularity.STAR_PULL, Popularity.ORDINARY.withStars(2).score());
+        assertEquals(50 + Popularity.MOST_STARS * Popularity.STAR_PULL, Popularity.ORDINARY.withStars(9).score());
+        assertEquals(100, new Popularity(95).withStars(5).score());
+    }
+
+    @Test
     void honoursLiftAFollowingWithinBounds() {
         assertEquals(50 + Popularity.HONOUR_LIFT, Popularity.ORDINARY.honoured().score());
         assertEquals(100, new Popularity(98).honoured().score());
