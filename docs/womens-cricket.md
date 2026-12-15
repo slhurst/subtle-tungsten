@@ -189,7 +189,9 @@ Other differences the engine needs:
   about 40 of the 70 clubs at first: all twelve that start in the County Championship and most of the professional
   League, fewer further down, so the women's pyramid isn't simply the men's in another colour. A few clubs exist only
   for women's cricket (see "The alternate history"); they get new ids from 71 upwards in `clubs.sql`, with grounds,
-  and no men's side. Ids never change, as for every club.
+  and no men's side. Ids never change once shipped, as for every club. A career saved before them meets them when it
+  loads, as `WomensSides.found` places every women's side the static data has, these clubs' included. A test
+  round-trips `sideOf`, `clubOf` and `categoryOf` over every static and amateur id.
 - **Side ids.** `ClubIds.sideOf(clubId, category)` is the club id for men and the club id plus 10,000 for women; an
   amateur women's side is 11,001 and up. Nothing reaches 10,000 now: static clubs are 1 to 70 (71 up for the new
   women-only clubs) and a career's amateur clubs are 1,001 to 1,060 (`WorldGenerator.AMATEUR_CLUBS`), so the women's
