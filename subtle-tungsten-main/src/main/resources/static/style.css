@@ -515,3 +515,19 @@ body {
     border-left: 3px solid var(--st-green-text);
     font-weight: 600;
 }
+
+/* A chart drawn on the server (BalanceChart): one series in the app's green over recessive gridlines, the zero line a
+   little stronger, and the administration limit dashed in the danger colour with its name beside it */
+.st-chart { max-width: 46rem; }
+.st-chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.st-chart .grid { stroke: var(--bs-border-color); stroke-width: 1; }
+.st-chart .zero { stroke: var(--bs-secondary-color); stroke-width: 1; }
+.st-chart .season { stroke: var(--bs-border-color); stroke-width: 1; stroke-dasharray: 3 3; }
+.st-chart .limit { stroke: var(--bs-danger); stroke-width: 1.5; stroke-dasharray: 6 4; }
+.st-chart .limit-label { fill: var(--bs-danger-text-emphasis); font-size: 11px; }
+.st-chart .tick { fill: var(--bs-secondary-color); font-size: 11px; font-variant-numeric: tabular-nums; }
+.st-chart .area { fill: rgba(var(--st-green-rgb), .12); stroke: none; }
+.st-chart .line { fill: none; stroke: var(--st-green-text); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.st-chart .low { fill: var(--st-green-text); stroke: var(--bs-body-bg); stroke-width: 2; }
+.st-chart .hit { fill: transparent; }
+.st-chart .hit:hover { fill: rgba(var(--st-green-rgb), .25); }

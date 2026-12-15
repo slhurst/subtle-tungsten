@@ -332,3 +332,9 @@ manager's past job with an empty list of seasons.
   list. The audit of every `<input>` and `<select>` found each labelled, and the existing live regions (the announcer,
   the charts' readouts, the field editor's counts) cover what changes without a page load. The contrast check (7.3)
   was done in A.
+- **I.** The finances page draws the forecast bank balance as a line (`BalanceChart`), written into the page as SVG
+  by the server: no script or library, one series so no legend, the zero line and (when the balance comes near it)
+  the administration limit labelled where they're drawn, the lowest week marked, each week's figure on hover, a
+  sentence for screen readers, and the table under it kept as the exact view. A career match's scoreboard says what
+  the match is: its division, or the cup's round, and whether a title, promotion or relegation is at stake
+  (`CareerService.matchContext`, from the same `FixtureStakes` that weigh its moments).

@@ -27,4 +27,15 @@ public class CareerMatchAdvice {
         return matchId != null && clientSession.cookieClientId(request)
                 .map(client -> careers.playsInCareer(client, matchId)).orElse(false);
     }
+
+    /**
+     * @return what the match is in the career (its competition, and what rides on it), for the scoreboard to say, or
+     * {@code null} if it isn't a career match
+     */
+    @ModelAttribute("careerContext")
+    public String careerContext(@RequestParam(name = "matchId", required = false) Long matchId,
+                                HttpServletRequest request) {
+        return matchId == null ? null : clientSession.cookieClientId(request)
+                .flatMap(client -> careers.matchContext(client, matchId)).orElse(null);
+    }
 }

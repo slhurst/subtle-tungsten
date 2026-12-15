@@ -179,8 +179,11 @@ class CareerPagesTest {
         assertTrue(toss.contains("\"won\":false"), toss);
         String batting = toss.replaceAll(".*\"battingTeamId\":(\\d+).*", "$1");
         String bowling = toss.replaceAll(".*\"bowlingTeamId\":(\\d+).*", "$1");
-        assertEquals(200, post("/startInnings", "matchId=" + matchId + "&battingTeamId=" + batting
-                + "&bowlingTeamId=" + bowling).statusCode());
+        HttpResponse<String> innings = post("/startInnings", "matchId=" + matchId + "&battingTeamId=" + batting
+                + "&bowlingTeamId=" + bowling);
+        assertEquals(200, innings.statusCode());
+        assertTrue(innings.body().contains("id=\"careerContext\" class=\"label mb-1\">"),
+                "the scoreboard says what the match is in the career");
         String end = post("/playOut", "matchId=" + matchId).body();
         assertTrue(end.contains("action=\"/career/afterMatch\"") && !end.contains("New match"), end);
         String week = "Season 2027, week ";

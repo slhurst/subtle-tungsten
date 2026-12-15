@@ -1,8 +1,11 @@
 package org.merrihurst.subtletungsten.league.career;
 
+import org.merrihurst.subtletungsten.engine.moment.Stakes;
+import org.merrihurst.subtletungsten.league.competition.CupRound;
 import org.merrihurst.subtletungsten.match.MatchService;
 import org.merrihurst.subtletungsten.match.MatchSetup;
 import org.merrihurst.subtletungsten.model.Match;
+import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
 import org.merrihurst.subtletungsten.repository.CareerRepository;
 import org.merrihurst.subtletungsten.repository.CareerRepository.Change;
@@ -116,6 +119,28 @@ public class CareerService {
     public boolean playsInCareer(UUID clientId, long matchId) {
         return career(clientId).stream().flatMap(c -> c.own().stream())
                 .anyMatch(o -> !o.isSimulated() && o.matchId() == matchId);
+    }
+
+    /**
+     * @return what the match is in the career, for its scoreboard to say: its competition, and what rides on it if it
+     * can decide a title, promotion or relegation. Empty if it isn't one of the career's matches being played
+     */
+    public Optional<String> matchContext(UUID clientId, long matchId) {
+        return career(clientId).flatMap(career -> career.own().stream()
+                .filter(o -> !o.isSimulated() && o.matchId() == matchId).findFirst()
+                .flatMap(own -> career.competition().fixtures().stream()
+                        .filter(f -> f.id() == own.fixtureId()).findFirst())
+                .map(fixture -> context(career, fixture)));
+    }
+
+    static String context(Career career, Fixture fixture) {
+        if (fixture.isCup()) {
+            return "The Cup · " + CupRound.of(fixture.cupRound()).label();
+        }
+        Stakes stakes = FixtureStakes.of(career, fixture);
+        String riding = stakes.equals(FixtureStakes.TITLE) ? " · the title in reach"
+                : stakes.equals(FixtureStakes.PROMOTION_OR_RELEGATION) ? " · promotion or relegation at stake" : "";
+        return fixture.division().label() + riding;
     }
 
     /**

@@ -49,6 +49,7 @@
         <div class="col-lg-6">
             <div class="card scoreboard mb-4">
                 <div class="card-body p-4">
+                    {{#careerContext}}<div id="careerContext" class="label mb-1">{{careerContext}}</div>{{/careerContext}}
                     <div class="d-flex justify-content-between">
                         <div class="label">Batting</div>
                         <div class="label">{{format}}{{#multiDay}} · Day <span id="day">{{day}}</span>{{/multiDay}}</div>
