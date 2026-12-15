@@ -149,6 +149,9 @@ class CareerMoneyPagesTest {
         // The stadium
         String stadium = get("/career/stadium");
         assertTrue(stadium.contains("Ground grading"), stadium);
+        // The rope and the pitches the ground leans to
+        assertTrue(stadium.matches("(?s).*id=\"boundary\">\\d+ m [a-z].*"), stadium);
+        assertTrue(stadium.matches("(?s).*id=\"leaning\">Tends to produce [a-z]+.*"), stadium);
         // The head groundsperson, and the free ones who'd come for what they want and not a penny less
         assertTrue(stadium.contains("id=\"groundsperson\"") && stadium.contains("id=\"groundspeople\""), stadium);
         String hireable = first(stadium, "name=\"id\" value=\"(\\d+)\"");

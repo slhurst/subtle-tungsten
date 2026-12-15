@@ -25,6 +25,8 @@ import org.merrihurst.subtletungsten.model.pitch.Angle;
 import org.merrihurst.subtletungsten.model.pitch.Bounce;
 import org.merrihurst.subtletungsten.model.pitch.PitchSpot;
 import org.merrihurst.subtletungsten.model.pitch.Trajectory;
+import org.merrihurst.subtletungsten.model.players.BattingAttributes;
+import org.merrihurst.subtletungsten.model.players.BattingHand;
 import org.merrihurst.subtletungsten.model.players.BowlingArm;
 import org.merrihurst.subtletungsten.model.players.BowlingStyle;
 import org.merrihurst.subtletungsten.model.players.Player;
@@ -453,9 +455,14 @@ class CommentatorTest {
      * @return the commentary on a six hit at {@code angle} in the first over of an innings at a ground with that rope
      */
     private String sixAt(Boundary boundary, int angle) {
+        return sixAt(boundary, angle, amla);
+    }
+
+    private String sixAt(Boundary boundary, int angle, Player batter) {
         Innings innings = innings();
-        innings.setPartOver(new PartOver(anderson, ImmutableList.of(runs(6).withShot(new Shot(angle, 100, true,
-                null))), amla, cook));
+        BallResult six = new BallResult(6, false, batter, null).withNonStriker(cook)
+                .withShot(new Shot(angle, 100, true, null));
+        innings.setPartOver(new PartOver(anderson, ImmutableList.of(six), batter, cook));
         Match match = match(1, innings).withGround(new MatchGround("The Parks", boundary, OptionalLong.empty()));
         return Commentator.commentary(match).getFirst().text();
     }
@@ -470,5 +477,10 @@ class CommentatorTest {
         assertTrue(sixAt(Boundary.shaped(76, 64, 0), 0).contains("SIX straight down the ground, all of 76 m, "),
                 sixAt(Boundary.shaped(76, 64, 0), 0));
         assertFalse(sixAt(Boundary.round(60), -90).contains("boundary"), "a round rope is the same everywhere");
+        // A left-hander's off side is a right-hander's leg side, so it's their off-side six that clears the short rope
+        Player leftHander = Players.named("BA Stokes").batting(new BattingAttributes(70, BattingHand.LEFT)).build();
+        assertTrue(sixAt(offCentre, 90, leftHander).contains("clearing the short boundary"),
+                sixAt(offCentre, 90, leftHander));
+        assertFalse(sixAt(offCentre, -90, leftHander).contains("boundary"), sixAt(offCentre, -90, leftHander));
     }
 }

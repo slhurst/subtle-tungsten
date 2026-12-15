@@ -83,8 +83,8 @@ public class CareerStadiumController {
     /**
      * The stadium page: the ground, the work under way, what the next division needs, and what could be built.
      */
-    record StadiumPage(CareerMoney.Menu menu, String ground, String boundary, String leaning, String capacity, String open, boolean someClosed,
-                boolean floodlights, int pavilion, int boxes, List<StandView> stands, List<WorkView> works,
+    record StadiumPage(CareerMoney.Menu menu, String ground, String boundary, String leaning, String capacity,
+                String open, boolean someClosed, boolean floodlights, int pavilion, int boxes, List<StandView> stands, List<WorkView> works,
                 boolean anyWorks, String target, List<NeedView> needs, List<OptionView> options, String loanRate, String balance,
                 String borrowing, boolean embargoed, HeadView head, boolean hasHead,
                 List<CandidateView> groundspeople, int mostSeasons, int severanceShare,

@@ -459,8 +459,8 @@ final class Commentator {
         if (shot == null || boundary.circular()) {
             return "";
         }
-        // A shot's bearing is clockwise from straight towards the batter's off side, which is the angle a
-        // right-hander's shot that way would have
+        // A shot's bearing is clockwise from straight as seen from behind the batter, whatever their hand, so it's the
+        // angle a right-hander's shot that way would have: a left-hander's off-side six has already been turned round
         int offSide = shot.bearing() > 180 ? shot.bearing() - 360 : shot.bearing();
         double rope = boundary.distanceTowards(ground.bearing(offSide, BattingHand.RIGHT));
         if (rope <= boundary.meanM() - ROPE_NOTED_M) {
