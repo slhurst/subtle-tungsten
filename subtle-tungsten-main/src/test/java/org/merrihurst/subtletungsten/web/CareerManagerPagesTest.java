@@ -58,7 +58,7 @@ class CareerManagerPagesTest {
         assertTrue(board.contains("What moves their confidence"), board);
         assertTrue(board.contains("Unknown"), board);
         assertEquals(!board.contains("no club"), board.contains("id=\"resign\""), "only a manager with a club can resign");
-        assertTrue(board.contains("data-confirm=\"Resign from") == board.contains("id=\"resign\""), "resigning asks first");
+        assertEquals(board.contains("id=\"resign\""), board.contains("data-confirm=\"Resign from"), "resigning asks first");
 
         String answer = post("/career/board/wages", "").body();
         assertTrue(answer.contains("id=\"message\""), answer);
