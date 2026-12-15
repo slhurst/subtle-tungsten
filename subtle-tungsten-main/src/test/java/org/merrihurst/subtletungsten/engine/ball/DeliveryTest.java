@@ -35,7 +35,7 @@ class DeliveryTest {
                         BatterState.NEW, AttributeBasedBallCalculator.NEW_BALL_OVERS, 0,
                         FieldingAttributes.AVERAGE_RATING, Pressure.NONE, Weather.NEUTRAL, InningsPhase.NONE, null,
                         Landing.NEUTRAL, FieldEffect.STANDARD, null, GroundEffect.NEUTRAL, FieldReading.NONE,
-                        Category.MEN, 0, Farming.NONE, false, KeeperStance.USUAL, SetUp.NONE),
+                        Category.MEN, 0, Farming.NONE, false, KeeperStance.USUAL, SetUp.NONE, 0),
                 Delivery.of(BOWLER, BATTER, MatchType.TEST));
     }
 
@@ -57,11 +57,12 @@ class DeliveryTest {
                 .withPhase(InningsPhase.POWERPLAY).withNonStriker(BOWLER).withLanding(landing)
                 .withField(field).withTowards(Zone.COVER).withGround(ground).withReading(FieldReading.TAKE_ON)
                 .withCategory(Category.WOMEN).withArm(3.5).withFarming(Farming.REFUSE_SINGLES)
-                .withFreeHit(true).withKeeperStance(KeeperStance.UP).withSetUp(setUp);
+                .withFreeHit(true).withKeeperStance(KeeperStance.UP).withSetUp(setUp)
+                .withBouncersBowled(1);
         assertEquals(new Delivery(BOWLER, BATTER, MatchType.FIFTY_OVER, BattingAggression.ATTACK,
                 PitchAttributes.WORN, state, 63, 2.5, 85, pressure, weather, InningsPhase.POWERPLAY, BOWLER, landing,
                 field, Zone.COVER, ground, FieldReading.TAKE_ON, Category.WOMEN, 3.5,
-                Farming.REFUSE_SINGLES, true, KeeperStance.UP, setUp),
+                Farming.REFUSE_SINGLES, true, KeeperStance.UP, setUp, 1),
                 changed);
         assertEquals(BatterState.faced(12), changed.withBallsFaced(12).batterState());
     }
@@ -98,5 +99,11 @@ class DeliveryTest {
         assertEquals(80 - Delivery.STANDING_UP_BYES, ball.withKeeperStance(KeeperStance.UP).keepingForByes());
         assertEquals(80, Delivery.of(spinner, BATTER, MatchType.TEST).withKeeping(80)
                 .withKeeperStance(KeeperStance.UP).keepingForByes());
+    }
+
+    @Test
+    void aDeliveryCantFollowNegativeBouncers() {
+        assertThrows(IllegalArgumentException.class,
+                () -> Delivery.of(BOWLER, BATTER, MatchType.TEST).withBouncersBowled(-1));
     }
 }

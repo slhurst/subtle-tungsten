@@ -31,4 +31,12 @@ class MatchTypeTest {
     void twentyOverInningsUseOneBall() {
         assertEquals(19, MatchType.TWENTY_OVER.ballAge(19));
     }
+
+    @Test
+    void aT20AllowsOneBouncerAnOverAndTheLongerFormatsTwo() {
+        assertEquals(1, MatchType.TWENTY_OVER.getBouncersPerOver());
+        assertEquals(2, MatchType.FIFTY_OVER.getBouncersPerOver());
+        assertEquals(2, MatchType.FOUR_DAY.getBouncersPerOver());
+        assertEquals(2, MatchType.TEST.getBouncersPerOver());
+    }
 }

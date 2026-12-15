@@ -6,6 +6,8 @@ import org.merrihurst.subtletungsten.engine.Delivering;
 import org.merrihurst.subtletungsten.engine.BowlingSituation;
 import org.merrihurst.subtletungsten.engine.BowlingPlan;
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.model.Category;
+import org.merrihurst.subtletungsten.model.Extra;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.PitchAttributes;
@@ -24,6 +26,7 @@ import org.merrihurst.subtletungsten.model.players.Players;
 import java.util.function.Predicate;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class LandingEffectTest {
@@ -82,7 +85,7 @@ class LandingEffectTest {
     void aNeutralLandingChangesNothing() {
         LandingEffect neutral = LandingEffect.of(Delivery.of(SEAMER, BATTER, MatchType.TEST)
                 .withPitch(PitchAttributes.WORN));
-        assertEquals(new LandingEffect(PitchAttributes.WORN, 0, 0, 1, BallOdds.Wide.DRAWN, 1, 1, 1), neutral);
+        assertEquals(new LandingEffect(PitchAttributes.WORN, 0, 0, 1, BallOdds.Wide.DRAWN, 1, 1, 1, false), neutral);
     }
 
     /**
@@ -234,6 +237,42 @@ class LandingEffectTest {
         assertTrue(count(wide, BallResult::wicket) < count(straight, BallResult::wicket), "wickets");
         assertTrue(count(wide, ball -> ball.extra() != null) > count(straight, ball -> ball.extra() != null),
                 "extras");
+    }
+
+    @Test
+    void aBouncerBeyondTheAllowanceIsANoBall() {
+        Delivery bouncer = Delivery.of(SEAMER, BATTER, MatchType.TWENTY_OVER)
+                .withLanding(landing(SHORT, STUMPS, 0, Bounce.TRUE, PitchAttributes.MIDWAY));
+        assertFalse(LandingEffect.of(bouncer).noBall(), "the first is allowed");
+        assertTrue(LandingEffect.of(bouncer.withBouncersBowled(1)).noBall(), "a T20 allows one");
+        assertFalse(LandingEffect.of(bouncer.withBouncersBowled(1).withLanding(
+                landing(GOOD, STUMPS, 0, Bounce.TRUE, PitchAttributes.MIDWAY))).noBall(), "a good length");
+        assertFalse(LandingEffect.of(Delivery.of(SEAMER, BATTER, MatchType.TEST).withBouncersBowled(1)
+                .withLanding(bouncer.landing())).noBall(), "a Test allows two");
+        assertFalse(LandingEffect.of(Delivery.of(SPINNER, BATTER, MatchType.TWENTY_OVER).withBouncersBowled(1)
+                .withLanding(bouncer.landing())).noBall(), "a spinner's long hop");
+        assertEquals(count(bouncer.withBouncersBowled(1), ball -> true),
+                count(bouncer.withBouncersBowled(1), ball -> ball.extra() == Extra.NO_BALL));
+    }
+
+    @Test
+    void aBatterWithoutTheTechniqueForItFearsABouncerAtPace() {
+        Player tailEnder = Players.named("Tail").batting(20).bowling(70).build();
+        Player quick = Players.named("Quick").bowling(70, BowlingArm.RIGHT, BowlingStyle.FAST, 90).build();
+        Delivery bouncer = Delivery.of(quick, tailEnder, MatchType.TEST)
+                .withLanding(landing(SHORT, STUMPS, 0, Bounce.TRUE, PitchAttributes.MIDWAY));
+        double fear = LandingEffect.BOUNCER_FEAR_PER_POINT * (LandingEffect.BOUNCER_FEAR_BELOW - 20);
+        LandingEffect against = LandingEffect.of(bouncer);
+        LandingEffect specialist = LandingEffect.of(Delivery.of(quick, BATTER, MatchType.TEST)
+                .withLanding(bouncer.landing()));
+        assertEquals(specialist.survivalEdge() - fear, against.survivalEdge(), 1e-9);
+        assertEquals(specialist.scoringEdge() - fear, against.scoringEdge(), 1e-9);
+        assertEquals(0, LandingEffect.bouncerFear(tailEnder.battingAttributes(),
+                Players.named("Slow").bowling(70, BowlingArm.RIGHT, BowlingStyle.MEDIUM, 70).build()
+                        .bowlingAttributes(), Category.MEN), "too slow to fear");
+        Delivery fullBall = bouncer.withLanding(landing(GOOD, STUMPS, 0, Bounce.TRUE, PitchAttributes.MIDWAY));
+        assertEquals(LandingEffect.of(Delivery.of(quick, BATTER, MatchType.TEST).withLanding(fullBall.landing()))
+                .survivalEdge(), LandingEffect.of(fullBall).survivalEdge(), 1e-9, "only a bouncer is feared");
     }
 
     private static int count(Delivery delivery, Predicate<BallResult> matches) {

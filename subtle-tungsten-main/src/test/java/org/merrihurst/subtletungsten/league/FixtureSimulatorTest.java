@@ -497,14 +497,25 @@ class FixtureSimulatorTest {
 
     @Test
     void aCupTieWashedOutIsPlayedAgain() {
-        FixtureSimulator.Simulation league = first(CompetitionFormat.ONE_DAY, 0,
-                s -> s.played().result().outcome() == Outcome.NO_RESULT);
+        // The cup tie has the league fixture's weather, but the higher stakes change how it's played, so one cut
+        // short in the league may yet finish in the cup, and the reserve day may be washed out too. The first played
+        // on both days counts both
+        FixtureSimulator.Simulation cup = LongStream.range(0, 3000)
+                .mapToObj(id -> simulator.simulate(LeagueFixtures.setup(id, CompetitionFormat.ONE_DAY,
+                        PitchType.BALANCED, 0)))
+                .filter(s -> s.played().result().outcome() == Outcome.NO_RESULT)
+                .map(s -> LeagueFixtures.setup(s.match().id(), CompetitionFormat.ONE_DAY, PitchType.BALANCED, 1))
+                .map(setup -> Map.entry(setup, simulator.simulate(setup)))
+                .filter(e -> e.getValue().match().weather().equals(simulator.reserveDayWeatherOf(
+                        MatchType.FIFTY_OVER, e.getKey().groundkeeping(), e.getKey().seed()))
+                        && e.getValue().match().inningses().stream().anyMatch(i -> !i.getOvers().isEmpty()))
+                .map(Map.Entry::getValue)
+                .findFirst()
+                .orElseThrow();
 
-        PlayedFixture cup = simulator.play(LeagueFixtures.setup(league.match().id(), CompetitionFormat.ONE_DAY,
-                PitchType.BALANCED, 1));
-
-        assertTrue(cup.result().outcome() == Outcome.HOME_WIN || cup.result().outcome() == Outcome.AWAY_WIN);
-        assertEquals(2, cup.result().daysPlayed());
+        assertTrue(cup.played().result().outcome() == Outcome.HOME_WIN
+                || cup.played().result().outcome() == Outcome.AWAY_WIN);
+        assertEquals(2, cup.played().result().daysPlayed());
     }
 
     @Test

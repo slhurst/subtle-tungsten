@@ -198,6 +198,40 @@ class FieldChooserTest {
                 over(chase, seamer, newcomer(), FieldChooser.SET_IN_MULTI_DAY), new MatchStage(0.9, false), OLD_BALL));
     }
 
+    @Test
+    void crowdsASideBlockingOnTheLastDay() {
+        Innings test = after(MatchType.TEST, 100);
+        test.setMaxOvers(100 + MatchType.TEST.getOversPerDay() + 1);
+        Player striker = newcomer();
+        PartOver set = over(test, seamer, striker, FieldChooser.SET_IN_MULTI_DAY);
+        test.setAggression(striker, BattingAggression.DEFEND);
+        assertEquals(FieldPreset.DEFENSIVE, choose(test, set, MatchStage.NO_MATCH, OLD_BALL), "not yet the last day");
+
+        test.setMaxOvers(100 + MatchType.TEST.getOversPerDay());
+        assertEquals(FieldPreset.ATTACKING, choose(test, set, MatchStage.NO_MATCH, OLD_BALL));
+        assertEquals(FieldPreset.SPIN_ATTACKING, choose(test,
+                over(test, spinner, striker, FieldChooser.SET_IN_MULTI_DAY), MatchStage.NO_MATCH, OLD_BALL));
+        // However many runs a chase needs, when the side is batting for the draw
+        test.setRunsToWin(test.getRuns() + FieldChooser.RUNS_TO_DEFEND);
+        assertEquals(FieldPreset.ATTACKING, choose(test, set, MatchStage.NO_MATCH, OLD_BALL));
+        test.setRunsToWin(test.getRuns() + 2);
+        assertEquals(FieldPreset.SAVE_THE_SINGLE, choose(test, set, MatchStage.NO_MATCH, OLD_BALL),
+                "a run or two would win it");
+        test.setRunsToWin(null);
+
+        test.setAggression(striker, BattingAggression.NEUTRAL);
+        assertEquals(FieldPreset.DEFENSIVE, choose(test, set, MatchStage.NO_MATCH, OLD_BALL), "not blocking");
+        // A four-day match's day is 96 overs
+        Innings fourDay = after(MatchType.FOUR_DAY, 100);
+        fourDay.setAggression(striker, BattingAggression.DEFEND);
+        fourDay.setMaxOvers(100 + MatchType.FOUR_DAY.getOversPerDay() + 1);
+        assertEquals(FieldPreset.DEFENSIVE, choose(fourDay, over(fourDay, seamer, striker,
+                FieldChooser.SET_IN_MULTI_DAY), MatchStage.NO_MATCH, OLD_BALL), "not yet the last day");
+        fourDay.setMaxOvers(100 + MatchType.FOUR_DAY.getOversPerDay());
+        assertEquals(FieldPreset.ATTACKING, choose(fourDay, over(fourDay, seamer, striker,
+                FieldChooser.SET_IN_MULTI_DAY), MatchStage.NO_MATCH, OLD_BALL));
+    }
+
     private static final Field ONE_DEEP_ON_THE_LEG_SIDE = Field.of(Position.FIRST_SLIP, Position.SECOND_SLIP,
             Position.GULLY, Position.POINT, Position.COVER, Position.MID_OFF, Position.MID_ON, Position.MIDWICKET,
             Position.DEEP_SQUARE_LEG);

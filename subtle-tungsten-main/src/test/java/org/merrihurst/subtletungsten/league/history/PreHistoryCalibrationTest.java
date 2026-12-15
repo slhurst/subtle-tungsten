@@ -52,7 +52,9 @@ class PreHistoryCalibrationTest {
     @Test
     void theOddsMatchWhatTheSimulatorPlays() {
         int pairs = Integer.getInteger("calibration.pairs", 30);
-        int each = Integer.getInteger("calibration.each", 30);
+        // Each sample takes only seconds, and with 30 the short formats' 120 fixtures were too few for their
+        // tolerance: an engine change that left the odds alone could still move a share past it by chance
+        int each = Integer.getInteger("calibration.each", 90);
         for (CompetitionFormat format : CompetitionFormat.values()) {
             // The short formats are quick to play, so they get a bigger sample than the four-day match
             int fixtures = format == CompetitionFormat.FOUR_DAY ? each : each * 4;

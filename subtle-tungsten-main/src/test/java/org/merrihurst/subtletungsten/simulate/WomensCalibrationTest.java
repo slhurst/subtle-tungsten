@@ -131,7 +131,8 @@ class WomensCalibrationTest {
     @Test
     void aWomensMatchIsStoppedForAboutAsOftenAsAMens() {
         for (MatchType matchType : List.of(MatchType.FOUR_DAY, MatchType.TWENTY_OVER)) {
-            int matches = matchType == MatchType.FOUR_DAY ? 20 : 60;
+            // Enough four-day matches that one side's luck in a few of them can't carry it out of the band
+            int matches = matchType == MatchType.FOUR_DAY ? 100 : 60;
             double womens = bigMomentsAnInnings(matchType, Category.WOMEN, matches);
             double mens = bigMomentsAnInnings(matchType, Category.MEN, matches);
             assertEquals(mens, womens, mens * 0.2, matchType + ": women's moments an innings against men's");

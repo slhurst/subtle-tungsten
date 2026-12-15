@@ -543,7 +543,16 @@ final class BallOdds {
      * at the usual rates.
      */
     Extra extra(RandomGenerator random, BowlingAttributes bowling, int keeping, Wide wide) {
-        return extra(random, wayward(bowling.style()) * inaccuracy(bowling), keeping, wide);
+        return extra(random, bowling, keeping, wide, false);
+    }
+
+    /**
+     * Like {@link #extra(RandomGenerator, BowlingAttributes, int, Wide)}, for a ball the umpire may already have called
+     * a no-ball for being one bouncer too many (see {@link Bouncer}). It still draws once. A wide is called first, as a
+     * ball passing out of the batter's reach is one whatever its height.
+     */
+    Extra extra(RandomGenerator random, BowlingAttributes bowling, int keeping, Wide wide, boolean noBallCalled) {
+        return extra(random, wayward(bowling.style()) * inaccuracy(bowling), keeping, wide, noBallCalled);
     }
 
     /**
@@ -557,9 +566,16 @@ final class BallOdds {
     }
 
     private Extra extra(RandomGenerator random, double wayward, int keeping, Wide called) {
+        return extra(random, wayward, keeping, called, false);
+    }
+
+    private Extra extra(RandomGenerator random, double wayward, int keeping, Wide called, boolean noBallCalled) {
         double draw = random.nextDouble();
         if (called == Wide.CALLED) {
             return Extra.WIDE;
+        }
+        if (noBallCalled) {
+            return Extra.NO_BALL;
         }
         // A ball already found not to be wide has no share of the draw for one. The other extras keep shares of the
         // same size, so a ball that isn't wide is as likely as ever to be each of them

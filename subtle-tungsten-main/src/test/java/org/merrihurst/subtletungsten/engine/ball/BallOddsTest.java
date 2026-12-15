@@ -660,6 +660,22 @@ class BallOddsTest {
     }
 
     @Test
+    void aCalledNoBallStillDrawsOnceAndGivesWayToAWide() {
+        BallOdds odds = BallOdds.of(MatchType.TEST);
+        RandomGenerator random = RandomGeneratorFactory.getDefault().create(41);
+        RandomGenerator copy = RandomGeneratorFactory.getDefault().create(41);
+        for (int i = 0; i < 1_000; i++) {
+            assertEquals(Extra.NO_BALL, odds.extra(random, accuracy(70), FieldingAttributes.AVERAGE_RATING,
+                    BallOdds.Wide.NOT_CALLED, true));
+            assertEquals(Extra.WIDE, odds.extra(random, accuracy(70), FieldingAttributes.AVERAGE_RATING,
+                    BallOdds.Wide.CALLED, true));
+            copy.nextDouble();
+            copy.nextDouble();
+            assertEquals(copy.nextLong(), random.nextLong());
+        }
+    }
+
+    @Test
     void aDrawnWideIsTheUsualOne() {
         RandomGenerator usual = RandomGeneratorFactory.getDefault().create(37);
         RandomGenerator drawn = RandomGeneratorFactory.getDefault().create(37);

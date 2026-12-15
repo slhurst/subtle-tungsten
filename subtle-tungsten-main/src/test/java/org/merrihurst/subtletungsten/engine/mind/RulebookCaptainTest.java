@@ -25,6 +25,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.merrihurst.subtletungsten.model.players.BattingAggression.ATTACK;
+import static org.merrihurst.subtletungsten.model.players.BattingAggression.DEFEND;
 import static org.merrihurst.subtletungsten.model.scorekeeping.InningsFixtures.innings;
 
 class RulebookCaptainTest {
@@ -72,6 +73,16 @@ class RulebookCaptainTest {
         new RulebookCaptain().instructBatters(innings);
 
         batting.players().forEach(batter -> assertEquals(ATTACK, innings.getAggression(batter), batter.name()));
+    }
+
+    @Test
+    void tellsASideThatCanNoLongerWinToBatItOut() {
+        Innings innings = innings(batting, bowling, MatchType.TEST).overs(30).inProgress().build();
+        innings.setMaxOvers(60);
+
+        new RulebookCaptain().instructBatters(innings, -200);
+
+        batting.players().forEach(batter -> assertEquals(DEFEND, innings.getAggression(batter), batter.name()));
     }
 
     @Test

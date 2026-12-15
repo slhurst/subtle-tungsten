@@ -69,7 +69,7 @@ public final class UserCaptain implements Captain {
      * Leaves each batter playing as the user last told them, as the user instructs their batters themselves.
      */
     @Override
-    public void instructBatters(Innings innings) {
+    public void instructBatters(Innings innings, int lead) {
         // The user's instructions are already on the innings, and this mustn't overwrite them
     }
 

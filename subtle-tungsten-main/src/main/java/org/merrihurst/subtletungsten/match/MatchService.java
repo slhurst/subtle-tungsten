@@ -342,7 +342,7 @@ public class MatchService {
             return new Reply.Refused(bowlerName + " is injured and can't bowl again in this match");
         }
         // The approach depends only on the innings, so if the over is refused, the next one gets the same
-        captain.instructBatters(innings);
+        captain.instructBatters(innings, match.leadOf(innings.getBattingTeam()));
         return bowled(match, innings, () -> calculator(match).calculateNextOver(innings, bowler, captains(match, innings),
                 match.pitch(), Workload.of(match), match.weatherNow()));
     }
@@ -649,7 +649,7 @@ public class MatchService {
             } else if (userDeclares != null && innings.canDeclare() && userDeclares.apply(innings.getOvers())) {
                 outcome = inningsCalculator.declare(innings);
             } else {
-                captain.instructBatters(innings);
+                captain.instructBatters(innings, match.leadOf(innings.getBattingTeam()));
                 MatchStage stage = MatchStage.of(match);
                 Player bowler = captain.chooseBowler(innings, stage);
                 outcome = bowl(match, innings, () -> calculator(match).calculateNextOver(innings, bowler, both,

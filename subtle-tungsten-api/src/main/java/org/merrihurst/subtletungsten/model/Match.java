@@ -452,6 +452,13 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
     }
 
     /**
+     * @return the runs a side is ahead in the match, counting the innings in progress; negative if it's behind
+     */
+    public int leadOf(Team team) {
+        return runsFor(team) - runsFor(team.equals(playerTeam) ? opposingTeam : playerTeam);
+    }
+
+    /**
      * @return whether the next innings is the last one in the match
      */
     public boolean isFinalInningsNext() {

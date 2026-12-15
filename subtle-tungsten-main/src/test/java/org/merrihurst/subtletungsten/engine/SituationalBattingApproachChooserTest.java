@@ -101,10 +101,39 @@ class SituationalBattingApproachChooserTest {
     }
 
     @Test
+    void aMultiDaySideWithoutTheTimeToWinBatsItOut() {
+        int bowlOut = SituationalBattingApproachChooser.OVERS_TO_BOWL_A_SIDE_OUT;
+        Innings third = at(TEST, 100, 3, 30);
+        third.setMaxOvers(30 + bowlOut + 50);
+        assertEquals(NEUTRAL, chooser.choose(third, 0), "level, with time to bowl the other side out");
+        assertEquals(NEUTRAL, chooser.choose(third, -149), "just time to make up 149 at 3 an over");
+        assertEquals(DEFEND, chooser.choose(third, -151), "too far behind to get ahead in time");
+
+        third.setMaxOvers(30 + bowlOut - 1);
+        assertEquals(DEFEND, chooser.choose(third, 100), "ahead, but with no time to bowl the other side out");
+        Innings fourDay = at(FOUR_DAY, 100, 3, 30);
+        fourDay.setMaxOvers(30 + bowlOut - 1);
+        assertEquals(DEFEND, chooser.choose(fourDay, 100));
+    }
+
+    @Test
+    void anInningsOnItsOwnAlwaysHasTheTimeToWin() {
+        assertEquals(NEUTRAL, chooser.choose(at(TEST, 100, 3, 30), -1000));
+    }
+
+    @Test
     void aTestChaseWithNoTimeLimitIsNeverBehind() {
         Innings innings = at(TEST, 100, 2, 30);
         innings.setRunsToWin(500);
         assertEquals(NEUTRAL, chooser.choose(innings));
+    }
+
+    @Test
+    void everyBatterIsToldHowToPlayByTheLead() {
+        Innings innings = at(TEST, 100, 3, 30);
+        innings.setMaxOvers(100);
+        chooser.applyTo(innings, -300);
+        batting.players().forEach(batter -> assertEquals(DEFEND, innings.getAggression(batter), batter.name()));
     }
 
     @Test

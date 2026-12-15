@@ -349,7 +349,7 @@ public class AttributeBasedBallCalculator implements BallCalculator {
         // The ground's catches in the deep come and go as the field's catches do, so it's applied with the field's
         double catches = field.wicketFactor() * groundWickets(ground, mix, delivery);
 
-        Extra extra = odds.extra(random, bowling, delivery.keepingForByes(), landing.wide());
+        Extra extra = odds.extra(random, bowling, delivery.keepingForByes(), landing.wide(), landing.noBall());
         if (extra != null) {
             return odds.extraBall(random, extra, batter, scoringEdge, scoring, running);
         }
@@ -437,9 +437,17 @@ public class AttributeBasedBallCalculator implements BallCalculator {
         if (bowling.style().isSpin()) {
             return 0;
         }
-        double threat = Math.clamp((bowling.speedAsMensInMph(category) - SHORT_BALL_FROM_MPH)
+        return (batting.shortBallAbility() - batting.overallRating()) * SHORT_BALL_WEIGHT
+                * shortBallThreat(bowling, category);
+    }
+
+    /**
+     * @return how much of a threat a seamer's short ball is, by their speed for their category: none below
+     * {@link #SHORT_BALL_FROM_MPH}, rising evenly to all of it at {@link #SHORT_BALL_FULL_MPH}
+     */
+    static double shortBallThreat(BowlingAttributes bowling, Category category) {
+        return Math.clamp((bowling.speedAsMensInMph(category) - SHORT_BALL_FROM_MPH)
                 / (double) (SHORT_BALL_FULL_MPH - SHORT_BALL_FROM_MPH), 0, 1);
-        return (batting.shortBallAbility() - batting.overallRating()) * SHORT_BALL_WEIGHT * threat;
     }
 
     private static double bowlingRating(BowlingAttributes bowling, PitchAttributes pitch, BattingHand hand,

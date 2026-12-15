@@ -9,10 +9,6 @@ each, as getting set and fielding did, so totals stay realistic.
 - **More from field settings** (see `field-settings.md`):
   - **Placing named players.** Let the user choose who stands where, rather than the captain putting the best
     catchers close in and the quickest in the deep. Left out because it's a lot of clicking for little difference.
-- **Batting out a draw.** `DeclarationRule` counts the time left, but the batting approach doesn't: on the last day a
-  side that can't win should block, and the side bowling at it should crowd the bat, by the overs left as well as the
-  runs.
-- **The short-ball barrage.** The bouncers allowed in an over, by format, and using them up against the tail.
 
 ## Players
 
