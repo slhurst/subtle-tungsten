@@ -80,8 +80,7 @@ Each stage in "Stages" is one PR, and updates this section as it lands.
   divisions show no prize money, as none is paid until stage 9. Left for later: the calendar's own days and shared
   grounds (a women's fixture is on the days of its standing's, and nothing yet stops a ground being used twice, as
   nothing yet depends on it), the women's `RainRule` constants (nothing uses the rule yet), the other pages' category
-  switch, and the women's winter (ageing, development, contracts and the market), so their squads stand still between
-  seasons. The women's fixtures aren't decided ahead while the user plays theirs, so a week takes longer to end.
+  switch, and the women's winter (built since, below). The women's fixtures aren't decided ahead while the user plays theirs, so a week takes longer to end.
 - **Stage 8 is built.** The Women's Cup: its amateurs are the women's sides of the first 40 of the men's cup's
   amateur clubs (`WomensSides.amateurs`, ids 11,001 up, at the club's ground), kept with the 8 static sides outside
   the pyramid in `Women.outside`, which the view gives the career's world as its amateur rosters. The 48 of them start
@@ -90,6 +89,20 @@ Each stage in "Stages" is one PR, and updates this section as it lands.
   and 20 and 22 through the first and second (`WomensSeason.survivors`). Each round is drawn in its cup week from
   `Purpose.WOMEN`'s generator, all 50-over ties, the final at headquarters, and the winner is kept in the women's
   honours. A career whose women came before the cup gets its amateurs as its next season begins. No prize money yet.
+- **The women's winter is built** (between stages 8 and 9, as it wasn't one of the stages). `WomensWinter` mirrors
+  the men's rollover on the women's view, after the men's winter so that theirs is as it was: the pyramid's women age
+  and develop, coached by their club's coaches judged against the women's division
+  (`CoachingStaff.coaching(career, sides)`) and at its pavilion, and some retire or drift away; the women's sides of
+  clubs that have academies get their own (kept in the same `Academy`, by side id, sharing the club's youth spending
+  and founded in the side's first winter), and a town club's side, with no staff, has none; contracts run out and
+  are renewed, and the sides sign free agents and stopgaps (`Newcomers.women`, women with women's ids, named apart
+  from everyone); and the computer's sides trade in the pre-season window after the men's, and in the mid-season
+  window and fill their rosters each week before the women play. All of it draws from `Purpose.WOMEN`'s generators.
+  The sides outside the pyramid stand still, as the men's amateurs do. Transfer fees and wages aren't posted to a
+  club's books until the women's money is (stage 9), and the user hears only of their own side's players, which can't
+  be a women's side until stage 10. A man's id is now one above the highest man's, never a woman's
+  (`Rollover.nextPlayerId`): since stage 7 put women's records with the men's, a new man had been numbered after
+  the women.
 
 ## Principles
 

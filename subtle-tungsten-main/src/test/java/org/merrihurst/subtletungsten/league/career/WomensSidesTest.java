@@ -75,11 +75,15 @@ class WomensSidesTest {
         Career career = Worlds.founded();
         assertSame(career, WomensSides.found(career, Worlds.CLUBS, WORLDS));
         assertSame(career, WomensSides.amateurs(career, WORLDS));
+        Women once = WomensSides.amateurs(WomensSides.found(career.withWomen(Women.NONE), Worlds.CLUBS, WORLDS),
+                WORLDS).women();
         Women again = WomensSides.amateurs(WomensSides.found(career.withWomen(Women.NONE), Worlds.CLUBS, WORLDS),
                 WORLDS).women();
+        assertEquals(once, again);
         assertEquals(career.women().divisions(), again.divisions());
-        assertEquals(career.women().market(), again.market());
         assertEquals(career.women().outside(), again.outside());
+        // The founded career's sides have done their pre-season business since, so its market is theirs, moved on
+        assertEquals(career.women().market().season(), again.market().season());
     }
 
     @Test

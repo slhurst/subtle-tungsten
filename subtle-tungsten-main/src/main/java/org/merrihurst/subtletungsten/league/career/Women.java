@@ -48,6 +48,13 @@ public record Women(Competition competition, MarketState market, List<ClubRoster
     }
 
     /**
+     * @return the women's game with its market changed
+     */
+    public Women withMarket(MarketState newMarket) {
+        return new Women(competition, newMarket, outside);
+    }
+
+    /**
      * @return a women's competition before anything has been played in it
      */
     static Competition competition(Map<Integer, Division> divisions) {

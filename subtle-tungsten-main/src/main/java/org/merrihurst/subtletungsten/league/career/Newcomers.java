@@ -7,6 +7,7 @@ import org.merrihurst.subtletungsten.league.squad.Academy;
 import org.merrihurst.subtletungsten.league.squad.YoungPlayerGenerator;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.league.world.YoungPlayers;
+import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.Club;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.repository.ClubRepository;
@@ -24,6 +25,11 @@ import java.util.random.RandomGenerator;
  * id and a name nobody in the career has, so both are worked out from the career the first time one is made, and only
  * then, since most weeks nobody is. An instance is for one piece of business on one thread, as it counts the ids it
  * has given out.
+ * <p>
+ * A women's side's newcomers ({@link #women}) are women, with ids from the women's range, and are drawn from
+ * {@link Purpose#WOMEN}'s generators, so the men's newcomers are what they'd have been without them. Their names are
+ * kept apart from everyone's, men's included, so the career they're made from is the whole one, never the women's
+ * view of it.
  */
 final class Newcomers {
     /**
@@ -43,22 +49,36 @@ final class Newcomers {
     private final Career career;
     private final ClubRepository repository;
     private final YoungPlayers players;
+    private final Category category;
     private Academy academy;
     private Set<String> names;
     private int nextId;
 
     Newcomers(Career career, ClubRepository repository, YoungPlayers players) {
+        this(career, repository, players, Category.MEN);
+    }
+
+    private Newcomers(Career career, ClubRepository repository, YoungPlayers players, Category category) {
         this.career = career;
         this.repository = repository;
         this.players = players;
+        this.category = category;
         this.academy = career.squads().academy();
+    }
+
+    /**
+     * @param career the whole career, not the women's view of it, so that the women's names are apart from the men's
+     * @return the newcomers to the women's sides
+     */
+    static Newcomers women(Career career, ClubRepository repository, YoungPlayers players) {
+        return new Newcomers(career, repository, players, Category.WOMEN);
     }
 
     /**
      * @return the maker of a youth intake's players
      */
     YoungPlayerGenerator youth() {
-        return players.forCareer(this::origin, taken(), () -> nextId++);
+        return players.forCareer(this::origin, category, taken(), () -> nextId++);
     }
 
     /**
@@ -66,14 +86,18 @@ final class Newcomers {
      * @return stopgaps as good as a club's division and following can attract, drawn from a generator of the week's
      */
     Stopgaps stopgaps(int week, int round) {
-        RandomGenerator random = Streams.of(career.seed(), Purpose.STOPGAPS, career.season(), week, round);
+        RandomGenerator random = category == Category.MEN
+                ? Streams.of(career.seed(), Purpose.STOPGAPS, career.season(), week, round)
+                : Streams.of(career.seed(), Purpose.WOMEN, career.season(), WomensWinter.STOPGAPS,
+                WomensWinter.round(week, round));
         return new Stopgaps() {
             @Override
             public Optional<LeaguePlayer> find(int clubId, boolean keeper, double floor) {
                 Set<String> taken = taken();
-                int ability = ability(floor, career.money().popularity().getOrDefault(clubId, Popularity.ORDINARY),
-                        random);
-                return Optional.of(players.stopgap(origin(clubId), keeper, ability, taken, nextId++, random));
+                int ability = ability(floor, career.money().popularity()
+                        .getOrDefault(ClubIds.clubOf(clubId), Popularity.ORDINARY), random);
+                return Optional.of(players.stopgap(origin(clubId), category, keeper, ability, taken, nextId++,
+                        random));
             }
 
             @Override
@@ -103,10 +127,14 @@ final class Newcomers {
         return (int) Math.clamp(Math.round(mean + random.nextGaussian() * SPREAD), 1, 99);
     }
 
+    /**
+     * @param clubId a club's id or a side's, whose club's it is
+     */
     private YoungPlayers.Origin origin(int clubId) {
-        Club club = clubId >= ClubIds.FIRST_AMATEUR ? career.world().amateur(clubId).orElseThrow()
-                : repository.club(clubId);
-        return new YoungPlayers.Origin(club.region(), ClubIds.isWelsh(clubId));
+        int id = ClubIds.clubOf(clubId);
+        Club club = id >= ClubIds.FIRST_AMATEUR ? career.world().amateur(id).orElseThrow()
+                : repository.club(id);
+        return new YoungPlayers.Origin(club.region(), ClubIds.isWelsh(id));
     }
 
     private Set<String> taken() {
@@ -116,7 +144,7 @@ final class Newcomers {
             career.world().amateurRosters().forEach(r -> r.players().forEach(p -> names.add(p.player().name())));
             career.squads().academy().players().forEach(p -> names.add(p.player().name()));
             career.women().players().forEach(p -> names.add(p.player().name()));
-            nextId = Rollover.nextPlayerId(career);
+            nextId = category == Category.MEN ? Rollover.nextPlayerId(career) : Rollover.nextWomanId(career);
         }
         return names;
     }

@@ -68,6 +68,8 @@ import java.util.OptionalInt;
 import java.util.Set;
 import java.util.random.RandomGenerator;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 /**
  * The turn of the year. {@link #roll} ends a season: the last of the money, promotion and relegation, the boards'
@@ -127,7 +129,11 @@ final class Rollover {
     /**
      * Ends the season of a career whose last week has been played, and starts the next.
      */
-    Rolled roll(Career start) {
+    Rolled roll(Career ended) {
+        // The women's players are coached by the sides they ended the season with, judged against the divisions they
+        // played in, before their season ends
+        Map<Integer, Coaching> womensCoaching = CoachingStaff.coaching(ended, ended.women().divisions());
+        Career start = WomensSeason.end(ended, repository);
         int season = start.season();
         List<NewsItem> news = new ArrayList<>();
         List<Decision> arrivals = new ArrayList<>();
@@ -192,6 +198,7 @@ final class Rollover {
         career = Academies.winter(career, divisions, repository, players);
         career = contracts(career, news);
         career = Academies.leave(career, news);
+        career = WomensWinter.winter(career, womensCoaching, repository, players, news);
         // Added after the rest of the winter's, as the latest news is what's read first
         news.addAll(developed.news());
 
@@ -428,7 +435,14 @@ final class Rollover {
         Set<Integer> retired = new HashSet<>();
         List<String> faded = new ArrayList<>();
         OptionalInt user = career.userClub();
+        // The women's are counted in their own winter
+        Set<Integer> women = career.women().players().map(LeaguePlayer::id).collect(Collectors.toSet());
         Map<Integer, Integer> unsigned = new HashMap<>();
+        career.squads().unsigned().forEach((id, seasons) -> {
+            if (women.contains(id)) {
+                unsigned.put(id, seasons);
+            }
+        });
         for (LeaguePlayer player : career.market().players().stream()
                 .sorted(java.util.Comparator.comparingInt(LeaguePlayer::id)).toList()) {
             Contract contract = contracts.get(player.id());
@@ -496,23 +510,32 @@ final class Rollover {
         return signed.withMoney(Treasury.postDeals(career.money(), end.deals(), career.season(), 24));
     }
 
+    /**
+     * @return the id for the next man the career makes: one above the highest a man has. Women's ids, from
+     * {@link Women#FIRST_PLAYER_ID}, are left out, as their records are kept with the men's, so that a man's id is what
+     * it would have been without them
+     */
     static int nextPlayerId(Career career) {
-        int max = 0;
-        for (LeaguePlayer player : career.market().players()) {
-            max = Math.max(max, player.id());
-        }
-        for (var roster : career.world().amateurRosters()) {
-            for (LeaguePlayer player : roster.players()) {
-                max = Math.max(max, player.id());
-            }
-        }
-        for (int id : career.squads().records().keySet()) {
-            max = Math.max(max, id);
-        }
-        for (LeaguePlayer player : career.squads().academy().players().toList()) {
-            max = Math.max(max, player.id());
-        }
-        return max + 1;
+        return everyId(career).filter(id -> id < Women.FIRST_PLAYER_ID).max().orElse(0) + 1;
+    }
+
+    /**
+     * @return the id for the next woman the career makes: one above the highest anyone has, and never below
+     * {@link Women#FIRST_PLAYER_ID}
+     */
+    static int nextWomanId(Career career) {
+        return Math.max(everyId(career).max().orElse(0) + 1, Women.FIRST_PLAYER_ID);
+    }
+
+    /**
+     * @return the id of every player the career knows of, past ones with a record included
+     */
+    private static IntStream everyId(Career career) {
+        IntStream players = Stream.of(career.market().players().stream(),
+                        career.world().amateurRosters().stream().flatMap(r -> r.players().stream()),
+                        career.squads().academy().players(), career.women().players())
+                .flatMap(s -> s).mapToInt(LeaguePlayer::id);
+        return IntStream.concat(players, career.squads().records().keySet().stream().mapToInt(Integer::intValue));
     }
 
     /**
@@ -554,6 +577,7 @@ final class Rollover {
         career = shopWindow(career);
         career = buildings(career);
         career = preSeason(career, news);
+        career = WomensWinter.preSeason(career, repository, players);
         career = career.withNews(List.of(new NewsItem(season, 0, "The " + season + " season is about to start")))
                 .withNews(news);
         return new Rolled(career, List.of());

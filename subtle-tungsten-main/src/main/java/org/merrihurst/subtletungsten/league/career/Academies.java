@@ -8,13 +8,16 @@ import org.merrihurst.subtletungsten.league.squad.Academy;
 import org.merrihurst.subtletungsten.league.squad.Development;
 import org.merrihurst.subtletungsten.league.squad.YoungPlayerGenerator;
 import org.merrihurst.subtletungsten.league.squad.YouthIntake;
+import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.league.world.YoungPlayers;
+import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.repository.ClubRepository;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -43,7 +46,7 @@ final class Academies {
      * when it's founded, and those of a career saved before there were academies in its next winter.
      */
     static Career found(Career career, ClubRepository repository, YoungPlayers players) {
-        return grow(career, career.competition().divisions(), repository, players, false);
+        return grow(career, career.competition().divisions(), repository, players, Category.MEN, false);
     }
 
     /**
@@ -54,24 +57,47 @@ final class Academies {
      */
     static Career winter(Career career, Map<Integer, Division> divisions, ClubRepository repository,
                          YoungPlayers players) {
-        return grow(career, divisions, repository, players, true);
+        return grow(career, divisions, repository, players, Category.MEN, true);
+    }
+
+    /**
+     * As {@link #winter}, for the women's sides of the clubs that have academies for their men, which share the
+     * club's youth spending and draw from {@link Purpose#WOMEN}'s generators. A women's academy is kept with the men's,
+     * by the side's id, and is founded in the side's first winter.
+     *
+     * @param career the whole career, whose women's divisions are next season's already
+     */
+    static Career womensWinter(Career career, ClubRepository repository, YoungPlayers players) {
+        Map<Integer, Division> sides = new HashMap<>();
+        career.women().divisions().forEach((side, division) -> {
+            if (career.money().staff().containsKey(ClubIds.clubOf(side))) {
+                sides.put(side, division);
+            }
+        });
+        return grow(career, sides, repository, players, Category.WOMEN, true);
     }
 
     private static Career grow(Career career, Map<Integer, Division> divisions, ClubRepository repository,
-                               YoungPlayers players, boolean winter) {
+                               YoungPlayers players, Category category, boolean winter) {
         Clubs clubs = new Clubs(repository, career);
-        YoungPlayerGenerator generator = new Newcomers(career, repository, players).youth();
-        RandomGenerator intakes = Streams.of(career.seed(), Purpose.YOUTH, career.season(), 0);
-        RandomGenerator growth = Streams.of(career.seed(), Purpose.YOUTH, career.season(), 1);
+        boolean men = category == Category.MEN;
+        YoungPlayerGenerator generator = (men ? new Newcomers(career, repository, players)
+                : Newcomers.women(career, repository, players)).youth();
+        RandomGenerator intakes = men ? Streams.of(career.seed(), Purpose.YOUTH, career.season(), 0)
+                : Streams.of(career.seed(), Purpose.WOMEN, career.season(), WomensWinter.YOUTH, 0);
+        RandomGenerator growth = men ? Streams.of(career.seed(), Purpose.YOUTH, career.season(), 1)
+                : Streams.of(career.seed(), Purpose.WOMEN, career.season(), WomensWinter.YOUTH, 1);
         Academy academy = career.squads().academy();
         if (winter) {
-            // Those who have retired or drifted out of the game since are forgotten
+            // Those who have retired or drifted out of the game since are forgotten, of either game
             Set<Integer> inGame = new HashSet<>();
             career.market().players().forEach(p -> inGame.add(p.id()));
+            career.women().market().players().forEach(p -> inGame.add(p.id()));
             academy = academy.keepingGraduates(inGame::contains);
         }
         for (int clubId : divisions.keySet().stream().sorted().toList()) {
-            StaffBudget budget = career.money().staff().get(clubId);
+            // A women's side's is its club's
+            StaffBudget budget = career.money().staff().get(ClubIds.clubOf(clubId));
             int people = clubs.support(clubId).people();
             if (!academy.founded(clubId)) {
                 academy = academy.with(clubId, YouthIntake.founding(clubId, budget.youth(), people, generator,
@@ -110,12 +136,22 @@ final class Academies {
      * Those let go become free agents.
      */
     static Career leave(Career career, List<NewsItem> news) {
+        return leave(career, Category.MEN, news);
+    }
+
+    /**
+     * As {@link #leave(Career, List)}, for the academies of the category's sides only.
+     *
+     * @param career the career whose market is the category's: for women, the women's view of it
+     */
+    static Career leave(Career career, Category category, List<NewsItem> news) {
         MarketBook book = MarketBook.open(career.market(), 0);
         Academy academy = career.squads().academy();
         OptionalInt user = career.userClub();
         List<LeaguePlayer> released = new ArrayList<>();
         List<String> yoursReleased = new ArrayList<>();
-        for (int clubId : academy.clubs().keySet().stream().sorted().toList()) {
+        for (int clubId : academy.clubs().keySet().stream().filter(id -> ClubIds.categoryOf(id) == category)
+                .sorted().toList()) {
             boolean computer = !career.userClubs().contains(clubId);
             double typical = book.typicalAbility(book.club(clubId).division());
             int regular = book.ownPlayers(clubId).stream().map(p -> PlayerValuation.ability(p.player()))

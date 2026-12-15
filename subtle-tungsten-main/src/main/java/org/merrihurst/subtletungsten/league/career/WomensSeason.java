@@ -24,6 +24,7 @@ import org.merrihurst.subtletungsten.league.squad.PlayerCondition;
 import org.merrihurst.subtletungsten.league.squad.SeasonDays;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.league.world.ClubRoster;
+import org.merrihurst.subtletungsten.league.world.YoungPlayers;
 import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.Club;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
@@ -130,10 +131,10 @@ public final class WomensSeason {
      * Plays the women's fixtures of the career's week, day by day as the men's are, and keeps their players'
      * conditions and records with the men's, as both are by player id.
      */
-    static Career play(Career start, ClubRepository repository, FixtureSimulator simulator,
+    static Career play(Career start, ClubRepository repository, YoungPlayers players, FixtureSimulator simulator,
                        Matchmaking.ClubChoicesFor choices) {
-        Career career = drawCup(start);
-        int week = career.week();
+        int week = start.week();
+        Career career = drawCup(WomensWinter.business(start, week, repository, players));
         List<Fixture> fixtures = career.women().competition().fixtures().stream().filter(f -> f.week() == week)
                 .sorted(Comparator.comparingLong(Fixture::id)).toList();
         if (fixtures.isEmpty()) {
