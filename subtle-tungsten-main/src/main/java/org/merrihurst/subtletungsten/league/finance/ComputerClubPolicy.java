@@ -149,6 +149,7 @@ public final class ComputerClubPolicy {
      */
     public static StaffBudget staff(Division division, ClubFinances finances, long annualWages) {
         StaffBudget standard = StaffBudget.standard(division);
+        // Every division's standard is above nothing (StaffBudgetTest checks), so this is a number
         double lift = Math.min(1, surplus(finances, annualWages) / (STAFF_SURPLUS_SEASONS * standard.total()));
         double scale = 1 + (MOST_STAFF - 1) * lift;
         return new StaffBudget(standard.coaching(), Math.round(standard.medical() * scale),

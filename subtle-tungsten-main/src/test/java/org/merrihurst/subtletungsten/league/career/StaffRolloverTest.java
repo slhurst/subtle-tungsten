@@ -44,5 +44,10 @@ class StaffRolloverTest {
                 {computers.youth(), standard.youth()}, {computers.groundStaff(), standard.groundStaff()}}) {
             assertTrue(line[0] >= line[1] && line[0] <= 2 * line[1], line[0] + " against " + line[1]);
         }
+        // A season's surplus is enough for some computer clubs to raise their staff above the standard
+        Career ended = career;
+        assertTrue(ended.competition().divisions().entrySet().stream().filter(e -> e.getKey() != user)
+                .anyMatch(e -> ended.money().staff().get(e.getKey()).medical()
+                        > StaffBudget.standard(e.getValue()).medical()));
     }
 }
