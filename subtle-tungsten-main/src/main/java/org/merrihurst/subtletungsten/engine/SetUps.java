@@ -43,7 +43,9 @@ public final class SetUps {
         List<PitchSpot> aimedAt = situation.aimedAt();
         BowlingAttributes bowling = situation.bowler().bowlingAttributes();
         // Each earlier ball was planned by these rules from the balls before it, so whether one of them sprang a
-        // set-up can be worked out again rather than saved
+        // set-up can be worked out again rather than saved. The rules read nothing but the aims, the bowler, the
+        // batter and the ball's age, none of which changes within a run of balls to one batter, and not the field,
+        // which the user can change mid-over
         for (int i = 0; i < aimedAt.size(); i++) {
             if (setUpAfter(aimedAt.subList(0, i), bowling, situation) != SetUp.Kind.NONE) {
                 return SetUp.Kind.NONE;

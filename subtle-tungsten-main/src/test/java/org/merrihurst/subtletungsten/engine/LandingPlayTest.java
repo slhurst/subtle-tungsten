@@ -15,6 +15,7 @@ import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.PitchAttributes;
+import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.Weather;
 import org.merrihurst.subtletungsten.model.ground.Boundary;
 import org.merrihurst.subtletungsten.model.ground.MatchGround;
@@ -120,6 +121,10 @@ class LandingPlayTest {
         assertEquals(List.of(), OverCalculator.aimedAt(List.of(toStriker, new BallResult(0, false, striker, null)),
                 striker));
         assertEquals(List.of(), OverCalculator.aimedAt(List.of(), striker));
+        // A new batter in after a wicket starts a run of their own
+        BallResult out = new BallResult(0, true, striker, WicketType.BOWLED).withTrajectory(landed);
+        BallResult toNewBatter = new BallResult(0, false, other, null).withTrajectory(landed);
+        assertEquals(List.of(landed.target()), OverCalculator.aimedAt(List.of(toStriker, out, toNewBatter), other));
     }
 
     @Test

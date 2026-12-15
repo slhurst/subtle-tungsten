@@ -91,7 +91,7 @@ public final class TargetChooser {
         // A right-arm seamer goes round the wicket to a left-hander, to stop the ball angling harmlessly across them,
         // and so does a right-arm off-spinner, so that the ball turning away from the bat comes in at the pads first
         Angle angle = bowling.arm() == BowlingArm.RIGHT && hand == BattingHand.LEFT
-                && bowling.style() != BowlingStyle.WRIST_SPIN
+                && (!bowling.style().isSpin() || bowling.style() == BowlingStyle.FINGER_SPIN)
                 ? Angle.ROUND_THE_WICKET
                 : Angle.OVER_THE_WICKET;
 
