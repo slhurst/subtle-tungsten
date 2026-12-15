@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.engine.moment;
 
 import org.merrihurst.subtletungsten.model.Appeal;
 import org.merrihurst.subtletungsten.model.BallResult;
+import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.Extra;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchResult;
@@ -31,6 +32,11 @@ public final class MomentRule {
     static final int FOUR = 20;
     static final int DROPPED = 45;
     static final int SIX = 45;
+    /**
+     * A women's six is rarer, a couple an innings at most where a men's T20 sees several, so it's a bigger moment; but
+     * not big enough to pass {@link MomentThreshold#BIG_MOMENTS} unless the match is on the line.
+     */
+    static final int WOMENS_SIX = 60;
     static final int WICKET = 55;
     static final int SET_BATTER_WICKET = 70;
     static final int REVIEW = 75;
@@ -65,11 +71,27 @@ public final class MomentRule {
      * where there's time to make them
      */
     static int setBatterRuns(MatchType type) {
+        return setBatterRuns(type, Category.MEN);
+    }
+
+    /**
+     * @return as {@link #setBatterRuns(MatchType)}, in the category's game: fewer in a women's match, where a side
+     * makes about a seventh fewer runs and a batter's score is worth more of them
+     */
+    static int setBatterRuns(MatchType type, Category category) {
+        boolean women = category == Category.WOMEN;
         return switch (type) {
-            case TEST, FOUR_DAY -> 50;
-            case FIFTY_OVER -> 30;
-            case TWENTY_OVER -> 20;
+            case TEST, FOUR_DAY -> women ? 40 : 50;
+            case FIFTY_OVER -> women ? 25 : 30;
+            case TWENTY_OVER -> women ? 15 : 20;
         };
+    }
+
+    /**
+     * @return what a six weighs in the category's game
+     */
+    static int six(Category category) {
+        return category == Category.WOMEN ? WOMENS_SIX : SIX;
     }
 
     /**
@@ -99,7 +121,7 @@ public final class MomentRule {
         PartOver partOver = innings.getPartOver();
         Optional<Moment.Celebration> ended = partOver == null ? endedWith(match, innings)
                 : Optional.empty();
-        Tally tally = new Tally(innings, stakes);
+        Tally tally = new Tally(innings, stakes, match.category());
         List<List<Optional<Moment>>> moments = new ArrayList<>();
         for (int o = 0; o < overs.size(); o++) {
             Over over = overs.get(o);
@@ -143,6 +165,8 @@ public final class MomentRule {
     private static final class Tally {
         private final Innings innings;
         private final Stakes stakes;
+        private final int six;
+        private final int setBatter;
         private int runs;
         private int wickets;
         private int legalBalls;
@@ -151,9 +175,11 @@ public final class MomentRule {
         /** How many of each bowler's latest legal deliveries in a row have taken a wicket. */
         private final Map<Player, Integer> streaks = new HashMap<>();
 
-        Tally(Innings innings, Stakes stakes) {
+        Tally(Innings innings, Stakes stakes, Category category) {
             this.innings = innings;
             this.stakes = stakes;
+            this.six = six(category);
+            this.setBatter = setBatterRuns(innings.getMatchType(), category);
         }
 
         /**
@@ -200,12 +226,12 @@ public final class MomentRule {
             }
             if (ball.wicket()) {
                 pick.offer(Moment.Kind.WICKET, credited && streak >= 3 ? HAT_TRICK
-                        : dismissedScore(ball, score) >= setBatterRuns(innings.getMatchType()) ? SET_BATTER_WICKET : WICKET);
+                        : dismissedScore(ball, score) >= setBatter ? SET_BATTER_WICKET : WICKET);
             }
             // A no-ball can be hit, and what's hit off it is the batter's. A wide, bye or leg bye isn't off the bat
             if (ball.extra() == null || ball.extra() == Extra.NO_BALL) {
                 if (ball.batterRuns() == 6) {
-                    pick.offer(Moment.Kind.SIX, SIX);
+                    pick.offer(Moment.Kind.SIX, six);
                 } else if (ball.batterRuns() == 4) {
                     pick.offer(Moment.Kind.FOUR, FOUR);
                 }

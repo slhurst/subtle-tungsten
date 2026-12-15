@@ -4,6 +4,7 @@ import org.merrihurst.subtletungsten.api.dto.toclient.Highlight;
 import org.merrihurst.subtletungsten.engine.moment.MomentThreshold;
 import org.merrihurst.subtletungsten.web.MatchDto;
 import org.merrihurst.subtletungsten.model.BreakInPlay;
+import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchResult;
 import org.merrihurst.subtletungsten.model.MatchType;
@@ -24,6 +25,7 @@ import org.merrihurst.subtletungsten.match.MatchService;
 import org.merrihurst.subtletungsten.match.MatchSetup;
 import org.merrihurst.subtletungsten.match.StandaloneGrounds;
 import org.merrihurst.subtletungsten.match.Venue;
+import org.merrihurst.subtletungsten.match.WomensSquads;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
@@ -60,10 +62,11 @@ public class MainController {
     private final Resumption resumption;
     private final SingleMatchMode singleMatches;
     private final StandaloneGrounds grounds;
+    private final WomensSquads womensSquads;
 
     public MainController(ClientSession clientSession, TeamRepository teamRepository, MatchService matchService,
                           MatchSetup matchSetup, Highlights highlights, Resumption resumption,
-                          SingleMatchMode singleMatches, StandaloneGrounds grounds) {
+                          SingleMatchMode singleMatches, StandaloneGrounds grounds, WomensSquads womensSquads) {
         this.clientSession = clientSession;
         this.teamRepository = teamRepository;
         this.matchService = matchService;
@@ -72,6 +75,7 @@ public class MainController {
         this.resumption = resumption;
         this.singleMatches = singleMatches;
         this.grounds = grounds;
+        this.womensSquads = womensSquads;
     }
 
     /**
@@ -185,9 +189,11 @@ public class MainController {
         }
         UUID clientId = clientSession.clientId(request, response);
         Team oppositionTeam = oppositionSquad.defaultTeam();
-        Match match = matchSetup.createMatch(clientId, token, playerTeam, oppositionTeam, type, fixture.venue());
+        Match match = matchSetup.createMatch(clientId, token, playerTeam, oppositionTeam, type, fixture.venue(),
+                fixture.category());
         // A match that has been tossed for keeps its teams, so the page says if they aren't the ones just submitted
-        String kept = MatchSetup.sameFixture(match, playerTeam, oppositionTeam, type, fixture.venue()) ? ""
+        String kept = MatchSetup.sameFixture(match, playerTeam, oppositionTeam, type, fixture.venue(),
+                fixture.category()) ? ""
                 : "&kept=true";
         return new ModelAndView("redirect:/match?matchId=" + match.id() + kept);
     }
@@ -227,8 +233,8 @@ public class MainController {
      * @param error     why the XI submitted was refused, if it was
      */
     record SelectXiPage(Squad squad, UUID token, List<SquadPlayer> players, Squad opposition,
-                        List<Player> oppositionXi, MatchType type, String groundKey, Outlook outlook,
-                        String error) {
+                        List<Player> oppositionXi, MatchType type, String groundKey, Category category,
+                        Outlook outlook, String error) {
     }
 
     private ModelAndView selectXi(Fixture fixture, UUID token, List<String> selected, String keeper, String error,
@@ -248,14 +254,20 @@ public class MainController {
                 .forEach(p -> rows.add(new SquadPlayer(p, false, false)));
         MatchSetup.Conditions conditions = matchSetup.conditions(token, type, fixture.venue());
         return PageModel.view("selectXI", new SelectXiPage(squad, token, rows, opposition,
-                opposition.defaultTeam().players(), type, fixture.ground(),
+                opposition.defaultTeam().players(), type, fixture.ground(), fixture.category(),
                 Outlook.of(type, conditions.weather(), conditions.surface()).at(fixture.venue().ground()), error),
                 model);
     }
 
     private Fixture getFixture(TeamsForm form) {
-        Squad player = getSquad(form.team1());
-        Squad opposition = getSquad(form.team2());
+        Category category;
+        try {
+            category = form.category() == null ? Category.MEN : Category.valueOf(form.category());
+        } catch (IllegalArgumentException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No category " + form.category());
+        }
+        Squad player = getSquad(form.team1(), category);
+        Squad opposition = getSquad(form.team2(), category);
         if (player.id() == opposition.id()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A team can't play itself");
         }
@@ -268,17 +280,21 @@ public class MainController {
         String ground = form.ground() == null ? StandaloneGrounds.NEUTRAL : form.ground();
         Venue venue = grounds.venue(ground)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "No ground " + ground));
-        return new Fixture(player, opposition, type, ground, venue);
+        return new Fixture(player, opposition, type, ground, category == Category.WOMEN ? venue.forWomen() : venue,
+                category);
     }
 
-    private Squad getSquad(String id) {
+    /**
+     * @return the national squad with this id, or in a women's match its women's counterpart
+     */
+    private Squad getSquad(String id, Category category) {
         long squadId;
         try {
             squadId = Long.parseLong(String.valueOf(id));
         } catch (NumberFormatException e) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No team " + id);
         }
-        Squad squad = teamRepository.getSquadById(squadId);
+        Squad squad = category == Category.WOMEN ? womensSquads.squad(squadId) : teamRepository.getSquadById(squadId);
         if (squad == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No team " + id);
         }
@@ -567,9 +583,10 @@ public class MainController {
     }
 
     /**
-     * @param ground the key of a ground from {@link StandaloneGrounds}; none is the neutral ground
+     * @param ground   the key of a ground from {@link StandaloneGrounds}; none is the neutral ground
+     * @param category whose game it is, the men's if the form doesn't say
      */
-    private record TeamsForm(String team1, String team2, String type, String ground) {
+    private record TeamsForm(String team1, String team2, String type, String ground, String category) {
     }
 
     /**
@@ -581,7 +598,8 @@ public class MainController {
     /**
      * @param ground the key the form named the ground by
      */
-    private record Fixture(Squad player, Squad opposition, MatchType type, String ground, Venue venue) {
+    private record Fixture(Squad player, Squad opposition, MatchType type, String ground, Venue venue,
+                           Category category) {
     }
 
     private record TossForm(long matchId, String call) {

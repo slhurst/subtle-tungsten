@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.league.world;
 
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.Region;
 
 import java.util.HashSet;
@@ -55,5 +56,29 @@ class NamesTest {
         }
         assertEquals(Nationality.values().length * Region.values().length * 50, taken.size());
         assertTrue(Names.famousNames().contains("Joe Root"));
+    }
+
+    @Test
+    void everyNationalityHasWomensNames() {
+        Names names = Names.load();
+        Set<String> taken = new HashSet<>();
+        Random random = new Random(3);
+        for (Nationality nationality : Nationality.values()) {
+            for (int i = 0; i < 50; i++) {
+                names.next(nationality, Region.NORTH, Category.WOMEN, taken, random);
+            }
+        }
+        assertEquals(Nationality.values().length * 50, taken.size());
+        assertTrue(Names.famousNames().contains("Heather Knight"));
+    }
+
+    @Test
+    void aWomansNameIsDrawnFromTheWomensListWithTheSameNumbers() {
+        Names names = new Names(Map.of("Welsh.first", List.of("Huw", "Alun"), "Welsh.women.first",
+                List.of("Nia", "Seren"), "Welsh.surname", List.of("Jones", "Evans")), Set.of());
+        String man = names.next(Nationality.WELSH, Region.SOUTH, new HashSet<>(), new Random(4));
+        String woman = names.next(Nationality.WELSH, Region.SOUTH, Category.WOMEN, new HashSet<>(), new Random(4));
+
+        assertEquals(man.replace("Huw", "Nia").replace("Alun", "Seren"), woman);
     }
 }

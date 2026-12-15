@@ -5,6 +5,7 @@ import org.merrihurst.subtletungsten.engine.RainForecast;
 import org.merrihurst.subtletungsten.engine.WeatherForecast;
 import org.merrihurst.subtletungsten.match.MatchService.RequestRefused;
 import org.merrihurst.subtletungsten.match.MatchService.RequestRefused.Reason;
+import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchFitness;
 import org.merrihurst.subtletungsten.model.MatchType;
@@ -68,14 +69,15 @@ public class MatchSetup {
      * balls.
      */
     public Match createMatch(UUID clientId, Team playerTeam, Team oppositionTeam, MatchType type) {
-        return createMatch(clientId, playerTeam, oppositionTeam, type, Venue.NEUTRAL);
+        return createMatch(clientId, playerTeam, oppositionTeam, type, Venue.NEUTRAL, Category.MEN);
     }
 
-    private Match createMatch(UUID clientId, Team playerTeam, Team oppositionTeam, MatchType type, Venue venue) {
+    private Match createMatch(UUID clientId, Team playerTeam, Team oppositionTeam, MatchType type, Venue venue,
+                              Category category) {
         ThreadLocalRandom random = ThreadLocalRandom.current();
         Match match = matchRepository.createMatch(clientId, Form.drawFor(playerTeam, random),
                 Form.drawFor(oppositionTeam, random), type, drawWeather(type, random), venue.prepare(random),
-                MatchFitness.NONE, venue.ground());
+                MatchFitness.NONE, venue.ground(), category);
         matches.save(clientId, match.id());
         return match;
     }
@@ -105,8 +107,19 @@ public class MatchSetup {
      */
     public Match createMatch(UUID clientId, UUID formToken, Team playerTeam, Team oppositionTeam, MatchType type,
                              Venue venue) {
+        return createMatch(clientId, formToken, playerTeam, oppositionTeam, type, venue, Category.MEN);
+    }
+
+    /**
+     * As {@link #createMatch(UUID, UUID, Team, Team, MatchType, Venue)}, in the category's game.
+     *
+     * @param venue    where it's played, which for a women's match has the women's rope ({@link Venue#forWomen()})
+     * @param category whose game it is
+     */
+    public Match createMatch(UUID clientId, UUID formToken, Team playerTeam, Team oppositionTeam, MatchType type,
+                             Venue venue, Category category) {
         if (formToken == null) {
-            return createMatch(clientId, playerTeam, oppositionTeam, type, venue);
+            return createMatch(clientId, playerTeam, oppositionTeam, type, venue, category);
         }
         ThreadLocalRandom random = ThreadLocalRandom.current();
         Team formedPlayer = Form.drawFor(playerTeam, random);
@@ -115,15 +128,16 @@ public class MatchSetup {
         MatchWeather weather = conditions.weather();
         PitchSurface surface = conditions.surface();
         Match match = matchRepository.createMatchOnce(clientId, formToken, formedPlayer, formedOpposition, type,
-                weather, surface, MatchFitness.NONE, venue.ground());
+                weather, surface, MatchFitness.NONE, venue.ground(), category);
         // A match this call has just created already has these teams. One the form started earlier is changed here,
         // in one atomic step, so that it can't change once a toss has got in first. Like the form, its weather and
         // pitch are taken afresh, as the format or the ground may have changed
         Match updated = matchRepository.update(clientId, match.id(),
-                current -> current.toss() != null || sameFixture(current, playerTeam, oppositionTeam, type, venue)
+                current -> current.toss() != null
+                        || sameFixture(current, playerTeam, oppositionTeam, type, venue, category)
                         || !sameSquads(current, playerTeam, oppositionTeam) ? current
                         : new Match(current.id(), current.inningses(), formedPlayer, formedOpposition, type, null,
-                        weather, surface, current.fitness(), venue.ground()));
+                        weather, surface, current.fitness(), venue.ground(), category));
         matches.save(clientId, updated.id());
         return updated;
     }
@@ -205,6 +219,14 @@ public class MatchSetup {
     public static boolean sameFixture(Match match, Team playerTeam, Team oppositionTeam, MatchType type,
                                       Venue venue) {
         return sameFixture(match, playerTeam, oppositionTeam, type) && match.ground().equals(venue.ground());
+    }
+
+    /**
+     * @return whether the match is between these XIs, in this format, at this ground, in this category's game
+     */
+    public static boolean sameFixture(Match match, Team playerTeam, Team oppositionTeam, MatchType type,
+                                      Venue venue, Category category) {
+        return sameFixture(match, playerTeam, oppositionTeam, type, venue) && match.category() == category;
     }
 
     private static boolean sameXi(Team one, Team other) {

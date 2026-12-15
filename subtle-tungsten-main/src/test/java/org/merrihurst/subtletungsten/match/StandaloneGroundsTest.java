@@ -6,6 +6,7 @@ import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.MomentStand;
 import org.merrihurst.subtletungsten.engine.moment.Occasion;
 import org.merrihurst.subtletungsten.engine.moment.Stakes;
 import org.merrihurst.subtletungsten.league.career.Worlds;
+import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.ground.Boundary;
@@ -68,6 +69,18 @@ class StandaloneGroundsTest {
         assertEquals(Stakes.NONE, occasion.stakes());
         assertEquals(Floodlights.OFF, grounds.occasion(at(grounds.venue("0").orElseThrow().ground())).orElseThrow()
                 .ground().floodlights(), "the cup final's ground has lights, but it isn't a day-night match");
+    }
+
+    @Test
+    void aWomensMatchIsDressedInsideTheGroundsOwnStands() {
+        Venue fenside = grounds.venue("4").orElseThrow().forWomen();
+        Match womens = at(fenside.ground()).withCategory(Category.WOMEN);
+
+        Occasion occasion = grounds.occasion(womens).orElseThrow();
+        assertEquals(58, occasion.boundaryM());
+        assertEquals(List.of("Pavilion Stand", "River End"),
+                occasion.ground().stands().stream().map(MomentStand::name).toList());
+        assertEquals(Optional.empty(), grounds.occasion(at(fenside.ground())), "a men's match has the full rope");
     }
 
     @Test

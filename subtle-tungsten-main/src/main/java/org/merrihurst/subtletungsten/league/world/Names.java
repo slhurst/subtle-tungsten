@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.world;
 
+import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.Region;
 
 import java.io.BufferedReader;
@@ -77,6 +78,17 @@ final class Names {
      * @param taken the names already in use, which the new one is added to
      */
     String next(Nationality nationality, Region region, Set<String> taken, RandomGenerator random) {
+        return next(nationality, region, Category.MEN, taken, random);
+    }
+
+    /**
+     * As {@link #next(Nationality, Region, Set, RandomGenerator)}, with a first name from the category's list. The
+     * surnames are shared, and so are the names in use, since players are equal by name whatever their game. It draws
+     * just as many numbers whichever the category.
+     */
+    String next(Nationality nationality, Region region, Category category, Set<String> taken,
+                RandomGenerator random) {
+        String firsts = category == Category.WOMEN ? ".women.first" : ".first";
         String first = null;
         String surname = null;
         for (int attempt = 0; attempt < ATTEMPTS || first == null; attempt++) {
@@ -85,7 +97,7 @@ final class Names {
             if (asian) {
                 pool += ".asian";
             }
-            String drawnFirst = Draws.pick(pool(pool + ".first"), random);
+            String drawnFirst = Draws.pick(pool(pool + firsts), random);
             List<String> surnames = pool(pool + ".surname");
             if (nationality == Nationality.ENGLISH && !asian && random.nextDouble() < REGIONAL) {
                 surnames = pool(pool + "." + region.name().toLowerCase(Locale.ROOT) + ".surname");

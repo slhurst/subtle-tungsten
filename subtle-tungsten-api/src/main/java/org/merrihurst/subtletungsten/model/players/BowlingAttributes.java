@@ -61,6 +61,16 @@ public record BowlingAttributes(int overallRating, BowlingArm arm, BowlingStyle 
     }
 
     /**
+     * @return a man's attributes as a woman's: as far from a woman's typical speed for the style as he is from a
+     * man's, and otherwise the same, since ratings are measured against the player's own game
+     */
+    public BowlingAttributes atWomensSpeed() {
+        int gap = style.typicalSpeedInMph() - style.typicalSpeedInMph(Category.WOMEN);
+        return new BowlingAttributes(overallRating, arm, style, Math.max(MIN_SPEED_IN_MPH, speedInMph - gap), accuracy,
+                movement);
+    }
+
+    /**
      * A right-arm medium-fast bowler.
      */
     public BowlingAttributes(int overallRating) {

@@ -31,6 +31,15 @@
                     </div>
                 </div>
                 <div class="mb-3">
+                    <label for="category" class="form-label">Game</label>
+                    <select name="category" id="category" class="form-select" aria-describedby="categoryHelp">
+                        <option value="MEN">Men's</option>
+                        <option value="WOMEN">Women's</option>
+                    </select>
+                    <div id="categoryHelp" class="form-text">A women's match is between each country's women: made-up
+                        players with the men's ratings, played to the women's game.</div>
+                </div>
+                <div class="mb-3">
                     <label for="type" class="form-label">Format</label>
                     <select name="type" id="type" class="form-select">
                         {{#matchTypes}}

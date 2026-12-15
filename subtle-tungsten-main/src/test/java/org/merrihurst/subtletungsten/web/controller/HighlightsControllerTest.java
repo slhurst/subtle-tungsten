@@ -88,7 +88,7 @@ class HighlightsControllerTest {
     private final Highlights highlights = new Highlights(service);
     private final ClientSession clientSession = new ClientSession();
     private final HighlightsController controller = new HighlightsController(clientSession, highlights);
-    private final MainController pages = new MainController(clientSession, null, service, setup, highlights, null, null, null);
+    private final MainController pages = new MainController(clientSession, null, service, setup, highlights, null, null, null, null);
     private final UUID client = UUID.randomUUID();
 
     private static Team team(String name, long id) {

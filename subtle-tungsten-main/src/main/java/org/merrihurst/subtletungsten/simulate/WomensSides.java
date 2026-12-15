@@ -1,7 +1,5 @@
 package org.merrihurst.subtletungsten.simulate;
 
-import org.merrihurst.subtletungsten.model.Category;
-import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 
@@ -26,10 +24,7 @@ public final class WomensSides {
     }
 
     private static Player of(Player man) {
-        BowlingAttributes bowling = man.bowlingAttributes();
-        int gap = bowling.style().typicalSpeedInMph() - bowling.style().typicalSpeedInMph(Category.WOMEN);
-        return new Player(man.name(), man.battingAttributes(), new BowlingAttributes(bowling.overallRating(),
-                bowling.arm(), bowling.style(), Math.max(BowlingAttributes.MIN_SPEED_IN_MPH, bowling.speedInMph() - gap),
-                bowling.accuracy(), bowling.movement()), man.wicketkeeper(), man.form(), man.fielding());
+        return new Player(man.name(), man.battingAttributes(), man.bowlingAttributes().atWomensSpeed(),
+                man.wicketkeeper(), man.form(), man.fielding());
     }
 }
