@@ -14,11 +14,23 @@ import java.util.Objects;
  * @param xi             the eleven, in batting order. Any form they carry from earlier matches is on
  *                       {@link LeaguePlayer#player()}, and the match's own draw is added to it
  * @param wicketkeeperId which of them keeps wicket, or {@code null} for the first in the order who can
+ * @param reserves       the rest of the match squad, who can replace a concussed batter, in the order the selectors
+ *                       would turn to them
  */
-public record FixtureSide(int clubId, String name, List<LeaguePlayer> xi, Integer wicketkeeperId) {
+public record FixtureSide(int clubId, String name, List<LeaguePlayer> xi, Integer wicketkeeperId,
+                          List<LeaguePlayer> reserves) {
+
+    /**
+     * A side with nobody in reserve.
+     */
+    public FixtureSide(int clubId, String name, List<LeaguePlayer> xi, Integer wicketkeeperId) {
+        this(clubId, name, xi, wicketkeeperId, List.of());
+    }
+
     public FixtureSide {
         Objects.requireNonNull(name, "name");
         xi = List.copyOf(xi);
+        reserves = List.copyOf(reserves);
         if (xi.size() != 11) {
             throw new IllegalArgumentException(name + " need 11 players, not " + xi.size());
         }
@@ -28,6 +40,13 @@ public record FixtureSide(int clubId, String name, List<LeaguePlayer> xi, Intege
                 throw new IllegalArgumentException("Player " + id + " can't keep wicket for " + name);
             }
         }
+    }
+
+    /**
+     * @return the reserves as the match engine sees them
+     */
+    List<Player> reservePlayers() {
+        return reserves.stream().map(LeaguePlayer::player).toList();
     }
 
     /**

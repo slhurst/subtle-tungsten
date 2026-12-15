@@ -52,6 +52,15 @@ public sealed interface MatchCommand {
     }
 
     /**
+     * Brings on the user's choice of reserve for their batter just concussed, then goes on: the next batter is sent in,
+     * if the user needn't choose them, and the rest of the over bowled.
+     *
+     * @param playerName {@code null} if the page didn't say
+     */
+    record Replace(String playerName) implements PlayOn {
+    }
+
+    /**
      * Reviews or accepts the decision play is waiting on, then bowls the rest of the over. Play only ever waits for
      * the user's side, as the computer's captain decides for the other as the balls are bowled.
      *
@@ -61,8 +70,8 @@ public sealed interface MatchCommand {
     }
 
     /**
-     * Lets the computer's captain make the decision play is waiting on for the user's side, the next batter or whether
-     * to review, then bowls the rest of the over, exactly as if the user had chosen the same. It's for playing on
+     * Lets the computer's captain make the decision play is waiting on for the user's side, the next batter, a
+     * concussed batter's replacement or whether to review, then bowls the rest of the over, exactly as if the user had chosen the same. It's for playing on
      * without stopping for every decision. Only that decision is the computer's: the user is asked for the next one.
      */
     record CaptainDecides() implements PlayOn {

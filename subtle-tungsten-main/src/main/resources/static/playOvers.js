@@ -125,7 +125,8 @@ function createOverRun(options) {
         } else if (!run.captain) {
             end(state.needsBatter ? "a wicket fell" : "there's a decision to review");
         } else {
-            var message = state.needsBatter ? "Your captain is choosing the next batter"
+            var message = state.replacement ? "Your captain is choosing a concussion replacement"
+                    : state.needsBatter ? "Your captain is choosing the next batter"
                     : "Your captain is deciding whether to review";
             showStatus(message);
             options.announce(message + ".");

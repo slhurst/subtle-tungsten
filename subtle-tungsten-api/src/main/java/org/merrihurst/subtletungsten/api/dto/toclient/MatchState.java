@@ -31,11 +31,11 @@ import java.util.List;
  * @param strikerHand          e.g. "Left-handed"
  * @param strikerAggression    how the striker has been told to play, or {@code null} if a new batter is needed
  * @param nonStrikerHand       e.g. "Left-handed"
- * @param needsBatter          whether a wicket has stopped the over until the next batter is sent in. The striker,
- *                             or after some run outs the non-striker, is then empty
+ * @param needsBatter          whether a wicket, or a batter retiring hurt, has stopped the over until the next batter
+ *                             is sent in. The striker, or after some run outs the non-striker, is then empty
  * @param batterChoices        who could go in next, in batting order; empty unless {@code needsBatter}
- * @param wicket               the batter just out and how, e.g. {@code "AN Cook b Rabada 23"}, or {@code null} if no
- *                             batter is needed
+ * @param wicket               the batter just out and how, e.g. {@code "AN Cook b Rabada 23"} or
+ *                             {@code "AN Cook retired hurt 23"}, or {@code null} if no batter is needed
  * @param nextBowler           who will bowl the next over at the user's side, or who is bowling the over in progress;
  *                             {@code null} when the user's side is bowling and chooses for itself
  * @param nextBowlerType       e.g. "Right-arm fast-medium"
@@ -61,6 +61,9 @@ import java.util.List;
  * @param field                where the fielders stand for the next ball
  * @param setting              where the match's moments are played and what the sides wear, which the scripts
  *                             on its balls leave out because it's the same for all of them
+ * @param replacement          the user's batter just concussed and who could replace them, or {@code null} unless
+ *                             play is waiting for the user to choose. The batter's end is empty too, so
+ *                             {@code needsBatter} is set, but the replacement is chosen first
  */
 public record MatchState(long matchId, String error, boolean inningsComplete,
                          int runs, int wickets, int overs, Scorecard scorecard, String summary,
@@ -76,7 +79,14 @@ public record MatchState(long matchId, String error, boolean inningsComplete,
                          MatchInsight insight, PlayControls controls,
                          boolean movedOn, Position position, String saveWarning, ReviewState reviews,
                          PitchMap pitch, FieldControls fieldControls, FieldView field,
-                         MomentScript.MomentSetting setting) {
+                         MomentScript.MomentSetting setting, Replacement replacement) {
+
+    /**
+     * @param concussed who has to be replaced
+     * @param choices   the reserves who could come on, in the order the selectors would turn to them
+     */
+    public record Replacement(String concussed, List<Candidate> choices) {
+    }
 
     /**
      * One delivery, and how things stood straight after it.
@@ -333,6 +343,7 @@ public record MatchState(long matchId, String error, boolean inningsComplete,
         private FieldControls fieldControls;
         private FieldView field;
         private MomentScript.MomentSetting setting;
+        private Replacement replacement;
 
         private Builder() {
         }
@@ -552,6 +563,11 @@ public record MatchState(long matchId, String error, boolean inningsComplete,
             return this;
         }
 
+        public Builder replacement(Replacement replacement) {
+            this.replacement = replacement;
+            return this;
+        }
+
         public MatchState build() {
             return new MatchState(matchId, error, inningsComplete, runs, wickets, overs, scorecard, summary,
                     requiredRunRate, thisOver, balls, striker, strikerHand, strikerScore, strikerAggression,
@@ -559,7 +575,7 @@ public record MatchState(long matchId, String error, boolean inningsComplete,
                     needsBatter, batterChoices, wicket, nextBowler, nextBowlerType, nextBowlerAbility, defaultBowler,
                     canDeclare, declareWarning, day, nextBreak, intervalTitle, resumeLabel, breakDetail,
                     insight, controls, movedOn, position, saveWarning, reviews, pitch, fieldControls, field,
-                    setting);
+                    setting, replacement);
         }
     }
 }

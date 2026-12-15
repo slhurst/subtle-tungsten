@@ -10,6 +10,7 @@ import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchFitness;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.MatchWeather;
+import org.merrihurst.subtletungsten.model.Reserves;
 import org.merrihurst.subtletungsten.model.Toss;
 import org.merrihurst.subtletungsten.model.ground.MatchGround;
 import org.merrihurst.subtletungsten.model.pitch.PitchSurface;
@@ -183,12 +184,13 @@ public class MatchSetup {
      * @param coin    which way the coin lands when the user tosses it
      * @param fitness the players' carried tiredness and chances of injury
      * @param category whose game it is
+     * @param reserves who each side can bring on for a concussed batter: the rest of its match squad
      */
     public Match createLeagueMatch(UUID clientId, UUID token, Team playerTeam, Team oppositionTeam, MatchType type,
                                    MatchWeather weather, PitchSurface surface, Toss.Coin coin, MatchFitness fitness,
-                                   MatchGround ground, Category category) {
+                                   MatchGround ground, Category category, Reserves reserves) {
         Match match = matchRepository.createMatchOnce(clientId, token, playerTeam, oppositionTeam, type, weather,
-                surface, fitness, ground, category);
+                surface, fitness, ground, category, reserves);
         matchRepository.fixCoin(clientId, match.id(), coin);
         matches.save(clientId, match.id());
         return match;
@@ -393,8 +395,9 @@ public class MatchSetup {
             throw new RequestRefused(Reason.CONFLICT, "The coin hasn't been tossed in match " + match.id());
         }
 
-        Team bowlingTeam = teamInMatch(match, bowlingTeamId);
-        Team battingTeam = teamInMatch(match, battingTeamId);
+        // As the sides now stand, with anyone concussed earlier in the match replaced
+        Team bowlingTeam = match.asItStands(teamInMatch(match, bowlingTeamId));
+        Team battingTeam = match.asItStands(teamInMatch(match, battingTeamId));
         if (bowlingTeam.equals(battingTeam)) {
             throw new RequestRefused(Reason.BAD_REQUEST, "A team can't bowl to itself");
         }

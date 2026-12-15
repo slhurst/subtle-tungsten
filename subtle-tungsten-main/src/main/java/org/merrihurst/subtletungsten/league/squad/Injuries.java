@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.squad;
 
+import org.merrihurst.subtletungsten.engine.Knocks;
 import org.merrihurst.subtletungsten.engine.Workload;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
@@ -17,8 +18,8 @@ import java.util.random.RandomGenerator;
  * when they're {@link #OFF}.
  */
 public final class Injuries {
-    public static final Injuries ON = new Injuries(true, 1);
-    public static final Injuries OFF = new Injuries(false, 1);
+    public static final Injuries ON = new Injuries(true, 1, 1);
+    public static final Injuries OFF = new Injuries(false, 1, 1);
 
     /** The chance that a fresh young batter is hurt in or after a fixture. */
     static final double BASE_CHANCE = 0.008;
@@ -50,10 +51,12 @@ public final class Injuries {
 
     private final boolean enabled;
     private final double overRiskScale;
+    private final double knockRiskScale;
 
-    private Injuries(boolean enabled, double overRiskScale) {
+    private Injuries(boolean enabled, double overRiskScale, double knockRiskScale) {
         this.enabled = enabled;
         this.overRiskScale = overRiskScale;
+        this.knockRiskScale = knockRiskScale;
     }
 
     /**
@@ -64,7 +67,25 @@ public final class Injuries {
         if (!(scale >= 0)) {
             throw new IllegalArgumentException("The risk can't be scaled by " + scale);
         }
-        return new Injuries(true, scale);
+        return new Injuries(true, scale, 1);
+    }
+
+    /**
+     * @param scale how many times likelier than usual a ball is to hurt the batter, for a test of what a batter
+     *              retiring hurt does
+     */
+    public static Injuries withKnockRiskTimes(double scale) {
+        if (!(scale >= 0) || Knocks.CAREER_RISK * scale >= 1) {
+            throw new IllegalArgumentException("The risk of a knock can't be scaled by " + scale);
+        }
+        return new Injuries(true, 1, scale);
+    }
+
+    /**
+     * @return the chance of a knock at the reference speed (see {@link Knocks}), or 0 if injuries are off
+     */
+    public double knockRisk() {
+        return enabled ? Knocks.CAREER_RISK * knockRiskScale : 0;
     }
 
     public boolean enabled() {

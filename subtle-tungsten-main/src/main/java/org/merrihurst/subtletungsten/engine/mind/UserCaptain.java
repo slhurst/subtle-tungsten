@@ -18,6 +18,7 @@ import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 import org.merrihurst.subtletungsten.model.scorekeeping.PartOver;
 
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Function;
@@ -27,6 +28,8 @@ import java.util.function.Function;
  * <ul>
  *     <li>{@link #nextBatter} always asks the user, so the over stops with {@code OverOutcome.NeedsBatter}. It's
  *     only asked when there's a choice to make, so with one batter left, or no ball left for them, play goes on.</li>
+ *     <li>{@link #replaceConcussed} always asks the user, so the over stops with
+ *     {@code OverOutcome.NeedsReplacement}. It's only asked when there's more than one reserve to choose from.</li>
  *     <li>{@link #review} asks the user whenever the side has a review left, so the over stops with
  *     {@code OverOutcome.NeedsReview}. With none left it declines there and then.</li>
  *     <li>{@link #declare(Match, Team)} never declares: the user declares when they choose.</li>
@@ -115,6 +118,11 @@ public final class UserCaptain implements Captain {
 
     @Override
     public Decision<Player> nextBatter(Innings innings, PartOver stopped, Workload workload) {
+        return Decision.askUser();
+    }
+
+    @Override
+    public Decision<Player> replaceConcussed(Innings innings, PartOver stopped, List<Player> reserves) {
         return Decision.askUser();
     }
 

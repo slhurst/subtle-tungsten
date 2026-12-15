@@ -25,8 +25,6 @@ each, as getting set and fielding did, so totals stay realistic.
 
 - **Over-rate penalties.** A slow fielding side loses a boundary fielder for the last overs of a T20, or points in the
   Championship.
-- **Retired hurt and concussion substitutes.** A career draws each fixture's injuries, but nothing happens in the
-  middle: a batter could retire hurt and come back, or a bowler break down in a spell.
 
 ## Bowling
 

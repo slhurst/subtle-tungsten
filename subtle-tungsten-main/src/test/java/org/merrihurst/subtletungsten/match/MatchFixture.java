@@ -3,11 +3,17 @@ package org.merrihurst.subtletungsten.match;
 import org.merrihurst.subtletungsten.engine.mind.RulebookCaptain;
 import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.MatchWeather;
+import org.merrihurst.subtletungsten.model.Reserves;
 import com.google.common.collect.ImmutableList;
 import org.merrihurst.subtletungsten.api.dto.Position;
 import org.merrihurst.subtletungsten.engine.ball.BallCalculator;
 import org.merrihurst.subtletungsten.engine.InningsCalculator;
+import org.merrihurst.subtletungsten.engine.Delivering;
+import org.merrihurst.subtletungsten.engine.Fielding;
+import org.merrihurst.subtletungsten.engine.Knocks;
 import org.merrihurst.subtletungsten.engine.OverCalculator;
+import org.merrihurst.subtletungsten.engine.Strokeplay;
+import org.merrihurst.subtletungsten.engine.Umpiring;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchFitness;
@@ -22,7 +28,10 @@ import org.merrihurst.subtletungsten.persistence.MatchStore;
 import org.merrihurst.subtletungsten.repository.MatchRepository;
 import org.merrihurst.subtletungsten.model.ground.MatchGround;
 
+import java.util.ArrayDeque;
+import java.util.Deque;
 import java.util.UUID;
+import java.util.random.RandomGenerator;
 
 /**
  * What {@link MatchServiceTest} and {@link MatchSetupTest} share: two sides, a client with a repository of matches, a
@@ -48,8 +57,26 @@ abstract class MatchFixture {
         }
     };
 
+    /**
+     * The numbers knocks are drawn from, in turn, after which none hurts anybody. Knocks are only drawn at all in a
+     * match with a chance of them.
+     */
+    final Deque<Double> knockDraws = new ArrayDeque<>();
+
     final MatchService service = new MatchService(matchRepository,
-            new InningsCalculator(new OverCalculator(d -> ballCalculator.calculateBall(d))),
+            new InningsCalculator(new OverCalculator(d -> ballCalculator.calculateBall(d), Fielding.unseeded(),
+                    Umpiring.perfect(), Delivering.unseeded(), Strokeplay.unseeded(),
+                    Knocks.seeded(new RandomGenerator() {
+                        @Override
+                        public long nextLong() {
+                            throw new UnsupportedOperationException();
+                        }
+
+                        @Override
+                        public double nextDouble() {
+                            return knockDraws.isEmpty() ? 0.999 : knockDraws.poll();
+                        }
+                    }))),
             new RulebookCaptain(), unsaved());
 
     final MatchSetup setup = new MatchSetup(service, matchRepository, coin);
@@ -95,8 +122,15 @@ abstract class MatchFixture {
      * @return a league match the user has won the toss in
      */
     long leagueMatch(MatchFitness fitness) {
+        return leagueMatch(fitness, Reserves.NONE);
+    }
+
+    /**
+     * @return a league match the user has won the toss in, with these reserves
+     */
+    long leagueMatch(MatchFitness fitness, Reserves reserves) {
         long id = setup.createLeagueMatch(client, UUID.randomUUID(), you, them, MatchType.TEST, MatchWeather.NEUTRAL,
-                PitchSurface.NEUTRAL, Toss.Coin.HEADS, fitness, MatchGround.NEUTRAL, Category.MEN).id();
+                PitchSurface.NEUTRAL, Toss.Coin.HEADS, fitness, MatchGround.NEUTRAL, Category.MEN, reserves).id();
         setup.toss(client, id, Toss.Coin.HEADS);
         return id;
     }

@@ -26,10 +26,12 @@ import org.merrihurst.subtletungsten.model.players.Player;
  *                       calculators are told it rather than making it, so {@code OverCalculator} fills it in
  * @param shot           where the ball went once played, which may be {@link Shot#NOWHERE}, or {@code null} if that
  *                       wasn't modelled. {@code OverCalculator} fills it in, after the ball is fielded
+ * @param retired        how the ball hurt the batter on strike, who retires hurt once it's over, or {@code null} if it
+ *                       didn't. It's never a wicket or an appeal too
  */
 public record BallResult(int runs, boolean wicket, Player batter, WicketType wicketType, Player fielder, Extra extra,
                          Player nonStriker, boolean nonStrikerOut, MissedChance missed, Appeal appeal,
-                         Trajectory trajectory, Shot shot) {
+                         Trajectory trajectory, Shot shot, RetiredHurt retired) {
 
     public BallResult {
         if (nonStrikerOut && wicketType != WicketType.RUN_OUT) {
@@ -42,6 +44,19 @@ public record BallResult(int runs, boolean wicket, Player batter, WicketType wic
                 || wicket != appeal.standsAsOut())) {
             throw new IllegalArgumentException("An appeal is for a wicket or a dot ball, as it was decided");
         }
+        if (retired != null && (wicket || appeal != null)) {
+            throw new IllegalArgumentException("A batter out or appealed against doesn't retire hurt off the ball");
+        }
+    }
+
+    /**
+     * A ball that hurt nobody.
+     */
+    public BallResult(int runs, boolean wicket, Player batter, WicketType wicketType, Player fielder, Extra extra,
+                      Player nonStriker, boolean nonStrikerOut, MissedChance missed, Appeal appeal,
+                      Trajectory trajectory, Shot shot) {
+        this(runs, wicket, batter, wicketType, fielder, extra, nonStriker, nonStrikerOut, missed, appeal, trajectory,
+                shot, null);
     }
 
     /**
@@ -109,12 +124,12 @@ public record BallResult(int runs, boolean wicket, Player batter, WicketType wic
 
     public BallResult withFielder(Player fielder) {
         return new BallResult(runs, wicket, batter, wicketType, fielder, extra, nonStriker, nonStrikerOut, missed,
-                appeal, trajectory, shot);
+                appeal, trajectory, shot, retired);
     }
 
     public BallResult withNonStriker(Player nonStriker) {
         return new BallResult(runs, wicket, batter, wicketType, fielder, extra, nonStriker, nonStrikerOut, missed,
-                appeal, trajectory, shot);
+                appeal, trajectory, shot, retired);
     }
 
     /**
@@ -123,17 +138,25 @@ public record BallResult(int runs, boolean wicket, Player batter, WicketType wic
     public BallResult withAppeal(Appeal appeal) {
         boolean out = appeal.standsAsOut();
         return new BallResult(0, out, batter, out ? appeal.type() : null, out ? appeal.fielder() : null, null,
-                nonStriker, false, null, appeal, trajectory, shot);
+                nonStriker, false, null, appeal, trajectory, shot, null);
     }
 
     public BallResult withTrajectory(Trajectory trajectory) {
         return new BallResult(runs, wicket, batter, wicketType, fielder, extra, nonStriker, nonStrikerOut, missed,
-                appeal, trajectory, shot);
+                appeal, trajectory, shot, retired);
     }
 
     public BallResult withShot(Shot shot) {
         return new BallResult(runs, wicket, batter, wicketType, fielder, extra, nonStriker, nonStrikerOut, missed,
-                appeal, trajectory, shot);
+                appeal, trajectory, shot, retired);
+    }
+
+    /**
+     * @return the ball, after which its batter retires hurt
+     */
+    public BallResult withRetired(RetiredHurt retired) {
+        return new BallResult(runs, wicket, batter, wicketType, fielder, extra, nonStriker, nonStrikerOut, missed,
+                appeal, trajectory, shot, retired);
     }
 
     /**

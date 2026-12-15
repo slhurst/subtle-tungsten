@@ -83,6 +83,8 @@ import java.util.stream.Stream;
  * @param setting        where the match's moments are played and what the sides wear
  * @param battingXi      the side batting, as it plays this match (in its form for it), for the page to describe its players
  * @param bowlingXi      the side bowling, likewise
+ * @param replacement    the user's batter just concussed and who could replace them, or {@code null} unless play is
+ *                       waiting for the user to choose
  */
 public record InningsView(long matchId, String battingTeam, String bowlingTeam, int runs, int wickets, int oversBowled,
                           boolean canDeclare, String summary, String requiredRunRate, MatchType format, boolean multiDay, int day,
@@ -94,7 +96,7 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
                           MatchInsight insight, PlayControls controls, Position position, String saveWarning,
                           ReviewState reviews, PitchMap pitch, FieldControls fieldControls,
                           MatchState.FieldView field, MomentScript.MomentSetting setting,
-                          Team battingXi, Team bowlingXi) {
+                          Team battingXi, Team bowlingXi, MatchState.Replacement replacement) {
 
     /**
      * A batter at the crease.
@@ -162,11 +164,21 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
         List<Player> batterChoices = List.of();
         String wicket = null;
         // A batter given out leaves nobody to choose until any review is decided
+        MatchState.Replacement replacement = null;
         if (partOver != null && partOver.needsBatter() && !partOver.awaitingReview()) {
             batterChoices = innings.yetToBat();
             BallResult out = partOver.balls().getLast();
-            Player dismissed = out.dismissed();
-            wicket = dismissed.name() + " " + Scorecard.dismissal(out, partOver.bowler()) + " " + runsScored(innings, dismissed);
+            Player gone = out.retired() != null ? out.batter() : out.dismissed();
+            String how = out.retired() != null ? Scorecard.retiredHurt(out.retired())
+                    : Scorecard.dismissal(out, partOver.bowler());
+            wicket = gone.name() + " " + how + " " + runsScored(innings, gone);
+            List<Player> bench = playerBatting && partOver.awaitingReplacement() != null
+                    ? innings.bench(match.reservesLeft(innings.getBattingTeam()), partOver) : List.of();
+            // With one reserve, or none, there's nobody to choose: the engine brings on the one there is
+            if (bench.size() > 1) {
+                replacement = new MatchState.Replacement(gone.name(), bench.stream().map(InningsView::candidate)
+                        .toList());
+            }
         }
 
         Player overBowler = partOver != null ? partOver.bowler()
@@ -196,7 +208,11 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
                 nextField(innings, playerBatting,
                         Stream.of(partOver == null ? null : partOver.bowler(), nextBowler, defaultBowler,
                                 suggestedBowler, overBowler).filter(Objects::nonNull).findFirst().orElse(null)),
-                occasion.setting(match), innings.getBattingTeam(), bowlingTeam);
+                occasion.setting(match), innings.getBattingTeam(), bowlingTeam, replacement);
+    }
+
+    private static MatchState.Candidate candidate(Player player) {
+        return new MatchState.Candidate(player.name(), player.battingAttributes().hand().description());
     }
 
     /**
@@ -207,7 +223,7 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
                 requiredRunRate, format, multiDay, day, nextBreak, playerBatting, striker, nonStriker, nextBowler,
                 defaultBowler, scorecard, thisOver, replaced, batterChoices, wicket, declareWarning, breakInPlay,
                 commentary, insight, controls, position, saveWarning, reviews, pitch, fieldControls, field, setting,
-                battingXi, bowlingXi);
+                battingXi, bowlingXi, replacement);
     }
 
     InningsView withSaveWarning(String warning) {
@@ -215,7 +231,7 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
                 requiredRunRate, format, multiDay, day, nextBreak, playerBatting, striker, nonStriker, nextBowler,
                 defaultBowler, scorecard, thisOver, balls, batterChoices, wicket, declareWarning, breakInPlay, commentary,
                 insight, controls, position, warning, reviews, pitch, fieldControls, field, setting,
-                battingXi, bowlingXi);
+                battingXi, bowlingXi, replacement);
     }
 
     /**
@@ -548,7 +564,8 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
                 .pitch(pitch)
                 .fieldControls(fieldControls)
                 .field(field)
-                .setting(setting);
+                .setting(setting)
+                .replacement(replacement);
         if (striker != null) {
             state.striker(striker.name())
                     .strikerHand(striker.hand())
@@ -570,8 +587,7 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
         }
         if (wicket != null) {
             state.needsBatter(true)
-                    .batterChoices(batterChoices.stream()
-                            .map(p -> new MatchState.Candidate(p.name(), p.battingAttributes().hand().description())).toList())
+                    .batterChoices(batterChoices.stream().map(InningsView::candidate).toList())
                     .wicket(wicket);
         }
         if (breakInPlay != null) {

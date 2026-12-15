@@ -114,6 +114,9 @@ ball calculator profiles.
   - Free hits (`model.FreeHit`) draw nothing, and a change of ball (`BallChanges`) is drawn from a generator seeded
     from the over it follows, so it's never saved and the whole innings always finds the same changes. The
     simulator's neutral mode plays without either (`InningsCalculator.asCalibrated`).
+  - Whether a ball hurts the batter, who retires hurt, comes from `Knocks`, with a generator of its own: split off the
+    form's last in a fixture. Only a career's matches have a chance of a knock (`MatchFitness.knockRisk`), and with
+    none nothing is drawn.
   - Minds (`engine.mind`) never draw from the ball calculator's stream. A mind that needs chance gets its own
     generator, split from the form's like `Fielding`'s.
 - **Simulating fast.** The app works out the pitch's wear, the minds and the bowlers' tiredness from the whole match
@@ -158,8 +161,10 @@ ball calculator profiles.
 - **Pages.** A page's Mustache model is a record, turned into the model by `PageModel` (a component per key, a null
   one left out, a `PageModel.Part` such as the career menu flattened into the page). Mustache shows a missing key as
   blank, so a page put together key by key can lose part of itself without failing.
-- **Domain.** A part-over together with `needsBatter` means a wicket has stopped the over until the batting side
-  chooses who goes in. Multi-day matches have sessions (lunch, tea, stumps).
+- **Domain.** A part-over together with `needsBatter` means a wicket, or a batter retiring hurt, has stopped the over
+  until the batting side chooses who goes in. A concussed batter's side first chooses a replacement from its reserves
+  (`Match.reserves`), who takes their place in the side (`Innings.battingSide`, `Match.asItStands`), so an innings'
+  side isn't always the eleven it started with. Multi-day matches have sessions (lunch, tea, stumps).
 
 ## CI and pull requests
 

@@ -12,6 +12,7 @@ import org.merrihurst.subtletungsten.model.Appeal;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Extra;
 import org.merrihurst.subtletungsten.model.FreeHit;
+import org.merrihurst.subtletungsten.model.RetiredHurt;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.MissedChance;
@@ -36,9 +37,11 @@ import org.merrihurst.subtletungsten.model.scorekeeping.Scorecard;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -125,6 +128,8 @@ final class Commentator {
     private final Map<String, String> shortNames;
     private final Map<Player, Integer> scores = new HashMap<>();
     private final Map<Player, Integer> faced = new HashMap<>();
+    /** The batters who have retired hurt and may come back, but haven't yet. */
+    private final Set<Player> resting = new HashSet<>();
     private int partnership;
     private Pressure pressure = Pressure.NONE;
 
@@ -162,13 +167,23 @@ final class Commentator {
         Commentator commentator = new Commentator(match, trajectories);
         List<CommentaryLine> lines = new ArrayList<>();
         List<Over> overs = innings.getOvers();
+        // A bowler who broke down did so in the last over they bowled, as they bowled no more after it
+        Set<Player> unfit = innings.getUnfit();
+        Map<Player, Integer> lastOver = new HashMap<>();
         for (int i = 0; i < overs.size(); i++) {
-            commentator.over(i + 1, overs.get(i).bowler(), overs.get(i).ballResults(),
-                    true, BallChanges.after(overs.get(i), i, match.type()), lines);
+            if (unfit.contains(overs.get(i).bowler())) {
+                lastOver.put(overs.get(i).bowler(), i);
+            }
+        }
+        for (int i = 0; i < overs.size(); i++) {
+            Player bowler = overs.get(i).bowler();
+            commentator.over(i + 1, bowler, overs.get(i).ballResults(),
+                    true, BallChanges.after(overs.get(i), i, match.type()), lines,
+                    lastOver.getOrDefault(bowler, -1) == i);
         }
         PartOver partOver = innings.getPartOver();
         if (partOver != null) {
-            commentator.over(overs.size() + 1, partOver.bowler(), partOver.balls(), false, null, lines);
+            commentator.over(overs.size() + 1, partOver.bowler(), partOver.balls(), false, null, lines, false);
         }
         return List.copyOf(lines);
     }
@@ -203,9 +218,10 @@ final class Commentator {
      * @param finished   whether the over is over, rather than waiting part way through
      * @param ballChange the change of ball made once the over was finished, which is called out on its last ball, or
      *                   {@code null} if there wasn't one
+     * @param brokeDown  whether the bowler broke down in this over, and bowls no more in the match
      */
     private void over(int number, Player bowler, List<BallResult> balls, boolean finished,
-                      BallChanges.Change ballChange, List<CommentaryLine> lines) {
+                      BallChanges.Change ballChange, List<CommentaryLine> lines, boolean brokeDown) {
         // Overs alternate ends, as the engine bowls them
         ground = GroundEffect.of(match.ground()).bowledTowards(End.of(number - 1).opposite());
         int legalBalls = 0;
@@ -228,7 +244,7 @@ final class Commentator {
             String text = shortName(bowler) + " to " + shortName(ball.batter()) + ", "
                     + (freeHit ? "free hit, " : "") + pitched(ball, bowler, number)
                     + (ball.appeal() == null ? outcome(ball, bowler, wording(number, i + 1), shot)
-                    : appealed(ball, bowler, wording(number, i + 1), shot)) + pressure(ball);
+                    : appealed(ball, bowler, wording(number, i + 1), shot)) + struck(ball) + pressure(ball);
             List<Callout> callouts = callouts(ball, bowler);
             if (fieldChange != null) {
                 callouts.addFirst(new Callout(Kind.FIELD, fieldChange));
@@ -242,6 +258,10 @@ final class Commentator {
             if (i == balls.size() - 1 && legalBalls == 6 && conceded == 0) {
                 callouts.add(new Callout(Kind.MAIDEN, (wicket ? "Wicket maiden" : "Maiden over") + " from "
                         + bowler.name()));
+            }
+            if (brokeDown && i == balls.size() - 1) {
+                callouts.add(new Callout(Kind.INJURY, bowler.name()
+                        + " has broken down, and won't bowl again in the match"));
             }
             if (i == balls.size() - 1 && ballChange != null) {
                 callouts.add(new Callout(Kind.BALL_CHANGE, ballChanged(ballChange)));
@@ -373,6 +393,12 @@ final class Commentator {
         partnership += ball.runs();
 
         List<Callout> callouts = new ArrayList<>();
+        for (Player back : new Player[]{batter, ball.nonStriker()}) {
+            if (back != null && resting.remove(back)) {
+                callouts.add(new Callout(Kind.INJURY, back.name() + " is back to resume their innings, on "
+                        + scores.getOrDefault(back, 0)));
+            }
+        }
         if (ball.wicket()) {
             Player out = ball.dismissed();
             callouts.add(new Callout(Kind.WICKET, "Wicket! " + out.name() + " " + Scorecard.dismissal(ball, bowler)
@@ -396,7 +422,23 @@ final class Commentator {
             callouts.add(new Callout(Kind.PARTNERSHIP,
                     milestone(partnership / MILESTONE * MILESTONE) + " partnership" + pair));
         }
-        if (ball.wicket()) {
+        RetiredHurt retired = ball.retired();
+        if (retired != null) {
+            String on = " on " + score + " " + ballsFaced(batter);
+            callouts.add(new Callout(Kind.INJURY, switch (retired.injury()) {
+                case KNOCK -> batter.name() + " retires hurt" + on + ", and may come back later";
+                case SERIOUS -> batter.name() + " retires hurt" + on + ", and won't bat again this innings";
+                case CONCUSSION -> batter.name() + " retires hurt" + on + ", concussed, and takes no further part";
+            }));
+            if (retired.replacement() != null) {
+                callouts.add(new Callout(Kind.INJURY, retired.replacement().name()
+                        + " comes on as a concussion replacement for " + batter.name()));
+            }
+            if (retired.injury().resumes()) {
+                resting.add(batter);
+            }
+        }
+        if (ball.wicket() || retired != null) {
             partnership = 0;
         }
         return callouts;
@@ -428,6 +470,19 @@ final class Commentator {
 
     private String ballsFaced(Player batter) {
         return "(" + count(faced.getOrDefault(batter, 0), "ball") + ")";
+    }
+
+    /**
+     * @return what to say after the outcome of a ball that hurt the batter, or nothing if it didn't
+     */
+    private String struck(BallResult ball) {
+        if (ball.retired() == null) {
+            return "";
+        }
+        String batter = shortName(ball.batter());
+        return ball.retired().injury() == RetiredHurt.Injury.CONCUSSION
+                ? ", but " + batter + " has been struck on the helmet and has to go off"
+                : ", but " + batter + " has taken a painful blow and has to go off";
     }
 
     private String outcome(BallResult ball, Player bowler, int wording, MatchState.Shot shot) {

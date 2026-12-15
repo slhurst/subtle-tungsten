@@ -8,6 +8,7 @@ import org.merrihurst.subtletungsten.model.Appeal;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.players.Player;
+import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 import org.merrihurst.subtletungsten.model.scorekeeping.PartOver;
@@ -181,11 +182,12 @@ public record MatchMinds(SideMinds batting, SideMinds bowling) {
                                     Captain bowlingCaptain, OptionalLong homeTeamId, Map<String, Double> nerves,
                                     Map<Player, BatterState> batters, Pressure pressure) {
             // Asked only once catchUp has seen the innings, which drops the minds of any other, so only the captains
-            // the ground and the nerves are left to compare. A captain is compared by identity: another one is another
-            // captain, however alike. An innings' sides are the same eleven throughout, so the minds are still theirs
+            // the ground, the nerves and the batting side are left to compare. A captain is compared by identity:
+            // another one is another captain, however alike. An innings' sides are the same eleven throughout, unless
+            // a concussed batter is replaced, when the replacement needs a mind of their own
             if (minds == null || minds.batting().captain() != battingCaptain
                     || minds.bowling().captain() != bowlingCaptain || !homeTeamId.equals(this.homeTeamId)
-                    || !nerves.equals(this.nerves)) {
+                    || !nerves.equals(this.nerves) || !sameEleven(minds.batting().team(), innings.getBattingTeam())) {
                 this.homeTeamId = homeTeamId;
                 this.nerves = nerves;
                 minds = of(innings, overs, workload, battingCaptain, bowlingCaptain, homeTeamId, nerves, batters,
@@ -204,6 +206,10 @@ public record MatchMinds(SideMinds batting, SideMinds bowling) {
                         batters.getOrDefault(player, BatterState.NEW), pressure);
             }
             return minds;
+        }
+
+        private static boolean sameEleven(Team minds, Team side) {
+            return minds == side || minds.players().equals(side.players());
         }
 
         private void catchUp(Innings innings, List<Over> overs, Workload workload) {

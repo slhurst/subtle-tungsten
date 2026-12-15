@@ -3,7 +3,7 @@
 // Either way, play can stop for the user to review an umpire's decision.
 // Each new ball is replayed in turn (see replay.js) before the page shows where the over has left things.
 // Everything that sends a request, or chooses what to send, disabled while waiting for a reply or replaying one
-var CONTROLS = "#sendBowler, input[name=bowler], #bowlNextOver, #declare, #sendBatter, #nextBatter, "
+var CONTROLS = "#sendBowler, input[name=bowler], #bowlNextOver, #declare, #sendBatter, #nextBatter, #sendReplacement, #replacement, "
         + "#nextBatterAggression, .aggression input, #fieldPresets input, #editField, #keepField, #playMode, #playCaptain, #takeReview, #acceptDecision, "
         + "#momentAgain";
 
@@ -302,6 +302,10 @@ var overRun = createOverRun({
     announce: announce
 });
 
+function sendInReplacement() {
+    send("/match/replacement", { playerName: $("#replacement").val() });
+}
+
 function sendInBatter() {
     send("/match/nextBatter", { batterName: $("#nextBatter").val(), aggression: $("#nextBatterAggression").val() });
 }
@@ -384,6 +388,9 @@ function updateState(newState, catchingUp, showStoppage) {
             announce(newState.intervalTitle + "." + (newState.breakDetail ? " " + newState.breakDetail : ""));
         } else if (overRun.captainDecides(newState)) {
             // Auto-play leaves it to the captain, and says so
+        } else if (newState.replacement && showStoppage) {
+            announce(newState.replacement.concussed + " is concussed. Choose who replaces them.");
+            chooseBatter = true;
         } else if (newState.needsBatter && showStoppage) {
             announce("Choose the next batter.");
             chooseBatter = true;
@@ -397,7 +404,7 @@ function updateState(newState, catchingUp, showStoppage) {
     updateControls();
     // A wicket that needs the user's choice moves them to it, once the choice can be made
     if (chooseBatter) {
-        $("#nextBatter").trigger("focus");
+        $(newState.replacement ? "#replacement" : "#nextBatter").trigger("focus");
     }
 }
 
@@ -447,10 +454,19 @@ function updateBatting(state) {
     } else {
         $("#declare").removeAttr("data-warning");
     }
+    // A concussed batter's replacement is chosen before whoever goes in next
+    var replacing = Boolean(state.replacement);
     $("#overControls").toggleClass("hidden", state.needsBatter);
-    $("#batterControls").toggleClass("hidden", !state.needsBatter);
+    $("#batterControls").toggleClass("hidden", !state.needsBatter || replacing);
+    $("#replacementControls").toggleClass("hidden", !replacing);
+    if (replacing) {
+        $("#concussed").text(state.wicket);
+        $("#replacement").empty().append(state.replacement.choices.map(function (b) {
+            return $("<option>").val(b.name).text(b.name + " (" + b.hand + ")");
+        }));
+    }
     if (state.needsBatter) {
-        $("#wicket").text("Wicket! " + state.wicket);
+        $("#wicket").text(/ retired hurt/.test(state.wicket) ? state.wicket : "Wicket! " + state.wicket);
         $("#nextBatterAggression").val("NEUTRAL");
         $("#nextBatter").empty().append(state.batterChoices.map(function (b) {
             return $("<option>").val(b.name).text(b.name + " (" + b.hand + ")");
@@ -541,8 +557,12 @@ function renderScorecard(sc) {
     $("#extrasTotal").text(sc.extras.total);
     $("#didNotBat").text("Still to bat: " + sc.didNotBat.join(", ")).toggleClass("hidden", sc.didNotBat.length === 0);
     $("#bowlingRows").empty().append(sc.bowlers.map(function (b) {
+        var bowler = playerCell(b.name, "bowling");
+        if (b.injured) {
+            bowler.append($("<span>").addClass("text-body-secondary small").text(" (injured)"));
+        }
         return $("<tr>").append(
-            playerCell(b.name, "bowling"), cell(b.overs, "text-end"), cell(b.maidens, "text-end"),
+            bowler, cell(b.overs, "text-end"), cell(b.maidens, "text-end"),
             cell(b.runs, "text-end"), cell(b.wickets, "text-end fw-semibold"));
     }));
     $("#scorecard").removeClass("hidden");
@@ -570,6 +590,7 @@ $(function () {
     $("#sendBowler").on("click", chooseBowler);
     $("#bowlNextOver").on("click", bowlNextOver);
     $("#sendBatter").on("click", sendInBatter);
+    $("#sendReplacement").on("click", sendInReplacement);
     $("#declare").on("click", declare);
     $("#takeReview").on("click", function () {
         decideReview(true);

@@ -340,7 +340,8 @@ body {
 
 .commentary-callout[data-kind=CHANCE],
 .commentary-callout[data-kind=REVIEW],
-.commentary-callout[data-kind=FREE_HIT] {
+.commentary-callout[data-kind=FREE_HIT],
+.commentary-callout[data-kind=INJURY] {
     border-left-color: var(--bs-warning);
 }
 

@@ -3,11 +3,16 @@ package org.merrihurst.subtletungsten.engine.mind;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.engine.Delivering;
+import org.merrihurst.subtletungsten.engine.Fielding;
 import org.merrihurst.subtletungsten.engine.InningsCalculator;
+import org.merrihurst.subtletungsten.engine.Knocks;
 import org.merrihurst.subtletungsten.engine.MatchStage;
 import org.merrihurst.subtletungsten.engine.OverCalculator;
 import org.merrihurst.subtletungsten.engine.OverOutcome;
+import org.merrihurst.subtletungsten.engine.Strokeplay;
 import org.merrihurst.subtletungsten.engine.TestCaptains;
+import org.merrihurst.subtletungsten.engine.Umpiring;
 import org.merrihurst.subtletungsten.engine.Workload;
 import org.merrihurst.subtletungsten.engine.ball.BallCalculator;
 import org.merrihurst.subtletungsten.engine.ball.BatterState;
@@ -17,6 +22,7 @@ import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Extra;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.PitchAttributes;
+import org.merrihurst.subtletungsten.model.Reserves;
 import org.merrihurst.subtletungsten.model.Weather;
 import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.players.Player;
@@ -31,6 +37,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.OptionalLong;
+import java.util.SplittableRandom;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
@@ -372,6 +379,55 @@ class MatchMindsTest {
                     }
                 }
                 assertFollows(following, innings, null, workload);
+            }
+        }
+    }
+
+    @Test
+    void followingAnInningsWithRetirementsGivesTheMindsThatReadingAllOfItDoes() {
+        Workload workload = new Workload(ImmutableMap.of(), 0, 7);
+        Player reserve = Players.player("Reserve");
+        Player another = Players.player("Another");
+        // Batters retire hurt often, in every way, and the concussed are replaced
+        InningsCalculator calculator = new InningsCalculator(new OverCalculator(countingBalls(), Fielding.unseeded(),
+                Umpiring.perfect(), Delivering.unseeded(), Strokeplay.unseeded(),
+                Knocks.seeded(new SplittableRandom(3))))
+                .knocking(0.15)
+                .replacingFrom(new Reserves(Map.of(batting.id(), List.of(reserve, another))));
+        Innings innings = new Innings(bowling, batting, _ -> false, MatchType.TEST);
+        MatchMinds.Following following = new MatchMinds.Following();
+        for (int over = 0; over < 40 && innings.getStatus() != InningsStatus.COMPLETE; over++) {
+            assertFollowsAsTheSidesStand(following, innings, null, workload);
+            OverOutcome outcome = calculator.calculateNextOver(innings, bowling.players().get(9 + over % 2),
+                    TestCaptains.USER_BATTING, PitchAttributes.MIDWAY, workload, Weather.NEUTRAL);
+            while (outcome instanceof OverOutcome.NeedsBatter || outcome instanceof OverOutcome.NeedsReplacement) {
+                PartOver stopped = innings.getPartOver();
+                assertFollowsAsTheSidesStand(following, innings, stopped, workload);
+                outcome = outcome instanceof OverOutcome.NeedsReplacement
+                        ? calculator.replaceConcussed(innings, reserve, TestCaptains.USER_BATTING,
+                        PitchAttributes.MIDWAY, workload, Weather.NEUTRAL)
+                        : calculator.sendInBatter(innings, innings.yetToBat().getLast(), null,
+                        TestCaptains.USER_BATTING, PitchAttributes.MIDWAY, workload, Weather.NEUTRAL);
+            }
+        }
+        assertFollowsAsTheSidesStand(following, innings, null, workload);
+        assertTrue(innings.getBattingTeam().players().contains(reserve), "the test needs a replacement");
+        assertTrue(innings.getOvers().stream().flatMap(o -> o.ballResults().stream())
+                .anyMatch(b -> b.retired() != null && b.retired().injury().resumes()), "and a knock");
+    }
+
+    private void assertFollowsAsTheSidesStand(MatchMinds.Following following, Innings innings, PartOver current,
+                                              Workload workload) {
+        MatchMinds read = MatchMinds.of(innings, current, workload, battingCaptain, bowlingCaptain);
+        MatchMinds followed = MatchMinds.of(innings, current, workload, battingCaptain, bowlingCaptain,
+                OptionalLong.empty(), following);
+        for (Team team : List.of(innings.battingSide(current), bowling)) {
+            for (Player player : team.players()) {
+                String who = player.name() + " after " + innings.getOvers().size() + " overs";
+                assertEquals(read.mind(player).batterState(), followed.mind(player).batterState(), who);
+                assertEquals(read.mind(player).pressure(), followed.mind(player).pressure(), who);
+                assertEquals(read.mind(player).fatigue(), followed.mind(player).fatigue(), who);
+                assertEquals(read.mind(player).intent(), followed.mind(player).intent(), who);
             }
         }
     }

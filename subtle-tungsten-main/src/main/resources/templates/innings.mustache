@@ -158,6 +158,15 @@
                         </div>
                         <div class="form-text"><span id="partOverBowler"></span> to finish the over</div>
                     </form>
+                    <form id="replacementControls" class="hidden">
+                        <div id="concussed" class="alert alert-warning" role="status"></div>
+                        <label for="replacement" class="form-label">Concussion replacement</label>
+                        <div class="input-group">
+                            <select id="replacement" class="form-select"></select>
+                            <button id="sendReplacement" class="btn btn-primary px-4" type="submit" disabled>Bring on</button>
+                        </div>
+                        <div class="form-text">They take the concussed batter's place in your XI for the rest of the match, and can bat in this innings</div>
+                    </form>
                     {{> partials/reviewControls}}
                     <div id="battingError" class="alert alert-danger hidden mt-3 mb-0" role="alert"></div>
                 </div>
@@ -241,7 +250,7 @@
                         <tbody id="bowlingRows">
                         {{#scorecard.bowlers}}
                         <tr>
-                            <td><button type="button" class="player-link" data-player="{{name}}" data-side="bowling">{{name}}</button></td>
+                            <td><button type="button" class="player-link" data-player="{{name}}" data-side="bowling">{{name}}</button>{{#injured}}<span class="text-body-secondary small"> (injured)</span>{{/injured}}</td>
                             <td class="text-end">{{overs}}</td>
                             <td class="text-end">{{maidens}}</td>
                             <td class="text-end">{{runs}}</td>
