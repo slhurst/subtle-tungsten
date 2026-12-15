@@ -178,13 +178,11 @@ Each stage in "Stages" is one PR, and updates this section as it lands.
     made). Without that, a side's wages were its division's, whatever its club took in, and the first winter sent
     three men's clubs into administration where one went without the women's money.
   - **Tuning.** Checked on five quick-fixture seasons (seed 42), against the men's alone:
-
-    | | Founding winter | Seasons after | Clubs in the red after the first season |
-    |---|---|---|---|
-    | Men's administrations, with women's money | 2 | 1, 1, 1, 0 | 6 |
-    | Men's administrations, men's alone | 1 | 2, 1, 0, 0 | 6 |
-
-    Clubs end richer overall, as a second side adds its profit.
+    - On the economy as it was before founded clubs were given an established following (#345), the men's
+      administrations were 2, then 1, 1, 1, 0 a season, against 1, then 2, 1, 0, 0 without the women's money.
+    - Since #345, neither has any administrations, and at most one club is in the red in any season.
+    - Clubs end richer overall, as a second side adds its profit: about 1.7 billion pounds in all after five
+      seasons, against 1.1 billion.
   - **The real engine.** `EconomyRunner` over 10 seasons and 4 careers, run before the founding fit:
     - Administrations were 0.86% of club-seasons, within the 1% target.
     - Wages, fees, money gap, movement, the market, free agents and points all passed.

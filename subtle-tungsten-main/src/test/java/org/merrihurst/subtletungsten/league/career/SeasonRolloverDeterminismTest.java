@@ -32,5 +32,6 @@ class SeasonRolloverDeterminismTest {
 
     // Repinned when a founded world's clubs were given the following their stars bring (CareerEngine.withStarsFollowing),
     // as an established club has: they take as much in their first season as later, and end it with more in the bank
-    private static final String PINNED_DIGEST = "1719 1572 297529070 181964700 40 16 4 {ONE=4, TWO=47, THREE=58, FOUR=15, NATIONAL_NORTH=45, NATIONAL_SOUTH=3}";
+    // Repinned again when the women's money was posted to their clubs (WomensMoney)
+    private static final String PINNED_DIGEST = "1719 1573 447233666 182471000 40 16 4 {ONE=4, TWO=47, THREE=58, FOUR=15, NATIONAL_NORTH=45, NATIONAL_SOUTH=3}";
 }
