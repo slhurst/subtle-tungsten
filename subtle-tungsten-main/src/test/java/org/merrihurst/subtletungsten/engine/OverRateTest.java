@@ -101,6 +101,11 @@ class OverRateTest {
             assertEquals(java.util.Optional.empty(), FieldRestrictions.check(broughtIn, MatchType.TWENTY_OVER,
                     InningsPhase.DEATH_OVERS, true), style.toString());
         }
+        // With short fine leg taken, long leg has nowhere behind square to come in to, so comes in in front of it
+        Field fineLegTaken = Field.of(Position.FIRST_SLIP, Position.POINT, Position.COVER,
+                Position.MID_OFF, Position.MID_ON, Position.MIDWICKET, Position.SQUARE_LEG, Position.SHORT_FINE_LEG,
+                Position.LONG_LEG);
+        assertEquals(fineLegTaken.move(Position.LONG_LEG, Position.SHORT_THIRD_MAN), OverRate.broughtIn(fineLegTaken));
         Field nobodyOut = Field.of(Position.FIRST_SLIP, Position.SECOND_SLIP, Position.GULLY, Position.POINT,
                 Position.COVER, Position.MID_OFF, Position.MID_ON, Position.MIDWICKET, Position.SQUARE_LEG);
         assertSame(nobodyOut, OverRate.broughtIn(nobodyOut));

@@ -2,9 +2,11 @@ package org.merrihurst.subtletungsten.engine;
 
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Extra;
+import org.merrihurst.subtletungsten.model.InningsPhase;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.field.Depth;
 import org.merrihurst.subtletungsten.model.field.Field;
+import org.merrihurst.subtletungsten.model.field.FieldRestrictions;
 import org.merrihurst.subtletungsten.model.field.Position;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
@@ -19,9 +21,8 @@ import java.util.List;
  * time a wicket, a review or a break takes is allowed for in the laws, so it isn't counted. It's worked out from the
  * overs alone, so it draws nothing and nothing about it needs saving.
  * <ul>
- *     <li>In a T20, a side that isn't ready to bowl the first ball of the last over by the time the innings should
- *     have ended has one fewer fielder allowed outside the circle for every over it starts after that time (see
- *     {@link #behind}).</li>
+ *     <li>In a T20, a side whose finished overs have taken longer than the whole innings was scheduled to has one
+ *     fewer fielder allowed outside the circle for the rest of the innings (see {@link #behind}).</li>
  *     <li>In the County Championship, a side that bowls fewer than {@link #CHAMPIONSHIP_OVERS_AN_HOUR} overs an hour
  *     over a match loses a point for each over it was short (see {@link #oversShort}).</li>
  * </ul>
@@ -128,30 +129,36 @@ public final class OverRate {
     }
 
     /**
-     * Brings one fielder in from the deep to the ring, to the nearest free position on the same side of the wicket
-     * and of square, so that the field keeps to the other restrictions. Of the deep fielders, it's the one with the
-     * shortest way to go, so the field changes as little as it can.
+     * Brings one fielder in from the deep to the ring. Of the moves the T20 restrictions allow, it's the shortest to
+     * a free position on the same side of the wicket and of square, so the field changes as little as it can, or
+     * failing that the shortest to anywhere else in the ring.
      *
      * @return the field with one fewer outside the circle, or the field itself if nobody is out there
      */
     public static Field broughtIn(Field field) {
-        Position from = null;
-        Position to = null;
+        Field best = field;
         int nearest = Integer.MAX_VALUE;
         for (Position deep : field.positions()) {
             if (!deep.isOutsideCircle()) {
                 continue;
             }
             for (Position ring : Position.values()) {
-                int distance = Math.abs(ring.angle() - deep.angle());
-                if (ring.depth() == Depth.RING && !field.has(ring) && ring.isLegSide() == deep.isLegSide()
-                        && ring.isBehindSquareOnLegSide() == deep.isBehindSquareOnLegSide() && distance < nearest) {
-                    from = deep;
-                    to = ring;
+                if (ring.depth() != Depth.RING || field.has(ring)) {
+                    continue;
+                }
+                boolean alike = ring.isLegSide() == deep.isLegSide()
+                        && ring.isBehindSquareOnLegSide() == deep.isBehindSquareOnLegSide();
+                // Any move to the same side and of square beats any other, however far
+                int apart = Math.abs(ring.angle() - deep.angle());
+                int distance = Math.min(apart, 360 - apart) + (alike ? 0 : 1000);
+                Field moved = field.move(deep, ring);
+                if (distance < nearest
+                        && FieldRestrictions.check(moved, MatchType.TWENTY_OVER, InningsPhase.NONE).isEmpty()) {
+                    best = moved;
                     nearest = distance;
                 }
             }
         }
-        return from == null ? field : field.move(from, to);
+        return best;
     }
 }

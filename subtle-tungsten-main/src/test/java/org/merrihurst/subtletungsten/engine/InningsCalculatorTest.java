@@ -1,10 +1,5 @@
 package org.merrihurst.subtletungsten.engine;
 
-import org.merrihurst.subtletungsten.model.field.Position;
-import org.merrihurst.subtletungsten.model.field.Field;
-import org.merrihurst.subtletungsten.model.field.FieldPreset;
-import org.merrihurst.subtletungsten.model.players.BowlingStyle;
-import org.merrihurst.subtletungsten.model.field.FieldSetting;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.engine.ball.BallCalculator;
 import org.merrihurst.subtletungsten.engine.ball.Pressure;
@@ -30,6 +25,11 @@ import org.merrihurst.subtletungsten.model.scorekeeping.InningsStatus;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 import org.merrihurst.subtletungsten.model.scorekeeping.PartOver;
 import org.merrihurst.subtletungsten.model.players.Players;
+import org.merrihurst.subtletungsten.model.field.Field;
+import org.merrihurst.subtletungsten.model.field.FieldPreset;
+import org.merrihurst.subtletungsten.model.field.FieldSetting;
+import org.merrihurst.subtletungsten.model.field.Position;
+import org.merrihurst.subtletungsten.model.players.BowlingStyle;
 
 import java.util.ArrayList;
 import java.util.Collections;
