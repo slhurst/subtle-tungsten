@@ -8,6 +8,7 @@ import org.merrihurst.subtletungsten.engine.Fielding;
 import org.merrihurst.subtletungsten.engine.Form;
 import org.merrihurst.subtletungsten.engine.Groundkeeping;
 import org.merrihurst.subtletungsten.engine.InningsCalculator;
+import org.merrihurst.subtletungsten.engine.Knocks;
 import org.merrihurst.subtletungsten.engine.MatchStage;
 import org.merrihurst.subtletungsten.engine.OverCalculator;
 import org.merrihurst.subtletungsten.engine.PitchInPlay;
@@ -26,6 +27,7 @@ import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchFitness;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.MatchWeather;
+import org.merrihurst.subtletungsten.model.Reserves;
 import org.merrihurst.subtletungsten.model.Toss;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
 import org.merrihurst.subtletungsten.model.league.Groundsperson;
@@ -61,9 +63,9 @@ import java.util.stream.Stream;
  * It's the batch simulator's {@code playMatch}, with the toss, the weather, the follow-on, the ground's pitch and
  * injuries added. Form, fielding, umpiring, where balls land, the pitch and where shots go draw from the same
  * generators, split in the same order, as there. Each influence added here has a generator of its own split after
- * those, in this order: the toss, the weather, the ground's pitch, injuries and the cup's tie-break. All are split
- * whether or not they're used, so switching one on or off moves none of the others, and with all of them off a fixture
- * is the simulator's match, ball for ball.
+ * those, in this order: the toss, the weather, the ground's pitch, injuries, the cup's tie-break and the knocks that
+ * make batters retire hurt. All are split whether or not they're used, so switching one on or off moves none of the
+ * others, and with all of them off a fixture is the simulator's match, ball for ball.
  * <p>
  * It keeps nothing from one fixture to the next, so any number can be played at once.
  */
@@ -295,7 +297,7 @@ public class FixtureSimulator {
 
     /**
      * What the setup's players bring into a match the user plays it as: their carried tiredness, and their chances of
-     * being hurt bowling if injuries are on, so that it plays as {@link #play} would.
+     * being hurt bowling, or by a ball while batting, if injuries are on, so that it plays as {@link #play} would.
      */
     public static MatchFitness fitnessOf(FixtureSetup setup) {
         Map<String, Double> carried = new HashMap<>();
@@ -310,7 +312,22 @@ public class FixtureSimulator {
                 overRisk.put(player.player().name(), setup.injuries().overRisk(player));
             }
         }
-        return new MatchFitness(carried, overRisk, nerves);
+        return new MatchFitness(carried, overRisk, nerves, setup.injuries().knockRisk());
+    }
+
+    /**
+     * @return who each of the setup's sides can bring on for a concussed batter: the rest of its match squad, leaving
+     * out anyone who shares a name with a player in either XI, as the engine tells players apart by name
+     */
+    public static Reserves reservesOf(FixtureSetup setup) {
+        Set<String> names = Stream.concat(setup.home().xi().stream(), setup.away().xi().stream())
+                .map(p -> p.player().name()).collect(Collectors.toSet());
+        Map<Long, List<Player>> sides = new HashMap<>();
+        for (FixtureSide side : List.of(setup.home(), setup.away())) {
+            sides.put((long) side.clubId(), side.reservePlayers().stream().filter(p -> !names.contains(p.name()))
+                    .toList());
+        }
+        return new Reserves(sides);
     }
 
     /**
@@ -379,6 +396,8 @@ public class FixtureSimulator {
         private final SplittableRandom weatherRandom;
         private final SplittableRandom injuryRandom;
         private final SplittableRandom tieRandom;
+        /** The chance of a knock (see {@code MatchFitness.knockRisk}), which only a fixture with injuries has. */
+        private final double knockRisk;
         private final Captain captain = RulebookCaptain.followingTheInnings();
         /**
          * Chooses when someone is unfit, which the captain doesn't allow for. It follows the bowlers' tiredness by
@@ -414,13 +433,16 @@ public class FixtureSimulator {
             Umpiring umpiring = Umpiring.seeded(formRandom.split());
             Delivering delivering = Delivering.seeded(formRandom.split());
             SplittableRandom pitchRandom = formRandom.split();
-            this.inningsCalculator = new InningsCalculator(new OverCalculator(new DesBallCalculator(setup.seed()),
-                    fielding, umpiring, delivering, Strokeplay.seeded(formRandom.split())));
+            Strokeplay strokeplay = Strokeplay.seeded(formRandom.split());
             this.tossRandom = formRandom.split();
             this.weatherRandom = formRandom.split();
             SplittableRandom groundRandom = formRandom.split();
             this.injuryRandom = formRandom.split();
             this.tieRandom = formRandom.split();
+            Knocks knocks = Knocks.seeded(formRandom.split());
+            this.inningsCalculator = new InningsCalculator(new OverCalculator(new DesBallCalculator(setup.seed()),
+                    fielding, umpiring, delivering, strokeplay, knocks));
+            this.knockRisk = setup.injuries().knockRisk();
             this.surface = setup.influences().pitch()
                     ? PitchPreparation.draw(setup.pitchLeaning(), setup.pitchRequest(), setup.groundsperson(),
                             setup.groundkeeping(), groundRandom)
@@ -432,6 +454,9 @@ public class FixtureSimulator {
                 }
                 leaguePlayers.put(player.player(), player);
             }
+            // A reserve who comes on for a concussed batter may bowl, and be hurt doing it
+            Stream.concat(setup.home().reserves().stream(), setup.away().reserves().stream())
+                    .forEach(player -> leaguePlayers.putIfAbsent(player.player(), player));
         }
 
         /**
@@ -444,6 +469,7 @@ public class FixtureSimulator {
             // Whose game it is follows from whose sides play it
             Match match = new Match(setup.fixture().id(), ImmutableList.of(), home, away, type, null, weather, surface)
                     .withGround(setup.ground())
+                    .withReserves(reservesOf(setup))
                     .withCategory(ClubIds.categoryOf(setup.fixture().homeClubId()));
             Team battingFirst = home;
             if (setup.influences().toss()) {
@@ -474,7 +500,9 @@ public class FixtureSimulator {
             Team batting = latest == null ? battingFirst
                     : setup.influences().followOn() && match.isFollowOnAvailable() ? latest.getBattingTeam()
                     : latest.getBowlingTeam();
-            Team bowling = other(batting);
+            // As the sides now stand, with anyone concussed earlier in the match replaced
+            batting = match.asItStands(batting);
+            Team bowling = match.asItStands(other(batting));
             // The rule itself, not the captain's: a captain never declares for the match's player team, which is
             // the user's in the app
             Innings innings = new Innings(bowling, batting, DeclarationRule.forNextInnings(match, batting), type);
@@ -505,6 +533,8 @@ public class FixtureSimulator {
                     .feeling(nerves)
                     .following(minds)
                     .playing(match.category())
+                    .knocking(knockRisk)
+                    .replacingFrom(match.reservesLeft())
                     .calculateNextOver(innings, bowler, InningsCalculator.Captains.both(captain), match.pitch(),
                             stage.workload(), match.weatherNow());
             // Otherwise the match would never end
@@ -517,6 +547,8 @@ public class FixtureSimulator {
             }
             match.applyRain();
             injure(bowling, bowler, stage, innings);
+            // A batter hurt too badly to come back bowls no more in the match either
+            unfit.addAll(innings.getHurt());
         }
 
         /**
@@ -533,6 +565,8 @@ public class FixtureSimulator {
             }
             if (Injuries.canSpareABowler(bowling, unfit)) {
                 unfit.add(bowler);
+                // Kept on the innings too, for its scorecard and commentary, though the captain asks this one
+                innings.injure(bowler);
             }
         }
     }

@@ -9,6 +9,8 @@ import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchFitness;
 import org.merrihurst.subtletungsten.model.MatchWeather;
 import org.merrihurst.subtletungsten.model.MissedChance;
+import org.merrihurst.subtletungsten.model.Reserves;
+import org.merrihurst.subtletungsten.model.RetiredHurt;
 import org.merrihurst.subtletungsten.model.Stoppage;
 import org.merrihurst.subtletungsten.model.Toss;
 import org.merrihurst.subtletungsten.model.field.Field;
@@ -54,6 +56,8 @@ import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedOver;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedPartOver;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedPitch;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedPlayer;
+import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedReserves;
+import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedRetired;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedShot;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedSpot;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedStoppage;
@@ -68,12 +72,14 @@ import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.OptionalLong;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * Turns matches into the saved format and back.
@@ -84,34 +90,42 @@ import java.util.stream.Collectors;
 public final class MatchMapper {
 
     /**
-     * The version of the format that's written, to be stored alongside the JSON. It, {@link #WITHOUT_FINER},
-     * {@link #WITHOUT_CATEGORY}, {@link #WITHOUT_NERVES} and {@link #WITHOUT_GROUND} are the only versions read: a
-     * match saved in any other is refused.
+     * The version of the format that's written, to be stored alongside the JSON. It, {@link #WITHOUT_RETIREMENTS},
+     * {@link #WITHOUT_FINER}, {@link #WITHOUT_CATEGORY}, {@link #WITHOUT_NERVES} and {@link #WITHOUT_GROUND} are the
+     * only versions read: a match saved in any other is refused.
      */
-    public static final int FORMAT_VERSION = 18;
+    public static final int FORMAT_VERSION = 19;
+
+    /**
+     * The version before batters could retire hurt and be replaced, whose balls are read as hurting nobody and whose
+     * matches as having nobody in reserve and no chance of a knock, as every match then had. It and every older
+     * version have ball rows without the retirement, which are read as if they had none.
+     */
+    static final int WITHOUT_RETIREMENTS = 18;
 
     /**
      * The version before players had composure, stamina, death bowling, close catching and throwing, whose players read
      * with each equal to its headline rating, as everyone's then was, so a match in progress plays on as it would have.
-     * Its innings and over rows are the same as the current version's.
+     * Its innings and over rows are as {@link #WITHOUT_RETIREMENTS}'s.
      */
     static final int WITHOUT_FINER = 17;
 
     /**
      * The version before a match said whose game it was, whose matches are read as {@link Category#MEN}'s, as every
-     * match then was. Its innings and over rows are the same as the current version's.
+     * match then was. Its innings and over rows are as {@link #WITHOUT_RETIREMENTS}'s.
      */
     static final int WITHOUT_CATEGORY = 16;
 
     /**
      * The version before the players' nerves were saved, whose matches are read as ones nobody was nervous about,
-     * as nobody then was, and as men's. Its innings and over rows are the same as the current version's.
+     * as nobody then was, and as men's. Its innings and over rows are as {@link #WITHOUT_RETIREMENTS}'s.
      */
     static final int WITHOUT_NERVES = 15;
 
     /**
      * The version before the ground was saved, whose matches are read as played at {@link MatchGround#NEUTRAL}, where
-     * every match then was, without nerves and as men's. Its innings and over rows are the same as the current version's.
+     * every match then was, without nerves and as men's. Its innings and over rows are as
+     * {@link #WITHOUT_RETIREMENTS}'s.
      */
     static final int WITHOUT_GROUND = 14;
 
@@ -162,7 +176,8 @@ public final class MatchMapper {
     public static Match decode(StoredMatch stored) {
         MatchRow match = switch (stored.formatVersion()) {
             case FORMAT_VERSION -> JSON.readValue(stored.json(), MatchRow.class);
-            case WITHOUT_FINER, WITHOUT_CATEGORY, WITHOUT_NERVES, WITHOUT_GROUND -> upgraded(stored.json(), stored.formatVersion());
+            case WITHOUT_RETIREMENTS, WITHOUT_FINER, WITHOUT_CATEGORY, WITHOUT_NERVES, WITHOUT_GROUND ->
+                    upgraded(stored.json(), stored.formatVersion());
             default -> throw new IllegalArgumentException("Unknown match format version " + stored.formatVersion());
         };
         List<SavedInnings> inningses = new ArrayList<>();
@@ -171,11 +186,14 @@ public final class MatchMapper {
             if (storedInnings.json() == null) {
                 throw new IllegalArgumentException("Innings " + storedInnings.index() + " has overs but no row");
             }
-            InningsRow innings = JSON.readValue(storedInnings.json(), InningsRow.class);
+            boolean old = stored.formatVersion() < FORMAT_VERSION;
+            InningsRow innings = old ? JSON.treeToValue(unhurt(JSON.readTree(storedInnings.json()), "partOver"),
+                    InningsRow.class) : JSON.readValue(storedInnings.json(), InningsRow.class);
             List<SavedOver> overs = new ArrayList<>();
             for (StoredOver over : storedInnings.overs()) {
                 checkIndex("Over", over.index(), overs.size());
-                overs.add(JSON.readValue(over.json(), SavedOver.class));
+                overs.add(old ? JSON.treeToValue(unhurt(JSON.readTree(over.json()), null), SavedOver.class)
+                        : JSON.readValue(over.json(), SavedOver.class));
             }
             inningses.add(new SavedInnings(innings.battingTeamId(), innings.bowlingTeamId(), overs, innings.partOver(),
                     innings.status(), innings.declared(), innings.runsToWin(), innings.maxOvers(),
@@ -183,7 +201,25 @@ public final class MatchMapper {
         }
         return fromSaved(new SavedMatch(match.id(), match.type(), match.toss(), match.playerTeam(),
                 match.opposingTeam(), inningses), weather(match.weather()), surface(match.pitch()),
-                fitness(match.fitness()), ground(match.ground()), match.category());
+                fitness(match.fitness()), ground(match.ground()), match.category(), match.reserves());
+    }
+
+    /**
+     * Gives each ball of a row saved before batters retired hurt the retirement it lacks, which is none.
+     *
+     * @param within the field holding the balls' over, or {@code null} if the row is the over
+     * @return the row, as the current version would have written it
+     */
+    private static JsonNode unhurt(JsonNode row, String within) {
+        JsonNode over = within == null ? row : row.get(within);
+        if (over != null && over.get("balls") instanceof ArrayNode balls) {
+            balls.forEach(ball -> {
+                if (ball instanceof ObjectNode saved && !saved.has("retired")) {
+                    saved.putNull("retired");
+                }
+            });
+        }
+        return row;
     }
 
     /**
@@ -209,6 +245,12 @@ public final class MatchMapper {
         }
         if (version <= WITHOUT_CATEGORY) {
             row.put("category", Category.MEN.name());
+        }
+        if (version <= WITHOUT_RETIREMENTS) {
+            row.putArray("reserves");
+            if (row.get("fitness") instanceof ObjectNode fitness) {
+                fitness.put("knockRisk", 0.0);
+            }
         }
         for (String team : List.of("playerTeam", "opposingTeam")) {
             if (row.get(team) instanceof ObjectNode side && side.get("players") instanceof ArrayNode players) {
@@ -255,15 +297,18 @@ public final class MatchMapper {
      * @param fitness what its players brought into it, likewise
      * @param ground   where it's played, likewise
      * @param category whose game it is, likewise
+     * @param savedReserves who each side had in reserve, likewise
      * @return the match, with each innings ready to be played on
      * @throws IllegalArgumentException if it refers to a team or player that isn't there, names a player twice in a
      *                                  side, has a side bowl to itself, or holds values the domain doesn't allow. It
      *                                  isn't checked that the inningses could have been played in that order
      */
     private static Match fromSaved(SavedMatch saved, MatchWeather weather, PitchSurface surface, MatchFitness fitness,
-                                   MatchGround ground, Category category) {
-        Side player = Side.of(saved.playerTeam());
-        Side opposition = Side.of(saved.opposingTeam());
+                                   MatchGround ground, Category category, List<SavedReserves> savedReserves) {
+        Map<Long, List<SavedPlayer>> reserved = new HashMap<>();
+        savedReserves.forEach(r -> reserved.put(r.teamId(), r.players()));
+        Side player = Side.of(saved.playerTeam(), reserved.getOrDefault(saved.playerTeam().id(), List.of()));
+        Side opposition = Side.of(saved.opposingTeam(), reserved.getOrDefault(saved.opposingTeam().id(), List.of()));
         Function<Long, Side> sides = id -> {
             if (id == player.team().id()) {
                 return player;
@@ -277,7 +322,9 @@ public final class MatchMapper {
         Toss toss = savedToss == null ? null : new Toss(savedToss.landed(), sides.apply(savedToss.winnerTeamId()).team(),
                 savedToss.battingFirstTeamId() == null ? null : sides.apply(savedToss.battingFirstTeamId()).team());
         Match match = new Match(saved.id(), ImmutableList.of(), player.team(), opposition.team(), saved.type(), toss,
-                weather, surface, fitness, ground, category);
+                weather, surface, fitness, ground, category,
+                new Reserves(Map.of(player.team().id(), player.reserves(), opposition.team().id(),
+                        opposition.reserves())));
         for (SavedInnings innings : saved.inningses()) {
             // The match so far is as it was when this innings started, which is what the declaration rule is made from
             match = match.withInnings(innings(match, innings, sides.apply(innings.battingTeamId()),
@@ -289,7 +336,12 @@ public final class MatchMapper {
     private static MatchRow row(Match match) {
         return new MatchRow(match.id(), match.type(), saved(match.toss()), saved(match.playerTeam()),
                 saved(match.opposingTeam()), saved(match.weather()),
-                saved(match.surface()), saved(match.fitness()), saved(match.ground()), match.category());
+                saved(match.surface()), saved(match.fitness()), saved(match.ground()), match.category(),
+                Stream.of(match.playerTeam(), match.opposingTeam())
+                        .filter(team -> !match.reserves().of(team).isEmpty())
+                        .map(team -> new SavedReserves(team.id(),
+                                match.reserves().of(team).stream().map(MatchMapper::saved).toList()))
+                        .toList());
     }
 
     private static SavedGround saved(MatchGround ground) {
@@ -303,11 +355,11 @@ public final class MatchMapper {
     }
 
     private static SavedFitness saved(MatchFitness fitness) {
-        return new SavedFitness(fitness.carried(), fitness.overRisk(), fitness.nerves());
+        return new SavedFitness(fitness.carried(), fitness.overRisk(), fitness.nerves(), fitness.knockRisk());
     }
 
     private static MatchFitness fitness(SavedFitness saved) {
-        return new MatchFitness(saved.carried(), saved.overRisk(), saved.nerves());
+        return new MatchFitness(saved.carried(), saved.overRisk(), saved.nerves(), saved.knockRisk());
     }
 
     private static SavedWeather saved(MatchWeather weather) {
@@ -439,7 +491,9 @@ public final class MatchMapper {
         return new SavedBall(ball.runs(), ball.wicket(), name(ball.batter()), ball.wicketType(), name(ball.fielder()),
                 ball.extra(), name(ball.nonStriker()), ball.nonStrikerOut(),
                 missed == null ? null : new SavedMissedChance(missed.type(), name(missed.fielder())),
-                saved(ball.appeal()), saved(ball.trajectory()), saved(ball.shot()));
+                saved(ball.appeal()), saved(ball.trajectory()), saved(ball.shot()),
+                ball.retired() == null ? null
+                        : new SavedRetired(ball.retired().injury(), name(ball.retired().replacement())));
     }
 
     private static SavedShot saved(Shot shot) {
@@ -478,19 +532,22 @@ public final class MatchMapper {
     }
 
     /**
-     * A restored XI, with its players by name. Each side has its own, as the other may have a namesake.
+     * A restored XI and its reserves, with its players by name. Each side has its own, as the other may have a
+     * namesake.
      */
-    private record Side(Team team, Map<String, Player> byName) {
+    private record Side(Team team, List<Player> reserves, Map<String, Player> byName) {
 
-        static Side of(SavedTeam saved) {
+        static Side of(SavedTeam saved, List<SavedPlayer> savedReserves) {
             List<Player> players = saved.players().stream().map(MatchMapper::player).toList();
+            List<Player> reserves = savedReserves.stream().map(MatchMapper::player).toList();
             // Players are identified by name, so two of the same name in a side couldn't be told apart
-            Map<String, Player> byName = players.stream().collect(Collectors.toMap(Player::name, Function.identity(),
+            Map<String, Player> byName = Stream.concat(players.stream(), reserves.stream())
+                    .collect(Collectors.toMap(Player::name, Function.identity(),
                     (first, _) -> {
                         throw new IllegalArgumentException(first.name() + " is in the " + saved.name() + " XI twice");
                     }));
             Player keeper = find(byName, saved.name(), saved.wicketkeeper());
-            return new Side(new Team(players, saved.name(), saved.id(), keeper), byName);
+            return new Side(new Team(players, saved.name(), saved.id(), keeper), reserves, byName);
         }
 
         /**
@@ -542,8 +599,10 @@ public final class MatchMapper {
         Map<Player, BattingAggression> aggression = saved.aggression().entrySet().stream()
                 .collect(Collectors.toMap(e -> batting.player(e.getKey()), Map.Entry::getValue));
         // The rule isn't saved, and the mapper has no captain, so a restored innings declares by the rulebook. A captain
-        // whose declarations differ from RulebookCaptain's would need the rule (or the captain) restored here
-        return Innings.restore(bowling.team(), batting.team(), DeclarationRule.forCaptainOf(before, batting.team()),
+        // whose declarations differ from RulebookCaptain's would need the rule (or the captain) restored here. The
+        // sides are as they stood when it started, with anyone concussed before then replaced
+        return Innings.restore(before.asItStands(bowling.team()), before.asItStands(batting.team()),
+                DeclarationRule.forCaptainOf(before, batting.team()),
                 before.type(), new Innings.State(overs, partOver, saved.status(), saved.declared(), saved.runsToWin(),
                         saved.maxOvers(), aggression,
                         saved.fieldChanges().stream()
@@ -562,7 +621,9 @@ public final class MatchMapper {
                     bowling.player(ball.fielder()), ball.extra(), batting.player(ball.nonStriker()),
                     ball.nonStrikerOut(),
                     missed == null ? null : new MissedChance(missed.type(), bowling.player(missed.fielder())),
-                    appeal(ball.appeal(), bowling), trajectory(ball.trajectory()), shot(ball.shot()));
+                    appeal(ball.appeal(), bowling), trajectory(ball.trajectory()), shot(ball.shot()),
+                    ball.retired() == null ? null : new RetiredHurt(ball.retired().injury(),
+                            batting.player(ball.retired().replacement())));
         }).collect(ImmutableList.toImmutableList());
     }
 

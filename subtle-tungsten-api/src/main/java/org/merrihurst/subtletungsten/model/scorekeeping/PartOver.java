@@ -49,7 +49,37 @@ public record PartOver(Player bowler, ImmutableList<BallResult> balls, Player st
     }
 
     /**
-     * @return whether a wicket has left one end empty, waiting for the next batter
+     * @return the batter concussed by the last ball, whose replacement has yet to be chosen, or {@code null} if nobody
+     * is waiting to be replaced. A side with nobody to send on never chooses one
+     */
+    public Player awaitingReplacement() {
+        if (balls.isEmpty()) {
+            return null;
+        }
+        BallResult last = balls.getLast();
+        return last.retired() != null && last.retired().awaitingReplacement() ? last.batter() : null;
+    }
+
+    /**
+     * Brings on a replacement for the batter concussed by the last ball. They join the XI in the concussed batter's
+     * place, but the end the batter left is still empty for whoever goes in next.
+     *
+     * @throws IllegalStateException if nobody is {@linkplain #awaitingReplacement() waiting to be replaced}
+     */
+    public PartOver withReplacement(Player replacement) {
+        if (awaitingReplacement() == null) {
+            throw new IllegalStateException("Nobody is waiting to be replaced");
+        }
+        BallResult last = balls.getLast();
+        ImmutableList<BallResult> replaced = ImmutableList.<BallResult>builder()
+                .addAll(balls.subList(0, balls.size() - 1))
+                .add(last.withRetired(last.retired().withReplacement(replacement)))
+                .build();
+        return new PartOver(bowler, replaced, striker, nonStriker);
+    }
+
+    /**
+     * @return whether a wicket, or a batter retiring hurt, has left one end empty, waiting for the next batter
      */
     public boolean needsBatter() {
         return striker == null || nonStriker == null;

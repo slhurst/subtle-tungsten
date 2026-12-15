@@ -23,6 +23,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.random.RandomGenerator;
 
 /**
@@ -164,6 +165,10 @@ final class Matchmaking {
             xi.add(new LeaguePlayer(player.id(), player.player().withForm(today), player.age(), player.nationality(),
                     player.overseas(), player.potential(), player.category()));
         }
-        return new FixtureSide(clubId, clubs.club(clubId).name(), xi, picked.selection().keeperId());
+        // The reserves draw no form of their own, as that would change every later draw of the fixture's form
+        List<LeaguePlayer> reserves = picked.selection().squad().stream()
+                .filter(id -> !picked.selection().xi().contains(id))
+                .map(byId::get).filter(Objects::nonNull).map(Candidate::player).toList();
+        return new FixtureSide(clubId, clubs.club(clubId).name(), xi, picked.selection().keeperId(), reserves);
     }
 }

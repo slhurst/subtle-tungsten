@@ -30,6 +30,7 @@ import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchFitness;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.MatchWeather;
+import org.merrihurst.subtletungsten.model.Reserves;
 import org.merrihurst.subtletungsten.model.Toss;
 import org.merrihurst.subtletungsten.model.ground.MatchGround;
 import org.merrihurst.subtletungsten.model.pitch.PitchSurface;
@@ -542,10 +543,11 @@ public final class CareerEngine {
      * @param coin       which way the coin lands, if the user tosses it
      * @param fitness    the players' carried tiredness and chances of injury, as a simulation would have them
      * @param ground     where it's played
+     * @param reserves   who each side can bring on for a concussed batter
      */
     public record OwnMatch(Fixture fixture, Team playerTeam, Team opposition, MatchType type, MatchWeather weather,
                            PitchSurface surface, Toss.Coin coin, OwnFixture link, MatchFitness fitness,
-                           MatchGround ground) {
+                           MatchGround ground, Reserves reserves) {
     }
 
     /**
@@ -601,11 +603,11 @@ public final class CareerEngine {
                 away.selection().xi(), away.selection().keeperId(), null);
         boolean reserveDay = isReserveDay(career, fixtureId);
         Conditions conditions = conditionsOf(whole, fixture);
+        FixtureSetup setup = matchmaking.setup(fixture, home, away, career.squads().conditions());
         return new OwnMatch(fixture, formed.get(userHome ? 0 : 1), formed.get(userHome ? 1 : 0), type,
                 conditions.weather(), conditions.surface(),
                 reserveDay ? FixtureSimulator.reserveDayCoinOf(seed) : FixtureSimulator.coinOf(seed), link,
-                FixtureSimulator.fitnessOf(matchmaking.setup(fixture, home, away, career.squads().conditions())),
-                clubs.venue(fixture));
+                FixtureSimulator.fitnessOf(setup), clubs.venue(fixture), FixtureSimulator.reservesOf(setup));
     }
 
     /**

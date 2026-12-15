@@ -6,6 +6,7 @@ import org.merrihurst.subtletungsten.engine.mind.Captain;
 import org.merrihurst.subtletungsten.engine.mind.RulebookCaptain;
 import org.merrihurst.subtletungsten.model.Stoppage;
 import org.merrihurst.subtletungsten.model.MatchWeather;
+import org.merrihurst.subtletungsten.model.Reserves;
 import com.google.common.collect.ImmutableList;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.engine.InningsCalculator;
@@ -483,9 +484,9 @@ class MatchSetupTest extends MatchFixture {
         UUID token = UUID.randomUUID();
 
         Match made = setup.createLeagueMatch(client, token, you, them, MatchType.TWENTY_OVER, MatchWeather.NEUTRAL,
-                PitchSurface.NEUTRAL, Toss.Coin.HEADS, MatchFitness.NONE, MatchGround.NEUTRAL, Category.WOMEN);
+                PitchSurface.NEUTRAL, Toss.Coin.HEADS, MatchFitness.NONE, MatchGround.NEUTRAL, Category.WOMEN, Reserves.NONE);
         Match again = setup.createLeagueMatch(client, token, you, them, MatchType.TWENTY_OVER, MatchWeather.NEUTRAL,
-                PitchSurface.NEUTRAL, Toss.Coin.HEADS, MatchFitness.NONE, MatchGround.NEUTRAL, Category.WOMEN);
+                PitchSurface.NEUTRAL, Toss.Coin.HEADS, MatchFitness.NONE, MatchGround.NEUTRAL, Category.WOMEN, Reserves.NONE);
 
         assertEquals(made.id(), again.id());
         assertEquals(Category.WOMEN, made.category());

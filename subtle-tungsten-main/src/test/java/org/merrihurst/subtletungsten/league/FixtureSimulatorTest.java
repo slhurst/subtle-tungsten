@@ -3,13 +3,16 @@ package org.merrihurst.subtletungsten.league;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.Slow;
 import org.merrihurst.subtletungsten.engine.Groundkeeping;
+import org.merrihurst.subtletungsten.engine.Knocks;
 import org.merrihurst.subtletungsten.engine.RainForecast;
 import org.merrihurst.subtletungsten.league.squad.Injuries;
 import org.merrihurst.subtletungsten.league.squad.Temperament;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
+import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.Reserves;
 import org.merrihurst.subtletungsten.model.ground.Boundary;
 import org.merrihurst.subtletungsten.model.ground.MatchGround;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
@@ -23,6 +26,7 @@ import org.merrihurst.subtletungsten.model.league.PlayerPerformance;
 import org.merrihurst.subtletungsten.model.pitch.PitchType;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
 import org.merrihurst.subtletungsten.model.players.BowlingArm;
+import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Players;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
@@ -348,6 +352,67 @@ class FixtureSimulatorTest {
                 .map(i -> simulator.play(withSeed(setup, (int) i).withInjuries(injuries).withTiredness(tiredness))
                         .injured().size())
                 .sum();
+    }
+
+    /**
+     * @return the setup, with each side given two reserves, the second sharing a name with one of the other side
+     */
+    private static FixtureSetup withReserves(FixtureSetup setup) {
+        FixtureSide home = setup.home();
+        FixtureSide away = setup.away();
+        List<LeaguePlayer> homeReserves = List.of(
+                new LeaguePlayer(home.clubId() * 100 + 20, Players.named("Kent 12").batting(80).bowling(10).build(),
+                        25, "English", false, 90),
+                new LeaguePlayer(home.clubId() * 100 + 21, Players.named("Essex 1").build(), 25, "English", false,
+                        90));
+        List<LeaguePlayer> awayReserves = List.of(new LeaguePlayer(away.clubId() * 100 + 20,
+                Players.named("Essex 12").batting(80).bowling(10).build(), 25, "English", false, 90));
+        return new FixtureSetup(setup.fixture(),
+                new FixtureSide(home.clubId(), home.name(), home.xi(), home.wicketkeeperId(), homeReserves),
+                new FixtureSide(away.clubId(), away.name(), away.xi(), away.wicketkeeperId(), awayReserves),
+                setup.pitchLeaning(), setup.seed(), setup.influences(), setup.tiredness(), setup.injuries(),
+                setup.ground(), setup.groundkeeping());
+    }
+
+    @Test
+    void battersRetireHurtAndThoseWhoCantComeBackAreInjured() {
+        FixtureSetup setup = withReserves(LeagueFixtures.setup(3, CompetitionFormat.FOUR_DAY, PitchType.BALANCED, 0))
+                .withInjuries(Injuries.withKnockRiskTimes(60));
+
+        FixtureSimulator.Simulation simulation = simulator.simulate(setup);
+
+        List<BallResult> retirements = simulation.match().inningses().stream()
+                .flatMap(i -> i.getOvers().stream()).flatMap(o -> o.ballResults().stream())
+                .filter(b -> b.retired() != null).toList();
+        assertFalse(retirements.isEmpty());
+        Set<String> injured = Stream.concat(setup.home().xi().stream(), setup.away().xi().stream())
+                .filter(p -> simulation.played().injured().contains(p.id()))
+                .map(p -> p.player().name()).collect(Collectors.toSet());
+        // A knocked batter may be hurt in other ways too, so only those who couldn't come back are sure to be injured
+        List<BallResult> serious = retirements.stream().filter(b -> !b.retired().injury().resumes()).toList();
+        assertFalse(serious.isEmpty());
+        serious.forEach(ball -> assertTrue(injured.contains(ball.batter().name()), ball.batter().name()));
+        // The same again, as the knocks draw from the fixture's own generator
+        assertEquals(simulation.played(), simulator.simulate(setup).played());
+    }
+
+    @Test
+    void aSidesReservesLeaveOutAnyoneNamedLikeAPlayer() {
+        Reserves reserves = FixtureSimulator.reservesOf(withReserves(
+                LeagueFixtures.setup(3, CompetitionFormat.FOUR_DAY, PitchType.BALANCED, 0)));
+
+        assertEquals(List.of("Kent 12"), reserves.sides().get((long) LeagueFixtures.KENT).stream()
+                .map(Player::name).toList());
+        assertEquals(List.of("Essex 12"), reserves.sides().get((long) LeagueFixtures.ESSEX).stream()
+                .map(Player::name).toList());
+    }
+
+    @Test
+    void theRiskOfAKnockIsOnlyScaledWithinReason() {
+        assertEquals(0, Injuries.OFF.knockRisk());
+        assertEquals(Knocks.CAREER_RISK, Injuries.ON.knockRisk());
+        assertThrows(IllegalArgumentException.class, () -> Injuries.withKnockRiskTimes(-1));
+        assertThrows(IllegalArgumentException.class, () -> Injuries.withKnockRiskTimes(1 / Knocks.CAREER_RISK));
     }
 
     private static FixtureSetup withSeed(FixtureSetup setup, int seed) {

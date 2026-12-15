@@ -314,6 +314,7 @@ public class MatchService {
             case MatchCommand.NextBatter(String batterName, BattingAggression aggression) ->
                     nextBatter(match, innings, batterName, aggression);
             case MatchCommand.Review(Boolean review) -> review(match, innings, review);
+            case MatchCommand.Replace(String playerName) -> replace(match, innings, playerName);
             case MatchCommand.CaptainDecides _ ->
                     bowled(match, innings, () -> calculator(match).captainDecides(innings, captains(match, innings),
                             captain, match.pitch(), Workload.of(match), match.weatherNow()));
@@ -368,6 +369,22 @@ public class MatchService {
                     + " XI! Please choose someone still to bat");
         }
         return bowled(match, innings, () -> calculator(match).sendInBatter(innings, batter, aggression,
+                captains(match, innings), match.pitch(), Workload.of(match), match.weatherNow()));
+    }
+
+    private Reply replace(Match match, Innings innings, String playerName) {
+        if (!isPlayerBatting(match, innings)) {
+            return new Reply.Refused("Your side isn't batting");
+        }
+        if (playerName == null) {
+            return new Reply.Refused("Please choose who comes on");
+        }
+        Player replacement = match.reservesLeft(innings.getBattingTeam()).stream()
+                .filter(p -> p.name().equals(playerName)).findFirst().orElse(null);
+        if (replacement == null) {
+            return new Reply.Refused(playerName + " isn't one of your reserves! Please choose someone else");
+        }
+        return bowled(match, innings, () -> calculator(match).replaceConcussed(innings, replacement,
                 captains(match, innings), match.pitch(), Workload.of(match), match.weatherNow()));
     }
 
@@ -689,7 +706,8 @@ public class MatchService {
                     InningsView.replayBalls(match, occasion()),
                     Commentator.commentary(match)));
             case OverOutcome.Rejected rejected -> new Reply.Refused(rejected.reason());
-            case OverOutcome.Bowled _, OverOutcome.NeedsBatter _, OverOutcome.NeedsReview _ -> inPlay(match);
+            case OverOutcome.Bowled _, OverOutcome.NeedsBatter _, OverOutcome.NeedsReview _,
+                 OverOutcome.NeedsReplacement _ -> inPlay(match);
         };
     }
 
@@ -742,7 +760,8 @@ public class MatchService {
      */
     private InningsCalculator calculator(Match match) {
         return inningsCalculator.on(PitchInPlay.of(match)).settingFields(MatchStage.of(match)).at(match.ground())
-                .feeling(match.fitness().nerves()).playing(match.category());
+                .feeling(match.fitness().nerves()).playing(match.category()).knocking(match.fitness().knockRisk())
+                .replacingFrom(match.reservesLeft());
     }
 
     private InningsCalculator.Captains captains(Match match, Innings innings) {

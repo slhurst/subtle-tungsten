@@ -8,6 +8,7 @@ import org.merrihurst.subtletungsten.api.dto.toserver.FieldKeeping;
 import org.merrihurst.subtletungsten.api.dto.toserver.MatchAction;
 import org.merrihurst.subtletungsten.api.dto.toserver.NextBatter;
 import org.merrihurst.subtletungsten.api.dto.toserver.NextOver;
+import org.merrihurst.subtletungsten.api.dto.toserver.Replacement;
 import org.merrihurst.subtletungsten.api.dto.toserver.ReviewDecision;
 import org.merrihurst.subtletungsten.engine.moment.MomentThreshold;
 import org.merrihurst.subtletungsten.match.MatchCommand;
@@ -70,6 +71,16 @@ public class MatchStateController {
     }
 
     /**
+     * Brings on the user's choice of reserve for their batter just concussed, then bowls on as after any wicket.
+     */
+    @MessageMapping("/replacement")
+    @SendToUser(destinations = "/queue/state", broadcast = false)
+    public MatchState replacement(@Payload Replacement replacement, SimpMessageHeaderAccessor headers) {
+        return handle(headers, replacement.matchId, replacement.position,
+                new MatchCommand.Replace(replacement.playerName));
+    }
+
+    /**
      * Reviews or accepts the umpire's decision that has stopped the over, then bowls the rest of it.
      */
     @MessageMapping("/review")
@@ -79,7 +90,8 @@ public class MatchStateController {
     }
 
     /**
-     * Lets the computer's captain choose the next batter, or whether to review, for the user's side, then bowls the
+     * Lets the computer's captain choose the next batter, a concussed batter's replacement, or whether to review, for
+     * the user's side, then bowls the
      * rest of the over.
      */
     @MessageMapping("/captain")

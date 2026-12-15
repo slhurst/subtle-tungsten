@@ -18,12 +18,21 @@ public sealed interface OverOutcome {
     }
 
     /**
-     * A wicket stopped the over, so the batting side can choose who goes in next with
+     * A wicket, or a batter retiring hurt, stopped the over, so the batting side can choose who goes in next with
      * {@link InningsCalculator#sendInBatter}.
      *
      * @param partOver the over so far, with nobody on strike
      */
     record NeedsBatter(PartOver partOver) implements OverOutcome {
+    }
+
+    /**
+     * A batter has been concussed, and the over waits for the batting side to choose who replaces them with
+     * {@link InningsCalculator#replaceConcussed}, before the next batter goes in.
+     *
+     * @param partOver the over so far, its last ball the one that concussed the batter
+     */
+    record NeedsReplacement(PartOver partOver) implements OverOutcome {
     }
 
     /**

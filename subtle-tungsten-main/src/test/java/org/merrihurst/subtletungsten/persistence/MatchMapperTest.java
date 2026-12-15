@@ -32,6 +32,8 @@ import org.merrihurst.subtletungsten.model.ground.Boundary;
 import org.merrihurst.subtletungsten.model.ground.MatchGround;
 import org.merrihurst.subtletungsten.model.Stoppage;
 import org.merrihurst.subtletungsten.model.MissedChance;
+import org.merrihurst.subtletungsten.model.Reserves;
+import org.merrihurst.subtletungsten.model.RetiredHurt;
 import org.merrihurst.subtletungsten.model.Toss;
 import org.merrihurst.subtletungsten.model.Weather;
 import org.merrihurst.subtletungsten.model.WicketType;
@@ -366,8 +368,60 @@ class MatchMapperTest {
         assertEquals(65.5, match.ground().boundary().distanceTowards(22.5));
         assertEquals(OptionalLong.of(1), match.ground().homeTeamId());
         assertEquals(Category.WOMEN, match.category());
+        assertEquals(0.001, match.fitness().knockRisk());
+        assertEquals(List.of("You12"), match.reserves().of(match.playerTeam()).stream().map(Player::name).toList());
+        assertEquals(new RetiredHurt(RetiredHurt.Injury.KNOCK),
+                match.inningses().get(1).getOvers().getFirst().ballResults().getLast().retired());
         // Nothing is dropped or renamed on the way back out
         assertEquals(stored, MatchMapper.encode(stored.clientId(), stored.formToken(), match, Progress.NOTHING));
+    }
+
+    /**
+     * Matches saved before batters retired hurt are still read, as ones in which nobody did, nobody was in reserve and
+     * nobody could be hurt by a ball. Don't edit the sample to make this pass.
+     */
+    @Test
+    void aMatchSavedBeforeRetirementsHurtsNobody() throws IOException {
+        StoredMatch stored = sampleOfVersion(MatchMapper.WITHOUT_RETIREMENTS);
+        Match match = MatchMapper.decode(stored);
+
+        assertEquals(0, match.fitness().knockRisk());
+        assertEquals(Reserves.NONE.of(match.playerTeam()), match.reserves().of(match.playerTeam()));
+        for (Innings innings : match.inningses()) {
+            innings.getOvers().forEach(over -> over.ballResults().forEach(ball -> assertNull(ball.retired())));
+        }
+        assertTrue(match.getLatestInnings().getPartOver().balls().stream().allMatch(ball -> ball.retired() == null));
+        StoredMatch again = MatchMapper.encode(stored.clientId(), stored.formToken(), match, Progress.NOTHING);
+        assertEquals(MatchMapper.FORMAT_VERSION, again.formatVersion());
+        assertEquals(8, MatchMapper.decode(again).getLatestInnings().getRuns());
+    }
+
+    @Test
+    void aConcussionReplacementIsInTheSideAfterLoading() {
+        Player reserve = new Player("You12", you.players().getFirst().battingAttributes(),
+                you.players().getFirst().bowlingAttributes(), false, 0, you.players().getFirst().fielding());
+        Player concussed = you.players().get(0);
+        Player partner = you.players().get(1);
+        Player next = you.players().get(2);
+        BallResult hit = new BallResult(0, false, concussed, null).withNonStriker(partner)
+                .withRetired(new RetiredHurt(RetiredHurt.Injury.CONCUSSION, reserve));
+        BallResult dot = new BallResult(0, false, next, null).withNonStriker(partner);
+        Innings first = new Innings(them, you, _ -> false, MatchType.TEST);
+        first.setMaxOvers(1);
+        first.addOver(new Over(them.players().getLast(), ImmutableList.of(hit, dot, dot, dot, dot, dot), partner,
+                next));
+        Match match = match(MatchType.TEST, first)
+                .withReserves(new Reserves(Map.of(you.id(), List.of(reserve))))
+                .withFitness(new MatchFitness(Map.of(), Map.of(), Map.of(), 0.002));
+        Innings second = new Innings(match.asItStands(you), them, _ -> false, MatchType.TEST);
+
+        Match loaded = roundTrip(match.withInnings(second));
+
+        assertEquals(reserve, loaded.inningses().getFirst().getBattingTeam().players().getFirst());
+        assertEquals(reserve, loaded.getLatestInnings().getBowlingTeam().players().getFirst());
+        assertEquals(Set.of(concussed), loaded.injured());
+        assertEquals(List.of(), loaded.reservesLeft(you));
+        assertEquals(0.002, loaded.fitness().knockRisk());
     }
 
     /**

@@ -4,6 +4,7 @@ import org.merrihurst.subtletungsten.model.Appeal;
 import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.Extra;
 import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.RetiredHurt;
 import org.merrihurst.subtletungsten.model.Stoppage;
 import org.merrihurst.subtletungsten.model.Toss;
 import org.merrihurst.subtletungsten.model.Weather;
@@ -57,8 +58,9 @@ public record SavedMatch(long id, MatchType type, SavedToss toss, SavedTeam play
      */
     public record MatchRow(long id, MatchType type, SavedToss toss, SavedTeam playerTeam, SavedTeam opposingTeam,
                            SavedWeather weather, SavedPitch pitch, SavedFitness fitness, SavedGround ground,
-                           Category category) {
+                           Category category, List<SavedReserves> reserves) {
         public MatchRow {
+            reserves = List.copyOf(Objects.requireNonNull(reserves, "reserves"));
             Objects.requireNonNull(category, "category");
             Objects.requireNonNull(ground, "ground");
             Objects.requireNonNull(fitness, "fitness");
@@ -67,6 +69,15 @@ public record SavedMatch(long id, MatchType type, SavedToss toss, SavedTeam play
             Objects.requireNonNull(opposingTeam, "opposingTeam");
             Objects.requireNonNull(weather, "weather");
             Objects.requireNonNull(pitch, "pitch");
+        }
+    }
+
+    /**
+     * A side's reserves, saved in full as its XI is, as one may come on for a concussed batter.
+     */
+    public record SavedReserves(long teamId, List<SavedPlayer> players) {
+        public SavedReserves {
+            players = List.copyOf(Objects.requireNonNull(players, "players"));
         }
     }
 
@@ -148,10 +159,11 @@ public record SavedMatch(long id, MatchType type, SavedToss toss, SavedTeam play
 
     /**
      * What the players brought into the match, as {@code MatchFitness}: by player name, their carried tiredness,
-     * their chance per over of being hurt bowling and their nerves.
+     * their chance per over of being hurt bowling and their nerves, and the match's chance of a knock.
      */
-    public record SavedFitness(Map<String, Double> carried, Map<String, Double> overRisk, Map<String, Double> nerves) {
-        public static final SavedFitness NONE = new SavedFitness(Map.of(), Map.of(), Map.of());
+    public record SavedFitness(Map<String, Double> carried, Map<String, Double> overRisk, Map<String, Double> nerves,
+                               double knockRisk) {
+        public static final SavedFitness NONE = new SavedFitness(Map.of(), Map.of(), Map.of(), 0);
 
         public SavedFitness {
             carried = Map.copyOf(Objects.requireNonNull(carried, "carried"));
@@ -266,9 +278,21 @@ public record SavedMatch(long id, MatchType type, SavedToss toss, SavedTeam play
         }
     }
 
+    /**
+     * @param retired {@code null} unless the ball hurt the batter, who retired
+     */
     public record SavedBall(int runs, boolean wicket, String batter, WicketType wicketType, String fielder, Extra extra,
                             String nonStriker, boolean nonStrikerOut, SavedMissedChance missed, SavedAppeal appeal,
-                            SavedTrajectory trajectory, SavedShot shot) {
+                            SavedTrajectory trajectory, SavedShot shot, SavedRetired retired) {
+    }
+
+    /**
+     * @param replacement the name of the reserve who replaced a concussed batter, or {@code null} if none has
+     */
+    public record SavedRetired(RetiredHurt.Injury injury, String replacement) {
+        public SavedRetired {
+            Objects.requireNonNull(injury, "injury");
+        }
     }
 
     /**

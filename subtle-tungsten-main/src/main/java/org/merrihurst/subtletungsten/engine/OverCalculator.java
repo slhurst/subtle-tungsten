@@ -16,6 +16,7 @@ import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.FreeHit;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.PitchAttributes;
+import org.merrihurst.subtletungsten.model.RetiredHurt;
 import org.merrihurst.subtletungsten.model.Weather;
 import org.merrihurst.subtletungsten.model.field.Field;
 import org.merrihurst.subtletungsten.model.field.FieldPreset;
@@ -53,6 +54,7 @@ public class OverCalculator {
     private final Umpiring umpiring;
     private final TrajectoryModel trajectoryModel;
     private final Strokeplay strokeplay;
+    private final Knocks knocks;
 
     /**
      * Fields with {@link Fielding#unseeded()}, under a {@linkplain Umpiring#perfect() perfect} umpire.
@@ -84,8 +86,18 @@ public class OverCalculator {
         this(ballCalculator, fielding, umpiring, trajectoryModel, Strokeplay.unseeded());
     }
 
+    /**
+     * Hurts batters with {@link Knocks#unseeded()}, which is only drawn from when the {@link Conditions} give a chance
+     * of a knock.
+     */
     public OverCalculator(BallCalculator ballCalculator, Fielding fielding, Umpiring umpiring,
                           TrajectoryModel trajectoryModel, Strokeplay strokeplay) {
+        this(ballCalculator, fielding, umpiring, trajectoryModel, strokeplay, Knocks.unseeded());
+    }
+
+    public OverCalculator(BallCalculator ballCalculator, Fielding fielding, Umpiring umpiring,
+                          TrajectoryModel trajectoryModel, Strokeplay strokeplay, Knocks knocks) {
+        this.knocks = knocks;
         this.trajectoryModel = trajectoryModel;
         this.strokeplay = strokeplay;
         this.ballCalculator = ballCalculator;
@@ -177,6 +189,10 @@ public class OverCalculator {
                 ballResult = review(ballResult, conditions, balls.subList(start.balls().size(), balls.size()),
                         waiting.isEmpty());
             }
+            if (!ballResult.awaitingReview()) {
+                boolean wins = runsNeeded.isPresent() && runsInOver + ballResult.runs() >= runsNeeded.getAsInt();
+                ballResult = knocks.strike(ballResult, conditions.knockRisk(), bowler, wins);
+            }
             balls.add(ballResult);
             if (ballResult.awaitingReview()) {
                 // Nobody comes in until it's decided, even if the wicket would end the innings
@@ -194,20 +210,28 @@ public class OverCalculator {
             // batter takes the end of whoever is out. Other dismissals score no runs, so the new batter takes strike,
             // as the Laws have said they must after a catch since 2022.
             Player out = !ballResult.wicket() ? null : ballResult.nonStrikerOut() ? nonStriker : striker;
+            RetiredHurt retired = ballResult.retired();
             if (ballResult.runsRun() % 2 != 0) {
                 Player crossed = striker;
                 striker = nonStriker;
                 nonStriker = crossed;
             }
+            if (retired != null) {
+                // Not out, but off the field all the same, from whichever end the runs left them at
+                out = ballResult.batter();
+            }
             if (out != null) {
-                boolean stop = waiting.isEmpty() || (conditions.onWicket() == OnWicket.STOP && !won);
+                // A concussed batter's side may have someone to bring on, who could bat in their place, so the over
+                // always stops for that to be decided, even with nobody else left to come in
+                boolean concussed = retired != null && retired.awaitingReplacement();
+                boolean stop = concussed || waiting.isEmpty() || (conditions.onWicket() == OnWicket.STOP && !won);
                 Player newBatter = stop ? null : waiting.poll();
                 if (out.equals(striker)) {
                     striker = newBatter;
                 } else {
                     nonStriker = newBatter;
                 }
-                if (waiting.isEmpty() && newBatter == null) {
+                if (waiting.isEmpty() && newBatter == null && !concussed) {
                     // All out, so there's nobody left to change ends at the end of the over
                     return new Result.Finished(new Over(bowler, ImmutableList.copyOf(balls), striker, nonStriker));
                 }
@@ -321,12 +345,14 @@ public class OverCalculator {
      * @param end         the end the over is bowled towards, so the one its balls land at
      * @param field       the field the (part-)over is bowled to
      * @param ground      the ground the match is played at
+     * @param knockRisk   the chance of a knock at the reference speed (see {@link Knocks}), or none, as outside a
+     *                    career, for no batter to retire hurt
      */
     public record Conditions(MatchType matchType, List<Player> yetToBat, Team bowlingTeam, OptionalInt runsNeeded,
                              OnWicket onWicket, PitchAttributes pitch, MatchMinds minds, int ballAge,
                              Weather weather, InningsPhase phase, Reviews reviews, PitchInPlay landingOn,
                              End end, FieldEffect field, GroundEffect ground, Category category,
-                             boolean freeHits) {
+                             boolean freeHits, double knockRisk) {
         /**
          * Conditions for a new ball, in {@link Weather#NEUTRAL} weather and outside any phase of the innings, so
          * with the odds as in a Test, to the standard field at the reference ground, and with no reviews or modelled
@@ -339,27 +365,27 @@ public class OverCalculator {
                                     MatchMinds minds) {
             return new Conditions(matchType, yetToBat, bowlingTeam, runsNeeded, onWicket, pitch, minds, 0,
                     Weather.NEUTRAL, InningsPhase.NONE, Reviews.NONE, null, End.B,
-                    FieldEffect.STANDARD, GroundEffect.NEUTRAL, Category.MEN, false);
+                    FieldEffect.STANDARD, GroundEffect.NEUTRAL, Category.MEN, false, 0);
         }
 
         public Conditions withBallAge(int ballAge) {
             return new Conditions(matchType, yetToBat, bowlingTeam, runsNeeded, onWicket, pitch, minds, ballAge,
-                    weather, phase, reviews, landingOn, end, field, ground, category, freeHits);
+                    weather, phase, reviews, landingOn, end, field, ground, category, freeHits, knockRisk);
         }
 
         public Conditions withPhase(InningsPhase phase) {
             return new Conditions(matchType, yetToBat, bowlingTeam, runsNeeded, onWicket, pitch, minds, ballAge,
-                    weather, phase, reviews, landingOn, end, field, ground, category, freeHits);
+                    weather, phase, reviews, landingOn, end, field, ground, category, freeHits, knockRisk);
         }
 
         public Conditions withReviews(Reviews reviews) {
             return new Conditions(matchType, yetToBat, bowlingTeam, runsNeeded, onWicket, pitch, minds, ballAge,
-                    weather, phase, reviews, landingOn, end, field, ground, category, freeHits);
+                    weather, phase, reviews, landingOn, end, field, ground, category, freeHits, knockRisk);
         }
 
         public Conditions withLandingOn(PitchInPlay landingOn, End end) {
             return new Conditions(matchType, yetToBat, bowlingTeam, runsNeeded, onWicket, pitch, minds, ballAge,
-                    weather, phase, reviews, landingOn, end, field, ground, category, freeHits);
+                    weather, phase, reviews, landingOn, end, field, ground, category, freeHits, knockRisk);
         }
 
         /**
@@ -368,22 +394,17 @@ public class OverCalculator {
          */
         public Conditions withField(FieldEffect field) {
             return new Conditions(matchType, yetToBat, bowlingTeam, runsNeeded, onWicket, pitch, minds, ballAge,
-                    weather, phase, reviews, landingOn, end, field, ground, category, freeHits);
+                    weather, phase, reviews, landingOn, end, field, ground, category, freeHits, knockRisk);
         }
 
         public Conditions withGround(GroundEffect ground) {
             return new Conditions(matchType, yetToBat, bowlingTeam, runsNeeded, onWicket, pitch, minds, ballAge,
-                    weather, phase, reviews, landingOn, end, field, ground, category, freeHits);
-        }
-
-        public Conditions withFreeHits(boolean freeHits) {
-            return new Conditions(matchType, yetToBat, bowlingTeam, runsNeeded, onWicket, pitch, minds, ballAge,
-                    weather, phase, reviews, landingOn, end, field, ground, category, freeHits);
+                             boolean freeHits, double knockRisk) {
         }
 
         public Conditions withCategory(Category category) {
             return new Conditions(matchType, yetToBat, bowlingTeam, runsNeeded, onWicket, pitch, minds, ballAge,
-                    weather, phase, reviews, landingOn, end, field, ground, category, freeHits);
+                    weather, phase, reviews, landingOn, end, field, ground, category, freeHits, knockRisk);
         }
 
         /**
@@ -462,7 +483,10 @@ public class OverCalculator {
      * What happens when a wicket falls part way through an over.
      */
     public enum OnWicket {
-        /** The first of {@link Conditions#yetToBat()} comes in and the over carries on */
+        /**
+         * The first of {@link Conditions#yetToBat()} comes in and the over carries on, unless the batter out of it
+         * is a concussed one whose replacement has to be chosen, when it stops as for {@link #STOP}
+         */
         SEND_IN_NEXT,
         /**
          * The over stops so the next batter can be chosen. It doesn't stop if nobody is left to come in, or the
@@ -488,7 +512,8 @@ public class OverCalculator {
         }
 
         /**
-         * A wicket has stopped the over, which waits for the next batter.
+         * A wicket, or a batter retiring hurt, has stopped the over, which waits for the next batter, and for a
+         * concussed batter's replacement to be chosen first. A concussion stops it even with nobody else to come in.
          */
         record Stopped(PartOver partOver) implements Result {
         }

@@ -2,14 +2,18 @@ package org.merrihurst.subtletungsten.model.scorekeeping;
 
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Extra;
+import org.merrihurst.subtletungsten.model.RetiredHurt;
 import org.merrihurst.subtletungsten.model.players.Player;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * A view of one innings for display: batting card, extras and bowling figures.
@@ -21,7 +25,13 @@ public record Scorecard(String battingTeamName, String bowlingTeamName, int runs
     public record Batter(String name, String dismissal, int runs, int balls, int fours, int sixes) {
     }
 
-    public record Bowler(String name, String overs, int maidens, int runs, int wickets) {
+    /**
+     * @param injured whether they broke down in the innings, so bowl no more in the match
+     */
+    public record Bowler(String name, String overs, int maidens, int runs, int wickets, boolean injured) {
+        public Bowler(String name, String overs, int maidens, int runs, int wickets) {
+            this(name, overs, maidens, runs, wickets, false);
+        }
     }
 
     /**
@@ -88,6 +98,18 @@ public record Scorecard(String battingTeamName, String bowlingTeamName, int runs
         };
     }
 
+    /**
+     * How a batter who retired hurt and hasn't come back is shown, e.g. {@code retired hurt} or
+     * {@code retired hurt (concussed; replaced by Smith)}.
+     */
+    public static String retiredHurt(RetiredHurt retired) {
+        if (retired.injury() != RetiredHurt.Injury.CONCUSSION) {
+            return "retired hurt";
+        }
+        return retired.replacement() == null ? "retired hurt (concussed)"
+                : "retired hurt (concussed; replaced by " + retired.replacement().name() + ")";
+    }
+
     public static Scorecard of(Innings innings) {
         List<Over> overs = new ArrayList<>(innings.getOvers());
         PartOver partOver = innings.getPartOver();
@@ -100,6 +122,10 @@ public record Scorecard(String battingTeamName, String bowlingTeamName, int runs
         Map<String, String> dismissals = new LinkedHashMap<>();
         Map<String, int[]> bowling = new LinkedHashMap<>(); // balls, maidens, runs, wickets
         Map<Extra, Integer> extras = new EnumMap<>(Extra.class);
+        // Those who retired hurt and haven't been back at the crease since, by how
+        Map<String, String> retired = new LinkedHashMap<>();
+        // Each concussion replacement, by whom they replaced, as the side's openers are as it stands now
+        Map<String, String> replaced = new HashMap<>();
         int totalBalls = 0;
         for (Over over : overs) {
             int[] figures = bowling.computeIfAbsent(over.bowler().name(), k -> new int[4]);
@@ -112,6 +138,18 @@ public record Scorecard(String battingTeamName, String bowlingTeamName, int runs
                 int[] b = batting.computeIfAbsent(ball.batter().name(), k -> new int[4]);
                 if (ball.nonStriker() != null) {
                     batting.computeIfAbsent(ball.nonStriker().name(), k -> new int[4]);
+                }
+                if (!retired.isEmpty()) {
+                    retired.remove(ball.batter().name());
+                    if (ball.nonStriker() != null) {
+                        retired.remove(ball.nonStriker().name());
+                    }
+                }
+                if (ball.retired() != null) {
+                    retired.put(ball.batter().name(), retiredHurt(ball.retired()));
+                    if (ball.retired().replacement() != null) {
+                        replaced.put(ball.retired().replacement().name(), ball.batter().name());
+                    }
                 }
                 b[0] += ball.batterRuns();
                 if (ball.faced()) b[1]++;
@@ -147,13 +185,16 @@ public record Scorecard(String battingTeamName, String bowlingTeamName, int runs
             }
         }
 
+        retired.forEach(dismissals::putIfAbsent);
+
         // In the order they came in: the two openers first, then each new batter. A new batter is at one end or the
         // other for the next ball, so for them the first ball they were in for is when they came in
         List<String> arrivals = new ArrayList<>();
         List<Player> openers = innings.getBattingTeam().players();
         for (Player opener : openers.subList(0, Math.min(2, openers.size()))) {
-            if (batting.containsKey(opener.name())) {
-                arrivals.add(opener.name());
+            String name = replaced.getOrDefault(opener.name(), opener.name());
+            if (batting.containsKey(name)) {
+                arrivals.add(name);
             }
         }
         for (String name : batting.keySet()) {
@@ -173,7 +214,9 @@ public record Scorecard(String battingTeamName, String bowlingTeamName, int runs
             }
         }
         List<Bowler> bowlers = new ArrayList<>();
-        bowling.forEach((name, f) -> bowlers.add(new Bowler(name, formatOvers(f[0]), f[1], f[2], f[3])));
+        Set<String> injured = innings.getUnfit().stream().map(Player::name).collect(Collectors.toSet());
+        bowling.forEach((name, f) -> bowlers.add(new Bowler(name, formatOvers(f[0]), f[1], f[2], f[3],
+                injured.contains(name))));
 
         return new Scorecard(innings.getBattingTeam().name(), innings.getBowlingTeam().name(),
                 innings.getRuns(), innings.getWickets(), formatOvers(totalBalls),

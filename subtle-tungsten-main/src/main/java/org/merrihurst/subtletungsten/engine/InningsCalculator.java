@@ -13,6 +13,7 @@ import org.merrihurst.subtletungsten.model.Appeal;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.PitchAttributes;
+import org.merrihurst.subtletungsten.model.Reserves;
 import org.merrihurst.subtletungsten.model.Weather;
 import org.merrihurst.subtletungsten.model.ground.MatchGround;
 import org.merrihurst.subtletungsten.model.pitch.End;
@@ -40,6 +41,7 @@ public class InningsCalculator {
 
     private static final String DECIDE_REVIEW_FIRST = "Please decide whether to review first";
     private static final String NO_DECISION_WAITING = "There's no decision waiting";
+    private static final String REPLACE_FIRST = "Please choose who replaces the concussed batter first";
 
     private final OverCalculator overCalculator;
 
@@ -71,17 +73,30 @@ public class InningsCalculator {
      */
     private final boolean everyLaw;
 
+    /**
+     * The chance of a knock at the reference speed (see {@link Knocks}).
+     */
+    private final double knockRisk;
+
+    /**
+     * Who each side can still bring on for a concussed batter.
+     */
+    private final Reserves reserves;
+
     @Autowired
     public InningsCalculator(OverCalculator overCalculator) {
         this(overCalculator, null, null, OptionalLong.empty(), GroundEffect.NEUTRAL, Map.of(), null,
-                Category.MEN, true);
+                Category.MEN, true, 0, Reserves.NONE);
     }
 
     private InningsCalculator(OverCalculator overCalculator, PitchInPlay landingOn, MatchStage fieldsFor,
                               OptionalLong homeTeamId, GroundEffect ground, Map<String, Double> nerves,
-                              MatchMinds.Following following, Category category, boolean everyLaw) {
+                              MatchMinds.Following following, Category category, boolean everyLaw,
+                              double knockRisk, Reserves reserves) {
         this.overCalculator = overCalculator;
         this.everyLaw = everyLaw;
+        this.knockRisk = knockRisk;
+        this.reserves = reserves;
         this.category = category;
         this.following = following;
         this.landingOn = landingOn;
@@ -97,7 +112,7 @@ public class InningsCalculator {
      */
     public InningsCalculator on(PitchInPlay pitch) {
         return new InningsCalculator(overCalculator, Objects.requireNonNull(pitch, "pitch"), fieldsFor, homeTeamId,
-                ground, nerves, following, category, everyLaw);
+                ground, nerves, following, category, everyLaw, knockRisk, reserves);
     }
 
     /**
@@ -107,7 +122,7 @@ public class InningsCalculator {
      */
     public InningsCalculator settingFields(MatchStage stage) {
         return new InningsCalculator(overCalculator, landingOn, Objects.requireNonNull(stage, "stage"), homeTeamId,
-                ground, nerves, following, category, everyLaw);
+                ground, nerves, following, category, everyLaw, knockRisk, reserves);
     }
 
     /**
@@ -119,7 +134,7 @@ public class InningsCalculator {
     public InningsCalculator at(MatchGround ground) {
         return new InningsCalculator(overCalculator, landingOn, fieldsFor,
                 Objects.requireNonNull(ground, "ground").homeTeamId(), GroundEffect.of(ground), nerves, following,
-                category, everyLaw);
+                category, everyLaw, knockRisk, reserves);
     }
 
     /**
@@ -128,7 +143,7 @@ public class InningsCalculator {
      */
     public InningsCalculator at(GroundEffect ground) {
         return new InningsCalculator(overCalculator, landingOn, fieldsFor, homeTeamId,
-                Objects.requireNonNull(ground, "ground"), nerves, following, category, everyLaw);
+                Objects.requireNonNull(ground, "ground"), nerves, following, category, everyLaw, knockRisk, reserves);
     }
 
     /**
@@ -139,7 +154,7 @@ public class InningsCalculator {
      */
     public InningsCalculator feeling(Map<String, Double> nerves) {
         return new InningsCalculator(overCalculator, landingOn, fieldsFor, homeTeamId, ground,
-                Map.copyOf(Objects.requireNonNull(nerves, "nerves")), following, category, everyLaw);
+                Map.copyOf(Objects.requireNonNull(nerves, "nerves")), following, category, everyLaw, knockRisk, reserves);
     }
 
     /**
@@ -154,7 +169,7 @@ public class InningsCalculator {
      */
     public InningsCalculator following(MatchMinds.Following following) {
         return new InningsCalculator(overCalculator, landingOn, fieldsFor, homeTeamId, ground, nerves,
-                Objects.requireNonNull(following, "following"), category, everyLaw);
+                Objects.requireNonNull(following, "following"), category, everyLaw, knockRisk, reserves);
     }
 
     /**
@@ -164,7 +179,7 @@ public class InningsCalculator {
      */
     public InningsCalculator playing(Category category) {
         return new InningsCalculator(overCalculator, landingOn, fieldsFor, homeTeamId, ground, nerves, following,
-                Objects.requireNonNull(category, "category"), everyLaw);
+                Objects.requireNonNull(category, "category"), everyLaw, knockRisk, reserves);
     }
 
     /**
@@ -174,7 +189,27 @@ public class InningsCalculator {
      */
     public InningsCalculator asCalibrated() {
         return new InningsCalculator(overCalculator, landingOn, fieldsFor, homeTeamId, ground, nerves, following,
-                category, false);
+                category, false, knockRisk, reserves);
+    }
+
+    /**
+     * @param knockRisk the match's chance of a knock (see {@code MatchFitness.knockRisk})
+     * @return a calculator under which a ball may hurt the batter, who retires hurt. Without it, nobody does, and
+     * nothing is drawn for it
+     */
+    public InningsCalculator knocking(double knockRisk) {
+        return new InningsCalculator(overCalculator, landingOn, fieldsFor, homeTeamId, ground, nerves, following,
+                category, everyLaw, knockRisk, reserves);
+    }
+
+    /**
+     * @param reserves who each side can still bring on for a concussed batter, as {@code Match.reservesLeft} has them
+     * @return a calculator that lets the batting side's captain replace a concussed batter from its reserves. Without
+     * it, nobody is replaced
+     */
+    public InningsCalculator replacingFrom(Reserves reserves) {
+        return new InningsCalculator(overCalculator, landingOn, fieldsFor, homeTeamId, ground, nerves, following,
+                category, everyLaw, knockRisk, Objects.requireNonNull(reserves, "reserves"));
     }
 
     /**
@@ -206,7 +241,9 @@ public class InningsCalculator {
      * @param captains decide for each side whenever a wicket falls or an appeal could be reviewed. When the batting
      *                 side's captain asks the user who goes in next, the over stops with
      *                 {@link OverOutcome.NeedsBatter} for {@link #sendInBatter}; when a side's captain asks the user
-     *                 whether to review, it stops with {@link OverOutcome.NeedsReview} for {@link #decideReview}. The
+     *                 whether to review, it stops with {@link OverOutcome.NeedsReview} for {@link #decideReview}; and
+     *                 when the batting side's captain asks who replaces a concussed batter, it stops with
+     *                 {@link OverOutcome.NeedsReplacement} for {@link #replaceConcussed}. The
      *                 captain isn't asked who goes in when there's only one batter left to choose from, or the
      *                 innings has no ball left for them: the next in the order goes in
      * @param pitch    how the pitch is playing. It's taken as the same for the whole over, as the match's pitch only
@@ -242,6 +279,9 @@ public class InningsCalculator {
         if (partOver == null || !partOver.needsBatter()) {
             return rejected("No batter is needed at the moment");
         }
+        if (!bench(innings, partOver).isEmpty()) {
+            return rejected(REPLACE_FIRST);
+        }
         if (!innings.yetToBat().contains(batter)) {
             return rejected(batter.name() + " can't come in! Please choose someone still to bat");
         }
@@ -272,25 +312,109 @@ public class InningsCalculator {
         if (!decided.needsBatter()) {
             return bowl(innings, decided, captains, pitch, workload, weather);
         }
-        List<Player> choices = innings.yetToBat(decided);
-        if (choices.isEmpty()) {
-            innings.addOver(new Over(decided.bowler(), decided.balls(), decided.striker(), decided.nonStriker()));
+        return bowlOnAfterStop(innings, decided, captains, pitch, workload, weather);
+    }
+
+    /**
+     * Brings on a replacement for the batter concussed by the over's last ball, then goes on as after any batter leaves:
+     * the next batter is sent in, unless the batting side's captain asks the user who, and the rest of the over bowled.
+     *
+     * @param replacement one of the batting side's reserves still on the bench
+     * @param captains    as for {@link #calculateNextOver}
+     */
+    public OverOutcome replaceConcussed(Innings innings, Player replacement, Captains captains, PitchAttributes pitch,
+                                        Workload workload, Weather weather) {
+        if (innings.getStatus() == InningsStatus.COMPLETE) {
             return OverOutcome.COMPLETE;
         }
-        return switch (nextBatter(innings, decided, choices, captains.batting(), workload)) {
-            case Decision.Made(Player batter) -> bowl(innings, decided.withNewBatter(batter), captains, pitch,
-                    workload, weather);
+        PartOver partOver = innings.getPartOver();
+        List<Player> bench = partOver == null ? List.of() : bench(innings, partOver);
+        if (bench.isEmpty()) {
+            return rejected("Nobody needs replacing at the moment");
+        }
+        if (!bench.contains(replacement)) {
+            return rejected(replacement.name() + " can't come on! Please choose one of your reserves");
+        }
+        PartOver replaced = partOver.withReplacement(replacement);
+        innings.setPartOver(replaced);
+        return bowlOnAfterStop(innings, replaced, captains, pitch, workload, weather);
+    }
+
+    /**
+     * Goes on from an over stopped for a batter, as {@link #bowl} does, unless play waits for the user.
+     */
+    private OverOutcome bowlOnAfterStop(Innings innings, PartOver stopped, Captains captains, PitchAttributes pitch,
+                                        Workload workload, Weather weather) {
+        return switch (afterStop(innings, stopped, captains.batting(), workload)) {
+            case AfterStop.BowlOn(PartOver from) -> bowl(innings, from, captains, pitch, workload, weather);
+            case AfterStop.Wait(OverOutcome outcome) -> outcome;
+        };
+    }
+
+    /**
+     * What comes of an over stopped for a batter: play goes on with one in, or waits.
+     */
+    private sealed interface AfterStop {
+        /** The next batter is in, and the over goes on from here. */
+        record BowlOn(PartOver from) implements AfterStop {
+        }
+
+        /** Play waits, for the user or for good, as the innings is over. */
+        record Wait(OverOutcome outcome) implements AfterStop {
+        }
+    }
+
+    /**
+     * Has the batting side's captain replace a batter the last ball concussed, if the side has reserves to bring on,
+     * and then send in the next batter. A replacement is kept on the innings as soon as it's made, as it changes who
+     * the side's players are. With nobody left to come in, the innings ends there.
+     */
+    private AfterStop afterStop(Innings innings, PartOver stopped, Captain batting, Workload workload) {
+        PartOver from = stopped;
+        List<Player> bench = bench(innings, from);
+        if (!bench.isEmpty()) {
+            Decision<Player> replacement = bench.size() == 1 ? Decision.made(bench.getFirst())
+                    : batting.replaceConcussed(innings, from, bench);
+            switch (replacement) {
+                case Decision.Made(Player chosen) -> {
+                    from = from.withReplacement(chosen);
+                    innings.setPartOver(from);
+                }
+                case Decision.AskUser() -> {
+                    innings.setPartOver(from);
+                    return new AfterStop.Wait(new OverOutcome.NeedsReplacement(from));
+                }
+            }
+        }
+        List<Player> choices = innings.yetToBat(from);
+        if (choices.isEmpty()) {
+            innings.addOver(new Over(from.bowler(), from.balls(), from.striker(), from.nonStriker()));
+            return new AfterStop.Wait(OverOutcome.COMPLETE);
+        }
+        return switch (nextBatter(innings, from, choices, batting, workload)) {
+            case Decision.Made(Player batter) -> new AfterStop.BowlOn(from.withNewBatter(batter));
             case Decision.AskUser() -> {
-                innings.setPartOver(decided);
-                yield new OverOutcome.NeedsBatter(decided);
+                innings.setPartOver(from);
+                yield new AfterStop.Wait(new OverOutcome.NeedsBatter(from));
             }
         };
     }
 
     /**
+     * @return who the batting side could bring on for the batter the over's last ball concussed, or nobody if no
+     * batter is waiting to be replaced
+     */
+    private List<Player> bench(Innings innings, PartOver stopped) {
+        if (stopped.awaitingReplacement() == null) {
+            return List.of();
+        }
+        return innings.bench(reserves.of(innings.battingSide(stopped)), stopped);
+    }
+
+    /**
      * Lets a stand-in make the decision the over is waiting on for the user's side, then goes on exactly as if the
-     * user had made it: as {@link #decideReview} for a review, or as {@link #sendInBatter} for the next batter, whose
-     * aggression is left as it was. Only that decision is the stand-in's: the {@code captains} make any the rest of
+     * user had made it: as {@link #decideReview} for a review, as {@link #replaceConcussed} for a concussed batter's
+     * replacement, or as {@link #sendInBatter} for the next batter, whose aggression is left as it was. Only that decision is the stand-in's: the {@code captains} make any the rest of
      * the over brings, so play stops for the user again as it would have. A {@link RulebookCaptain} works from the
      * scorecard alone, so its decision draws no random numbers and the balls after it are drawn as they would have
      * been had the user chosen the same.
@@ -313,6 +437,14 @@ public class InningsCalculator {
                 case Decision.Made(Boolean review) -> decideReview(innings, review, captains, pitch, workload,
                         weather);
                 case Decision.AskUser() -> new OverOutcome.NeedsReview(partOver);
+            };
+        }
+        List<Player> bench = partOver == null ? List.of() : bench(innings, partOver);
+        if (!bench.isEmpty()) {
+            return switch (standIn.replaceConcussed(innings, partOver, bench)) {
+                case Decision.Made(Player replacement) -> replaceConcussed(innings, replacement, captains, pitch,
+                        workload, weather);
+                case Decision.AskUser() -> new OverOutcome.NeedsReplacement(partOver);
             };
         }
         if (partOver != null && partOver.needsBatter()) {
@@ -361,8 +493,9 @@ public class InningsCalculator {
     private OverOutcome doOverCalculation(Innings innings, Player bowler, Captains captains, PitchAttributes pitch,
                                           Workload workload, Weather weather) {
         if (innings.getPartOver() != null) {
-            return rejected(innings.getPartOver().awaitingReview() ? DECIDE_REVIEW_FIRST
-                    : "Please choose the next batter first");
+            PartOver waiting = innings.getPartOver();
+            return rejected(waiting.awaitingReview() ? DECIDE_REVIEW_FIRST
+                    : !bench(innings, waiting).isEmpty() ? REPLACE_FIRST : "Please choose the next batter first");
         }
         ImmutableList<Over> previousOvers = innings.getOvers();
         Over previousOver = previousOvers.isEmpty() ? null : previousOvers.getLast();
@@ -386,8 +519,8 @@ public class InningsCalculator {
     }
 
     /**
-     * Bowls on from {@code start}. The innings is only changed once the over has finished or stopped again, so if
-     * anything goes wrong on the way, the part-over it had is kept.
+     * Bowls on from {@code start}. The innings is only changed once the over has finished or stopped again, or a
+     * concussed batter has been replaced, so if anything goes wrong on the way, the part-over it had is kept.
      */
     private OverOutcome bowl(Innings innings, PartOver start, Captains captains, PitchAttributes pitch,
                              Workload workload, Weather weather) {
@@ -423,7 +556,7 @@ public class InningsCalculator {
                     // Until a field is set, the side has the standard one for the phase and bowler
                     innings.fieldAt(innings.ballsBowled(current))
                             .map(set -> FieldEffect.of(set.field()))
-                            .orElse(FieldEffect.STANDARD), ground.judgedAs(category), category, everyLaw));
+                            .orElse(FieldEffect.STANDARD), ground.judgedAs(category), category, everyLaw, knockRisk));
             switch (result) {
                 case OverCalculator.Result.Finished(Over over) -> {
                     innings.addOver(over);
@@ -434,12 +567,16 @@ public class InningsCalculator {
                     return new OverOutcome.NeedsReview(underReview);
                 }
                 case OverCalculator.Result.Stopped(PartOver stopped) -> {
-                    switch (nextBatter(innings, stopped, innings.yetToBat(stopped), captains.batting(), workload)) {
-                        case Decision.Made(Player batter) -> state = stopped.withNewBatter(batter);
-                        case Decision.AskUser() -> {
-                            innings.setPartOver(stopped);
-                            return new OverOutcome.NeedsBatter(stopped);
+                    switch (afterStop(innings, stopped, captains.batting(), workload)) {
+                        case AfterStop.BowlOn(PartOver from) -> state = from;
+                        case AfterStop.Wait(OverOutcome outcome) -> {
+                            return outcome;
                         }
+                    }
+                    if (!minds.batting().team().players().equals(innings.battingSide(state).players())) {
+                        // A replacement has joined the side, and needs a mind of their own
+                        minds = MatchMinds.of(innings, state, workload, captains.batting(), captains.bowling(),
+                                homeTeamId, nerves, following);
                     }
                 }
             }

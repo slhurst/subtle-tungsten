@@ -18,6 +18,7 @@ import org.merrihurst.subtletungsten.model.scorekeeping.Scorecard;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.OptionalInt;
 import java.util.Set;
@@ -30,10 +31,11 @@ import java.util.stream.Collectors;
  * @param fitness what the players bring into the match from earlier ones, as a league's do
  * @param ground   where it's played, chosen when it was made. Its home side, if it has one, is one of the two playing
  * @param category whose game it is. Both sides are of it, as no team is mixed
+ * @param reserves who each side can bring on to replace a concussed batter
  */
 public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, Team opposingTeam, MatchType type,
                     Toss toss, MatchWeather weather, PitchSurface surface, MatchFitness fitness, MatchGround ground,
-                    Category category) {
+                    Category category, Reserves reserves) {
 
     /**
      * The time lost to changing innings in a multi-day match, in overs
@@ -87,7 +89,18 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
         this(id, inningses, playerTeam, opposingTeam, type, toss, weather, surface, fitness, ground, Category.MEN);
     }
 
+    /**
+     * A match with nobody in reserve, as every match had before concussions were replaced.
+     */
+    public Match(long id, ImmutableList<Innings> inningses, Team playerTeam, Team opposingTeam, MatchType type,
+                 Toss toss, MatchWeather weather, PitchSurface surface, MatchFitness fitness, MatchGround ground,
+                 Category category) {
+        this(id, inningses, playerTeam, opposingTeam, type, toss, weather, surface, fitness, ground, category,
+                Reserves.NONE);
+    }
+
     public Match {
+        Objects.requireNonNull(reserves, "reserves");
         Objects.requireNonNull(weather, "weather");
         Objects.requireNonNull(surface, "surface");
         Objects.requireNonNull(fitness, "fitness");
@@ -111,7 +124,7 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
                 .add(innings)
                 .build();
         return new Match(id, newInningses, playerTeam, opposingTeam, type, toss, weather, surface, fitness, ground,
-                category);
+                category, reserves);
     }
 
     /**
@@ -124,37 +137,89 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
             throw new IllegalStateException("No innings has started");
         }
         return new Match(id, inningses.subList(0, inningses.size() - 1), playerTeam, opposingTeam, type, toss, weather,
-                surface, fitness, ground, category);
+                surface, fitness, ground, category, reserves);
     }
 
     public Match withToss(Toss toss) {
         return new Match(id, inningses, playerTeam, opposingTeam, type, toss, weather, surface, fitness, ground,
-                category);
+                category, reserves);
     }
 
     public Match withFitness(MatchFitness fitness) {
         return new Match(id, inningses, playerTeam, opposingTeam, type, toss, weather, surface, fitness, ground,
-                category);
+                category, reserves);
     }
 
     public Match withGround(MatchGround ground) {
         return new Match(id, inningses, playerTeam, opposingTeam, type, toss, weather, surface, fitness, ground,
-                category);
+                category, reserves);
+    }
+
+    public Match withReserves(Reserves reserves) {
+        return new Match(id, inningses, playerTeam, opposingTeam, type, toss, weather, surface, fitness, ground,
+                category, reserves);
     }
 
     public Match withCategory(Category category) {
         return new Match(id, inningses, playerTeam, opposingTeam, type, toss, weather, surface, fitness, ground,
-                category);
+                category, reserves);
     }
 
     /**
-     * Those hurt so far in the match, who bat on if they can but bowl no more in it. Call it while holding the latest
-     * innings' lock, or once the match is over.
+     * Those hurt so far in the match, who bat on if they can but bowl no more in it: bowlers who broke down, and
+     * batters who retired hurt and couldn't come back, concussed or not. Call it while holding the latest innings'
+     * lock, or once the match is over.
      */
     public Set<Player> injured() {
         Set<Player> injured = new HashSet<>();
-        inningses.forEach(innings -> injured.addAll(innings.getUnfit()));
+        inningses.forEach(innings -> {
+            injured.addAll(innings.getUnfit());
+            injured.addAll(innings.getHurt());
+        });
         return Set.copyOf(injured);
+    }
+
+    /**
+     * @param team one of the two sides, as it started the match
+     * @return the side as it stands, with every concussed batter replaced so far. Call it while holding the latest
+     * innings' lock, or once the match is over
+     */
+    public Team asItStands(Team team) {
+        for (Innings innings : inningses.reverse()) {
+            if (innings.getBattingTeam().equals(team)) {
+                return innings.getBattingTeam();
+            }
+            if (innings.getBowlingTeam().equals(team)) {
+                return innings.getBowlingTeam();
+            }
+        }
+        return team;
+    }
+
+    /**
+     * @return both sides' reserves who can still replace a concussed batter, as {@link #reservesLeft(Team)} has them
+     */
+    public Reserves reservesLeft() {
+        if (reserves.sides().isEmpty()) {
+            return reserves;
+        }
+        return new Reserves(Map.of(playerTeam.id(), reservesLeft(playerTeam), opposingTeam.id(),
+                reservesLeft(opposingTeam)));
+    }
+
+    /**
+     * @param team one of the two sides
+     * @return the side's reserves who can still replace a concussed batter: those who haven't come on yet. Call it
+     * while holding the latest innings' lock, or once the match is over
+     */
+    public List<Player> reservesLeft(Team team) {
+        List<Player> reserves = this.reserves.of(team);
+        if (reserves.isEmpty()) {
+            return reserves;
+        }
+        Set<Player> used = new HashSet<>(asItStands(team).players());
+        inningses.forEach(innings -> used.addAll(innings.getReplaced()));
+        return reserves.stream().filter(p -> !used.contains(p)).toList();
     }
 
     /**

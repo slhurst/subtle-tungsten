@@ -54,7 +54,7 @@
             <tbody>
             {{#bowlers}}
             <tr>
-                <td>{{name}}</td>
+                <td>{{name}}{{#injured}}<span class="text-body-secondary small"> (injured)</span>{{/injured}}</td>
                 <td class="text-end">{{overs}}</td>
                 <td class="text-end">{{maidens}}</td>
                 <td class="text-end">{{runs}}</td>

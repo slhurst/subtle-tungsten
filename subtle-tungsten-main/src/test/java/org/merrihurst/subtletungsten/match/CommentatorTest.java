@@ -21,6 +21,7 @@ import org.merrihurst.subtletungsten.model.Extra;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.MissedChance;
+import org.merrihurst.subtletungsten.model.RetiredHurt;
 import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.pitch.Angle;
 import org.merrihurst.subtletungsten.model.pitch.Bounce;
@@ -539,5 +540,62 @@ class CommentatorTest {
         assertTrue(sixAt(offCentre, 90, leftHander).contains("clearing the short boundary"),
                 sixAt(offCentre, 90, leftHander));
         assertFalse(sixAt(offCentre, -90, leftHander).contains("boundary"), sixAt(offCentre, -90, leftHander));
+    }
+
+    private static List<String> injuries(CommentaryLine line) {
+        return line.callouts().stream().filter(c -> c.kind() == Kind.INJURY).map(Callout::text).toList();
+    }
+
+    @Test
+    void aKnockedBatterRetiresAndIsWelcomedBack() {
+        Player curran = england.players().get(2);
+        BallResult knocked = runs(2).withRetired(new RetiredHurt(RetiredHurt.Injury.KNOCK));
+        BallResult resumed = new BallResult(1, false, curran, null).withNonStriker(amla);
+
+        List<CommentaryLine> lines = commentaryOn(knocked, new BallResult(0, false, curran, null)
+                .withNonStriker(cook), resumed);
+
+        assertTrue(lines.getFirst().text().endsWith("but Amla has taken a painful blow and has to go off"),
+                lines.getFirst().text());
+        assertEquals(List.of("HM Amla retires hurt on 2 (1 ball), and may come back later"),
+                injuries(lines.getFirst()));
+        assertEquals(List.of(), injuries(lines.get(1)));
+        assertEquals(List.of("HM Amla is back to resume their innings, on 2"), injuries(lines.get(2)));
+    }
+
+    @Test
+    void aConcussedBatterIsReplaced() {
+        Player sub = Players.player("BA Stokes");
+        List<CommentaryLine> lines = commentaryOn(runs(0).withRetired(
+                new RetiredHurt(RetiredHurt.Injury.CONCUSSION, sub)));
+
+        assertTrue(lines.getFirst().text().contains("struck on the helmet"), lines.getFirst().text());
+        assertEquals(List.of("HM Amla retires hurt on 0 (1 ball), concussed, and takes no further part",
+                "BA Stokes comes on as a concussion replacement for HM Amla"), injuries(lines.getFirst()));
+    }
+
+    @Test
+    void aSeriouslyHurtBatterWontBatAgain() {
+        List<CommentaryLine> lines = commentaryOn(runs(4).withRetired(new RetiredHurt(RetiredHurt.Injury.SERIOUS)));
+
+        assertEquals(List.of("HM Amla retires hurt on 4 (1 ball), and won't bat again this innings"),
+                injuries(lines.getFirst()));
+    }
+
+    @Test
+    void aBowlerWhoBreaksDownIsSaidToAtTheEndOfTheirLastOver() {
+        Innings innings = innings();
+        Player curran = africa.players().get(2);
+        for (Player bowler : List.of(anderson, curran, anderson, curran)) {
+            innings.addOver(new Over(bowler, ImmutableList.copyOf(Collections.nCopies(6, runs(0))), amla, cook));
+        }
+        innings.injure(anderson);
+
+        List<CommentaryLine> lines = Commentator.commentary(match(1, innings));
+
+        List<String> said = lines.stream().flatMap(line -> injuries(line).stream()).toList();
+        assertEquals(List.of("JM Anderson has broken down, and won't bowl again in the match"), said);
+        assertEquals(List.of("JM Anderson has broken down, and won't bowl again in the match"),
+                injuries(lines.get(17)));
     }
 }

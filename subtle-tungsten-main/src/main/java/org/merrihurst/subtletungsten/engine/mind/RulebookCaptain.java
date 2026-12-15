@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.engine.mind;
 import com.google.common.collect.ImmutableList;
 import org.merrihurst.subtletungsten.engine.BasedOnPreviousSpellBowlerChooser;
 import org.merrihurst.subtletungsten.engine.BattingOrderCaptain;
+import org.merrihurst.subtletungsten.engine.ConcussionReplacement;
 import org.merrihurst.subtletungsten.engine.DeclarationRule;
 import org.merrihurst.subtletungsten.engine.FieldChooser;
 import org.merrihurst.subtletungsten.engine.MatchStage;
@@ -22,6 +23,7 @@ import org.merrihurst.subtletungsten.model.scorekeeping.PartOver;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
+import java.util.List;
 import java.util.function.Function;
 
 /**
@@ -77,6 +79,12 @@ public class RulebookCaptain implements Captain {
     @Override
     public Decision<Player> nextBatter(Innings innings, PartOver stopped, Workload workload) {
         return Decision.made(BattingOrderCaptain.nextBatter(innings, stopped, workload));
+    }
+
+    @Override
+    public Decision<Player> replaceConcussed(Innings innings, PartOver stopped, List<Player> reserves) {
+        return Decision.made(ConcussionReplacement.likeForLike(innings.battingSide(stopped),
+                stopped.awaitingReplacement(), reserves));
     }
 
     @Override

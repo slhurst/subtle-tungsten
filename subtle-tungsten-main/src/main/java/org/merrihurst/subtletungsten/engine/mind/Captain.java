@@ -13,6 +13,7 @@ import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 import org.merrihurst.subtletungsten.model.scorekeeping.PartOver;
 
+import java.util.List;
 import java.util.function.Function;
 
 /**
@@ -62,6 +63,15 @@ public interface Captain {
      * @param workload the clock, which says how far off stumps is
      */
     Decision<Player> nextBatter(Innings innings, PartOver stopped, Workload workload);
+
+    /**
+     * Decides who replaces a batter concussed by the last ball of the over, for the side batting. Only asked when
+     * there's a real choice: more than one reserve to bring on. Otherwise the one there is comes on without asking.
+     *
+     * @param stopped  the over the concussion has stopped, which the innings needn't know of yet
+     * @param reserves who could come on, in the order the side's selectors would turn to them
+     */
+    Decision<Player> replaceConcussed(Innings innings, PartOver stopped, List<Player> reserves);
 
     /**
      * Decides whether to review the umpire's decision on an appeal, for the side that could review it.

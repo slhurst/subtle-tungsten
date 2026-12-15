@@ -5,6 +5,7 @@ import org.merrihurst.subtletungsten.model.Appeal;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.InningsPhase;
 import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.RetiredHurt;
 import org.merrihurst.subtletungsten.model.field.Field;
 import org.merrihurst.subtletungsten.model.field.FieldChange;
 import org.merrihurst.subtletungsten.model.field.FieldPreset;
@@ -33,6 +34,12 @@ import static org.merrihurst.subtletungsten.model.scorekeeping.InningsStatus.*;
  * moves on as they're added, so build one up with {@link #addOver} and {@link #setPartOver}.
  */
 public class Innings {
+    /**
+     * How many balls a batter who has retired hurt with a {@linkplain RetiredHurt.Injury#KNOCK knock} sits out
+     * before they're fit to resume their innings, at the fall of a wicket.
+     */
+    public static final int RECOVERY_BALLS = 30;
+
     private int runs;
     private int wickets;
     private final List<Over> overs;
@@ -42,7 +49,11 @@ public class Innings {
      */
     private ImmutableList<Over> oversHandedOut;
     private InningsStatus status;
-    private final Team battingTeam;
+    /**
+     * The side batting as it stood once the finished overs were bowled: as it started, with any concussion
+     * replacement made since.
+     */
+    private Team battingTeam;
     private final Team bowlingTeam;
     private final Function<ImmutableList<Over>, Boolean> shouldDeclare;
     private final MatchType matchType;
@@ -66,6 +77,15 @@ public class Innings {
     private final Map<Player, Integer> facedInOvers = new HashMap<>();
     private final Map<Player, Integer> oversBowledBy = new HashMap<>();
     private final Map<Appeal.Side, Integer> reviewsLostInOvers = new EnumMap<>(Appeal.Side.class);
+    /**
+     * The batters who have retired hurt with a knock in the finished overs and not come back yet, with how many balls
+     * of the innings had been bowled when they did.
+     */
+    private final Map<Player, Integer> restingInOvers = new HashMap<>();
+    /** The batters hurt too badly in the finished overs to come back, concussed or not. */
+    private final Set<Player> hurtInOvers = new HashSet<>();
+    /** The concussed batters replaced in the finished overs. */
+    private final Set<Player> replacedInOvers = new HashSet<>();
 
     /**
      * @param shouldDeclare asked after each over whether the batting side declares, given the overs bowled so far. It's
@@ -185,6 +205,23 @@ public class Innings {
             if (ball.nonStriker() != null) {
                 battedInOvers.add(ball.nonStriker());
             }
+            if (!restingInOvers.isEmpty()) {
+                // Back at the crease, so no longer resting
+                restingInOvers.remove(ball.batter());
+                restingInOvers.remove(ball.nonStriker());
+            }
+            RetiredHurt retired = ball.retired();
+            if (retired != null) {
+                if (retired.injury().resumes()) {
+                    restingInOvers.put(ball.batter(), ballsInOvers);
+                } else {
+                    hurtInOvers.add(ball.batter());
+                }
+                if (retired.replacement() != null) {
+                    replacedInOvers.add(ball.batter());
+                    battingTeam = battingTeam.withReplacement(ball.batter(), retired.replacement());
+                }
+            }
         }
         for (Appeal.Side side : Appeal.Side.values()) {
             int lost = Appeal.reviewsLost(over.ballResults(), side);
@@ -237,8 +274,75 @@ public class Innings {
         return status;
     }
 
+    /**
+     * @return the side batting as it stands, with any concussion replacement made, even in an over stopped part way
+     */
     public Team getBattingTeam() {
-        return battingTeam;
+        return battingSide(partOver);
+    }
+
+    /**
+     * @param current the over being bowled, which needn't have been stored with {@link #setPartOver} yet, or
+     *                {@code null} if there isn't one
+     * @return the side batting as it stands once {@code current} has been bowled, with any concussion replacement made
+     * in it
+     */
+    public Team battingSide(PartOver current) {
+        Team side = battingTeam;
+        if (current != null) {
+            for (BallResult ball : current.balls()) {
+                if (ball.retired() != null && ball.retired().replacement() != null) {
+                    side = side.withReplacement(ball.batter(), ball.retired().replacement());
+                }
+            }
+        }
+        return side;
+    }
+
+    /**
+     * @return the batters hurt too badly to bat again in this innings, concussed or not, who bowl no more in the match
+     * either. One with a knock who may come back isn't one of them
+     */
+    public Set<Player> getHurt() {
+        Set<Player> hurt = new HashSet<>(hurtInOvers);
+        if (partOver != null) {
+            for (BallResult ball : partOver.balls()) {
+                if (ball.retired() != null && !ball.retired().injury().resumes()) {
+                    hurt.add(ball.batter());
+                }
+            }
+        }
+        return Set.copyOf(hurt);
+    }
+
+    /**
+     * @return the concussed batters replaced in this innings, who take no further part in the match
+     */
+    public Set<Player> getReplaced() {
+        Set<Player> replaced = new HashSet<>(replacedInOvers);
+        if (partOver != null) {
+            for (BallResult ball : partOver.balls()) {
+                if (ball.retired() != null && ball.retired().replacement() != null) {
+                    replaced.add(ball.batter());
+                }
+            }
+        }
+        return Set.copyOf(replaced);
+    }
+
+    /**
+     * @param reserves the batting side's reserves who haven't come on in the match before this innings
+     * @param current  the over being bowled, which needn't have been stored with {@link #setPartOver} yet
+     * @return those of the reserves who could still replace a concussed batter: neither in the XI as it stands, nor
+     * already on and gone again in this innings
+     */
+    public List<Player> bench(List<Player> reserves, PartOver current) {
+        Team side = battingSide(current);
+        Set<Player> played = new HashSet<>(battedInOvers);
+        for (BallResult ball : current.balls()) {
+            played.add(ball.batter());
+        }
+        return reserves.stream().filter(p -> !side.players().contains(p) && !played.contains(p)).toList();
     }
 
     public Team getBowlingTeam() {
@@ -275,10 +379,12 @@ public class Innings {
 
     }
     /**
-     * @return whether all but one of the batting side are out
+     * @return whether all but one of the batting side are out, or the innings has ended with nobody left to come in, as
+     * when a batter has retired hurt and can't come back
      */
     public boolean isAllOut() {
-        return wickets >= battingTeam.players().size() - 1;
+        return wickets >= battingTeam.players().size() - 1
+                || (status == COMPLETE && partOver == null && !overs.isEmpty() && allOut(overs.getLast()));
     }
 
     private boolean allOut(Over thisOver) {
@@ -420,7 +526,9 @@ public class Innings {
 
     /**
      * @param current the over being bowled, which needn't have been stored with {@link #setPartOver} yet
-     * @return the batters who are yet to come in, in batting order: neither out, nor at the crease
+     * @return the batters who are yet to come in, in batting order: neither out, nor at the crease. A batter who
+     * retired hurt with a knock comes back into the order where they batted, once they've sat out
+     * {@value #RECOVERY_BALLS} balls
      */
     public List<Player> yetToBat(PartOver current) {
         // A batter can come in at the non-striker's end and be run out there without facing a ball. The non-striker
@@ -433,13 +541,42 @@ public class Innings {
         }
         inCurrent.add(current.striker());
         inCurrent.add(current.nonStriker());
+        Map<Player, Integer> resting = resting(current);
+        int bowled = ballsInOvers + current.balls().size();
         List<Player> yetToBat = new ArrayList<>();
-        for (Player player : battingTeam.players()) {
+        for (Player player : battingSide(current).players()) {
             if (!battedInOvers.contains(player) && !inCurrent.contains(player)) {
+                yetToBat.add(player);
+            } else if (resting.containsKey(player) && bowled - resting.get(player) >= RECOVERY_BALLS
+                    && !player.equals(current.striker()) && !player.equals(current.nonStriker())) {
                 yetToBat.add(player);
             }
         }
         return List.copyOf(yetToBat);
+    }
+
+    /**
+     * @return the batters who have retired hurt with a knock and not come back yet, with how many balls of the innings
+     * had been bowled when they did, once {@code current} has been bowled
+     */
+    private Map<Player, Integer> resting(PartOver current) {
+        Map<Player, Integer> resting = restingInOvers;
+        int ball = ballsInOvers;
+        for (BallResult played : current.balls()) {
+            ball++;
+            if (resting.isEmpty() && played.retired() == null) {
+                continue;
+            }
+            if (resting == restingInOvers) {
+                resting = new HashMap<>(restingInOvers);
+            }
+            resting.remove(played.batter());
+            resting.remove(played.nonStriker());
+            if (played.retired() != null && played.retired().injury().resumes()) {
+                resting.put(played.batter(), ball);
+            }
+        }
+        return resting;
     }
 
     /**
