@@ -116,10 +116,11 @@ public class StaffService {
     }
 
     private static String tiredness(double kept) {
-        if (kept == 1) {
+        long change = percent(Math.abs(1 - kept));
+        if (change == 0) {
             return "Bowlers carry a match's tiredness into the next as usual.";
         }
-        return "Bowlers carry " + percent(Math.abs(1 - kept)) + "% " + (kept < 1 ? "less" : "more")
+        return "Bowlers carry " + change + "% " + (kept < 1 ? "less" : "more")
                 + " of a match's tiredness into the next than usual.";
     }
 

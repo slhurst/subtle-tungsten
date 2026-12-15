@@ -239,7 +239,7 @@ final class Weekly {
      * @return each league club's medical spending against its division's standard. Amateur clubs, which have no staff
      * budget, aren't listed, so they carry tiredness as the standard does
      */
-    private static Map<Integer, Double> medicalShares(Career career) {
+    static Map<Integer, Double> medicalShares(Career career) {
         Map<Integer, Double> shares = new HashMap<>();
         career.money().staff().forEach((club, staff) -> {
             Division division = career.competition().divisions().get(club);
