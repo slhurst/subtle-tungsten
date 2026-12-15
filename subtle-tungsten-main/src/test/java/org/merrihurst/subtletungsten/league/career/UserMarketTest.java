@@ -13,6 +13,9 @@ import org.merrihurst.subtletungsten.league.market.Verdict;
 import org.merrihurst.subtletungsten.model.league.Contract;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
+import org.merrihurst.subtletungsten.model.players.FieldingAttributes;
+import org.merrihurst.subtletungsten.model.players.Player;
+import org.merrihurst.subtletungsten.model.players.Players;
 
 import java.util.Comparator;
 import java.util.List;
@@ -108,6 +111,30 @@ class UserMarketTest {
                 0, UserMarket.Order.POTENTIAL, null));
         assertTrue(promising.getFirst().player().potential() >= promising.getLast().player().potential());
         assertEquals(UserMarket.Order.ABILITY, new UserMarket.Search(null, null, 0, false, 0, 0, 0, null, null).order());
+    }
+
+    @Test
+    void aSearchCanBePutInOrderOfTheFinerRatings() {
+        for (UserMarket.Order order : List.of(UserMarket.Order.COMPOSURE, UserMarket.Order.STAMINA,
+                UserMarket.Order.DEATH, UserMarket.Order.CLOSE_CATCHING, UserMarket.Order.THROWING)) {
+            assertTrue(order.finer());
+            List<UserMarket.Listing> found = MARKET.search(career, new UserMarket.Search(null, null, 0, false, 0, 0, 0,
+                    order, null));
+            assertFalse(found.isEmpty());
+            for (int i = 1; i < found.size(); i++) {
+                assertTrue(order.rank(found.get(i - 1).player()) >= order.rank(found.get(i).player()),
+                        order + ", the best first");
+            }
+        }
+        Player player = Players.named("Specialist").batting(60).bowling(60).composure(75).stamina(40).death(80).build()
+                .withFielding(new FieldingAttributes(60, 0, 60, 85, 30));
+        LeaguePlayer specialist = new LeaguePlayer(1, player, 25, "England", false, 70);
+        assertEquals(75, UserMarket.Order.COMPOSURE.rank(specialist));
+        assertEquals(40, UserMarket.Order.STAMINA.rank(specialist));
+        assertEquals(80, UserMarket.Order.DEATH.rank(specialist));
+        assertEquals(85, UserMarket.Order.CLOSE_CATCHING.rank(specialist));
+        assertEquals(30, UserMarket.Order.THROWING.rank(specialist));
+        assertFalse(UserMarket.Order.BATTING.finer());
     }
 
     @Test

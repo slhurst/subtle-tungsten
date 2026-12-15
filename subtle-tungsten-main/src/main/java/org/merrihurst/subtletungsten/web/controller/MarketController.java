@@ -67,11 +67,13 @@ public class MarketController {
      *
      * @param keeping  how well he keeps wicket, or {@code null} if he isn't a wicketkeeper
      * @param interest what the user's scouts make of his interest in joining, which may be wrong
+     * @param finer    the finer rating the results are in order of, or {@code null} if they're in order of something
+     *                 the row already shows
      */
     public record Found(int id, String name, String role, int age, String nationality, boolean overseas, int ability,
                         int batting, int bowling, String bowlingType, Integer keeping, int potential, String club,
                         boolean freeAgent, String contract, String value, String asking, String wage,
-                        String interest) {
+                        String interest, Integer finer) {
     }
 
     /**
@@ -138,7 +140,7 @@ public class MarketController {
                       String wageRoomText, List<Approach> approaches, boolean anyApproaches, List<LoanLine> loans,
                       boolean anyLoans, List<Found> results, boolean anyResults, String resultsTitle, boolean showing,
                       List<HiddenField> fields, List<Saved> saved, boolean anySaved, boolean full,
-                      String sameInterest) {
+                      String sameInterest, String finerHeading) {
     }
 
     /**
@@ -209,7 +211,7 @@ public class MarketController {
         unordered.remove("sort");
         List<Saved> saved = career.squads().desk().filters().stream()
                 .map(f -> new Saved(f.name(), query(params(f.search())))).toList();
-        List<Found> shownFound = found.stream().map(this::found).toList();
+        List<Found> shownFound = found.stream().map(l -> found(l, search.order())).toList();
         return PageModel.view("careerMarket", new MarketPage(CareerPages.menu(CareerPages.Page.MARKET, career),
                 windowText(career), UserMarket.window(career).isPresent(), search.name(),
                 shown(search.maxAge()), showing && search.freeOnly(), Arrays.stream(Role.values())
@@ -225,7 +227,8 @@ public class MarketController {
                 shownFound, !found.isEmpty(),
                 showing ? "Players found" : "Free agents", showing,
                 params.entrySet().stream().map(e -> new HiddenField(e.getKey(), e.getValue())).toList(), saved,
-                !saved.isEmpty(), full, sameInterest(shownFound)));
+                !saved.isEmpty(), full, sameInterest(shownFound),
+                search.order().finer() ? orderLabel(search.order()) : null));
     }
 
     /**
@@ -353,6 +356,11 @@ public class MarketController {
             case KEEPING -> "Keeping";
             case POTENTIAL -> "Potential";
             case AGE -> "Youngest";
+            case COMPOSURE -> "Composure";
+            case STAMINA -> "Stamina";
+            case DEATH -> "At the death";
+            case CLOSE_CATCHING -> "Close catching";
+            case THROWING -> "Throwing";
         };
     }
 
@@ -377,6 +385,13 @@ public class MarketController {
     }
 
     private Found found(UserMarket.Listing l) {
+        return found(l, UserMarket.Order.ABILITY);
+    }
+
+    /**
+     * @return the listing as a row of the results, with the finer rating they're in order of, if they are
+     */
+    private Found found(UserMarket.Listing l, UserMarket.Order order) {
         Contract c = l.contract();
         String contract = c == null ? "Free agent" : (c.fullTime() ? "Full-time" : "Part-time") + " to "
                 + c.expirySeason() + ", " + CareerPages.pounds(c.annualWage());
@@ -388,7 +403,7 @@ public class MarketController {
                 l.club() == null ? "" : l.club(),
                 c == null, contract, c == null ? "" : CareerPages.pounds(l.value()),
                 c == null ? "" : CareerPages.pounds(l.asking()), CareerPages.pounds(l.wage()),
-                l.interest().label());
+                l.interest().label(), order.finer() ? order.rank(l.player()) : null);
     }
 
     private List<Approach> approaches(Career career) {

@@ -130,6 +130,11 @@ class ClubPagesTest {
         assertTrue(keepers.contains("Players found") && keepers.contains("value=\"KEEPING\" selected"), keepers);
         assertTrue(keepers.contains("sort=BATTING") && keepers.contains("minKeeping=60"),
                 "a column's heading keeps the search as it orders it");
+        assertFalse(keepers.contains("finer-heading"), "keeping has a column of its own");
+        String slips = get("/career/market?sort=CLOSE_CATCHING");
+        assertTrue(slips.contains("value=\"CLOSE_CATCHING\" selected")
+                && slips.contains("<th class=\"text-end\" id=\"finer-heading\">Close catching</th>"),
+                "a finer rating gets a column when the results are in its order");
         assertEquals(400, send(request("/career/market?sort=NOPE")).statusCode());
         String keen = get("/career/market?interest=KEEN");
         assertTrue(keen.contains("value=\"KEEN\" selected") && keen.contains("interest=KEEN"), keen);
