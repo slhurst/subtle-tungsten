@@ -58,6 +58,9 @@ public final class Players {
         private Integer running;
         private Integer power;
         private Integer shortBall;
+        private Integer composure;
+        private Integer stamina;
+        private Integer death;
 
         private Builder(String name) {
             this.name = name;
@@ -148,6 +151,30 @@ public final class Players {
             return this;
         }
 
+        /**
+         * Their composure, in place of whatever their batting says.
+         */
+        public Builder composure(int rating) {
+            this.composure = rating;
+            return this;
+        }
+
+        /**
+         * Their stamina, in place of whatever their bowling says.
+         */
+        public Builder stamina(int rating) {
+            this.stamina = rating;
+            return this;
+        }
+
+        /**
+         * Their bowling at the death, in place of whatever their bowling says.
+         */
+        public Builder death(int rating) {
+            this.death = rating;
+            return this;
+        }
+
         public Builder keeper() {
             return keeper(true);
         }
@@ -178,10 +205,12 @@ public final class Players {
             BattingAttributes bat = batting;
             BattingAttributes batted = new BattingAttributes(bat.overallRating(), bat.seamAbility(), bat.spinAbility(),
                     bat.aggressiveAbility(), bat.defensiveAbility(), bat.hand(), or(running, bat.runningAbility()),
-                    or(power, bat.powerAbility()), or(shortBall, bat.shortBallAbility()));
+                    or(power, bat.powerAbility()), or(shortBall, bat.shortBallAbility()),
+                    or(composure, bat.composure()));
             BowlingAttributes bowl = bowling;
             BowlingAttributes bowled = new BowlingAttributes(bowl.overallRating(), bowl.arm(), bowl.style(),
-                    bowl.speedInMph(), or(accuracy, bowl.accuracy()), or(movement, bowl.movement()));
+                    bowl.speedInMph(), or(accuracy, bowl.accuracy()), or(movement, bowl.movement()),
+                    or(stamina, bowl.stamina()), or(death, bowl.death()));
             return new Player(name, batted, bowled, wicketkeeper, form, fielding);
         }
 

@@ -672,9 +672,10 @@ fixture up:
 - loyalty is a quarter for a newcomer, and 0.15 more for each season they've played for the club (from their
   `CareerRecord`), so five seasons make them feel it fully. One who came through the club's own academy
   (`Academy.homeGrown`) starts as if they'd been there two seasons already;
-- susceptibility, from 0 to 1, is half their nature and half their age. Players have no temperament of their own in
-  the world, so their nature is drawn from a generator seeded by their id alone, the same every time and never saved,
-  and their age counts from 20 (most) to 34 (least);
+- susceptibility, from 0 to 1, is half their nature and half their age. Their nature is drawn from a generator
+  seeded by their id alone, the same every time and never saved, and their age counts from 20 (most) to 34 (least).
+  A batter's composure (`league.world.FinerAttributes`, see `player-attributes.md`) is derived from the same nature,
+  so the player who feels a derby is the one who feels a run of dot balls;
 - nerves are a fifth, times the rivalry's strength out of 10, times loyalty, times susceptibility, so the fiercest
   derby on the most loyal and most susceptible player makes them a fifth likelier to get out.
 

@@ -145,6 +145,34 @@ class CareerMapperTest {
     }
 
     @Test
+    void aCareerSavedBeforeFinerAttributesGivesItsPlayersThemAsANewCareerWould() throws Exception {
+        Career career = Worlds.founded();
+        String json = json(CareerMapper.encode(career));
+        String old = json.replaceAll(",\"(composure|stamina|death|closeCatching|throwing)\":\\d+", "");
+        assertNotEquals(json, old);
+        Career read = CareerMapper.decode(new StoredSnapshot(career.season(), 0, true, 7, gzip(old)));
+        // Players are equal by name, so their ratings are compared as they're written. Some maps are written in no
+        // fixed order, so the trees are compared rather than the text
+        var mapper = tools.jackson.databind.json.JsonMapper.builder().build();
+        assertEquals(mapper.readTree(json), mapper.readTree(json(CareerMapper.encode(read))));
+    }
+
+    @Test
+    void aPlayerSavedBeforeFinerAttributesWithoutAnIdIsUnrated() {
+        var json = tools.jackson.databind.json.JsonMapper.builder().build();
+        var node = json.readTree("""
+                {"xi":[{"name":"A","battingAttributes":{"overallRating":60},"bowlingAttributes":{"overallRating":40},
+                "fielding":{"fielding":55,"speed":65}}]}""");
+        CareerMapper.finerAttributes(node);
+        var player = node.get("xi").get(0);
+        assertEquals(60, player.get("battingAttributes").get("composure").asInt());
+        assertEquals(40, player.get("bowlingAttributes").get("stamina").asInt());
+        assertEquals(40, player.get("bowlingAttributes").get("death").asInt());
+        assertEquals(55, player.get("fielding").get("closeCatching").asInt());
+        assertEquals(65, player.get("fielding").get("throwing").asInt());
+    }
+
+    @Test
     void staffBudgetsSavedBeforeGroundstaffSpendTheStandardOnThem() throws Exception {
         Career career = Worlds.founded();
         String json = json(CareerMapper.encode(career));

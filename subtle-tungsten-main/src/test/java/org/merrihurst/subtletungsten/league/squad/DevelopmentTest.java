@@ -4,6 +4,8 @@ import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.coaches.Coaching;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.model.players.BowlingStyle;
+import org.merrihurst.subtletungsten.model.players.FieldingAttributes;
+import org.merrihurst.subtletungsten.model.players.Player;
 
 import java.util.List;
 import java.util.Random;
@@ -32,6 +34,26 @@ class DevelopmentTest {
                     grown.player().bowlingAttributes().overallRating());
         }
         return total / 300;
+    }
+
+    @Test
+    void finerAttributesKeepTheirGapFromTheirHeadlines() {
+        LeaguePlayer player = SquadFixtures.player(1, 50, 60, BowlingStyle.FAST_MEDIUM, false, 21, false);
+        Player rated = player.player();
+        rated = new Player(rated.name(), rated.battingAttributes().withComposure(55),
+                rated.bowlingAttributes().withStaminaAndDeath(64, 52), false, 0,
+                new FieldingAttributes(60, 0, 70, 66, 61));
+        LeaguePlayer grown = Development.winter(new LeaguePlayer(1, rated, 21, "English", false, 75), 24, 3, true,
+                new Random(4));
+
+        var batting = grown.player().battingAttributes();
+        var bowling = grown.player().bowlingAttributes();
+        var fielding = grown.player().fielding();
+        assertEquals(5, batting.composure() - batting.overallRating());
+        assertEquals(4, bowling.stamina() - bowling.overallRating());
+        assertEquals(-8, bowling.death() - bowling.overallRating());
+        assertEquals(6, fielding.closeCatching() - fielding.fielding());
+        assertEquals(-9, fielding.throwing() - fielding.speed());
     }
 
     @Test

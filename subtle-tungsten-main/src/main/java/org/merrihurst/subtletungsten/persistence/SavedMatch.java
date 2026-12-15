@@ -194,21 +194,21 @@ public record SavedMatch(long id, MatchType type, SavedToss toss, SavedTeam play
 
     public record SavedBatting(int overallRating, int seamAbility, int spinAbility, int aggressiveAbility,
                                int defensiveAbility, BattingHand hand, int runningAbility, int powerAbility,
-                               int shortBallAbility) {
+                               int shortBallAbility, int composure) {
         public SavedBatting {
             Objects.requireNonNull(hand, "hand");
         }
     }
 
     public record SavedBowling(int overallRating, BowlingArm arm, BowlingStyle style, int speedInMph, int accuracy,
-                               int movement) {
+                               int movement, int stamina, int death) {
         public SavedBowling {
             Objects.requireNonNull(arm, "arm");
             Objects.requireNonNull(style, "style");
         }
     }
 
-    public record SavedFielding(int fielding, int keeping, int speed) {
+    public record SavedFielding(int fielding, int keeping, int speed, int closeCatching, int throwing) {
     }
 
     /**

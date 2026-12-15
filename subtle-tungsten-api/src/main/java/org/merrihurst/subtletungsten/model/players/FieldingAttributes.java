@@ -9,8 +9,10 @@ package org.merrihurst.subtletungsten.model.players;
  *                 whatever they were given, usually 0
  * @param speed    how quickly the player gets to the ball and returns it. Captains put their quickest fielders in the
  *                 deep, and they make more of the run outs
+ * @param closeCatching how safely the player catches close to the bat: at slip, gully or short leg
+ * @param throwing how strong and true the player's arm is, which deters the batters from a second run
  */
-public record FieldingAttributes(int fielding, int keeping, int speed) {
+public record FieldingAttributes(int fielding, int keeping, int speed, int closeCatching, int throwing) {
     /**
      * The rating of an average international fielder or keeper, who drops catches, misses stumpings and lets through
      * byes at the usual rate.
@@ -23,10 +25,26 @@ public record FieldingAttributes(int fielding, int keeping, int speed) {
     public static final FieldingAttributes AVERAGE = new FieldingAttributes(AVERAGE_RATING, AVERAGE_RATING);
 
     public FieldingAttributes {
-        if (outOfRange(fielding) || outOfRange(keeping) || outOfRange(speed)) {
+        if (outOfRange(fielding) || outOfRange(keeping) || outOfRange(speed) || outOfRange(closeCatching)
+                || outOfRange(throwing)) {
             throw new IllegalArgumentException("fielding ratings must be between 0 and 100: " + fielding + ", "
-                    + keeping + ", " + speed);
+                    + keeping + ", " + speed + ", " + closeCatching + ", " + throwing);
         }
+    }
+
+    /**
+     * For a player whose close catching equals their catching and whose throwing equals their speed, as for anyone
+     * nobody has rated them for.
+     */
+    public FieldingAttributes(int fielding, int keeping, int speed) {
+        this(fielding, keeping, speed, fielding, speed);
+    }
+
+    /**
+     * @return the same fielder, with the given close catching and throwing
+     */
+    public FieldingAttributes withCloseCatchingAndThrowing(int closeCatching, int throwing) {
+        return new FieldingAttributes(fielding, keeping, speed, closeCatching, throwing);
     }
 
     /**

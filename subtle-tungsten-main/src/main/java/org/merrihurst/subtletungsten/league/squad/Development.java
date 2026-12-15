@@ -104,16 +104,20 @@ public final class Development {
                 rating(batting.seamAbility(), battingChange), rating(batting.spinAbility(), battingChange),
                 rating(batting.aggressiveAbility(), battingChange), rating(batting.defensiveAbility(), battingChange),
                 batting.hand(), rating(batting.runningAbility(), battingChange),
-                rating(batting.powerAbility(), battingChange), rating(batting.shortBallAbility(), battingChange));
+                rating(batting.powerAbility(), battingChange), rating(batting.shortBallAbility(), battingChange),
+                rating(batting.composure(), battingChange));
         // Pace goes with age before skill does
         int speed = ball == Ageing.QUICK && age > ball.peak()
                 ? Math.max(BowlingAttributes.MIN_SPEED_IN_MPH, bowling.speedInMph() - random.nextInt(2))
                 : bowling.speedInMph();
         BowlingAttributes bowlingAfter = new BowlingAttributes(rating(bowling.overallRating(), bowlingChange),
                 bowling.arm(), bowling.style(), speed, rating(bowling.accuracy(), bowlingChange),
-                rating(bowling.movement(), bowlingChange));
+                rating(bowling.movement(), bowlingChange), rating(bowling.stamina(), bowlingChange),
+                rating(bowling.death(), bowlingChange));
+        // An arm, like speed, only goes with age
         FieldingAttributes fieldingAfter = new FieldingAttributes(rating(fielding.fielding(), fieldingChange),
-                rating(fielding.keeping(), keepingChange), rating(fielding.speed(), Math.min(0, fieldingChange)));
+                rating(fielding.keeping(), keepingChange), rating(fielding.speed(), Math.min(0, fieldingChange)),
+                rating(fielding.closeCatching(), fieldingChange), rating(fielding.throwing(), Math.min(0, fieldingChange)));
         // Form is carried in PlayerCondition, so a player comes out of the winter with none
         Player after = new Player(before.name(), battingAfter, bowlingAfter, before.wicketkeeper(), 0,
                 fieldingAfter);

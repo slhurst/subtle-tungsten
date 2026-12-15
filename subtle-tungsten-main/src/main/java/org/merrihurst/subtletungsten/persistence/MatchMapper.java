@@ -62,7 +62,9 @@ import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedToss;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedTrajectory;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedWeather;
 import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 
 import java.util.ArrayList;
@@ -82,11 +84,18 @@ import java.util.stream.Collectors;
 public final class MatchMapper {
 
     /**
-     * The version of the format that's written, to be stored alongside the JSON. It, {@link #WITHOUT_CATEGORY},
-     * {@link #WITHOUT_NERVES} and {@link #WITHOUT_GROUND} are the only versions read: a match saved in any other is
-     * refused.
+     * The version of the format that's written, to be stored alongside the JSON. It, {@link #WITHOUT_FINER},
+     * {@link #WITHOUT_CATEGORY}, {@link #WITHOUT_NERVES} and {@link #WITHOUT_GROUND} are the only versions read: a
+     * match saved in any other is refused.
      */
-    public static final int FORMAT_VERSION = 17;
+    public static final int FORMAT_VERSION = 18;
+
+    /**
+     * The version before players had composure, stamina, death bowling, close catching and throwing, whose players read
+     * with each equal to its headline rating, as everyone's then was, so a match in progress plays on as it would have.
+     * Its innings and over rows are the same as the current version's.
+     */
+    static final int WITHOUT_FINER = 17;
 
     /**
      * The version before a match said whose game it was, whose matches are read as {@link Category#MEN}'s, as every
@@ -153,7 +162,7 @@ public final class MatchMapper {
     public static Match decode(StoredMatch stored) {
         MatchRow match = switch (stored.formatVersion()) {
             case FORMAT_VERSION -> JSON.readValue(stored.json(), MatchRow.class);
-            case WITHOUT_CATEGORY, WITHOUT_NERVES, WITHOUT_GROUND -> upgraded(stored.json(), stored.formatVersion());
+            case WITHOUT_FINER, WITHOUT_CATEGORY, WITHOUT_NERVES, WITHOUT_GROUND -> upgraded(stored.json(), stored.formatVersion());
             default -> throw new IllegalArgumentException("Unknown match format version " + stored.formatVersion());
         };
         List<SavedInnings> inningses = new ArrayList<>();
@@ -198,8 +207,32 @@ public final class MatchMapper {
         if (version <= WITHOUT_NERVES && row.get("fitness") instanceof ObjectNode fitness) {
             fitness.putObject("nerves");
         }
-        row.put("category", Category.MEN.name());
+        if (version <= WITHOUT_CATEGORY) {
+            row.put("category", Category.MEN.name());
+        }
+        for (String team : List.of("playerTeam", "opposingTeam")) {
+            if (row.get(team) instanceof ObjectNode side && side.get("players") instanceof ArrayNode players) {
+                players.forEach(MatchMapper::unrated);
+            }
+        }
         return JSON.treeToValue(row, MatchRow.class);
+    }
+
+    /**
+     * Gives a player saved before there were finer attributes each at its headline, which plays as they did then.
+     */
+    private static void unrated(JsonNode player) {
+        if (player.get("batting") instanceof ObjectNode batting && !batting.has("composure")) {
+            batting.set("composure", batting.get("overallRating"));
+        }
+        if (player.get("bowling") instanceof ObjectNode bowling && !bowling.has("stamina")) {
+            bowling.set("stamina", bowling.get("overallRating"));
+            bowling.set("death", bowling.get("overallRating"));
+        }
+        if (player.get("fielding") instanceof ObjectNode fielding && !fielding.has("closeCatching")) {
+            fielding.set("closeCatching", fielding.get("fielding"));
+            fielding.set("throwing", fielding.get("speed"));
+        }
     }
 
     private static void checkIndex(String what, int index, int expected) {
@@ -341,12 +374,13 @@ public final class MatchMapper {
         return new SavedPlayer(player.name(),
                 new SavedBatting(batting.overallRating(), batting.seamAbility(), batting.spinAbility(),
                         batting.aggressiveAbility(), batting.defensiveAbility(), batting.hand(),
-                        batting.runningAbility(), batting.powerAbility(), batting.shortBallAbility()),
+                        batting.runningAbility(), batting.powerAbility(), batting.shortBallAbility(),
+                        batting.composure()),
                 new SavedBowling(bowling.overallRating(), bowling.arm(), bowling.style(), bowling.speedInMph(),
-                        bowling.accuracy(), bowling.movement()),
+                        bowling.accuracy(), bowling.movement(), bowling.stamina(), bowling.death()),
                 player.wicketkeeper(), player.form(),
                 new SavedFielding(player.fielding().fielding(), player.fielding().keeping(),
-                        player.fielding().speed()));
+                        player.fielding().speed(), player.fielding().closeCatching(), player.fielding().throwing()));
     }
 
     private static SavedInnings saved(Innings innings) {
@@ -484,12 +518,13 @@ public final class MatchMapper {
         return new Player(saved.name(),
                 new BattingAttributes(batting.overallRating(), batting.seamAbility(), batting.spinAbility(),
                         batting.aggressiveAbility(), batting.defensiveAbility(), batting.hand(),
-                        batting.runningAbility(), batting.powerAbility(), batting.shortBallAbility()),
+                        batting.runningAbility(), batting.powerAbility(), batting.shortBallAbility(),
+                        batting.composure()),
                 new BowlingAttributes(bowling.overallRating(), bowling.arm(), bowling.style(), bowling.speedInMph(),
-                        bowling.accuracy(), bowling.movement()),
+                        bowling.accuracy(), bowling.movement(), bowling.stamina(), bowling.death()),
                 saved.wicketkeeper(), saved.form(),
                 new FieldingAttributes(saved.fielding().fielding(), saved.fielding().keeping(),
-                        saved.fielding().speed()));
+                        saved.fielding().speed(), saved.fielding().closeCatching(), saved.fielding().throwing()));
     }
 
     private static Innings innings(Match before, SavedInnings saved, Side batting, Side bowling) {

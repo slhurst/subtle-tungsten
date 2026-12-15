@@ -66,8 +66,9 @@ public final class PlayerGenerator {
                 bowlingAttributes(bowling, role, bowls, category, random), role == PlayerRole.WICKETKEEPER, 0,
                 fielding(level, age, role == PlayerRole.WICKETKEEPER, random));
         int ability = ability(player);
-        return new LeaguePlayer(id, player, age, brief.nationality().label(), brief.nationality().overseas(),
-                Math.min(100, ability + headroom(age, random)), category);
+        // The finer attributes are derived, not drawn, so the world draws just what it did before they existed
+        return FinerAttributes.of(new LeaguePlayer(id, player, age, brief.nationality().label(),
+                brief.nationality().overseas(), Math.min(100, ability + headroom(age, random)), category));
     }
 
     /**

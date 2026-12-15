@@ -184,4 +184,5 @@ Each is one pull request that builds green on its own.
 
 ## Status
 
-Planned.
+Stage 2 is done: the attributes exist, are generated, saved and shown on the player card, but nothing plays by
+them yet.

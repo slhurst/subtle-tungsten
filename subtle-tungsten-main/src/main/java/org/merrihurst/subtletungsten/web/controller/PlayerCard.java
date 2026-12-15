@@ -19,9 +19,9 @@ import java.util.Locale;
  * @param form  the rating points the player's form adds for this match, signed, e.g. {@code +3}
  */
 record PlayerCard(String name, String team, boolean keeper, String hand, int batting, int seam, int spin,
-                  int attacking, int defending, int running, int power, int shortBall, String bowlingType, int bowling,
-                  int speed, int accuracy, int movement, int fielding, int keeping, int quickness,
-                  String form) {
+                  int attacking, int defending, int running, int power, int shortBall, int composure,
+                  String bowlingType, int bowling, int speed, int accuracy, int movement, int stamina, int death,
+                  int fielding, int keeping, int quickness, int closeCatching, int throwing, String form) {
 
     static PlayerCard of(Player player, Team team) {
         BattingAttributes bat = player.battingAttributes();
@@ -30,8 +30,9 @@ record PlayerCard(String name, String team, boolean keeper, String hand, int bat
         return new PlayerCard(player.name(), team.name(), player.equals(team.wicketkeeper()),
                 bat.hand().description(), bat.overallRating(), bat.seamAbility(), bat.spinAbility(),
                 bat.aggressiveAbility(), bat.defensiveAbility(), bat.runningAbility(), bat.powerAbility(),
-                bat.shortBallAbility(), bowl.bowlingType(), bowl.overallRating(),
-                bowl.speedInMph(), bowl.accuracy(), bowl.movement(), field.fielding(), field.keeping(), field.speed(),
+                bat.shortBallAbility(), bat.composure(), bowl.bowlingType(), bowl.overallRating(),
+                bowl.speedInMph(), bowl.accuracy(), bowl.movement(), bowl.stamina(), bowl.death(), field.fielding(),
+                field.keeping(), field.speed(), field.closeCatching(), field.throwing(),
                 String.format(Locale.ROOT, "%+d", player.form()));
     }
 

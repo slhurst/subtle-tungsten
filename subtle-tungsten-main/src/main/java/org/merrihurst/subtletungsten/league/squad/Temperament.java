@@ -45,9 +45,18 @@ public final class Temperament {
      * their age, as experience steadies a player
      */
     public static double susceptibility(LeaguePlayer player) {
-        double nature = new SplittableRandom(player.id() * SALT).nextDouble();
+        double nature = nature(player.id());
         double youth = Math.clamp((SEASONED - player.age()) / (double) (SEASONED - YOUNG), 0, 1);
         return (nature + youth) / 2;
+    }
+
+    /**
+     * @return from 0 to 1, the half of the player's susceptibility that's their nature and never changes. Their
+     * composure is derived from it too (see {@code FinerAttributes}), so the player who feels a derby is the one who
+     * feels a run of dot balls
+     */
+    public static double nature(int playerId) {
+        return new SplittableRandom(playerId * SALT).nextDouble();
     }
 
     /**
