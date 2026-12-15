@@ -29,6 +29,11 @@ import java.util.Set;
  */
 final class WomensSides {
 
+    /** How many amateur women's sides enter the Women's Cup, with the sides outside the pyramid. */
+    static final int CUP_AMATEURS = 40;
+    /** The women's generator's second argument after the season, for the cup's amateur sides. */
+    private static final int AMATEURS = 3;
+
     private WomensSides() {
     }
 
@@ -45,14 +50,7 @@ final class WomensSides {
         for (ClubSide side : repository.sides(Category.WOMEN)) {
             sides.put(side, repository.club(side.clubId()));
         }
-        Set<String> taken = new HashSet<>();
-        career.market().players().forEach(p -> taken.add(p.player().name()));
-        career.world().amateurRosters().forEach(r -> r.players().forEach(p -> taken.add(p.player().name())));
-        career.squads().academy().players().forEach(p -> taken.add(p.player().name()));
-        // And the staff's, so that nobody is mistaken for anybody
-        career.groundstaff().people().forEach(p -> taken.add(p.name()));
-        career.coaches().people().forEach(p -> taken.add(p.name()));
-        GeneratedWorld made = worlds.generateWomen(sides, career.season(), Women.FIRST_PLAYER_ID, taken,
+        GeneratedWorld made = worlds.generateWomen(sides, career.season(), Women.FIRST_PLAYER_ID, taken(career),
                 Streams.of(career.seed(), Purpose.WOMEN, career.season(), 0));
 
         Map<Integer, Division> divisions = new HashMap<>();
@@ -69,5 +67,40 @@ final class WomensSides {
         MarketState market = new MarketState(career.season(), players, List.of(),
                 pyramid.stream().flatMap(r -> r.contracts().stream()).toList(), List.of());
         return career.withWomen(new Women(Women.competition(divisions), market, outside));
+    }
+
+    /**
+     * Gives the Women's Cup its amateur sides, if the career's women have none: one for each of the first
+     * {@value #CUP_AMATEURS} of the cup's amateur clubs, playing at the club's ground. A career whose women were
+     * founded before there was a Women's Cup gets them as its next season begins.
+     */
+    static Career amateurs(Career career, WorldGenerator worlds) {
+        Women women = career.women();
+        if (!women.founded() || women.outside().stream()
+                .anyMatch(r -> ClubIds.clubOf(r.clubId()) >= ClubIds.FIRST_AMATEUR)) {
+            return career;
+        }
+        Map<ClubSide, Club> sides = new HashMap<>();
+        career.world().amateurClubs().stream().sorted(java.util.Comparator.comparingInt(Club::id)).limit(CUP_AMATEURS)
+                .forEach(club -> sides.put(new ClubSide(club.id(), Category.WOMEN, club.founded(), null), club));
+        int firstId = women.players().mapToInt(LeaguePlayer::id).max().orElse(Women.FIRST_PLAYER_ID - 1) + 1;
+        List<ClubRoster> outside = new ArrayList<>(women.outside());
+        outside.addAll(worlds.womensRosters(sides, career.season(), firstId, taken(career),
+                Streams.of(career.seed(), Purpose.WOMEN, career.season(), AMATEURS)));
+        return career.withWomen(new Women(women.competition(), women.market(), outside));
+    }
+
+    /**
+     * @return every name in use, the players' of both games and the staff's, so that nobody is mistaken for anybody
+     */
+    private static Set<String> taken(Career career) {
+        Set<String> taken = new HashSet<>();
+        career.market().players().forEach(p -> taken.add(p.player().name()));
+        career.world().amateurRosters().forEach(r -> r.players().forEach(p -> taken.add(p.player().name())));
+        career.squads().academy().players().forEach(p -> taken.add(p.player().name()));
+        career.women().players().forEach(p -> taken.add(p.player().name()));
+        career.groundstaff().people().forEach(p -> taken.add(p.name()));
+        career.coaches().people().forEach(p -> taken.add(p.name()));
+        return taken;
     }
 }

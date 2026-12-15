@@ -112,6 +112,24 @@ public final class WorldGenerator {
      */
     public GeneratedWorld generateWomen(Map<ClubSide, Club> sides, int season, int firstId, Set<String> taken,
                                         RandomGenerator random) {
+        List<ClubRoster> made = womensRosters(sides, season, firstId, taken, random);
+        int nextId = firstId + made.stream().mapToInt(r -> r.players().size()).sum();
+        List<LeaguePlayer> freeAgents = new ArrayList<>();
+        for (Division standard : WOMEN_FREE_AGENT_STANDARDS) {
+            Region region = random.nextBoolean() ? Region.NORTH : Region.SOUTH;
+            ClubRoster unattached = rosters.generate(0, region, false, standard, Category.WOMEN, season, nextId,
+                    taken, random);
+            freeAgents.addAll(unattached.players());
+            nextId += unattached.players().size();
+        }
+        return new GeneratedWorld(List.of(), List.of(), made, freeAgents);
+    }
+
+    /**
+     * The women's sides' rosters alone, as {@link #generateWomen} makes them, in club id order with ids following on.
+     */
+    public List<ClubRoster> womensRosters(Map<ClubSide, Club> sides, int season, int firstId, Set<String> taken,
+                                          RandomGenerator random) {
         List<ClubRoster> made = new ArrayList<>();
         int nextId = firstId;
         for (var entry : sides.entrySet().stream()
@@ -124,15 +142,7 @@ public final class WorldGenerator {
             made.add(roster);
             nextId += roster.players().size();
         }
-        List<LeaguePlayer> freeAgents = new ArrayList<>();
-        for (Division standard : WOMEN_FREE_AGENT_STANDARDS) {
-            Region region = random.nextBoolean() ? Region.NORTH : Region.SOUTH;
-            ClubRoster unattached = rosters.generate(0, region, false, standard, Category.WOMEN, season, nextId,
-                    taken, random);
-            freeAgents.addAll(unattached.players());
-            nextId += unattached.players().size();
-        }
-        return new GeneratedWorld(List.of(), List.of(), made, freeAgents);
+        return made;
     }
 
     /**

@@ -37,7 +37,18 @@ public class CupDraw {
      */
     public CupRoundDraw draw(CupRound round, int season, List<Integer> entrants, long firstFixtureId,
                              RandomGenerator random) {
-        int ties = entrants.size() - round.survivors();
+        return draw(round, round.survivors(), season, entrants, firstFixtureId, random);
+    }
+
+    /**
+     * As {@link #draw(CupRound, int, List, long, RandomGenerator)}, for a cup whose rounds leave other numbers through,
+     * as the Women's Cup's do.
+     *
+     * @param survivors how many go through the round
+     */
+    public CupRoundDraw draw(CupRound round, int survivors, int season, List<Integer> entrants, long firstFixtureId,
+                             RandomGenerator random) {
+        int ties = entrants.size() - survivors;
         if (ties < 0 || 2 * ties > entrants.size()) {
             throw new IllegalArgumentException(
                     "The " + round.label() + " can't be drawn with " + entrants.size() + " clubs");
