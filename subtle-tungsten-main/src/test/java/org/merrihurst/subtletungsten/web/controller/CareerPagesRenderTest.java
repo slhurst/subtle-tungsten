@@ -40,7 +40,8 @@ class CareerPagesRenderTest {
             "<(h[1-6]|li|dt|dd|p|strong|th|caption|summary|label|button|a|ul|ol|dl|tbody|thead|tr|option|title)\\b[^>]*>\\s*</\\1>");
 
     /**
-     * Writing that's left when a key in the middle of a sentence came out blank: "Position  (0 points)", "( )", "for ."
+     * Writing that's left when a key in the middle of a sentence came out blank: "Position  (0 points)", "( )", "for .".
+     * A page that means to write a space before a stop or a comma will be caught too, and should be written otherwise.
      */
     private static final Pattern GAP = Pattern.compile("\\(\\s*\\)|\\w\\s+[.,;:](?:\\s|<|$)|£(?![\\d-])|\\{\\{|}}");
 
@@ -80,10 +81,15 @@ class CareerPagesRenderTest {
         get("/");
         post("/career/new", "name=Sam&club=18&seed=42");
         String hub = post("/career/continue", "");
-        for (int fixture = 0; fixture < 4 && hub.contains("name=\"fixtureId\""); fixture++) {
-            String id = hub.replaceAll("(?s).*name=\"fixtureId\" value=\"(\\d+)\".*", "$1");
-            hub = post("/career/simulate", "fixtureId=" + id);
+        Pattern fixtureId = Pattern.compile("name=\"fixtureId\" value=\"(\\d+)\"");
+        assertTrue(fixtureId.matcher(hub).find(), hub);
+        // The club may have more than one fixture in the week, each of which holds it up until it's decided
+        Matcher own = fixtureId.matcher(hub);
+        for (int fixtures = 0; fixtures < 4 && own.find(); fixtures++) {
+            hub = post("/career/simulate", "fixtureId=" + own.group(1));
+            own = fixtureId.matcher(hub);
         }
+        assertTrue(hub.contains("id=\"latestResults\""), hub);
     }
 
     private static List<String> menuPages() {
