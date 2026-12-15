@@ -19,10 +19,11 @@ class InTheFieldTest {
 
     @Test
     void fieldersTireThroughASessionAndNoFurther() {
-        assertEquals(1 - InTheField.TIRED_ERRORS, InTheField.of(0, InTheField.SESSION_OVERS, false).errors(), 1e-9);
-        assertEquals(1.0, InTheField.of(InTheField.SESSION_OVERS / 2, InTheField.SESSION_OVERS, false).errors(), 1e-9);
-        assertEquals(1 + InTheField.TIRED_ERRORS, InTheField.of(InTheField.SESSION_OVERS, InTheField.SESSION_OVERS, false).errors(), 1e-9);
-        assertEquals(1 + InTheField.TIRED_ERRORS, InTheField.of(InTheField.SESSION_OVERS * 3, InTheField.SESSION_OVERS, false).errors(), 1e-9);
+        int session = InTheField.SESSION_OVERS;
+        assertEquals(1 - InTheField.TIRED_ERRORS, InTheField.of(0, session, false).errors(), 1e-9);
+        assertEquals(1.0, InTheField.of(session / 2, session, false).errors(), 1e-9);
+        assertEquals(1 + InTheField.TIRED_ERRORS, InTheField.of(session, session, false).errors(), 1e-9);
+        assertEquals(1 + InTheField.TIRED_ERRORS, InTheField.of(session * 3, session, false).errors(), 1e-9);
     }
 
     @Test

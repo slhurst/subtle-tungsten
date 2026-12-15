@@ -94,8 +94,8 @@ public final class Fumbling {
      * @param bowlingTeam who fields it; if {@code null}, the ball is left as it is
      * @param placement   who stands where, or {@code null} if where shots go isn't modelled
      * @param errors      how many times as often as fresh fielders these ones fumble (see {@link InTheField#errors})
-     * @return the ball, with the runs a fumble gave away. Only a ball played into the field off the bat for no more than
-     * two can be fumbled, and nothing is drawn for any other
+     * @return the ball, with the runs a fumble gave away. Only a ball played into the field off the bat for no more
+     * than two can be fumbled, and nothing is drawn for any other
      */
     BallResult fumble(BallResult ball, Team bowlingTeam, Player bowler, FieldPlacement placement, double errors) {
         Shot shot = ball.shot();

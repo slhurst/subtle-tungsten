@@ -118,8 +118,8 @@ public class OverCalculator {
     }
 
     /**
-     * The app's: unseeded fielding and fumbling, and an umpire who makes mistakes unless that's switched off, as it is for tests
-     * that play the whole app, so that chance doesn't stop them for a review.
+     * The app's: unseeded fielding and fumbling, and an umpire who makes mistakes unless that's switched off, as it is
+     * for tests that play the whole app, so that chance doesn't stop them for a review.
      */
     @Autowired
     public OverCalculator(BallCalculator ballCalculator,

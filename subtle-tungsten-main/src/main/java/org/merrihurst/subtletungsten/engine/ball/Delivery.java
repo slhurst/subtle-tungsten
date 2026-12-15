@@ -96,9 +96,9 @@ public record Delivery(Player bowler, Player batter, MatchType matchType, Battin
      * {@link Landing#NEUTRAL neutral} landing, the {@link FieldEffect#STANDARD standard} field, no modelled
      * direction for the shot, the {@link GroundEffect#NEUTRAL reference} ground, nothing read into the field, a
      * {@link Category#MEN men's} match, a side whose arms are as their speed, no farming of the strike, no free
-     * hit and the keeper where they usually stand. The {@code with} methods change one thing from there. Unlike {@code OverCalculator.Conditions.of}, which is
-     * the start of an innings and so has a new ball, the ball here is the age at which its age makes no difference, so
-     * that only what a test changes counts.
+     * hit and the keeper where they usually stand. The {@code with} methods change one thing from there. Unlike
+     * {@code OverCalculator.Conditions.of}, which is the start of an innings and so has a new ball, the ball here is
+     * the age at which its age makes no difference, so that only what a test changes counts.
      */
     public static Delivery of(Player bowler, Player batter, MatchType matchType) {
         return new Delivery(bowler, batter, matchType, BattingAggression.NEUTRAL, PitchAttributes.MIDWAY,

@@ -93,7 +93,8 @@ class DismissalMixTest {
     @Test
     void aKeeperUpToAPacerCanStumpAndOneBackCant() {
         for (BowlingStyle style : new BowlingStyle[]{MEDIUM, MEDIUM_FAST}) {
-            DismissalMix usual = DismissalMix.of(style, NEUTRAL, PitchAttributes.MIDWAY, MatchType.TEST, NEW_BALL_OVERS);
+            DismissalMix usual = DismissalMix.of(style, NEUTRAL, PitchAttributes.MIDWAY, MatchType.TEST,
+                    NEW_BALL_OVERS);
             DismissalMix up = DismissalMix.of(style, NEUTRAL, PitchAttributes.MIDWAY, MatchType.TEST, NEW_BALL_OVERS,
                     KeeperStance.UP);
             DismissalMix back = DismissalMix.of(style, NEUTRAL, PitchAttributes.MIDWAY, MatchType.TEST,
