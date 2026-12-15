@@ -193,11 +193,29 @@ public final class CareerEngine {
         career = Academies.found(career, repository, players);
         career = WomensSides.managed(WomensSides.amateurs(WomensSides.found(career, repository, worlds), worlds));
         career = career.withMarket(Treasury.sync(career));
+        career = withStarsFollowing(career);
         Rollover rollover = new Rollover(repository, players,
                 new Weekly(repository, players, simulator, choicesFor(career), observer), choicesFor(career));
         Career begun = UserFinance.withOffers(rollover.begin(career).career());
         return begun.withNews(List.of(new NewsItem(season, 0, "You are the new manager of "
                 + new Clubs(repository, begun).club(begun.userClub().orElseThrow()).name())));
+    }
+
+    /**
+     * The pre-history's following comes from results and cup runs alone, since it has no players, while an established
+     * club's is lifted too by its stars and the ups and downs of a season, and that is the level crowds are anchored on
+     * ({@link Popularity#TYPICAL}). So each club is given what its own generated stars add, and the settling, or a
+     * career's first season would take less at the gate, and its boards budget for less, than the seasons after it.
+     */
+    static Career withStarsFollowing(Career career) {
+        // The off-season's book, which is the one founding hands to the pre-season window
+        MarketBook book = MarketBook.open(career.market(), 0);
+        Map<Integer, Popularity> popularity = new HashMap<>(career.money().popularity());
+        for (var club : book.clubs()) {
+            int stars = WeeklyBoards.stars(book, club.clubId(), club.division());
+            popularity.computeIfPresent(club.clubId(), (_, liked) -> liked.established(stars));
+        }
+        return career.withMoney(career.money().withPopularity(popularity));
     }
 
     // Continue

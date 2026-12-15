@@ -612,6 +612,16 @@ Popularity follows results with a lag. It rises with promotion, cup runs and sta
 Winning a division or the cup lifts it by 6 more at the season's end, beyond the results that won it, on top of any
 promotion's 10: a champion promoted from below gains 16 (the pre-history doesn't give this lift).
 
+A founded world's following starts where an established club's sits. The pre-history has no players, so its popularity
+comes from results and cup runs alone and leaves a club about 20 points below where the career's weekly following takes
+it within a season (in one seed, divisions' means of 53 to 63 at founding against 74 to 83 two seasons on). So founding
+(`CareerEngine.withStarsFollowing`, `Popularity.established`) adds what the club's own generated stars bring, 3 for each up to five, as the weekly
+following does, and a settling lift of 7 for the rest: the weekly following rises faster than it falls, and cup ties
+and honours lift it, where the pre-history moves a club once a season on its whole season's results. The 7 is measured:
+with it, each division's mean popularity at founding is within about two points of its mean a season and two seasons on,
+and its spread, which comes from the history, is kept. Before, a career's first season took noticeably less at the
+gate, and its boards budgeted for less, than the seasons after it.
+
 A crowd follows popularity exponentially (`Popularity.factor`): `1.3 * e^(1.75 * (score - 75) / 50)`, which doubles
 in about 20 points. Results, cup runs and stars keep an established club's popularity at about 75 rather than 50, so the
 curve is anchored there, at the 1.3 that the old factor gave it, and a typical club draws and earns what it did. Above
@@ -1072,9 +1082,9 @@ someone clearly better than its weakest regular, and a player asks the same wage
 club's budget mostly goes unspent (nine clubs in ten are within theirs) and its surplus piles up. Letting money buy
 quality is for the market's rules, not the economy's.
 
-A founded world's clubs are less popular (about 45 to 80) than they become once results, cups and stars have had a
-season to work (about 70 to 87), and the curve is anchored on the latter, so a career's first season takes less at the
-gate than it did before.
+A founded world's clubs were less popular (about 45 to 80) than they became once results, cups and stars had had a
+season to work (about 70 to 87), and the curve is anchored on the latter, so a career's first season took less at the
+gate than it did before. Founding now gives them the following their stars bring (see "Crowds").
 
 ## Technical design
 

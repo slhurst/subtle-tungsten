@@ -7,6 +7,8 @@ import org.merrihurst.subtletungsten.engine.RainForecast;
 import org.merrihurst.subtletungsten.league.FixtureSetup;
 import org.merrihurst.subtletungsten.league.FixtureSimulator;
 import org.merrihurst.subtletungsten.league.finance.ClubFinances;
+import org.merrihurst.subtletungsten.league.finance.Popularity;
+import org.merrihurst.subtletungsten.league.market.MarketBook;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.league.Contract;
 import org.merrihurst.subtletungsten.model.league.Division;
@@ -15,6 +17,7 @@ import org.merrihurst.subtletungsten.model.league.FixtureResult;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.persistence.CareerMapper;
 
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -426,5 +429,22 @@ class CareerEngineTest {
         OwnFixture replay = ENGINE.linked(waiting, again, 8).own().stream()
                 .filter(o -> o.fixtureId() == tie.id()).findFirst().orElseThrow();
         assertEquals(0, replay.washedOutDays());
+    }
+
+    @Test
+    void foundingGivesEachClubTheFollowingItsStarsBring() {
+        Career founded = Worlds.founded();
+        Map<Integer, Popularity> ordinary = new HashMap<>();
+        founded.money().popularity().keySet().forEach(id -> ordinary.put(id, Popularity.ORDINARY));
+        int outside = 99_999;
+        ordinary.put(outside, Popularity.ORDINARY);
+        Career career = founded.withMoney(founded.money().withPopularity(ordinary));
+        Career settled = CareerEngine.withStarsFollowing(career);
+        MarketBook book = MarketBook.open(career.market(), 0);
+        for (var club : book.clubs()) {
+            int stars = WeeklyBoards.stars(book, club.clubId(), club.division());
+            assertEquals(Popularity.ORDINARY.established(stars), settled.money().popularity().get(club.clubId()));
+        }
+        assertEquals(Popularity.ORDINARY, settled.money().popularity().get(outside), "a club the market doesn't hold is left alone");
     }
 }
