@@ -229,7 +229,7 @@ public class OverCalculator {
         // Made in one go, where a with-method for each component made and checked nine situations a ball
         BowlingSituation situation = new BowlingSituation(delivery.bowler(), delivery.batter(), delivery.phase(),
                 delivery.ballAge(), delivery.fatigue(), delivery.weather(), endInView.rough(), endInView.cracks(),
-                endInView.patches(), delivery.field(), endInView.wideLines());
+                endInView.patches(), delivery.field(), endInView.wideLines(), delivery.category());
         BowlingPlan plan = conditions.minds().bowling().mind(delivery.bowler()).plan(situation);
         return trajectoryModel.bowl(situation, plan, new TrajectoryModel.Surface() {
             @Override

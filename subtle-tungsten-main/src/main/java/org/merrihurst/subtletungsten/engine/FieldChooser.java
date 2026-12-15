@@ -184,7 +184,7 @@ public final class FieldChooser {
                 || (stage.firstSession() && ballAge < MORNING_BALL_OVERS))) {
             return FieldPreset.ATTACKING;
         }
-        if (!spin && bowling.speedInMph() >= TargetChooser.SHORT_BALL_MPH
+        if (!spin && bowling.speedAsMensInMph(stage.category()) >= TargetChooser.SHORT_BALL_MPH
                 && batting.overallRating() - batting.shortBallAbility() >= SHORT_BALL_WEAKNESS) {
             return FieldPreset.SHORT_BALL_TRAP;
         }

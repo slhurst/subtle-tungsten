@@ -22,10 +22,12 @@ import org.merrihurst.subtletungsten.engine.mind.Captain;
 import org.merrihurst.subtletungsten.engine.mind.MatchMinds;
 import org.merrihurst.subtletungsten.engine.mind.RulebookCaptain;
 import org.merrihurst.subtletungsten.model.BallResult;
+import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.MatchWeather;
 import org.merrihurst.subtletungsten.model.ground.Boundary;
+import org.merrihurst.subtletungsten.model.ground.MatchGround;
 import org.merrihurst.subtletungsten.model.pitch.Footmarks;
 import org.merrihurst.subtletungsten.model.pitch.PitchFeature;
 import org.merrihurst.subtletungsten.model.pitch.PitchSurface;
@@ -77,7 +79,17 @@ public class InningsSimulator {
 
     public InningsSimulatorResultWrapper massAnalysis(int bound, MatchType matchType, Team bowlingTeam, Team battingTeam)
             throws ExecutionException, InterruptedException {
-        return analyse(bound, matchType, bowlingTeam, battingTeam, null);
+        return massAnalysis(bound, matchType, bowlingTeam, battingTeam, Category.MEN);
+    }
+
+    /**
+     * Like {@link #massAnalysis(int, MatchType, Team, Team)}, in the category's game: a women's innings is played to
+     * the women's odds at the women's reference ground.
+     */
+    public InningsSimulatorResultWrapper massAnalysis(int bound, MatchType matchType, Team bowlingTeam, Team battingTeam,
+                                                      Category category)
+            throws ExecutionException, InterruptedException {
+        return analyse(bound, matchType, bowlingTeam, battingTeam, null, null, category);
     }
 
     /**
@@ -88,7 +100,18 @@ public class InningsSimulator {
     public InningsSimulatorResultWrapper detailedAnalysis(int bound, MatchType matchType, Team bowlingTeam,
                                                           Team battingTeam)
             throws ExecutionException, InterruptedException {
-        return analyse(bound, matchType, bowlingTeam, battingTeam, PitchPreparation::draw, InningsSimulator::ground);
+        return detailedAnalysis(bound, matchType, bowlingTeam, battingTeam, Category.MEN);
+    }
+
+    /**
+     * Like {@link #detailedAnalysis(int, MatchType, Team, Team)}, in the category's game. A women's ground is drawn as
+     * a men's is, then has its rope brought in (see {@link Boundary#forWomen}), so it draws nothing more.
+     */
+    public InningsSimulatorResultWrapper detailedAnalysis(int bound, MatchType matchType, Team bowlingTeam,
+                                                          Team battingTeam, Category category)
+            throws ExecutionException, InterruptedException {
+        return analyse(bound, matchType, bowlingTeam, battingTeam, PitchPreparation::draw, InningsSimulator::ground,
+                category);
     }
 
     /**
@@ -99,7 +122,8 @@ public class InningsSimulator {
                                                           Team battingTeam, PitchSurface surface)
             throws ExecutionException, InterruptedException {
         Objects.requireNonNull(surface, "surface");
-        return analyse(bound, matchType, bowlingTeam, battingTeam, _ -> surface, _ -> Boundary.REFERENCE);
+        return analyse(bound, matchType, bowlingTeam, battingTeam, _ -> surface, _ -> Boundary.REFERENCE,
+                Category.MEN);
     }
 
     /**
@@ -109,12 +133,6 @@ public class InningsSimulator {
             throws ExecutionException, InterruptedException {
         return detailedAnalysis(bound, matchType, teamRepository.getTeamByName("sa2016"),
                 teamRepository.getTeamByName("eng2016"));
-    }
-
-    private InningsSimulatorResultWrapper analyse(int bound, MatchType matchType, Team bowlingTeam, Team battingTeam,
-                                                  Function<RandomGenerator, PitchSurface> pitches)
-            throws ExecutionException, InterruptedException {
-        return analyse(bound, matchType, bowlingTeam, battingTeam, pitches, null);
     }
 
     /** How much longer straight than square, or square than straight, a simulated ground can be. */
@@ -141,10 +159,11 @@ public class InningsSimulator {
      * @param pitches draws each innings' pitch if it's to be played in detail, or {@code null} not to model where balls
      *                land
      * @param grounds draws each innings' boundary in detail, or {@code null} to play at the reference ground
+     * @param category whose game the innings are
      */
     private InningsSimulatorResultWrapper analyse(int bound, MatchType matchType, Team bowlingTeam, Team battingTeam,
                                                   Function<RandomGenerator, PitchSurface> pitches,
-                                                  Function<RandomGenerator, Boundary> grounds)
+                                                  Function<RandomGenerator, Boundary> grounds, Category category)
             throws ExecutionException, InterruptedException {
         long start = System.currentTimeMillis();
         int[] runs = new int[bound];
@@ -163,7 +182,7 @@ public class InningsSimulator {
         try (ExecutorService executorService = Executors.newFixedThreadPool(Runtime.getRuntime().availableProcessors())) {
             for (int i = 0; i < bound; i++) {
                 futures.add(executorService.submit(new InningsCalculatorTask(i + 1, bowlingTeam, battingTeam, matchType,
-                        pitches, grounds)));
+                        pitches, grounds, category)));
             }
         }
         for (Future<SimulationResult> future : futures) {
@@ -192,13 +211,13 @@ public class InningsSimulator {
 
         System.out.println("\n===============     MAX    ==============");
         analyseInnings(calculateParticularSeed(bowlingTeam, battingTeam, seedForMax, matchType, pitches, grounds,
-                getBallCalculator(seedForMax, matchType)).innings, battingTeam);
+                category, getBallCalculator(seedForMax, matchType)).innings, battingTeam);
 
         System.out.println("\n===============     MIN    ==============");
         analyseInnings(calculateParticularSeed(bowlingTeam, battingTeam, seedForMin, matchType, pitches, grounds,
-                getBallCalculator(seedForMin, matchType)).innings, battingTeam);
+                category, getBallCalculator(seedForMin, matchType)).innings, battingTeam);
         return new InningsSimulatorResultWrapper(overs, runs, seedForMax, seedForMin,
-                CalibrationReport.of(completed, surfaces, boundaries));
+                CalibrationReport.of(completed, surfaces, boundaries, category));
     }
 
     /**
@@ -216,8 +235,10 @@ public class InningsSimulator {
                                                             MatchType matchType,
                                                             Function<RandomGenerator, PitchSurface> pitches,
                                                             Function<RandomGenerator, Boundary> grounds,
-                                                            BallCalculator ballCalculator) {
+                                                            Category category, BallCalculator ballCalculator) {
         Play play = prepare(bowlingXi, battingXi, seed, ballCalculator, pitches, grounds);
+        // Brought in after the draw, so a women's innings draws what a men's would
+        Boundary boundary = category == Category.WOMEN ? play.boundary().forWomen() : play.boundary();
         Team bowlingTeam = play.bowlingTeam();
         Team battingTeam = play.battingTeam();
         OverCalculator overCalculator = play.overCalculator();
@@ -225,13 +246,14 @@ public class InningsSimulator {
         // Both sides are captained by the same rules
         Captain captain = RulebookCaptain.followingTheInnings();
         InningsCalculator inningsCalculator = new InningsCalculator(overCalculator)
-                .at(new GroundEffect(play.boundary()));
+                .at(new GroundEffect(boundary))
+                .playing(category);
         InningsCalculator.Captains captains = InningsCalculator.Captains.both(captain);
         Innings innings = new Innings(bowlingTeam, battingTeam, captain.declare(matchType), matchType);
         // Each innings is played as if it opened the match, from the start of the first day, so that a long one has
         // the breaks a real one would
         MatchStage stage = MatchStage.NO_MATCH.withWorkload(Workload.freshAtStartOf(matchType))
-                .withMatchType(matchType).withPitch(surface).withBoundary(play.boundary());
+                .withMatchType(matchType).withPitch(surface).withBoundary(boundary).withCategory(category);
         PitchAttributes whole = surface.type().at(PROGRESS, 1);
         do {
             InningsCalculator calculator = inningsCalculator;
@@ -247,7 +269,7 @@ public class InningsSimulator {
             captain.instructBatters(innings);
             calculator.calculateNextOver(innings, bowler, captains, whole, stage.workload(), Weather.NEUTRAL);
         } while (innings.getStatus() != InningsStatus.COMPLETE);
-        return new SimulationResult(seed, innings, surface, play.boundary());
+        return new SimulationResult(seed, innings, surface, boundary);
     }
 
     /**
@@ -261,13 +283,24 @@ public class InningsSimulator {
      */
     public MatchCalibration matchAnalysis(int bound, MatchType matchType, Team oneSide, Team otherSide)
             throws ExecutionException, InterruptedException {
+        return matchAnalysis(bound, matchType, oneSide, otherSide, Category.MEN);
+    }
+
+    /**
+     * Like {@link #matchAnalysis(int, MatchType, Team, Team)}, in the category's game, at the category's reference
+     * ground.
+     */
+    public MatchCalibration matchAnalysis(int bound, MatchType matchType, Team oneSide, Team otherSide,
+                                          Category category)
+            throws ExecutionException, InterruptedException {
         List<Future<List<Innings>>> futures = new ArrayList<>(bound);
         try (ExecutorService executorService = Executors.newFixedThreadPool(Runtime.getRuntime().availableProcessors())) {
             for (int i = 0; i < bound; i++) {
                 int seed = i + 1;
                 Team battingFirst = seed % 2 != 0 ? otherSide : oneSide;
                 Team bowlingFirst = seed % 2 != 0 ? oneSide : otherSide;
-                futures.add(executorService.submit(() -> playMatch(bowlingFirst, battingFirst, seed, matchType)));
+                futures.add(executorService.submit(() -> playMatch(bowlingFirst, battingFirst, seed, matchType,
+                        category)));
             }
         }
         List<List<Innings>> matches = new ArrayList<>(bound);
@@ -293,6 +326,10 @@ public class InningsSimulator {
      * @return the match's innings, in the order they were played
      */
     static List<Innings> playMatch(Team bowlingXi, Team battingXi, int seed, MatchType matchType) {
+        return playMatch(bowlingXi, battingXi, seed, matchType, Category.MEN);
+    }
+
+    static List<Innings> playMatch(Team bowlingXi, Team battingXi, int seed, MatchType matchType, Category category) {
         // Each innings' bowling side is whichever side isn't batting, so the two must be told apart
         if (bowlingXi.equals(battingXi)) {
             throw new IllegalArgumentException("A side can't play itself: " + battingXi.name());
@@ -308,6 +345,9 @@ public class InningsSimulator {
         InningsCalculator.Captains captains = InningsCalculator.Captains.both(captain);
         Match match = new Match(seed, ImmutableList.of(), battingFirst, bowlingFirst, matchType, null,
                 MatchWeather.NEUTRAL, surface);
+        if (category == Category.WOMEN) {
+            match = match.withCategory(category).withGround(MatchGround.NEUTRAL.forWomen());
+        }
         // Follows the pitch's wear over by over, rather than working it out from the whole match before each one
         PitchWear.Tracker wear = new PitchWear.Tracker(surface);
         // And each innings, so that the minds needn't read every ball of it before each over
@@ -335,6 +375,7 @@ public class InningsSimulator {
                         .settingFields(stage)
                         .at(GroundEffect.of(match.ground()))
                         .following(minds)
+                        .playing(match.category())
                         .calculateNextOver(innings, bowler, captains, match.pitch(), stage.workload(),
                                 match.weatherNow());
                 // Otherwise the match would never end, and the whole analysis would wait on it for ever
@@ -439,12 +480,12 @@ public class InningsSimulator {
 
     private record InningsCalculatorTask(int seed, Team bowlingTeam, Team battingTeam,
                                          MatchType matchType, Function<RandomGenerator, PitchSurface> pitches,
-                                         Function<RandomGenerator, Boundary> grounds)
+                                         Function<RandomGenerator, Boundary> grounds, Category category)
             implements Callable<SimulationResult> {
 
         @Override
         public SimulationResult call() {
-            return calculateParticularSeed(bowlingTeam, battingTeam, seed, matchType, pitches, grounds,
+            return calculateParticularSeed(bowlingTeam, battingTeam, seed, matchType, pitches, grounds, category,
                     getBallCalculator(seed, matchType));
         }
     }

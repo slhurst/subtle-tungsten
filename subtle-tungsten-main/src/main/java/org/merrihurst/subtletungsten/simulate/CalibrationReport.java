@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.simulate;
 
 import org.merrihurst.subtletungsten.engine.FieldPlacement;
 import org.merrihurst.subtletungsten.model.BallResult;
+import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.Extra;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.WicketType;
@@ -49,11 +50,13 @@ import java.util.Set;
  * @param fields       what came of the balls bowled to each preset, which is empty unless fields were set. Captains pick
  *                     presets to suit the situation, so these say as much about when a field is set as what it does
  * @param byBoundary   what came of the innings at grounds of each size
+ * @param category     whose game the innings were, which decides the targets
  */
 public record CalibrationReport(MatchType matchType, int innings, List<Batting> batting, List<Bowling> bowling,
                                 Map<WicketType, Integer> dismissals, int runs, int balls, int boundaryRuns,
                                 int extras, int wides, int deliveries, Landings landings,
-                                Map<FieldPreset, Bowled> fields, Map<BoundaryBand, AtGrounds> byBoundary) {
+                                Map<FieldPreset, Bowled> fields, Map<BoundaryBand, AtGrounds> byBoundary,
+                                Category category) {
 
     /**
      * How far away the rope was, by its average distance. The bands are about the sizes {@code docs/grounds.md} sets
@@ -213,18 +216,48 @@ public record CalibrationReport(MatchType matchType, int innings, List<Batting> 
     /**
      * Rough ranges from international men's cricket. They're a guide for tuning, not exact statistics. The limited-overs
      * run ranges and the Test run range come from the tuning backlog; the rest are estimates. Extras are about one run
-     * in twenty in every format: limited-overs cricket has more wides, but Tests have more byes and leg-byes.
+     * in twenty in every format: limited-overs cricket has more wides, but Tests have more byes and leg-byes. The men's
+     * sixes are set wide, to catch only a change that loses or multiplies them.
+     * <p>
+     * The women's come from Cricsheet's ball-by-ball records (cricsheet.org), counted for {@code docs/womens-cricket.md}
+     * ("Reference figures"): women's ODIs and T20Is between full members since 2022, England's Rachael Heyhoe Flint
+     * Trophy and Charlotte Edwards Cup since 2022, and the women's Tests since 2017. Each range takes in the domestic
+     * and the international figure, as the plan aims at the domestic game where they differ. Caught includes caught and
+     * bowled, as the engine has no separate dismissal for it. Extras go a point above the domestic figure, as a landed
+     * ball's wides follow where it pitched rather than the format's rate.
      */
     private record Targets(Range inningsRuns, Range ballsPerWicket, Range boundaryShare, Range extrasShare,
-                           Range caught, Range bowled, Range lbw) {
-        static Targets of(MatchType matchType) {
-            return switch (matchType) {
-                case TEST, FOUR_DAY -> new Targets(new Range(280, 380), new Range(55, 70), new Range(45, 60), new Range(4, 7),
-                        new Range(55, 65), new Range(15, 22), new Range(12, 20));
-                case FIFTY_OVER -> new Targets(new Range(270, 300), new Range(33, 45), new Range(42, 55),
-                        new Range(4, 7), new Range(55, 68), new Range(15, 22), new Range(7, 14));
-                case TWENTY_OVER -> new Targets(new Range(140, 165), new Range(17, 24), new Range(50, 65),
-                        new Range(4, 8), new Range(60, 72), new Range(15, 23), new Range(4, 10));
+                           Range caught, Range bowled, Range lbw, Range sixes) {
+        static Targets of(MatchType matchType, Category category) {
+            return switch (category) {
+                case MEN -> switch (matchType) {
+                    case TEST, FOUR_DAY -> new Targets(new Range(280, 380), new Range(55, 70), new Range(45, 60),
+                            new Range(4, 7), new Range(55, 65), new Range(15, 22), new Range(12, 20),
+                            new Range(0.3, 6));
+                    case FIFTY_OVER -> new Targets(new Range(270, 300), new Range(33, 45), new Range(42, 55),
+                            new Range(4, 7), new Range(55, 68), new Range(15, 22), new Range(7, 14), new Range(2, 10));
+                    case TWENTY_OVER -> new Targets(new Range(140, 165), new Range(17, 24), new Range(50, 65),
+                            new Range(4, 8), new Range(60, 72), new Range(15, 23), new Range(4, 10), new Range(3, 12));
+                };
+                // Women's Tests: first innings 326, 3.19 an over, 61 balls a wicket, 53% in boundaries, 0.95 sixes
+                // an innings, 4.7% extras; 51% caught, 24% bowled, 21% LBW
+                case WOMEN -> switch (matchType) {
+                    case TEST, FOUR_DAY -> new Targets(new Range(270, 340), new Range(52, 68), new Range(45, 58),
+                            new Range(3, 7), new Range(45, 60), new Range(18, 28), new Range(14, 24),
+                            new Range(0.3, 1.5));
+                    // RHF Trophy: 227 first innings, 33 balls a wicket, 41% in boundaries, 0.9 sixes, 8.6% extras;
+                    // 49% caught, 27% bowled, 14% LBW, 6% run out, 4% stumped. Women's ODIs: 236, 35, 44%, 1.6, 6.2%;
+                    // 56%, 20%, 13%, 8%, 4%
+                    case FIFTY_OVER -> new Targets(new Range(215, 250), new Range(31, 38), new Range(38, 48),
+                            new Range(5, 10), new Range(47, 60), new Range(18, 28), new Range(10, 16),
+                            new Range(0.7, 2));
+                    // Charlotte Edwards Cup: 138 first innings, 17 balls a wicket, 48% in boundaries, 1.3 sixes, 6.4%
+                    // extras; 50% caught, 24% bowled, 8% LBW, 10% run out, 8% stumped. Women's T20Is: 142, 19, 50%,
+                    // 1.8, 5.8%; 54%, 21%, 9%, 10%, 6%
+                    case TWENTY_OVER -> new Targets(new Range(125, 150), new Range(16, 21), new Range(45, 55),
+                            new Range(5, 10), new Range(48, 60), new Range(18, 27), new Range(5, 12),
+                            new Range(1, 2.5));
+                };
             };
         }
     }
@@ -252,6 +285,14 @@ public record CalibrationReport(MatchType matchType, int innings, List<Batting> 
      */
     public static CalibrationReport of(List<Innings> completed, List<PitchSurface> surfaces,
                                        List<Boundary> boundaries) {
+        return of(completed, surfaces, boundaries, Category.MEN);
+    }
+
+    /**
+     * @param category whose game the innings were
+     */
+    public static CalibrationReport of(List<Innings> completed, List<PitchSurface> surfaces,
+                                       List<Boundary> boundaries, Category category) {
         if (completed.isEmpty()) {
             throw new IllegalArgumentException("There are no innings to report on");
         }
@@ -328,7 +369,7 @@ public record CalibrationReport(MatchType matchType, int innings, List<Batting> 
         bowling.forEach((name, t) -> bowlers.add(new Bowling(name, t.balls, t.runs, t.wickets)));
         return new CalibrationReport(completed.getFirst().getMatchType(), completed.size(), List.copyOf(batters),
                 List.copyOf(bowlers), dismissals, runs, balls, boundaryRuns, extras, wides, deliveries,
-                landings(completed, surfaces), fields(completed), byBoundary(completed, boundaries));
+                landings(completed, surfaces), fields(completed), byBoundary(completed, boundaries), category);
     }
 
     private static Map<BoundaryBand, AtGrounds> byBoundary(List<Innings> completed, List<Boundary> boundaries) {
@@ -487,7 +528,8 @@ public record CalibrationReport(MatchType matchType, int innings, List<Batting> 
      * @return the figures that have a target range
      */
     public List<Measure> measures() {
-        Targets targets = Targets.of(matchType);
+        Targets targets = Targets.of(matchType, category);
+        int sixes = byBoundary.values().stream().mapToInt(AtGrounds::sixes).sum();
         return List.of(
                 measure("Runs per innings", ratio(runs, innings), targets.inningsRuns()),
                 measure("Balls per wicket", ratio(balls, wickets()), targets.ballsPerWicket()),
@@ -495,12 +537,14 @@ public record CalibrationReport(MatchType matchType, int innings, List<Batting> 
                 measure("Extras %", ratio(100.0 * extras, runs), targets.extrasShare()),
                 measure("Caught %", dismissalShare(WicketType.CAUGHT), targets.caught()),
                 measure("Bowled %", dismissalShare(WicketType.BOWLED), targets.bowled()),
-                measure("LBW %", dismissalShare(WicketType.LBW), targets.lbw()));
+                measure("LBW %", dismissalShare(WicketType.LBW), targets.lbw()),
+                measure("Sixes per innings", ratio(sixes, innings), targets.sixes()));
     }
 
     public String format() {
         StringBuilder out = new StringBuilder();
-        line(out, "=== %s: %d innings ===", matchType.getLabel(), innings);
+        line(out, "=== %s%s: %d innings ===", category == Category.WOMEN ? "Women's " : "", matchType.getLabel(),
+                innings);
         line(out, "%-24s%9s  %-12s", "Measure", "Value", "Target");
         for (Measure m : measures()) {
             line(out, "%-24s%9.1f  %-12s%s", m.name(), m.value(),

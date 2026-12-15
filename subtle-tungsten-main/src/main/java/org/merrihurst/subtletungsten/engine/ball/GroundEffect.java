@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.engine.ball;
 
+import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.field.Zone;
 import org.merrihurst.subtletungsten.model.ground.Boundary;
 import org.merrihurst.subtletungsten.model.ground.MatchGround;
@@ -17,8 +18,11 @@ import java.util.Objects;
  * @param boundary where the rope is, by the bearings of {@code docs/3d-moments.md}, with 0 straight beyond end A
  * @param towards  the end the ball is bowled towards, so that a shot to the leg side is hit towards one side of the
  *                 ground or the other. It makes no difference on a round ground
+ * @param referenceM the distance the rope is judged against, at which it changes nothing: {@link Boundary#REFERENCE_M}
+ *                   in a men's match and {@link Boundary#WOMEN_REFERENCE_M} in a women's, whose odds are tuned to
+ *                   their own game's grounds
  */
-public record GroundEffect(Boundary boundary, End towards) {
+public record GroundEffect(Boundary boundary, End towards, double referenceM) {
 
     /** A round rope {@link Boundary#REFERENCE_M} away, as every match had before grounds differed. */
     public static final GroundEffect NEUTRAL = new GroundEffect(Boundary.REFERENCE);
@@ -29,10 +33,44 @@ public record GroundEffect(Boundary boundary, End towards) {
     }
 
     /**
+     * A ground judged as a men's match's is.
+     */
+    public GroundEffect(Boundary boundary, End towards) {
+        this(boundary, towards, Boundary.REFERENCE_M);
+    }
+
+    /**
      * A ground with the ball bowled towards end A, as the first over of an innings is.
      */
     public GroundEffect(Boundary boundary) {
         this(boundary, End.A);
+    }
+
+    /**
+     * @return the reference ground of the category: {@link #NEUTRAL} for men, and a round rope
+     * {@link Boundary#WOMEN_REFERENCE_M} away for women
+     */
+    public static GroundEffect neutral(Category category) {
+        return switch (category) {
+            case MEN -> NEUTRAL;
+            case WOMEN -> new GroundEffect(Boundary.REFERENCE.forWomen()).judgedAs(Category.WOMEN);
+        };
+    }
+
+    /**
+     * @return this rope, judged against the category's reference. A men's ground is this one, unchanged. The rope
+     * itself doesn't move: a women's match's is brought in when the match is made (see
+     * {@link MatchGround#forWomen})
+     */
+    public GroundEffect judgedAs(Category category) {
+        double reference = switch (category) {
+            case MEN -> Boundary.REFERENCE_M;
+            case WOMEN -> Boundary.WOMEN_REFERENCE_M;
+        };
+        if (reference == referenceM) {
+            return this;
+        }
+        return new GroundEffect(boundary, towards, reference);
     }
 
     public static GroundEffect of(MatchGround ground) {
@@ -43,7 +81,7 @@ public record GroundEffect(Boundary boundary, End towards) {
      * @return this ground, with the ball bowled towards {@code end}
      */
     public GroundEffect bowledTowards(End end) {
-        return end == towards ? this : new GroundEffect(boundary, end);
+        return end == towards ? this : new GroundEffect(boundary, end, referenceM);
     }
 
     /**
@@ -89,6 +127,6 @@ public record GroundEffect(Boundary boundary, End towards) {
      * here (see {@link GroundOdds#deepCatchFactor()}), for whoever shares the catches out among the fielders
      */
     public double deepCatchFactor(Zone zone, BattingHand hand) {
-        return GroundOdds.at(distanceM(zone, hand)).deepCatchFactor();
+        return GroundOdds.at(distanceM(zone, hand), referenceM).deepCatchFactor();
     }
 }

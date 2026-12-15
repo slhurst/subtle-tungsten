@@ -44,7 +44,7 @@ public class ProbabilityBasedBallCalculator implements BallCalculator {
         Player batter = delivery.batter();
         MatchType matchType = delivery.matchType();
         BattingAggression aggression = delivery.aggression();
-        BallOdds odds = BallOdds.of(matchType);
+        BallOdds odds = BallOdds.of(matchType, delivery.category());
 
         // Positive when the batter is better than the bowler, relative to an average match-up
         int edge = batter.battingAttributes().overallRating() + batter.form()
@@ -60,8 +60,8 @@ public class ProbabilityBasedBallCalculator implements BallCalculator {
         // So is every factor for the reference ground, which is what other grounds are measured against
         GroundOdds ground = GroundOdds.of(delivery);
         BallOdds.Approach scoring = approach.withField(field).withField(ground.scoring());
-        DismissalMix mix = DismissalMix.of(bowler.bowlingAttributes().style(), aggression, delivery.pitch(), matchType,
-                AttributeBasedBallCalculator.NEW_BALL_OVERS);
+        DismissalMix mix = odds.dismissals(DismissalMix.of(bowler.bowlingAttributes().style(), aggression,
+                delivery.pitch(), matchType, AttributeBasedBallCalculator.NEW_BALL_OVERS));
         double catches = field.wicketFactor() * ground.wickets(mix, delivery);
 
         Extra extra = odds.extra(random, bowler.bowlingAttributes().style(), delivery.keeping());

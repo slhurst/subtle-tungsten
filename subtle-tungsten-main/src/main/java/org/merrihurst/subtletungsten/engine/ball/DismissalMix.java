@@ -181,6 +181,21 @@ record DismissalMix(double bowled, double lbw, double stumped, double runOut) {
         return scaled(share, share, share, share);
     }
 
+    /**
+     * @return this mix with each way of getting out but caught scaled by the shift, then scaled back together if that
+     * would leave fewer than {@link #LEAST_CAUGHT_ROLLS} for catches
+     */
+    DismissalMix shifted(BallOdds.DismissalShift shift) {
+        DismissalMix moved = scaled(shift.bowled(), shift.lbw(), shift.stumped(), shift.runOut());
+        double claimed = moved.bowled + moved.lbw + moved.stumped + moved.runOut;
+        double most = COMMON_ROLLS - LEAST_CAUGHT_ROLLS;
+        if (claimed <= most) {
+            return moved;
+        }
+        double share = most / claimed;
+        return moved.scaled(share, share, share, share);
+    }
+
     /** Whatever the other dismissals leave. */
     double caught() {
         return COMMON_ROLLS - bowled - lbw - stumped - runOut;

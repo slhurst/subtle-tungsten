@@ -364,7 +364,7 @@ public final class BasedOnPreviousSpellBowlerChooser {
                     .count();
             return rating + pitchPreference(bowling, stage) + turnedAwayFrom * TURNING_AWAY_PREFERENCE / 2;
         }
-        return rating + pitchPreference(bowling, stage) + shortBallPreference(bowling, batters);
+        return rating + pitchPreference(bowling, stage) + shortBallPreference(bowling, batters, stage);
     }
 
     /**
@@ -385,10 +385,11 @@ public final class BasedOnPreviousSpellBowlerChooser {
      * their edge against this bowler, which grows with the bowler's speed. A batter strong against the short ball costs
      * nothing, as a captain looks for a weakness to attack.
      */
-    private static double shortBallPreference(BowlingAttributes bowling, List<Player> batters) {
+    private static double shortBallPreference(BowlingAttributes bowling, List<Player> batters, MatchStage stage) {
         return batters.stream()
                 .mapToDouble(batter -> Math.max(0,
-                        -AttributeBasedBallCalculator.shortBallEdge(batter.battingAttributes(), bowling))
+                        -AttributeBasedBallCalculator.shortBallEdge(batter.battingAttributes(), bowling,
+                                stage.category()))
                         * SHARE_OF_THE_OVER)
                 .sum();
     }

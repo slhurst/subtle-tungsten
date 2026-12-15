@@ -26,7 +26,10 @@ import java.util.List;
  */
 public final class TargetChooser {
 
-    /** A seamer slower than this can't trouble anyone by bowling short, so doesn't, whatever the field. */
+    /**
+     * A seamer slower than this can't trouble anyone by bowling short, so doesn't, whatever the field. It's a man's
+     * speed: a woman is judged by how quick she is among women (see {@code BowlingAttributes.speedAsMensInMph}).
+     */
     static final int SHORT_BALL_MPH = 80;
 
     /** Square leg's angle, from straight past the bowler: a fielder this far round or further is square or behind. */
@@ -98,7 +101,7 @@ public final class TargetChooser {
             if (bowling.turnsAwayFrom(hand)) {
                 line = Line.STUMPS;
             }
-        } else if (bowling.speedInMph() >= SHORT_BALL_MPH && isSetForTheShortBall(field)) {
+        } else if (bowling.speedAsMensInMph(situation.category()) >= SHORT_BALL_MPH && isSetForTheShortBall(field)) {
             length = Length.SHORT;
             line = Line.STUMPS;
         } else if (situation.phase() == InningsPhase.DEATH_OVERS) {

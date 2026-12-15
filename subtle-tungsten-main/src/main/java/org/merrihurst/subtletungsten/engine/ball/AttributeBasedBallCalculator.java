@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.engine.ball;
 
 import org.merrihurst.subtletungsten.model.InningsPhase;
 import org.merrihurst.subtletungsten.model.BallResult;
+import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.Extra;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.PitchAttributes;
@@ -277,11 +278,12 @@ public class AttributeBasedBallCalculator implements BallCalculator {
         LandingEffect landing = LandingEffect.of(delivery);
         PitchAttributes pitch = landing.surface();
         int ballAge = delivery.ballAge();
-        BallOdds odds = BallOdds.of(matchType);
+        Category category = delivery.category();
+        BallOdds odds = BallOdds.of(matchType, category);
 
         BattingAttributes batting = batter.battingAttributes();
         BowlingAttributes bowling = bowler.bowlingAttributes();
-        double bowlingRating = bowlingRating(bowling, pitch, batting.hand(), ballAge)
+        double bowlingRating = bowlingRating(bowling, pitch, batting.hand(), ballAge, category)
                 + weatherRating(bowling, delivery.weather()) + bowler.form() - delivery.fatigue();
         double againstStyle = bowling.style().isSpin() ? batting.spinAbility() : batting.seamAbility();
         double approach = batting.defensiveAbility()
@@ -292,7 +294,7 @@ public class AttributeBasedBallCalculator implements BallCalculator {
         // equal split keeps a flat-ability player's edge equal to their overall rating's. Form lifts every ability
         // alike, so it adds to both edges in full.
         // A bowler's movement takes wickets and their accuracy stops runs, so each counts on its own side
-        double shortBall = shortBallEdge(batting, bowling);
+        double shortBall = shortBallEdge(batting, bowling, category);
         double survivalEdge = (againstStyle + approach) / 2 + batter.form() - bowlingRating
                 - (bowling.movement() - bowling.overallRating()) * MOVEMENT_WEIGHT - NEUTRAL_EDGE + shortBall
                 + landing.survivalEdge();
@@ -311,7 +313,8 @@ public class AttributeBasedBallCalculator implements BallCalculator {
         BattingAttributes partner = delivery.nonStriker() == null ? batting : delivery.nonStriker().battingAttributes();
         double running = BallOdds.running(batting, partner);
         double runOutRisk = BallOdds.runOutRisk(batting, partner);
-        DismissalMix mix = landing.applyTo(DismissalMix.of(bowling.style(), aggression, pitch, matchType, ballAge));
+        DismissalMix mix = landing.applyTo(odds.dismissals(
+                DismissalMix.of(bowling.style(), aggression, pitch, matchType, ballAge)));
         // A poorly running pair gets out more often, and a good one less, by as much as their run outs change
         BallOdds.Approach survival = chosen.withWickets(mix.wicketsWithRunOuts(runOutRisk));
         // The ground's catches in the deep come and go as the field's catches do, so it's applied with the field's
@@ -363,20 +366,29 @@ public class AttributeBasedBallCalculator implements BallCalculator {
      * the same measure, whichever calculator is in use.
      */
     public static double shortBallEdge(BattingAttributes batting, BowlingAttributes bowling) {
+        return shortBallEdge(batting, bowling, Category.MEN);
+    }
+
+    /**
+     * Like {@link #shortBallEdge(BattingAttributes, BowlingAttributes)}, with the bowler's speed judged against their
+     * own category's (see {@link BowlingAttributes#speedAsMensInMph}): a quick woman's bouncer troubles a woman as a
+     * quick man's troubles a man.
+     */
+    public static double shortBallEdge(BattingAttributes batting, BowlingAttributes bowling, Category category) {
         if (bowling.style().isSpin()) {
             return 0;
         }
-        double threat = Math.clamp((bowling.speedInMph() - SHORT_BALL_FROM_MPH)
+        double threat = Math.clamp((bowling.speedAsMensInMph(category) - SHORT_BALL_FROM_MPH)
                 / (double) (SHORT_BALL_FULL_MPH - SHORT_BALL_FROM_MPH), 0, 1);
         return (batting.shortBallAbility() - batting.overallRating()) * SHORT_BALL_WEIGHT * threat;
     }
 
     private static double bowlingRating(BowlingAttributes bowling, PitchAttributes pitch, BattingHand hand,
-                                        int ballAge) {
+                                        int ballAge, Category category) {
         // The pitch adjustments add nothing on a midway pitch, leaving the rating exactly as it was, so seeded
         // simulations don't change. Uneven bounce is the pitch's doing, not the bowler's, so movement doesn't scale it
         double rating = bowling.overallRating()
-                + (bowling.speedInMph() - bowling.style().typicalSpeedInMph()) * RATING_PER_MPH
+                + (bowling.speedInMph() - bowling.style().typicalSpeedInMph(category)) * RATING_PER_MPH
                 + (pitch.unevenBounce() - PitchAttributes.MIDWAY.unevenBounce())
                 * (bowling.style().isSpin() ? SPIN_RATING_PER_BOUNCE_POINT : RATING_PER_BOUNCE_POINT);
         // Each term is scaled on its own, rather than their sum, so that with a factor of 1 they're added in the same
