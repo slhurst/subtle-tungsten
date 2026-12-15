@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.league.career;
 
 import org.merrihurst.subtletungsten.league.squad.Academy;
+import org.merrihurst.subtletungsten.league.squad.ById;
 import org.merrihurst.subtletungsten.league.squad.CareerRecord;
 import org.merrihurst.subtletungsten.league.squad.PlayerCondition;
 
@@ -19,11 +20,11 @@ public record Squads(Map<Integer, PlayerCondition> conditions, Map<Integer, Care
                      Map<Integer, Integer> unsigned, Academy academy) {
 
     public Squads {
-        conditions = Map.copyOf(conditions);
-        records = Map.copyOf(records);
+        conditions = ById.copyOf(conditions);
+        records = ById.copyOf(records);
         // A career saved before the desk existed has none
         desk = desk == null ? Desk.EMPTY : desk;
-        unsigned = unsigned == null ? Map.of() : Map.copyOf(unsigned);
+        unsigned = unsigned == null ? Map.of() : ById.copyOf(unsigned);
         academy = academy == null ? Academy.NONE : academy;
     }
 

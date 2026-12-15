@@ -42,7 +42,7 @@ public record CareerRecord(List<Entry> entries) {
             updated.put(performance.playerId(),
                     updated.getOrDefault(performance.playerId(), NONE).plus(fixture, performance));
         }
-        return Map.copyOf(updated);
+        return ById.copyOf(updated);
     }
 
     public CareerRecord plus(Fixture fixture, PlayerPerformance performance) {

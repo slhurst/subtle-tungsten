@@ -36,12 +36,16 @@ import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.repository.ClubRepository;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
+import java.util.function.BooleanSupplier;
 import java.util.random.RandomGenerator;
 import java.util.stream.Collectors;
 
@@ -128,60 +132,162 @@ public final class WomensSeason {
     }
 
     /**
-     * Plays the women's fixtures of the career's week, day by day as the men's are, and keeps their players'
-     * conditions and records with the men's, as both are by player id.
+     * The women's business of the career's week, done before anyone plays, men included, so that deciding the week
+     * ahead comes to it too: the market's ({@link WomensWinter#business}) and the cup's draw.
      */
-    static Career play(Career start, ClubRepository repository, YoungPlayers players, FixtureSimulator simulator,
-                       Matchmaking.ClubChoicesFor choices) {
-        int week = start.week();
-        Career career = drawCup(WomensWinter.business(start, week, repository, players));
-        List<Fixture> fixtures = career.women().competition().fixtures().stream().filter(f -> f.week() == week)
-                .sorted(Comparator.comparingLong(Fixture::id)).toList();
+    static Career prepare(Career career, ClubRepository repository, YoungPlayers players) {
+        return drawCup(WomensWinter.business(career, career.week(), repository, players));
+    }
+
+    /**
+     * Plays the women's fixtures of the career's week, day by day as the men's are, and keeps their players'
+     * conditions and records with the men's, as both are by player id. The career must have been {@link #prepare}d.
+     *
+     * @param decided those of the week's women's fixtures played ahead, which are taken as they are
+     */
+    static Career play(Career career, ClubRepository repository, FixtureSimulator simulator,
+                       Matchmaking.ClubChoicesFor choices, List<DecidedFixture> decided) {
+        List<Fixture> fixtures = fixtures(career);
         if (fixtures.isEmpty()) {
             return career;
         }
-        Career view = view(career);
-        Clubs clubs = new Clubs(repository, view);
-        Matchmaking matchmaking = new Matchmaking(view, clubs, MarketBook.open(view.market(), week), choices);
-        Map<Integer, LeaguePlayer> everyone = new HashMap<>();
-        view.market().players().forEach(p -> everyone.put(p.id(), p));
-        career.women().outside().forEach(r -> r.players().forEach(p -> everyone.put(p.id(), p)));
-        // A side's physio is its club's
-        Map<Integer, Long> medical = new HashMap<>();
-        Map<Integer, Double> shares = new HashMap<>();
-        view.competition().divisions().forEach((side, division) -> {
-            var staff = career.money().staff().get(ClubIds.clubOf(side));
-            if (staff != null) {
-                medical.put(side, staff.medical());
-                shares.put(side, staff.medicalShare(division));
-            }
-        });
-
+        Map<Long, DecidedFixture> prepared = new HashMap<>();
+        decided.forEach(d -> prepared.put(d.result().fixtureId(), d));
+        Playing playing = new Playing(career, repository, choices);
         Map<Integer, PlayerCondition> conditions = new HashMap<>(career.squads().conditions());
         Map<Integer, CareerRecord> records = new HashMap<>(career.squads().records());
-        List<FixtureResult> results = new ArrayList<>(view.competition().results());
-        Map<Integer, List<Fixture>> days = new TreeMap<>(fixtures.stream()
-                .collect(Collectors.groupingBy(SeasonDays::start)));
-        for (List<Fixture> day : days.values()) {
-            List<FixtureSetup> setups = day.stream().map(f -> matchmaking.setup(f, conditions)).toList();
-            List<PlayedFixture> played = simulator.playAll(setups);
-            for (int i = 0; i < day.size(); i++) {
-                Fixture fixture = day.get(i);
-                FixtureResult result = played.get(i).result();
-                Map<Integer, PlayerCondition> after = AfterFixture.conditions(conditions, everyone, fixture, result,
-                        shares);
-                after = Injuries.ON.afterFixture(after, everyone, result, played.get(i).injured(), medical,
-                        Streams.of(career.seed(), Purpose.INJURIES, career.season(), fixture.week(), fixture.id()));
-                conditions.clear();
-                conditions.putAll(after);
-                records = new HashMap<>(CareerRecord.after(records, fixture, result));
-                results.add(result.slim());
+        // Those decided ahead are put back in the order they'd have been in had the whole week been played now
+        Set<Long> ahead = prepared.keySet();
+        List<FixtureResult> results = new ArrayList<>(career.women().competition().results().stream()
+                .filter(r -> !ahead.contains(r.fixtureId())).toList());
+        for (List<Fixture> day : days(fixtures)) {
+            List<Fixture> todo = day.stream().filter(f -> !prepared.containsKey(f.id())).toList();
+            Map<Long, PlayedFixture> played = playing.play(todo, conditions, simulator);
+            for (Fixture fixture : day) {
+                PlayedFixture now = played.get(fixture.id());
+                DecidedFixture fixed = now == null ? prepared.get(fixture.id())
+                        : new DecidedFixture(now.result(), now.injured());
+                playing.after(conditions, fixture, fixed);
+                records = new HashMap<>(CareerRecord.after(records, fixture, fixed.result()));
+                results.add(fixed.result().slim());
             }
         }
         Women women = career.women();
         Competition competition = settleCup(women.competition().withResults(results), fixtures);
         return career.withSquads(career.squads().withConditions(conditions).withRecords(records))
                 .withWomen(new Women(competition, women.market(), women.outside()));
+    }
+
+    /**
+     * Plays what of the career's women's fixtures this week doesn't wait on the given fixtures, as
+     * {@code Weekly.decideAhead} does the men's, so that {@link #play} comes to the same week. A side that has played
+     * earlier in the week in a fixture that waits has its later ones wait too. The career must have been
+     * {@link #prepare}d.
+     *
+     * @param waiting   the ids of the fixtures whose results aren't known yet
+     * @param cancelled asked before each day's play whether to give up
+     * @return the fixtures decided, in the order they're played, or none if cancelled
+     */
+    static List<DecidedFixture> decideAhead(Career career, ClubRepository repository, FixtureSimulator simulator,
+                                            Matchmaking.ClubChoicesFor choices, Set<Long> waiting,
+                                            BooleanSupplier cancelled) {
+        List<Fixture> fixtures = fixtures(career);
+        if (fixtures.isEmpty()) {
+            return List.of();
+        }
+        Playing playing = new Playing(career, repository, choices);
+        Map<Integer, PlayerCondition> conditions = new HashMap<>(career.squads().conditions());
+        Set<Integer> unsettled = new HashSet<>();
+        List<DecidedFixture> decided = new ArrayList<>();
+        for (List<Fixture> day : days(fixtures)) {
+            if (cancelled.getAsBoolean()) {
+                return List.of();
+            }
+            List<Fixture> todo = day.stream().filter(f -> !waiting.contains(f.id())
+                    && !unsettled.contains(f.homeClubId()) && !unsettled.contains(f.awayClubId())).toList();
+            Map<Long, PlayedFixture> played = playing.play(todo, conditions, simulator);
+            for (Fixture fixture : day) {
+                PlayedFixture now = played.get(fixture.id());
+                if (now == null) {
+                    unsettled.add(fixture.homeClubId());
+                    unsettled.add(fixture.awayClubId());
+                    continue;
+                }
+                DecidedFixture fixed = new DecidedFixture(now.result(), now.injured());
+                decided.add(fixed);
+                playing.after(conditions, fixture, fixed);
+            }
+        }
+        return decided;
+    }
+
+    /**
+     * @return whether the fixture is a women's, by its id
+     */
+    static boolean isWomens(long fixtureId) {
+        return fixtureId >= Women.FIRST_FIXTURE_ID;
+    }
+
+    private static List<Fixture> fixtures(Career career) {
+        int week = career.week();
+        return career.women().competition().fixtures().stream().filter(f -> f.week() == week)
+                .sorted(Comparator.comparingLong(Fixture::id)).toList();
+    }
+
+    private static Collection<List<Fixture>> days(List<Fixture> fixtures) {
+        return new TreeMap<>(fixtures.stream().collect(Collectors.groupingBy(SeasonDays::start))).values();
+    }
+
+    /**
+     * What playing the women's fixtures of a week needs, made once for it: the sides' picks, the players, and each
+     * side's physio, which is its club's.
+     */
+    private static final class Playing {
+        private final Career career;
+        private final Matchmaking matchmaking;
+        private final Map<Integer, LeaguePlayer> everyone = new HashMap<>();
+        private final Map<Integer, Long> medical = new HashMap<>();
+        private final Map<Integer, Double> shares = new HashMap<>();
+
+        Playing(Career career, ClubRepository repository, Matchmaking.ClubChoicesFor choices) {
+            this.career = career;
+            Career view = view(career);
+            matchmaking = new Matchmaking(view, new Clubs(repository, view),
+                    MarketBook.open(view.market(), career.week()), choices);
+            view.market().players().forEach(p -> everyone.put(p.id(), p));
+            career.women().outside().forEach(r -> r.players().forEach(p -> everyone.put(p.id(), p)));
+            view.competition().divisions().forEach((side, division) -> {
+                var staff = career.money().staff().get(ClubIds.clubOf(side));
+                if (staff != null) {
+                    medical.put(side, staff.medical());
+                    shares.put(side, staff.medicalShare(division));
+                }
+            });
+        }
+
+        Map<Long, PlayedFixture> play(List<Fixture> fixtures, Map<Integer, PlayerCondition> conditions,
+                                      FixtureSimulator simulator) {
+            List<PlayedFixture> played = simulator.playAll(fixtures.stream()
+                    .map(f -> matchmaking.setup(f, conditions)).toList());
+            Map<Long, PlayedFixture> byId = new HashMap<>();
+            for (int i = 0; i < fixtures.size(); i++) {
+                byId.put(fixtures.get(i).id(), played.get(i));
+            }
+            return byId;
+        }
+
+        /**
+         * Carries a fixture into its players' conditions, injuries included, each fixture's drawn from a generator of
+         * its own so that they don't depend on which others have been played.
+         */
+        void after(Map<Integer, PlayerCondition> conditions, Fixture fixture, DecidedFixture played) {
+            Map<Integer, PlayerCondition> after = AfterFixture.conditions(conditions, everyone, fixture,
+                    played.result(), shares);
+            after = Injuries.ON.afterFixture(after, everyone, played.result(), played.injured(), medical,
+                    Streams.of(career.seed(), Purpose.INJURIES, career.season(), fixture.week(), fixture.id()));
+            conditions.clear();
+            conditions.putAll(after);
+        }
     }
 
     // The Women's Cup

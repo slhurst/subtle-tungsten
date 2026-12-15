@@ -64,7 +64,7 @@ public final class AfterFixture {
             updated.put(performance.playerId(), new PlayerCondition(form, load, Math.max(before.asOfDay(), end),
                     before.fitFromDay(), before.appearances() + 1));
         }
-        return Map.copyOf(updated);
+        return ById.copyOf(updated);
     }
 
     /**

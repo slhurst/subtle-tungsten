@@ -460,9 +460,15 @@ public final class CareerEngine {
         if (!same || !current.decided().isEmpty() || decided.isEmpty()) {
             return current;
         }
+        // The women's results belong to the women's competition, whose tables are made from its own results
         List<FixtureResult> results = new ArrayList<>(current.competition().results());
-        decided.forEach(d -> results.add(d.result().slim()));
-        return current.withCompetition(current.competition().withResults(results)).withDecided(decided);
+        Women women = current.women();
+        List<FixtureResult> womens = new ArrayList<>(women.competition().results());
+        decided.forEach(d -> (WomensSeason.isWomens(d.result().fixtureId()) ? womens : results)
+                .add(d.result().slim()));
+        return current.withCompetition(current.competition().withResults(results))
+                .withWomen(new Women(women.competition().withResults(womens), women.market(), women.outside()))
+                .withDecided(decided);
     }
 
     /**
