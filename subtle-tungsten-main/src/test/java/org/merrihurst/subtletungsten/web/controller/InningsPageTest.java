@@ -66,6 +66,15 @@ class InningsPageTest {
     }
 
     @Test
+    void anInningsWithoutABallHasNoRateToShow() {
+        assertEquals(InningsPage.NO_RATE, Scorecard.formatRunsPerOver(0, 0),
+                "the page knows a ball has been bowled by the scorecard's rate");
+        InningsPage page = page(new Innings(them, you, overs -> false, MatchType.TEST));
+        assertFalse(page.bowled());
+        assertFalse(page.chasing());
+    }
+
+    @Test
     void whileTheUserBowlsTheyChooseABowlerAndFaceNone() {
         InningsPage page = page(new Innings(you, them, overs -> false, MatchType.TEST));
         assertNull(page.batting());

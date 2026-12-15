@@ -1,7 +1,8 @@
 // A button that starts something slow (playing on to the next decision, simulating a match, founding a career) says
 // what it's doing in its data-busy attribute. Once its form is sent, the button shows that with a spinner, and every
 // button in the form is disabled, so a second click can't post again while the first is played. Without scripts the
-// form is sent as it always was.
+// form is sent as it always was. Only for forms that load another page: one that doesn't (a download, a new tab)
+// would leave its buttons disabled.
 (function () {
     var busy = [];
 
