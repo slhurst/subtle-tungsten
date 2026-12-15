@@ -4,26 +4,36 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.*;
 
 class CareerMenuTest {
 
     @Test
-    void theMenuMarksOnlyThePageShown() {
+    void theMenuMarksOnlyThePageShownAmongItsGroupsPages() {
         List<CareerPages.Link> links = CareerPages.links(CareerPages.Page.CUP);
-        assertEquals(CareerPages.Page.values().length, links.size());
+        assertEquals(List.of("Fixtures", "Tables", "Cup", "Stats"), links.stream().map(CareerPages.Link::label).toList());
         assertEquals(List.of(new CareerPages.Link("/career/cup", "Cup", true)),
                 links.stream().filter(CareerPages.Link::active).toList());
-        assertEquals(new CareerPages.Link("/career", "Hub", false), links.getFirst(), "the hub comes first");
-        assertEquals(links.size(), links.stream().map(CareerPages.Link::path).distinct().count(),
+        List<CareerPages.Link> all = CareerPages.links(null);
+        assertEquals(CareerPages.Page.values().length, all.size());
+        assertEquals(new CareerPages.Link("/career", "Hub", false), all.getFirst(), "the hub comes first");
+        assertEquals(all.size(), all.stream().map(CareerPages.Link::path).distinct().count(),
                 "each page has an address of its own");
     }
 
     @Test
-    void theMoneyPagesMarkOnlyTheTabShown() {
-        List<CareerMoney.TabView> tabs = CareerMoney.tabs(CareerMoney.Tab.SPONSORS);
-        assertEquals(List.of(new CareerMoney.TabView("/career/sponsors", "Sponsors", true)),
-                tabs.stream().filter(CareerMoney.TabView::active).toList());
-        assertEquals(CareerMoney.Tab.values().length, tabs.size());
+    void eachGroupLeadsToItsFirstPageAndTheShownPagesGroupIsMarked() {
+        List<CareerPages.Link> groups = CareerPages.groups(CareerPages.Page.STADIUM);
+        assertEquals(List.of("Club", "Competition", "Money", "History", "Jobs"),
+                groups.stream().map(CareerPages.Link::label).toList());
+        assertEquals(List.of(new CareerPages.Link("/career/finances", "Money", true)),
+                groups.stream().filter(CareerPages.Link::active).toList());
+        assertEquals("/career", groups.getFirst().path());
+    }
+
+    @Test
+    void aGroupOfOnePageHasNoSecondRow() {
+        assertFalse(CareerPages.links(CareerPages.Page.JOBS).size() > 1);
+        assertTrue(CareerPages.links(CareerPages.Page.SPONSORS).size() > 1);
     }
 }

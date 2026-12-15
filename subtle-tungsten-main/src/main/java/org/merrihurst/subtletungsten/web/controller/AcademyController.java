@@ -93,7 +93,7 @@ public class AcademyController {
         String message = notice == null ? null
                 : notice.substring(0, Math.min(notice.length(), SquadController.LONGEST_NOTICE));
         long wage = PlayerValuation.youthWage(division);
-        return PageModel.view("careerAcademy", new AcademyPage(CareerPages.menu(CareerPages.Page.SQUAD, career),
+        return PageModel.view("careerAcademy", new AcademyPage(CareerPages.menu(CareerPages.Page.ACADEMY, career),
                 new Clubs(clubs, career).club(me).name(), players, academy.founded(me), players.size(), Academy.MOST,
                 (int) contracted, (int) Math.max(0, MarketRules.MAX_ROSTER - contracted), CareerPages.pounds(wage),
                 MarketRules.YOUTH_CONTRACT_SEASONS, division.professional(),

@@ -457,3 +457,29 @@ body {
 [data-theme-choice=dark] .theme-toggle .for-dark {
     display: inline;
 }
+
+/* On a narrow screen the career's second row of pages scrolls sideways rather than wrapping, so it stays one row of
+   tabs under the groups */
+@media (max-width: 575.98px) {
+    .st-career-tabs {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        overflow-y: hidden;
+        scrollbar-width: thin;
+    }
+
+    .st-career-tabs .nav-link {
+        white-space: nowrap;
+    }
+
+    .st-career-groups .nav-link {
+        padding-left: .6rem;
+        padding-right: .6rem;
+    }
+}
+
+/* The way back from a page reached from another, such as a player's from the squad, close under the menu */
+.st-back {
+    margin: -.75rem 0 .75rem;
+    font-size: .875rem;
+}

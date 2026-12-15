@@ -8,6 +8,7 @@
 {{> partials/header}}
 <main class="container st-container st-career">
     {{> partials/careerNav}}
+    <p class="st-back"><a href="/career/market" id="back">&larr; The market</a></p>
     <div class="vstack gap-4">
         {{#message}}<div class="alert {{#countered}}alert-info{{/countered}}{{^countered}}alert-warning{{/countered}}" role="alert" id="message">{{message}}{{#countered}}. The offer below has been changed to match; send it again to accept.{{/countered}}</div>{{/message}}
         <section class="card">

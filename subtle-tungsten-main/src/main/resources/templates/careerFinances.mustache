@@ -8,7 +8,6 @@
 {{> partials/header}}
 <main class="container st-container st-career">
     {{> partials/careerNav}}
-    {{> partials/moneyNav}}
     <div class="vstack gap-4">
         {{#administration}}<div class="alert alert-danger" role="alert" id="administrationWarning">{{insolvency}} Until then it can't buy players or borrow.</div>{{/administration}}
         {{#breach}}{{^administration}}<div class="alert alert-danger" role="alert" id="lowPointWarning">On this forecast the club is down to {{lowBalance}} by {{lowWhen}}, past its overdraft limit of {{overdraft}}: it would go into administration and lose points. Cut the wage bill or raise money before then.</div>{{/administration}}{{/breach}}

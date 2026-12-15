@@ -8,55 +8,39 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.Arrays;
-import java.util.List;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 /**
- * What the money pages share: their second menu, the way a refused change is answered and how amounts are written.
+ * What the money pages share: their place in the menu, the way a refused change is answered and how amounts are written.
  */
 final class CareerMoney {
 
     /**
-     * The money pages, in menu order.
+     * The money pages, each one of the career's pages in the Money group.
      */
     enum Tab {
-        FINANCES("/career/finances", "Finances"),
-        TICKETS("/career/tickets", "Ticket prices"),
-        STAFF("/career/staff", "Staff"),
-        SPONSORS("/career/sponsors", "Sponsors"),
-        STADIUM("/career/stadium", "Stadium");
+        FINANCES(CareerPages.Page.FINANCES), TICKETS(CareerPages.Page.TICKETS), STAFF(CareerPages.Page.STAFF),
+        SPONSORS(CareerPages.Page.SPONSORS), STADIUM(CareerPages.Page.STADIUM);
 
-        private final String path;
-        private final String label;
+        private final CareerPages.Page page;
 
-        Tab(String path, String label) {
-            this.path = path;
-            this.label = label;
+        Tab(CareerPages.Page page) {
+            this.page = page;
         }
-    }
-
-    /**
-     * A menu entry.
-     */
-    record TabView(String path, String label, boolean active) {
     }
 
     private CareerMoney() {
     }
 
     /**
-     * What every money page has at its top: the career menu, and the money pages' own.
+     * What every money page has at its top: the career's menu, whose second row is the money pages.
      */
-    record Menu(CareerPages.Menu menu, List<TabView> tabs) implements PageModel.Part {
+    record Menu(CareerPages.Menu menu) implements PageModel.Part {
     }
 
     static Menu menu(Tab shown, Career career) {
-        return new Menu(CareerPages.menu(CareerPages.Page.FINANCES, career), tabs(shown));
-    }
-
-    static List<TabView> tabs(Tab shown) {
-        return Arrays.stream(Tab.values()).map(t -> new TabView(t.path, t.label, t == shown)).toList();
+        return new Menu(CareerPages.menu(shown.page, career));
     }
 
     static String percent(double fraction) {
