@@ -16,7 +16,8 @@ import java.util.random.RandomGenerator;
 /**
  * Players new to a career, made as it needs them: a youth intake's, and the stopgaps a club signs when the free agents
  * are below it. Every new player takes the next id and a name nobody in the career has, so both are worked out from
- * the career the first time one is made, and only then, since most weeks nobody is.
+ * the career the first time one is made, and only then, since most weeks nobody is. An instance is for one piece of
+ * business on one thread, as it counts the ids it has given out.
  */
 final class Newcomers {
     /**

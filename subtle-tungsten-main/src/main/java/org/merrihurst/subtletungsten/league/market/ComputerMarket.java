@@ -405,7 +405,10 @@ public final class ComputerMarket {
                     .filter(p -> PlayerValuation.ability(p.player()) <= ceiling).findFirst()
                     .or(() -> candidates.stream().reduce((_, worse) -> worse));
             if (signing.isEmpty() || PlayerValuation.ability(signing.get().player()) < floor) {
-                Optional<LeaguePlayer> stopgap = stopgaps.find(clubId, keeperless, floor);
+                Optional<LeaguePlayer> stopgap = stopgaps.find(clubId, keeperless, floor)
+                        // Luck can leave a stopgap below the floor, and one no better than who's free is no use
+                        .filter(made -> signing.isEmpty() || PlayerValuation.ability(made.player())
+                                > PlayerValuation.ability(signing.get().player()));
                 if (stopgap.isPresent()) {
                     book.signStopgap(stopgap.get(), clubId);
                     continue;

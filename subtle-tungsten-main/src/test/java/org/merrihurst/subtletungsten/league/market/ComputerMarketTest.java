@@ -221,6 +221,22 @@ class ComputerMarketTest {
     }
 
     @Test
+    void aStopgapNoBetterThanTheBestFreeAgentIsPassedOver() {
+        MarketWorld world = new MarketWorld().club(1, Division.ONE).club(2, Division.ONE).squad(2, 75);
+        world.freeAgent(Role.KEEPER, 60, 27);
+        for (int i = 0; i < MarketRules.MIN_ROSTER - 1; i++) {
+            world.freeAgent(Role.BATTER, 60, 27);
+        }
+        MarketBook book = MarketBook.open(world.state(), 0);
+        int[] ids = {10_000};
+        // Made well below the floor
+        Stopgaps poor = (_, keeper, floor) -> Optional.of(MarketWorld.player(ids[0]++,
+                keeper ? Role.KEEPER : Role.BATTER, (int) floor - 20, 28, false));
+        assertTrue(ComputerMarket.fillRoster(book, 1, poor));
+        assertTrue(book.ownPlayers(1).stream().allMatch(p -> p.id() < 10_000));
+    }
+
+    @Test
     void aStopgapCannotBeSomeoneAlreadyInTheMarket() {
         MarketWorld world = new MarketWorld().club(1, Division.ONE).squad(1, 75);
         LeaguePlayer free = world.freeAgent(Role.BATTER, 60, 27);
