@@ -2,10 +2,12 @@ package org.merrihurst.subtletungsten.web.controller;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.merrihurst.subtletungsten.league.career.Beginning;
 import org.merrihurst.subtletungsten.league.career.Beginnings;
 import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.CareerService;
 import org.merrihurst.subtletungsten.league.career.Clubs;
+import org.merrihurst.subtletungsten.league.career.WomensSeason;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.Club;
@@ -102,21 +104,22 @@ public class CareerStartController {
         long seed = requested == null ? SEEDS.nextInt(1_000_000) : requested;
         // The division a club starts the career in is where the seed's history leaves it, not where the static data
         // has it before that history is played
-        Map<Integer, Division> starting = beginnings.begin(clubs.clubs(), seed).divisions();
+        Beginning beginning = beginnings.begin(clubs.clubs(), seed);
+        Map<Integer, Division> starting = beginning.divisions();
         List<ClubOption> options = clubs.clubs().stream()
                 .sorted(Comparator.comparing(Club::name))
                 .map(c -> new ClubOption(c.id(), c.name(), starting.get(c.id()).label(), about(c)))
                 .toList();
-        // The women's sides start where the static data has them, as their history isn't played yet
-        List<ClubOption> women = clubs.sides(Category.WOMEN).stream().filter(s -> s.startingDivision() != null)
-                .map(s -> {
-                    Club club = clubs.club(s.clubId());
-                    return new ClubOption(ClubIds.sideOf(s.clubId(), Category.WOMEN), club.name() + " Women",
-                            s.startingDivision().label(), about(club));
+        // Likewise the women's sides, where the Women's League's history leaves them
+        Map<Integer, Division> women = WomensSeason.startingSides(clubs, seed, beginning.firstSeason());
+        List<ClubOption> womensSides = women.entrySet().stream()
+                .map(e -> {
+                    Club club = clubs.club(ClubIds.clubOf(e.getKey()));
+                    return new ClubOption(e.getKey(), club.name() + " Women", e.getValue().label(), about(club));
                 })
                 .sorted(Comparator.comparing(ClubOption::name))
                 .toList();
-        return PageModel.view("careerNew", new StartPage(options, women, seed,
+        return PageModel.view("careerNew", new StartPage(options, womensSides, seed,
                 careers.career(clientId).isPresent()));
     }
 

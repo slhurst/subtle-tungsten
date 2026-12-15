@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.league.career;
 
 import org.merrihurst.subtletungsten.league.board.JobMarket;
 import org.merrihurst.subtletungsten.league.board.ManagementState;
+import org.merrihurst.subtletungsten.league.history.WomensPreHistory;
 import org.merrihurst.subtletungsten.league.market.MarketState;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.league.world.ClubRoster;
@@ -22,8 +23,9 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Gives a career its women's sides: every one the static data has, with a squad, placed in the women's pyramid by its
- * starting division (or outside it), and the women out of contract.
+ * Gives a career its women's sides: every one the static data has, with a squad, placed in the women's pyramid where
+ * the Women's League's history ({@link WomensPreHistory}) leaves it (or outside it, if the static data has it start
+ * nowhere), and the women out of contract.
  * <p>
  * It draws only from {@link Purpose#WOMEN}'s generator, and its players' ids start at {@link Women#FIRST_PLAYER_ID},
  * so the men's world is what it would have been without it. The men's names are taken first, as players are equal by
@@ -37,6 +39,8 @@ final class WomensSides {
     private static final int AMATEURS = 3;
     /** The women's generator's second argument after the season, for the sides' first managers. */
     private static final int MANAGERS = 9;
+    /** The women's generator's second argument after the season, for the Women's League's history. */
+    private static final int HISTORY = 10;
 
     private WomensSides() {
     }
@@ -50,9 +54,13 @@ final class WomensSides {
         if (career.women().founded()) {
             return career;
         }
+        // The pyramid's sides start where their history leaves them, and their squads are made for it
+        WomensPreHistory.Played history = history(repository, career.seed(), career.season());
         Map<ClubSide, Club> sides = new HashMap<>();
         for (ClubSide side : repository.sides(Category.WOMEN)) {
-            sides.put(side, repository.club(side.clubId()));
+            Division starting = history.startingDivisions().get(ClubIds.sideOf(side.clubId(), Category.WOMEN));
+            sides.put(new ClubSide(side.clubId(), side.category(), side.founded(), starting),
+                    repository.club(side.clubId()));
         }
         GeneratedWorld made = worlds.generateWomen(sides, career.season(), Women.FIRST_PLAYER_ID, taken(career),
                 Streams.of(career.seed(), Purpose.WOMEN, career.season(), 0));
@@ -70,7 +78,21 @@ final class WomensSides {
         players.addAll(made.freeAgents());
         MarketState market = new MarketState(career.season(), players, List.of(),
                 pyramid.stream().flatMap(r -> r.contracts().stream()).toList(), List.of());
-        return career.withWomen(new Women(Women.competition(divisions), market, outside));
+        List<Honour> honours = history.seasons().stream().map(PreHistoryBeginnings::honour).toList();
+        return career.withWomen(new Women(Women.competition(divisions, honours), market, outside));
+    }
+
+    /**
+     * @return the Women's League's history up to the season before the career's first, which places each of the
+     *         pyramid's sides
+     */
+    static WomensPreHistory.Played history(ClubRepository repository, long seed, int firstSeason) {
+        Map<ClubSide, Club> sides = new HashMap<>();
+        for (ClubSide side : repository.sides(Category.WOMEN)) {
+            sides.put(side, repository.club(side.clubId()));
+        }
+        return WomensPreHistory.play(sides, firstSeason - 1, Streams.of(seed, Purpose.WOMEN, firstSeason, HISTORY),
+                repository.northing());
     }
 
     /**

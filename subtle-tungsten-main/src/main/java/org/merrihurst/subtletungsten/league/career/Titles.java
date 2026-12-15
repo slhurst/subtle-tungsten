@@ -1,6 +1,8 @@
 package org.merrihurst.subtletungsten.league.career;
 
 import org.merrihurst.subtletungsten.league.history.History;
+import org.merrihurst.subtletungsten.league.world.ClubIds;
+import org.merrihurst.subtletungsten.model.Category;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -26,8 +28,8 @@ public final class Titles {
             }
         }));
         int last = lastHistory(career);
-        career.competition().honours().stream().filter(h -> h.season() > last)
-                .forEach(h -> h.champions().values().forEach(c -> totals.merge(c, 1, Integer::sum)));
+        career.competition().honours().forEach(h -> h.champions().values().stream()
+                .filter(c -> counted(h, c, last)).forEach(c -> totals.merge(c, 1, Integer::sum)));
         return totals;
     }
 
@@ -42,9 +44,17 @@ public final class Titles {
             }
         }));
         int last = lastHistory(career);
-        career.competition().honours().stream().filter(h -> h.season() > last && h.cupWinner() != 0)
+        career.competition().honours().stream().filter(h -> h.cupWinner() != 0 && counted(h, h.cupWinner(), last))
                 .forEach(h -> totals.merge(h.cupWinner(), 1, Integer::sum));
         return totals;
+    }
+
+    /**
+     * Whether an honour is counted from the honours rather than from the pre-history's totals: a men's club's after
+     * the pre-history, and a women's side's always, as the women's history is kept only as its honours.
+     */
+    private static boolean counted(Honour honour, int side, int last) {
+        return honour.season() > last || ClubIds.categoryOf(side) == Category.WOMEN;
     }
 
     private static int lastHistory(Career career) {

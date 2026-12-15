@@ -94,9 +94,7 @@ public class CareerCupController {
         List<WinnerView> winners = career.competition().honours().stream()
                 .filter(h -> h.cupWinner() != 0)
                 .map(h -> new WinnerView(h.season(), names.club(h.cupWinner()).name())).toList().reversed();
-        List<CareerStatsController.Choice> categories = !whole.women().founded() ? List.of()
-                : Arrays.stream(Category.values()).map(c -> new CareerStatsController.Choice(
-                        "/career/cup?category=" + c.name(), title(c), c == category)).toList();
+        List<CareerStatsController.Choice> categories = tabs(whole, "/career/cup", category);
         // The women's sides aren't paid prize money until the women's money is kept
         List<Prize> prizes = category == Category.WOMEN ? List.of() : Arrays.stream(CupRound.values())
                 .map(r -> new Prize(r.label(), PrizeMoney.pounds(r.winnerPrize()),
@@ -107,11 +105,23 @@ public class CareerCupController {
                 !winners.isEmpty(), prizes, !prizes.isEmpty()));
     }
 
+    /**
+     * @return a tab for each game, once the career has both, leading to the page in that game
+     */
+    static List<CareerStatsController.Choice> tabs(Career career, String page, Category shown) {
+        return !career.women().founded() ? List.of() : Arrays.stream(Category.values())
+                .map(c -> new CareerStatsController.Choice(page + "?category=" + c.name(),
+                        c == Category.WOMEN ? "Women's" : "Men's", c == shown)).toList();
+    }
+
     private static String title(Category category) {
         return category == Category.WOMEN ? "The Women's Cup" : "The Challenge Cup";
     }
 
-    private static Category category(Career career, String asked) {
+    /**
+     * @return the game a page with a Men's/Women's switch shows: the one asked for, or the user's
+     */
+    static Category category(Career career, String asked) {
         if (asked == null) {
             return career.women().founded() ? career.userCategory() : Category.MEN;
         }

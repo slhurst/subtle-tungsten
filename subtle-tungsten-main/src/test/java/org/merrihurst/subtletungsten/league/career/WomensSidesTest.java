@@ -11,6 +11,7 @@ import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.model.players.BowlingStyle;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -95,5 +96,21 @@ class WomensSidesTest {
         Career withWomen = Worlds.QUICK.advance(held, _ -> Optional.empty()).career();
         assertEquals(withWomen.market(), rolled.market());
         assertEquals(withWomen.competition(), rolled.competition());
+    }
+
+    @Test
+    void theWomensSidesStartWhereTheirHistoryLeavesThemWithItsHonours() {
+        Career career = Worlds.founded();
+        assertEquals(WomensSeason.startingSides(Worlds.CLUBS, career.seed(), career.season()),
+                career.women().competition().divisions());
+        List<Honour> honours = career.women().competition().honours();
+        assertEquals(org.merrihurst.subtletungsten.league.history.WomensPreHistory.FIRST_SEASON,
+                honours.getFirst().season());
+        assertEquals(career.season() - 1, honours.getLast().season());
+        // A side's titles are counted from the honours, as the women's history keeps no totals
+        Map<Integer, Integer> titles = Titles.leagueTitles(WomensSeason.view(career));
+        assertEquals(honours.stream().mapToLong(h -> h.champions().size()).sum(),
+                titles.entrySet().stream().filter(e -> ClubIds.categoryOf(e.getKey()) == Category.WOMEN)
+                        .mapToLong(Map.Entry::getValue).sum());
     }
 }

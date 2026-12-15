@@ -255,6 +255,13 @@ public final class WomensSeason {
     }
 
     /**
+     * @return where each of the pyramid's women's sides starts a career founded with the seed, by side id
+     */
+    public static Map<Integer, Division> startingSides(ClubRepository repository, long seed, int firstSeason) {
+        return WomensSides.history(repository, seed, firstSeason).startingDivisions();
+    }
+
+    /**
      * @return whether the fixture is a women's, by its id
      */
     public static boolean isWomens(long fixtureId) {

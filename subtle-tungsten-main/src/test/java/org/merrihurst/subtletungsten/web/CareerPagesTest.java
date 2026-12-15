@@ -93,7 +93,12 @@ class CareerPagesTest {
                 || tables.contains("Women's"), "a tab for the women's tables");
         String womens = get("/career/tables?division=WOMEN_CHAMPIONSHIP");
         assertTrue(womens.contains("Women's Championship") || womens.contains("Women&#39;s Championship"), womens);
-        assertTrue(womens.contains("Loughborough Women") && womens.contains("Reading Women"), womens);
+        // Which sides they are is the Women's League's history's for the seed
+        assertTrue(womens.split(" Women<", -1).length > 10, womens);
+        String womensHonours = get("/career/honours?category=WOMEN");
+        assertTrue(womensHonours.contains("Most Women&#39;s Cups") || womensHonours.contains("Most Women's Cups"),
+                womensHonours);
+        assertTrue(womensHonours.contains("1926"), "the Women's League's first season");
         assertFalse(womens.contains("id=\"prizes\""), "the women aren't paid prizes yet");
         assertTrue(get("/career/fixtures").contains("Week 1"));
         assertTrue(tables.contains("<a href=\"/career/clubs/"), "the tables lead to the clubs' pages");

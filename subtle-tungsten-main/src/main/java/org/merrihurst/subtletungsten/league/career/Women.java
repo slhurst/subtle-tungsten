@@ -59,8 +59,15 @@ public record Women(Competition competition, MarketState market, List<ClubRoster
      * @return a women's competition before anything has been played in it
      */
     static Competition competition(Map<Integer, Division> divisions) {
+        return competition(divisions, List.of());
+    }
+
+    /**
+     * @param honours the Women's League's past
+     */
+    static Competition competition(Map<Integer, Division> divisions, List<Honour> honours) {
         return new Competition(divisions, List.of(), List.of(), List.of(), CupState.start(), List.of(),
-                FIRST_FIXTURE_ID, List.of());
+                FIRST_FIXTURE_ID, honours);
     }
 
     /**
