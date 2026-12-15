@@ -35,7 +35,7 @@ class TossChooserTest {
     }
 
     @Test
-    void chasesInAT20OnlyWhenDewIsExpected() {
+    void batsFirstInAT20UnlessDewIsExpected() {
         // A green seamer is left out: it's worth bowling on in any format (bowlsFirstOnAGreenSeamer)
         for (PitchType pitch : List.of(PitchType.BALANCED, PitchType.DUSTBOWL, PitchType.ROAD)) {
             assertTrue(batsFirst(MatchType.TWENTY_OVER, pitch), pitch.label());
