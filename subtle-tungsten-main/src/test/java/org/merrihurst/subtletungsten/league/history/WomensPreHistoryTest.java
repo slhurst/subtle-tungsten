@@ -101,4 +101,11 @@ class WomensPreHistoryTest {
         double share = atTheTop / (10.0 * seeds);
         assertTrue(share > 0.5 && share < 0.95, "share " + share);
     }
+
+    @Test
+    void aSideNotYetFoundedIsLeftOut() {
+        WomensPreHistory.Played played = WomensPreHistory.play(SIDES, 1930, new SplittableRandom(1), CLUBS.northing());
+        assertEquals(SIDES.keySet().stream().filter(s -> s.startingDivision() != null && s.founded() <= 1930).count(),
+                played.startingDivisions().size());
+    }
 }

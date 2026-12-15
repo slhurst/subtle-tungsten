@@ -58,7 +58,8 @@ public final class WomensPreHistory {
      * The history's seasons, oldest first, and where each side starts the career.
      *
      * @param seasons           each season's honours: its divisions' final orders, cup and moves
-     * @param startingDivisions where each side in the pyramid starts, by side id
+     * @param startingDivisions where each side in the pyramid starts, by side id. A side that wasn't founded by the
+     *                          history's last season isn't in it
      */
     public record Played(List<History.Season> seasons, Map<Integer, Division> startingDivisions) {
         public Played {
@@ -115,8 +116,9 @@ public final class WomensPreHistory {
             seasons.add(new History.Season(year, tables, cup[0], cup[1], moves,
                     Era.of(year).points(), year >= PROFESSIONAL_FROM ? 4 : 3));
         }
+        // A side founded after the history's last season isn't in the pyramid yet
         Map<Integer, Division> starting = new HashMap<>();
-        all.forEach(s -> starting.put(s.id(), s.division));
+        all.stream().filter(s -> s.division != null).forEach(s -> starting.put(s.id(), s.division));
         return new Played(seasons, starting);
     }
 
