@@ -566,6 +566,9 @@ class MomentDirectorTest {
         Trajectory round = new Trajectory(Angle.ROUND_THE_WICKET, landed, landed, 0, 0, Bounce.TRUE);
         Keyframe rightArmRound = track(script(bowled(round), QUICK), "ball").keyframes().getFirst();
         assertTrue(rightArmRound.x() < -0.75, "round the wicket the arm is the far one");
+        Trajectory wide = new Trajectory(Angle.WIDE_ROUND_THE_WICKET, landed, landed, 0, 0, Bounce.TRUE);
+        Keyframe rightArmWide = track(script(bowled(wide), QUICK), "ball").keyframes().getFirst();
+        assertTrue(rightArmWide.x() < rightArmRound.x() - 0.2, "and wide of the crease it's further out");
         assertTrue(rightArmOver.y() > leftArmOver.y(), "and a quick bowler lets go from higher");
         // The non-striker stands on the other side from the bowler
         assertTrue(last(quick, "nonStriker").x() < 0);

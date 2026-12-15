@@ -79,7 +79,11 @@ import static org.merrihurst.subtletungsten.engine.ball.BallOdds.NEUTRAL_EDGE;
  *     pitch (see {@link DismissalMix})</li>
  *     <li>a ball with a {@link Landing.Pitched pitched landing} is judged on the pitch where it landed, and its length,
  *     line, movement and bounce shift the edges and how a wicket falls, and it's a wide only if it passed the batter
- *     beyond the format's wide line (see {@link LandingEffect})</li>
+ *     beyond the format's wide line (see {@link LandingEffect}); one from wide of the crease, or across the batter
+ *     rather than in at them, traps them LBW more or less often</li>
+ *     <li>a ball the bowler's earlier ones set up, such as the one that comes back after two that swing away, is
+ *     harder to survive for a batter who doesn't read it, and easier to score off for one who does (see
+ *     {@link SetUp})</li>
  * </ul>
  * A player with no form, whose specific abilities and traits all equal their overall rating (as do a bowler's
  * accuracy and movement), bowling at their style's typical
@@ -284,8 +288,9 @@ public class AttributeBasedBallCalculator implements BallCalculator {
      * {@link #weatherRating}); how the batter reads the field scales their approach (see
      * {@link BallOdds.Approach#of(org.merrihurst.subtletungsten.model.field.FieldReading, BattingAttributes)});
      * the phase and the field scale the odds, the field by where the landing sends shots (see
-     * {@link FieldOdds}); and the landing says how the pitch played and what else the ball did (see
-     * {@link LandingEffect}).
+     * {@link FieldOdds}); the landing says how the pitch played and what else the ball did (see
+     * {@link LandingEffect}); and a ball the bowler has set the batter up for is harder to survive unless the batter
+     * reads it (see {@link SetUp}).
      */
     @Override
     public BallResult calculateBall(Delivery delivery) {
@@ -316,9 +321,10 @@ public class AttributeBasedBallCalculator implements BallCalculator {
         double shortBall = shortBallEdge(batting, bowling, category);
         double survivalEdge = (againstStyle + approach) / 2 + batter.form() - bowlingRating
                 - (bowling.movement() - bowling.overallRating()) * MOVEMENT_WEIGHT - NEUTRAL_EDGE + shortBall
-                + landing.survivalEdge();
+                + landing.survivalEdge() + delivery.setUp().survivalEdge();
         double scoringEdge = (againstStyle + batting.aggressiveAbility()) / 2 + batter.form() - bowlingRating
-                - accuracyEdge(bowling, delivery.landing()) - NEUTRAL_EDGE + shortBall + landing.scoringEdge();
+                - accuracyEdge(bowling, delivery.landing()) - NEUTRAL_EDGE + shortBall + landing.scoringEdge()
+                + delivery.setUp().scoringEdge();
 
         double calm = BallOdds.calm(batting);
         BallOdds.Approach told = BallOdds.Approach.of(aggression, batting)

@@ -224,7 +224,7 @@ public record Footmarks(List<Rough> patches) {
      */
     private static int side(BowlingArm arm, Angle angle) {
         boolean rightArm = arm == BowlingArm.RIGHT;
-        boolean over = angle == Angle.OVER_THE_WICKET;
+        boolean over = angle.over();
         return rightArm == over ? 1 : -1;
     }
 

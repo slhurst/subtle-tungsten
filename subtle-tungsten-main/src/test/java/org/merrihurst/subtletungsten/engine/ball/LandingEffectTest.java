@@ -177,6 +177,27 @@ class LandingEffectTest {
     }
 
     @Test
+    void theAngleChangesTheChanceOfAnLbw() {
+        // Over the wicket, a right-armer comes in at a right-hander and goes across a left-hander
+        assertEquals(1, LandingEffect.lbwByAngle(Angle.OVER_THE_WICKET, BowlingArm.RIGHT, BattingHand.RIGHT));
+        assertEquals(LandingEffect.ACROSS_LBW,
+                LandingEffect.lbwByAngle(Angle.OVER_THE_WICKET, BowlingArm.RIGHT, BattingHand.LEFT));
+        assertEquals(LandingEffect.WIDE_IN_LBW,
+                LandingEffect.lbwByAngle(Angle.WIDE_ROUND_THE_WICKET, BowlingArm.RIGHT, BattingHand.LEFT));
+        assertEquals(LandingEffect.WIDE_ACROSS_LBW,
+                LandingEffect.lbwByAngle(Angle.WIDE_OVER_THE_WICKET, BowlingArm.LEFT, BattingHand.RIGHT));
+        assertTrue(LandingEffect.WIDE_ACROSS_LBW < LandingEffect.ACROSS_LBW && LandingEffect.WIDE_IN_LBW > 1);
+
+        PitchSpot spot = PitchSpot.forBatter(GOOD, STUMPS, BattingHand.RIGHT);
+        LandingEffect across = LandingEffect.of(Delivery.of(SEAMER, BATTER, MatchType.TEST).withLanding(
+                new Landing.Pitched(new Trajectory(Angle.ROUND_THE_WICKET, spot, spot, 0, 0, Bounce.TRUE),
+                        PitchAttributes.MIDWAY)));
+        LandingEffect in = effect(SEAMER, GOOD, STUMPS, 0, Bounce.TRUE, PitchAttributes.MIDWAY);
+        assertEquals(in.lbwFactor() * LandingEffect.ACROSS_LBW, across.lbwFactor(), 1e-9);
+        assertEquals(in.bowledFactor(), across.bowledFactor());
+    }
+
+    @Test
     void bounceAndMovementShiftTheMix() {
         LandingEffect usual = seam(GOOD, CHANNEL);
         LandingEffect low = effect(SEAMER, GOOD, CHANNEL, 4, Bounce.KEPT_LOW, PitchAttributes.MIDWAY);

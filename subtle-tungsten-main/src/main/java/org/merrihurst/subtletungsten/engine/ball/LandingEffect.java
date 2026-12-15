@@ -1,12 +1,14 @@
 package org.merrihurst.subtletungsten.engine.ball;
 
 import org.merrihurst.subtletungsten.model.PitchAttributes;
+import org.merrihurst.subtletungsten.model.pitch.Angle;
 import org.merrihurst.subtletungsten.model.pitch.Length;
 import org.merrihurst.subtletungsten.model.pitch.Line;
 import org.merrihurst.subtletungsten.model.pitch.PitchSpot;
 import org.merrihurst.subtletungsten.model.pitch.Trajectory;
 import org.merrihurst.subtletungsten.model.pitch.WideLines;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
+import org.merrihurst.subtletungsten.model.players.BowlingArm;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 
 /**
@@ -72,6 +74,22 @@ record LandingEffect(PitchAttributes surface, double survivalEdge, double scorin
     static final double ROUGH_BAT_PAD = 0.25;
 
     /**
+     * How much less often a ball that goes across the batter, from their leg side, traps them LBW than one that comes
+     * in at them from their off side, as one pitching in line goes on past off stump more often and one pitching
+     * outside off never comes back far enough.
+     */
+    static final double ACROSS_LBW = 0.75;
+
+    /**
+     * From wide of the crease, how much more often one that comes in traps the batter: there's more angle to bring the
+     * ball that pitches outside off back into line.
+     */
+    static final double WIDE_IN_LBW = 1.15;
+
+    /** Like {@link #ACROSS_LBW}, from wide of the crease, where the ball goes further across. */
+    static final double WIDE_ACROSS_LBW = 0.6;
+
+    /**
      * The effect of this delivery's landing. A {@link Landing#NEUTRAL} one leaves everything exactly as it was: the
      * pitch as a whole, nothing added to the edges and every factor 1.
      */
@@ -132,7 +150,21 @@ record LandingEffect(PitchAttributes surface, double survivalEdge, double scorin
                 byLength.survival() + byLine.survival() + byBounce.survival() + SURVIVAL_PER_DEVIATION * deviation,
                 byLength.scoring() + byLine.scoring() + byBounce.scoring(),
                 byLength.boundaries() * byLine.boundaries() * byBounce.boundaries(),
-                wide, stumps, pitchedOutsideLeg ? 0 : stumps, stumped);
+                wide, stumps, pitchedOutsideLeg ? 0 : stumps * lbwByAngle(trajectory.angle(), bowling.arm(), hand),
+                stumped);
+    }
+
+    /**
+     * Coming in from close to the stumps is how most balls are bowled, so it's the one that changes nothing.
+     *
+     * @return what the angle the ball came in at multiplies the LBW share by
+     */
+    static double lbwByAngle(Angle angle, BowlingArm arm, BattingHand hand) {
+        boolean comesIn = angle.comesIn(arm, hand);
+        if (angle.wide()) {
+            return comesIn ? WIDE_IN_LBW : WIDE_ACROSS_LBW;
+        }
+        return comesIn ? 1 : ACROSS_LBW;
     }
 
     /**

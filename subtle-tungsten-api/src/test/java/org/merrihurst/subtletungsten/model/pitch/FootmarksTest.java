@@ -43,6 +43,9 @@ class FootmarksTest {
         assertTrue(onlyPatch(balls(6, BowlingArm.LEFT, Angle.ROUND_THE_WICKET, 85)).centre().lineCm() > 0);
         assertTrue(onlyPatch(balls(6, BowlingArm.LEFT, Angle.OVER_THE_WICKET, 85)).centre().lineCm() < 0);
         assertTrue(onlyPatch(balls(6, BowlingArm.RIGHT, Angle.ROUND_THE_WICKET, 85)).centre().lineCm() < 0);
+        // Wide of the crease is still the same side of the stumps
+        assertTrue(onlyPatch(balls(6, BowlingArm.RIGHT, Angle.WIDE_ROUND_THE_WICKET, 85)).centre().lineCm() < 0);
+        assertTrue(onlyPatch(balls(6, BowlingArm.RIGHT, Angle.WIDE_OVER_THE_WICKET, 85)).centre().lineCm() > 0);
     }
 
     @Test

@@ -2,9 +2,11 @@ package org.merrihurst.subtletungsten.engine.mind;
 
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.engine.BowlingSituation;
+import org.merrihurst.subtletungsten.engine.SetUpReader;
 import org.merrihurst.subtletungsten.engine.TargetChooser;
 import org.merrihurst.subtletungsten.engine.ball.BatterState;
 import org.merrihurst.subtletungsten.engine.ball.Pressure;
+import org.merrihurst.subtletungsten.engine.ball.SetUp;
 import org.merrihurst.subtletungsten.league.squad.Temperament;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.InningsPhase;
@@ -20,6 +22,7 @@ import static org.merrihurst.subtletungsten.model.players.Players.player;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.merrihurst.subtletungsten.model.players.BattingAggression.ATTACK;
 import static org.merrihurst.subtletungsten.model.players.BattingAggression.NEUTRAL;
 
@@ -55,6 +58,16 @@ class PlayerMindTest {
                 .read(attacking, standard, MatchType.TEST, 85));
         assertEquals(FieldReading.NONE, new PlayerMind(batter, NEUTRAL, 0, 0, set, Pressure.NONE)
                 .read(standard, standard, MatchType.TEST, 85));
+    }
+
+    @Test
+    void battersReadASetUpBetterOnceTheyreSet() {
+        BatterState set = BatterState.faced(100);
+        SetUp fresh = new PlayerMind(batter, NEUTRAL, 0).readSetUp(SetUp.Kind.STRAIGHT_ON);
+        SetUp settled = new PlayerMind(batter, NEUTRAL, 0, 0, set, Pressure.NONE).readSetUp(SetUp.Kind.STRAIGHT_ON);
+
+        assertEquals(SetUpReader.read(SetUp.Kind.STRAIGHT_ON, batter.battingAttributes(), 0), fresh);
+        assertTrue(settled.readChance() > fresh.readChance());
     }
 
     @Test

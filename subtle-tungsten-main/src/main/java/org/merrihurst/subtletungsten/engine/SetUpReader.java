@@ -1,0 +1,60 @@
+package org.merrihurst.subtletungsten.engine;
+
+import org.merrihurst.subtletungsten.engine.ball.SetUp;
+import org.merrihurst.subtletungsten.model.players.BattingAttributes;
+
+import java.util.Objects;
+
+/**
+ * The rulebook for how likely a batter is to read the ball a bowler has been setting them up for (see {@link SetUps}).
+ * A calm batter, a good one against that kind of ball and one who has been in a while all see it coming more often.
+ * It draws no random numbers: the chance is weighed into the ball's odds (see {@link SetUp}).
+ */
+public final class SetUpReader {
+
+    /** The chance that a batter of 50 in each ability that counts, new to the crease, reads it. */
+    static final double BASE_CHANCE = 0.45;
+
+    /** What each point of composure above 50 adds to the chance, or below it takes away. */
+    static final double PER_COMPOSURE_POINT = 0.004;
+
+    /** What each point of the ability the ball tests above 50 adds to the chance, or below it takes away. */
+    static final double PER_ABILITY_POINT = 0.004;
+
+    /** What a set batter adds to the chance, from having watched the bowler for a while. */
+    static final double SET = 0.1;
+
+    /** How many balls a batter takes to have seen enough of the bowling to get the full {@link #SET}. */
+    static final int SET_BALLS = 30;
+
+    /** The chance is kept between this and 1 less it, as nobody always reads a bowler, or never does. */
+    static final double LEAST_CHANCE = 0.1;
+
+    private SetUpReader() {
+    }
+
+    /**
+     * @param kind       the ball the batter has been set up for
+     * @param batting    the batter's abilities, of which their composure and the one the ball tests count: against
+     *                   seam for the one that comes back, the short ball for the yorker after it, and spin for the one
+     *                   that goes straight on
+     * @param ballsFaced how many balls the batter has faced this innings
+     * @return what the batter makes of the ball: {@link SetUp#NONE} for an ordinary one
+     */
+    public static SetUp read(SetUp.Kind kind, BattingAttributes batting, int ballsFaced) {
+        Objects.requireNonNull(kind, "kind");
+        Objects.requireNonNull(batting, "batting");
+        if (kind == SetUp.Kind.NONE) {
+            return SetUp.NONE;
+        }
+        int ability = switch (kind) {
+            case FULL_AFTER_SHORT -> batting.shortBallAbility();
+            case STRAIGHT_ON -> batting.spinAbility();
+            // The one that comes back
+            default -> batting.seamAbility();
+        };
+        double chance = BASE_CHANCE + (batting.composure() - 50) * PER_COMPOSURE_POINT
+                + (ability - 50) * PER_ABILITY_POINT + SET * Math.min(1.0, (double) ballsFaced / SET_BALLS);
+        return new SetUp(kind, Math.clamp(chance, LEAST_CHANCE, 1 - LEAST_CHANCE));
+    }
+}

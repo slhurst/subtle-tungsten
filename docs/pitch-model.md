@@ -101,7 +101,8 @@ tends to collapse, so the range may want lowering rather than the chase easing f
 - `End` (`A`, `B`): over *n* of an innings is bowled from `End.of(n)`, so ends needn't be saved. Every innings is
   taken to start from `A`, so in a multi-day match the wear on each end carries across innings by that rule. If a
   captain later chooses the end to start from, the choice must be saved so footmarks can still be rebuilt.
-- `Angle`: over or round the wicket.
+- `Angle`: over or round the wicket, close to the stumps or wide of the crease. The width is two more constants
+  rather than a component of its own, so saved balls keep it without a new format.
 - `Bounce`: `KEPT_LOW`, `TRUE`, `STEEP`.
 - `Trajectory(angle, target, landed, swingCm, deviationCm, bounce)`: one ball's path. Saved on `BallResult` from step 3.
 - `PitchFeature` (sealed: `Crack`, `LowPatch`, `HighSpot`): an end, a `PitchArea`, a bounce bias and an effect that
@@ -123,11 +124,14 @@ tends to collapse, so the range may want lowering rather than the chase easing f
 - `PitchSurface.at(end, spot, progress, days)`: the pitch as a whole, plus every feature at that spot, where `end` is the
   one the ball is bowled towards. Footmarks will add the rough there.
 - **Choosing the target** is the bowler's decision: `PlayerMind.plan(BowlingSituation)` returns a
-  `BowlingPlan(angle, target)` by asking a new rulebook class, `TargetChooser`. The stock ball depends on style (a
+  `BowlingPlan(angle, target, setUp)` by asking a new rulebook class, `TargetChooser`. The stock ball depends on style (a
   seamer on a good length in the off channel, a spinner fuller), and changes for rough outside the batter's off stump at
-  this end (spinners aim at it, changing angle if they must), a visible crack, a field set for the short ball,
-  yorkers at the death, a swinging new ball, and the batter's hand. `BowlingSituation` holds only what the bowler can
-  see.
+  this end (spinners aim at it from wide of the crease on its side, changing angle if they must), a visible crack, a
+  field set for the short ball, yorkers at the death, a swinging new ball, and the batter's hand (right-arm seamers
+  and off-spinners go round the wicket to left-handers). A bowler who has kept a batter on strike may set them up
+  (`SetUps`): after two that swing the usual way, one that swings back; after two that turn, one that goes straight
+  on; after a short ball, a yorker. `BowlingSituation` holds only what the bowler can see, including where they aimed
+  the over's balls to this batter.
 - **Bowling it**: `Delivering`, the first `TrajectoryModel`, lands the ball at the target plus a spread in length and
   line. The spread is such that the chance of landing a good-length ball in its length and line is `P_HIT` of the
   bowler's accuracy that day (accuracy plus form, less fatigue): 0.35 + 0.5 × accuracy / 100, so 60% for 50 and 80% for
@@ -135,18 +139,19 @@ tends to collapse, so the range may want lowering rather than the chase easing f
   Swing moves the line before it lands (movement, ball age, sky). The bowler allows for the swing they expect, so only
   its variation, which is part of the spread, takes the ball off its line. Deviation off the pitch is drawn from the
   surface where it lands (seam or spin, scaled by the bowler's movement; a crack spreads it widely); bounce comes from
-  the spot's bounce bias and unevenness.
+  the spot's bounce bias and unevenness. Wide of the crease spreads the line a little more.
 - **Turning a landing into odds** (`LandingEffect`, used by `AttributeBasedBallCalculator`): the surface where it
   landed replaces the pitch as a whole in the bowler's rating; length and line add to the edges (full and straight
   threatens the stumps; short or wide is easier to leave and to score off; full tosses and long hops go for boundaries);
-  deviation and bounce shift the dismissal mix (kept low: bowled and LBW; steep or big deviation: edges and gloves;
-  turn from the rough, meaning more spin where it landed than on the pitch as a whole: bat-pad catches
-  and stumpings; pitched outside leg: no LBW). A pitched landing takes the place of the accuracy term in the scoring
-  edge, which is kept only for a neutral one, as accuracy has already decided where the ball landed. A landed ball is
-  a wide only if it passes the batter, after moving off the pitch, beyond the format's `WideLines` (stricter in
-  limited-overs cricket, and on the leg side there), so wides come from how far a bowler's line strays rather than
-  from the format's rate scaled by `BallOdds`' accuracy and style terms, and no ball the pitch map shows near the stumps
-  is a wide. The extras draw is still made, so as many numbers are drawn; it only decides the other extras. The other
+  deviation and bounce shift the dismissal mix (kept low: bowled and LBW; steep or big deviation: edges and gloves; turn
+  from the rough, meaning more spin where it landed than on the pitch as a whole: bat-pad catches and stumpings; pitched
+  outside leg: no LBW; going across the batter from their leg side: fewer LBWs, and fewer still from wide of the crease,
+  while coming in from wide of it gives more). A pitched landing takes the place of the accuracy term in the scoring
+  edge, which is kept only for a neutral one, as accuracy has already decided where the ball landed. A landed ball is a
+  wide only if it passes the batter, after moving off the pitch, beyond the format's `WideLines` (stricter in
+  limited-overs cricket, and on the leg side there), so wides come from how far a bowler's line strays rather than from
+  the format's rate scaled by `BallOdds`' accuracy and style terms, and no ball the pitch map shows near the stumps is a
+  wide. The extras draw is still made, so as many numbers are drawn; it only decides the other extras. The other
   calculators ignore the landing.
 
 ### Perception and captaincy
