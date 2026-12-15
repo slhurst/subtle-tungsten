@@ -5,10 +5,12 @@ import org.merrihurst.subtletungsten.league.FixtureSide;
 import org.merrihurst.subtletungsten.league.FixtureSimulator;
 import org.merrihurst.subtletungsten.league.squad.Availability;
 import org.merrihurst.subtletungsten.league.squad.Candidate;
+import org.merrihurst.subtletungsten.league.squad.CareerRecord;
 import org.merrihurst.subtletungsten.league.squad.Injuries;
 import org.merrihurst.subtletungsten.league.squad.PlayerCondition;
 import org.merrihurst.subtletungsten.league.squad.Selection;
 import org.merrihurst.subtletungsten.league.squad.SeasonDays;
+import org.merrihurst.subtletungsten.league.squad.Temperament;
 import org.merrihurst.subtletungsten.league.market.MarketBook;
 import org.merrihurst.subtletungsten.model.league.Contract;
 import org.merrihurst.subtletungsten.model.league.Fixture;
@@ -113,7 +115,29 @@ final class Matchmaking {
         Pitches.Order pitch = Pitches.of(career, clubs, fixture);
         return pitch.onto(FixtureSetup.of(fixture, homeSide, awaySide, pitch.leaning(),
                         FixtureSimulator.seedFor(career.seed(), fixture.id())))
-                .withTiredness(tiredness).withInjuries(Injuries.ON).withGround(clubs.venue(fixture));
+                .withTiredness(tiredness).withInjuries(Injuries.ON).withGround(clubs.venue(fixture))
+                .withNerves(nerves(fixture, homeSide, awaySide));
+    }
+
+    /**
+     * @return by player id, how much the fixture weighs on each player who feels it: nobody, unless the clubs are
+     * rivals, and then most on those who have been at their club longest and are the sort to feel it
+     */
+    Map<Integer, Double> nerves(Fixture fixture, FixtureSide home, FixtureSide away) {
+        int rivalry = clubs.rivalry(fixture.homeClubId(), fixture.awayClubId());
+        Map<Integer, Double> nerves = new HashMap<>();
+        if (rivalry == 0) {
+            return nerves;
+        }
+        for (FixtureSide side : List.of(home, away)) {
+            for (LeaguePlayer player : side.xi()) {
+                int seasons = Temperament.seasonsAt(
+                        career.squads().records().getOrDefault(player.id(), CareerRecord.NONE), side.clubId());
+                nerves.put(player.id(), Temperament.nerves(rivalry, Temperament.loyalty(seasons),
+                        Temperament.susceptibility(player)));
+            }
+        }
+        return nerves;
     }
 
     /**

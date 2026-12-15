@@ -176,9 +176,11 @@ class MatchRepositoryLoadTest {
     @Test
     void aMatchSavedBeforeTheGroundWasIsLoaded() {
         StoredMatch current = row(3, null);
-        String withoutGround = current.json().replaceFirst(",\"ground\":\\{[^}]*}}$", "}");
+        String withoutGround = current.json().replaceFirst(",\"ground\":\\{[^}]*}}$", "}")
+                .replace(",\"nerves\":{}", "");
         assertNotEquals(current.json(), withoutGround);
-        StoredMatch older = new StoredMatch(current.clientId(), 3, null, MatchMapper.FORMAT_VERSION - 1,
+        // Two versions back, as nerves were saved after the ground
+        StoredMatch older = new StoredMatch(current.clientId(), 3, null, MatchMapper.FORMAT_VERSION - 2,
                 withoutGround, current.inningses());
 
         MatchRepository repository = load(row(1, null), older);
@@ -189,7 +191,7 @@ class MatchRepositoryLoadTest {
     @Test
     void aMatchSavedInAFormatTooOldToReadIsSkippedButKeepsItsId() {
         StoredMatch current = row(3, null);
-        StoredMatch older = new StoredMatch(current.clientId(), 3, null, MatchMapper.FORMAT_VERSION - 2,
+        StoredMatch older = new StoredMatch(current.clientId(), 3, null, MatchMapper.FORMAT_VERSION - 3,
                 current.json(), current.inningses());
 
         MatchRepository repository = load(row(1, null), older);

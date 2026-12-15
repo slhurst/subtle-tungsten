@@ -491,6 +491,25 @@ instead: the crowd's demand (`MatchDay.rivalry`, unchanged in `AttendanceModel`)
 3D, and the scheduler's putting derbies on holiday weekends. The pre-history still plays with geography's, as there's
 no career yet to have changed it.
 
+**Pressure.** A derby weighs on the players in it, most on those who have been at their club longest and are the
+sort to feel it. `league.squad.Temperament` works it out for each player in both XIs when `Matchmaking` sets a
+fixture up:
+
+- loyalty is a quarter for a newcomer, and 0.15 more for each season they've played for the club (from their
+  `CareerRecord`), so five seasons make them feel it fully. Home-grown players aren't told apart yet, so a youth
+  player's loyalty grows with their seasons like anyone's;
+- susceptibility, from 0 to 1, is half their nature and half their age. Players have no temperament of their own in
+  the world, so their nature is drawn from a generator seeded by their id alone, the same every time and never saved,
+  and their age counts from 20 (most) to 34 (least);
+- nerves are a fifth, times the rivalry's strength out of 10, times loyalty, times susceptibility, so the fiercest
+  derby on the most loyal and most susceptible player makes them a fifth likelier to get out.
+
+A batter's nerves join `Pressure` (`Pressure.nerves`), multiplying the chance of a wicket by one plus them, and a
+bowler's cost ten rating points for each whole of them (`PlayerMind.bowlingRatingLost`), so two at most. They're held
+by `PlayerMind` from the start of the match to its end, carried by `FixtureSetup.nerves` for a simulated fixture and
+`MatchFitness.nerves` (saved with the match, format 16) for the user's. Nothing is drawn for them, and a match that
+isn't a derby has none, so it's decided exactly as before.
+
 ## Sponsorship
 
 A club sells sponsorship in slots:

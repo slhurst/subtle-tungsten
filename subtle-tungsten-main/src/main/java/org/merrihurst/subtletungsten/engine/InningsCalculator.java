@@ -25,6 +25,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.OptionalInt;
 import java.util.OptionalLong;
@@ -50,23 +51,30 @@ public class InningsCalculator {
     private final GroundEffect ground;
 
     /**
+     * By player name, how much the occasion weighs on each player (see {@link MatchMinds#of}).
+     */
+    private final Map<String, Double> nerves;
+
+    /**
      * What has followed the innings being played so far, for a caller playing a whole one, or {@code null}.
      */
     private final MatchMinds.Following following;
 
     @Autowired
     public InningsCalculator(OverCalculator overCalculator) {
-        this(overCalculator, null, null, OptionalLong.empty(), GroundEffect.NEUTRAL, null);
+        this(overCalculator, null, null, OptionalLong.empty(), GroundEffect.NEUTRAL, Map.of(), null);
     }
 
     private InningsCalculator(OverCalculator overCalculator, PitchInPlay landingOn, MatchStage fieldsFor,
-                              OptionalLong homeTeamId, GroundEffect ground, MatchMinds.Following following) {
+                              OptionalLong homeTeamId, GroundEffect ground, Map<String, Double> nerves,
+                              MatchMinds.Following following) {
         this.overCalculator = overCalculator;
         this.following = following;
         this.landingOn = landingOn;
         this.fieldsFor = fieldsFor;
         this.homeTeamId = homeTeamId;
         this.ground = ground;
+        this.nerves = nerves;
     }
 
     /**
@@ -75,7 +83,7 @@ public class InningsCalculator {
      */
     public InningsCalculator on(PitchInPlay pitch) {
         return new InningsCalculator(overCalculator, Objects.requireNonNull(pitch, "pitch"), fieldsFor, homeTeamId,
-                ground, following);
+                ground, nerves, following);
     }
 
     /**
@@ -85,7 +93,7 @@ public class InningsCalculator {
      */
     public InningsCalculator settingFields(MatchStage stage) {
         return new InningsCalculator(overCalculator, landingOn, Objects.requireNonNull(stage, "stage"), homeTeamId,
-                ground, following);
+                ground, nerves, following);
     }
 
     /**
@@ -96,7 +104,7 @@ public class InningsCalculator {
      */
     public InningsCalculator at(MatchGround ground) {
         return new InningsCalculator(overCalculator, landingOn, fieldsFor,
-                Objects.requireNonNull(ground, "ground").homeTeamId(), GroundEffect.of(ground), following);
+                Objects.requireNonNull(ground, "ground").homeTeamId(), GroundEffect.of(ground), nerves, following);
     }
 
     /**
@@ -105,7 +113,18 @@ public class InningsCalculator {
      */
     public InningsCalculator at(GroundEffect ground) {
         return new InningsCalculator(overCalculator, landingOn, fieldsFor, homeTeamId,
-                Objects.requireNonNull(ground, "ground"), following);
+                Objects.requireNonNull(ground, "ground"), nerves, following);
+    }
+
+    /**
+     * @param nerves by player name, how much the occasion weighs on each, as the match has it
+     *               ({@code MatchFitness.nerves}): a derby makes a batter likelier to get out and a bowler a little
+     *               worse. Without it, nobody feels the occasion
+     * @return a calculator for a match whose players feel the occasion
+     */
+    public InningsCalculator feeling(Map<String, Double> nerves) {
+        return new InningsCalculator(overCalculator, landingOn, fieldsFor, homeTeamId, ground,
+                Map.copyOf(Objects.requireNonNull(nerves, "nerves")), following);
     }
 
     /**
@@ -119,7 +138,7 @@ public class InningsCalculator {
      * @param following what follows the innings to be bowled, kept by the caller from one over to the next
      */
     public InningsCalculator following(MatchMinds.Following following) {
-        return new InningsCalculator(overCalculator, landingOn, fieldsFor, homeTeamId, ground,
+        return new InningsCalculator(overCalculator, landingOn, fieldsFor, homeTeamId, ground, nerves,
                 Objects.requireNonNull(following, "following"));
     }
 
@@ -341,7 +360,7 @@ public class InningsCalculator {
         // review decided. The innings' overs don't include it, so the bowler is as tired as when it started. The
         // minds follow the over from here, including after a wicket that stops it, so they're built only once
         MatchMinds minds = MatchMinds.of(innings, start, workload, captains.batting(),
-                captains.bowling(), homeTeamId, following);
+                captains.bowling(), homeTeamId, nerves, following);
         boolean homeBowling = homeTeamId.isPresent() && innings.getBowlingTeam().id() == homeTeamId.getAsLong();
         PitchInPlay landing = landingOn != null && homeBowling ? landingOn.knowingEveryPatch() : landingOn;
         int runsInFinishedOvers = innings.getRunsInFinishedOvers();

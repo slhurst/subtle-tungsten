@@ -387,6 +387,27 @@ class MatchMapperTest {
     }
 
     @Test
+    void thePlayersNervesAreRead() throws IOException {
+        Match match = MatchMapper.decode(sampleOfVersion(MatchMapper.FORMAT_VERSION));
+        assertEquals(Map.of("You1", 0.05), match.fitness().nerves());
+        StoredMatch again = MatchMapper.encode("6c1f3e0a-2b7d-4c55-9a1e-0f3d2b8c4e71", null, match, Progress.NOTHING);
+        assertEquals(match.fitness(), MatchMapper.decode(again).fitness());
+    }
+
+    /**
+     * Matches saved before nerves were are still read, as ones nobody was nervous about. Don't edit the sample to
+     * make this pass.
+     */
+    @Test
+    void aMatchSavedBeforeNervesWereIsOneNobodyIsNervousAbout() throws IOException {
+        Match match = MatchMapper.decode(sampleOfVersion(MatchMapper.WITHOUT_NERVES));
+        assertEquals(Map.of(), match.fitness().nerves());
+        assertEquals(new MatchGround("Kennet Park", match.ground().boundary(), OptionalLong.of(1)),
+                match.ground());
+        assertEquals(8, match.getLatestInnings().getRuns());
+    }
+
+    @Test
     void aDamagedRowOfTheFormatBeforeTheGroundIsRefused() throws IOException {
         StoredMatch stored = sampleOfVersion(MatchMapper.WITHOUT_GROUND);
         StoredMatch damaged = new StoredMatch(stored.clientId(), stored.matchId(), stored.formToken(),

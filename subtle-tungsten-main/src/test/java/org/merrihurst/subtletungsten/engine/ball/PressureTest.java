@@ -111,4 +111,13 @@ class PressureTest {
             assertEquals(Pressure.of(all), Pressure.afterOvers(overs), "after " + (over + 1) + " overs");
         }
     }
+
+    @Test
+    void aBattersNervesLastThroughTheBalls() {
+        Pressure nervous = Pressure.NONE.feeling(0.1);
+        assertEquals(new Pressure(1, 1, 0.1), nervous.after(DOT));
+        assertEquals(new Pressure(0, 2, 0.1), nervous.after(DOT).after(SINGLE));
+        assertEquals(Pressure.NONE, Pressure.NONE.feeling(0));
+        assertThrows(IllegalArgumentException.class, () -> new Pressure(0, 0, -0.1));
+    }
 }

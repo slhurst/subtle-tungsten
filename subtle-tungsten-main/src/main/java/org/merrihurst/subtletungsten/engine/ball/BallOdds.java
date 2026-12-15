@@ -308,6 +308,10 @@ final class BallOdds {
             int pressing = pressingDotBalls(pressure);
             double relief = SETTLED_PARTNERSHIP_RELIEF * Math.min(pressure.partnershipBalls() / (double) settledBalls, 1);
             double wicketFactor = PRESSURE_NEUTRAL_FACTOR * (1 + PRESSURE_PER_DOT_BALL * pressing) * (1 - relief);
+            // Left alone in an ordinary match, so that it's decided exactly as before nerves counted
+            if (pressure.nerves() > 0) {
+                wicketFactor *= 1 + pressure.nerves();
+            }
             return new Approach(approach.wicketFactor() * wicketFactor, approach.scoringFactor(),
                     approach.boundaryFactor(), approach.sixFactor());
         }
@@ -315,8 +319,8 @@ final class BallOdds {
 
     /**
      * Adjusts an approach for the pressure the batting side is under: a run of dot balls makes a wicket a little more
-     * likely, and a settled partnership a little less. Only the odds change, not how many numbers are drawn, so
-     * seeded simulations stay deterministic.
+     * likely, and a settled partnership a little less. A batter's nerves on a big occasion make it likelier still.
+     * Only the odds change, not how many numbers are drawn, so seeded simulations stay deterministic.
      */
     Approach underPressure(Approach approach, Pressure pressure) {
         return pressureOdds.apply(approach, pressure);

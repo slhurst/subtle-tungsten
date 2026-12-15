@@ -81,14 +81,20 @@ import java.util.stream.Collectors;
 public final class MatchMapper {
 
     /**
-     * The version of the format that's written, to be stored alongside the JSON. It and {@link #WITHOUT_GROUND} are
-     * the only versions read: a match saved in any other is refused.
+     * The version of the format that's written, to be stored alongside the JSON. It, {@link #WITHOUT_NERVES} and
+     * {@link #WITHOUT_GROUND} are the only versions read: a match saved in any other is refused.
      */
-    public static final int FORMAT_VERSION = 15;
+    public static final int FORMAT_VERSION = 16;
+
+    /**
+     * The version before the players' nerves were saved, whose matches are read as ones nobody was nervous about,
+     * as nobody then was. Its innings and over rows are the same as the current version's.
+     */
+    static final int WITHOUT_NERVES = 15;
 
     /**
      * The version before the ground was saved, whose matches are read as played at {@link MatchGround#NEUTRAL}, where
-     * every match then was. Its innings and over rows are the same as the current version's.
+     * every match then was, and without nerves. Its innings and over rows are the same as the current version's.
      */
     static final int WITHOUT_GROUND = 14;
 
@@ -139,7 +145,8 @@ public final class MatchMapper {
     public static Match decode(StoredMatch stored) {
         MatchRow match = switch (stored.formatVersion()) {
             case FORMAT_VERSION -> JSON.readValue(stored.json(), MatchRow.class);
-            case WITHOUT_GROUND -> withNeutralGround(stored.json());
+            case WITHOUT_NERVES -> upgraded(stored.json(), false);
+            case WITHOUT_GROUND -> upgraded(stored.json(), true);
             default -> throw new IllegalArgumentException("Unknown match format version " + stored.formatVersion());
         };
         List<SavedInnings> inningses = new ArrayList<>();
@@ -167,14 +174,22 @@ public final class MatchMapper {
      * @return whether a match saved in this version of the format can be read
      */
     public static boolean reads(int formatVersion) {
-        return formatVersion == FORMAT_VERSION || formatVersion == WITHOUT_GROUND;
+        return formatVersion == FORMAT_VERSION || formatVersion == WITHOUT_NERVES || formatVersion == WITHOUT_GROUND;
     }
 
-    private static MatchRow withNeutralGround(String json) {
+    /**
+     * @param neutralGround whether the row is from before the ground was saved, too
+     */
+    private static MatchRow upgraded(String json, boolean neutralGround) {
         if (!(JSON.readTree(json) instanceof ObjectNode row)) {
             throw new IllegalArgumentException("A match row is a JSON object");
         }
-        row.set("ground", JSON.valueToTree(saved(MatchGround.NEUTRAL)));
+        if (neutralGround) {
+            row.set("ground", JSON.valueToTree(saved(MatchGround.NEUTRAL)));
+        }
+        if (row.get("fitness") instanceof ObjectNode fitness) {
+            fitness.putObject("nerves");
+        }
         return JSON.treeToValue(row, MatchRow.class);
     }
 
@@ -245,11 +260,11 @@ public final class MatchMapper {
     }
 
     private static SavedFitness saved(MatchFitness fitness) {
-        return new SavedFitness(fitness.carried(), fitness.overRisk());
+        return new SavedFitness(fitness.carried(), fitness.overRisk(), fitness.nerves());
     }
 
     private static MatchFitness fitness(SavedFitness saved) {
-        return new MatchFitness(saved.carried(), saved.overRisk());
+        return new MatchFitness(saved.carried(), saved.overRisk(), saved.nerves());
     }
 
     private static SavedWeather saved(MatchWeather weather) {

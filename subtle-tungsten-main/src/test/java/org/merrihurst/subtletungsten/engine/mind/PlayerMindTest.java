@@ -114,4 +114,32 @@ class PlayerMindTest {
 
         assertEquals(new BatterState(2, 0, 2), mind.batterState());
     }
+
+    @Test
+    void nervesWeighOnTheBattersPressureAndTheBowlersRating() {
+        PlayerMind nervous = new PlayerMind(batter, NEUTRAL, 1, 0.5, 0.1, BatterState.NEW, new Pressure(3, 4));
+        assertEquals(new Pressure(3, 4, 0.1), nervous.pressure());
+        assertEquals(0.1, nervous.nerves());
+        assertEquals(1 - 0.5 + 0.1 * PlayerMind.NERVOUS_BOWLING, nervous.bowlingRatingLost(), 1e-12);
+        // Kept from over to over: the side's pressure is felt with the player's own nerves
+        nervous.settle(NEUTRAL, 0, BatterState.NEW, Pressure.NONE);
+        assertEquals(Pressure.NONE.feeling(0.1), nervous.pressure());
+        nervous.observe(new BallResult(0, false, batter, null));
+        assertEquals(new Pressure(1, 1, 0.1), nervous.pressure());
+    }
+
+    @Test
+    void theMostNervousBowlerLosesTwoPoints() {
+        assertEquals(2, org.merrihurst.subtletungsten.league.squad.Temperament.MOST_NERVES * PlayerMind.NERVOUS_BOWLING,
+                1e-12);
+    }
+
+    @Test
+    void aCalmPlayerFeelsOnlyTheSidesPressure() {
+        PlayerMind calm = new PlayerMind(batter, NEUTRAL, 1, 0.5, BatterState.NEW, new Pressure(3, 4));
+        assertEquals(new Pressure(3, 4), calm.pressure());
+        assertEquals(0.5, calm.bowlingRatingLost());
+        assertThrows(IllegalArgumentException.class,
+                () -> new PlayerMind(batter, NEUTRAL, 0, 0, -0.1, BatterState.NEW, Pressure.NONE));
+    }
 }
