@@ -7,7 +7,6 @@ import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.CareerService;
 import org.merrihurst.subtletungsten.league.career.Clubs;
 import org.merrihurst.subtletungsten.model.league.Club;
-import org.merrihurst.subtletungsten.model.league.ClubKind;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Ground;
 import org.merrihurst.subtletungsten.repository.ClubRepository;
@@ -23,6 +22,7 @@ import org.springframework.web.servlet.ModelAndView;
 import java.security.SecureRandom;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
@@ -113,13 +113,21 @@ public class CareerStartController {
      */
     String about(Club club) {
         Ground ground = clubs.ground(club.id());
-        String kind = club.kind() == ClubKind.COUNTY ? "A first-class county" : "A city club";
-        String said = kind + " in the " + club.region().name().toLowerCase(java.util.Locale.UK) + ", founded in "
-                + club.founded() + ", drawing on " + String.format(java.util.Locale.UK, "%,d", club.population())
-                + " people.";
+        String kind = switch (club.kind()) {
+            case COUNTY -> "A first-class county";
+            case CITY -> "A city club";
+            case TOWN -> "A town club, with only a women's side";
+            case AMATEUR -> "An amateur club";
+        };
+        String said = kind + " in the " + club.region().name().toLowerCase(Locale.UK) + ", founded in "
+                + club.founded() + ", drawing on " + thousands(club.population()) + " people.";
         // Every club in the static data has a ground, but the sentence doesn't depend on it
-        return ground == null ? said : said + " It plays at " + ground.name() + ", which holds "
-                + String.format(java.util.Locale.UK, "%,d", ground.capacity()) + ".";
+        return ground == null ? said
+                : said + " It plays at " + ground.name() + ", which holds " + thousands(ground.capacity()) + ".";
+    }
+
+    private static String thousands(long n) {
+        return String.format(Locale.UK, "%,d", n);
     }
 
     /**

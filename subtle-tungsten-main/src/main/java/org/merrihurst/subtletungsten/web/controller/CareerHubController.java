@@ -209,15 +209,15 @@ public class CareerHubController {
     }
 
     /**
-     * @param from where Continue was pressed, as {@code season-week}, which Continue adds to the hub's address
-     */
-    /**
      * @return whether it's the pre-season of the user's first season, when the hub explains what to do first
      */
     static boolean firstSteps(Career career) {
         return career.week() == 0 && career.management().seasons().isEmpty();
     }
 
+    /**
+     * @param from where Continue was pressed, as {@code season-week}, which Continue adds to the hub's address
+     */
     private static String playedOn(Career career, int club, String from) {
         if (from == null || !from.matches("\\d{1,4}-\\d{1,2}")) {
             return null;

@@ -160,6 +160,7 @@ class CareerPagesTest {
         get("/");
         post("/career/new", "name=Sam&club=18&seed=7");
         String next = post("/career/continue", "").body();
+        assertFalse(next.contains("id=\"firstSteps\""), "once the season starts the help is gone");
         String id = next.replaceAll("(?s).*name=\"fixtureId\" value=\"(\\d+)\".*", "$1");
         HttpResponse<String> played = post("/career/play", "fixtureId=" + id);
         assertEquals(200, played.statusCode(), played.body());
