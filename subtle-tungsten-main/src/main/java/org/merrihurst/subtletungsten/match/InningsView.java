@@ -389,6 +389,10 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
                 lengthInWords(Length.of(trajectory.landed(), bowler.bowlingAttributes().speedInMph())));
     }
 
+    /**
+     * @return the length as the pitch map's caption says it, which {@code LENGTH_ORDER} in {@code pitchMap.js} lists in
+     * the same words
+     */
     static String lengthInWords(Length length) {
         return switch (length) {
             case FULL_TOSS -> "full toss";
