@@ -1,10 +1,9 @@
 # Captaincy
 
-## Goal
+## Overview
 
-`player-minds.md` left the captain as a role with no player behind it: every side decided by the engine's rules of
-thumb, whoever was in its XI. This gives the role to a player. Every player has captaincy attributes, the user chooses
-their side's captain, and who captains changes how the side plays and decides.
+Each side's captain is a player. Every player has captaincy attributes, the user chooses their side's captain, and who
+captains changes how the side plays and decides. `player-minds.md` describes the captain's role.
 
 ## The attributes
 
@@ -22,9 +21,8 @@ the part-time batters, whose composure is their batting) handles the job as an a
 
 ## Who captains
 
-`Team.captain` is one of the XI, or `null`. A side with no captain plays and decides exactly as every side did before
-captains were, which is what keeps `InningsSimulatorDeterminismTest`, the calibrations and every match outside a career
-unchanged:
+`Team.captain` is one of the XI, or `null`. A side with no captain plays and decides by the engine's rules alone, which keeps
+`InningsSimulatorDeterminismTest`, the calibrations and every match outside a career free of captaincy:
 
 - **Outside a career** nobody captains. The static sides (`teams.sql`) have no captaincy ratings, so there's nothing
   to choose between.
@@ -32,7 +30,7 @@ unchanged:
   management plus tactics plus composure gap, the first in the order between equals. It names nobody in a side none of
   whose captaincy is rated, so a side of unrated players still has no captain (`FixtureSimulatorParityTest`).
 - **The user** chooses their captain on the team sheet (`careerPick`, `SquadDesk.pick`), beside the keeper. A
-  `Selection` with no `captainId` leaves it to the selectors, as the computer's do and as a career saved before
+  `Selection` with no `captainId` leaves it to the selectors, as the computer's do, and as a career saved without
   captains reads.
 - **A concussed captain** hands over to the best captain of the rest, not the replacement just arrived
   (`Team.withReplacement`).
@@ -92,11 +90,12 @@ suggests a bowler and the next over asks again), and nothing is drawn from any m
 ## Generation and saves
 
 - `FinerAttributes.captaincy` gives a career's player their management and tactics from their id alone, each
-  Gaussian about 50 with a spread of 15, from a generator of its own, so nothing the world or the other finer attributes
-  draw changes. A fine batter is no likelier to be a fine captain. `Development` leaves captaincy alone.
-- `CareerMapper` format 9 gives an older career's players theirs on loading, as a new career would.
-- `MatchMapper` format 22 saves each player's captaincy and each side's captain. A match saved before reads with
-  nobody captaining, so it plays on as it would have.
+  Gaussian about 50 with a spread of 15, from a generator of its own, so it changes nothing the world or the other finer
+  attributes draw. A fine batter is no likelier to be a fine captain. `Development` leaves captaincy alone.
+- A career saved without captaincy ratings is given them on loading (`CareerMapper`, format 9), as a new career's
+  players are.
+- A match saves each player's captaincy and each side's captain (`MatchMapper`, format 22). A save without them reads
+  with nobody captaining.
 
 ## Pages
 
@@ -111,6 +110,6 @@ suggests a bowler and the next over asks again), and nothing is drawn from any m
 - **Reviews, declarations and the new ball.** `Captain.review` isn't told which side reviews, and declarations and the
   new ball are rules the innings keeps, so a captain's tactics don't reach them yet.
 - **Growth.** Captaincy could grow with experience of the job.
-- **Calibration.** Every career side now misses some calls, and management averages out at nothing. The career
+- **Calibration.** Every career side misses some calls, and management averages out at nothing. The career
   calibrations should be rerun to check totals and results are still realistic.
 - **The market.** Captaincy isn't valued or searched for yet.

@@ -95,7 +95,7 @@ final class WomensWinter {
         MarketState market = career.women().market();
         Map<Integer, Contract> contracts = market.contracts().stream()
                 .collect(Collectors.toMap(Contract::playerId, c -> c));
-        // The user's sides, which hold side ids once the user can manage a women's side (stage 10)
+        // The user's sides, which hold side ids when the user manages a women's side
         Set<Integer> userSides = career.userClubs();
         // The men's winter has counted the men's and kept the women's, so only the women's are changed here
         Map<Integer, Integer> unsigned = new HashMap<>(career.squads().unsigned());
