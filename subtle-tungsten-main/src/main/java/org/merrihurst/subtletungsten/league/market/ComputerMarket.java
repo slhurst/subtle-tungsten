@@ -36,11 +36,11 @@ public final class ComputerMarket {
      */
     static final double SPENDING_SHARE = 0.8;
     /** The most over what a player asks that a club pays, however rich. */
-    static final double MOST_PREMIUM = 1.75;
+    static final double MOST_PREMIUM = 1.5;
     /** How much better than its weakest regular a club paying the going rate wants a signing to be. */
     static final int PLAIN_UPGRADE = 6;
     /** How much better a club with the most to spend wants a signing to be. */
-    static final int RICHEST_UPGRADE = 2;
+    static final int RICHEST_UPGRADE = 3;
     private static final Comparator<LeaguePlayer> BEST_FIRST = Comparator
             .<LeaguePlayer>comparingInt(p -> PlayerValuation.ability(p.player())).reversed()
             .thenComparingInt(LeaguePlayer::id);

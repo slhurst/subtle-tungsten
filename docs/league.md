@@ -822,11 +822,11 @@ A promoted club needs 15 full-time contracts.
 
 - buy for need (a keeper, a spinner, a quick) within their budget;
 - pay above what a player asks when they have money to spare (`ComputerMarket.premium`): as far over the going rate
-  as it takes for their squad, at those wages, to cost 80% of the board's budget, and at most 1.75 times. The premium is on
+  as it takes for their squad, at those wages, to cost 80% of the board's budget, and at most 1.5 times. The premium is on
   the going rate, not on what the player is paid now, or a player passed between rich clubs would cost more each time.
   Signings, renewals and the full-time contracts of a promoted club are all paid it;
 - sign for an upgrade when someone is clearly better than their weakest regular: six points better for a club paying
-  the going rate, and down to two for one whose premium is at its most (`ComputerMarket.upgradeMargin`), so a rich
+  the going rate, and down to three for one whose premium is at its most (`ComputerMarket.upgradeMargin`), so a rich
   club spends its money on better players and not only on paying the same ones more;
 - sign a free agent only to fill a role they're short of or, in the mid-season window, for someone better than their
   weakest regular, and at most one a round. The pre-season window's business is done before the user sees the market,
@@ -1100,26 +1100,37 @@ only for need or a clear upgrade, so a rich club's budget went unspent: wage bil
 Championship income, and the top third's bill was no more than twice the bottom third's while its income was over two
 times. Now a club with money to spare pays above the going rate, signs for a smaller upgrade, and keeps the players it
 pays well, since they ask as much again to move sideways (see "Transfers, contracts and loans"). Runs of 16 seasons of 4
-careers, both with founding at an established following (every check passed in both):
+careers on the same engine, with founding at an established following and the women's money (every check passed in
+both):
 
 | | Before | After |
 |---|---|---|
-| County Championship wage bill a club | £9.8m | £14.4m |
-| County Championship net a club | £14.4m | £9.1m |
-| Income spread CC / D1 / D2 / D3 | 2.17 / 2.09 / 1.81 / 1.75 | 2.34 / 2.24 / 1.84 / 1.74 |
-| Wage spread CC / D1 / D2 / D3 | 1.98 / 2.00 / 1.82 / 1.98 | 2.32 / 2.07 / 1.97 / 2.02 |
-| Mean full-time wage, seasons 11 to 16 | £162k | £266k |
-| Administrations | 0.07% | 0.38% |
-| Transfer fees, last third on first | +12% | +3% |
-| The most successful club's share of titles | 31% | 33% |
-| Paid transfers a club a season | 10.7 | 10.4 |
+| County Championship wage bill a club | £15.0m | £20.2m |
+| County Championship net a club | £22.0m | £15.5m |
+| County Championship income spread | 2.76 | 2.92 |
+| County Championship wage spread | 2.30 | 2.70 |
+| Mean full-time wage, seasons 11 to 16 | £164k | £238k |
+| Administrations | 0.07% | 0.33% |
+| Transfer fees, last third on first | +5% | -1% |
+| The most successful club's share of titles | 28% | 36% |
+| Paid transfers a club a season | 15.5 | 15.6 |
+
+The lower divisions' spreads (about 3.5 for income and 4 for wages, before and after) are the report's, which counts a
+club's women's money with its men's since the women's sides were paid; the County Championship's are the cleaner measure.
 
 The mean wage rises once, over the first few seasons, as contracts are renewed at the premium, and then holds (the
-inflation check counts only after a burn-in). Tried and dropped: a premium of up to 1.75 on 80% of the budget on top of
-what the player is paid already compounded with every move and more than doubled the mean wage within a career; a lower
-cap (1.5 on 60%) without the bigger appetite for upgrades did little; letting a fee be an eighth of the bill a club means
-to have, not of what it has, took fee inflation to +23% without widening the wage spread; and letting the clubs that pay
-most shop first took the most successful club's share of titles to 38% for no wider spread.
+inflation check counts only after a burn-in). Tried and dropped:
+
+- A premium of up to 1.75 on 80% of the budget, applied to what the player is paid already rather than the going rate,
+  compounded with every move and more than doubled the mean wage within a career.
+- A cap of 1.75 and an upgrade of two for the richest passed every check before the women's money (wage spread 1.98 to
+  2.32, titles 33%), but once it came the clubs were richer and the most successful club took 47% of the titles.
+- A lower cap (1.5 on 60%) without the bigger appetite for upgrades did little.
+- Letting a fee be an eighth of the bill a club means to have, rather than of what it has, took fee inflation to +23%
+  without widening the wage spread.
+- Letting the clubs that pay most shop first took the title share to 38% for no wider spread.
+
+The title share moves by several points from one run to the next, so 36% is near the 40% limit.
 
 Wage bills still don't reach the richest budgets: the premium is capped and a club can only take players who are there
 to be bought, so the County Championship's clubs still end most seasons with millions to spare, and its richest bank
