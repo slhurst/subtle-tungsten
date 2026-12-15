@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.model.players;
 
 import com.google.common.collect.ImmutableList;
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.model.Category;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -209,5 +210,16 @@ class PlayerAndTeamTest {
         assertEquals(a.hashCode(), renamed.hashCode());
         assertNotEquals(a, new Team(players(false), "England", 2));
         assertNotEquals(a, Collections.emptyList());
+    }
+
+    @Test
+    void aWomansSpeedIsJudgedAgainstHerOwnGame() {
+        BowlingAttributes quickWoman = new BowlingAttributes(70, BowlingArm.RIGHT, BowlingStyle.FAST, 75);
+        assertEquals(92, quickWoman.speedAsMensInMph(Category.WOMEN));
+        assertEquals(75, quickWoman.speedAsMensInMph(Category.MEN));
+        for (BowlingStyle style : BowlingStyle.values()) {
+            assertEquals(style.typicalSpeedInMph(), style.typicalSpeedInMph(Category.MEN));
+            assertTrue(style.typicalSpeedInMph(Category.WOMEN) < style.typicalSpeedInMph(), style.toString());
+        }
     }
 }

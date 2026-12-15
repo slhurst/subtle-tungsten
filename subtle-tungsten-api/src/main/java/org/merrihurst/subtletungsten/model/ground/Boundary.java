@@ -26,6 +26,24 @@ public record Boundary(List<Double> radiiM) {
     /** A round ground of {@link #REFERENCE_M}. */
     public static final Boundary REFERENCE = round(REFERENCE_M);
 
+    /**
+     * The women's game's reference, which {@link #REFERENCE} becomes with the rope brought in (see {@link #forWomen}),
+     * and the distance a women's match's boundaries are judged against.
+     */
+    public static final int WOMEN_REFERENCE_M = 60;
+
+    /**
+     * How much nearer a women's rope is on average than the men's at the same ground, before {@link #forWomen} clamps
+     * it: about where English grounds put it.
+     */
+    public static final double WOMEN_BROUGHT_IN_M = 8;
+
+    /**
+     * The nearest and furthest a women's rope may be, from the ICC's women's playing conditions.
+     */
+    public static final double WOMEN_SHORTEST_M = 55;
+    public static final double WOMEN_LONGEST_M = 64;
+
     public Boundary {
         radiiM = List.copyOf(Objects.requireNonNull(radiiM, "radiiM"));
         if (radiiM.size() != BEARINGS) {
@@ -75,6 +93,24 @@ public record Boundary(List<Double> radiiM) {
             radii.add(1 / Math.sqrt(cos * cos + sin * sin) - offsetM / 2 * Math.sin(bearing));
         }
         return new Boundary(radii);
+    }
+
+    /**
+     * @return the rope brought in for a women's match: every radius scaled alike, so that the ground keeps its shape and
+     * its mean is {@link #WOMEN_BROUGHT_IN_M} nearer, then clamped to between {@link #WOMEN_SHORTEST_M} and
+     * {@link #WOMEN_LONGEST_M}. Where the clamp bites on a lopsided ground, the long side comes in more than the short
+     * one, as a groundsman's rope would. A round ground stays round, and the reference ground becomes the women's
+     * reference.
+     */
+    public Boundary forWomen() {
+        double mean = meanM();
+        double scale = (mean - WOMEN_BROUGHT_IN_M) / mean;
+        if (circular()) {
+            return round(Math.clamp(mean - WOMEN_BROUGHT_IN_M, WOMEN_SHORTEST_M, WOMEN_LONGEST_M));
+        }
+        return new Boundary(radiiM.stream()
+                .map(radius -> Math.clamp(radius * scale, WOMEN_SHORTEST_M, WOMEN_LONGEST_M))
+                .toList());
     }
 
     /**

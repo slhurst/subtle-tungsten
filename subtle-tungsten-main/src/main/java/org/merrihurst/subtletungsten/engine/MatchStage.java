@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.engine;
 
+import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.Weather;
@@ -29,10 +30,11 @@ import java.util.Objects;
  * @param inMatch      whether the innings is part of a match, rather than played on its own as the batch simulator
  *                     plays one to check the odds, where only the bowlers and the conditions count
  * @param boundary     where the ground's rope is, which anyone can see, so a captain can put fielders where it's short
+ * @param category     whose game it is, which says how quick a bowler is for it
  */
 public record MatchStage(double progress, boolean firstSession, Workload workload, MatchType matchType,
                          Weather weather, PitchSurface pitch, Footmarks footmarks, List<PitchFeature> patches,
-                         boolean inMatch, Boundary boundary) {
+                         boolean inMatch, Boundary boundary, Category category) {
 
     /**
      * The stage to assume when an innings isn't part of a match: halfway, and not in any particular session, so it
@@ -40,7 +42,8 @@ public record MatchStage(double progress, boolean firstSession, Workload workloa
      * weather on a neutral pitch. It's taken to be a Test unless told otherwise.
      */
     public static final MatchStage NO_MATCH = new MatchStage(0.5, false, Workload.NONE, MatchType.TEST, Weather.NEUTRAL,
-            PitchSurface.NEUTRAL, Footmarks.NONE, List.of(), false, Boundary.REFERENCE);
+            PitchSurface.NEUTRAL, Footmarks.NONE, List.of(), false, Boundary.REFERENCE,
+            Category.MEN);
 
     public MatchStage {
         Objects.requireNonNull(workload, "workload");
@@ -50,6 +53,17 @@ public record MatchStage(double progress, boolean firstSession, Workload workloa
         Objects.requireNonNull(footmarks, "footmarks");
         patches = List.copyOf(patches);
         Objects.requireNonNull(boundary, "boundary");
+        Objects.requireNonNull(category, "category");
+    }
+
+    /**
+     * A stage of a men's match.
+     */
+    public MatchStage(double progress, boolean firstSession, Workload workload, MatchType matchType, Weather weather,
+                      PitchSurface pitch, Footmarks footmarks, List<PitchFeature> patches, boolean inMatch,
+                      Boundary boundary) {
+        this(progress, firstSession, workload, matchType, weather, pitch, footmarks, patches, inMatch, boundary,
+                Category.MEN);
     }
 
     /**
@@ -87,7 +101,7 @@ public record MatchStage(double progress, boolean firstSession, Workload workloa
     public static MatchStage of(Match match, Workload workload) {
         return new MatchStage(match.progress(), match.isFirstSessionOfDay(), workload, match.type(),
                 match.weatherNow(), match.surface(), match.footmarks(), match.learntPatches(), true,
-                match.ground().boundary());
+                match.ground().boundary(), match.category());
     }
 
     /**
@@ -99,7 +113,7 @@ public record MatchStage(double progress, boolean firstSession, Workload workloa
     public static MatchStage of(Match match, Workload workload, PitchWear.Tracker wear) {
         return new MatchStage(match.progress(), match.isFirstSessionOfDay(), workload, match.type(),
                 match.weatherNow(), match.surface(), wear.footmarks(match.inningses()),
-                wear.learntPatches(match.inningses()), true, match.ground().boundary());
+                wear.learntPatches(match.inningses()), true, match.ground().boundary(), match.category());
     }
 
     /**
@@ -107,7 +121,7 @@ public record MatchStage(double progress, boolean firstSession, Workload workloa
      */
     public MatchStage withWorkload(Workload workload) {
         return new MatchStage(progress, firstSession, workload, matchType, weather, pitch, footmarks, patches,
-                inMatch, boundary);
+                inMatch, boundary, category);
     }
 
     /**
@@ -115,7 +129,7 @@ public record MatchStage(double progress, boolean firstSession, Workload workloa
      */
     public MatchStage withMatchType(MatchType matchType) {
         return new MatchStage(progress, firstSession, workload, matchType, weather, pitch, footmarks, patches,
-                inMatch, boundary);
+                inMatch, boundary, category);
     }
 
     /**
@@ -123,7 +137,7 @@ public record MatchStage(double progress, boolean firstSession, Workload workloa
      */
     public MatchStage withWeather(Weather weather) {
         return new MatchStage(progress, firstSession, workload, matchType, weather, pitch, footmarks, patches,
-                inMatch, boundary);
+                inMatch, boundary, category);
     }
 
     /**
@@ -131,7 +145,7 @@ public record MatchStage(double progress, boolean firstSession, Workload workloa
      */
     public MatchStage withPitch(PitchSurface pitch) {
         return new MatchStage(progress, firstSession, workload, matchType, weather, pitch, footmarks, patches,
-                inMatch, boundary);
+                inMatch, boundary, category);
     }
 
     /**
@@ -139,7 +153,7 @@ public record MatchStage(double progress, boolean firstSession, Workload workloa
      */
     public MatchStage withFootmarks(Footmarks footmarks) {
         return new MatchStage(progress, firstSession, workload, matchType, weather, pitch, footmarks, patches,
-                inMatch, boundary);
+                inMatch, boundary, category);
     }
 
     /**
@@ -147,7 +161,7 @@ public record MatchStage(double progress, boolean firstSession, Workload workloa
      */
     public MatchStage withPatches(List<PitchFeature> patches) {
         return new MatchStage(progress, firstSession, workload, matchType, weather, pitch, footmarks, patches,
-                inMatch, boundary);
+                inMatch, boundary, category);
     }
 
     /**
@@ -155,6 +169,14 @@ public record MatchStage(double progress, boolean firstSession, Workload workloa
      */
     public MatchStage withBoundary(Boundary boundary) {
         return new MatchStage(progress, firstSession, workload, matchType, weather, pitch, footmarks, patches,
-                inMatch, boundary);
+                inMatch, boundary, category);
+    }
+
+    /**
+     * @return this stage, in a match of the given category
+     */
+    public MatchStage withCategory(Category category) {
+        return new MatchStage(progress, firstSession, workload, matchType, weather, pitch, footmarks, patches,
+                inMatch, boundary, category);
     }
 }

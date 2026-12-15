@@ -26,4 +26,11 @@ public record MatchGround(String name, Boundary boundary, OptionalLong homeTeamI
         Objects.requireNonNull(boundary, "boundary");
         Objects.requireNonNull(homeTeamId, "homeTeamId");
     }
+
+    /**
+     * @return the same ground with its rope brought in for a women's match (see {@link Boundary#forWomen})
+     */
+    public MatchGround forWomen() {
+        return new MatchGround(name, boundary.forWomen(), homeTeamId);
+    }
 }

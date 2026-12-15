@@ -30,6 +30,14 @@ Each stage in "Stages" is one PR, and updates this section as it lands.
   (saved in `MatchMapper` format 17; a match saved in 14 to 16 reads as `MEN`), on `Conditions` and on `Delivery`,
   which `InningsCalculator.playing` sets from the match in the app and in `FixtureSimulator`. Every match is still
   men's, and nothing reads the category yet.
+- **Stage 2 is built.** `BallOdds.of(matchType, category)` gives three women's tables (four-day, 50 overs and T20),
+  each with a `DismissalShift` for the women's mix, tuned against the reference figures below by
+  `WomensCalibrationTest` in the neutral and the detailed mode, with `WomensSides` (the determinism test's XIs at
+  women's speeds); `InningsSimulatorRunner --women` prints the full report. `BowlingStyle.typicalSpeedInMph(category)`
+  and `BowlingAttributes.speedAsMensInMph` judge pace against the bowler's own game, in the ball calculator, the
+  short-ball rules (`TargetChooser`, `FieldChooser`, the bowler chooser) and through `BowlingSituation.category` and
+  `MatchStage.category`. `Boundary.forWomen` and `MatchGround.forWomen` bring the rope in, and `GroundEffect.referenceM`
+  judges it against 60 m in a women's match. Nothing outside the simulator plays a women's match yet.
 
 ## Principles
 
@@ -53,29 +61,36 @@ Each stage in "Stages" is one PR, and updates this section as it lands.
 
 ## Reference figures
 
-These are the figures the women's odds are tuned to, as the men's are tuned to `CalibrationReport.Targets`. **They
-are provisional**: from memory of recent international and English domestic cricket, rounded. The women's odds stage
-starts by checking each against ESPNcricinfo's Statsguru, as a condition of that PR being merged, (women's ODIs and T20Is since 2022, and the domestic 50-over
-and T20 competitions) and writing the sources into the targets' comments, before any odds are tuned to them. The
-targets are ranges wide enough that a source a few runs either way doesn't matter.
+These are the figures the women's odds are tuned to, as the men's are tuned to `CalibrationReport.Targets`, where
+the women's ranges are kept with their sources in the comments. They were counted from Cricsheet's ball-by-ball
+records ([cricsheet.org](https://cricsheet.org/downloads/)), as ESPNcricinfo's Statsguru refuses automated readers:
+women's ODIs and T20Is between full members since 2022 (245 and 344 matches), England's domestic 50-over Rachael
+Heyhoe Flint Trophy and T20 Charlotte Edwards Cup since 2022 (108 and 95), and every women's Test Cricsheet has since
+2017 (16 with a result or a draw). Rain-reduced matches and no-results are left out. Runs per innings are first
+innings; everything else counts both. Caught includes caught and bowled, as the engine has no separate dismissal for
+it.
 
-| Measure | Men's 50 overs (now) | Women's 50 overs | Men's T20 (now) | Women's T20 |
-|---|---|---|---|---|
-| Runs per innings | 270–300 | 215–250 | 140–165 | 125–150 |
-| Balls per wicket | 33–45 | 32–42 | 17–24 | 17–22 |
-| Runs in boundaries % | 42–55 | 38–48 | 50–65 | 45–58 |
-| Sixes per innings | about 5 | 1 to 2 | about 6 | 2 to 3 |
-| Extras % | 4–7 | 5–9 | 4–8 | 5–10 |
-| Caught % | 55–68 | 50–62 | 60–72 | 50–62 |
-| Bowled % | 15–22 | 18–26 | 15–23 | 18–26 |
-| LBW % | 7–14 | 8–15 | 4–10 | 5–12 |
-| Run outs % | (not targeted) | about 8–12 | (not targeted) | about 10–15 |
+| Measure | Women's ODIs | RHF Trophy | Target | Women's T20Is | CE Cup | Target | Women's Tests | Target |
+|---|---|---|---|---|---|---|---|---|
+| Runs per innings | 236 | 227 | 215–250 | 142 | 138 | 125–150 | 326 | 270–340 |
+| Runs an over | 4.97 | 4.76 | | 7.11 | 7.04 | | 3.19 | |
+| Balls per wicket | 34.8 | 33.2 | 31–38 | 19.3 | 17.2 | 16–21 | 60.8 | 52–68 |
+| Runs in boundaries % | 44.0 | 41.3 | 38–48 | 50.3 | 47.8 | 45–55 | 53.1 | 45–58 |
+| Sixes per innings | 1.56 | 0.93 | 0.7–2 | 1.82 | 1.31 | 1–2.5 | 0.95 | 0.3–1.5 |
+| Extras % | 6.2 | 8.6 | 5–10 | 5.8 | 6.4 | 5–10 | 4.7 | 3–7 |
+| Caught % | 55.8 | 48.7 | 47–60 | 53.9 | 50.4 | 48–60 | 51.3 | 45–60 |
+| Bowled % | 19.6 | 27.4 | 18–28 | 20.5 | 23.8 | 18–27 | 23.9 | 18–28 |
+| LBW % | 12.7 | 13.9 | 10–16 | 9.0 | 8.4 | 5–12 | 21.0 | 14–24 |
+| Run outs % | 7.8 | 6.3 | | 10.4 | 9.6 | | 3.3 | |
+| Stumped % | 3.9 | 3.7 | | 6.0 | 7.7 | | 0.6 | |
 
-The women's game has more bowled and stumped dismissals and more run outs, and fewer catches, mostly because fewer
-balls are hit in the air towards the rope. Wides are a little more common in women's T20. Balls per wicket are close to
-the men's on purpose: women's batters score more slowly, not get out more often, so a women's innings lasts about as
-long and makes fewer runs. Women's T20 runs per innings overlap the men's lower end for the same reason the bands are
-wide: the domestic game below the top tier scores much less than the international one (open question 6).
+For comparison, men's ODIs between full members over the same years made 266 in a first innings at 5.66 an over, with
+5.6 sixes an innings and 60% caught. So the women's game scores about an eighth more slowly, hits about a quarter as
+many sixes, loses wickets about as often, and has more bowled, stumped and run-out dismissals and fewer catches, mostly
+because fewer balls are hit in the air towards the rope. A women's innings lasts about as long as a men's and makes
+fewer runs. The targets take in both the domestic and the international figure; where they differ, the odds aim at the
+domestic one (open question 6, answered with the plan's default). Extras go a point above the domestic 8.6% for the
+limited-overs formats, as a landed ball's wides follow where it pitched rather than the format's rate.
 
 Other differences the engine needs:
 
@@ -86,9 +101,9 @@ Other differences the engine needs:
 - **The ball.** The women's ball is lighter (about 142 g against 156 to 163 g) and a little smaller (21.0 to 22.5 cm
   round against 22.4 to 22.9 cm). The odds don't need it, as it's in the figures above, but the 3D stage draws it.
 - **Four-day cricket.** Domestic women's cricket has almost no multi-day matches, and women's Tests are four days and
-  rare: about 3.0 to 3.3 runs an over, first innings of about 270 to 330, and draws common. The women's league plays
-  50-over and T20 matches only (see "The women's pyramid"), so four-day women's odds are left until something needs
-  them.
+  rare, so the four-day figures are the Tests': 3.2 runs an over, first innings of about 330, and draws common (11 of
+  the 25 Cricsheet has). The user chose to have this world's women's pyramid play four-day cricket as the men's does
+  (see "The women's pyramid"), so the women's odds have a four-day table too.
 
 ## Design
 
@@ -96,7 +111,7 @@ Other differences the engine needs:
 
 - **`Category`** (`model`, api module): `MEN` or `WOMEN`, the one place a match says whose game it is. It's an enum
   rather than a boolean so that a later category (juniors, say, whose ball and rope differ again) has somewhere to go.
-- **`Match.category`**, saved with the match in `MatchMapper` format 16. A match saved before reads as `MEN`.
+- **`Match.category`**, saved with the match in `MatchMapper` format 17. A match saved before reads as `MEN`.
 - **`OverCalculator.Conditions.category`** and **`Delivery.category`**, as CLAUDE.md asks of a new influence that's
   the same for a whole match: a component on both, `MEN` from `Delivery.of` and `Conditions.of`, and a `withCategory`
   on each. `InningsCalculator` reads it from the match.
@@ -240,9 +255,10 @@ to worry about.
 | 2 | Women's Championship | 10 | Professional |
 | 3 | Women's National League North / South | 10 + 10 | Semi-professional |
 
-- **Formats.** One-day (50 overs) and T20, each pair meeting once in each, home and away alternating as
-  `SeasonScheduler` already does between formats. No four-day league: domestic women's cricket has none, and it
-  leaves the calendar room to share grounds. A women's four-day competition is an open question.
+- **Formats.** Four-day, one-day (50 overs) and T20, as the men's, each pair meeting once in each, home and away
+  alternating as `SeasonScheduler` already does between formats. Real domestic women's cricket has no four-day
+  league, but this world's women's game is the men's equal (the user's answer to open question 3), so it plays the
+  same three competitions. The four-day matches make sharing grounds harder (see the calendar below).
 - **Promotion and relegation** as the men's: two up and two down between the top tiers, the regional champions up,
   and `PromotionRelegation`'s border rule for the regions. `GroundGrading` grades a women's division more lightly
   (the Premier Division as the men's Division Three, the Championship as Four), so a women-only club can go up.
@@ -259,7 +275,10 @@ four-day Friday to Monday, and T20s and 50-over matches at weekends).
 
 - **The women's days.** Women's 50-over matches are on Saturdays, which no professional men's fixture uses. Women's
   T20s are on Friday evenings in the men's T20 weeks, played before the men's T20 as a double-header when both of a
-  club's sides are at home, which is how English grounds do it and which a single crowd pays for (see "Money"). The
+  club's sides are at home, which is how English grounds do it and which a single crowd pays for (see "Money").
+  Women's four-day matches are Tuesday to Friday, in the weeks of their own round; where the club's main ground is
+  busy with a men's four-day match those days, the women play at their outground (below), as county second XIs do.
+  The
   Women's Cup is on Tuesdays.
 - **The scheduler.** `SeasonScheduler` draws the men's fixtures first, exactly as now (so the men's schedule from a
   seed is unchanged), then the women's from `Purpose.WOMEN`'s generator, given the days each ground is already taken.
@@ -297,26 +316,31 @@ sharing. What's new is how much a women's side brings in and costs.
 
 - **Ledger lines.** `LedgerEntry` gains a `Category side`, `MEN` for an entry saved before, rather than a second set
   of `LedgerCategory` values. The finances page totals both and can show either; the profit and loss is the club's.
-- **Income.** The women's game makes less money at every tier, and the gap narrows at the top:
-  - **Gates.** `AttendanceModel` takes the category: a women's match draws about a fifth of a men's match of the same
-    tier, and a double-header's crowd is the men's crowd, with the women's match adding about 10% (people come early).
-    Its ticket revenue goes to the men's line and the extra to the women's.
-  - **Central money and prize money** per women's division (`TierEconomics`, `PrizeMoney`), about a quarter of the men's
-    at the same tier at first.
+- **Income.** In this world the women's game is the men's equal in money (the user's answer to open question 4): a
+  women's side of a tier earns and costs what a men's side of the same tier does. Everything is per side, read from
+  the same tables by the side's tier, so a women's figure is the men's until someone wants them apart, which is a
+  change of constants, not of structure.
+  - **Gates.** `AttendanceModel` takes the category, with a women's match drawing what a men's match of the same tier
+    does (a factor of 1, kept as a constant so it can be changed). A double-header is one crowd that pays once: it's
+    the bigger of the two matches' crowds plus a tenth (people come early or stay on), and its takings are split
+    between the sides' lines in proportion to their crowds alone.
+  - **Central money and prize money** per women's division (`TierEconomics`, `PrizeMoney`), the same as the men's
+    division of the same tier.
   - **Sponsorship.** A new `SlotType.WOMEN_SHIRT` lets a club sell the women's shirt separately; a club that doesn't
-    sell it has its main shirt sponsor on both. Its worth follows the women's side's popularity.
-- **Costs.** Women's wages are lower: a professional women's player earns roughly a fifth to a third of a man at the
-  same tier, which `PlayerValuation` and `Standard` give for women's divisions. Travel for women's away fixtures is its
-  own amount. Staff (`StaffBudget`) and groundstaff are the club's, shared, and a club with both sides pays a little
-  more for them (about 15%), as more matches wear the square and fill the physio's room.
+    sell it has its main shirt sponsor on both. Its worth follows the women's side's popularity, on the same scale as
+    the men's shirt.
+- **Costs.** Women's wages are the men's at the same tier, which `PlayerValuation` and `Standard` give for women's
+  divisions by mapping each to the men's division of its tier. Travel for women's away fixtures is its own amount, the
+  same as a men's. Staff (`StaffBudget`) and groundstaff are the club's, shared, and a club with both sides pays a
+  little more for them (about 15%), as more matches wear the square and fill the physio's room.
 - **Wage budgets.** The board sets one wage budget for the club, and the club splits it between its sides. The
   computer splits by the sides' tiers; the user sets the split on the finances page, within limits the board sets so
   that neither side is starved.
 - **The board** judges the club: its targets are one per side (a finish for each, and a cup target for one), and
-  confidence moves with both. A women's side's results count for less than the men's at a club whose men are in a
-  higher tier, and the same at a women-only club, where they're all there is.
-- **`EconomyRunner`** gets checks for the women's tiers (that a women-only club in the Premier Division can break
-  even, and that a club's women's side doesn't sink it), tuned the way `docs/league.md` ("The economy report") tunes
+  confidence moves with both. Each side's results count by its tier, so a side in a higher tier counts for more,
+  and a women-only club's women's side is all there is.
+- **`EconomyRunner`** gets checks for the women's tiers (that a women-only club in the Premier Division breaks even
+  as a one-sided men's club of that tier does, and that a second side doesn't sink a club), tuned the way `docs/league.md` ("The economy report") tunes
   the men's.
 
 ### The career
@@ -354,7 +378,7 @@ sharing. What's new is how much a women's side brings in and costs.
   built) adds `category`; older matches read as `MEN`.
 - **Newer saves in an older build.** As for every format change, an older build refuses a save in a format it doesn't
   know (`CareerMapper.decode`), so a career with `WOMEN_*` divisions is never half-read by a build without them.
-- **Careers:** `CareerMapper` format 6 adds `LeaguePlayer.category`, `LedgerEntry.side`, the women's sides' squads and
+- **Careers:** the next free `CareerMapper` format (6 went to the coaches) adds `LeaguePlayer.category`, `LedgerEntry.side`, the women's sides' squads and
   outgrounds in the `World`, and the women's divisions in `Competition`. An older career reads every player and entry
   as `MEN`. When it loads, `WomensSides.found` adds the women's sides, their players and their places in the women's
   pyramid (from the static data's starting divisions, as the pre-history isn't replayed), drawn from
@@ -363,7 +387,7 @@ sharing. What's new is how much a women's side brings in and costs.
   migrated career is saved in the new format at the next save, so it's migrated once; the same old save loaded in a
   different season would get a different women's world, which nothing depends on, as nothing outside the career
   refers to it. It runs
-  in `CareerMapper.decode` for a snapshot older than format 6, as `Groundspeople.found` does for one older than format
+  in `CareerMapper.decode` for a snapshot older than that format, as `Groundspeople.found` does for one older than format
   3, so the career is migrated once, as it loads, and saved in the new format next time. The women's divisions are
   added to `Competition.divisions` then; their fixtures start at the next season's schedule, so a season under way
   isn't disturbed.
@@ -375,8 +399,8 @@ Each stage is one PR that builds green on its own and leaves men's cricket exact
 few hundred lines, M up to about a thousand, L more, which may need splitting when it's built.
 
 1. **Neutral wording and the category.** (S) "His" and "him" in the career's pages and news become "their" and "them".
-   `Category` exists, on `Match` (format 16) and on `Delivery` and `Conditions`, always `MEN`. Small.
-2. **The women's odds.** (L) `BallOdds.of(matchType, category)` with the two women's tables, pace relative to the category,
+   `Category` exists, on `Match` (format 17) and on `Delivery` and `Conditions`, always `MEN`. Small.
+2. **The women's odds.** (L) `BallOdds.of(matchType, category)` with the three women's tables (four-day included), pace relative to the category,
    the women's rope and reference ground, `CalibrationReport` targets per category, `WomensSides` and
    `WomensCalibrationTest`, `InningsSimulatorRunner --women`. Tuned until the women's figures are in range; the men's
    checks untouched. The bulk of the engine work.
@@ -389,12 +413,12 @@ few hundred lines, M up to about a thousand, L more, which may need splitting wh
    name lists. Nothing in a career uses them yet. If it's too big, the `Division` constants and their switches go
    first, on their own.
 6. **The women's world.** (L) `LeaguePlayer.category`, women's squads generated at founding and for old careers at load,
-   the market split by category, `CareerMapper` format 6. Women's sides exist with squads but play nothing.
+   the market split by category, the next free `CareerMapper` format (6 went to the coaches). Women's sides exist with squads but play nothing.
 7. **The women's season.** (L) The women's calendar, `SeasonScheduler`'s second pass with shared grounds and double-headers,
    the tables, promotion and relegation, the women's `RainRule` constants, and the pages' category switch. Women's fixtures are all computer against
-   computer.
+   computer. The women's pyramid plays four-day matches too, so the calendar puts them where they can share grounds.
 8. **The Women's Cup.** (M) Amateur women's clubs, and the draw and rounds.
-9. **Money.** (L) `LedgerEntry.side`, women's gates, central and prize money, `SlotType.WOMEN_SHIRT`, wages and the wage
+9. **Money.** (L) `LedgerEntry.side`, women's gates, central and prize money (all at the men's scale), `SlotType.WOMEN_SHIRT`, wages and the wage
    split, the board's per-side targets, and `EconomyRunner`'s women's checks.
 10. **Managing a women's side.** (L) Appointments to sides, the club picker and the job market with women's sides, the
     hub's other-side line, and the user's own women's fixtures played in the app (the 3D from stage 4 included).
@@ -418,7 +442,8 @@ few hundred lines, M up to about a thousand, L more, which may need splitting wh
 
 ## Open questions
 
-These are the decisions above that the user may want to make differently.
+These are the decisions above that the user may want to make differently. The user has answered 3 and 4; the rest
+keep the plan's defaults until they say otherwise.
 
 1. **One side or both?** The plan has the user manage one side and run the club's business, with the computer picking
    the other side, and leaves taking charge of both to an optional last stage. Should managing both be the default
@@ -426,11 +451,11 @@ These are the decisions above that the user may want to make differently.
 2. **Which clubs have women's sides, and which women-only clubs exist?** The plan gives about 40 of the 70 clubs a
    women's side and adds six to eight women-only town clubs. Is that the right balance, and should computer clubs found
    (or fold) women's sides over a career?
-3. **Women's four-day cricket?** The plan's women's league plays 50 overs and T20 only, as real domestic women's
-   cricket does. A women's multi-day competition would need four-day women's odds and a busier calendar.
-4. **What should women's cricket look like financially?** The plan starts women's central money and prize money at a
-   quarter of the men's and wages at a fifth to a third, with double-headers sharing a crowd. Should this world's women's
-   game be closer to the men's (as the alternate history could justify), or as far behind as it is in reality?
+3. **Women's four-day cricket?** Answered: yes. The women's pyramid plays four-day, 50-over and T20 cricket as the
+   men's does, with four-day women's odds tuned to women's Tests.
+4. **What should women's cricket look like financially?** Answered: the same as the men's. In this alternate history
+   the women's game is the men's equal, so a women's side earns and costs what a men's side of its tier does (see
+   "Money"), with double-headers sharing a crowd.
 5. **Women's national teams?** Standalone matches use `teams.sql`'s national men's teams. Adding women's national
    teams with real players' names raises the same questions the men's real names do; generated teams avoid them.
 6. **International or domestic figures?** The reference figures mix international and English domestic women's

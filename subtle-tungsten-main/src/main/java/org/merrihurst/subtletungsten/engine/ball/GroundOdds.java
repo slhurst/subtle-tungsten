@@ -55,7 +55,14 @@ record GroundOdds(double boundaryFactor, double sixFactor, double deepCatchFacto
      * @param distanceM how far away the rope is, in metres
      */
     static GroundOdds at(double distanceM) {
-        double shorter = Boundary.REFERENCE_M - Math.clamp(distanceM, SHORTEST_M, LONGEST_M);
+        return at(distanceM, Boundary.REFERENCE_M);
+    }
+
+    /**
+     * @param referenceM the distance at which the rope changes nothing (see {@link GroundEffect#referenceM})
+     */
+    static GroundOdds at(double distanceM, double referenceM) {
+        double shorter = referenceM - Math.clamp(distanceM, SHORTEST_M, LONGEST_M);
         // Exactly 1 for the reference ground, so its balls take the branches they did before grounds counted
         double boundaries = 1 + BOUNDARIES_PER_METRE * shorter;
         return new GroundOdds(boundaries, (1 + SIXES_PER_METRE * shorter) / boundaries,
@@ -65,16 +72,16 @@ record GroundOdds(double boundaryFactor, double sixFactor, double deepCatchFacto
     static GroundOdds of(Delivery delivery) {
         GroundEffect ground = delivery.ground();
         if (ground.boundary().circular()) {
-            return at(ground.boundary().meanM());
+            return at(ground.boundary().meanM(), ground.referenceM());
         }
         BattingHand hand = delivery.batter().battingAttributes().hand();
         if (delivery.towards() != null) {
-            return at(ground.distanceM(delivery.towards(), hand));
+            return at(ground.distanceM(delivery.towards(), hand), ground.referenceM());
         }
         // Not aimed: the 4s and the catches go where shots usually go, and the 6s where sixes usually go, which is
         // mostly in front of square, so a short square boundary gives more 4s than 6s
-        GroundOdds shots = at(ground.distanceM(USUAL_SHOTS, hand));
-        GroundOdds sixes = at(ground.distanceM(USUAL_SIXES, hand));
+        GroundOdds shots = at(ground.distanceM(USUAL_SHOTS, hand), ground.referenceM());
+        GroundOdds sixes = at(ground.distanceM(USUAL_SIXES, hand), ground.referenceM());
         return new GroundOdds(shots.boundaryFactor(),
                 sixes.boundaryFactor() * sixes.sixFactor() / shots.boundaryFactor(), shots.deepCatchFactor());
     }

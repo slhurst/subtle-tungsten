@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.engine;
 
 import org.merrihurst.subtletungsten.engine.ball.AttributeBasedBallCalculator;
 import org.merrihurst.subtletungsten.engine.ball.FieldEffect;
+import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.InningsPhase;
 import org.merrihurst.subtletungsten.model.Weather;
 import org.merrihurst.subtletungsten.model.pitch.Footmarks;
@@ -29,10 +30,12 @@ import java.util.Objects;
  * @param patches the low patches and high spots at that end that have been found out about
  * @param field   the field the ball is bowled to, which the bowler bowls to
  * @param wideLines how strictly the umpires call wides in this format, which decides how wide a bowler dares aim
+ * @param category  whose game it is, which says how quick the bowler is for it
  */
 public record BowlingSituation(Player bowler, Player batter, InningsPhase phase, int ballAge, double fatigue,
                                Weather weather, List<Footmarks.Rough> rough, List<PitchArea> cracks,
-                               List<PitchArea> patches, FieldEffect field, WideLines wideLines) {
+                               List<PitchArea> patches, FieldEffect field, WideLines wideLines,
+                               Category category) {
 
     public BowlingSituation {
         Objects.requireNonNull(bowler, "bowler");
@@ -41,6 +44,7 @@ public record BowlingSituation(Player bowler, Player batter, InningsPhase phase,
         Objects.requireNonNull(weather, "weather");
         Objects.requireNonNull(field, "field");
         Objects.requireNonNull(wideLines, "wideLines");
+        Objects.requireNonNull(category, "category");
         rough = List.copyOf(rough);
         cracks = List.copyOf(cracks);
         patches = List.copyOf(patches);
@@ -51,55 +55,61 @@ public record BowlingSituation(Player bowler, Player batter, InningsPhase phase,
 
     /**
      * A situation that calls for nothing special: no phase, a ball no longer new, a fresh bowler, neutral weather,
-     * the standard field and a Test's wide lines.
+     * the standard field, a Test's wide lines and a men's match.
      */
     public static BowlingSituation of(Player bowler, Player batter) {
         return new BowlingSituation(bowler, batter, InningsPhase.NONE, AttributeBasedBallCalculator.NEW_BALL_OVERS, 0,
-                Weather.NEUTRAL, List.of(), List.of(), List.of(), FieldEffect.STANDARD, WideLines.TEST);
+                Weather.NEUTRAL, List.of(), List.of(), List.of(), FieldEffect.STANDARD, WideLines.TEST,
+                Category.MEN);
     }
 
     public BowlingSituation withPhase(InningsPhase phase) {
         return new BowlingSituation(bowler, batter, phase, ballAge, fatigue, weather, rough, cracks, patches,
-                field, wideLines);
+                field, wideLines, category);
     }
 
     public BowlingSituation withBallAge(int ballAge) {
         return new BowlingSituation(bowler, batter, phase, ballAge, fatigue, weather, rough, cracks, patches,
-                field, wideLines);
+                field, wideLines, category);
     }
 
     public BowlingSituation withFatigue(double fatigue) {
         return new BowlingSituation(bowler, batter, phase, ballAge, fatigue, weather, rough, cracks, patches,
-                field, wideLines);
+                field, wideLines, category);
     }
 
     public BowlingSituation withWeather(Weather weather) {
         return new BowlingSituation(bowler, batter, phase, ballAge, fatigue, weather, rough, cracks, patches,
-                field, wideLines);
+                field, wideLines, category);
     }
 
     public BowlingSituation withRough(List<Footmarks.Rough> rough) {
         return new BowlingSituation(bowler, batter, phase, ballAge, fatigue, weather, rough, cracks, patches,
-                field, wideLines);
+                field, wideLines, category);
     }
 
     public BowlingSituation withCracks(List<PitchArea> cracks) {
         return new BowlingSituation(bowler, batter, phase, ballAge, fatigue, weather, rough, cracks, patches,
-                field, wideLines);
+                field, wideLines, category);
     }
 
     public BowlingSituation withPatches(List<PitchArea> patches) {
         return new BowlingSituation(bowler, batter, phase, ballAge, fatigue, weather, rough, cracks, patches,
-                field, wideLines);
+                field, wideLines, category);
     }
 
     public BowlingSituation withField(FieldEffect field) {
         return new BowlingSituation(bowler, batter, phase, ballAge, fatigue, weather, rough, cracks, patches,
-                field, wideLines);
+                field, wideLines, category);
     }
 
     public BowlingSituation withWideLines(WideLines wideLines) {
         return new BowlingSituation(bowler, batter, phase, ballAge, fatigue, weather, rough, cracks, patches,
-                field, wideLines);
+                field, wideLines, category);
+    }
+
+    public BowlingSituation withCategory(Category category) {
+        return new BowlingSituation(bowler, batter, phase, ballAge, fatigue, weather, rough, cracks, patches,
+                field, wideLines, category);
     }
 }

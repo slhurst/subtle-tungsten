@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.engine.ball;
 
 import org.merrihurst.subtletungsten.model.InningsPhase;
 import org.merrihurst.subtletungsten.model.BallResult;
+import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.Extra;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.field.FieldReading;
@@ -125,14 +126,15 @@ final class BallOdds {
     /**
      * The odds of runs off a ball that isn't a wicket.
      *
-     * @param scoringOneIn 1 in this many balls scores, for an average match-up
+     * @param scoringOneIn 1 in this many balls scores, for an average match-up. A whole number in every men's table, as
+     *                     it was an int before the women's tables needed finer steps
      * @param outOf        a scoring ball draws a number below this
      * @param sixBelow     below this it's a 6
      * @param fourBelow    then below this it's a 4
      * @param threeBelow   then below this a 3
      * @param twoBelow     then below this a 2, and otherwise a 1
      */
-    private record RunOdds(int scoringOneIn, int outOf, int sixBelow, int fourBelow, int threeBelow, int twoBelow) {
+    private record RunOdds(double scoringOneIn, int outOf, int sixBelow, int fourBelow, int threeBelow, int twoBelow) {
         private RunOdds {
             if (!(0 < sixBelow && sixBelow < fourBelow && fourBelow < threeBelow && threeBelow < twoBelow
                     && twoBelow < outOf)) {
@@ -166,6 +168,24 @@ final class BallOdds {
     private static final BallOdds TWENTY_OVER = new BallOdds(17, new RunOdds(2, 80, 8, 25, 27, 38), new GettingSet(0.66, 1.11),
             new ExtraOdds(0.035, 0.005, 0.002, 0.012), new PressureOdds(3, 18));
 
+    // Women's cricket, tuned to the figures in docs/womens-cricket.md ("Reference figures"), which come from Cricsheet's
+    // ball-by-ball records of the women's internationals between full members and the English domestic competitions
+    // since 2022. The women's game scores more slowly, hits about a quarter as many sixes and a few fewer fours, and
+    // loses wickets about as often, more of them bowled, stumped and run out and fewer caught, as fewer balls are hit
+    // in the air towards the rope. They're picked before any draw, and draw exactly as the men's do.
+    // Four-day: P(wicket) 1/54; P(runs) 1/4.2, of which P(6) 2/236, P(4) 62/236, P(3) 4/236, P(2) 40/236, P(1) 128/236
+    private static final BallOdds WOMEN_FOUR_DAY = new BallOdds(54, new RunOdds(4.2, 236, 2, 64, 68, 108),
+            new GettingSet(0.855, 1.05), new ExtraOdds(0.004, 0.006, 0.003, 0.006), new PressureOdds(8, 60),
+            new DismissalShift(1.3, 1.2, 0.5, 1));
+    // P(wicket) 1/29; P(runs) 1/2.4, of which P(6) 3/300, P(4) 54/300, P(3) 7/300, P(2) 50/300, P(1) 186/300
+    private static final BallOdds WOMEN_FIFTY_OVER = new BallOdds(29, new RunOdds(2.4, 300, 3, 57, 64, 114),
+            new GettingSet(0.77, 1.05), new ExtraOdds(0.025, 0.004, 0.002, 0.012), new PressureOdds(4, 36),
+            new DismissalShift(1.3, 1.1, 2, 2.5));
+    // P(wicket) 1/16; P(runs) 1/2.05, of which P(6) 4/160, P(4) 34/160, P(3) 4/160, P(2) 24/160, P(1) 94/160
+    private static final BallOdds WOMEN_TWENTY_OVER = new BallOdds(16, new RunOdds(2.05, 160, 4, 38, 42, 66),
+            new GettingSet(0.66, 1.11), new ExtraOdds(0.035, 0.005, 0.002, 0.012), new PressureOdds(3, 18),
+            new DismissalShift(1.35, 1.1, 2, 2.5));
+
     // The field in each phase of a limited-overs innings (see inPhase): 10% more wickets in the powerplay, all of them
     // catches, with 5% more balls scored off and 30% more of those in boundaries; in the middle overs 2% fewer scored
     // off and 10% fewer boundaries. They were tuned so each format's averages stay in range (see CalibrationReport).
@@ -177,9 +197,16 @@ final class BallOdds {
     private final GettingSet gettingSet;
     private final ExtraOdds extraOdds;
     private final PressureOdds pressureOdds;
+    private final DismissalShift dismissalShift;
 
     private BallOdds(int ballsPerWicket, RunOdds runOdds, GettingSet gettingSet, ExtraOdds extraOdds,
                      PressureOdds pressureOdds) {
+        this(ballsPerWicket, runOdds, gettingSet, extraOdds, pressureOdds, DismissalShift.NONE);
+    }
+
+    private BallOdds(int ballsPerWicket, RunOdds runOdds, GettingSet gettingSet, ExtraOdds extraOdds,
+                     PressureOdds pressureOdds, DismissalShift dismissalShift) {
+        this.dismissalShift = dismissalShift;
         this.ballsPerWicket = ballsPerWicket;
         this.runOdds = runOdds;
         this.gettingSet = gettingSet;
@@ -341,12 +368,46 @@ final class BallOdds {
         return pressure.partnershipBalls() >= pressureOdds.settledBalls();
     }
 
+    /**
+     * @return the men's odds for the format, as every match had before women's cricket was played
+     */
     static BallOdds of(MatchType matchType) {
         return switch (matchType) {
             case TEST, FOUR_DAY -> TEST;
             case FIFTY_OVER -> FIFTY_OVER;
             case TWENTY_OVER -> TWENTY_OVER;
         };
+    }
+
+    /**
+     * @return the odds for the format in the category's game. The men's are {@link #of(MatchType)}'s, whatever else
+     * changes, so a men's ball draws exactly as it did before women's cricket was played
+     */
+    static BallOdds of(MatchType matchType, Category category) {
+        return switch (category) {
+            case MEN -> of(matchType);
+            case WOMEN -> switch (matchType) {
+                case TEST, FOUR_DAY -> WOMEN_FOUR_DAY;
+                case FIFTY_OVER -> WOMEN_FIFTY_OVER;
+                case TWENTY_OVER -> WOMEN_TWENTY_OVER;
+            };
+        };
+    }
+
+    /**
+     * How a category's dismissals differ from the men's mix for the same ball (see {@link DismissalMix}): each
+     * multiplies that way of getting out, and caught takes up the difference.
+     */
+    record DismissalShift(double bowled, double lbw, double stumped, double runOut) {
+        static final DismissalShift NONE = new DismissalShift(1, 1, 1, 1);
+    }
+
+    /**
+     * @return the mix of the ways a wicket falls in this game, from the men's mix for the ball. The men's is the
+     * same mix, so that no rounding can change which dismissal a seeded roll gives
+     */
+    DismissalMix dismissals(DismissalMix mix) {
+        return dismissalShift == DismissalShift.NONE ? mix : mix.shifted(dismissalShift);
     }
 
     /**

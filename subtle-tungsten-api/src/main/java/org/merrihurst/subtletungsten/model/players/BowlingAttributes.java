@@ -1,5 +1,7 @@
 package org.merrihurst.subtletungsten.model.players;
 
+import org.merrihurst.subtletungsten.model.Category;
+
 import java.util.Objects;
 
 /**
@@ -48,6 +50,14 @@ public record BowlingAttributes(int overallRating, BowlingArm arm, BowlingStyle 
      */
     public BowlingAttributes(int overallRating, BowlingArm arm, BowlingStyle style) {
         this(overallRating, arm, style, style.typicalSpeedInMph());
+    }
+
+    /**
+     * @return how fast this bowler would be among men, for a rule written in men's speeds: as far from a man's typical
+     * speed for the style as they are from their own category's. A man's is his own speed
+     */
+    public int speedAsMensInMph(Category category) {
+        return speedInMph + style.typicalSpeedInMph() - style.typicalSpeedInMph(category);
     }
 
     /**

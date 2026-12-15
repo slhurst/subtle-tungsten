@@ -85,4 +85,41 @@ class BoundaryTest {
         assertThrows(IllegalArgumentException.class, () -> Boundary.shaped(70, 66, -2));
         assertThrows(IllegalArgumentException.class, () -> Boundary.shaped(70, 4, 8));
     }
+
+    @Test
+    void theReferenceGroundBecomesTheWomensReference() {
+        assertEquals(Boundary.round(Boundary.WOMEN_REFERENCE_M), Boundary.REFERENCE.forWomen());
+        assertTrue(Boundary.REFERENCE.forWomen().circular());
+    }
+
+    @Test
+    void aWomensRopeKeepsTheGroundsShapeEightMetresIn() {
+        Boundary oval = Boundary.shaped(70, 66, 2);
+        Boundary women = oval.forWomen();
+
+        assertEquals(oval.meanM() - Boundary.WOMEN_BROUGHT_IN_M, women.meanM(), 0.001);
+        double scale = women.radiiM().getFirst() / oval.radiiM().getFirst();
+        for (int i = 0; i < Boundary.BEARINGS; i++) {
+            assertEquals(scale, women.radiiM().get(i) / oval.radiiM().get(i), 1e-9, "bearing " + i);
+        }
+    }
+
+    @Test
+    void aWomensRopeStaysWithinTheirPlayingConditions() {
+        Boundary lopsided = Boundary.shaped(80, 62, 6).forWomen();
+        assertTrue(lopsided.radiiM().stream().allMatch(r -> r >= Boundary.WOMEN_SHORTEST_M
+                && r <= Boundary.WOMEN_LONGEST_M), lopsided.toString());
+        assertEquals(Boundary.round(Boundary.WOMEN_SHORTEST_M), Boundary.round(58).forWomen());
+        assertEquals(Boundary.round(Boundary.WOMEN_LONGEST_M), Boundary.round(77).forWomen());
+    }
+
+    @Test
+    void aWomensMatchGroundIsTheSameGroundWithTheRopeIn() {
+        MatchGround ground = new MatchGround("Kennet Park", Boundary.shaped(70, 66, 2), java.util.OptionalLong.of(3));
+        MatchGround women = ground.forWomen();
+
+        assertEquals("Kennet Park", women.name());
+        assertEquals(ground.homeTeamId(), women.homeTeamId());
+        assertEquals(ground.boundary().forWomen(), women.boundary());
+    }
 }

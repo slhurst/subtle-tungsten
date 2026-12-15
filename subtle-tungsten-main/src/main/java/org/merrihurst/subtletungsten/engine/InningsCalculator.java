@@ -152,8 +152,9 @@ public class InningsCalculator {
     }
 
     /**
-     * @return a calculator for a match of this category, whose every ball says whose game it is. Without it, the
-     * match is men's, as every match was before women's cricket was played
+     * @return a calculator for a match of this category, whose every ball says whose game it is, and whose rope is
+     * judged against the category's reference ground (see {@link GroundEffect#judgedAs}). Without it, the match is
+     * men's, as every match was before women's cricket was played
      */
     public InningsCalculator playing(Category category) {
         return new InningsCalculator(overCalculator, landingOn, fieldsFor, homeTeamId, ground, nerves, following,
@@ -403,7 +404,7 @@ public class InningsCalculator {
                     // Until a field is set, the side has the standard one for the phase and bowler
                     innings.fieldAt(innings.ballsBowled(current))
                             .map(set -> FieldEffect.of(set.field()))
-                            .orElse(FieldEffect.STANDARD), ground, category));
+                            .orElse(FieldEffect.STANDARD), ground.judgedAs(category), category));
             switch (result) {
                 case OverCalculator.Result.Finished(Over over) -> {
                     innings.addOver(over);
