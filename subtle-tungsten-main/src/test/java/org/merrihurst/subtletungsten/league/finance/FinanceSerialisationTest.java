@@ -34,18 +34,25 @@ class FinanceSerialisationTest {
                 .start(BuildingProject.extendStand("North", 100)));
     }
 
-    // The bounds were widened on purpose when the economy report's tuning raised central money: clubs run a surplus
-    // that building, cups and transfers use up in a career, which the report measures.
+    // The bounds were widened on purpose when the economy report's tuning raised central money, and again when crowds
+    // were made to follow popularity more steeply: a club of typical popularity runs a surplus that building, cups and
+    // transfers use up in a career, which the report measures.
     @Test
-    void typicalClubsRoughlyBreakEvenAtEveryLevel() {
+    void typicalClubsPayTheirWayAtEveryLevel() {
         for (Division division : Division.values()) {
             ClubFinances finances = TypicalSeason.play(division, new Random(1));
-            long income = finances.ledger().entries().stream().mapToLong(LedgerEntry::amount)
-                    .filter(a -> a > 0).sum();
+            long income = income(finances);
             long costs = income - finances.balance();
-            assertTrue(income > costs * 0.9 && income < costs * (division.professional() ? 1.5 : 1.8),
-                    division + " takes " + income + " and spends " + costs);
+            assertTrue(income > costs * 0.9 && income < costs * 2.1, division + " takes " + income + " and spends " + costs);
         }
+    }
+
+    @Test
+    void anUnlovedClubAtTheTopLosesMoneyWhereAPopularOneMakesIt() {
+        ClubFinances unloved = TypicalSeason.play(Division.ONE, Popularity.ORDINARY, new Random(1));
+        ClubFinances popular = TypicalSeason.play(Division.ONE, new Popularity(90), new Random(1));
+        assertTrue(unloved.balance() < 0, "unloved " + unloved.balance());
+        assertTrue(income(popular) > 1.5 * income(unloved), income(popular) + " to " + income(unloved));
     }
 
     @Test
@@ -56,7 +63,10 @@ class FinanceSerialisationTest {
     }
 
     private static long income(Division division) {
-        return TypicalSeason.play(division, new Random(1)).ledger().entries().stream()
-                .mapToLong(LedgerEntry::amount).filter(a -> a > 0).sum();
+        return income(TypicalSeason.play(division, new Random(1)));
+    }
+
+    private static long income(ClubFinances finances) {
+        return finances.ledger().entries().stream().mapToLong(LedgerEntry::amount).filter(a -> a > 0).sum();
     }
 }

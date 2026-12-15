@@ -37,9 +37,10 @@ public final class ComputerClubPolicy {
      */
     public static TicketPrices ticketPrices(Support support, int capacity) {
         TicketPrices usual = TicketPrices.usual(support.division());
-        long catering = TierEconomics.of(support.division()).cateringPerHead();
+        Concessions spend = Concessions.of(support);
         return usual.map((format, price) -> capacity <= 0 ? price
-                : AttendanceModel.bestPrice(AttendanceModel.typicalDay(format, support, price, capacity), catering,
+                : AttendanceModel.bestPrice(AttendanceModel.typicalDay(format, support, price, capacity),
+                spend.perHead(format),
                 Math.round(price * CHEAPEST), Math.round(price * DEAREST)));
     }
 

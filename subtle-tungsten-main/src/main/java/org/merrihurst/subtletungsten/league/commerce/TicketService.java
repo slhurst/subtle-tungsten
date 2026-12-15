@@ -3,10 +3,10 @@ package org.merrihurst.subtletungsten.league.commerce;
 import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.Clubs;
 import org.merrihurst.subtletungsten.league.finance.AttendanceModel;
+import org.merrihurst.subtletungsten.league.finance.Concessions;
 import org.merrihurst.subtletungsten.league.finance.MatchDay;
 import org.merrihurst.subtletungsten.league.finance.Support;
 import org.merrihurst.subtletungsten.league.finance.TicketPrices;
-import org.merrihurst.subtletungsten.league.finance.TierEconomics;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.repository.CareerRepository;
@@ -91,10 +91,10 @@ public class TicketService {
 
     private static FormatReport formatReport(CompetitionFormat format, long price, long usual, Support support,
                                              int capacity) {
-        long catering = TierEconomics.of(support.division()).cateringPerHead();
+        double perHead = Concessions.of(support).perHead(format);
         MatchDay day = AttendanceModel.typicalDay(format, support, price, capacity);
         long best = capacity == 0 ? usual
-                : AttendanceModel.bestPrice(day, catering, cheapest(usual), dearest(usual));
+                : AttendanceModel.bestPrice(day, perHead, cheapest(usual), dearest(usual));
         TreeSet<Long> prices = new TreeSet<>(List.of(price, best));
         for (double step : STEPS) {
             prices.add(Math.round(usual * step));

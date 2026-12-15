@@ -111,8 +111,9 @@ class ClubBusinessTest {
         Career start = Worlds.founded();
         Set<Integer> mine = kents(start);
         int stopped = 0;
-        for (int tries = 0; tries < 3 && stopped == 0; tries++) {
-            // Clubs bid when they can pay the wages, which most can't until their boards say so. Another season's
+        for (int tries = 0; tries < 8 && stopped == 0; tries++) {
+            // Clubs bid when they can pay the wages and the fee, which most can't until their boards say so, and a founded
+            // world's clubs have little cash to spare (see docs/league.md, "Popularity and concessions"). Another season's
             // draws for the same window
             Career career = withWageRoom(start.at(start.season() + 1 + tries, 12));
             Advance advance = carryOnSimulating(career);

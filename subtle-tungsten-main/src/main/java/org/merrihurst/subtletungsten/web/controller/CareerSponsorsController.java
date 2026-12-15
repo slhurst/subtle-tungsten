@@ -51,16 +51,20 @@ public class CareerSponsorsController {
 
     /**
      * A deal in force or to come.
+     *
+     * @param perk what the sponsor does for the club's concessions, or {@code null}
      */
     public record DealView(String slot, SponsorView sponsor, String fee, String seasons, String bonuses,
-                           String clauses) {
+                           String clauses, String perk) {
     }
 
     /**
      * An offer awaiting an answer.
+     *
+     * @param perk what the sponsor would do for the club's concessions, or {@code null}
      */
     public record OfferView(String key, SponsorView sponsor, String fee, int seasons, String bonuses, String clauses,
-                            boolean canNegotiate) {
+                            boolean canNegotiate, String perk) {
     }
 
     /**
@@ -91,7 +95,7 @@ public class CareerSponsorsController {
                 CareerMoney.pounds(d.annualFee()),
                 d.firstSeason() == d.lastSeason() ? "Season " + d.firstSeason()
                         : "Seasons " + d.firstSeason() + " to " + d.lastSeason(),
-                bonuses(d.terms()), clauses(d.terms(), d.signedIn()))).toList();
+                bonuses(d.terms()), clauses(d.terms(), d.signedIn()), Labels.perk(d.slot(), d.sponsor()))).toList();
         Map<String, SlotView> bySlot = new LinkedHashMap<>();
         report.offers().forEach(open -> {
             SponsorOffer offer = open.offer();
@@ -99,7 +103,7 @@ public class CareerSponsorsController {
                     .offers().add(new OfferView(Labels.key(offer.slot(), offer.sponsor()),
                             SponsorView.of(offer.sponsor()), CareerMoney.pounds(offer.annualFee()), offer.seasons(),
                             bonuses(offer), clauses(offer, null),
-                            !open.negotiated()));
+                            !open.negotiated(), Labels.perk(offer.slot(), offer.sponsor())));
         });
         List<String> vacant = report.vacant().stream().map(Labels::slot).toList();
         return PageModel.view("careerSponsors", new SponsorsPage(CareerMoney.menu(CareerMoney.Tab.SPONSORS, career), deals,

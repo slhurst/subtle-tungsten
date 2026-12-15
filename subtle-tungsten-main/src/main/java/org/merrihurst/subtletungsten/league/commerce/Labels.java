@@ -1,7 +1,9 @@
 package org.merrihurst.subtletungsten.league.commerce;
 
 import org.merrihurst.subtletungsten.league.finance.BuildingProject;
+import org.merrihurst.subtletungsten.league.finance.Concessions;
 import org.merrihurst.subtletungsten.league.finance.LedgerCategory;
+import org.merrihurst.subtletungsten.league.finance.SlotType;
 import org.merrihurst.subtletungsten.league.finance.SponsorSlot;
 
 import java.util.Locale;
@@ -25,6 +27,21 @@ public final class Labels {
         };
     }
 
+    /**
+     * @return what a sponsor in a slot does for the club's concessions, in a sentence, or {@code null} if nothing
+     */
+    public static String perk(SponsorSlot slot, String sponsor) {
+        if (Concessions.caterer(sponsor)) {
+            return "Sells its own at the ground: spectators spend "
+                    + Math.round((Concessions.CATERER_LIFT - 1) * 100) + "% more on food and drink.";
+        }
+        if (slot.type() == SlotType.KIT && Concessions.outfitter(sponsor)) {
+            return "Stocks the club shop with replica kit: spectators spend "
+                    + Math.round((Concessions.OUTFITTER_LIFT - 1) * 100) + "% more on merchandise.";
+        }
+        return null;
+    }
+
     public static String project(BuildingProject project) {
         return switch (project.kind()) {
             case NEW_STAND -> "a new " + project.stand() + " of " + project.amount() + " seats";
@@ -40,6 +57,8 @@ public final class Labels {
             case MERIT -> "League position prize money";
             case PRIZE -> "Champions and promotion prizes";
             case CUP_PRIZE -> "Cup prize money";
+            case CATERING -> "Food and drink";
+            case MERCHANDISE -> "Programmes and the club shop";
             default -> {
                 String name = category.name().toLowerCase(Locale.ROOT).replace('_', ' ');
                 yield Character.toUpperCase(name.charAt(0)) + name.substring(1);

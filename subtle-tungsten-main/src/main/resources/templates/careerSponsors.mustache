@@ -22,6 +22,7 @@
                     {{#sponsor}}<div class="d-flex align-items-center gap-2 mb-1">{{#badge}}{{> partials/sponsorBadge}}{{/badge}}<div>
                     <p class="mb-0"><strong>{{name}}</strong>: {{fee}} a year, a {{seasons}}-season deal</p>
                     <p class="small fst-italic mb-0">{{about}}.</p></div></div>{{/sponsor}}
+                    {{#perk}}<p class="small text-success mb-1">{{.}}</p>{{/perk}}
                     <p class="small text-body-secondary mb-2">Bonuses: {{bonuses}}. Clauses: {{clauses}}.</p>
                     <div class="d-flex gap-2 flex-wrap">
                         <form action="/career/sponsors/accept" method="post"><input type="hidden" name="offer" value="{{key}}"><button type="submit" class="btn btn-sm btn-primary">Accept</button></form>
@@ -42,7 +43,7 @@
                     <table class="table table-sm align-middle" id="deals">
                         <thead><tr><th>For</th><th>Sponsor</th><th class="text-end">A year</th><th>Runs</th><th>Bonuses</th><th>Clauses</th></tr></thead>
                         <tbody>
-                        {{#deals}}<tr><td>{{slot}}</td><td>{{#sponsor}}<div class="d-flex align-items-center gap-2">{{#badge}}{{> partials/sponsorBadge}}{{/badge}}<div>{{name}}<div class="small text-body-secondary fst-italic">{{about}}</div></div></div>{{/sponsor}}</td><td class="text-end">{{fee}}</td><td>{{seasons}}</td><td>{{bonuses}}</td><td>{{clauses}}</td></tr>{{/deals}}
+                        {{#deals}}<tr><td>{{slot}}</td><td>{{#sponsor}}<div class="d-flex align-items-center gap-2">{{#badge}}{{> partials/sponsorBadge}}{{/badge}}<div>{{name}}<div class="small text-body-secondary fst-italic">{{about}}</div></div></div>{{/sponsor}}{{#perk}}<div class="small text-success">{{.}}</div>{{/perk}}</td><td class="text-end">{{fee}}</td><td>{{seasons}}</td><td>{{bonuses}}</td><td>{{clauses}}</td></tr>{{/deals}}
                         </tbody>
                     </table>
                 </div>

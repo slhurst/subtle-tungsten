@@ -498,7 +498,7 @@ A club relegated from the County Championship gets parachute payments for two se
 The money model is in `league.finance`. `FinanceEngine` settles a week at a time. A year is 52 weeks, the season's 24
 first, and every annual sum (wages, staff, central money, sponsorship, upkeep) is paid in weekly parts, so a club has
 money coming in through the off-season. `TierEconomics` holds the figures that depend on the division, tuned so that
-an ordinary club at each level roughly breaks even. A club can't pay its wages once it's further overdrawn than its
+a club of typical popularity at each level pays its way, and its crowds decide whether it does better. A club can't pay its wages once it's further overdrawn than its
 level allows. It's then in administration until it's back in the black, and loses the points again only if it later
 falls back in. Going under in the off-season costs the next season's points.
 
@@ -521,7 +521,7 @@ ledger apart from the repayment.
   position that are steeply in the County Championship's favour. Division One's share is above the County Championship's, to keep it viable on
   smaller crowds (see `TierEconomics`).
 - Sponsorship (see below).
-- Hospitality and catering.
+- Hospitality, and what spectators spend on food and drink and in the club shop (see "Matchday concessions").
 - Cup prize money and the club's share of cup gates.
 - Transfer and loan fees received.
 
@@ -550,6 +550,39 @@ ledger apart from the repayment.
 - a transfer embargo;
 - a forced sale of its most valuable players.
 
+## Matchday concessions
+
+A spectator spends money inside the ground as well as at the gate, and `finance.Concessions` reckons it per head, after
+what it costs the club to sell. It goes on the ledger in two lines, food and drink and the programmes and the club shop,
+so a full ground is worth more than its gate and a popular club more than its crowd:
+
+| Division | Food and drink | Programmes and the shop |
+|----------|---------------|-------------------------|
+| County Championship | £5.00 | £2.00 |
+| Division One | £4.00 | £1.50 |
+| Division Two | £3.00 | £1.00 |
+| Division Three | £2.50 | £0.80 |
+| National League | £1.50 | £0.40 |
+
+These are a one-day match's on a cloudy day. Food and drink sell 30% more at a T20, an evening out with a bar, and 20%
+less on a day of four-day cricket, whose quieter crowd brings sandwiches; 15% more in the sun and 15% less under an
+overcast sky. The shop sells 20% more at a T20, with children and casual fans to sell a shirt to, and 40% less on a day
+of four-day cricket, and it follows the club's popularity factor, since a popular club's supporters buy its shirt.
+
+Sponsors can add to them. A brewery, cider maker, food maker or dairy among the club's sponsors, in any slot, sells its
+own at the ground, and food and drink sell 20% more. A sportswear maker supplying the kit stocks the shop with replica
+shirts, and it sells 30% more. The sponsors page says which offers would do this, so a user can take a smaller fee from
+a brewery and make it up at the bar. A sponsor's trade comes from its name (`SponsorProfile`), so nothing is saved for
+it and nothing is drawn.
+
+The shop's figures are for a club of typical popularity, and scale with the popularity factor over its typical 1.3.
+
+Concessions used to be a flat £2 a head of food and drink at every level. When they were raised, central money was cut
+(the County Championship's from £1.4m to £0.6m, Division One's from £1.7m to £1.1m, Two's from £1.0m to £0.92m,
+Three's from £0.85m to £0.82m), so that more of a club's money follows its crowds and less is shared out alike. A club of
+typical popularity still runs a surplus at every level, as clubs did before, but an unloved County Championship club
+now loses money where a popular one makes it (`FinanceSerialisationTest`).
+
 ## Crowds
 
 A match's attendance is:
@@ -570,11 +603,23 @@ A match's attendance is:
 The probability is a logistic curve (`AttendanceModel.buyingChance`), 35% at the going price, where the crowd is
 what the rest of the list gives. Its slope is chosen so that a ground with seats to spare takes most at the going price,
 while a following bigger than its ground takes most by charging more. The ticket page shows each price's chance of a
-sale and of a sell-out, and suggests the price that takes most, catering included.
+sale and of a sell-out, and suggests the price that takes most, concessions included. Since a spectator spends several
+pounds inside, a club with seats to spare does best a little under the going price: a full ground pays.
 
 The weather comes from the existing `WeatherForecast` and `RainForecast`. A washed-out day takes the gate with it.
 
 Popularity follows results with a lag. It rises with promotion, cup runs and stars, and falls slowly with relegation.
+Winning a division or the cup lifts it by 6 more at the season's end, beyond the results that won it, on top of any
+promotion's 10: a champion promoted from below gains 16 (the pre-history doesn't give this lift).
+
+A crowd follows popularity exponentially (`Popularity.factor`): `1.3 * e^(1.75 * (score - 75) / 50)`, which doubles
+in about 20 points. Results, cup runs and stars keep an established club's popularity at about 75 rather than 50, so the
+curve is anchored there, at the 1.3 that the old factor gave it, and a typical club draws and earns what it did. Above
+it, a club of 90 draws 2.2 and one of 100 3.1; below it, one of 60 draws 0.8 and an ordinary following of 50 0.5. The
+factor used to be in proportion, from 0.4 to 1.6, so that within a division, whose clubs' popularity runs from the low
+70s in its bottom third to the high 80s in its top, the most popular drew only 15% more than the least and couldn't
+fill a bigger ground. Now they draw about 70% more, fill their grounds, charge more and sell more besides, and their
+sponsors pay the square of it.
 
 `AttendanceModel` is given each day's crowd as a `MatchDay`. A catchment counts less than in proportion to its size,
 so small counties still draw and the biggest can't fill several grounds. `Catchments` shares a county with its city
@@ -649,7 +694,8 @@ Offers arrive in the off-season and whenever a slot falls vacant. Each offer has
 - a cut for relegation;
 - sometimes a release clause.
 
-A slot's value rises with the division, popularity, broadcast exposure and cup runs. Sponsor names are generated, never
+A slot's value rises with the division, popularity, broadcast exposure and cup runs. It follows the square of the
+popularity factor above, so a popular club's sponsors pay several times what an unloved one's do. Sponsor names are generated, never
 real brands.
 
 Relegation is judged against the division the club signed the deal in. The fee is cut once for each division the
@@ -782,7 +828,11 @@ Each pre-season the board sets:
 - a cup target;
 - a wage budget.
 
-The wage budget comes from the club's expected income and bank balance, with a floor.
+The wage budget comes from the club's expected income and bank balance, with a floor. The gates and concessions in
+that income are what the club's following should bring to its home days (`finance.HomeTakings`), at its prices and
+capped by its ground, of which the board counts 60% to allow for weather and a poor run. They used to be a fixed share
+of the seats, so a big ground earned a big budget whether or not anyone came, and a popular club no more than an
+unpopular one with the same ground.
 
 The manager can ask the board for more (`WageRequest`), once before the mid-season window and once after. A board that
 is at least fairly happy with them (40 or more) and isn't in debt raises the budget by 5%, 10% or 15% the more
@@ -997,6 +1047,34 @@ a legal side), and about the same share of clubs (45%, against 42%) signs one. I
 passed less reliably: the richest clubs took more titles (44 to 50%) and fees rose faster (+41% in one).
 
 The unit tests that pinned the old figures (Division Three's central money, T20 points, fixtures' ids) were updated to match.
+
+**Popularity and concessions.** The report now also prints, for each division, how many times the poorest third's the
+richest third's income and wage bill are (the spread), a club's mean takings from gates, concessions, sponsors and
+central money, and the popularity of its bottom and top thirds. Runs of 16 seasons of 4 careers before and after the
+steeper popularity factor, concessions and the boards' crowd-based budgets (every check passed in both):
+
+| | Before | After |
+|---|---|---|
+| County Championship income a club | £19.3m | £26.1m |
+| County Championship income spread | 1.87 | 2.32 |
+| Division One income spread | 1.85 | 2.06 |
+| Division Two income spread | 1.68 | 1.89 |
+| Division Three income spread | 1.67 | 1.74 |
+| County Championship concessions and hospitality a club | £1.25m | £4.75m |
+| County Championship sponsors a club | £3.6m | £6.4m |
+| Wage bill spread, the four divisions | 1.86 to 1.97 | 1.84 to 2.03 |
+| Administrations | 0.49% | 0.31% |
+| Transfer fees, last third on first | +14% | +12% |
+| The most successful club's share of titles | 33% | 28% |
+
+The money now follows popularity, but the wage bills don't yet follow the money: a computer club signs for need or for
+someone clearly better than its weakest regular, and a player asks the same wage of any club in a division, so a rich
+club's budget mostly goes unspent (nine clubs in ten are within theirs) and its surplus piles up. Letting money buy
+quality is for the market's rules, not the economy's.
+
+A founded world's clubs are less popular (about 45 to 80) than they become once results, cups and stars have had a
+season to work (about 70 to 87), and the curve is anchored on the latter, so a career's first season takes less at the
+gate than it did before.
 
 ## Technical design
 

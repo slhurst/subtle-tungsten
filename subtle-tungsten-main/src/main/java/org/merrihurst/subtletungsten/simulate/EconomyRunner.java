@@ -65,7 +65,8 @@ public final class EconomyRunner {
     private static final Set<LedgerCategory> OPERATING_INCOME = EnumSet.of(LedgerCategory.GATE,
             LedgerCategory.MEMBERSHIP, LedgerCategory.CENTRAL, LedgerCategory.GROUNDS_GRANT, LedgerCategory.MERIT,
             LedgerCategory.PRIZE, LedgerCategory.PARACHUTE, LedgerCategory.SPONSORSHIP, LedgerCategory.SPONSOR_BONUS,
-            LedgerCategory.HOSPITALITY, LedgerCategory.CATERING, LedgerCategory.CUP_PRIZE, LedgerCategory.CUP_GATE);
+            LedgerCategory.HOSPITALITY, LedgerCategory.CATERING, LedgerCategory.MERCHANDISE, LedgerCategory.CUP_PRIZE,
+            LedgerCategory.CUP_GATE);
 
     /**
      * Money that isn't earned or spent on running the club: what a club borrows, repays, or gets for selling a player
@@ -150,7 +151,8 @@ public final class EconomyRunner {
      * What was seen of a season before the next one's ledgers could finish it.
      */
     private record Seen(int season, double meanWage, Map<Integer, Division> divisions,
-                        EconomyReport.Shares shares, Honour honour, int loans, double headroom) {
+                        EconomyReport.Shares shares, Honour honour, int loans, double headroom,
+                        Map<Integer, Double> popularity) {
     }
 
     /**
@@ -185,7 +187,7 @@ public final class EconomyRunner {
                 seen.add(new Seen(beforeLastWeek.season(), meanWage(beforeLastWeek),
                         beforeLastWeek.competition().divisions(), shares(beforeLastWeek, lastWeek),
                         career.competition().honours().getLast(), beforeLastWeek.market().loans().size(),
-                        headroom(beforeLastWeek)));
+                        headroom(beforeLastWeek), popularity(beforeLastWeek)));
             }
         }
         List<EconomyReport.Season> played = new ArrayList<>();
@@ -193,6 +195,12 @@ public final class EconomyRunner {
             played.add(season(seen.get(i), i + 1, ledgers, freeAgents.of(seen.get(i).season())));
         }
         return new EconomyReport.Career(seed, played);
+    }
+
+    private static Map<Integer, Double> popularity(org.merrihurst.subtletungsten.league.career.Career career) {
+        Map<Integer, Double> scores = new HashMap<>();
+        career.money().popularity().forEach((club, popularity) -> scores.put(club, popularity.score()));
+        return scores;
     }
 
     /**
@@ -304,6 +312,17 @@ public final class EconomyRunner {
         }
     }
 
+    /**
+     * @return a club's mean takings in a season from some of the ledger's categories
+     */
+    private static double mean(List<Integer> members, Map<Integer, Map<LedgerCategory, Long>> ledger,
+                               LedgerCategory... categories) {
+        return members.stream().mapToDouble(c -> {
+            Map<LedgerCategory, Long> lines = ledger.getOrDefault(c, Map.of());
+            return java.util.Arrays.stream(categories).mapToLong(k -> lines.getOrDefault(k, 0L)).sum();
+        }).average().orElse(0);
+    }
+
     private static EconomyReport.Season season(Seen seen, int number, Ledgers ledgers,
                                                EconomyReport.FreeAgency freeAgency) {
         Map<Division, List<Integer>> clubs = new EnumMap<>(Division.class);
@@ -312,6 +331,8 @@ public final class EconomyRunner {
         Map<Division, Double> income = new EnumMap<>(Division.class);
         Map<Division, Double> wages = new EnumMap<>(Division.class);
         Map<Division, Double> net = new EnumMap<>(Division.class);
+        Map<Division, EconomyReport.Spread> spread = new EnumMap<>(Division.class);
+        Map<Division, EconomyReport.Sources> sources = new EnumMap<>(Division.class);
         Map<Integer, Map<LedgerCategory, Long>> ledger = ledgers.bySeason.getOrDefault(seen.season(), Map.of());
         clubs.forEach((division, members) -> {
             if (!division.professional()) {
@@ -325,6 +346,23 @@ public final class EconomyRunner {
                     .average().orElse(0));
             wages.put(division, -members.stream().mapToDouble(c -> ledger.getOrDefault(c, Map.of())
                     .getOrDefault(LedgerCategory.WAGES, 0L)).average().orElse(0));
+            spread.put(division, new EconomyReport.Spread(
+                    EconomyReport.Spread.of(members.stream().map(c -> (double) ledger.getOrDefault(c, Map.of())
+                            .entrySet().stream().filter(e -> OPERATING_INCOME.contains(e.getKey()))
+                            .mapToLong(Map.Entry::getValue).sum()).toList()),
+                    EconomyReport.Spread.of(members.stream().map(c -> (double) -ledger.getOrDefault(c, Map.of())
+                            .getOrDefault(LedgerCategory.WAGES, 0L)).toList())));
+            List<Double> liked = members.stream().map(c -> seen.popularity().getOrDefault(c, 50.0)).sorted().toList();
+            int third = Math.max(1, liked.size() / 3);
+            sources.put(division, new EconomyReport.Sources(
+                    mean(members, ledger, LedgerCategory.GATE, LedgerCategory.MEMBERSHIP),
+                    mean(members, ledger, LedgerCategory.CATERING, LedgerCategory.MERCHANDISE,
+                            LedgerCategory.HOSPITALITY),
+                    mean(members, ledger, LedgerCategory.SPONSORSHIP, LedgerCategory.SPONSOR_BONUS),
+                    mean(members, ledger, LedgerCategory.CENTRAL, LedgerCategory.GROUNDS_GRANT),
+                    liked.subList(0, third).stream().mapToDouble(Double::doubleValue).average().orElse(0),
+                    liked.subList(liked.size() - third, liked.size()).stream().mapToDouble(Double::doubleValue)
+                            .average().orElse(0)));
         });
         int fees = ledgers.feeCounts.getOrDefault(seen.season(), 0);
         Map<Division, Integer> under = new EnumMap<>(Division.class);
@@ -344,6 +382,7 @@ public final class EconomyRunner {
         return new EconomyReport.Season(number, seen.meanWage(),
                 fees == 0 ? 0 : (double) ledgers.total(seen.season(), LedgerCategory.TRANSFER_FEE_IN) / fees, fees,
                 seen.loans(), seen.headroom(), freeAgency, income,
-                wages, net, seen.shares(), under, seen.divisions().size(), seen.honour().champions(), promoted, relegated);
+                wages, net, seen.shares(), under, seen.divisions().size(), seen.honour().champions(), promoted, relegated, spread,
+                sources);
     }
 }

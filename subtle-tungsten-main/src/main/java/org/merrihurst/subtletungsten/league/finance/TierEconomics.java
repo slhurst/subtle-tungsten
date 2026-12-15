@@ -12,30 +12,34 @@ import org.merrihurst.subtletungsten.model.league.Division;
  * @param meritStep       the merit payment for each place finished above bottom
  * @param averageWage     the starting point for a player's wage
  * @param awayTrip        the cost of taking a side away for a day's match
- * @param cateringPerHead what a spectator spends on food and drink, after its cost
+ * @param cateringPerHead what a spectator spends on food and drink at a one-day match, after its cost (see
+ *                        {@link Concessions})
+ * @param merchandisePerHead what a spectator of a club of typical popularity spends on programmes and in the club
+ *                        shop at a one-day match, after their cost
  * @param boxSeatPrice    what a place in a hospitality box fetches for a day
  * @param shirtSponsor    the fee a middling club's main shirt sponsor pays
  * @param overdraft       how far into the red a club can go and still pay its wages
  * @param creditLimit     the most a club can owe in building loans
  */
 public record TierEconomics(double crowdFactor, long ticketPrice, long centralMoney, long meritStep, long averageWage,
-                            long awayTrip, long cateringPerHead, long boxSeatPrice, long shirtSponsor, long overdraft,
-                            long creditLimit) {
+                            long awayTrip, double cateringPerHead, double merchandisePerHead, long boxSeatPrice,
+                            long shirtSponsor, long overdraft, long creditLimit) {
 
     // Division One's central money is above the County Championship's on purpose. The County Championship's clubs earn
     // far more from gates, sponsors, boxes and merit payments, so they stay well ahead (EconomyReport's money gap
     // checks it), while Division One's smaller crowds needed the extra central money for its clubs to stay viable when
-    // it was tuned.
-    private static final TierEconomics ONE = new TierEconomics(1, 25, 1_400_000, 100_000, 400_000,
-            12_000, 2, 100, 600_000, 2_500_000, 10_000_000);
-    private static final TierEconomics TWO = new TierEconomics(0.65, 20, 1_700_000, 20_000, 150_000,
-            7_000, 2, 70, 200_000, 1_000_000, 4_000_000);
-    private static final TierEconomics THREE = new TierEconomics(0.45, 15, 1_000_000, 8_000, 70_000,
-            4_000, 2, 50, 80_000, 400_000, 1_500_000);
-    private static final TierEconomics FOUR = new TierEconomics(0.3, 12, 850_000, 4_000, 40_000,
-            3_000, 2, 40, 60_000, 250_000, 1_200_000);
+    // it was tuned. Central money was cut when concessions were added and crowds made to follow popularity more
+    // steeply, so that more of a club's money follows its crowds (see docs/league.md, "Matchday concessions").
+    private static final TierEconomics ONE = new TierEconomics(1, 25, 600_000, 100_000, 400_000,
+            12_000, 5, 2, 100, 600_000, 2_500_000, 10_000_000);
+    private static final TierEconomics TWO = new TierEconomics(0.65, 20, 1_100_000, 20_000, 150_000,
+            7_000, 4, 1.5, 70, 200_000, 1_000_000, 4_000_000);
+    private static final TierEconomics THREE = new TierEconomics(0.45, 15, 920_000, 8_000, 70_000,
+            4_000, 3, 1, 50, 80_000, 400_000, 1_500_000);
+    private static final TierEconomics FOUR = new TierEconomics(0.3, 12, 820_000, 4_000, 40_000,
+            3_000, 2.5, 0.8, 40, 60_000, 250_000, 1_200_000);
     private static final TierEconomics NATIONAL = new TierEconomics(0.15, 9, 200_000, 1_000, 8_000,
-            800, 2, 25, 15_000, 100_000, 350_000);
+            800, 1.5, 0.4, 25, 15_000, 100_000, 350_000);
 
     public static TierEconomics of(Division division) {
         return switch (division) {

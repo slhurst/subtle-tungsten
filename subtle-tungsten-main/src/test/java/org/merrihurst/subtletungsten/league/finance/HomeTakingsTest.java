@@ -1,0 +1,41 @@
+package org.merrihurst.subtletungsten.league.finance;
+
+import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
+import org.merrihurst.subtletungsten.model.league.Division;
+
+import java.util.List;
+import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class HomeTakingsTest {
+
+    private static final Map<CompetitionFormat, Integer> SEASON = Map.of(CompetitionFormat.T20, 6,
+            CompetitionFormat.ONE_DAY, 5, CompetitionFormat.FOUR_DAY, 20);
+
+    private static long takings(double popularity, int capacity) {
+        Support support = new Support(1_000_000, new Popularity(popularity), Division.TWO);
+        return HomeTakings.expected(support, TicketPrices.usual(Division.TWO), capacity,
+                Concessions.of(Division.TWO, support.popularity(), List.of(), 1900), SEASON);
+    }
+
+    @Test
+    void aPopularClubIsExpectedToTakeMoreFromTheSameGround() {
+        assertTrue(takings(90, 30_000) > 1.8 * takings(65, 30_000));
+    }
+
+    @Test
+    void aBiggerGroundIsWorthNothingWithoutTheCrowdToFillIt() {
+        assertEquals(takings(50, 20_000), takings(50, 40_000));
+        assertTrue(takings(90, 4_000) < takings(90, 20_000));
+    }
+
+    @Test
+    void noHomeDaysTakeNothing() {
+        Support support = new Support(1_000_000, Popularity.ORDINARY, Division.TWO);
+        assertEquals(0, HomeTakings.expected(support, TicketPrices.usual(Division.TWO), 10_000,
+                Concessions.of(support), Map.of()));
+    }
+}

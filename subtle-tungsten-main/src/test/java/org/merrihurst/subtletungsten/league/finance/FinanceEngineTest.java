@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.league.finance;
 
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Contract;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Ground;
@@ -27,7 +28,7 @@ class FinanceEngineTest {
         }
         assertEquals(-100_001, finances.ledger().total(1900, LedgerCategory.WAGES));
         assertEquals(-90_000, finances.ledger().total(1900, LedgerCategory.COACHING));
-        assertEquals(850_000, finances.ledger().total(1900, LedgerCategory.CENTRAL));
+        assertEquals(TierEconomics.of(Division.FOUR).centralMoney(), finances.ledger().total(1900, LedgerCategory.CENTRAL));
         assertEquals(35_000, finances.ledger().total(1900, LedgerCategory.GROUNDS_GRANT));
         assertEquals(-35_000, finances.ledger().total(1900, LedgerCategory.GROUND_STAFF));
         assertEquals(-FinanceEngine.upkeep(GROUND), finances.ledger().total(1900, LedgerCategory.UPKEEP));
@@ -48,12 +49,17 @@ class FinanceEngineTest {
     }
 
     @Test
-    void homeDaysBringGateCateringAndHospitality() {
+    void homeDaysBringGateConcessionsAndHospitality() {
         ClubFinances after = FinanceEngine.settle(ClubFinances.opening(1, 0), week(1)
-                .withCricket(List.of(new HomeDay(1_000, 12, false), new HomeDay(2_000, 12, true),
-                        new HomeDay(0, 12, false)), 2)).finances();
+                .withCricket(List.of(new HomeDay(1_000, 12, false, CompetitionFormat.ONE_DAY, null),
+                        new HomeDay(2_000, 12, true, CompetitionFormat.ONE_DAY, null),
+                        new HomeDay(0, 12, false, CompetitionFormat.ONE_DAY, null)), 2)).finances();
+        TierEconomics tier = TierEconomics.of(Division.FOUR);
         assertEquals(12_000, after.ledger().total(1900, LedgerCategory.GATE));
-        assertEquals(6_000, after.ledger().total(1900, LedgerCategory.CATERING));
+        assertEquals(Math.round(3_000 * tier.cateringPerHead()), after.ledger().total(1900, LedgerCategory.CATERING));
+        // An ordinary following buys less in the shop than a typical club's
+        assertEquals(Math.round(3_000 * tier.merchandisePerHead() * Popularity.ORDINARY.factor()
+                        / Popularity.TYPICAL_FACTOR), after.ledger().total(1900, LedgerCategory.MERCHANDISE), 1);
         assertTrue(after.ledger().total(1900, LedgerCategory.HOSPITALITY) > 0);
         assertEquals(-6_000, after.ledger().total(1900, LedgerCategory.TRAVEL));
     }
