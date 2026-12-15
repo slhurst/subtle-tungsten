@@ -133,7 +133,10 @@ public class OverCalculator {
         FieldPlacement placement = null;
         EndInView endInView = conditions.landingOn() == null ? null : EndInView.of(conditions);
         while (legalBalls < 6) {
-            Delivery delivery = conditions.delivery(bowler, striker, nonStriker, keeping, arm);
+            OptionalInt stillNeeded = runsNeeded.isPresent()
+                    ? OptionalInt.of(runsNeeded.getAsInt() - runsInOver) : OptionalInt.empty();
+            Delivery delivery = conditions.delivery(bowler, striker, nonStriker, keeping, arm, legalBalls,
+                    stillNeeded);
             Trajectory trajectory = null;
             Zone towards = null;
             if (conditions.landingOn() != null) {
@@ -365,14 +368,18 @@ public class OverCalculator {
 
         /**
          * The ball the {@code striker} faces next, which differs from the others of the over only in who is at which
-         * end and in what the striker's mind makes of the innings so far.
+         * end, in how far through the over it is and in what the striker's mind makes of the innings so far.
+         *
+         * @param legalBalls  the legal balls already bowled in the over
+         * @param stillNeeded the runs the batting side still needs to win, if it's chasing
          */
-        Delivery delivery(Player bowler, Player striker, Player nonStriker, int keeping, double arm) {
+        Delivery delivery(Player bowler, Player striker, Player nonStriker, int keeping, double arm, int legalBalls,
+                          OptionalInt stillNeeded) {
             PlayerMind batter = minds.batting().mind(striker);
             double ratingLost = minds.bowling().mind(bowler).bowlingRatingLost();
             return new Delivery(bowler, striker, matchType, batter.intent(), pitch, batter.batterState(), ballAge,
                     ratingLost, keeping, batter.pressure(), weather, phase, nonStriker, Landing.NEUTRAL, field, null,
-                    ground, reading(batter, bowler), category, arm);
+                    ground, reading(batter, bowler), category, arm, batter.farm(nonStriker, legalBalls, stillNeeded));
         }
 
         /**

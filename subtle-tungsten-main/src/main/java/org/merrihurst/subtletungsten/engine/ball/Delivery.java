@@ -50,12 +50,14 @@ import java.util.Objects;
  *                    {@link FieldingAttributes#throwing()}). 0 for a side whose throwing all equals its speed, which
  *                    changes nothing. It's the side's as a whole, not the arm of whoever fields the ball, as who
  *                    that is isn't known until the ball has been played. Only the attribute-based calculator uses it
+ * @param farming     how the batter runs to keep the strike from a tailender (see {@link Farming}).
+ *                    {@link Farming#NONE} changes nothing. Only the attribute-based calculator uses it
  */
 public record Delivery(Player bowler, Player batter, MatchType matchType, BattingAggression aggression,
                        PitchAttributes pitch, BatterState batterState, int ballAge, double fatigue, int keeping,
                        Pressure pressure, Weather weather, InningsPhase phase, Player nonStriker,
                        Landing landing, FieldEffect field, Zone towards, GroundEffect ground, FieldReading reading,
-                       Category category, double arm) {
+                       Category category, double arm, Farming farming) {
 
     public Delivery {
         Objects.requireNonNull(bowler, "bowler");
@@ -72,6 +74,7 @@ public record Delivery(Player bowler, Player batter, MatchType matchType, Battin
         Objects.requireNonNull(ground, "ground");
         Objects.requireNonNull(reading, "reading");
         Objects.requireNonNull(category, "category");
+        Objects.requireNonNull(farming, "farming");
     }
 
     /**
@@ -81,7 +84,7 @@ public record Delivery(Player bowler, Player batter, MatchType matchType, Battin
      * {@link Weather#NEUTRAL} weather, no {@link InningsPhase phase}, no non-striker to count, a
      * {@link Landing#NEUTRAL neutral} landing, the {@link FieldEffect#STANDARD standard} field, no modelled
      * direction for the shot, the {@link GroundEffect#NEUTRAL reference} ground, nothing read into the field, a
-     * {@link Category#MEN men's} match and a side whose arms are as their speed. The
+     * {@link Category#MEN men's} match, a side whose arms are as their speed and no farming of the strike. The
      * {@code with} methods change one thing from there. Unlike {@code OverCalculator.Conditions.of}, which is the start of an
      * innings and so has a new ball, the ball here is the age at which its age makes no difference, so that only what a
      * test changes counts.
@@ -90,22 +93,22 @@ public record Delivery(Player bowler, Player batter, MatchType matchType, Battin
         return new Delivery(bowler, batter, matchType, BattingAggression.NEUTRAL, PitchAttributes.MIDWAY,
                 BatterState.NEW, AttributeBasedBallCalculator.NEW_BALL_OVERS, 0, FieldingAttributes.AVERAGE_RATING,
                 Pressure.NONE, Weather.NEUTRAL, InningsPhase.NONE, null, Landing.NEUTRAL,
-                FieldEffect.STANDARD, null, GroundEffect.NEUTRAL, FieldReading.NONE, Category.MEN, 0);
+                FieldEffect.STANDARD, null, GroundEffect.NEUTRAL, FieldReading.NONE, Category.MEN, 0, Farming.NONE);
     }
 
     public Delivery withAggression(BattingAggression aggression) {
         return new Delivery(bowler, batter, matchType, aggression, pitch, batterState, ballAge, fatigue, keeping,
-                pressure, weather, phase, nonStriker, landing, field, towards, ground, reading, category, arm);
+                pressure, weather, phase, nonStriker, landing, field, towards, ground, reading, category, arm, farming);
     }
 
     public Delivery withPitch(PitchAttributes pitch) {
         return new Delivery(bowler, batter, matchType, aggression, pitch, batterState, ballAge, fatigue, keeping,
-                pressure, weather, phase, nonStriker, landing, field, towards, ground, reading, category, arm);
+                pressure, weather, phase, nonStriker, landing, field, towards, ground, reading, category, arm, farming);
     }
 
     public Delivery withBatterState(BatterState batterState) {
         return new Delivery(bowler, batter, matchType, aggression, pitch, batterState, ballAge, fatigue, keeping,
-                pressure, weather, phase, nonStriker, landing, field, towards, ground, reading, category, arm);
+                pressure, weather, phase, nonStriker, landing, field, towards, ground, reading, category, arm, farming);
     }
 
     /**
@@ -117,71 +120,76 @@ public record Delivery(Player bowler, Player batter, MatchType matchType, Battin
 
     public Delivery withBallAge(int ballAge) {
         return new Delivery(bowler, batter, matchType, aggression, pitch, batterState, ballAge, fatigue, keeping,
-                pressure, weather, phase, nonStriker, landing, field, towards, ground, reading, category, arm);
+                pressure, weather, phase, nonStriker, landing, field, towards, ground, reading, category, arm, farming);
     }
 
     public Delivery withFatigue(double fatigue) {
         return new Delivery(bowler, batter, matchType, aggression, pitch, batterState, ballAge, fatigue, keeping,
-                pressure, weather, phase, nonStriker, landing, field, towards, ground, reading, category, arm);
+                pressure, weather, phase, nonStriker, landing, field, towards, ground, reading, category, arm, farming);
     }
 
     public Delivery withKeeping(int keeping) {
         return new Delivery(bowler, batter, matchType, aggression, pitch, batterState, ballAge, fatigue, keeping,
-                pressure, weather, phase, nonStriker, landing, field, towards, ground, reading, category, arm);
+                pressure, weather, phase, nonStriker, landing, field, towards, ground, reading, category, arm, farming);
     }
 
     public Delivery withPressure(Pressure pressure) {
         return new Delivery(bowler, batter, matchType, aggression, pitch, batterState, ballAge, fatigue, keeping,
-                pressure, weather, phase, nonStriker, landing, field, towards, ground, reading, category, arm);
+                pressure, weather, phase, nonStriker, landing, field, towards, ground, reading, category, arm, farming);
     }
 
     public Delivery withWeather(Weather weather) {
         return new Delivery(bowler, batter, matchType, aggression, pitch, batterState, ballAge, fatigue, keeping,
-                pressure, weather, phase, nonStriker, landing, field, towards, ground, reading, category, arm);
+                pressure, weather, phase, nonStriker, landing, field, towards, ground, reading, category, arm, farming);
     }
 
     public Delivery withPhase(InningsPhase phase) {
         return new Delivery(bowler, batter, matchType, aggression, pitch, batterState, ballAge, fatigue, keeping,
-                pressure, weather, phase, nonStriker, landing, field, towards, ground, reading, category, arm);
+                pressure, weather, phase, nonStriker, landing, field, towards, ground, reading, category, arm, farming);
     }
 
     public Delivery withNonStriker(Player nonStriker) {
         return new Delivery(bowler, batter, matchType, aggression, pitch, batterState, ballAge, fatigue, keeping,
-                pressure, weather, phase, nonStriker, landing, field, towards, ground, reading, category, arm);
+                pressure, weather, phase, nonStriker, landing, field, towards, ground, reading, category, arm, farming);
     }
 
     public Delivery withLanding(Landing landing) {
         return new Delivery(bowler, batter, matchType, aggression, pitch, batterState, ballAge, fatigue, keeping,
-                pressure, weather, phase, nonStriker, landing, field, towards, ground, reading, category, arm);
+                pressure, weather, phase, nonStriker, landing, field, towards, ground, reading, category, arm, farming);
     }
 
     public Delivery withField(FieldEffect field) {
         return new Delivery(bowler, batter, matchType, aggression, pitch, batterState, ballAge, fatigue, keeping,
-                pressure, weather, phase, nonStriker, landing, field, towards, ground, reading, category, arm);
+                pressure, weather, phase, nonStriker, landing, field, towards, ground, reading, category, arm, farming);
     }
 
     public Delivery withTowards(Zone towards) {
         return new Delivery(bowler, batter, matchType, aggression, pitch, batterState, ballAge, fatigue, keeping,
-                pressure, weather, phase, nonStriker, landing, field, towards, ground, reading, category, arm);
+                pressure, weather, phase, nonStriker, landing, field, towards, ground, reading, category, arm, farming);
     }
 
     public Delivery withGround(GroundEffect ground) {
         return new Delivery(bowler, batter, matchType, aggression, pitch, batterState, ballAge, fatigue, keeping,
-                pressure, weather, phase, nonStriker, landing, field, towards, ground, reading, category, arm);
+                pressure, weather, phase, nonStriker, landing, field, towards, ground, reading, category, arm, farming);
     }
 
     public Delivery withReading(FieldReading reading) {
         return new Delivery(bowler, batter, matchType, aggression, pitch, batterState, ballAge, fatigue, keeping,
-                pressure, weather, phase, nonStriker, landing, field, towards, ground, reading, category, arm);
+                pressure, weather, phase, nonStriker, landing, field, towards, ground, reading, category, arm, farming);
     }
 
     public Delivery withCategory(Category category) {
         return new Delivery(bowler, batter, matchType, aggression, pitch, batterState, ballAge, fatigue, keeping,
-                pressure, weather, phase, nonStriker, landing, field, towards, ground, reading, category, arm);
+                pressure, weather, phase, nonStriker, landing, field, towards, ground, reading, category, arm, farming);
     }
 
     public Delivery withArm(double arm) {
         return new Delivery(bowler, batter, matchType, aggression, pitch, batterState, ballAge, fatigue, keeping,
-                pressure, weather, phase, nonStriker, landing, field, towards, ground, reading, category, arm);
+                pressure, weather, phase, nonStriker, landing, field, towards, ground, reading, category, arm, farming);
+    }
+
+    public Delivery withFarming(Farming farming) {
+        return new Delivery(bowler, batter, matchType, aggression, pitch, batterState, ballAge, fatigue, keeping,
+                pressure, weather, phase, nonStriker, landing, field, towards, ground, reading, category, arm, farming);
     }
 }

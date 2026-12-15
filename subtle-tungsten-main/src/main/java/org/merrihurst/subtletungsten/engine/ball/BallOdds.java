@@ -384,6 +384,35 @@ final class BallOdds {
     }
 
     /**
+     * How much more likely a batter is to get out in a collapse, as a share of the usual chance, for each wicket in
+     * quick succession beyond the first (see {@link Pressure#quickWickets}).
+     */
+    static final double COLLAPSE_WICKET_RISK = 0.1;
+
+    /**
+     * The most quick wickets beyond the first that count, so a collapse makes a wicket at most a fifth more likely.
+     * Without a cap, one bad spell would snowball through the rest of the side.
+     */
+    static final int MOST_COLLAPSE_WICKETS = 2;
+
+    /**
+     * Adjusts an approach for a collapse: two or more wickets in quick succession unsettle the batters, until the new
+     * pair have been together a while (see {@link Pressure#QUICK_BALLS}). A batter feels it as much as {@code calm}
+     * says (see {@link #calm}). Only a batter with traits of their own feels it ({@link BattingAttributes#rated}), so
+     * one nobody has rated plays exactly as before collapses counted. The wicket odds were tuned before then; the few
+     * wickets this adds are part of how real collapses come about, so they weren't tuned back out.
+     */
+    Approach inACollapse(Approach approach, Pressure pressure, BattingAttributes batting) {
+        int beyondFirst = Math.min(pressure.quickWickets() - 1, MOST_COLLAPSE_WICKETS);
+        if (beyondFirst <= 0 || !batting.rated()) {
+            return approach;
+        }
+        double wicketFactor = 1 + COLLAPSE_WICKET_RISK * beyondFirst * calm(batting);
+        return new Approach(approach.wicketFactor() * wicketFactor, approach.scoringFactor(),
+                approach.boundaryFactor(), approach.sixFactor());
+    }
+
+    /**
      * @return how much of what pressure and the nineties do to the batter they feel: 1 for a batter
      * whose composure equals their overall rating, falling evenly to none {@link #COMPOSURE_POINTS} above it and
      * rising to twice as much as far below

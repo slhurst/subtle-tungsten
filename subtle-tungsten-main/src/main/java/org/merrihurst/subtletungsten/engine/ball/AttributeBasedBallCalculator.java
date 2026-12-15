@@ -61,7 +61,10 @@ import static org.merrihurst.subtletungsten.engine.ball.BallOdds.NEUTRAL_EDGE;
  *     <li>each player's {@link Player#form() form} for the match adds to all their batting abilities, or to their
  *     bowling rating</li>
  *     <li>a run of dot balls makes a wicket a little more likely, and a settled partnership a little less (see
- *     {@link Pressure})</li>
+ *     {@link Pressure}), and two or more wickets in quick succession unsettle the batters in a collapse (see
+ *     {@link BallOdds#inACollapse})</li>
+ *     <li>a set batter farming the strike from a tailender turns down singles early in the over and looks for one
+ *     at its end (see {@link Farming})</li>
  *     <li>in a limited-overs innings, the powerplay's field gives more boundaries and more catches, and the middle
  *     overs' field fewer runs (see {@link BallOdds#inPhase})</li>
  *     <li>a field other than the standard one trades wickets, runs and boundaries against it, by how well each covers
@@ -126,6 +129,13 @@ public class AttributeBasedBallCalculator implements BallCalculator {
      * seamer 10 points and a fully worn one costs them 10. Like the other pitch rates, it's tuned independently.
      */
     static final double RATING_PER_SEAM_POINT = 0.4;
+
+    /**
+     * How many times as many balls a batter farming the strike scores off when looking for a single at the end of an
+     * over (see {@link Farming#LOOK_FOR_ONE}), with as much smaller a share of them going to the rope. It makes up for
+     * some of the singles turned down earlier in the over, so farming moves the strike more than it moves the score.
+     */
+    static final double LOOKING_FOR_ONE = 1.25;
 
     /**
      * Bowling rating points a seamer gains with a brand-new ball, while it's hard and shiny and swings. The bonus
@@ -309,10 +319,10 @@ public class AttributeBasedBallCalculator implements BallCalculator {
                 - accuracyEdge(bowling, delivery.landing()) - NEUTRAL_EDGE + shortBall + landing.scoringEdge();
 
         double calm = BallOdds.calm(batting);
-        BallOdds.Approach chosen = odds.underPressure(
+        BallOdds.Approach chosen = odds.inACollapse(odds.underPressure(
                 odds.whenFaced(BallOdds.Approach.of(aggression, batting)
                         .times(BallOdds.Approach.of(delivery.reading(), batting)), delivery.batterState(), calm),
-                delivery.pressure(), calm);
+                delivery.pressure(), calm), delivery.pressure(), batting);
         BallOdds.Approach field = FieldOdds.of(delivery);
         GroundOdds ground = GroundOdds.of(delivery);
         BallOdds.Approach scoring = chosen.withField(field).withField(BallOdds.power(batting))
@@ -335,8 +345,28 @@ public class AttributeBasedBallCalculator implements BallCalculator {
         return switch (odds.wicket(random, survivalEdge, survival, catches)) {
             case OUT -> wicket(random, batter, mix.withRunOuts(runOutRisk).withFewerCatches(catches));
             case CAUGHT_BY_THE_FIELD -> new BallResult(0, true, batter, WicketType.CAUGHT);
-            case NOT_OUT -> new BallResult(odds.runs(random, scoringEdge, scoring, running), false, batter, null);
+            case NOT_OUT -> new BallResult(farmed(odds.runs(random, scoringEdge,
+                    lookingForOne(scoring, delivery.farming()), running), delivery.farming()), false, batter, null);
         };
+    }
+
+    /**
+     * @return the approach of a batter farming the strike: at the end of the over, one looking for a single scores off
+     * {@link #LOOKING_FOR_ONE} times as many balls and sends fewer to the rope, pushing into the gaps rather than
+     * swinging. Otherwise the approach is left as it was, so it draws as before
+     */
+    private static BallOdds.Approach lookingForOne(BallOdds.Approach scoring, Farming farming) {
+        return farming == Farming.LOOK_FOR_ONE
+                ? scoring.withField(new BallOdds.Approach(1, LOOKING_FOR_ONE, 1 / LOOKING_FOR_ONE)) : scoring;
+    }
+
+    /**
+     * @return the runs taken off a ball that would have gone for {@code runs}: early in the over, a batter farming the
+     * strike turns down a single, so it's a dot ball. It's decided after the draw, so it draws the same numbers. Only
+     * runs off the bat come through here, as byes, leg byes and the rest are drawn as extras
+     */
+    private static int farmed(int runs, Farming farming) {
+        return farming == Farming.REFUSE_SINGLES && runs == 1 ? 0 : runs;
     }
 
     /**

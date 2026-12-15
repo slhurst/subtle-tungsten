@@ -8,6 +8,7 @@ import org.merrihurst.subtletungsten.model.PitchAttributes;
 import org.merrihurst.subtletungsten.model.pitch.End;
 import org.merrihurst.subtletungsten.model.pitch.PitchType;
 import org.merrihurst.subtletungsten.model.pitch.WideLines;
+import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
@@ -38,7 +39,8 @@ import java.util.function.ToDoubleFunction;
  * because the batters have changed.
  * <p>
  * In the same way it prefers a quick bowler when a batter at the crease is weak against the short ball, the quicker the
- * bowler the more so. That too only counts when a new bowler comes on.
+ * bowler the more so, and a seamer or a spinner when a batter at the crease is weak against seam or spin. Those too
+ * only count when a new bowler comes on.
  * <p>
  * It prefers a spinner, too, when they'd be bowling at rough outside the off stump of a batter at the crease. Which
  * end the over is bowled from decides which rough that is.
@@ -379,9 +381,28 @@ public final class BasedOnPreviousSpellBowlerChooser {
             long turnedAwayFrom = batters.stream()
                     .filter(batter -> bowling.turnsAwayFrom(batter.battingAttributes().hand()))
                     .count();
-            return rating + pitchPreference(bowling, stage) + turnedAwayFrom * TURNING_AWAY_PREFERENCE / 2;
+            return rating + pitchPreference(bowling, stage) + turnedAwayFrom * TURNING_AWAY_PREFERENCE / 2
+                    + stylePreference(bowling, batters);
         }
-        return rating + pitchPreference(bowling, stage) + shortBallPreference(bowling, batters, stage);
+        return rating + pitchPreference(bowling, stage) + shortBallPreference(bowling, batters, stage)
+                + stylePreference(bowling, batters);
+    }
+
+    /**
+     * Rating points the chooser credits a bowler with for the weaknesses against their kind of bowling, seam or spin,
+     * of the batters at the crease. {@code AttributeBasedBallCalculator} counts a batter's ability against the
+     * bowler's kind for half of each edge, so a batter that many points weaker against it than overall loses half as
+     * many from each, and each counts for their {@link #SHARE_OF_THE_OVER} of that. As with the short ball, a strength
+     * costs nothing, as a captain looks for a weakness to attack.
+     */
+    private static double stylePreference(BowlingAttributes bowling, List<Player> batters) {
+        return batters.stream()
+                .mapToDouble(batter -> {
+                    BattingAttributes batting = batter.battingAttributes();
+                    int against = bowling.style().isSpin() ? batting.spinAbility() : batting.seamAbility();
+                    return Math.max(0, batting.overallRating() - against) / 2.0 * SHARE_OF_THE_OVER;
+                })
+                .sum();
     }
 
     /**

@@ -18,8 +18,6 @@ each, as getting set and fielding did, so totals stay realistic.
 
 - **More detailed attributes.** Composure, stamina, death bowling, close catching and throwing: now planned in
   `player-attributes.md`.
-- **Batter against bowling type.** A match-up is rating against rating. A lean in each batter for or against pace,
-  spin and the short ball would make match-ups personal, and `BasedOnPreviousSpellBowlerChooser` already weighs them.
 - **Form across matches.** A run of scores lifts or lowers a player's confidence. It's the "memory across matches" of
   `player-minds.md`, and needs something saved.
 
@@ -33,13 +31,6 @@ each, as getting set and fielding did, so totals stay realistic.
   middle: a batter could retire hurt and come back, or a bowler break down in a spell.
 - **Ball changes.** A ball knocked out of shape or lost is replaced, which changes the swing in the middle of an
   innings.
-
-## Batting
-
-- **Farming the strike.** A set batter with a tailender turns down singles early in the over and takes one off the
-  fifth or sixth ball. `Delivery.nonStriker` is there to read.
-- **Collapses.** A wicket raises the next batter's risk only by their not being set. A small rise in nerves after two
-  quick wickets would give real collapses.
 
 ## Bowling
 
