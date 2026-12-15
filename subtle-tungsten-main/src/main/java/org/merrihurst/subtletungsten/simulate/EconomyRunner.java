@@ -24,9 +24,11 @@ import org.merrihurst.subtletungsten.league.finance.LedgerEntry;
 import org.merrihurst.subtletungsten.league.history.PreHistory;
 import org.merrihurst.subtletungsten.league.market.MarketBook;
 import org.merrihurst.subtletungsten.league.market.PlayerValuation;
+import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.league.world.PlayerGenerator;
 import org.merrihurst.subtletungsten.league.world.WorldGenerator;
 import org.merrihurst.subtletungsten.league.world.YoungPlayers;
+import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Contract;
 import org.merrihurst.subtletungsten.model.league.Division;
@@ -106,6 +108,8 @@ public final class EconomyRunner {
      */
     private static final class Ledgers implements MoneyObserver {
         final Map<Integer, Map<Integer, Map<LedgerCategory, Long>>> bySeason = new HashMap<>();
+        /** The women's sides' lines, by their club, and every line of a town club, which has only a women's side. */
+        final Map<Integer, Map<Integer, Map<LedgerCategory, Long>>> womenBySeason = new HashMap<>();
         final Map<Integer, Integer> feeCounts = new HashMap<>();
         final Map<Integer, Integer> lastSeen = new HashMap<>();
         final Set<String> administrations = new HashSet<>();
@@ -121,7 +125,9 @@ public final class EconomyRunner {
                         continue;
                     }
                     newest = Math.max(newest, when);
-                    bySeason.computeIfAbsent(entry.season(), _ -> new HashMap<>())
+                    boolean women = entry.side() == Category.WOMEN
+                            || ClubIds.isTown(club);
+                    (women ? womenBySeason : bySeason).computeIfAbsent(entry.season(), _ -> new HashMap<>())
                             .computeIfAbsent(club, _ -> new EnumMap<>(LedgerCategory.class))
                             .merge(entry.category(), entry.amount(), Long::sum);
                     if (entry.category() == LedgerCategory.TRANSFER_FEE_IN) {
@@ -150,9 +156,9 @@ public final class EconomyRunner {
     /**
      * What was seen of a season before the next one's ledgers could finish it.
      */
-    private record Seen(int season, double meanWage, Map<Integer, Division> divisions,
+    private record Seen(int season, double meanWage, Map<Integer, Division> divisions, Map<Integer, Division> women,
                         EconomyReport.Shares shares, Honour honour, int loans, double headroom,
-                        Map<Integer, Double> popularity) {
+                        Map<Integer, Double> popularity, Map<Integer, Long> balances, Map<Integer, Integer> capacities) {
     }
 
     /**
@@ -185,9 +191,11 @@ public final class EconomyRunner {
             if (career.season() != before.season()) {
                 // The season has rolled over, which has its honours
                 seen.add(new Seen(beforeLastWeek.season(), meanWage(beforeLastWeek),
-                        beforeLastWeek.competition().divisions(), shares(beforeLastWeek, lastWeek),
+                        beforeLastWeek.competition().divisions(), beforeLastWeek.women().divisions(),
+                        shares(beforeLastWeek, lastWeek),
                         career.competition().honours().getLast(), beforeLastWeek.market().loans().size(),
-                        headroom(beforeLastWeek), popularity(beforeLastWeek)));
+                        headroom(beforeLastWeek), popularity(beforeLastWeek), balances(career),
+                        capacities(career)));
             }
         }
         List<EconomyReport.Season> played = new ArrayList<>();
@@ -195,6 +203,18 @@ public final class EconomyRunner {
             played.add(season(seen.get(i), i + 1, ledgers, freeAgents.of(seen.get(i).season())));
         }
         return new EconomyReport.Career(seed, played);
+    }
+
+    private static Map<Integer, Long> balances(org.merrihurst.subtletungsten.league.career.Career career) {
+        Map<Integer, Long> balances = new HashMap<>();
+        career.money().finances().forEach((club, finances) -> balances.put(club, finances.balance()));
+        return balances;
+    }
+
+    private static Map<Integer, Integer> capacities(org.merrihurst.subtletungsten.league.career.Career career) {
+        Map<Integer, Integer> capacities = new HashMap<>();
+        career.money().stadiums().forEach((club, stadium) -> capacities.put(club, stadium.ground().capacity()));
+        return capacities;
     }
 
     private static Map<Integer, Double> popularity(org.merrihurst.subtletungsten.league.career.Career career) {
@@ -365,6 +385,21 @@ public final class EconomyRunner {
                             .average().orElse(0)));
         });
         int fees = ledgers.feeCounts.getOrDefault(seen.season(), 0);
+        Map<Division, EconomyReport.Holdings> holdings = new EnumMap<>(Division.class);
+        clubs.forEach((division, members) -> {
+            if (!division.professional() || members.isEmpty()) {
+                return;
+            }
+            List<Long> balances = members.stream().map(c -> seen.balances().getOrDefault(c, 0L)).sorted().toList();
+            holdings.put(division, new EconomyReport.Holdings(balances.get(balances.size() / 2), balances.getLast(),
+                    members.stream().mapToInt(c -> seen.capacities().getOrDefault(c, 0)).average().orElse(0),
+                    members.stream().mapToInt(c -> seen.capacities().getOrDefault(c, 0)).max().orElse(0),
+                    -mean(members, ledger, LedgerCategory.BUILDING),
+                    -mean(members, ledger, LedgerCategory.COACHING, LedgerCategory.MEDICAL, LedgerCategory.YOUTH,
+                            LedgerCategory.GROUND_STAFF, LedgerCategory.GROUNDSPERSON)));
+        });
+        Map<Division, EconomyReport.Books> women = womensBooks(seen,
+                ledgers.womenBySeason.getOrDefault(seen.season(), Map.of()));
         Map<Division, Integer> under = new EnumMap<>(Division.class);
         ledgers.administrations.stream().filter(a -> a.endsWith("/" + seen.season()))
                 .map(a -> seen.divisions().get(Integer.parseInt(a.substring(0, a.indexOf('/')))))
@@ -383,6 +418,42 @@ public final class EconomyRunner {
                 fees == 0 ? 0 : (double) ledgers.total(seen.season(), LedgerCategory.TRANSFER_FEE_IN) / fees, fees,
                 seen.loans(), seen.headroom(), freeAgency, income,
                 wages, net, seen.shares(), under, seen.divisions().size(), seen.honour().champions(), promoted, relegated, spread,
-                sources);
+                sources, women, holdings);
+    }
+
+    /**
+     * @return a women's side's mean books in a season, by its division, from the women's lines of its club's ledger
+     */
+    private static Map<Division, EconomyReport.Books> womensBooks(Seen seen,
+                                                                   Map<Integer, Map<LedgerCategory, Long>> ledger) {
+        Map<Division, List<Integer>> clubs = new EnumMap<>(Division.class);
+        seen.women().forEach((side, division) -> {
+            int club = ClubIds.clubOf(side);
+            if (club < ClubIds.FIRST_AMATEUR) {
+                clubs.computeIfAbsent(division, _ -> new ArrayList<>()).add(club);
+            }
+        });
+        Map<Division, EconomyReport.Books> books = new EnumMap<>(Division.class);
+        clubs.forEach((division, members) -> {
+            List<Double> income = members.stream().map(c -> (double) sum(ledger, c,
+                    OPERATING_INCOME::contains)).toList();
+            List<Double> wages = members.stream().map(c -> (double) -ledger.getOrDefault(c, Map.of())
+                    .getOrDefault(LedgerCategory.WAGES, 0L)).toList();
+            double net = members.stream().mapToDouble(c -> sum(ledger, c, k -> !EXCLUDED_FROM_NET.contains(k)))
+                    .average().orElse(0);
+            books.put(division, new EconomyReport.Books(average(income), average(wages), net,
+                    new EconomyReport.Spread(EconomyReport.Spread.of(income), EconomyReport.Spread.of(wages))));
+        });
+        return books;
+    }
+
+    private static long sum(Map<Integer, Map<LedgerCategory, Long>> ledger, int club,
+                            java.util.function.Predicate<LedgerCategory> counted) {
+        return ledger.getOrDefault(club, Map.of()).entrySet().stream().filter(e -> counted.test(e.getKey()))
+                .mapToLong(Map.Entry::getValue).sum();
+    }
+
+    private static double average(List<Double> values) {
+        return values.stream().mapToDouble(Double::doubleValue).average().orElse(0);
     }
 }

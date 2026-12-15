@@ -10,8 +10,10 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.OptionalDouble;
 import java.util.Set;
+import java.util.function.ToDoubleFunction;
 import java.util.stream.Collectors;
 
 /**
@@ -99,14 +101,19 @@ public record EconomyReport(List<Career> careers) {
      * @param relegated         the clubs that went down
      * @param spread            how far apart a division's richest and poorest clubs were, by division
      * @param sources           where a division's money came from, by division
+     * @param women             a women's side's books, by its division, counted apart from its club's men's
+     * @param holdings          what a division's clubs had banked and built at the season's end, by division
      */
     public record Season(int number, double meanWage, double meanFee, int transfers, int loans, double headroom,
                          FreeAgency freeAgency, Map<Division, Double> income,
                          Map<Division, Double> wages, Map<Division, Double> net, Shares shares,
                          Map<Division, Integer> administrations, int clubSeasons,
                          Map<Division, Integer> champions, Set<Integer> promoted, Set<Integer> relegated,
-                         Map<Division, Spread> spread, Map<Division, Sources> sources) {
+                         Map<Division, Spread> spread, Map<Division, Sources> sources, Map<Division, Books> women,
+                         Map<Division, Holdings> holdings) {
         public Season {
+            holdings = Map.copyOf(holdings);
+            women = Map.copyOf(women);
             spread = Map.copyOf(spread);
             sources = Map.copyOf(sources);
             income = Map.copyOf(income);
@@ -140,6 +147,32 @@ public record EconomyReport(List<Career> careers) {
                     .mapToDouble(Double::doubleValue).average().orElse(0);
             return bottom <= 0 ? 0 : top / bottom;
         }
+    }
+
+    /**
+     * A division's sides' mean books in a season, from their own lines of their clubs' ledgers.
+     *
+     * @param income operating income
+     * @param wages  the wage bill
+     * @param net    income less everything spent, which for a side that shares its club's ground and staff is only
+     *               what it spends itself
+     */
+    public record Books(double income, double wages, double net, Spread spread) {
+    }
+
+    /**
+     * What a division's clubs had once a season's money year was over, after the winter, and what they spent in it on
+     * their grounds and staff.
+     *
+     * @param medianBalance the middle club's bank balance
+     * @param topBalance    the richest club's
+     * @param meanCapacity  a club's mean ground capacity
+     * @param topCapacity   the biggest ground's
+     * @param building      a club's mean spending on building in the season
+     * @param staff         a club's mean spending on coaching, medical, youth and ground staff and its groundsperson
+     */
+    public record Holdings(double medianBalance, double topBalance, double meanCapacity, double topCapacity,
+                           double building, double staff) {
     }
 
     /**
@@ -393,6 +426,66 @@ public record EconomyReport(List<Career> careers) {
         return String.format(Locale.ROOT, "%.1f%%", share * 100);
     }
 
+    /**
+     * @return a women's division's mean of a figure of its sides' books, over the seasons it was played
+     */
+    double women(ToDoubleFunction<Books> figure, Division division) {
+        // A figure of nothing is a season the side's money wasn't seen in, as with the men's spreads
+        return everySeason().stream().map(s -> s.women().get(division)).filter(Objects::nonNull)
+                .mapToDouble(figure).filter(x -> x != 0).average().orElse(0);
+    }
+
+    /**
+     * @return a division's mean of a figure of its clubs' holdings, over the seasons in a range of the careers' years
+     */
+    double holding(ToDoubleFunction<Holdings> figure, Division division, int from, int to) {
+        return careers.stream().flatMap(c -> c.seasons().stream().skip(from).limit(Math.max(0, to - from)))
+                .map(s -> s.holdings().get(division)).filter(Objects::nonNull).mapToDouble(figure)
+                .average().orElse(0);
+    }
+
+    private void holdings(StringBuilder out) {
+        if (everySeason().stream().allMatch(s -> s.holdings().isEmpty())) {
+            return;
+        }
+        int years = seasonsPlayed();
+        int half = years / 2;
+        out.append("Per division, after the winter, the median and the richest club's balance, the mean and the biggest"
+                + " ground, and a club's mean spending a season on building and staff (the whole career; then its last"
+                + " half's balances):\n");
+        for (Division division : Division.of(Category.MEN)) {
+            if (!division.professional() || holding(Holdings::meanCapacity, division, 0, years) == 0) {
+                continue;
+            }
+            out.append(String.format(Locale.ROOT,
+                    "  %-22s balance %,12.0f / %,12.0f  ground %,7.0f / %,7.0f  building %,10.0f  staff %,10.0f"
+                            + "  (last half: balance %,12.0f / %,12.0f)%n",
+                    division.label(), holding(Holdings::medianBalance, division, 0, years),
+                    holding(Holdings::topBalance, division, 0, years),
+                    holding(Holdings::meanCapacity, division, 0, years),
+                    holding(Holdings::topCapacity, division, 0, years),
+                    holding(Holdings::building, division, 0, years), holding(Holdings::staff, division, 0, years),
+                    holding(Holdings::medianBalance, division, half, years),
+                    holding(Holdings::topBalance, division, half, years)));
+        }
+    }
+
+    private void women(StringBuilder out) {
+        if (everySeason().stream().allMatch(s -> s.women().isEmpty())) {
+            return;
+        }
+        out.append("Women's sides, counted apart from their clubs' men's: per division, a side's mean a season (income /"
+                + " wage bill / net of its own costs), and its spreads:\n");
+        for (Division division : Division.of(Category.WOMEN)) {
+            double income = women(Books::income, division);
+            if (income > 0) {
+                out.append(String.format(Locale.ROOT, "  %-30s %,12.0f / %,12.0f / %,12.0f  spread %.2f / %.2f%n",
+                        division.label(), income, women(Books::wages, division), women(Books::net, division),
+                        women(b -> b.spread().income(), division), women(b -> b.spread().wages(), division)));
+            }
+        }
+    }
+
     public boolean passed() {
         return checks().stream().allMatch(Check::passed);
     }
@@ -434,6 +527,8 @@ public record EconomyReport(List<Career> careers) {
                         mean(sources, Sources::leastPopular), mean(sources, Sources::mostPopular)));
             }
         }
+        holdings(out);
+        women(out);
         List<Season> seasons = everySeason();
         out.append(String.format(Locale.ROOT, "Free agents as good as a typical Division Three player: %.0f at pre-season, %.0f at mid-season"
                         + " (%.0f as good as Division One's); "

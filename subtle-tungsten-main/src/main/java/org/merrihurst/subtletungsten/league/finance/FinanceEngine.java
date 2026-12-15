@@ -83,19 +83,22 @@ public final class FinanceEngine {
         Concessions spend = Concessions.of(week.division(), week.popularity(), week.sponsorships(), week.season());
         for (HomeDay day : week.homeDays()) {
             if (!day.cup()) {
-                cash.add(new Cash(LedgerCategory.GATE, day.crowd() * day.ticketPrice(), "Gate"));
+                cash.add(new Cash(LedgerCategory.GATE, day.crowd() * day.ticketPrice(), "Gate", day.side()));
             }
             // A cup tie's concessions are the home club's own, though its gate is shared
             cash.add(new Cash(LedgerCategory.CATERING,
-                    Math.round(day.crowd() * spend.foodAndDrink(day.format(), day.sky())), "Food and drink"));
+                    Math.round(day.crowd() * spend.foodAndDrink(day.format(), day.sky())), "Food and drink",
+                    day.side()));
             cash.add(new Cash(LedgerCategory.MERCHANDISE,
-                    Math.round(day.crowd() * spend.merchandise(day.format())), "Programmes and the shop"));
+                    Math.round(day.crowd() * spend.merchandise(day.format())), "Programmes and the shop",
+                    day.side()));
             // Boxes sell as well as the ground does
             double demand = week.ground().capacity() == 0 ? 0
                     : Math.min(1, (double) day.crowd() / week.ground().capacity());
             long places = Math.round(week.ground().hospitalityBoxes() * SEATS_PER_BOX * (0.3 + 0.7 * demand));
             if (day.crowd() > 0) {
-                cash.add(new Cash(LedgerCategory.HOSPITALITY, places * tier.boxSeatPrice(), "Hospitality"));
+                cash.add(new Cash(LedgerCategory.HOSPITALITY, places * tier.boxSeatPrice(), "Hospitality",
+                        day.side()));
             }
         }
     }

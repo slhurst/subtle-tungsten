@@ -43,7 +43,7 @@ public record Ledger(long balance, List<LedgerEntry> entries, List<SeasonSummary
                 continue;
             }
             long signed = item.category().income() ? item.amount() : -item.amount();
-            added.add(new LedgerEntry(season, week, item.category(), signed, item.note()));
+            added.add(new LedgerEntry(season, week, item.category(), signed, item.note(), item.side()));
             total += signed;
         }
         return new Ledger(total, added, history);
