@@ -100,7 +100,7 @@ public record Boundary(List<Double> radiiM) {
      * its mean is {@link #WOMEN_BROUGHT_IN_M} nearer, then clamped to between {@link #WOMEN_SHORTEST_M} and
      * {@link #WOMEN_LONGEST_M}. Where the clamp bites on a lopsided ground, the long side comes in more than the short
      * one, as a groundsman's rope would. A round ground stays round, and the reference ground becomes the women's
-     * reference
+     * reference.
      */
     public Boundary forWomen() {
         double mean = meanM();
