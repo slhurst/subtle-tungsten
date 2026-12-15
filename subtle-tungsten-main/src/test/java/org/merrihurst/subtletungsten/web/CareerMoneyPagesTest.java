@@ -82,8 +82,11 @@ class CareerMoneyPagesTest {
         HttpResponse<String> setStaff = post("/career/staff", "coaching=" + (coaching / 2) + "&medical=" + medical
                 + "&youth=" + youth + "&groundStaff=" + (ground * 3 / 2));
         assertEquals(200, setStaff.statusCode(), setStaff::body);
-        assertTrue(setStaff.body().contains("value=\"" + (coaching / 2) + "\""), setStaff.body());
-        assertEquals(409, post("/career/staff", "coaching=" + (coaching * 3) + "&medical=" + medical
+        // Coaching is what the coaches are paid, which the form doesn't change
+        assertEquals(String.valueOf(coaching),
+                first(setStaff.body(), "id=\"coaching\" name=\"coaching\"[^>]*value=\"(\\d+)\""));
+        assertTrue(setStaff.body().contains("value=\"" + (ground * 3 / 2) + "\""), setStaff.body());
+        assertEquals(409, post("/career/staff", "coaching=" + coaching + "&medical=" + (medical * 3)
                 + "&youth=" + youth + "&groundStaff=" + ground).statusCode());
 
         // Sponsors: offers wait at the start, and the hub points to them

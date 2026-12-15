@@ -85,7 +85,9 @@ public class StaffService {
         for (Kind kind : Kind.values()) {
             long spending = kind.of(budget);
             long usual = kind.of(standard);
-            lines.add(new Line(kind, spending, usual, usual * MOST, effects(kind, spending, usual, division)));
+            // Coaches can cost more than any line may be set to, as what they're paid isn't set here
+            long most = kind == Kind.COACHING ? Math.max(usual * MOST, spending) : usual * MOST;
+            lines.add(new Line(kind, spending, usual, most, effects(kind, spending, usual, division)));
         }
         Optional<Long> headroom = headroom(career, club);
         return new Report(List.copyOf(lines), budget.total(), standard.total(), ceiling(standard, headroom), headroom);
@@ -96,7 +98,8 @@ public class StaffService {
      */
     static List<String> effects(Kind kind, long spending, long standard, Division division) {
         return switch (kind) {
-            case COACHING -> List.of("Pays the coaches. It doesn't yet change how players develop.");
+            case COACHING -> List.of("Pays the head, batting and bowling coaches, so it follows whom the club hires."
+                    + " Better coaches bring players on faster and keep them in better form.");
             case MEDICAL -> List.of("An injury keeps a player out " + percent(Injuries.layOffSaving(spending))
                     + "% less long than it would with no medical staff ("
                     + percent(Injuries.layOffSaving(standard)) + "% at the standard).",
@@ -154,7 +157,8 @@ public class StaffService {
     }
 
     /**
-     * Sets what the club spends on each line from this week on.
+     * Sets what the club spends on each line from this week on. A club with coaches spends on coaching what it pays
+     * them, whatever is asked.
      *
      * @throws IllegalArgumentException if a line is below nothing or above twice its standard, or the total is beyond
      *                                  what the board allows
@@ -163,11 +167,17 @@ public class StaffService {
         Edits.edit(careers, clientId, career -> set(career, budget));
     }
 
-    static Career set(Career career, StaffBudget budget) {
+    static Career set(Career career, StaffBudget asked) {
         int club = Edits.club(career);
         Division division = career.competition().divisions().get(club);
         StaffBudget standard = StaffBudget.standard(division);
+        // The coaching line is what the coaches are paid, which only hiring changes
+        StaffBudget budget = career.coaches().employs(club)
+                ? asked.withCoaching(career.coaches().annualWages(club)) : asked;
         for (Kind kind : Kind.values()) {
+            if (kind == Kind.COACHING && career.coaches().employs(club)) {
+                continue;
+            }
             if (kind.of(budget) > kind.of(standard) * MOST) {
                 throw new IllegalArgumentException(kind.label() + " can't be more than £" + kind.of(standard) * MOST
                         + " a year here");

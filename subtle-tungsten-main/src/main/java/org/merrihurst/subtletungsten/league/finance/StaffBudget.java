@@ -77,6 +77,10 @@ public record StaffBudget(long coaching, long medical, long youth, long groundSt
         return Math.round((double) spending * now / was);
     }
 
+    public StaffBudget withCoaching(long coaching) {
+        return new StaffBudget(coaching, medical, youth, groundStaff);
+    }
+
     public StaffBudget withGroundStaff(long groundStaff) {
         return new StaffBudget(coaching, medical, youth, groundStaff);
     }

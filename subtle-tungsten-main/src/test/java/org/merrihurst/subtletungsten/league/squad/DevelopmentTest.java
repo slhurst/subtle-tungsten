@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.league.squad;
 
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.league.coaches.Coaching;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.model.players.BowlingStyle;
 
@@ -52,6 +53,36 @@ class DevelopmentTest {
         assertTrue(best > average(youngster, 3, 0, 5, true) + 2);
         assertTrue(best > average(youngster, 3, 24, 1, true) + 2);
         assertTrue(best > average(youngster, 3, 24, 5, false) + 2);
+    }
+
+    @Test
+    void theUsualCoachesDevelopAPlayerAsBefore() {
+        LeaguePlayer youngster = SquadFixtures.player(1, 40, 30, BowlingStyle.MEDIUM, true, 19, false);
+        assertEquals(Development.winter(youngster, 12, 3, true, new Random(5)),
+                Development.winter(youngster, 12, 3, true, Coaching.STANDARD, new Random(5)));
+    }
+
+    @Test
+    void betterCoachesBringPlayersOnFasterAndOnlyInWhatTheyCoach() {
+        LeaguePlayer batter = SquadFixtures.player(1, 30, 30, BowlingStyle.MEDIUM, false, 18, false);
+        LeaguePlayer bowler = SquadFixtures.player(2, 30, 30, BowlingStyle.FAST, false, 18, false);
+        Coaching batting = new Coaching(0, 50, 0);
+        double usualBatter = 0;
+        double coachedBatter = 0;
+        double usualBowler = 0;
+        double coachedBowler = 0;
+        for (int seed = 0; seed < 200; seed++) {
+            usualBatter += Development.winter(batter, 24, 3, true, new Random(seed)).player().battingAttributes()
+                    .overallRating();
+            coachedBatter += Development.winter(batter, 24, 3, true, batting, new Random(seed)).player()
+                    .battingAttributes().overallRating();
+            usualBowler += Development.winter(bowler, 24, 3, true, new Random(seed)).player().bowlingAttributes()
+                    .overallRating();
+            coachedBowler += Development.winter(bowler, 24, 3, true, batting, new Random(seed)).player()
+                    .bowlingAttributes().overallRating();
+        }
+        assertTrue(coachedBatter > usualBatter + 200, coachedBatter + " " + usualBatter);
+        assertEquals(usualBowler, coachedBowler);
     }
 
     @Test

@@ -257,8 +257,8 @@ and how fast the ground recovers from rain.
   spending, with no new draw.
 - **The staff page.** Today every club spends its division's standard on coaching, medical and youth, and nobody can
   change it. A page on the finances tab lets the user set each line, within the board's budget, and see what it does.
-  The computer keeps the standard, plus a little more groundstaff spending when it asks for pitches often. This is
-  also where coaches will go when the idea in `ideas.md` is taken on.
+  The computer keeps the standard, plus a little more groundstaff spending when it asks for pitches often. The
+  coaches are hired here too (`league.md`, "Coaches").
 
 ### Standalone matches
 
