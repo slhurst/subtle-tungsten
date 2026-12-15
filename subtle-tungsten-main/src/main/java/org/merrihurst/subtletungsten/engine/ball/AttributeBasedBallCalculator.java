@@ -319,8 +319,8 @@ public class AttributeBasedBallCalculator implements BallCalculator {
                 .withField(new BallOdds.Approach(1, 1, landing.boundaryFactor())).withField(ground.scoring());
         // Without a non-striker to go by, the striker is taken to have a partner who runs just as they do
         BattingAttributes partner = delivery.nonStriker() == null ? batting : delivery.nonStriker().battingAttributes();
-        double running = BallOdds.running(batting, partner);
-        double runOutRisk = BallOdds.runOutRisk(batting, partner);
+        double running = BallOdds.running(batting, partner, delivery.arm());
+        double runOutRisk = BallOdds.runOutRisk(batting, partner, delivery.arm());
         DismissalMix mix = landing.applyTo(odds.dismissals(
                 DismissalMix.of(bowling.style(), aggression, pitch, matchType, ballAge)));
         // A poorly running pair gets out more often, and a good one less, by as much as their run outs change

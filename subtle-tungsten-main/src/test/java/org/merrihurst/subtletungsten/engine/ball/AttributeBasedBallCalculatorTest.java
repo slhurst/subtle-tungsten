@@ -688,6 +688,31 @@ class AttributeBasedBallCalculatorTest {
                 bowlUnder(SEAMER, Players.named("Unrated").batting(70).bowling(5).composure(70).build(), dots));
     }
 
+    @Test
+    void aStrongArmedSideConcedesFewerTwosAndRunsMoreOut() {
+        Player batter = batter(70, 70, 70, 70);
+        int[] usual = runsByKind(SEAMER, batter, 0);
+        int[] strong = runsByKind(SEAMER, batter, 10);
+        assertTrue(strong[2] < usual[2], "twos: strong arms " + strong[2] + ", usual " + usual[2]);
+        assertTrue(strong[1] > usual[1], "singles: strong arms " + strong[1] + ", usual " + usual[1]);
+    }
+
+    /**
+     * @return how many balls went for each number of runs, from 0 to 6
+     */
+    private static int[] runsByKind(Player bowler, Player batter, double arm) {
+        AttributeBasedBallCalculator calculator = new AttributeBasedBallCalculator(42);
+        int[] kinds = new int[7];
+        for (int i = 0; i < BALLS; i++) {
+            BallResult ball = calculator.calculateBall(Delivery.of(bowler, batter, MatchType.FIFTY_OVER)
+                    .withBallsFaced(BallOdds.BALLS_TO_GET_SET).withArm(arm));
+            if (!ball.wicket() && ball.extra() == null) {
+                kinds[Math.min(6, ball.runs())]++;
+            }
+        }
+        return kinds;
+    }
+
     private static Totals bowlInPhase(Player bowler, Player batter, InningsPhase phase) {
         return bowlWith(bowler, batter, d -> d.withPhase(phase), MatchType.TWENTY_OVER);
     }

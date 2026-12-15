@@ -63,6 +63,30 @@ class FieldPlacementTest {
     }
 
     @Test
+    void theBestCloseCatchersAreCloseInWhateverTheirCatchingElsewhere() {
+        // A slip specialist who catches no better than anyone in the outfield, and a sure catcher who's no slip
+        Player slip = Players.player("Slip").withFielding(new FieldingAttributes(70, 0, 70, 95, 70));
+        Player outfielder = Players.player("Outfielder").withFielding(new FieldingAttributes(90, 0, 70, 50, 70));
+        Team team = withKeeper(slip, outfielder);
+
+        FieldPlacement placement = FieldPlacement.of(FIELD, team, team.players().getFirst());
+
+        assertEquals(Optional.of(Position.FIRST_SLIP), placement.positionOf(slip));
+        assertNotEquals(Optional.of(Depth.CLOSE), placement.positionOf(outfielder).map(Position::depth));
+    }
+
+    @Test
+    void closeCatchingLikeTheirCatchingPlacesASideAsBefore() {
+        Player sure = rated("Sure", 90, 40);
+        Player quick = rated("Quick", 60, 95);
+        Player both = Players.player("Both").withFielding(new FieldingAttributes(80, 0, 80));
+        Team team = withKeeper(sure, quick, both);
+        FieldPlacement placement = FieldPlacement.of(FIELD, team, team.players().getFirst());
+        assertEquals(Optional.of(Position.FIRST_SLIP), placement.positionOf(sure));
+        assertEquals(Optional.of(Position.SECOND_SLIP), placement.positionOf(both));
+    }
+
+    @Test
     void theQuickestOfThoseNotCloseInGoToTheDeep() {
         // A sure but slow catcher, and a quick one no surer than the rest, who'd otherwise be in the ring
         Player slowCatcher = rated("Slow catcher", 90, 40);
