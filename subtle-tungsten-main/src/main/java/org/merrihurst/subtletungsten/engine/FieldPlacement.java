@@ -63,9 +63,10 @@ public record FieldPlacement(Field field, Map<Position, Player> players) {
             deep += depth == Depth.DEEP ? 1 : 0;
         }
         closeCatchersFirst(byCatching, fielders, close);
-        // The best close catchers are close in, and the quickest of the rest go to the deep. Between equally quick fielders
-        // the one later in the catching order, the weaker catcher, goes, as more catches go to the ring, so a side
-        // whose speed is all the same is placed as it was before speed was rated
+        // The best close catchers are close in, and the quickest of the rest go to the deep. Taking the close catchers
+        // out leaves the rest in their catching order, so between equally quick fielders the one later in it, the
+        // weaker catcher, goes, as more catches go to the ring, and a side whose speed is all the same is placed as it
+        // was before speed was rated
         int rest = positions.size() - close;
         boolean[] inTheDeep = new boolean[rest];
         for (int chosen = 0; chosen < deep; chosen++) {

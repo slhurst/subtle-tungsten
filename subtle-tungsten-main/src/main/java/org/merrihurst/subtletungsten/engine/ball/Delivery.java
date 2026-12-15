@@ -48,7 +48,8 @@ import java.util.Objects;
  * @param arm         how much stronger the fielding side's arms are than its speed: the mean, over its fielders
  *                    other than the keeper and the bowler, of each one's throwing less their speed (see
  *                    {@link FieldingAttributes#throwing()}). 0 for a side whose throwing all equals its speed, which
- *                    changes nothing. Only the attribute-based calculator uses it
+ *                    changes nothing. It's the side's as a whole, not the arm of whoever fields the ball, as who
+ *                    that is isn't known until the ball has been played. Only the attribute-based calculator uses it
  */
 public record Delivery(Player bowler, Player batter, MatchType matchType, BattingAggression aggression,
                        PitchAttributes pitch, BatterState batterState, int ballAge, double fatigue, int keeping,
