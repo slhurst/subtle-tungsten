@@ -28,6 +28,7 @@ final class ClubPages {
 
     /**
      * @return {@link #href(Clubs, int)}, saying which page the link is on so that the club's leads back to it
+     * @param from one of the names {@link BackLink} knows, which need no encoding, as it's added as it is
      */
     static String href(Clubs names, int clubId, String from) {
         String href = href(names, clubId);

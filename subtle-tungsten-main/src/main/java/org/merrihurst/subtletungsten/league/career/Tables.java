@@ -60,9 +60,13 @@ public final class Tables {
         }
         int last = counted.stream().mapToInt(Fixture::week).max().orElseThrow();
         Map<Long, Integer> weekOf = counted.stream().collect(Collectors.toMap(Fixture::id, Fixture::week));
+        // Picked out once, as each week's table would otherwise go through every division's results
+        List<FixtureResult> divisionResults = competition.results().stream()
+                .filter(r -> weekOf.containsKey(r.fixtureId()))
+                .toList();
         return IntStream.rangeClosed(first.getAsInt(), last).mapToObj(week -> {
-            List<FixtureResult> soFar = competition.results().stream()
-                    .filter(r -> weekOf.getOrDefault(r.fixtureId(), Integer.MAX_VALUE) <= week)
+            List<FixtureResult> soFar = divisionResults.stream()
+                    .filter(r -> weekOf.get(r.fixtureId()) <= week)
                     .toList();
             Standing standing = of(career, division, soFar).standingOf(clubId);
             return new WeekPosition(week, standing.position(), standing.points());
