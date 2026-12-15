@@ -71,6 +71,9 @@ public final class ClubRepository {
         var stands = create.selectFrom(STAND).orderBy(STAND.CLUB_ID, STAND.POSITION).fetch().stream()
                 .collect(Collectors.groupingBy(r -> Math.toIntExact(r.getClubId()),
                         Collectors.mapping(r -> new Stand(r.getName(), r.getCapacity()), Collectors.toList())));
+        Preconditions.checkState(clubs.stream().allMatch(club -> startingDivisions.containsKey(club.id()))
+                        && towns.stream().noneMatch(town -> startingDivisions.containsKey(town.id())),
+                "Every county and city club, and no town club, has a men's starting division");
         Preconditions.checkState(stands.keySet().containsAll(clubsById.keySet()),
                 "Every club needs a ground with stands");
         grounds = create.selectFrom(GROUND).fetch().stream()

@@ -41,6 +41,11 @@ public enum Division {
         this.takesArticle = takesArticle;
         this.tier = tier;
         this.category = category;
+        // Every switch over divisions answers for a women's one with its standing's answer, so a standing must be a
+        // men's division, or that answer would never come
+        if (standing != null && standing.standing != null) {
+            throw new IllegalArgumentException(name() + " must stand with a men's division");
+        }
         this.standing = standing;
     }
 
