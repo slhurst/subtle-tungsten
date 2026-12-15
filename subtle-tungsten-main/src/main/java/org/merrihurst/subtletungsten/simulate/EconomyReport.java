@@ -170,9 +170,11 @@ public record EconomyReport(List<Career> careers) {
      * @param topCapacity   the biggest ground's
      * @param building      a club's mean spending on building in the season
      * @param staff         a club's mean spending on coaching, medical, youth and ground staff and its groundsperson
+     * @param bestPaid      a club's mean highest wage, at the season's end
+     * @param topWage       the division's highest wage
      */
     public record Holdings(double medianBalance, double topBalance, double meanCapacity, double topCapacity,
-                           double building, double staff) {
+                           double building, double staff, double bestPaid, double topWage) {
     }
 
     /**
@@ -468,6 +470,28 @@ public record EconomyReport(List<Career> careers) {
                     holding(Holdings::medianBalance, division, half, years),
                     holding(Holdings::topBalance, division, half, years)));
         }
+        out.append("Per division, a club's best-paid player's wage and the division's highest, by third of the career:\n");
+        int third = Math.max(1, years / 3);
+        for (Division division : Division.of(Category.MEN)) {
+            if (!division.professional() || holding(Holdings::meanCapacity, division, 0, years) == 0) {
+                continue;
+            }
+            out.append(String.format(Locale.ROOT, "  %-22s", division.label()));
+            for (int part = 0; part < 3; part++) {
+                int from = part * third;
+                int to = part == 2 ? years : from + third;
+                out.append(String.format(Locale.ROOT, "  %,11.0f / %,11.0f", holding(Holdings::bestPaid, division, from, to),
+                        holding(Holdings::topWage, division, from, to)));
+            }
+            out.append('\n');
+        }
+        out.append(String.format(Locale.ROOT, "%s balance after each winter, the median and the richest (£m):%n",
+                Division.ONE.label()));
+        for (int season = 0; season < years; season++) {
+            out.append(String.format(Locale.ROOT, "  %2d %6.1f / %6.1f%n", season + 1,
+                    holding(Holdings::medianBalance, Division.ONE, season, season + 1) / 1e6,
+                    holding(Holdings::topBalance, Division.ONE, season, season + 1) / 1e6));
+        }
     }
 
     private void women(StringBuilder out) {
@@ -507,9 +531,10 @@ public record EconomyReport(List<Career> careers) {
             double income = divisionMean(Season::income, division);
             if (income > 0) {
                 out.append(String.format(Locale.ROOT,
-                        "  %-22s %,12.0f / %,12.0f / %,12.0f  administrations %d  spread %.2f / %.2f%n",
+                        "  %-22s %,12.0f / %,12.0f / %,12.0f  wages %.0f%% of income  administrations %d"
+                                + "  spread %.2f / %.2f%n",
                         division.label(), income, divisionMean(Season::wages, division),
-                        divisionMean(Season::net, division),
+                        divisionMean(Season::net, division), 100 * divisionMean(Season::wages, division) / income,
                         everySeason().stream().mapToInt(x -> x.administrations().getOrDefault(division, 0)).sum(),
                         spread(Spread::income, division), spread(Spread::wages, division)));
             }

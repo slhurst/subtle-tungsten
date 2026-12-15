@@ -34,7 +34,7 @@ class EconomyReportTest {
                 Map.of(Division.WOMEN_PREMIER, new EconomyReport.Books(5_000_000, 2_000_000, 1_500_000,
                         new EconomyReport.Spread(1.5, 1.25))),
                 Map.of(Division.ONE, new EconomyReport.Holdings(2_000_000, 9_000_000, 12_000, 20_000, 500_000,
-                        1_800_000)));
+                        1_800_000, 400_000, 900_000)));
     }
 
     private static EconomyReport report(double wageGrowth, double topIncome, EconomyReport.Shares shares,
@@ -165,5 +165,8 @@ class EconomyReportTest {
         String rendered = report(0, 10, GOOD, 0, false).render();
         assertTrue(rendered.contains("balance    2,000,000 /    9,000,000  ground  12,000 /  20,000"), rendered);
         assertTrue(rendered.contains("building    500,000  staff  1,800,000"), rendered);
+        assertTrue(rendered.contains("      400,000 /     900,000"), rendered);
+        assertTrue(rendered.contains("  20    2.0 /    9.0"), rendered);
+        assertTrue(rendered.contains("wages 10% of income"), rendered);
     }
 }

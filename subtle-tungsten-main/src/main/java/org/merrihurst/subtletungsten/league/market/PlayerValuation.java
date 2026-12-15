@@ -12,10 +12,18 @@ import java.util.SplittableRandom;
  */
 public final class PlayerValuation {
     private static final double FEE_PER_WAGE = 1.5;
+    /** Every ten points of ability above the division's typical player doubles a wage, up to this many points... */
+    private static final double STAR_FROM = 5;
+    /**
+     * ...and past them each point adds more than the last, twice as much this many points further on, so that the best
+     * players cost far more than the merely good. Wages were too flat at the top for the clubs' money: the rich banked
+     * what the best players would have cost.
+     */
+    private static final double STAR_STEEPENING = 10;
     /** Past this many times the average, each further point of ability adds less to a wage... */
-    private static final double STAR_KNEE = 2.5;
+    private static final double STAR_KNEE = 6;
     /** ...and it never reaches this many, so that the best don't all ask one figure. */
-    private static final double STAR_LIMIT = 5.5;
+    private static final double STAR_LIMIT = 16;
     /** How far either side of the going rate a player's own idea of their worth can be. */
     private static final double WAGE_SPREAD = 0.15;
     private static final long WAGE_SALT = 0x9E3779B97F4A7C15L;
@@ -56,7 +64,9 @@ public final class PlayerValuation {
      * good would ask
      */
     public static long wage(LeaguePlayer player, Division division, double typical) {
-        double quality = tapered(Math.max(0.4, Math.pow(2, (ability(player.player()) - typical) / 10)));
+        double above = ability(player.player()) - typical;
+        double beyond = Math.max(0, above - STAR_FROM);
+        double quality = tapered(Math.max(0.4, Math.pow(2, above / 10 + beyond * beyond / (20 * STAR_STEEPENING))));
         double age = player.age() <= 20 ? 0.6 : player.age() >= 34 ? 0.8 : 1;
         double own = 1 + WAGE_SPREAD * (2 * temperament(player, WAGE_SALT) - 1);
         return roundToHundred(averageWage(division) * quality * age * own);
