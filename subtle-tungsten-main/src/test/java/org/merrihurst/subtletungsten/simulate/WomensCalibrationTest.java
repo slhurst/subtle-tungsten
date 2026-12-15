@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.simulate;
 
 import com.google.common.collect.ImmutableList;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.Slow;
 import org.merrihurst.subtletungsten.engine.moment.MomentRule;
@@ -13,6 +14,7 @@ import org.merrihurst.subtletungsten.model.MatchWeather;
 import org.merrihurst.subtletungsten.model.pitch.PitchSurface;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
+import org.merrihurst.subtletungsten.repository.TeamRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
@@ -27,6 +29,11 @@ import static org.junit.jupiter.api.Assertions.*;
  * The women's odds against the women's reference figures ({@code docs/womens-cricket.md}), as
  * {@link CalibrationReportTest} holds the men's to theirs. Rerun {@code InningsSimulatorRunner --women} for the full
  * report when one of these fails.
+ * <p>
+ * The figures are held to the same sides the report plays, the static squads with their finer ratings, because the
+ * targets are as narrow as the real game's spread and those sides are the ones the women's odds are tuned on. The
+ * determinism test's unrated XIs score about a tenth more and take a tenth longer to bowl out, so no table could put
+ * both in the middle of every range. The moments, compared with a men's match, keep the unrated XIs on both sides.
  */
 @Slow
 @SpringBootTest
@@ -38,6 +45,19 @@ class WomensCalibrationTest {
     @Autowired
     InningsSimulator inningsSimulator;
 
+    @Autowired
+    TeamRepository teams;
+
+    /** The rated static squads, bowling at women's speeds, as {@code InningsSimulatorRunner --women} plays them. */
+    private Team bowling;
+    private Team batting;
+
+    @BeforeEach
+    void ratedSides() {
+        bowling = WomensSides.of(teams.getTeamByName("sa2016"));
+        batting = WomensSides.of(teams.getTeamByName("eng2016"));
+    }
+
     private static void assertOnTarget(CalibrationReport report) {
         List<CalibrationReport.Measure> off = report.measures().stream().filter(m -> !m.onTarget()).toList();
         assertTrue(off.isEmpty(), off + "\n" + report.format());
@@ -46,7 +66,7 @@ class WomensCalibrationTest {
     @Test
     void everyFormatIsOnTarget() throws ExecutionException, InterruptedException {
         for (MatchType matchType : List.of(MatchType.FOUR_DAY, MatchType.FIFTY_OVER, MatchType.TWENTY_OVER)) {
-            assertOnTarget(inningsSimulator.massAnalysis(300, matchType, SOUTH_AFRICA, ENGLAND, Category.WOMEN)
+            assertOnTarget(inningsSimulator.massAnalysis(300, matchType, bowling, batting, Category.WOMEN)
                     .report());
         }
     }
@@ -54,7 +74,7 @@ class WomensCalibrationTest {
     @Test
     void everyFormatIsOnTargetInDetail() throws ExecutionException, InterruptedException {
         for (MatchType matchType : List.of(MatchType.FOUR_DAY, MatchType.FIFTY_OVER, MatchType.TWENTY_OVER)) {
-            assertOnTarget(inningsSimulator.detailedAnalysis(300, matchType, SOUTH_AFRICA, ENGLAND, Category.WOMEN)
+            assertOnTarget(inningsSimulator.detailedAnalysis(300, matchType, bowling, batting, Category.WOMEN)
                     .report());
         }
     }
@@ -67,8 +87,8 @@ class WomensCalibrationTest {
     void battingFirstWinsAboutHalfTheLimitedOversMatches() {
         for (MatchType matchType : List.of(MatchType.FIFTY_OVER, MatchType.TWENTY_OVER)) {
             List<List<Innings>> matches = IntStream.rangeClosed(1, 200).parallel()
-                    .mapToObj(seed -> InningsSimulator.playMatch(seed % 2 == 0 ? SOUTH_AFRICA : ENGLAND,
-                            seed % 2 == 0 ? ENGLAND : SOUTH_AFRICA, seed, matchType, Category.WOMEN))
+                    .mapToObj(seed -> InningsSimulator.playMatch(seed % 2 == 0 ? bowling : batting,
+                            seed % 2 == 0 ? batting : bowling, seed, matchType, Category.WOMEN))
                     .toList();
             long decided = matches.stream().filter(m -> m.get(0).getRuns() != m.get(1).getRuns()).count();
             long first = matches.stream().filter(m -> m.get(0).getRuns() > m.get(1).getRuns()).count();

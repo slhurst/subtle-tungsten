@@ -179,19 +179,23 @@ final class BallOdds {
     // ball-by-ball records of the women's internationals between full members and the English domestic competitions
     // since 2022. The women's game scores more slowly, hits about a quarter as many sixes and a few fewer fours, and
     // loses wickets about as often, more of them bowled, stumped and run out and fewer caught, as fewer balls are hit
-    // in the air towards the rope. They're picked before any draw, and draw exactly as the men's do.
+    // in the air towards the rope. They're picked before any draw, and draw exactly as the men's do. Like the men's,
+    // they're tuned on the static squads with their finer ratings (InningsSimulatorRunner --women). The 50-over and
+    // T20 tables were first tuned on the determinism test's unrated XIs, which score about a tenth more, and left the
+    // squads short of runs and bowled out too soon, so they were lengthened and quickened to suit.
     // Four-day: P(wicket) 1/54; P(runs) 1/4.2, of which P(6) 2/236, P(4) 62/236, P(3) 4/236, P(2) 40/236, P(1) 128/236
     private static final BallOdds WOMEN_FOUR_DAY = new BallOdds(54, new RunOdds(4.2, 236, 2, 64, 68, 108),
             new GettingSet(0.855, 1.05), new ExtraOdds(0.004, 0.006, 0.003, 0.006), new PressureOdds(8, 60),
             new DismissalShift(1.3, 1.2, 0.5, 1));
-    // P(wicket) 1/29; P(runs) 1/2.4, of which P(6) 3/300, P(4) 54/300, P(3) 7/300, P(2) 50/300, P(1) 186/300
-    private static final BallOdds WOMEN_FIFTY_OVER = new BallOdds(29, new RunOdds(2.4, 300, 3, 57, 64, 114),
+    // P(wicket) 1/32; P(runs) 1/2.3, of which P(6) 3/300, P(4) 54/300, P(3) 7/300, P(2) 50/300, P(1) 186/300
+    private static final BallOdds WOMEN_FIFTY_OVER = new BallOdds(32, new RunOdds(2.3, 300, 3, 57, 64, 114),
             new GettingSet(0.77, 1.05), new ExtraOdds(0.025, 0.004, 0.002, 0.012), new PressureOdds(4, 36),
             new DismissalShift(1.3, 1.1, 2, 2.5));
-    // P(wicket) 1/16; P(runs) 1/2.05, of which P(6) 4/160, P(4) 34/160, P(3) 4/160, P(2) 24/160, P(1) 94/160
-    private static final BallOdds WOMEN_TWENTY_OVER = new BallOdds(16, new RunOdds(2.05, 160, 4, 38, 42, 66),
+    // P(wicket) 1/17; P(runs) 1/1.93, of which P(6) 4/160, P(4) 34/160, P(3) 4/160, P(2) 24/160, P(1) 94/160. A
+    // little more bowled than the 50-over shift, as too many T20 wickets were catches against the domestic 50%.
+    private static final BallOdds WOMEN_TWENTY_OVER = new BallOdds(17, new RunOdds(1.93, 160, 4, 38, 42, 66),
             new GettingSet(0.66, 1.11), new ExtraOdds(0.035, 0.005, 0.002, 0.012), new PressureOdds(3, 18),
-            new DismissalShift(1.35, 1.1, 2, 2.5));
+            new DismissalShift(1.45, 1.1, 2, 2.5));
 
     // The field in each phase of a limited-overs innings (see inPhase): 10% more wickets in the powerplay, all of them
     // catches, with 5% more balls scored off and 30% more of those in boundaries; in the middle overs 2% fewer scored
