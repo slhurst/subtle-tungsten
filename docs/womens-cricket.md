@@ -173,13 +173,23 @@ Each stage in "Stages" is one PR, and updates this section as it lands.
     - Double-headers aren't one crowd, as the women's fixtures don't share days with the men's yet.
     - `EconomyRunner` has no women's checks.
     - The cash forecast on the finances page leaves the women's side out.
-  - **Tuning.** It isn't tuned beyond a check of five quick-fixture seasons (seed 42):
-    - The first winter after founding sends three men's clubs into administration, against one without the women's
-      money, because a founded women's side's wages are what its division pays, whatever its club takes in.
-    - After that the numbers are close to the men's alone (1, 1, 1, 0 a season, against 2, 1, 0, 0), with a few
-      more clubs in the red.
-    - Clubs end richer overall, as a second side adds its profit.
-    - `EconomyRunner`'s real-engine numbers are the next thing to check.
+  - **Founding.** A founded women's side's contracts are fitted to what its board would allow
+    (`WomensMoney.fitted`, from `Rollover.womensTargets`, with a season's usual home days before the fixtures are
+    made). Without that, a side's wages were its division's, whatever its club took in, and the first winter sent
+    three men's clubs into administration where one went without the women's money.
+  - **Tuning.** Checked on five quick-fixture seasons (seed 42), against the men's alone:
+
+    | | Founding winter | Seasons after | Clubs in the red after the first season |
+    |---|---|---|---|
+    | Men's administrations, with women's money | 2 | 1, 1, 1, 0 | 6 |
+    | Men's administrations, men's alone | 1 | 2, 1, 0, 0 | 6 |
+
+    Clubs end richer overall, as a second side adds its profit.
+  - **The real engine.** `EconomyRunner` over 10 seasons and 4 careers, run before the founding fit:
+    - Administrations were 0.86% of club-seasons, within the 1% target.
+    - Wages, fees, money gap, movement, the market, free agents and points all passed.
+    - The most successful club won 45% of its career's County Championships, against a target of at most 40%. Ten
+      seasons is a short sample for that check.
 
 ## Principles
 

@@ -79,7 +79,8 @@ final class WomensSides {
         MarketState market = new MarketState(career.season(), players, List.of(),
                 pyramid.stream().flatMap(r -> r.contracts().stream()).toList(), List.of());
         List<Honour> honours = history.seasons().stream().map(PreHistoryBeginnings::honour).toList();
-        return career.withWomen(new Women(Women.competition(divisions, honours), market, outside));
+        return WomensMoney.fitted(career.withWomen(new Women(Women.competition(divisions, honours), market, outside)),
+                repository);
     }
 
     /**

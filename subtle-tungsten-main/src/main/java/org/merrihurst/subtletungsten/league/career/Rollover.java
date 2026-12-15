@@ -696,7 +696,7 @@ final class Rollover {
      * board reckons on its division's central money and the gates its side's following should bring; the club's
      * sponsors and members are counted once, with its men's side.
      */
-    private static List<SeasonTargets> womensTargets(Career career, ClubRepository repository) {
+    static List<SeasonTargets> womensTargets(Career career, ClubRepository repository) {
         if (career.women().divisions().isEmpty()) {
             return List.of();
         }
@@ -704,6 +704,7 @@ final class Rollover {
         Clubs clubs = new Clubs(repository, view);
         Map<Integer, Map<CompetitionFormat, Integer>> days = homeDays(view);
         MarketBook book = MarketBook.open(view.market(), 0);
+        Map<Division, Long> commercial = WomensMoney.commercial(career);
         List<ClubOutlook> outlooks = new ArrayList<>();
         career.women().divisions().forEach((side, division) -> {
             int club = ClubIds.clubOf(side);
@@ -712,12 +713,27 @@ final class Rollover {
                     career.money().popularity().getOrDefault(club, Popularity.ORDINARY),
                     career.money().sponsorships().getOrDefault(club, List.of()), career.season());
             long gates = HomeTakings.expected(clubs.support(side), view.money().ticketPrices(side, division),
-                    clubs.capacity(side), spend, days.getOrDefault(side, Map.of()));
-            outlooks.add(new ClubOutlook(side, division, book.wageBill(side),
-                    TierEconomics.of(division).centralMoney() + gates, finances == null ? 0 : finances.balance()));
+                    clubs.capacity(side), spend, days.getOrDefault(side, usualHomeDays(view, division)));
+            outlooks.add(new ClubOutlook(side, division, book.wageBill(side), TierEconomics.of(division).centralMoney()
+                    + commercial.getOrDefault(division.standing(), 0L) + gates,
+                    finances == null ? 0 : finances.balance()));
         });
         outlooks.sort(java.util.Comparator.comparingInt(ClubOutlook::clubId));
         return Board.setTargets(outlooks);
+    }
+
+    /**
+     * @return the days of league cricket a side of the division has at home in a season, before its fixtures are made:
+     * half its matches against the rest, once in each format
+     */
+    private static Map<CompetitionFormat, Integer> usualHomeDays(Career career, Division division) {
+        long sides = career.competition().divisions().values().stream().filter(d -> d == division).count();
+        int home = (int) ((sides - 1) / 2);
+        Map<CompetitionFormat, Integer> days = new EnumMap<>(CompetitionFormat.class);
+        for (CompetitionFormat format : CompetitionFormat.values()) {
+            days.put(format, format == CompetitionFormat.FOUR_DAY ? 4 * home : home);
+        }
+        return days;
     }
 
     /**

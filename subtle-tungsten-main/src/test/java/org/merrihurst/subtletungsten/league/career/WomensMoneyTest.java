@@ -54,4 +54,24 @@ class WomensMoneyTest {
                 .fixtures().stream().filter(f -> !f.isCup() && f.homeClubId() == KENT).count();
         assertTrue(gateDays > mensHome, gateDays + " gates for " + mensHome + " men's home fixtures");
     }
+
+    @Test
+    void aFoundedSidesWagesAreCutToWhatItsBoardWouldAllow() {
+        Career career = Worlds.founded();
+        int side = ClubIds.sideOf(KENT, org.merrihurst.subtletungsten.model.Category.WOMEN);
+        var market = career.women().market();
+        List<org.merrihurst.subtletungsten.model.league.Contract> dear = market.contracts().stream()
+                .map(c -> c.clubId() != side ? c : new org.merrihurst.subtletungsten.model.league.Contract(
+                        c.playerId(), c.clubId(), c.annualWage() * 10, c.expirySeason(), c.fullTime())).toList();
+        Career overpaid = career.withWomen(career.women().withMarket(new org.merrihurst.subtletungsten.league.market
+                .MarketState(market.season(), market.players(), market.clubs(), dear, market.loans())));
+
+        Career fitted = WomensMoney.fitted(overpaid, Worlds.CLUBS);
+        long budget = Rollover.womensTargets(overpaid, Worlds.CLUBS).stream().filter(t -> t.clubId() == side)
+                .findFirst().orElseThrow().wageBudget();
+        long bill = fitted.women().market().contracts().stream().filter(c -> c.clubId() == side)
+                .mapToLong(c -> c.annualWage()).sum();
+        assertTrue(bill <= budget + 100L * dear.size(), bill + " for a budget of " + budget);
+        assertTrue(bill > budget / 2, "cut to the budget, not below it");
+    }
 }

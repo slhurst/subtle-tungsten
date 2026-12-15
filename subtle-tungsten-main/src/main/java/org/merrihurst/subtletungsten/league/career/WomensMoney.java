@@ -11,6 +11,7 @@ import org.merrihurst.subtletungsten.league.finance.PrizeMoney;
 import org.merrihurst.subtletungsten.league.finance.TierEconomics;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.model.league.Contract;
+import org.merrihurst.subtletungsten.repository.ClubRepository;
 import org.merrihurst.subtletungsten.model.league.Division;
 
 import java.util.HashMap;
@@ -112,6 +113,31 @@ final class WomensMoney {
         fees.forEach((division, list) -> average.put(division,
                 Math.round(list.stream().mapToLong(Long::longValue).average().orElse(0) * SHIRT_SHARE)));
         return average;
+    }
+
+    /**
+     * Fits a newly founded women's side's contracts to what its board would allow ({@link Rollover#womensTargets}): a
+     * side whose wage bill is over its budget has every wage cut in proportion, so that founding doesn't give a club a
+     * side it can't pay for. A side's budget is reckoned from what a men's side of its standing would take in, so the
+     * two games' money stays equal.
+     */
+    static Career fitted(Career career, ClubRepository repository) {
+        Map<Integer, Long> budgets = new HashMap<>();
+        Rollover.womensTargets(career, repository).forEach(t -> budgets.put(t.clubId(), t.wageBudget()));
+        Map<Integer, Long> bills = career.women().market().contracts().stream()
+                .collect(Collectors.groupingBy(Contract::clubId, Collectors.summingLong(Contract::annualWage)));
+        List<Contract> contracts = career.women().market().contracts().stream().map(c -> {
+            long budget = budgets.getOrDefault(c.clubId(), Long.MAX_VALUE);
+            long bill = bills.getOrDefault(c.clubId(), 0L);
+            if (bill <= budget) {
+                return c;
+            }
+            long wage = Math.max(100, Math.round(c.annualWage() * (double) budget / bill / 100) * 100);
+            return new Contract(c.playerId(), c.clubId(), wage, c.expirySeason(), c.fullTime());
+        }).toList();
+        var market = career.women().market();
+        return career.withWomen(career.women().withMarket(new org.merrihurst.subtletungsten.league.market.MarketState(
+                market.season(), market.players(), market.clubs(), contracts, market.loans())));
     }
 
     /**
