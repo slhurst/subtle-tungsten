@@ -114,16 +114,19 @@ public class ClubService {
     private UserMarket.Outcome act(UUID clientId, Function<Career, UserMarket.Outcome> action) {
         return careers.update(clientId, current -> {
             Career career = current.orElseThrow(() -> new IllegalStateException("There's no career"));
-            UserMarket.Outcome outcome = action.apply(career);
+            // The user's side's business is done on the career as their side sees it, and put back
+            Career seen = WomensSeason.forUser(career);
+            UserMarket.Outcome outcome = action.apply(seen);
             // An offer turned down can still change the career: the player remembers how hard they were pushed
-            return outcome.career() != career ? Change.of(outcome.career(), outcome) : Change.unchanged(outcome);
+            return outcome.career() != seen ? Change.of(WomensSeason.fromUser(career, outcome.career()), outcome)
+                    : Change.unchanged(outcome);
         });
     }
 
     private void change(UUID clientId, UnaryOperator<Career> change) {
         careers.update(clientId, current -> {
             Career career = current.orElseThrow(() -> new IllegalStateException("There's no career"));
-            return Change.of(change.apply(career), null);
+            return Change.of(WomensSeason.fromUser(career, change.apply(WomensSeason.forUser(career))), null);
         });
     }
 }

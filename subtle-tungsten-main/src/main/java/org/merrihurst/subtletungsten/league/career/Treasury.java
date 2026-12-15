@@ -9,6 +9,7 @@ import org.merrihurst.subtletungsten.league.market.DealType;
 import org.merrihurst.subtletungsten.league.market.MarketClub;
 import org.merrihurst.subtletungsten.league.market.MarketState;
 import org.merrihurst.subtletungsten.league.market.PlayerValuation;
+import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.model.league.Division;
 
 import java.util.HashMap;
@@ -81,11 +82,13 @@ final class Treasury {
                 .map(entry -> {
                     int clubId = entry.getKey();
                     Division division = entry.getValue();
-                    ClubFinances finances = career.money().finances().get(clubId);
+                    // A women's side's money is its club's, and a town club's isn't kept until the women's money is
+                    ClubFinances finances = career.money().finances().get(ClubIds.clubOf(clubId));
                     long budget = career.management().targetsFor(clubId)
                             .map(t -> t.wageBudget())
                             .orElse(PlayerValuation.averageWage(division) * 22);
-                    return new MarketClub(clubId, division, budget, finances.balance(), finances.embargoed());
+                    return new MarketClub(clubId, division, budget, finances == null ? 0 : finances.balance(),
+                            finances != null && finances.embargoed());
                 })
                 .toList();
         return new MarketState(market.season(), market.players(), clubs, market.contracts(), market.loans());

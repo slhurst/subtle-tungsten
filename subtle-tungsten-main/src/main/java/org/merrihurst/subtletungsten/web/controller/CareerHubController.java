@@ -14,10 +14,12 @@ import org.merrihurst.subtletungsten.league.career.SeasonMoment;
 import org.merrihurst.subtletungsten.league.career.SeasonMoments;
 import org.merrihurst.subtletungsten.league.career.SquadDesk;
 import org.merrihurst.subtletungsten.league.career.Tables;
+import org.merrihurst.subtletungsten.league.career.WomensSeason;
 import org.merrihurst.subtletungsten.league.competition.Standing;
 import org.merrihurst.subtletungsten.league.finance.ClubFinances;
 import org.merrihurst.subtletungsten.league.finance.SlotType;
 import org.merrihurst.subtletungsten.league.squad.SeasonDays;
+import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
@@ -187,7 +189,9 @@ public class CareerHubController {
         // Asking what's pending may have started playing the other fixtures, or sent a washed-out cup tie to its
         // reserve day
         boolean othersPending = careers.othersPending(visit.clientId());
-        Career career = careers.career(visit.clientId()).orElse(visited);
+        Career whole = careers.career(visit.clientId()).orElse(visited);
+        // The user's side's cricket is seen as its game has it; the club's money is the whole career's
+        Career career = WomensSeason.forUser(whole);
         Clubs names = new Clubs(clubs, career);
         OptionalInt club = career.userClub();
         return PageModel.view("careerHub", new HubPage(CareerPages.menu(CareerPages.Page.HUB, career),
@@ -201,7 +205,7 @@ public class CareerHubController {
                 club.isPresent() ? null : jobs(career, names),
                 pending.map(decision -> ownFixture(decision, names, career)).orElse(null),
                 pending.map(decision -> awaiting(decision, names)).orElse(null),
-                MoneyAlerts.section(career), celebrations(career),
+                MoneyAlerts.section(whole), celebrations(whole),
                 club.isPresent() ? latest(career, names, club.getAsInt()) : null, othersPending,
                 club.isPresent() ? HubDashboard.glance(career, names, club.getAsInt(), squad.squad(career)) : null,
                 club.isPresent() ? playedOn(career, club.getAsInt(), from) : null,
@@ -294,7 +298,7 @@ public class CareerHubController {
     private static ClubStanding standing(Career career, Clubs names, int id) {
         Division division = career.competition().divisions().get(id);
         Standing standing = Tables.of(career, division).standingOf(id);
-        ClubFinances finances = career.money().finances().get(id);
+        ClubFinances finances = career.money().finances().get(ClubIds.clubOf(id));
         Optional<SeasonTargets> targets = career.management().targetsFor(id);
         return new ClubStanding(names.club(id).name(), division.label(), standing.position(), standing.points(),
                 standing.played(), CareerPages.pounds(finances.balance()), finances.embargoed(),

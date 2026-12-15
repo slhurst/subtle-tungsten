@@ -1,5 +1,7 @@
 package org.merrihurst.subtletungsten.league.career;
 
+import org.merrihurst.subtletungsten.league.board.JobMarket;
+import org.merrihurst.subtletungsten.league.board.ManagementState;
 import org.merrihurst.subtletungsten.league.market.MarketState;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.league.world.ClubRoster;
@@ -33,6 +35,8 @@ final class WomensSides {
     static final int CUP_AMATEURS = 40;
     /** The women's generator's second argument after the season, for the cup's amateur sides. */
     private static final int AMATEURS = 3;
+    /** The women's generator's second argument after the season, for the sides' first managers. */
+    private static final int MANAGERS = 9;
 
     private WomensSides() {
     }
@@ -88,6 +92,17 @@ final class WomensSides {
         outside.addAll(worlds.womensRosters(sides, career.season(), firstId, taken(career),
                 Streams.of(career.seed(), Purpose.WOMEN, career.season(), AMATEURS)));
         return career.withWomen(new Women(women.competition(), women.market(), outside));
+    }
+
+    /**
+     * Gives every women's side in the pyramid a manager of the computer's if it has none, as a club's is given one when
+     * a career is founded: so that a side's board has someone to judge, and its job can fall vacant for the user.
+     * A career whose women came before their managers gets them as its next season begins.
+     */
+    static Career managed(Career career) {
+        ManagementState management = JobMarket.appoint(career.management(), career.women().divisions(),
+                Streams.of(career.seed(), Purpose.WOMEN, career.season(), MANAGERS));
+        return management == career.management() ? career : career.withManagement(management);
     }
 
     /**

@@ -7,10 +7,12 @@ import org.merrihurst.subtletungsten.league.career.CareerService;
 import org.merrihurst.subtletungsten.league.career.ClubService;
 import org.merrihurst.subtletungsten.league.career.Clubs;
 import org.merrihurst.subtletungsten.league.career.UserMarket;
+import org.merrihurst.subtletungsten.league.career.WomensSeason;
 import org.merrihurst.subtletungsten.league.market.MarketRules;
 import org.merrihurst.subtletungsten.league.market.PlayerValuation;
 import org.merrihurst.subtletungsten.league.market.Role;
 import org.merrihurst.subtletungsten.league.squad.Academy;
+import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.repository.ClubRepository;
@@ -78,7 +80,7 @@ public class AcademyController {
         if (elsewhere.isPresent()) {
             return elsewhere.get();
         }
-        Career career = visit.career().orElseThrow();
+        Career career = WomensSeason.forUser(visit.career().orElseThrow());
         int me = career.userClub().orElseThrow();
         Academy academy = career.squads().academy();
         Division division = career.competition().divisions().get(me);
@@ -97,7 +99,7 @@ public class AcademyController {
                 new Clubs(clubs, career).club(me).name(), players, academy.founded(me), players.size(), Academy.MOST,
                 (int) contracted, (int) Math.max(0, MarketRules.MAX_ROSTER - contracted), CareerPages.pounds(wage),
                 MarketRules.YOUTH_CONTRACT_SEASONS, division.professional(),
-                CareerPages.pounds(career.money().staff().get(me).youth()), message));
+                CareerPages.pounds(career.money().staff().get(ClubIds.clubOf(me)).youth()), message));
     }
 
     private static Youngster row(LeaguePlayer player) {

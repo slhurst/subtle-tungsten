@@ -83,7 +83,7 @@ public class CareerSponsorsController {
             return new ModelAndView(CareerPages.START);
         }
         Career career = visit.career().get();
-        if (career.userClub().isEmpty()) {
+        if (career.userBusiness().isEmpty()) {
             return new ModelAndView("redirect:/career");
         }
         SponsorService.Report report = SponsorService.report(career);

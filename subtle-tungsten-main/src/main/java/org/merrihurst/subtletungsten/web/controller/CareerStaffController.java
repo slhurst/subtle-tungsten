@@ -82,11 +82,11 @@ public class CareerStaffController {
             return new ModelAndView(CareerPages.START);
         }
         Career career = visit.career().get();
-        if (career.userClub().isEmpty()) {
+        if (career.userBusiness().isEmpty()) {
             return new ModelAndView("redirect:/career");
         }
         StaffService.Report report = staff.report(career);
-        boolean coached = career.coaches().employs(career.userClub().getAsInt());
+        boolean coached = career.coaches().employs(career.userBusiness().getAsInt());
         List<LineView> lines = report.lines().stream()
                 .map(l -> new LineView(l.kind().label(), field(l.kind()), l.spending(),
                         CareerMoney.pounds(l.spending()), CareerMoney.pounds(l.standard()), l.most(), l.effects(),

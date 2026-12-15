@@ -78,7 +78,7 @@ class CareerPagesRenderTest {
     @BeforeAll
     void playAWeek() throws Exception {
         get("/");
-        post("/career/new", "name=Sam&club=18&seed=42");
+        post("/career/new", "name=Sam&club=" + club() + "&seed=42");
         String hub = post("/career/continue", "");
         Pattern fixtureId = Pattern.compile("name=\"fixtureId\" value=\"(\\d+)\"");
         assertTrue(fixtureId.matcher(hub).find(), hub);
@@ -89,6 +89,13 @@ class CareerPagesRenderTest {
             own = fixtureId.matcher(hub);
         }
         assertTrue(hub.contains("id=\"latestResults\""), hub);
+    }
+
+    /**
+     * @return the side the career is started at
+     */
+    String club() {
+        return "18";
     }
 
     private static List<String> menuPages() {

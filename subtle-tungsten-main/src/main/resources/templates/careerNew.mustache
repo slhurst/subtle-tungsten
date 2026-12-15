@@ -26,9 +26,16 @@
                     <label for="club" class="form-label">Your club</label>
                     <select id="club" name="club" class="form-select">
                         <option value="unknown" selected>An unknown manager, with a National League club</option>
-                        {{#clubs}}
-                        <option value="{{id}}" data-about="{{about}}">{{name}} ({{division}})</option>
-                        {{/clubs}}
+                        <optgroup label="Men's sides">
+                            {{#clubs}}
+                            <option value="{{id}}" data-about="{{about}}">{{name}} ({{division}})</option>
+                            {{/clubs}}
+                        </optgroup>
+                        <optgroup label="Women's sides">
+                            {{#womensSides}}
+                            <option value="{{id}}" data-about="{{about}}">{{name}} ({{division}})</option>
+                            {{/womensSides}}
+                        </optgroup>
                     </select>
                     {{! Filled by clubAbout.js with the chosen club's description }}
                     <div id="clubAbout" class="form-text" aria-live="polite"></div>

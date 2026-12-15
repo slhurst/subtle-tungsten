@@ -30,7 +30,7 @@ final class CareerCv {
         }
         int clubId = club.getAsInt();
         return outcomes.stream().filter(o -> o.clubId() == clubId).findFirst().map(outcome -> after.withSeason(
-                UserSeason.of(before.season(), before.competition().divisions().get(clubId), outcome,
+                UserSeason.of(before.season(), WomensSeason.everySide(before).get(clubId), outcome,
                         before.management().targetsFor(clubId).map(t -> t.targetFinish()).orElse(0)))).orElse(after);
     }
 }

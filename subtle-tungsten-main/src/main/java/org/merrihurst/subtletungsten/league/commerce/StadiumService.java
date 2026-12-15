@@ -11,6 +11,7 @@ import org.merrihurst.subtletungsten.league.finance.ComputerClubPolicy;
 import org.merrihurst.subtletungsten.league.finance.FinanceEngine;
 import org.merrihurst.subtletungsten.league.finance.GroundRequirement;
 import org.merrihurst.subtletungsten.league.finance.Stadium;
+import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Ground;
 import org.merrihurst.subtletungsten.model.league.Stand;
@@ -95,7 +96,7 @@ public class StadiumService {
     public static Report report(Career career) {
         int club = Edits.club(career);
         Stadium stadium = career.money().stadiums().get(club);
-        ClubFinances finances = career.money().finances().get(club);
+        ClubFinances finances = career.money().finances().get(ClubIds.clubOf(club));
         Division division = career.competition().divisions().get(club);
         Division target = target(division);
         GroundRequirement requirement = GroundGrading.STANDARD.requirementOf(target);
@@ -161,7 +162,7 @@ public class StadiumService {
     static Career build(Career career, String key, Funding funding) {
         int club = Edits.club(career);
         Stadium stadium = career.money().stadiums().get(club);
-        ClubFinances finances = career.money().finances().get(club);
+        ClubFinances finances = career.money().finances().get(ClubIds.clubOf(club));
         Division division = career.competition().divisions().get(club);
         Option option = options(stadium).stream().filter(o -> o.key().equals(key)).findFirst()
                 .orElseThrow(() -> new IllegalArgumentException("That can't be built now"));

@@ -11,6 +11,7 @@ import org.merrihurst.subtletungsten.league.finance.TicketPrices;
 import org.merrihurst.subtletungsten.league.squad.Candidate;
 import org.merrihurst.subtletungsten.league.squad.Selection;
 import org.merrihurst.subtletungsten.league.squad.SquadSelector;
+import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.model.league.Contract;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
@@ -56,7 +57,7 @@ public final class ComputerChoices implements ClubChoices {
     @Override
     public Optional<BuildingPlan> building(Career career, int clubId) {
         Division division = career.competition().divisions().get(clubId);
-        ClubFinances finances = career.money().finances().get(clubId);
+        ClubFinances finances = career.money().finances().get(ClubIds.clubOf(clubId));
         if (division == null || finances == null) {
             return Optional.empty();
         }

@@ -12,6 +12,7 @@ import org.merrihurst.subtletungsten.league.finance.Stadium;
 import org.merrihurst.subtletungsten.league.finance.StaffBudget;
 import org.merrihurst.subtletungsten.league.finance.TicketPrices;
 import org.merrihurst.subtletungsten.league.finance.TierEconomics;
+import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
@@ -53,7 +54,7 @@ public final class CashForecast {
      * @return the weeks still to be settled this money year, in order
      */
     public static List<Week> weeks(Career career, int club) {
-        ClubFinances finances = career.money().finances().get(club);
+        ClubFinances finances = career.money().finances().get(ClubIds.clubOf(club));
         Division division = career.competition().divisions().get(club);
         TierEconomics tier = TierEconomics.of(division);
         int season = career.season();

@@ -6,6 +6,7 @@ import org.merrihurst.subtletungsten.league.finance.LedgerCategory;
 import org.merrihurst.subtletungsten.league.finance.Stadium;
 import org.merrihurst.subtletungsten.league.groundspeople.GroundspersonMarket;
 import org.merrihurst.subtletungsten.league.groundspeople.Groundstaff;
+import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
@@ -65,7 +66,7 @@ public final class Groundspeople {
                 random);
         GroundspersonMarket.Filled filled = GroundspersonMarket.fill(winter.staff(), divisions, leanings(career),
                 balances(career), season + 1, taken, random);
-        OptionalInt user = career.userClub();
+        OptionalInt user = career.userBusiness();
         if (user.isPresent()) {
             int club = user.getAsInt();
             winter.retired().stream().filter(r -> r.clubId().equals(OptionalInt.of(club))).forEach(r ->
@@ -90,7 +91,7 @@ public final class Groundspeople {
      *                                  groundsperson won't come
      */
     public static Career hire(Career career, int clubId, int groundspersonId, long wage, int seasons) {
-        ClubFinances finances = career.money().finances().get(clubId);
+        ClubFinances finances = career.money().finances().get(ClubIds.clubOf(clubId));
         if (finances.embargoed()) {
             throw new IllegalArgumentException("A club in administration can't take on staff");
         }

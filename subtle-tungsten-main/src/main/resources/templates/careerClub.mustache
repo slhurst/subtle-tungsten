@@ -40,7 +40,7 @@
                 <h2 class="h5">Honours</h2>
                 <div class="row">
                     <div class="col-md-6"><h3 class="h6">Since the career began</h3>
-                        <ul class="mb-0">{{#won}}<li>Champions {{text}}</li>{{/won}}{{#cupYears}}<li>Challenge Cup {{text}}</li>{{/cupYears}}</ul>
+                        <ul class="mb-0">{{#won}}<li>Champions {{text}}</li>{{/won}}{{#cupYears}}<li>{{text}}</li>{{/cupYears}}{{^won}}{{^cupYears}}<li>None yet.</li>{{/cupYears}}{{/won}}</ul>
                     </div>
                 </div>
             </div>

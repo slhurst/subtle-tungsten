@@ -100,6 +100,9 @@ class CareerPagesTest {
         assertTrue(get("/career/fixtures").contains("<a href=\"/career/clubs/"), "and the fixtures do");
         assertTrue(get("/career/fixtures?week=24").contains("Week 24"));
         assertTrue(get("/career/cup").contains("hasn't been drawn"));
+        String womensCup = get("/career/cup?category=WOMEN");
+        assertTrue(womensCup.contains("The Women&#39;s Cup") || womensCup.contains("The Women's Cup"), womensCup);
+        assertFalse(womensCup.contains("id=\"cupPrizes\""), "the women aren't paid prizes yet");
 
         String next = post("/career/continue", "").body();
         assertTrue(next.contains("Your fixture"), next);

@@ -13,6 +13,7 @@ import org.merrihurst.subtletungsten.league.career.CareerService;
 import org.merrihurst.subtletungsten.league.career.ClubService;
 import org.merrihurst.subtletungsten.league.career.Clubs;
 import org.merrihurst.subtletungsten.league.career.NewsItem;
+import org.merrihurst.subtletungsten.league.career.WomensSeason;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.repository.ClubRepository;
 import org.merrihurst.subtletungsten.web.ClientSession;
@@ -137,7 +138,7 @@ public class CareerManagerController {
     private static Club club(Career career, Clubs names) {
         OptionalInt club = career.userClub();
         return club.isPresent() ? new Club(names.club(club.getAsInt()).name(),
-                career.competition().divisions().get(club.getAsInt()).label()) : null;
+                WomensSeason.everySide(career).get(club.getAsInt()).label()) : null;
     }
 
     private static Report report(BoardReport r) {
@@ -221,7 +222,7 @@ public class CareerManagerController {
                 .map(o -> job(career, names, o.clubId(), false)).toList();
         List<JobView> vacancies = management.vacancies().stream()
                 .filter(v -> career.userClub().isEmpty() || career.userClub().getAsInt() != v.clubId())
-                .sorted(Comparator.comparingInt((Vacancy v) -> career.competition().divisions().get(v.clubId()).tier())
+                .sorted(Comparator.comparingInt((Vacancy v) -> WomensSeason.everySide(career).get(v.clubId()).tier())
                         .thenComparingInt(Vacancy::clubId))
                 .map(v -> job(career, names, v.clubId(), v.userApplied())).toList();
         return PageModel.view("careerJobs", new JobsPage(CareerPages.menu(CareerPages.Page.JOBS, career),
@@ -236,7 +237,7 @@ public class CareerManagerController {
     }
 
     private static JobView job(Career career, Clubs names, int clubId, boolean applied) {
-        Division division = career.competition().divisions().get(clubId);
+        Division division = WomensSeason.everySide(career).get(clubId);
         String chance = Reputation.chance(career.management().user().reputation(), division);
         return new JobView(clubId, names.club(clubId).name(), division.label(), chance, applied);
     }
@@ -245,7 +246,7 @@ public class CareerManagerController {
         Map<Division, List<ManagerView>> by = new EnumMap<>(Division.class);
         career.management().appointments().stream().sorted(Comparator.comparingInt(a -> a.clubId())).forEach(a -> {
             var manager = career.management().manager(a.managerId());
-            by.computeIfAbsent(career.competition().divisions().get(a.clubId()), _ -> new ArrayList<>())
+            by.computeIfAbsent(WomensSeason.everySide(career).get(a.clubId()), _ -> new ArrayList<>())
                     .add(new ManagerView(names.club(a.clubId()).name(), manager.name(), manager.reputation()));
         });
         return by.entrySet().stream().map(e -> new DivisionView(e.getKey().label(), e.getValue())).toList();

@@ -77,6 +77,27 @@ public final class JobMarket {
         return draft.state();
     }
 
+    /**
+     * Gives each of the sides that has no manager and no vacancy one of the computer's, as {@link #startAt} gives every
+     * club one: the women's sides, when a career gets them.
+     *
+     * @param sides the division each side plays in, by side id
+     */
+    public static ManagementState appoint(ManagementState state, Map<Integer, Division> sides,
+                                          RandomGenerator random) {
+        Draft draft = new Draft(state);
+        boolean changed = false;
+        for (var side : new TreeMap<>(sides).entrySet()) {
+            if (draft.appointments.containsKey(side.getKey()) || draft.vacancies.containsKey(side.getKey())) {
+                continue;
+            }
+            Manager manager = draft.hire(Reputation.of(side.getValue()) + random.nextInt(11) - 5, random);
+            draft.appoint(side.getKey(), manager.id());
+            changed = true;
+        }
+        return changed ? draft.state() : state;
+    }
+
     public static ManagementState withTargets(ManagementState state, List<SeasonTargets> targets) {
         return new ManagementState(state.season(), state.userManagerId(), state.managers(), state.appointments(),
                 targets, state.vacancies(), state.offers(), state.jobs(), state.seasons());

@@ -132,7 +132,7 @@ final class WeeklyMoney implements WeeklyStep {
             updated = forcedSale(updated, forcedSales.get(i), forcedCounts.get(i), news);
         }
         observer.weekSettled(season, week, updated.money());
-        return updated.withMoney(Treasury.trim(updated.money(), season, updated.userClub()));
+        return updated.withMoney(Treasury.trim(updated.money(), season, updated.userBusiness()));
     }
 
     Career forcedSale(Career career, int clubId, int count, List<NewsItem> news) {
@@ -216,7 +216,7 @@ final class WeeklyMoney implements WeeklyStep {
 
     private static void cupPrizeNews(Career career, Clubs clubs, Fixture fixture, FixtureResult result,
                                      List<NewsItem> news) {
-        int club = career.userClub().orElse(-1);
+        int club = career.userBusiness().orElse(-1);
         if (!fixture.involves(club)) {
             return;
         }
@@ -265,7 +265,7 @@ final class WeeklyMoney implements WeeklyStep {
             }
         }
         // Only the user's own crowds are read, so only they are kept
-        if (!washedOut && career.userClub().isPresent() && fixture.involves(career.userClub().getAsInt())) {
+        if (!washedOut && career.userBusiness().isPresent() && fixture.involves(career.userBusiness().getAsInt())) {
             takings.computeIfAbsent(home, _ -> new Takings()).crowds.put(fixture.id(), new Commerce.Crowd(
                     (int) Math.round((double) crowdTotal / daysHeld), capacity,
                     dayCrowds.size() > 1 ? dayCrowds : List.of()));

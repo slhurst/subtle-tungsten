@@ -216,7 +216,7 @@ public class CareerService {
             }
             Match match = setup.createLeagueMatch(clientId, token, prepared.playerTeam(), prepared.opposition(),
                     prepared.type(), prepared.weather(), prepared.surface(), prepared.coin(), prepared.fitness(),
-                    prepared.ground());
+                    prepared.ground(), identified.userCategory());
             return Change.of(engine.linked(identified, prepared, match.id()), match.id());
         });
         ahead.submit(clientId);

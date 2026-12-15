@@ -7,10 +7,13 @@ import org.merrihurst.subtletungsten.league.board.JobUpdate;
 import org.merrihurst.subtletungsten.league.competition.LeagueTable;
 import org.merrihurst.subtletungsten.league.competition.Standing;
 import org.merrihurst.subtletungsten.league.finance.Cash;
+import org.merrihurst.subtletungsten.league.finance.ClubFinances;
 import org.merrihurst.subtletungsten.league.finance.LedgerCategory;
 import org.merrihurst.subtletungsten.league.finance.Popularity;
 import org.merrihurst.subtletungsten.league.market.MarketBook;
 import org.merrihurst.subtletungsten.league.market.PlayerValuation;
+import org.merrihurst.subtletungsten.league.world.ClubIds;
+import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
@@ -75,10 +78,11 @@ final class WeeklyBoards implements WeeklyStep {
             double crowdRatio = fills.isEmpty() ? 1 : fills.stream().mapToDouble(Double::doubleValue).average()
                     .orElse(0.6) / 0.6;
             progress.add(new ClubProgress(clubId, standing.position(), table.standings().size(), standing.played(),
-                    career.money().finances().get(clubId).balance(), book.wageBill(clubId), crowdRatio));
+                    career.money().finances().get(ClubIds.clubOf(clubId)).balance(), book.wageBill(clubId), crowdRatio));
         }
+        progress.addAll(womensProgress(career, week));
         progress.sort(Comparator.comparingInt(ClubProgress::clubId));
-        JobUpdate update = JobMarket.week(career.management(), week, career.competition().divisions(), progress,
+        JobUpdate update = JobMarket.week(career.management(), week, WomensSeason.everySide(career), progress,
                 Streams.of(career.seed(), Purpose.BOARD, career.season(), week),
                 Streams.of(career.seed(), Purpose.HEADHUNTING, career.season(), week));
         Money money = career.money().withPopularity(popularity);
@@ -90,6 +94,28 @@ final class WeeklyBoards implements WeeklyStep {
         Career updated = career.withMoney(money).withManagement(update.state());
         jobNews(updated, clubs, update.events(), week, news, arrivals);
         return updated;
+    }
+
+    /**
+     * @return how each women's side stands, for its board: by the women's tables, with its club's money, and crowds as
+     * expected, as they aren't counted for a side until the women's money is
+     */
+    private static List<ClubProgress> womensProgress(Career career, int week) {
+        if (career.women().divisions().isEmpty()) {
+            return List.of();
+        }
+        Career view = WomensSeason.view(career);
+        Map<Division, LeagueTable> tables = Tables.all(view, Category.WOMEN);
+        MarketBook book = MarketBook.open(view.market(), week);
+        List<ClubProgress> progress = new ArrayList<>();
+        career.women().divisions().forEach((side, division) -> {
+            LeagueTable table = tables.get(division);
+            Standing standing = table.standingOf(side);
+            ClubFinances finances = career.money().finances().get(ClubIds.clubOf(side));
+            progress.add(new ClubProgress(side, standing.position(), table.standings().size(), standing.played(),
+                    finances == null ? 0 : finances.balance(), book.wageBill(side), 1));
+        });
+        return progress;
     }
 
     /**

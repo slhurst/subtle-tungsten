@@ -7,6 +7,7 @@ import org.merrihurst.subtletungsten.league.career.CareerService;
 import org.merrihurst.subtletungsten.league.career.Clubs;
 import org.merrihurst.subtletungsten.league.career.SeasonStats;
 import org.merrihurst.subtletungsten.league.career.SquadDesk;
+import org.merrihurst.subtletungsten.league.career.WomensSeason;
 import org.merrihurst.subtletungsten.league.squad.CareerLine;
 import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
@@ -39,6 +40,7 @@ public class CareerStatsController {
     static final int LEADERS = 5;
     private static final String CUP = "CUP";
     private static final String CUP_LABEL = "Challenge Cup";
+    private static final String WOMENS_CUP_LABEL = "Women's Cup";
 
     private final ClientSession clientSession;
     private final CareerService careers;
@@ -113,7 +115,8 @@ public class CareerStatsController {
         if (visit.career().isEmpty()) {
             return new ModelAndView(CareerPages.START);
         }
-        return PageModel.view("careerStats", page(visit.career().get(), clubs, squadDesk, competition, format));
+        return PageModel.view("careerStats", page(WomensSeason.forUser(visit.career().get()), clubs, squadDesk, competition,
+                format));
     }
 
     static StatsPage page(Career career, ClubRepository clubs, SquadDesk squadDesk, String competition,
@@ -125,7 +128,7 @@ public class CareerStatsController {
         Clubs names = new Clubs(clubs, career);
         Map<Integer, String> players = names(career);
 
-        List<SeasonStats.Player> pool = SeasonStats.of(career,
+        List<SeasonStats.Player> pool = SeasonStats.of(career, career.userCategory(),
                 e -> e.division() == division && (only == null || e.format() == only));
         int qualification = SeasonStats.qualification(pool);
         List<LeaderBoard> boards = new ArrayList<>();
@@ -145,15 +148,17 @@ public class CareerStatsController {
                 .map(f -> new Choice(href(shown, f == null ? "" : f.name()),
                         f == null ? "All formats" : SquadController.format(f), f == only))
                 .toList();
+        // The user's own game's competitions, as the figures are
+        String cup = career.userCategory() == Category.WOMEN ? WOMENS_CUP_LABEL : CUP_LABEL;
         List<Choice> competitions = new ArrayList<>();
-        for (Division d : Division.of(Category.MEN)) {
+        for (Division d : Division.of(career.userCategory())) {
             competitions.add(new Choice(href(d.name(), chosen), d.label(), d == division));
         }
-        competitions.add(new Choice(href(CUP, chosen), CUP_LABEL, division == null));
+        competitions.add(new Choice(href(CUP, chosen), cup, division == null));
 
         return new StatsPage(CareerPages.menu(CareerPages.Page.STATS, career), formats, competitions,
                 mine.isPresent() ? squad(career, names, players, squadDesk.squad(career), only) : null,
-                division == null ? CUP_LABEL : division.label(), boards, qualification,
+                division == null ? cup : division.label(), boards, qualification,
                 qualification * SeasonStats.BALLS_FACED_PER_STEP,
                 qualification * SeasonStats.WICKETS_PER_STEP, qualification * SeasonStats.BALLS_BOWLED_PER_STEP);
     }
@@ -164,7 +169,7 @@ public class CareerStatsController {
         // One who has since left has no page in the squad to link to
         Set<Integer> onTheBooks = Stream.concat(view.rows().stream(), view.lentOut().stream())
                 .map(r -> r.player().id()).collect(Collectors.toSet());
-        List<SeasonStats.Player> squad = SeasonStats.of(career,
+        List<SeasonStats.Player> squad = SeasonStats.of(career, career.userCategory(),
                 e -> e.clubId() == club && (only == null || e.format() == only));
         List<Batter> batters = squad.stream()
                 .sorted(Comparator.comparingInt((SeasonStats.Player p) -> p.line().runs()).reversed())
@@ -236,7 +241,8 @@ public class CareerStatsController {
         }
         if (asked == null) {
             OptionalInt mine = career.userClub();
-            return mine.isPresent() ? career.competition().divisions().get(mine.getAsInt()) : Division.ONE;
+            return mine.isPresent() ? career.competition().divisions().get(mine.getAsInt())
+                    : Division.of(career.userCategory()).getFirst();
         }
         try {
             return Division.valueOf(asked);

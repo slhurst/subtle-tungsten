@@ -182,12 +182,13 @@ public class MatchSetup {
      * @param token identifies the fixture of the career, and must differ from one career's to another's
      * @param coin    which way the coin lands when the user tosses it
      * @param fitness the players' carried tiredness and chances of injury
+     * @param category whose game it is
      */
     public Match createLeagueMatch(UUID clientId, UUID token, Team playerTeam, Team oppositionTeam, MatchType type,
                                    MatchWeather weather, PitchSurface surface, Toss.Coin coin, MatchFitness fitness,
-                                   MatchGround ground) {
+                                   MatchGround ground, Category category) {
         Match match = matchRepository.createMatchOnce(clientId, token, playerTeam, oppositionTeam, type, weather,
-                surface, fitness, ground);
+                surface, fitness, ground, category);
         matchRepository.fixCoin(clientId, match.id(), coin);
         matches.save(clientId, match.id());
         return match;
