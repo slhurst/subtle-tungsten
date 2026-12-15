@@ -122,18 +122,18 @@ public final class TargetChooser {
         };
         Length length = Length.GOOD;
         Line line = Line.OFF_CHANNEL;
+        boolean quick = bowling.speedAsMensInMph(situation.category()) >= SHORT_BALL_MPH;
         if (bowling.style().isSpin()) {
             if (bowling.turnsAwayFrom(hand)) {
                 line = Line.STUMPS;
             }
-        } else if (bowling.speedAsMensInMph(situation.category()) >= SHORT_BALL_MPH && situation.bouncersLeft() > 0
-                && (isSetForTheShortBall(field) || isTailEnder(situation))) {
+        } else if (quick && situation.bouncersLeft() > 0 && (isSetForTheShortBall(field) || isTailEnder(situation))) {
             length = Length.SHORT;
             line = Line.STUMPS;
         } else if (situation.phase() == InningsPhase.DEATH_OVERS) {
             length = Length.YORKER;
             line = Line.STUMPS;
-        } else if (bowling.speedAsMensInMph(situation.category()) >= SHORT_BALL_MPH && isTailEnder(situation)) {
+        } else if (quick && isTailEnder(situation)) {
             // With the bouncers used up, the ball that follows them is pitched up at the stumps, to a batter pushed
             // back onto the back foot
             length = Length.FULL;

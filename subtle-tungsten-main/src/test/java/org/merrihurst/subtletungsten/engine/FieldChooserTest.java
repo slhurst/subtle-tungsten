@@ -211,9 +211,13 @@ class FieldChooserTest {
         assertEquals(FieldPreset.ATTACKING, choose(test, set, MatchStage.NO_MATCH, OLD_BALL));
         assertEquals(FieldPreset.SPIN_ATTACKING, choose(test,
                 over(test, spinner, striker, FieldChooser.SET_IN_MULTI_DAY), MatchStage.NO_MATCH, OLD_BALL));
-        // However few runs a chase needs, when the side is batting for the draw
+        // However many runs a chase needs, when the side is batting for the draw
         test.setRunsToWin(test.getRuns() + FieldChooser.RUNS_TO_DEFEND);
         assertEquals(FieldPreset.ATTACKING, choose(test, set, MatchStage.NO_MATCH, OLD_BALL));
+        test.setRunsToWin(test.getRuns() + 2);
+        assertEquals(FieldPreset.SAVE_THE_SINGLE, choose(test, set, MatchStage.NO_MATCH, OLD_BALL),
+                "a run or two would win it");
+        test.setRunsToWin(null);
 
         test.setAggression(striker, BattingAggression.NEUTRAL);
         assertEquals(FieldPreset.DEFENSIVE, choose(test, set, MatchStage.NO_MATCH, OLD_BALL), "not blocking");

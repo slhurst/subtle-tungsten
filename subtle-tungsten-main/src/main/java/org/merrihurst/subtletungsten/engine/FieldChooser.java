@@ -63,8 +63,8 @@ public final class FieldChooser {
     }
 
     /**
-     * In this order of preference: a side blocking on the last day of a multi-day match is attacked, as it's batting
-     * out a draw; everyone saves the single when a few runs would settle a chase; a hopeless late chase in a multi-day
+     * In this order of preference: everyone saves the single when a few runs would settle a chase; a side blocking on
+     * the last day of a multi-day match is attacked, as it's batting out a draw; a hopeless late chase in a multi-day
      * match is attacked, and a nearly finished one defended; the death and powerplay have their
      * own fields; a new batter is attacked, except in a T20; so is any batter facing a seamer with a new ball in a
      * multi-day match; a batter weak to the short ball gets a trap from a quick bowler; a batter who isn't yet set is
@@ -150,20 +150,23 @@ public final class FieldChooser {
         FieldPreset attack = spin ? FieldPreset.SPIN_ATTACKING : FieldPreset.ATTACKING;
         FieldPreset defend = spin ? FieldPreset.SPIN_DEFENSIVE : FieldPreset.DEFENSIVE;
 
-        // A long, because an innings outside a match may have no limit on its overs. In a multi-day match an innings'
-        // limit is the time left in the match, so a side blocking with no more than a day's overs left is batting out
-        // a draw on the last day. It's crowded however few or many runs it needs, as only wickets can win the match now
+        // A long, because an innings outside a match may have no limit on its overs
         long oversLeft = (long) innings.getMaxOvers() - innings.getOvers().size();
-        if (multiDay && oversLeft <= innings.getMatchType().getOversPerDay()
-                && innings.getAggression(striker) == BattingAggression.DEFEND) {
-            return attack;
-        }
-        if (innings.getRunsToWin() != null) {
-            int needed = innings.getRunsToWin() - runs(innings, current);
+        Integer needed = innings.getRunsToWin() == null ? null : innings.getRunsToWin() - runs(innings, current);
+        if (needed != null) {
             long ballsLeft = 6L * oversLeft - Over.legalBalls(current.balls());
             if (needed <= 2 || (!multiDay && ballsLeft <= 6 && needed <= ballsLeft)) {
                 return FieldPreset.SAVE_THE_SINGLE;
             }
+        }
+        // In a multi-day match an innings' limit is the time left in the match, so a side blocking with no more than a
+        // day's overs left is batting out a draw on the last day. Unless a run or two would win it, it's crowded however
+        // many runs it needs, as only wickets can win the match now
+        if (multiDay && oversLeft <= innings.getMatchType().getOversPerDay()
+                && innings.getAggression(striker) == BattingAggression.DEFEND) {
+            return attack;
+        }
+        if (needed != null) {
             if (multiDay && needed >= OUT_OF_REACH && stage.progress() >= LATE_IN_MATCH) {
                 return attack;
             }
