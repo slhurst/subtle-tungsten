@@ -148,4 +148,23 @@ class CaptaincyTest {
         innings.setRunsToWin(target);
         return innings;
     }
+
+    @Test
+    void overRealInningsACaptainMissesAsManyCallsAsTheirTacticsSay() {
+        Team side = captainedBy(captain(50, 0, 0));
+        int missed = 0;
+        int calls = 0;
+        for (int overs = 1; overs <= 40; overs++) {
+            for (int runs = 0; runs < 4 * overs; runs += 1 + overs / 10) {
+                Innings innings = innings(side, bowling, MatchType.FIFTY_OVER).runs(runs).overs(overs)
+                        .inProgress().build();
+                for (Captaincy.Call call : Captaincy.Call.values()) {
+                    missed += Captaincy.lapses(side, call, innings, null) ? 1 : 0;
+                    calls++;
+                }
+            }
+        }
+        // Nobody is out, so no moment is critical, and the chance is the captain's own
+        assertEquals(Captaincy.MOST_LAPSES, missed / (double) calls, 0.02);
+    }
 }

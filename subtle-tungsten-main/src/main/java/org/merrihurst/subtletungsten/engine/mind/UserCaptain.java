@@ -37,6 +37,9 @@ import java.util.function.Function;
  * The user's other decisions come with their requests rather than from a captain, so the rest only advise or follow
  * the rules the engine applies to both sides. Auto-mode has a {@link RulebookCaptain} make the decision play is
  * waiting on instead, through {@code InningsCalculator.captainDecides}.
+ * <p>
+ * The side's own captain's tactics (see {@link Captaincy}) only reach what the adviser decides or suggests: a call the
+ * user makes is made as they make it, however poor a tactician their captain is.
  */
 public final class UserCaptain implements Captain {
 

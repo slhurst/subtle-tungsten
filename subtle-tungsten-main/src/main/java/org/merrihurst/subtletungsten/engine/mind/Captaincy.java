@@ -62,6 +62,13 @@ public final class Captaincy {
     static final int CLOSING_OVERS = 6;
 
     /**
+     * The most runs a ball a close chase can want and still be in doubt.
+     */
+    static final int RUNS_A_BALL_IN_DOUBT = 2;
+
+    private static final int BALLS_PER_OVER = 6;
+
+    /**
      * The fewest wickets down at which a close chase in a multi-day match is critical, with the tail to come.
      */
     static final int TAIL_EXPOSED = 7;
@@ -82,6 +89,7 @@ public final class Captaincy {
      * 0 in a side with no captain, which changes nothing
      */
     public static double lift(Team side, Player player) {
+        // Management is out of 100 and its average half that, so this is never more than MANAGEMENT_POINTS either way
         Player captain = side.captain();
         if (captain == null) {
             return 0;
@@ -132,9 +140,10 @@ public final class Captaincy {
     /**
      * @return whether the innings is at a critical moment, when a captain's nerve tells on their calls: the side
      * batting is in a collapse, or is chasing and the end is close with the result still in doubt. In a limited-overs
-     * match, that's from the start of the last {@value #CLOSING_OVERS} overs with no more than two runs a ball wanted,
-     * counting from the start of the over; in a multi-day
-     * match, once {@value #TAIL_EXPOSED} wickets are down
+     * match, that's from the start of the last {@value #CLOSING_OVERS} overs with no more than
+     * {@value #RUNS_A_BALL_IN_DOUBT} runs a ball wanted; in a multi-day match, once {@value #TAIL_EXPOSED} wickets
+     * are down. It's as critical for the side bowling as for the side batting, as either can win or lose the match by
+     * a wrong call then, so both captains feel it alike
      */
     public static boolean critical(Innings innings) {
         List<Over> overs = innings.getOvers();
@@ -153,7 +162,7 @@ public final class Captaincy {
             return innings.getWickets() >= TAIL_EXPOSED;
         }
         int oversLeft = innings.getMaxOvers() - innings.getOvers().size();
-        return oversLeft <= CLOSING_OVERS && needed <= 2 * 6 * oversLeft;
+        return oversLeft <= CLOSING_OVERS && needed <= RUNS_A_BALL_IN_DOUBT * BALLS_PER_OVER * oversLeft;
     }
 
     /**
