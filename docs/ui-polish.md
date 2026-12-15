@@ -57,16 +57,16 @@ then density, mobile and accessibility, then the match screen.
    career. Make every career-reached page, the toss included, use the career's width for the header, and keep only the
    content of narrow pages narrow. `style.css` (`.st-container` rules) and `partials/header.mustache`. **S**.
 3. **Capitals and wording.** Small things a reader notices: the board's "Reach the First round" (the round's label is
-   capitalised, `careerBoard.mustache` line 27, against "the first round" lower down); "Manager is Unknown: 10 out of
+   capitalised in the board's Cup target, `careerBoard.mustache`, against "the first round" lower down); "Manager is Unknown: 10 out of
    100" on the board's reputation card; "His wage" in the market, and "him" on a player's page, which should be "their"
-   (it also prepares for `docs/womens-cricket.md`). Templates `careerBoard`, `careerMarket`, `careerPlayer`,
+   (it also prepares for women's cricket, planned separately in `docs/womens-cricket.md`). Templates `careerBoard`, `careerMarket`, `careerPlayer`,
    `careerMarketPlayer`, and `Transfers`' and `MarketBook`'s messages. **S**.
 4. **Confirm what can't be undone.** Resigning from the jobs page asks first (`careerJobs.mustache`,
    `onsubmit="return confirm(...)"`), but the hub's "Resign from Hull" button doesn't (`careerHub.mustache`, the
    "Your job" card), and neither do releasing a player or "Simulate the rest of the match". Use the same confirmation,
    or a Bootstrap modal like `declareDialog.js`'s, for each. **S**.
 5. **Clipped controls.** The groundsperson hiring table's seasons select is `width: 6rem` and shows "3 seaso"
-   (`careerStadium.mustache` line 66); the theme toggle's half-filled circle is cut off at the header's right edge at
+   (`careerStadium.mustache`, the `seasons` select); the theme toggle's half-filled circle is cut off at the header's right edge at
    both widths. Widen the select (or say "3 yrs"), and give the toggle a fixed square size. **S**.
 6. **Inline styles.** `careerMarket` has seven `style=` attributes, `careerStadium` two, and a few more elsewhere;
    move them to named classes in `style.css` so the same control looks the same on every page. **S**.
@@ -204,10 +204,10 @@ The match screen (`innings.mustache`, `app.js`, `insight.js`, `replay.js`) has b
 pages, so the items here are smaller.
 
 1. **The scoreboard's empty figures.** At the start of a first innings it showed "R.P.O. - · Required" with nothing
-   required. `innings.mustache` (line 60) hides the "Required" span when there's no required rate, but `app.js` (line
-   340) shows it whenever `newState.requiredRunRate` is truthy, so the state sent for a first innings has something in
+   required. `innings.mustache` hides the `requiredRpo` span when there's no required rate, but `app.js`'s state update
+   shows it whenever `newState.requiredRunRate` is truthy, so the state sent for a first innings has something in
    it. Find what, send nothing, and show "R.P.O." only once a ball is bowled. **S**.
-2. **Bowl next over looks disabled.** The button starts `disabled` (`innings.mustache` line 139), a pale green, until
+2. **Bowl next over looks disabled.** The button (`#bowlNextOver` in `innings.mustache`) starts `disabled`, a pale green, until
    the page's scripts have loaded and connected; if the connection fails it stays pale with no word. Show
    "Connecting..." and, after a few seconds, a "Reload" link. `app.js`. **S**.
 3. **A career match's context.** The scoreboard doesn't say it's a league or cup match, or what's at stake (a win
@@ -230,19 +230,19 @@ pages, so the items here are smaller.
 
 ## PRs
 
-Each is independent unless it says so, and each should be checked at 1280 and 390 px in both themes before merging.
+They're lettered to keep them apart from the list's numbers. Each is independent unless it says so, and each should be checked at 1280 and 390 px in both themes before merging.
 
-1. **Colours, widths and clipped controls** (1.1, 1.2, 1.5, 1.6, 6.2, 7.3). CSS and the header; the biggest
-   improvement for the least code.
-2. **Wording and confirmations** (1.3, 1.4, 3.3, 3.4, 5.5, 8.1).
-3. **Busy buttons and notices** (4.1, 4.3, 4.4, 8.2).
-4. **Grouped navigation and breadcrumbs** (2.1, 2.4, 6.3).
-5. **Links to clubs and players** (2.2), then **the fixtures page** (2.3) and **the tables** (5.3).
-6. **The hub** (3.1, 3.2, 3.5, 4.2).
-7. **Tables on phones, sorting and keys** (5.1, 5.2, 6.1, 6.4).
-8. **Accessibility pass** (7.1, 7.2, 7.4, 7.5).
-9. **The finances chart** (5.4) and **the match's context line** (8.3).
-10. **The main menu and starting out** (9.1 to 9.3), and a look at the pages not surveyed (8.4, 6.5).
+A. **Colours, widths and clipped controls** (1.1, 1.2, 1.5, 1.6, 6.2, 7.3). CSS and the header; the biggest
+   improvement for the least code. 1.1 comes first, as the contrast check (7.3) is of its colours.
+B. **Wording and confirmations** (1.3, 1.4, 3.3, 3.4, 5.5, 8.1).
+C. **Busy buttons and notices** (4.1, 4.3, 4.4, 8.2).
+D. **Grouped navigation and breadcrumbs** (2.1, 2.4, 6.3).
+E. **Links to clubs and players** (2.2), then **the fixtures page** (2.3) and **the tables** (5.3).
+F. **The hub** (3.1, 3.2, 3.5, 4.2).
+G. **Tables on phones, sorting and keys** (5.1, 5.2, 6.1, 6.4).
+H. **Accessibility pass** (7.1, 7.2, 7.4, 7.5).
+I. **The finances chart** (5.4) and **the match's context line** (8.3).
+J. **The main menu and starting out** (9.1 to 9.3), and a look at the pages not surveyed (8.4, 6.5).
 
 ## Testing
 
@@ -250,6 +250,9 @@ There are no JavaScript tests (CLAUDE.md), so:
 
 - Each page model change has a controller test asserting the new component is in the model, as the existing career
   page tests do, so a page put together key by key doesn't lose part of itself silently.
+- A cheap guard for that risk across every page: a test that renders each career template with its controller's model
+  (Spring's `MockMvc` and the real Mustache view) and asserts the page has its expected headings and no section came
+  out empty where the model had something for it. It belongs in PR A, before anything moves.
 - The CSS and layout changes are checked by eye: run the app (README, "Running"), found a career, and capture each
   page at 1280 and 390 px in both themes with a headless browser, as the 3D stage is checked (README, "Key moments in
   3D"). A short `docs/` note or README section on capturing career pages would make that repeatable; a career page
