@@ -1,7 +1,9 @@
 package org.merrihurst.subtletungsten.league.world;
 
+import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.Club;
 import org.merrihurst.subtletungsten.model.league.ClubKind;
+import org.merrihurst.subtletungsten.model.league.ClubSide;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Ground;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
@@ -32,6 +34,9 @@ public final class WorldGenerator {
      * under contract, so without them the user's first pre-season would have no free agents to look at.
      */
     private static final List<Division> FREE_AGENT_STANDARDS = List.of(Division.TWO, Division.FOUR);
+    /** The women's, from the divisions standing nearest the men's. */
+    private static final List<Division> WOMEN_FREE_AGENT_STANDARDS = List.of(Division.WOMEN_CHAMPIONSHIP,
+            Division.WOMEN_NORTH);
     private static final List<PitchType> PITCHES = List.of(PitchType.values());
     private static final List<String> COLOURS = List.of("#7a0019", "#00563f", "#0b1f66", "#111111", "#c8102e",
             "#4b0082", "#005a8d", "#6e1e3a");
@@ -94,6 +99,40 @@ public final class WorldGenerator {
             nextId += unattached.players().size();
         }
         return new GeneratedWorld(amateurs, grounds, squads, freeAgents);
+    }
+
+    /**
+     * Makes up the women's sides' rosters and the women out of contract, as {@link #generate} does the men's. Each
+     * side's roster has the standard of its starting division; one outside the pyramid has an amateur club's.
+     *
+     * @param sides   the women's sides, each with the club it belongs to, for where its players come from
+     * @param firstId the id of the first player, the others following on
+     * @param taken   the names of the career's players, which the new ones are added to
+     * @return the sides' rosters, by side id, and the free agents; no amateur clubs
+     */
+    public GeneratedWorld generateWomen(Map<ClubSide, Club> sides, int season, int firstId, Set<String> taken,
+                                        RandomGenerator random) {
+        List<ClubRoster> made = new ArrayList<>();
+        int nextId = firstId;
+        for (var entry : sides.entrySet().stream()
+                .sorted(Comparator.comparingInt(e -> e.getKey().clubId())).toList()) {
+            ClubSide side = entry.getKey();
+            Club club = entry.getValue();
+            ClubRoster roster = rosters.generate(ClubIds.sideOf(club.id(), Category.WOMEN), club.region(),
+                    ClubIds.isWelsh(club.id()), side.startingDivision(), Category.WOMEN, season, nextId, taken,
+                    random);
+            made.add(roster);
+            nextId += roster.players().size();
+        }
+        List<LeaguePlayer> freeAgents = new ArrayList<>();
+        for (Division standard : WOMEN_FREE_AGENT_STANDARDS) {
+            Region region = random.nextBoolean() ? Region.NORTH : Region.SOUTH;
+            ClubRoster unattached = rosters.generate(0, region, false, standard, Category.WOMEN, season, nextId,
+                    taken, random);
+            freeAgents.addAll(unattached.players());
+            nextId += unattached.players().size();
+        }
+        return new GeneratedWorld(List.of(), List.of(), made, freeAgents);
     }
 
     /**

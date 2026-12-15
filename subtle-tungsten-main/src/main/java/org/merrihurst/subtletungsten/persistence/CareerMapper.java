@@ -39,7 +39,7 @@ import java.util.zip.GZIPOutputStream;
  */
 public final class CareerMapper {
 
-    public static final int FORMAT_VERSION = 6;
+    public static final int FORMAT_VERSION = 7;
 
     private static final JsonMapper JSON = JsonMapper.builder()
             .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
@@ -78,7 +78,8 @@ public final class CareerMapper {
             }
             Career career = JSON.treeToValue(json, Career.class);
             // Version 3 added head groundspeople, and version 6 coaches, whom an older career is given now as a new one
-            // is when founded
+            // is when founded. Version 7 added the women's sides, which an older career is given at the end of its
+            // season (by WomensSides, which needs the static data), and its players read as men
             career = snapshot.formatVersion() < 3 ? Groundspeople.found(career) : career;
             return snapshot.formatVersion() < 6 ? CoachingStaff.found(career) : career;
         } catch (RuntimeException e) {

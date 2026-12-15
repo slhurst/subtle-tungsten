@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.world;
 
+import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.model.league.Region;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
@@ -31,7 +32,17 @@ public final class PlayerGenerator {
      * @param taken the names of the career's players, which the new one is added to
      */
     public LeaguePlayer generate(int id, PlayerBrief brief, Set<String> taken, RandomGenerator random) {
-        String name = names.next(brief.nationality(), brief.region(), taken, random);
+        return generate(id, brief, Category.MEN, taken, random);
+    }
+
+    /**
+     * As {@link #generate(int, PlayerBrief, Set, RandomGenerator)}, for the category's game. A woman's ratings are
+     * judged against women's cricket as a man's are against men's, so only her name and her speed differ, and she's
+     * drawn with exactly the numbers a man would be.
+     */
+    public LeaguePlayer generate(int id, PlayerBrief brief, Category category, Set<String> taken,
+                                 RandomGenerator random) {
+        String name = names.next(brief.nationality(), brief.region(), category, taken, random);
         int age = brief.age();
         int level = rating(brief.strength() - decline(age), 4, random);
         PlayerRole role = brief.role();
@@ -52,11 +63,11 @@ public final class PlayerGenerator {
         };
 
         Player player = new Player(name, battingAttributes(batting, bats, random),
-                bowlingAttributes(bowling, role, bowls, random), role == PlayerRole.WICKETKEEPER, 0,
+                bowlingAttributes(bowling, role, bowls, category, random), role == PlayerRole.WICKETKEEPER, 0,
                 fielding(level, age, role == PlayerRole.WICKETKEEPER, random));
         int ability = ability(player);
         return new LeaguePlayer(id, player, age, brief.nationality().label(), brief.nationality().overseas(),
-                Math.min(100, ability + headroom(age, random)));
+                Math.min(100, ability + headroom(age, random)), category);
     }
 
     /**
@@ -132,7 +143,7 @@ public final class PlayerGenerator {
     }
 
     private static BowlingAttributes bowlingAttributes(int bowling, PlayerRole role, boolean specialist,
-                                                       RandomGenerator random) {
+                                                       Category category, RandomGenerator random) {
         BowlingArm arm = random.nextDouble() < 0.18 ? BowlingArm.LEFT : BowlingArm.RIGHT;
         BowlingStyle style = switch (role) {
             case PACE_BOWLER -> pace(random);
@@ -141,12 +152,12 @@ public final class PlayerGenerator {
             case BATTER, WICKETKEEPER -> random.nextBoolean() ? BowlingStyle.MEDIUM : spin(random);
         };
         if (!specialist) {
-            return new BowlingAttributes(bowling, arm, style);
+            return new BowlingAttributes(bowling, arm, style, style.typicalSpeedInMph(category));
         }
         // Quicker the better they are, a little: a village's fast bowler isn't a Test one
         int speed = style.isSpin()
-                ? Draws.around(style.typicalSpeedInMph(), 2, random)
-                : Draws.around(style.typicalSpeedInMph() + (bowling - 65) / 8.0, 2, random);
+                ? Draws.around(style.typicalSpeedInMph(category), 2, random)
+                : Draws.around(style.typicalSpeedInMph(category) + (bowling - 65) / 8.0, 2, random);
         double lean = 8 * random.nextGaussian();
         return new BowlingAttributes(bowling, arm, style, speed, rating(bowling + lean, 2, random),
                 rating(bowling - lean, 4, random));

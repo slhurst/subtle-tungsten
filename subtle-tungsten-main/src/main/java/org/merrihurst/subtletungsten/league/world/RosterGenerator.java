@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.world;
 
+import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.Contract;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
@@ -58,6 +59,15 @@ final class RosterGenerator {
      */
     ClubRoster generate(int clubId, Region region, boolean welsh, Division division, int season, int firstId,
                         Set<String> taken, RandomGenerator random) {
+        return generate(clubId, region, welsh, division, Category.MEN, season, firstId, taken, random);
+    }
+
+    /**
+     * As {@link #generate(int, Region, boolean, Division, int, int, Set, RandomGenerator)}, for a side of the
+     * category's, whose division gives its standard as a men's does.
+     */
+    ClubRoster generate(int clubId, Region region, boolean welsh, Division division, Category category, int season,
+                        int firstId, Set<String> taken, RandomGenerator random) {
         Standard standard = Standard.of(division);
         List<PlayerRole> roles = new ArrayList<>(CORE);
         int size = Draws.between(standard.smallest(), standard.largest(), random);
@@ -90,7 +100,8 @@ final class RosterGenerator {
             double strength = clubStrength + 8 * random.nextGaussian()
                     + (i == star ? STAR : 0) + (overseas[i] ? OVERSEAS_EDGE : 0);
             LeaguePlayer player = players.generate(firstId + i,
-                    new PlayerBrief(roles.get(i), nationality, region, age, (int) Math.round(strength)), taken, random);
+                    new PlayerBrief(roles.get(i), nationality, region, age, (int) Math.round(strength)), category, taken,
+                    random);
             squad.add(player);
             contracts.add(new Contract(player.id(), clubId, wage(player, standard),
                     season + random.nextInt(LONGEST_CONTRACT), division != null && division.professional()));

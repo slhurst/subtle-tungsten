@@ -46,11 +46,27 @@ Each stage in "Stages" is one PR, and updates this section as it lands.
 - **Stage 5 is built.** `Division` has the four women's constants, with `category()`, `of(category)` and
   `standing()`, and every switch over it answers for them. Everything that walked every division walks the men's
   (`Division.of(MEN)`), so a career is as it was. The static data has `club_side`: every county and city club's men's
-  side, 47 women's sides (40 filling the women's pyramid, 7 outside it), and seven town clubs with only a women's side
+  side, 48 women's sides (40 filling the women's pyramid, 8 outside it), and seven town clubs with only a women's side
   (Loughborough, Reading, Cheltenham, Southampton, York, Guildford and Exeter, ids 71 to 77, `ClubKind.TOWN`), each
   with a ground. `ClubRepository.clubs()` is still the 70 men's clubs; `towns()` and `sides(category)` are new.
   `ClubIds.sideOf`, `clubOf` and `categoryOf` give a women's side the club's id plus 10,000. Outgrounds wait for the
   calendar (stage 7), and the town clubs have no rivalry rows yet.
+- **Stage 6 is built.** `LeaguePlayer.category` (a man when saved before), `PlayerGenerator` and `RosterGenerator`
+  making a side of the category's (her name from the women's lists, her speed from the women's typical speeds, drawn
+  with the same numbers as a man's), `WorldGenerator.generateWomen`, and `Purpose.WOMEN`. A career's women's game is
+  `Career.women` (`Women`): a `Competition` of its own (the pyramid's places by side id, and in time its fixtures,
+  from id 500,000,000, results and honours), a `MarketState` of its own (the sides' players and contracts, and two
+  squads' worth out of contract) and the rosters of the sides outside it, so that a part of the career that has
+  learnt about sides can look at the women's game as a career of its own. Keeping it apart is a
+  change from "Clubs and sides" below, where the women's sides join `Competition.divisions` and the men's market:
+  everything that walks those now means "every club", for money, staff, boards and grounds, and would meet a side id
+  it can't look up. Each part joins as it learns what a side is (the season in stage 7, money in 9). Women's player
+  ids start at 5,000,000 (`Women.FIRST_PLAYER_ID`), so the men's ids are as they were, and the men's newcomers and
+  coaches are named apart from the women. `WomensSides.found` gives a new career its women when it's founded and one
+  saved before (career format 7) as its next season begins, not as it loads: it needs the static data, which
+  `CareerMapper` hasn't, and the women play nothing until stage 7 anyway. A test checks that the men's market and
+  competition after a season's end are the same with the women or without. The women don't age, develop or sign
+  anyone yet.
 
 ## Principles
 

@@ -173,6 +173,7 @@ public final class CareerEngine {
         career = Groundspeople.found(career);
         career = CoachingStaff.found(career);
         career = Academies.found(career, repository, players);
+        career = WomensSides.found(career, repository, worlds);
         career = career.withMarket(Treasury.sync(career));
         Rollover rollover = new Rollover(repository, players,
                 new Weekly(repository, players, simulator, choicesFor(career), observer), choicesFor(career));
@@ -320,7 +321,9 @@ public final class CareerEngine {
     }
 
     private Rollover.Rolled roll(Career career, Weekly weekly, Matchmaking.ClubChoicesFor choices) {
-        return new Rollover(repository, players, weekly, choices).roll(career);
+        Rollover.Rolled rolled = new Rollover(repository, players, weekly, choices).roll(career);
+        // A career saved before there were women's sides gets them as its next season begins
+        return new Rollover.Rolled(WomensSides.found(rolled.career(), repository, worlds), rolled.arrivals());
     }
 
     /**

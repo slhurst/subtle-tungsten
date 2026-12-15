@@ -7,6 +7,7 @@ import org.merrihurst.subtletungsten.league.career.Desk;
 import org.merrihurst.subtletungsten.league.career.SavedFilter;
 import org.merrihurst.subtletungsten.league.career.Scouting;
 import org.merrihurst.subtletungsten.league.career.UserMarket;
+import org.merrihurst.subtletungsten.league.career.Women;
 import org.merrihurst.subtletungsten.league.market.Role;
 import org.merrihurst.subtletungsten.league.career.Worlds;
 import org.merrihurst.subtletungsten.league.commerce.Commerce;
@@ -76,6 +77,24 @@ class CareerStateRoundTripTest {
         return season.withSquads(season.squads().withDesk(desk).withUnsigned(Map.of(ids.getFirst(), 2)))
                 .withMoney(season.money().withFinances(finances).withCommerce(commerce))
                 .withDecided(List.of(new DecidedFixture(ahead, java.util.Set.of(1))));
+    }
+
+    @Test
+    void aCareerSavedBeforeWomensSidesLoadsWithNoneAndItsPlayersAsMen() throws Exception {
+        Career career = Worlds.founded();
+        assertTrue(career.women().founded());
+        StoredSnapshot saved = CareerMapper.encode(career);
+        assertEquals(career.women(), CareerMapper.decode(saved).women(), "the women's sides are saved");
+        ObjectNode root = (ObjectNode) JSON.readTree(inflate(saved.data()));
+        root.remove("women");
+        root.get("market").get("players").forEach(player -> ((ObjectNode) player).remove("category"));
+
+        Career read = CareerMapper.decode(new StoredSnapshot(saved.season(), saved.week(), saved.seasonStart(), 6,
+                deflate(JSON.writeValueAsString(root))));
+
+        assertEquals(Women.NONE, read.women());
+        assertEquals(career.market(), read.market());
+        assertEquals(career.withWomen(Women.NONE), read.withId(career.id()));
     }
 
     @Test

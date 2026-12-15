@@ -157,7 +157,7 @@ final class Matchmaking {
             LeaguePlayer player = candidate.player();
             int today = candidate.condition().matchForm(form, lift);
             xi.add(new LeaguePlayer(player.id(), player.player().withForm(today), player.age(), player.nationality(),
-                    player.overseas(), player.potential()));
+                    player.overseas(), player.potential(), player.category()));
         }
         return new FixtureSide(clubId, clubs.club(clubId).name(), xi, picked.selection().keeperId());
     }
