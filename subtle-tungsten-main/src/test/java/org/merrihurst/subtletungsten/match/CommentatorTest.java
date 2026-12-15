@@ -14,6 +14,7 @@ import org.merrihurst.subtletungsten.api.dto.toclient.CommentaryLine;
 import org.merrihurst.subtletungsten.api.dto.toclient.CommentaryLine.Callout;
 import org.merrihurst.subtletungsten.api.dto.toclient.CommentaryLine.Kind;
 import org.merrihurst.subtletungsten.api.dto.toclient.MatchState;
+import org.merrihurst.subtletungsten.engine.BallChanges;
 import org.merrihurst.subtletungsten.engine.mind.RulebookCaptain;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Extra;
@@ -121,6 +122,62 @@ class CommentatorTest {
         assertEquals(List.of(8), building);
         assertTrue(lines.get(8).text().endsWith(", and the pressure is building (9 dot balls in a row)"),
                 lines.get(8).text());
+    }
+
+    @Test
+    void aNoBallInLimitedOversCallsTheFreeHitAndTheFreeHitSaysItIsOne() {
+        Innings innings = new Innings(africa, england, _ -> false, MatchType.TWENTY_OVER);
+        innings.setPartOver(new PartOver(anderson, ImmutableList.of(runs(1), extra(Extra.NO_BALL, 1),
+                extra(Extra.WIDE, 1), runs(4), runs(0)), amla, cook));
+        List<CommentaryLine> lines = Commentator.commentary(
+                new Match(1, ImmutableList.of(innings), england, africa, MatchType.TWENTY_OVER));
+        assertEquals(List.of("Free hit to come"), callouts(lines.get(1), Kind.FREE_HIT));
+        // The wide in its place leaves the free hit to come, without saying so again
+        assertStarts("Anderson to Amla, free hit, wide", lines.get(2));
+        assertEquals(List.of(), callouts(lines.get(2), Kind.FREE_HIT));
+        assertStarts("Anderson to Amla, free hit, FOUR", lines.get(3));
+        assertStarts("Anderson to Amla, no run", lines.get(4));
+    }
+
+    @Test
+    void aTestNoBallHasNoFreeHit() {
+        List<CommentaryLine> lines = commentaryOn(extra(Extra.NO_BALL, 1), runs(4));
+        assertEquals(List.of(), callouts(lines.get(0), Kind.FREE_HIT));
+        assertStarts("Anderson to Amla, FOUR", lines.get(1));
+    }
+
+    @Test
+    void aNoBallThatEndsTheInningsHasNoFreeHitToCome() {
+        Innings innings = new Innings(africa, england, _ -> false, MatchType.TWENTY_OVER);
+        bowl(innings, runs(1), runs(1), extra(Extra.NO_BALL, 1));
+        List<CommentaryLine> lines = Commentator.commentary(
+                new Match(1, ImmutableList.of(innings), england, africa, MatchType.TWENTY_OVER));
+        assertEquals(List.of(), callouts(lines.get(2), Kind.FREE_HIT));
+    }
+
+    @Test
+    void aChangeOfBallIsCalledOutOnTheLastBallOfItsOver() {
+        Innings innings = innings();
+        // Overs of the same six balls differ only in where they come in the innings, which decides any change
+        BallChanges.Change change = null;
+        for (int i = 0; i < 1000 && change == null; i++) {
+            bowl(innings, runs(0), runs(1), runs(0), runs(0), runs(2), runs(0));
+            change = BallChanges.after(innings.getOvers().get(i), i, MatchType.TEST);
+        }
+        assertNotNull(change, "no change of ball in 1000 overs");
+        List<CommentaryLine> lines = Commentator.commentary(match(1, innings));
+        assertEquals(List.of(Commentator.ballChanged(change)), callouts(lines.getLast(), Kind.BALL_CHANGE));
+        assertEquals(1, lines.stream().filter(line -> !callouts(line, Kind.BALL_CHANGE).isEmpty()).count());
+    }
+
+    @Test
+    void aChangeOfBallSaysWhyAndHowTheReplacementLooks() {
+        assertEquals("The ball went out of shape and has been changed, and the replacement looks older",
+                Commentator.ballChanged(new BallChanges.Change(BallChanges.Cause.OUT_OF_SHAPE, 3)));
+        assertEquals("The ball was lost and has been changed, and the replacement looks newer",
+                Commentator.ballChanged(new BallChanges.Change(BallChanges.Cause.LOST, -2)));
+        assertEquals("The ball was lost and has been changed",
+                Commentator.ballChanged(new BallChanges.Change(BallChanges.Cause.LOST, 0)));
     }
 
     @Test

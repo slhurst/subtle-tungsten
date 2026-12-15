@@ -23,14 +23,10 @@ each, as getting set and fielding did, so totals stay realistic.
 
 ## The laws
 
-- **Free hits.** After a no-ball in limited overs, the next ball can dismiss the batter only by a run out, and they
-  swing freely.
 - **Over-rate penalties.** A slow fielding side loses a boundary fielder for the last overs of a T20, or points in the
   Championship.
 - **Retired hurt and concussion substitutes.** A career draws each fixture's injuries, but nothing happens in the
   middle: a batter could retire hurt and come back, or a bowler break down in a spell.
-- **Ball changes.** A ball knocked out of shape or lost is replaced, which changes the swing in the middle of an
-  innings.
 
 ## Bowling
 

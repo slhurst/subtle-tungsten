@@ -4,12 +4,14 @@ import org.merrihurst.subtletungsten.api.dto.toclient.CommentaryLine;
 import org.merrihurst.subtletungsten.api.dto.toclient.CommentaryLine.Callout;
 import org.merrihurst.subtletungsten.api.dto.toclient.CommentaryLine.Kind;
 import org.merrihurst.subtletungsten.api.dto.toclient.MatchState;
+import org.merrihurst.subtletungsten.engine.BallChanges;
 import org.merrihurst.subtletungsten.engine.FieldPlacement;
 import org.merrihurst.subtletungsten.engine.ball.GroundEffect;
 import org.merrihurst.subtletungsten.engine.ball.Pressure;
 import org.merrihurst.subtletungsten.model.Appeal;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Extra;
+import org.merrihurst.subtletungsten.model.FreeHit;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.MissedChance;
@@ -161,11 +163,12 @@ final class Commentator {
         List<CommentaryLine> lines = new ArrayList<>();
         List<Over> overs = innings.getOvers();
         for (int i = 0; i < overs.size(); i++) {
-            commentator.over(i + 1, overs.get(i).bowler(), overs.get(i).ballResults(), lines);
+            commentator.over(i + 1, overs.get(i).bowler(), overs.get(i).ballResults(),
+                    true, BallChanges.after(overs.get(i), i, match.type()), lines);
         }
         PartOver partOver = innings.getPartOver();
         if (partOver != null) {
-            commentator.over(overs.size() + 1, partOver.bowler(), partOver.balls(), lines);
+            commentator.over(overs.size() + 1, partOver.bowler(), partOver.balls(), false, null, lines);
         }
         return List.copyOf(lines);
     }
@@ -196,7 +199,13 @@ final class Commentator {
         return List.copyOf(annotated);
     }
 
-    private void over(int number, Player bowler, List<BallResult> balls, List<CommentaryLine> lines) {
+    /**
+     * @param finished   whether the over is over, rather than waiting part way through
+     * @param ballChange the change of ball made once the over was finished, which is called out on its last ball, or
+     *                   {@code null} if there wasn't one
+     */
+    private void over(int number, Player bowler, List<BallResult> balls, boolean finished,
+                      BallChanges.Change ballChange, List<CommentaryLine> lines) {
         // Overs alternate ends, as the engine bowls them
         ground = GroundEffect.of(match.ground()).bowledTowards(End.of(number - 1).opposite());
         int legalBalls = 0;
@@ -215,21 +224,39 @@ final class Commentator {
             MatchState.Shot shot = ShotDirection.of(matchId, inningsNumber, number, i + 1, ball, bowler,
                     innings.getBowlingTeam().wicketkeeper(), ball.trajectory(), placement);
             String fieldChange = fieldChange(setting, bowler);
+            boolean freeHit = FreeHit.isNext(matchType, balls.subList(0, i));
             String text = shortName(bowler) + " to " + shortName(ball.batter()) + ", "
-                    + pitched(ball, bowler, number)
+                    + (freeHit ? "free hit, " : "") + pitched(ball, bowler, number)
                     + (ball.appeal() == null ? outcome(ball, bowler, wording(number, i + 1), shot)
                     : appealed(ball, bowler, wording(number, i + 1), shot)) + pressure(ball);
             List<Callout> callouts = callouts(ball, bowler);
             if (fieldChange != null) {
                 callouts.addFirst(new Callout(Kind.FIELD, fieldChange));
             }
+            // A no-ball that ends an over has ended the innings, so there's no free hit to come
+            boolean last = finished && i == balls.size() - 1;
+            if (ball.extra() == Extra.NO_BALL && !last && FreeHit.isNext(matchType, balls.subList(0, i + 1))) {
+                callouts.add(new Callout(Kind.FREE_HIT, "Free hit to come"));
+            }
             // Once six legal balls are bowled the over is done, even if it's still waiting for a new batter
             if (i == balls.size() - 1 && legalBalls == 6 && conceded == 0) {
                 callouts.add(new Callout(Kind.MAIDEN, (wicket ? "Wicket maiden" : "Maiden over") + " from "
                         + bowler.name()));
             }
+            if (i == balls.size() - 1 && ballChange != null) {
+                callouts.add(new Callout(Kind.BALL_CHANGE, ballChanged(ballChange)));
+            }
             lines.add(new CommentaryLine(number, i + 1, label, text, List.copyOf(callouts)));
         }
+    }
+
+    /**
+     * @return what the umpires did about the ball, and how its replacement plays
+     */
+    static String ballChanged(BallChanges.Change change) {
+        String plays = change.ageChange() > 0 ? ", and the replacement looks older"
+                : change.ageChange() < 0 ? ", and the replacement looks newer" : "";
+        return "The ball " + change.cause().happened() + " and has been changed" + plays;
     }
 
     /**

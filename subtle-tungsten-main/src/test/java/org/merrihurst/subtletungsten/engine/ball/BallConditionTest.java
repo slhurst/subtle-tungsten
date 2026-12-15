@@ -27,6 +27,15 @@ class BallConditionTest {
     }
 
     @Test
+    void aReplacementBallIsDescribedAsItPlays() {
+        BallCondition replaced = BallCondition.of(MatchType.TEST, 5, 0, 20);
+        assertEquals("Going soft", replaced.name());
+        assertTrue(replaced.detail().startsWith("5 overs old, but a replacement that plays as if 20 overs old. "),
+                replaced.detail());
+        assertEquals(BallCondition.of(MatchType.TEST, 5, 0), BallCondition.of(MatchType.TEST, 5, 0, 5));
+    }
+
+    @Test
     void theNamesFollowWhatTheCalculatorGivesSeamers() {
         for (int age = 0; age < MatchType.OVERS_PER_TEST_BALL; age++) {
             double medium = AttributeBasedBallCalculator.ballAgeRating(BowlingStyle.MEDIUM, age);

@@ -54,6 +54,8 @@ import static org.merrihurst.subtletungsten.engine.ball.BallOdds.NEUTRAL_EDGE;
  *     pitch and turning it away from the bat for a spinner (see {@link #ACCURACY_WEIGHT} and
  *     {@link #movementFactor})</li>
  *     <li>a tired bowler is easier to face (see {@code Workload})</li>
+ *     <li>a batter facing a free hit swings harder still than one attacking, as only a run out can get them out (see
+ *     {@link BallOdds#FREE_HIT})</li>
  *     <li>a batter told to attack or defend shifts the odds by an amount depending on their aggressive or defensive
  *     ability (see {@link BallOdds.Approach})</li>
  *     <li>a batter still getting set, just back from a break, tiring late in a long innings or nearing a hundred is
@@ -319,10 +321,13 @@ public class AttributeBasedBallCalculator implements BallCalculator {
                 - accuracyEdge(bowling, delivery.landing()) - NEUTRAL_EDGE + shortBall + landing.scoringEdge();
 
         double calm = BallOdds.calm(batting);
-        BallOdds.Approach chosen = odds.inACollapse(odds.underPressure(
-                odds.whenFaced(BallOdds.Approach.of(aggression, batting)
-                        .times(BallOdds.Approach.of(delivery.reading(), batting)), delivery.batterState(), calm),
-                delivery.pressure(), calm), delivery.pressure(), batting);
+        BallOdds.Approach told = BallOdds.Approach.of(aggression, batting)
+                .times(BallOdds.Approach.of(delivery.reading(), batting));
+        if (delivery.freeHit()) {
+            told = told.times(BallOdds.FREE_HIT);
+        }
+        BallOdds.Approach chosen = odds.inACollapse(odds.underPressure(odds.whenFaced(told, delivery.batterState(),
+                calm), delivery.pressure(), calm), delivery.pressure(), batting);
         BallOdds.Approach field = FieldOdds.of(delivery);
         GroundOdds ground = GroundOdds.of(delivery);
         BallOdds.Approach scoring = chosen.withField(field).withField(BallOdds.power(batting))

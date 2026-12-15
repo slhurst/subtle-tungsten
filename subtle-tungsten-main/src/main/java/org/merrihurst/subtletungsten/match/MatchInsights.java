@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.match;
 
 import org.merrihurst.subtletungsten.api.dto.toclient.MatchInsight;
+import org.merrihurst.subtletungsten.engine.BallChanges;
 import org.merrihurst.subtletungsten.engine.NewBallRule;
 import org.merrihurst.subtletungsten.engine.ball.BallCondition;
 import org.merrihurst.subtletungsten.engine.ball.GroundCondition;
@@ -83,7 +84,8 @@ final class MatchInsights {
 
         PitchCondition pitch = PitchCondition.of(match.surface(), match.pitch(), match.progress());
         NewBallRule.BallInUse inUse = captain.takeNewBall(innings);
-        BallCondition ball = BallCondition.of(innings.getMatchType(), inUse.age(), inUse.earlierBalls());
+        BallCondition ball = BallCondition.of(innings.getMatchType(), inUse.age(), inUse.earlierBalls(),
+                BallChanges.ageInPlay(innings.getMatchType(), innings.getOvers(), inUse.age()));
         WeatherCondition weather = WeatherCondition.of(match.weatherNow(), match.isDewToCome());
         InningsPhase phase = InningsPhase.of(innings.getMatchType(), innings.getMaxOvers(), innings.getOvers().size());
         // Before a new batter comes in, the ground is described for a right-hander

@@ -13,6 +13,7 @@ import org.merrihurst.subtletungsten.engine.mind.PlayerMind;
 import org.merrihurst.subtletungsten.model.Appeal;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Category;
+import org.merrihurst.subtletungsten.model.FreeHit;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.PitchAttributes;
 import org.merrihurst.subtletungsten.model.Weather;
@@ -27,6 +28,7 @@ import org.merrihurst.subtletungsten.model.pitch.PitchArea;
 import org.merrihurst.subtletungsten.model.pitch.PitchSpot;
 import org.merrihurst.subtletungsten.model.pitch.Trajectory;
 import org.merrihurst.subtletungsten.model.pitch.WideLines;
+import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.FieldingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
@@ -137,6 +139,11 @@ public class OverCalculator {
                     ? OptionalInt.of(runsNeeded.getAsInt() - runsInOver) : OptionalInt.empty();
             Delivery delivery = conditions.delivery(bowler, striker, nonStriker, keeping, arm, legalBalls,
                     stillNeeded);
+            boolean freeHit = conditions.freeHits() && FreeHit.isNext(conditions.matchType(), balls);
+            if (freeHit) {
+                // Only a run out can get them out, so whatever they've been told, the batter has a swing
+                delivery = delivery.withAggression(BattingAggression.ATTACK).withFreeHit(true);
+            }
             Trajectory trajectory = null;
             Zone towards = null;
             if (conditions.landingOn() != null) {
@@ -148,9 +155,14 @@ public class OverCalculator {
                         conditions.landingOn().at(conditions.end(), trajectory.landed()))).withTowards(towards);
             }
             BallResult ballResult = ballCalculator.calculateBall(delivery);
+            if (freeHit) {
+                ballResult = offAFreeHit(ballResult);
+            }
             ballResult = fielding.field(ballResult, conditions.bowlingTeam(), bowler, conditions.field(),
                     trajectory, towards, conditions.ground());
-            ballResult = umpiring.umpire(ballResult, conditions.bowlingTeam(), conditions.matchType())
+            // The umpire is only asked about LBWs and catches behind, neither of which is out off a free hit
+            ballResult = (freeHit ? ballResult : umpiring.umpire(ballResult, conditions.bowlingTeam(),
+                    conditions.matchType()))
                     .withNonStriker(nonStriker)
                     .withTrajectory(trajectory);
             if (towards != null && conditions.bowlingTeam() != null) {
@@ -208,6 +220,18 @@ public class OverCalculator {
             }
         }
         return new Result.Finished(new Over(bowler, ImmutableList.copyOf(balls), nonStriker, striker));
+    }
+
+    /**
+     * @return the ball as it stands off a free hit, from which the batter can't be out in any way the bowler is
+     * credited with: such a wicket is a dot ball, the swing and a miss or the skier it was. Run outs, and the rarer
+     * ways that have nothing to do with the bowler, stand
+     */
+    static BallResult offAFreeHit(BallResult ball) {
+        if (!ball.wicket() || (ball.wicketType() != null && !ball.wicketType().bowlerCredit)) {
+            return ball;
+        }
+        return new BallResult(0, false, ball.batter(), null);
     }
 
     /**
@@ -301,11 +325,12 @@ public class OverCalculator {
     public record Conditions(MatchType matchType, List<Player> yetToBat, Team bowlingTeam, OptionalInt runsNeeded,
                              OnWicket onWicket, PitchAttributes pitch, MatchMinds minds, int ballAge,
                              Weather weather, InningsPhase phase, Reviews reviews, PitchInPlay landingOn,
-                             End end, FieldEffect field, GroundEffect ground, Category category) {
+                             End end, FieldEffect field, GroundEffect ground, Category category,
+                             boolean freeHits) {
         /**
          * Conditions for a new ball, in {@link Weather#NEUTRAL} weather and outside any phase of the innings, so
          * with the odds as in a Test, to the standard field at the reference ground, and with no reviews or modelled
-         * landings, in a men's match. The
+         * landings, in a men's match without free hits. The
          * {@code with} methods change one thing from there. How the batters play, how they feel and how tired the
          * bowler is are up to the {@code minds}.
          */
@@ -314,27 +339,27 @@ public class OverCalculator {
                                     MatchMinds minds) {
             return new Conditions(matchType, yetToBat, bowlingTeam, runsNeeded, onWicket, pitch, minds, 0,
                     Weather.NEUTRAL, InningsPhase.NONE, Reviews.NONE, null, End.B,
-                    FieldEffect.STANDARD, GroundEffect.NEUTRAL, Category.MEN);
+                    FieldEffect.STANDARD, GroundEffect.NEUTRAL, Category.MEN, false);
         }
 
         public Conditions withBallAge(int ballAge) {
             return new Conditions(matchType, yetToBat, bowlingTeam, runsNeeded, onWicket, pitch, minds, ballAge,
-                    weather, phase, reviews, landingOn, end, field, ground, category);
+                    weather, phase, reviews, landingOn, end, field, ground, category, freeHits);
         }
 
         public Conditions withPhase(InningsPhase phase) {
             return new Conditions(matchType, yetToBat, bowlingTeam, runsNeeded, onWicket, pitch, minds, ballAge,
-                    weather, phase, reviews, landingOn, end, field, ground, category);
+                    weather, phase, reviews, landingOn, end, field, ground, category, freeHits);
         }
 
         public Conditions withReviews(Reviews reviews) {
             return new Conditions(matchType, yetToBat, bowlingTeam, runsNeeded, onWicket, pitch, minds, ballAge,
-                    weather, phase, reviews, landingOn, end, field, ground, category);
+                    weather, phase, reviews, landingOn, end, field, ground, category, freeHits);
         }
 
         public Conditions withLandingOn(PitchInPlay landingOn, End end) {
             return new Conditions(matchType, yetToBat, bowlingTeam, runsNeeded, onWicket, pitch, minds, ballAge,
-                    weather, phase, reviews, landingOn, end, field, ground, category);
+                    weather, phase, reviews, landingOn, end, field, ground, category, freeHits);
         }
 
         /**
@@ -343,17 +368,22 @@ public class OverCalculator {
          */
         public Conditions withField(FieldEffect field) {
             return new Conditions(matchType, yetToBat, bowlingTeam, runsNeeded, onWicket, pitch, minds, ballAge,
-                    weather, phase, reviews, landingOn, end, field, ground, category);
+                    weather, phase, reviews, landingOn, end, field, ground, category, freeHits);
         }
 
         public Conditions withGround(GroundEffect ground) {
             return new Conditions(matchType, yetToBat, bowlingTeam, runsNeeded, onWicket, pitch, minds, ballAge,
-                    weather, phase, reviews, landingOn, end, field, ground, category);
+                    weather, phase, reviews, landingOn, end, field, ground, category, freeHits);
+        }
+
+        public Conditions withFreeHits(boolean freeHits) {
+            return new Conditions(matchType, yetToBat, bowlingTeam, runsNeeded, onWicket, pitch, minds, ballAge,
+                    weather, phase, reviews, landingOn, end, field, ground, category, freeHits);
         }
 
         public Conditions withCategory(Category category) {
             return new Conditions(matchType, yetToBat, bowlingTeam, runsNeeded, onWicket, pitch, minds, ballAge,
-                    weather, phase, reviews, landingOn, end, field, ground, category);
+                    weather, phase, reviews, landingOn, end, field, ground, category, freeHits);
         }
 
         /**
@@ -379,7 +409,8 @@ public class OverCalculator {
             double ratingLost = minds.bowling().mind(bowler).bowlingRatingLost();
             return new Delivery(bowler, striker, matchType, batter.intent(), pitch, batter.batterState(), ballAge,
                     ratingLost, keeping, batter.pressure(), weather, phase, nonStriker, Landing.NEUTRAL, field, null,
-                    ground, reading(batter, bowler), category, arm, batter.farm(nonStriker, legalBalls, stillNeeded));
+                    ground, reading(batter, bowler), category, arm,
+                    batter.farm(nonStriker, legalBalls, stillNeeded), false);
         }
 
         /**
