@@ -1,10 +1,19 @@
 package org.merrihurst.subtletungsten.league.career;
 
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.league.competition.ClubMove;
+import org.merrihurst.subtletungsten.league.competition.LeagueTable;
+import org.merrihurst.subtletungsten.league.competition.PointsDeduction;
 import org.merrihurst.subtletungsten.league.finance.Cash;
+import org.merrihurst.subtletungsten.league.finance.FinanceDecision;
 import org.merrihurst.subtletungsten.league.finance.LedgerCategory;
 import org.merrihurst.subtletungsten.league.finance.LedgerEntry;
+import org.merrihurst.subtletungsten.league.finance.Popularity;
+import org.merrihurst.subtletungsten.league.finance.PrizeMoney;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
+import org.merrihurst.subtletungsten.league.world.ClubRoster;
+import org.merrihurst.subtletungsten.model.Category;
+import org.merrihurst.subtletungsten.model.league.Division;
 
 import java.util.List;
 import java.util.Map;
@@ -81,5 +90,55 @@ class WomensMoneyTest {
         // Never more than the two would have drawn apart
         assertArrayEquals(new int[]{1_000, 50}, WeeklyMoney.sharedCrowd(1_000, 50));
         assertArrayEquals(new int[]{0, 0}, WeeklyMoney.sharedCrowd(0, 0));
+    }
+
+    @Test
+    void aTownClubsAdministrationCostsItsWomensSideThePoints() {
+        Career career = Worlds.founded();
+        Map.Entry<Integer, Integer> town = WomensMoney.townSides(career).entrySet().iterator().next();
+        Administrations administrations = new Administrations(career);
+        assertEquals(" their side", administrations.deduct(
+                new FinanceDecision.PointsDeduction(town.getKey(), career.season() + 1, 12), town.getValue()));
+        assertEquals("", administrations.deduct(
+                new FinanceDecision.PointsDeduction(KENT, career.season() + 1, 12), null));
+        Career deducted = administrations.applied(career);
+        assertEquals(List.of(new SeasonDeduction(career.season() + 1, PointsDeduction.administration(town.getValue()))),
+                deducted.women().competition().deductions());
+        assertEquals(List.of(new SeasonDeduction(career.season() + 1, PointsDeduction.administration(KENT))),
+                deducted.competition().deductions());
+        // With nothing new, the women's game is left as it was
+        assertSame(career.women(), new Administrations(career).applied(career).women());
+    }
+
+    @Test
+    void aWomensSideIsPaidItsPrizeMoneyIntoItsClubsBooks() {
+        Career career = Worlds.founded();
+        int side = ClubIds.sideOf(KENT, Category.WOMEN);
+        Map<Division, LeagueTable> tables = Tables.all(WomensSeason.view(career), Category.WOMEN);
+        Division division = career.women().divisions().get(side);
+        LeagueTable table = tables.get(division);
+        int position = table.clubIds().indexOf(side) + 1;
+        long expected = PrizeMoney.season(division, position, table.standings().size(), true).stream()
+                .mapToLong(Cash::amount).sum();
+        assertTrue(expected > 0);
+        Career paid = WomensMoney.prizes(career, tables,
+                List.of(new ClubMove(side, division, division, ClubMove.Reason.PROMOTED)));
+        assertEquals(expected, paid.money().finances().get(KENT).balance()
+                - career.money().finances().get(KENT).balance());
+        // The user manages Kent's men, so the women's prizes aren't their news
+        assertEquals(career.news(), paid.news());
+    }
+
+    @Test
+    void aWomensHonourLiftsItsClubsFollowingButNotAnAmateurs() {
+        Career career = Worlds.founded();
+        int amateur = career.women().outside().stream().mapToInt(ClubRoster::clubId)
+                .filter(s -> ClubIds.clubOf(s) >= ClubIds.FIRST_AMATEUR).findFirst().orElseThrow();
+        Career honoured = WomensSeason.honoured(career, List.of(ClubIds.sideOf(KENT, Category.WOMEN)), amateur);
+        Map<Integer, Popularity> before = career.money().popularity();
+        Map<Integer, Popularity> after = honoured.money().popularity();
+        assertEquals(before.getOrDefault(KENT, Popularity.ORDINARY).honoured(), after.get(KENT));
+        assertFalse(after.containsKey(ClubIds.clubOf(amateur)));
+        assertFalse(after.containsKey(amateur));
     }
 }

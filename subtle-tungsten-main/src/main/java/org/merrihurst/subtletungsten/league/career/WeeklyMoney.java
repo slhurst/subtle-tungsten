@@ -5,7 +5,6 @@ import org.merrihurst.subtletungsten.league.finance.StaffBudget;
 import org.merrihurst.subtletungsten.league.FixtureSetup;
 import org.merrihurst.subtletungsten.league.FixtureSimulator;
 import org.merrihurst.subtletungsten.league.competition.CupRound;
-import org.merrihurst.subtletungsten.league.competition.PointsDeduction;
 import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
 import org.merrihurst.subtletungsten.league.competition.SharedGrounds;
 import org.merrihurst.subtletungsten.league.squad.SeasonDays;
@@ -77,7 +76,10 @@ final class WeeklyMoney implements WeeklyStep {
         private final List<Cash> other = new ArrayList<>();
         private int travelDays;
         private final Map<Long, Commerce.Crowd> crowds = new HashMap<>();
-        /** Where in the home days each of the club's league T20s is, which may be one half of a double-header. */
+        /**
+         * Where in the home days each of the club's league T20s is, which may be one half of a double-header. The home
+         * days are only added to until the double-headers are shared, so the places hold.
+         */
         private final Map<Long, Integer> evenings = new HashMap<>();
     }
 
@@ -102,8 +104,7 @@ final class WeeklyMoney implements WeeklyStep {
         career = WomensMoney.opened(career);
         Map<Integer, Integer> towns = womensTakings(career, takings, fixtures);
         Map<Integer, ClubFinances> finances = new HashMap<>(career.money().finances());
-        List<SeasonDeduction> deductions = new ArrayList<>(career.competition().deductions());
-        List<SeasonDeduction> womensDeductions = new ArrayList<>(career.women().competition().deductions());
+        Administrations administrations = new Administrations(career);
         List<Integer> forcedSales = new ArrayList<>();
         List<Integer> forcedCounts = new ArrayList<>();
         List<Integer> settled = new ArrayList<>(career.competition().divisions().keySet());
@@ -128,17 +129,11 @@ final class WeeklyMoney implements WeeklyStep {
             for (FinanceDecision decision : settlement.decisions()) {
                 String name = clubs.club(decision.clubId()).name();
                 switch (decision) {
-                    case FinanceDecision.PointsDeduction d when town != null -> {
-                        womensDeductions.add(new SeasonDeduction(d.season(), PointsDeduction.administration(town)));
-                        news.add(new NewsItem(season, week, name + " have gone into administration"
-                                + InsolvencyNews.reason(settlement.finances().administration()) + " and their side lose "
-                                + d.points() + " points"));
-                    }
                     case FinanceDecision.PointsDeduction d -> {
-                        deductions.add(new SeasonDeduction(d.season(), PointsDeduction.administration(d.clubId())));
+                        String who = administrations.deduct(d, town);
                         news.add(new NewsItem(season, week, name + " have gone into administration"
-                                + InsolvencyNews.reason(settlement.finances().administration()) + " and lose "
-                                + d.points() + " points"));
+                                + InsolvencyNews.reason(settlement.finances().administration()) + " and" + who
+                                + " lose " + d.points() + " points"));
                     }
                     // A town club's players are the women's market's, which isn't made to sell
                     case FinanceDecision.ForcedSale _ when town != null -> {
@@ -157,13 +152,8 @@ final class WeeklyMoney implements WeeklyStep {
         Map<Long, Commerce.Crowd> crowdsHeld = new HashMap<>();
         takings.values().forEach(t -> crowdsHeld.putAll(t.crowds));
         Career updated = career.withMoney(career.money().withFinances(finances).withFills(fills)
-                        .withCommerce(career.money().commerce().withCrowdsAdded(crowdsHeld)))
-                .withCompetition(career.competition().withDeductions(deductions));
-        if (!womensDeductions.equals(career.women().competition().deductions())) {
-            Women women = updated.women();
-            updated = updated.withWomen(new Women(women.competition().withDeductions(womensDeductions),
-                    women.market(), women.outside()));
-        }
+                        .withCommerce(career.money().commerce().withCrowdsAdded(crowdsHeld)));
+        updated = administrations.applied(updated);
         for (int i = 0; i < forcedSales.size(); i++) {
             updated = forcedSale(updated, forcedSales.get(i), forcedCounts.get(i), news);
         }

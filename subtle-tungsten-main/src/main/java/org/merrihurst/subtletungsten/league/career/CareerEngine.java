@@ -666,8 +666,7 @@ public final class CareerEngine {
     }
 
     public Career accept(Career career, int clubId) {
-        Competition competition = ClubIds.categoryOf(clubId) == Category.WOMEN ? career.women().competition()
-                : career.competition();
+        Competition competition = career.competitionFor(clubId);
         Set<Long> played = competition.results().stream().map(FixtureResult::fixtureId)
                 .collect(Collectors.toSet());
         int leagueMatches = (int) competition.fixtures().stream()

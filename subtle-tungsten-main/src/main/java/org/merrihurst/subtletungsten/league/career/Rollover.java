@@ -9,7 +9,6 @@ import org.merrihurst.subtletungsten.league.board.SeasonTargets;
 import org.merrihurst.subtletungsten.league.competition.ClubMove;
 import org.merrihurst.subtletungsten.league.competition.GroundGrading;
 import org.merrihurst.subtletungsten.league.competition.LeagueTable;
-import org.merrihurst.subtletungsten.league.competition.PointsDeduction;
 import org.merrihurst.subtletungsten.league.competition.PromotionRelegation;
 import org.merrihurst.subtletungsten.league.competition.Rivalries;
 import org.merrihurst.subtletungsten.league.competition.SeasonMovement;
@@ -308,12 +307,11 @@ final class Rollover {
         Map<Integer, List<Contract>> contracts = career.market().contracts().stream()
                 .collect(Collectors.groupingBy(Contract::clubId));
         Map<Integer, ClubFinances> finances = new HashMap<>(career.money().finances());
-        List<SeasonDeduction> deductions = new ArrayList<>(career.competition().deductions());
+        Administrations administrations = new Administrations(career);
         List<FinanceDecision.ForcedSale> sales = new ArrayList<>();
         // The women's sides' wages and central money go on through the winter too, and a town club is settled by its
         // side's division, as it is in the season
         Map<Integer, Integer> towns = WomensMoney.townSides(career);
-        List<SeasonDeduction> womensDeductions = new ArrayList<>(career.women().competition().deductions());
         List<Integer> settled = new ArrayList<>(career.competition().divisions().keySet());
         settled.addAll(towns.keySet());
         Map<Integer, Map<Integer, List<Cash>>> womensWeeks = new HashMap<>();
@@ -338,23 +336,15 @@ final class Rollover {
                 finances.put(clubId, settlement.finances());
                 for (FinanceDecision decision : settlement.decisions()) {
                     switch (decision) {
-                        case FinanceDecision.PointsDeduction d when town != null -> {
-                            womensDeductions.add(new SeasonDeduction(d.season(),
-                                    PointsDeduction.administration(town)));
-                            news.add(new NewsItem(career.season(), 24, clubs.club(clubId).name()
-                                    + " have gone into administration over the winter"
-                                    + InsolvencyNews.reason(settlement.finances().administration())
-                                    + " and their side start next season on minus " + d.points()));
-                        }
                         // A town club's players are the women's market's, which isn't made to sell
                         case FinanceDecision.ForcedSale _ when town != null -> {
                         }
                         case FinanceDecision.PointsDeduction d -> {
-                            deductions.add(new SeasonDeduction(d.season(), PointsDeduction.administration(clubId)));
+                            String who = administrations.deduct(d, town);
                             news.add(new NewsItem(career.season(), 24, clubs.club(clubId).name()
                                     + " have gone into administration over the winter"
                                     + InsolvencyNews.reason(settlement.finances().administration())
-                                    + " and start next season on minus " + d.points()));
+                                    + " and" + who + " start next season on minus " + d.points()));
                         }
                         case FinanceDecision.ForcedSale d -> sales.add(d);
                         case FinanceDecision.EmbargoLifted _, FinanceDecision.TransferEmbargo _ -> {
@@ -363,13 +353,7 @@ final class Rollover {
                 }
             }
         }
-        career = career.withMoney(career.money().withFinances(finances))
-                .withCompetition(career.competition().withDeductions(deductions));
-        if (!womensDeductions.equals(career.women().competition().deductions())) {
-            Women women = career.women();
-            career = career.withWomen(new Women(women.competition().withDeductions(womensDeductions),
-                    women.market(), women.outside()));
-        }
+        career = administrations.applied(career.withMoney(career.money().withFinances(finances)));
         for (FinanceDecision.ForcedSale sale : sales) {
             career = weekly.forcedSale(career, sale.clubId(), sale.playerIds().size(), news);
         }
