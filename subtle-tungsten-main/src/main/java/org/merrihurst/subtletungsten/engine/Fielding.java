@@ -124,9 +124,10 @@ public final class Fielding {
             // Behind the stumps, with gloves on, it's keeping that counts, even for a catch
             rating = keeper.fielding().keeping();
         } else if (effect instanceof FieldEffect.Placed(Field field)) {
-            fielder = inTheField(random, ball, FieldPlacement.of(field, bowlingTeam, bowler), bowlingTeam, bowler,
-                    trajectory, towards, deepCatches(ground, ball));
-            rating = fielder.fielding().fielding();
+            FieldPlacement placement = FieldPlacement.of(field, bowlingTeam, bowler);
+            fielder = inTheField(random, ball, placement, bowlingTeam, bowler, trajectory, towards,
+                    deepCatches(ground, ball));
+            rating = catching(placement, fielder);
         } else {
             // The bowler can catch (caught and bowled) but not stump; the keeper's catches were decided above
             List<Player> candidates = bowlingTeam.players().stream()
@@ -146,6 +147,15 @@ public final class Fielding {
             return BallResult.missedChance(ball.batter(), new MissedChance(type, fielder));
         }
         return ball.withFielder(fielder);
+    }
+
+    /**
+     * @return how safely the fielder catches where they stand: their close catching if they're in a close position,
+     * and their catching anywhere else, the bowler's own included
+     */
+    static int catching(FieldPlacement placement, Player fielder) {
+        boolean close = placement.positionOf(fielder).map(at -> at.depth() == Depth.CLOSE).orElse(false);
+        return close ? fielder.fielding().closeCatching() : fielder.fielding().fielding();
     }
 
     /**

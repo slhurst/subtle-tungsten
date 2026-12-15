@@ -91,16 +91,19 @@ movement). In any other phase it counts for nothing.
 ### Close catching
 
 `closeCatching` is the catching of a slip, a gully or a short leg. `Fielding` uses it for the miss chance of a catch to
-a fielder in a `Depth.CLOSE` position, and `fielding` for the rest; `FieldPlacement` fills the close positions by it,
-and the others by `fielding` and `speed` as now. Without a field set, nobody is known to be close, so it doesn't count.
+a fielder in a `Depth.CLOSE` position, and `fielding` for the rest (`Fielding.catching`); `FieldPlacement` fills the
+close positions by it, and the others by `fielding` and `speed` as now. It picks the close catchers from a side already
+in catching order, the better between equals the one earlier in it, so a side whose close catching is all its catching
+is placed exactly as before. Without a field set, nobody is known to be close, so it doesn't count.
 
 ### Throwing
 
 `throwing` is a fielder's arm. Its gap from their speed, averaged over the fielders who aren't the keeper or the
-bowler, is the side's arm for an over: a new component on `OverCalculator.Conditions` and `Delivery`, zero for a side
-whose throwing all equals its speed. The attribute-based calculator takes it off the batters' running
-(`BallOdds.running`), so a strong-armed side turns fewer singles into twos, and adds it to their run-out risk
-(`BallOdds.runOutRisk`). Who makes a run out is still chosen by speed.
+bowler, is the side's arm for an over (`OverCalculator.arm`): a new component on `Delivery`, worked out from the
+conditions' bowling side as the keeper's keeping is, and zero for a side whose throwing all equals its speed. The
+attribute-based calculator takes it, point for point, off the batters' running gap (`BallOdds.running` and
+`runOutRisk`), so a strong-armed side turns fewer singles into twos and runs more batters out. Who makes a run out is
+still chosen by speed.
 
 ## Generation
 
@@ -194,7 +197,8 @@ Each is one pull request that builds green on its own.
 
 ## Status
 
-Stages 2 and 3 are done: the attributes are generated, saved and shown, and composure, stamina and death bowling play.
-Rating the static squads for them moved the men's calibration report by at most 1.5% on any format's runs per innings
-or balls per wicket, all within range, and the women's by as little (its 50-over and T20 misses were there before).
-`RainRuleCalibrationTest` still passes without refitting.
+Stages 2 to 4 are done: the attributes are generated, saved and shown, and all five play. Rating the static squads for
+composure, stamina and death bowling moved the men's calibration report by at most 1.5% on any format's runs per
+innings or balls per wicket, and rating them for close catching and throwing by at most 1.3% more, all within range;
+the women's moved by as little (its 50-over and T20 misses were there before). `RainRuleCalibrationTest` still passes
+without refitting.

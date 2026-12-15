@@ -736,6 +736,19 @@ class BallOddsTest {
     }
 
     @Test
+    void aStrongArmCountsAgainstThePairsRunning() {
+        assertEquals(BallOdds.running(traits(80, 70), traits(80, 70)),
+                BallOdds.running(traits(80, 70), traits(80, 70), 0));
+        assertEquals(BallOdds.runOutRisk(traits(80, 70), traits(80, 70)),
+                BallOdds.runOutRisk(traits(80, 70), traits(80, 70), 0));
+        // Ten points of arm undo ten points of running
+        assertEquals(1, BallOdds.running(traits(80, 70), traits(80, 70), 10), 1e-9);
+        assertEquals(1, BallOdds.runOutRisk(traits(80, 70), traits(80, 70), 10), 1e-9);
+        assertEquals(0.8, BallOdds.running(traits(70, 70), traits(70, 70), 10), 1e-9);
+        assertEquals(1.2, BallOdds.runOutRisk(traits(70, 70), traits(70, 70), 10), 1e-9);
+    }
+
+    @Test
     void thePairsRunningIsTheAverageOfTheTwoBatters() {
         BattingAttributes usual = traits(70, 70);
         BattingAttributes quick = traits(90, 70);

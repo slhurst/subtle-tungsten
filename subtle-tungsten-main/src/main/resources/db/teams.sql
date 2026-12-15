@@ -199,3 +199,29 @@ UPDATE player SET bowling_stamina = 64, bowling_death = 78 WHERE name = 'CH Morr
 UPDATE player SET bowling_stamina = 68, bowling_death = 66 WHERE name = 'GC Viljoen';
 UPDATE player SET bowling_stamina = 78, bowling_death = 70 WHERE name = 'DL Piedt';
 UPDATE player SET bowling_stamina = 70, bowling_death = 62 WHERE name = 'SR Harmer';
+
+-- Close catching and throwing, on the same scale as catching and speed, again rough judgements of reputation. Cook,
+-- Root, Stokes and de Villiers were safe in the slips; de Villiers, Rabada and Morris had the strongest arms, and
+-- Cook and Philander some of the weakest. Anyone not listed catches close in as anywhere, and throws as quickly as
+-- they move.
+UPDATE player SET fielding_close_catching = 90, fielding_throwing = 55 WHERE name = 'AN Cook';
+UPDATE player SET fielding_close_catching = 90, fielding_throwing = 82 WHERE name = 'JE Root';
+UPDATE player SET fielding_close_catching = 92, fielding_throwing = 90 WHERE name = 'BA Stokes';
+UPDATE player SET fielding_close_catching = 72, fielding_throwing = 84 WHERE name = 'AD Hales';
+UPDATE player SET fielding_close_catching = 80, fielding_throwing = 85 WHERE name = 'JWA Taylor';
+UPDATE player SET fielding_close_catching = 78, fielding_throwing = 70 WHERE name = 'MM Ali';
+UPDATE player SET fielding_close_catching = 70, fielding_throwing = 82 WHERE name = 'CR Woakes';
+UPDATE player SET fielding_close_catching = 72, fielding_throwing = 72 WHERE name = 'SCJ Broad';
+UPDATE player SET fielding_close_catching = 78, fielding_throwing = 62 WHERE name = 'JM Anderson';
+UPDATE player SET fielding_close_catching = 60, fielding_throwing = 66 WHERE name = 'ST Finn';
+UPDATE player SET fielding_close_catching = 96, fielding_throwing = 98 WHERE name = 'AB de Villiers';
+UPDATE player SET fielding_close_catching = 90, fielding_throwing = 88 WHERE name = 'F du Plessis';
+UPDATE player SET fielding_close_catching = 84, fielding_throwing = 62 WHERE name = 'D Elgar';
+UPDATE player SET fielding_close_catching = 82, fielding_throwing = 64 WHERE name = 'HM Amla';
+UPDATE player SET fielding_close_catching = 80, fielding_throwing = 92 WHERE name = 'T Bavuma';
+UPDATE player SET fielding_close_catching = 84, fielding_throwing = 80 WHERE name = 'JP Duminy';
+UPDATE player SET fielding_close_catching = 70, fielding_throwing = 92 WHERE name = 'K Rabada';
+UPDATE player SET fielding_close_catching = 70, fielding_throwing = 92 WHERE name = 'CH Morris';
+UPDATE player SET fielding_close_catching = 66, fielding_throwing = 48 WHERE name = 'VD Philander';
+UPDATE player SET fielding_close_catching = 74, fielding_throwing = 80 WHERE name = 'DW Steyn';
+UPDATE player SET fielding_close_catching = 66, fielding_throwing = 70 WHERE name = 'M Morkel';

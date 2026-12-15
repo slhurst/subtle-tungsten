@@ -14,8 +14,8 @@ import java.util.Objects;
 import java.util.Optional;
 
 /**
- * Who stands where in a field. The captain puts the best catchers close in, the quickest of the rest in the deep,
- * and the others in the ring. It's worked out from the field, side and bowler alone, so it needn't be saved: whoever
+ * Who stands where in a field. The captain puts the best close catchers close in, the quickest of the rest in the
+ * deep, and the others in the ring. It's worked out from the field, side and bowler alone, so it needn't be saved: whoever
  * asks about a ball later finds the same players in the same places.
  *
  * @param field   where the fielders stand
@@ -62,7 +62,8 @@ public record FieldPlacement(Field field, Map<Position, Player> players) {
             close += depth == Depth.CLOSE ? 1 : 0;
             deep += depth == Depth.DEEP ? 1 : 0;
         }
-        // The best catchers are close in, and the quickest of the rest go to the deep. Between equally quick fielders
+        closeCatchersFirst(byCatching, fielders, close);
+        // The best close catchers are close in, and the quickest of the rest go to the deep. Between equally quick fielders
         // the one later in the catching order, the weaker catcher, goes, as more catches go to the ring, so a side
         // whose speed is all the same is placed as it was before speed was rated
         int rest = positions.size() - close;
@@ -104,6 +105,30 @@ public record FieldPlacement(Field field, Map<Position, Player> players) {
             }
         }
         return new FieldPlacement(field, players);
+    }
+
+    /**
+     * Brings the side's best close catchers to the front, in the order of their close catching, and leaves the rest in
+     * their catching order behind them. A side whose close catching is all the same as its catching is left exactly
+     * as it was, as the close catchers are then the best catchers, in the same order.
+     *
+     * @param byCatching the fielders, best catcher first, equals in the order of the XI
+     * @param fielders   how many of them there are
+     * @param close      how many close positions there are to fill
+     */
+    private static void closeCatchersFirst(Player[] byCatching, int fielders, int close) {
+        for (int place = 0; place < Math.min(close, fielders); place++) {
+            // The best close catcher of those left, the earlier in the catching order between equals
+            int best = place;
+            for (int i = place + 1; i < fielders; i++) {
+                if (byCatching[i].fielding().closeCatching() > byCatching[best].fielding().closeCatching()) {
+                    best = i;
+                }
+            }
+            Player chosen = byCatching[best];
+            System.arraycopy(byCatching, place, byCatching, place + 1, best - place);
+            byCatching[place] = chosen;
+        }
     }
 
     private static int speed(Player player) {

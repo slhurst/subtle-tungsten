@@ -221,6 +221,32 @@ class FieldingTest {
     }
 
     @Test
+    void closeInItsCloseCatchingThatCountsAndElsewhereTheirCatching() {
+        List<Player> players = new ArrayList<>(team(70, 70, 70).players());
+        Player slip = players.get(3).withFielding(new FieldingAttributes(60, 0, 70, 90, 70));
+        Player outfielder = players.get(10).withFielding(new FieldingAttributes(85, 0, 70, 40, 70));
+        players.set(3, slip);
+        players.set(10, outfielder);
+        Team team = new Team(players, "fielders", 1);
+        FieldPlacement placement = FieldPlacement.of(SLIPS, team, team.players().getFirst());
+
+        assertEquals(Optional.of(Depth.CLOSE), placement.positionOf(slip).map(Position::depth));
+        assertEquals(90, Fielding.catching(placement, slip));
+        assertEquals(85, Fielding.catching(placement, outfielder));
+        assertEquals(70, Fielding.catching(placement, team.players().getFirst()), "the bowler catches as anywhere");
+    }
+
+    @Test
+    void aSideOfSureSlipsDropsFewerCatchesWithAFieldSet() {
+        Team usual = team(70, 70, 70);
+        List<Player> players = new ArrayList<>(usual.players());
+        players.replaceAll(p -> p.withFielding(new FieldingAttributes(p.fielding().fielding(),
+                p.fielding().keeping(), p.fielding().speed(), 95, p.fielding().speed())));
+        Team sure = new Team(players, "fielders", 1);
+        assertTrue(toTheField(sure, WicketType.CAUGHT, 5_000).size() > toTheField(usual, WicketType.CAUGHT, 5_000).size());
+    }
+
+    @Test
     void closeCatchersMakeNoRunOuts() {
         Team team = team(70, 99, 70);
         FieldPlacement placement = FieldPlacement.of(SLIPS, team, team.players().getFirst());

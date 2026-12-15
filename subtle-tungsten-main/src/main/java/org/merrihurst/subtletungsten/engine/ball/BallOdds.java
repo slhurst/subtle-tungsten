@@ -696,7 +696,16 @@ final class BallOdds {
      * below, between a quarter and twice as often.
      */
     static double runOutRisk(BattingAttributes striker, BattingAttributes nonStriker) {
-        return Math.clamp(1 - runningGap(striker, nonStriker) / RUNNING_POINTS_PER_USUAL_RATE, 0.25, 2);
+        return runOutRisk(striker, nonStriker, 0);
+    }
+
+    /**
+     * As {@link #runOutRisk(BattingAttributes, BattingAttributes)}, against a side whose arms are {@code arm} points
+     * stronger than its speed (see {@link Delivery#arm()}), which counts as much against the pair as a point of their
+     * running counts for them. A side whose arms are as its speed leaves the risk exactly as it was.
+     */
+    static double runOutRisk(BattingAttributes striker, BattingAttributes nonStriker, double arm) {
+        return Math.clamp(1 - (runningGap(striker, nonStriker) - arm) / RUNNING_POINTS_PER_USUAL_RATE, 0.25, 2);
     }
 
     /**
@@ -704,7 +713,16 @@ final class BallOdds {
      * the expense of singles: the mirror image of {@link #runOutRisk}.
      */
     static double running(BattingAttributes striker, BattingAttributes nonStriker) {
-        return Math.clamp(1 + runningGap(striker, nonStriker) / RUNNING_POINTS_PER_USUAL_RATE, 0.25, 2);
+        return running(striker, nonStriker, 0);
+    }
+
+    /**
+     * As {@link #running(BattingAttributes, BattingAttributes)}, against a side whose arms are {@code arm} points
+     * stronger than its speed: a strong arm deters the second run. A side whose arms are as its speed leaves it exactly
+     * as it was.
+     */
+    static double running(BattingAttributes striker, BattingAttributes nonStriker, double arm) {
+        return Math.clamp(1 + (runningGap(striker, nonStriker) - arm) / RUNNING_POINTS_PER_USUAL_RATE, 0.25, 2);
     }
 
     /**

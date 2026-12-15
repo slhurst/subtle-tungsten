@@ -145,6 +145,22 @@ class OverCalculatorTest {
     }
 
     @Test
+    void theSidesArmIsItsFieldersThrowingLessTheirSpeed() {
+        List<Player> players = new ArrayList<>(Teams.numbered("Fielders", 1, "F").players());
+        Assertions.assertEquals(0, OverCalculator.arm(new Team(players, "Fielders", 1), players.getFirst()));
+        Player keeper = Players.named("Keeper").keeper()
+                .fielding(new FieldingAttributes(70, 80, 70, 70, 20)).build();
+        Player bowler = players.getFirst().withFielding(new FieldingAttributes(70, 0, 70, 70, 10));
+        players.set(0, bowler);
+        players.set(1, keeper);
+        // The keeper and the bowler don't count, and nine fielders' gaps of +9 and nothing average out at +1
+        players.set(2, players.get(2).withFielding(new FieldingAttributes(70, 0, 60, 70, 69)));
+        Team team = new Team(players, "Fielders", 1, keeper);
+        Assertions.assertEquals(1, OverCalculator.arm(team, bowler), 1e-9);
+        Assertions.assertEquals(0, OverCalculator.arm(null, bowler));
+    }
+
+    @Test
     void testCalculateOver_maiden() {
         expect(ballCalculator.calculateBall(anyBall()))
                 .andStubReturn(new BallResult(0, false, player1, null));

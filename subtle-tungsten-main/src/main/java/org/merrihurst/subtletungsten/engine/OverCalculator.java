@@ -127,12 +127,13 @@ public class OverCalculator {
         OptionalInt runsNeeded = conditions.runsNeeded();
         int legalBalls = Over.legalBalls(balls);
         int keeping = keeping(conditions.bowlingTeam());
+        double arm = arm(conditions.bowlingTeam(), bowler);
         // Who stands where is the same all over, as the field and the bowler are, so it's worked out for the first
         // ball that needs it and kept
         FieldPlacement placement = null;
         EndInView endInView = conditions.landingOn() == null ? null : EndInView.of(conditions);
         while (legalBalls < 6) {
-            Delivery delivery = conditions.delivery(bowler, striker, nonStriker, keeping);
+            Delivery delivery = conditions.delivery(bowler, striker, nonStriker, keeping, arm);
             Trajectory trajectory = null;
             Zone towards = null;
             if (conditions.landingOn() != null) {
@@ -366,12 +367,12 @@ public class OverCalculator {
          * The ball the {@code striker} faces next, which differs from the others of the over only in who is at which
          * end and in what the striker's mind makes of the innings so far.
          */
-        Delivery delivery(Player bowler, Player striker, Player nonStriker, int keeping) {
+        Delivery delivery(Player bowler, Player striker, Player nonStriker, int keeping, double arm) {
             PlayerMind batter = minds.batting().mind(striker);
             double ratingLost = minds.bowling().mind(bowler).bowlingRatingLost();
             return new Delivery(bowler, striker, matchType, batter.intent(), pitch, batter.batterState(), ballAge,
                     ratingLost, keeping, batter.pressure(), weather, phase, nonStriker, Landing.NEUTRAL, field, null,
-                    ground, reading(batter, bowler), category);
+                    ground, reading(batter, bowler), category, arm);
         }
 
         /**
@@ -462,5 +463,27 @@ public class OverCalculator {
     private static int keeping(Team bowlingTeam) {
         Player keeper = bowlingTeam == null ? null : bowlingTeam.wicketkeeper();
         return keeper == null ? FieldingAttributes.AVERAGE_RATING : keeper.fielding().keeping();
+    }
+
+    /**
+     * @return how much stronger the bowling side's arms are than its speed (see {@link Delivery#arm()}): the mean of
+     * each fielder's throwing less their speed, leaving out the keeper and the bowler, who throw nobody out from the
+     * field. Nothing if there's no side to say, or nobody whose arm differs from their speed
+     */
+    static double arm(Team bowlingTeam, Player bowler) {
+        if (bowlingTeam == null) {
+            return 0;
+        }
+        Player keeper = bowlingTeam.wicketkeeper();
+        int gap = 0;
+        int fielders = 0;
+        for (Player player : bowlingTeam.players()) {
+            if (player.equals(keeper) || player.equals(bowler)) {
+                continue;
+            }
+            gap += player.fielding().throwing() - player.fielding().speed();
+            fielders++;
+        }
+        return fielders == 0 ? 0 : (double) gap / fielders;
     }
 }
