@@ -13,6 +13,8 @@
             <div class="card-body p-4">
                 <h1 class="h4 mb-3">{{ground}}</h1>
                 <dl class="row mb-3">
+                    <dt class="col-6 col-sm-3">Boundary</dt><dd class="col-6 col-sm-9" id="boundary">{{boundary}}</dd>
+                    <dt class="col-6 col-sm-3">Pitches</dt><dd class="col-6 col-sm-9" id="leaning">Tends to produce {{leaning}}</dd>
                     <dt class="col-6 col-sm-3">Capacity</dt><dd class="col-6 col-sm-9" id="capacity">{{capacity}}{{#someClosed}} ({{open}} open while work goes on){{/someClosed}}</dd>
                     <dt class="col-6 col-sm-3">Floodlights</dt><dd class="col-6 col-sm-9">{{#floodlights}}Yes{{/floodlights}}{{^floodlights}}No{{/floodlights}}</dd>
                     <dt class="col-6 col-sm-3">Pavilion</dt><dd class="col-6 col-sm-9">Standard {{pavilion}} of 5</dd>

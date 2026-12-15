@@ -80,8 +80,11 @@ public record MatchInsight(Partnership partnership, List<FallOfWicket> fallOfWic
      * @param weatherDetail what it's doing to the bowlers, and any dew to come
      * @param phase         the phase of a limited-overs innings, e.g. {@code "Powerplay"}, or {@code null} in a Test
      * @param phaseDetail   what the field in that phase does, or {@code null} in a Test
+     * @param ground        the ground's name
+     * @param groundDetail  its size and shape, and where the short boundary is for the batter facing
      */
     public record Conditions(String pitch, String pitchDetail, String ball, String ballDetail, String weather,
-                             String weatherDetail, String phase, String phaseDetail) {
+                             String weatherDetail, String phase, String phaseDetail, String ground,
+                             String groundDetail) {
     }
 }
