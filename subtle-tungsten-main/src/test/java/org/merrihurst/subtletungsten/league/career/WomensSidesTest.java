@@ -45,6 +45,9 @@ class WomensSidesTest {
                 "some start out of contract");
         assertTrue(women.players().allMatch(p -> p.category() == Category.WOMEN
                 && p.id() >= Women.FIRST_PLAYER_ID));
+        assertTrue(Worlds.founded().market().players().stream().allMatch(p -> p.category() == Category.MEN
+                && p.id() < Women.FIRST_PLAYER_ID));
+        assertTrue(Rollover.nextPlayerId(Worlds.founded()) < Women.FIRST_PLAYER_ID, "the men's ids go on as before");
     }
 
     @Test

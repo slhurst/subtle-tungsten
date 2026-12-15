@@ -12,6 +12,7 @@ import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.repository.ClubRepository;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -36,6 +37,7 @@ final class WomensSides {
      * were any at the end of its season, ready for the next.
      */
     static Career found(Career career, ClubRepository repository, WorldGenerator worlds) {
+        // A career is founded with women's sides whenever the static data has any, so one without is one saved before
         if (career.women().founded()) {
             return career;
         }
@@ -47,6 +49,9 @@ final class WomensSides {
         career.market().players().forEach(p -> taken.add(p.player().name()));
         career.world().amateurRosters().forEach(r -> r.players().forEach(p -> taken.add(p.player().name())));
         career.squads().academy().players().forEach(p -> taken.add(p.player().name()));
+        // And the staff's, so that nobody is mistaken for anybody
+        career.groundstaff().people().forEach(p -> taken.add(p.name()));
+        career.coaches().people().forEach(p -> taken.add(p.name()));
         GeneratedWorld made = worlds.generateWomen(sides, career.season(), Women.FIRST_PLAYER_ID, taken,
                 Streams.of(career.seed(), Purpose.WOMEN, career.season(), 0));
 
@@ -58,7 +63,7 @@ final class WomensSides {
         }
         List<ClubRoster> pyramid = made.rosters().stream().filter(r -> divisions.containsKey(r.clubId())).toList();
         List<ClubRoster> outside = made.rosters().stream().filter(r -> !divisions.containsKey(r.clubId())).toList();
-        List<LeaguePlayer> players = new java.util.ArrayList<>(pyramid.stream()
+        List<LeaguePlayer> players = new ArrayList<>(pyramid.stream()
                 .flatMap(r -> r.players().stream()).toList());
         players.addAll(made.freeAgents());
         MarketState market = new MarketState(career.season(), players, List.of(),

@@ -84,6 +84,7 @@ class CareerStateRoundTripTest {
         Career career = Worlds.founded();
         assertTrue(career.women().founded());
         StoredSnapshot saved = CareerMapper.encode(career);
+        assertEquals(career.women(), CareerMapper.decode(saved).women(), "the women's sides are saved");
         ObjectNode root = (ObjectNode) JSON.readTree(inflate(saved.data()));
         root.remove("women");
         root.get("market").get("players").forEach(player -> ((ObjectNode) player).remove("category"));
