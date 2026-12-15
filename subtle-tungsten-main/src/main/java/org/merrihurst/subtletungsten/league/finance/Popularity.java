@@ -18,6 +18,7 @@ public record Popularity(double score) {
     static final double HONOUR_LIFT = 6;
     /** What each of a club's stars adds to the following its results deserve, up to {@link #MOST_STARS} of them. */
     static final double STAR_PULL = 3;
+    /** The most stars a club's following counts: beyond them, another adds nothing. */
     static final int MOST_STARS = 5;
     /**
      * What a season of the career's week-by-week following adds to the pre-history's beyond the stars: it rises faster

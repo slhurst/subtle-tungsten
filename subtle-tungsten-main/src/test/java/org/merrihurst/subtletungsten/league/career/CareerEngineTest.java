@@ -17,6 +17,7 @@ import org.merrihurst.subtletungsten.model.league.FixtureResult;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.persistence.CareerMapper;
 
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -433,7 +434,7 @@ class CareerEngineTest {
     @Test
     void foundingGivesEachClubTheFollowingItsStarsBring() {
         Career founded = Worlds.founded();
-        Map<Integer, Popularity> ordinary = new java.util.HashMap<>();
+        Map<Integer, Popularity> ordinary = new HashMap<>();
         founded.money().popularity().keySet().forEach(id -> ordinary.put(id, Popularity.ORDINARY));
         int outside = 99_999;
         ordinary.put(outside, Popularity.ORDINARY);
