@@ -37,10 +37,10 @@ the mutations no test reaches.
 
 | Package | Mutations | Killed | Survived | Not reached | Score | Strength |
 |---|---|---|---|---|---|---|
-| `model.scorekeeping` | 281 | 249 | 20 | 12 | 89% | 93% |
+| `model.scorekeeping` | 283 | 251 | 20 | 12 | 89% | 93% |
 | `league.competition` | 387 | 340 | 27 | 20 | 88% | 93% |
 | `league.finance` | 716 | 596 | 112 | 8 | 83% | 84% |
-| All | 1384 | 1185 | 159 | 40 | 86% | 88% |
+| All | 1386 | 1187 | 159 | 40 | 86% | 88% |
 
 Line coverage of the same classes was 97%, so most of what survives is run but not checked. The places most worth a
 test:
