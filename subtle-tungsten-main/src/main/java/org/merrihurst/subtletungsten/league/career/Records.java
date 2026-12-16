@@ -2,6 +2,8 @@ package org.merrihurst.subtletungsten.league.career;
 
 import org.merrihurst.subtletungsten.league.records.ClubLeaders;
 import org.merrihurst.subtletungsten.league.records.RecordBook;
+import java.util.Objects;
+import org.merrihurst.subtletungsten.league.records.Matchups;
 import org.merrihurst.subtletungsten.league.records.RecordKind;
 import org.merrihurst.subtletungsten.league.squad.CareerLine;
 import org.merrihurst.subtletungsten.league.squad.CareerRecord;
@@ -48,7 +50,7 @@ public final class Records {
                 book = book.after(fixture, result, ground, ClubIds.categoryOf(fixture.homeClubId()));
             }
         }
-        return career.withRecordBook(book);
+        return career.withRecordBook(book).withMatchups(matchups(career, fixtures, results));
     }
 
     /**
@@ -158,6 +160,19 @@ public final class Records {
     }
 
     /**
+     * @return the career's matchups with the wickets of the week's fixtures of the side the user manages
+     */
+    private static Matchups matchups(Career career, List<Fixture> fixtures, Map<Long, FixtureResult> results) {
+        OptionalInt side = career.userClub();
+        if (side.isEmpty()) {
+            return career.matchups();
+        }
+        return career.matchups().after(fixtures.stream()
+                .filter(f -> f.homeClubId() == side.getAsInt() || f.awayClubId() == side.getAsInt())
+                .map(f -> results.get(f.id())).filter(Objects::nonNull).toList());
+    }
+
+    /**
      * @return {@code after}, keeping the names of those with figures who were in the game {@code before} and are no
      * longer
      */
@@ -166,7 +181,9 @@ public final class Records {
                 .filter(p -> after.squads().records().containsKey(p.id()))
                 .collect(Collectors.toMap(LeaguePlayer::id, p -> p.player().name(), (a, _) -> a, HashMap::new));
         players(after).forEach(p -> gone.remove(p.id()));
-        return after.withRecordBook(after.recordBook().remembering(gone));
+        // Nobody who has gone meets anyone again, so their part in the matchups goes too
+        return after.withRecordBook(after.recordBook().remembering(gone))
+                .withMatchups(after.matchups().among(players(after).map(LeaguePlayer::id).collect(Collectors.toSet())));
     }
 
     /**

@@ -37,6 +37,9 @@ ball calculator profiles.
   `engine.mind.Captaincy` turns their management and composure into rating points for the side (`Delivery.leadership`)
   and their tactics into calls `RulebookCaptain` misses. A side with no captain, as every one outside a career, plays
   exactly as before. `docs/captaincy.md` has the design.
+- A career remembers who has got whom out in the user's side's matches (`league.records.Matchups`), which a match
+  is given as `MatchFitness.history`: the bowler chooser (through `MatchStage`) and a bowler's mind go by it, and no
+  ball's odds do. `docs/head-to-head.md` has the design.
 - `engine.moment` decides which balls are worth stopping for: `MomentRule` gives each ball of an innings a
   `Moment` (kind and weight) or none, from the scorecard alone, and `MomentThreshold` is the user's setting its
   weights are tuned against. `InningsView` puts it on each `MatchState.Ball`, and `atmosphere.js` takes the flourish

@@ -15,6 +15,7 @@ import org.merrihurst.subtletungsten.engine.mind.MatchMinds;
 import org.merrihurst.subtletungsten.engine.mind.PlayerMind;
 import org.merrihurst.subtletungsten.model.Appeal;
 import org.merrihurst.subtletungsten.model.BallResult;
+import org.merrihurst.subtletungsten.model.Dismissals;
 import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.FreeHit;
 import org.merrihurst.subtletungsten.model.MatchType;
@@ -318,7 +319,9 @@ public class OverCalculator {
                 delivery.ballAge(), delivery.fatigue(), delivery.weather(), endInView.rough(), endInView.cracks(),
                 endInView.patches(), delivery.field(), endInView.wideLines(), delivery.category(),
                 aimedAt(overSoFar, delivery.batter()),
-                Math.max(0, delivery.matchType().getBouncersPerOver() - delivery.bouncersBowled()));
+                Math.max(0, delivery.matchType().getBouncersPerOver() - delivery.bouncersBowled()),
+                // The bowler's own memory, which their mind adds
+                Dismissals.NONE);
     }
 
     /**

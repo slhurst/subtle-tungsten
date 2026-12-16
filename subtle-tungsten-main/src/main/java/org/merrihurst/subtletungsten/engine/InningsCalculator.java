@@ -9,6 +9,7 @@ import org.merrihurst.subtletungsten.engine.mind.MatchMinds;
 import org.merrihurst.subtletungsten.engine.mind.RulebookCaptain;
 import org.merrihurst.subtletungsten.engine.mind.UserCaptain;
 import org.merrihurst.subtletungsten.match.MatchService;
+import org.merrihurst.subtletungsten.model.HeadToHead;
 import org.merrihurst.subtletungsten.model.Appeal;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Category;
@@ -67,6 +68,10 @@ public class InningsCalculator {
      * By player name, how sure of themselves each player is from the matches before (see {@link MatchMinds#of}).
      */
     private final Map<String, Double> confidence;
+    /**
+     * Who has got whom out in matches before, which the bowlers remember.
+     */
+    private final HeadToHead history;
 
     /**
      * What has followed the innings being played so far, for a caller playing a whole one, or {@code null}.
@@ -96,13 +101,14 @@ public class InningsCalculator {
 
     @Autowired
     public InningsCalculator(OverCalculator overCalculator) {
-        this(overCalculator, null, null, OptionalLong.empty(), GroundEffect.NEUTRAL, Map.of(), Map.of(), null,
+        this(overCalculator, null, null, OptionalLong.empty(), GroundEffect.NEUTRAL, Map.of(), Map.of(),
+                HeadToHead.NONE, null,
                 Category.MEN, true, 0, Reserves.NONE);
     }
 
     private InningsCalculator(OverCalculator overCalculator, PitchInPlay landingOn, MatchStage fieldsFor,
                               OptionalLong homeTeamId, GroundEffect ground, Map<String, Double> nerves,
-                              Map<String, Double> confidence,
+                              Map<String, Double> confidence, HeadToHead history,
                               MatchMinds.Following following, Category category, boolean everyLaw,
                               double knockRisk, Reserves reserves) {
         this.overCalculator = overCalculator;
@@ -117,6 +123,7 @@ public class InningsCalculator {
         this.ground = ground;
         this.nerves = nerves;
         this.confidence = confidence;
+        this.history = history;
     }
 
     /**
@@ -125,7 +132,7 @@ public class InningsCalculator {
      */
     public InningsCalculator on(PitchInPlay pitch) {
         return new InningsCalculator(overCalculator, Objects.requireNonNull(pitch, "pitch"), fieldsFor, homeTeamId,
-                ground, nerves, confidence, following, category, everyLaw, knockRisk, reserves);
+                ground, nerves, confidence, history, following, category, everyLaw, knockRisk, reserves);
     }
 
     /**
@@ -135,7 +142,7 @@ public class InningsCalculator {
      */
     public InningsCalculator settingFields(MatchStage stage) {
         return new InningsCalculator(overCalculator, landingOn, Objects.requireNonNull(stage, "stage"), homeTeamId,
-                ground, nerves, confidence, following, category, everyLaw, knockRisk, reserves);
+                ground, nerves, confidence, history, following, category, everyLaw, knockRisk, reserves);
     }
 
     /**
@@ -147,7 +154,7 @@ public class InningsCalculator {
     public InningsCalculator at(MatchGround ground) {
         return new InningsCalculator(overCalculator, landingOn, fieldsFor,
                 Objects.requireNonNull(ground, "ground").homeTeamId(), GroundEffect.of(ground), nerves, confidence,
-                following, category, everyLaw, knockRisk, reserves);
+                history, following, category, everyLaw, knockRisk, reserves);
     }
 
     /**
@@ -156,7 +163,7 @@ public class InningsCalculator {
      */
     public InningsCalculator at(GroundEffect ground) {
         return new InningsCalculator(overCalculator, landingOn, fieldsFor, homeTeamId,
-                Objects.requireNonNull(ground, "ground"), nerves, confidence, following, category, everyLaw, knockRisk,
+                Objects.requireNonNull(ground, "ground"), nerves, confidence, history, following, category, everyLaw, knockRisk,
                 reserves);
     }
 
@@ -168,7 +175,7 @@ public class InningsCalculator {
      */
     public InningsCalculator feeling(Map<String, Double> nerves) {
         return new InningsCalculator(overCalculator, landingOn, fieldsFor, homeTeamId, ground,
-                Map.copyOf(Objects.requireNonNull(nerves, "nerves")), confidence, following, category, everyLaw,
+                Map.copyOf(Objects.requireNonNull(nerves, "nerves")), confidence, history, following, category, everyLaw,
                 knockRisk, reserves);
     }
 
@@ -180,8 +187,18 @@ public class InningsCalculator {
      */
     public InningsCalculator confident(Map<String, Double> confidence) {
         return new InningsCalculator(overCalculator, landingOn, fieldsFor, homeTeamId, ground, nerves,
-                Map.copyOf(Objects.requireNonNull(confidence, "confidence")), following, category, everyLaw,
+                Map.copyOf(Objects.requireNonNull(confidence, "confidence")), history, following, category, everyLaw,
                 knockRisk, reserves);
+    }
+
+    /**
+     * @param history who has got whom out in matches before, as the match has it ({@code MatchFitness.history}).
+     *                Without it, nobody remembers any
+     * @return a calculator for a match whose bowlers remember whom they've got out
+     */
+    public InningsCalculator remembering(HeadToHead history) {
+        return new InningsCalculator(overCalculator, landingOn, fieldsFor, homeTeamId, ground, nerves, confidence,
+                Objects.requireNonNull(history, "history"), following, category, everyLaw, knockRisk, reserves);
     }
 
     /**
@@ -195,7 +212,7 @@ public class InningsCalculator {
      * @param following what follows the innings to be bowled, kept by the caller from one over to the next
      */
     public InningsCalculator following(MatchMinds.Following following) {
-        return new InningsCalculator(overCalculator, landingOn, fieldsFor, homeTeamId, ground, nerves, confidence,
+        return new InningsCalculator(overCalculator, landingOn, fieldsFor, homeTeamId, ground, nerves, confidence, history,
                 Objects.requireNonNull(following, "following"), category, everyLaw, knockRisk, reserves);
     }
 
@@ -206,7 +223,7 @@ public class InningsCalculator {
      */
     public InningsCalculator playing(Category category) {
         return new InningsCalculator(overCalculator, landingOn, fieldsFor, homeTeamId, ground, nerves, confidence,
-                following, Objects.requireNonNull(category, "category"), everyLaw, knockRisk, reserves);
+                history, following, Objects.requireNonNull(category, "category"), everyLaw, knockRisk, reserves);
     }
 
     /**
@@ -218,7 +235,7 @@ public class InningsCalculator {
      */
     public InningsCalculator asCalibrated() {
         return new InningsCalculator(overCalculator, landingOn, fieldsFor, homeTeamId, ground, nerves, confidence,
-                following, category, false, knockRisk, reserves);
+                history, following, category, false, knockRisk, reserves);
     }
 
     /**
@@ -228,7 +245,7 @@ public class InningsCalculator {
      */
     public InningsCalculator knocking(double knockRisk) {
         return new InningsCalculator(overCalculator, landingOn, fieldsFor, homeTeamId, ground, nerves, confidence,
-                following, category, everyLaw, knockRisk, reserves);
+                history, following, category, everyLaw, knockRisk, reserves);
     }
 
     /**
@@ -238,7 +255,7 @@ public class InningsCalculator {
      */
     public InningsCalculator replacingFrom(Reserves reserves) {
         return new InningsCalculator(overCalculator, landingOn, fieldsFor, homeTeamId, ground, nerves, confidence,
-                following, category, everyLaw, knockRisk, Objects.requireNonNull(reserves, "reserves"));
+                history, following, category, everyLaw, knockRisk, Objects.requireNonNull(reserves, "reserves"));
     }
 
     /**
@@ -558,7 +575,7 @@ public class InningsCalculator {
         // review decided. The innings' overs don't include it, so the bowler is as tired as when it started. The
         // minds follow the over from here, including after a wicket that stops it, so they're built only once
         MatchMinds minds = MatchMinds.of(innings, start, workload, captains.batting(),
-                captains.bowling(), homeTeamId, nerves, confidence, following);
+                captains.bowling(), homeTeamId, nerves, confidence, history, following);
         boolean homeBowling = homeTeamId.isPresent() && innings.getBowlingTeam().id() == homeTeamId.getAsLong();
         PitchInPlay landing = landingOn != null && homeBowling ? landingOn.knowingEveryPatch() : landingOn;
         int runsInFinishedOvers = innings.getRunsInFinishedOvers();
@@ -620,7 +637,7 @@ public class InningsCalculator {
                         // A replacement has joined the side, and needs a mind of their own. Players are equal by
                         // name, so this finds a new name in the side
                         minds = MatchMinds.of(innings, state, workload, captains.batting(), captains.bowling(),
-                                homeTeamId, nerves, confidence, following);
+                                homeTeamId, nerves, confidence, history, following);
                     }
                 }
             }

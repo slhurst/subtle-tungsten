@@ -1,0 +1,17 @@
+{{! Who has got the player out and whom they've got out, in the matches of the user's sides (league.records.Matchups) }}
+<section class="card" aria-labelledby="headToHeadTitle">
+    <div class="card-body p-4">
+        <h2 id="headToHeadTitle" class="h5">Head to head</h2>
+        <p class="small text-body-secondary">Counted from the matches of the sides you've managed.</p>
+        <div class="row" id="headToHead">
+            <div class="col-sm-6">
+                <h3 class="h6">Got them out most</h3>
+                <ul class="list-unstyled mb-0">{{#outTo}}<li>{{name}} <span class="text-body-secondary">&times;{{times}}</span></li>{{/outTo}}{{^outTo}}<li class="text-body-secondary">Nobody yet</li>{{/outTo}}</ul>
+            </div>
+            <div class="col-sm-6">
+                <h3 class="h6">They've got out most</h3>
+                <ul class="list-unstyled mb-0">{{#victims}}<li>{{name}} <span class="text-body-secondary">&times;{{times}}</span></li>{{/victims}}{{^victims}}<li class="text-body-secondary">Nobody yet</li>{{/victims}}</ul>
+            </div>
+        </div>
+    </div>
+</section>

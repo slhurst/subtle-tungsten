@@ -13,12 +13,14 @@ import org.merrihurst.subtletungsten.engine.ball.Leadership;
 import org.merrihurst.subtletungsten.engine.ball.Pressure;
 import org.merrihurst.subtletungsten.engine.ball.SetUp;
 import org.merrihurst.subtletungsten.model.BallResult;
+import org.merrihurst.subtletungsten.model.Dismissals;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.field.Field;
 import org.merrihurst.subtletungsten.model.field.FieldReading;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.Player;
 
+import java.util.Map;
 import java.util.Objects;
 import java.util.OptionalInt;
 
@@ -47,6 +49,7 @@ public final class PlayerMind {
     private final double nerves;
     private final double confidence;
     private final double lift;
+    private final Map<String, Dismissals> victims;
     private BatterState batterState;
     private Pressure pressure;
 
@@ -109,6 +112,19 @@ public final class PlayerMind {
      */
     PlayerMind(Player player, BattingAggression instruction, double fatigue, double groundEdge, double nerves,
                double confidence, double lift, BatterState batterState, Pressure pressure) {
+        this(player, instruction, fatigue, groundEdge, nerves, confidence, lift, batterState, pressure, Map.of());
+    }
+
+    /**
+     * As {@link #PlayerMind(Player, BattingAggression, double, double, double, double, double, BatterState, Pressure)},
+     * for a bowler who remembers whom they've got out before.
+     *
+     * @param victims by batter's name, how often the player has got each out in matches before this one
+     */
+    PlayerMind(Player player, BattingAggression instruction, double fatigue, double groundEdge, double nerves,
+               double confidence, double lift, BatterState batterState, Pressure pressure,
+               Map<String, Dismissals> victims) {
+        this.victims = victims;
         this.player = Objects.requireNonNull(player, "player");
         this.groundEdge = groundEdge;
         if (nerves < 0) {
@@ -271,7 +287,8 @@ public final class PlayerMind {
         if (!player.equals(situation.bowler())) {
             throw new IllegalArgumentException(player.name() + " can't plan another bowler's ball");
         }
-        return TargetChooser.choose(situation);
+        Dismissals before = victims.get(situation.batter().name());
+        return TargetChooser.choose(before == null ? situation : situation.withHistory(before));
     }
 
     /**

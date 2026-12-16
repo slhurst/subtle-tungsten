@@ -102,13 +102,19 @@ import java.util.stream.Stream;
 public final class MatchMapper {
 
     /**
-     * The version of the format that's written, to be stored alongside the JSON. It, {@link #WITHOUT_CAPTAINS},
+     * The version of the format that's written, to be stored alongside the JSON. It, {@link #WITHOUT_HISTORY}, {@link #WITHOUT_CAPTAINS},
      * {@link #WITHOUT_CONFIDENCE},
      * {@link #WITHOUT_FUMBLES}, {@link #WITHOUT_RETIREMENTS}, {@link #WITHOUT_FINER}, {@link #WITHOUT_CATEGORY},
      * {@link #WITHOUT_NERVES} and {@link #WITHOUT_GROUND} are the only versions read: a match saved in any other is
      * refused.
      */
-    public static final int FORMAT_VERSION = 22;
+    public static final int FORMAT_VERSION = 23;
+
+    /**
+     * The version before the history between the players was saved, whose matches are read as ones with none. Its
+     * innings and over rows are the same as the current version's.
+     */
+    static final int WITHOUT_HISTORY = 22;
 
     /**
      * The version before a side had a captain and players had captaincy, whose sides are read as having nobody named as
@@ -235,7 +241,7 @@ public final class MatchMapper {
     public static Match decode(StoredMatch stored) {
         MatchRow match = switch (stored.formatVersion()) {
             case FORMAT_VERSION -> JSON.readValue(stored.json(), MatchRow.class);
-            case WITHOUT_CAPTAINS, WITHOUT_CONFIDENCE, WITHOUT_FUMBLES, WITHOUT_RETIREMENTS, WITHOUT_FINER, WITHOUT_CATEGORY,
+            case WITHOUT_HISTORY, WITHOUT_CAPTAINS, WITHOUT_CONFIDENCE, WITHOUT_FUMBLES, WITHOUT_RETIREMENTS, WITHOUT_FINER, WITHOUT_CATEGORY,
                  WITHOUT_NERVES, WITHOUT_GROUND ->
                     upgraded(stored.json(), stored.formatVersion());
             default -> throw new IllegalArgumentException("Unknown match format version " + stored.formatVersion());
@@ -321,6 +327,9 @@ public final class MatchMapper {
         }
         if (version <= WITHOUT_CONFIDENCE && row.get("fitness") instanceof ObjectNode fitness) {
             fitness.putObject("confidence");
+        }
+        if (version <= WITHOUT_HISTORY && row.get("fitness") instanceof ObjectNode fitness) {
+            fitness.putObject("history").putObject("byBatter");
         }
         for (String team : List.of("playerTeam", "opposingTeam")) {
             if (row.get(team) instanceof ObjectNode side && side.get("players") instanceof ArrayNode players) {
@@ -440,12 +449,12 @@ public final class MatchMapper {
 
     private static SavedFitness saved(MatchFitness fitness) {
         return new SavedFitness(fitness.carried(), fitness.overRisk(), fitness.nerves(), fitness.knockRisk(),
-                fitness.confidence());
+                fitness.confidence(), fitness.history());
     }
 
     private static MatchFitness fitness(SavedFitness saved) {
         return new MatchFitness(saved.carried(), saved.overRisk(), saved.nerves(), saved.knockRisk(),
-                saved.confidence());
+                saved.confidence(), saved.history());
     }
 
     private static SavedWeather saved(MatchWeather weather) {

@@ -1,15 +1,19 @@
 package org.merrihurst.subtletungsten.web.controller;
 
 import org.merrihurst.subtletungsten.league.career.Career;
+import org.merrihurst.subtletungsten.league.career.Records;
 import org.merrihurst.subtletungsten.league.market.MarketRules;
 import org.merrihurst.subtletungsten.league.market.Role;
 import org.merrihurst.subtletungsten.league.squad.Ageing;
+import org.merrihurst.subtletungsten.model.Dismissals;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.model.players.Player;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.OptionalInt;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -86,6 +90,35 @@ final class PlayerPages {
                 player.battingAttributes().overallRating(), player.bowlingAttributes().overallRating(),
                 player.bowlingAttributes().bowlingType(), player.wicketkeeper(), keeping(player), league.potential(),
                 stage(league));
+    }
+
+    /** How many of a player's head-to-heads of each kind a page lists. */
+    private static final int RIVALS_SHOWN = 5;
+
+    /**
+     * One opponent in a player's head-to-head record.
+     */
+    record Rival(String name, int times) {
+    }
+
+    /**
+     * Who has got a player out most, and whom they've got out most, in the matches of the user's sides.
+     */
+    record Rivals(List<Rival> outTo, List<Rival> victims) implements PageModel.Part {
+    }
+
+    static Rivals rivals(Career career, int id) {
+        Map<Integer, String> names = Records.names(career);
+        return new Rivals(rivals(career.matchups().bowlersOf(id), names),
+                rivals(career.matchups().victimsOf(id), names));
+    }
+
+    private static List<Rival> rivals(Map<Integer, Dismissals> dismissals, Map<Integer, String> names) {
+        return dismissals.entrySet().stream()
+                .map(e -> new Rival(names.getOrDefault(e.getKey(), "A former player"), e.getValue().times()))
+                .sorted(Comparator.comparingInt(Rival::times).reversed().thenComparing(Rival::name))
+                .limit(RIVALS_SHOWN)
+                .toList();
     }
 
     /**

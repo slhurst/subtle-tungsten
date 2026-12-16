@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.persistence;
 
+import org.merrihurst.subtletungsten.model.HeadToHead;
 import org.merrihurst.subtletungsten.model.Appeal;
 import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.Extra;
@@ -164,8 +165,9 @@ public record SavedMatch(long id, MatchType type, SavedToss toss, SavedTeam play
      * knock.
      */
     public record SavedFitness(Map<String, Double> carried, Map<String, Double> overRisk, Map<String, Double> nerves,
-                               double knockRisk, Map<String, Double> confidence) {
-        public static final SavedFitness NONE = new SavedFitness(Map.of(), Map.of(), Map.of(), 0, Map.of());
+                               double knockRisk, Map<String, Double> confidence, HeadToHead history) {
+        public static final SavedFitness NONE = new SavedFitness(Map.of(), Map.of(), Map.of(), 0, Map.of(),
+                HeadToHead.NONE);
 
         public SavedFitness {
             carried = Map.copyOf(Objects.requireNonNull(carried, "carried"));

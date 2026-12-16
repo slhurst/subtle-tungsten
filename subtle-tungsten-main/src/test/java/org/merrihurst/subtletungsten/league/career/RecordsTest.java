@@ -1,5 +1,15 @@
 package org.merrihurst.subtletungsten.league.career;
 
+import org.merrihurst.subtletungsten.model.league.SideScore;
+import org.merrihurst.subtletungsten.model.league.Outcome;
+import org.merrihurst.subtletungsten.model.league.InningsScore;
+import org.merrihurst.subtletungsten.model.league.FixtureResult;
+import org.merrihurst.subtletungsten.model.league.Fixture;
+import org.merrihurst.subtletungsten.model.Dismissals;
+import org.merrihurst.subtletungsten.league.records.Matchups;
+import org.merrihurst.subtletungsten.league.market.MarketBook;
+import org.merrihurst.subtletungsten.league.FixtureSimulator;
+import org.merrihurst.subtletungsten.league.FixtureSetup;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.records.RecordBook;
 import org.merrihurst.subtletungsten.league.records.RecordKind;
@@ -83,5 +93,53 @@ class RecordsTest {
 
         assertTrue(!found.recordBook().marks().isEmpty());
         found.recordBook().marks().forEach(m -> assertTrue(!Records.describe(m, clubs).isBlank()));
+    }
+
+    @Test
+    void theHeadToHeadKeepsTheWicketsOfTheUsersSidesMatchesAlone() {
+        Career career = Worlds.founded();
+        int club = career.userClub().orElseThrow();
+        Fixture ours = career.competition().fixtures().stream()
+                .filter(f -> f.homeClubId() == club || f.awayClubId() == club).findFirst().orElseThrow();
+        Fixture theirs = career.competition().fixtures().stream()
+                .filter(f -> f.homeClubId() != club && f.awayClubId() != club).findFirst().orElseThrow();
+
+        Career after = Records.after(career, List.of(ours, theirs),
+                Map.of(ours.id(), wicket(ours, 1, 2), theirs.id(), wicket(theirs, 3, 4)));
+
+        assertEquals(Map.of(1, Map.of(2, new Dismissals(1, 1))), after.matchups().byBatter());
+    }
+
+    private static FixtureResult wicket(Fixture fixture, int batter, int bowler) {
+        InningsScore innings = new InningsScore(fixture.homeClubId(), 10, 1, 12, false, List.of(), List.of(),
+                List.of(), List.of(new InningsScore.Dismissal(batter, bowler, true)));
+        return new FixtureResult(fixture.id(), Outcome.DRAW, SideScore.NONE, SideScore.NONE, List.of(), "", 1,
+                List.of(innings));
+    }
+
+    @Test
+    void aFixtureOfTheUsersSideIsSetUpWithTheHistoryBetweenItsPlayers() {
+        Career founded = Worlds.founded();
+        int club = founded.userClub().orElseThrow();
+        Fixture fixture = founded.competition().fixtures().stream()
+                .filter(f -> f.homeClubId() == club || f.awayClubId() == club).findFirst().orElseThrow();
+        FixtureSetup plain = setup(founded, fixture);
+        LeaguePlayer batter = plain.home().xi().getFirst();
+        LeaguePlayer bowler = plain.away().xi().getLast();
+        Career career = founded.withMatchups(new Matchups(Map.of(batter.id(),
+                Map.of(bowler.id(), new Dismissals(3, 2)))));
+
+        assertTrue(plain.history().nothingKnown());
+        assertEquals(new Dismissals(3, 2),
+                setup(career, fixture).history().of(batter.player().name(), bowler.player().name()));
+        assertEquals(setup(career, fixture).history(),
+                FixtureSimulator.fitnessOf(setup(career, fixture)).history());
+    }
+
+    private static FixtureSetup setup(Career career, Fixture fixture) {
+        ComputerChoices computer = new ComputerChoices(Worlds.CLUBS);
+        return new Matchmaking(career, new Clubs(Worlds.CLUBS, career),
+                MarketBook.open(career.market(), career.week()), _ -> computer)
+                .setup(fixture, career.squads().conditions());
     }
 }

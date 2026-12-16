@@ -1,5 +1,11 @@
 package org.merrihurst.subtletungsten.engine.mind;
 
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import org.merrihurst.subtletungsten.model.HeadToHead;
+import org.merrihurst.subtletungsten.model.Dismissals;
+import org.merrihurst.subtletungsten.engine.TargetChooser;
+import org.merrihurst.subtletungsten.engine.BowlingSituation;
+import org.merrihurst.subtletungsten.engine.BowlingPlan;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
 import org.junit.jupiter.api.Test;
@@ -669,6 +675,25 @@ class MatchMindsTest {
             assertTrue(minds.mind(withCaptain.players().getFirst()).lift() > 0);
             // The bowling side has no captain, so nobody in it is lifted
             bowling.players().forEach(p -> assertEquals(0, minds.mind(p).lift()));
+        }
+    }
+
+    @Test
+    void aBowlerRemembersWhomTheyHaveGotOutWhetherOrNotTheMindsFollowTheInnings() {
+        Innings innings = innings(batting, bowling, MatchType.TEST).overs(1).inProgress().build();
+        Player bowler = bowling.players().get(5);
+        Player striker = batter(3);
+        HeadToHead history = new HeadToHead(Map.of(striker.name(), Map.of(bowler.name(), new Dismissals(3, 3))));
+        BowlingSituation situation = BowlingSituation.of(bowler, striker);
+        BowlingPlan usual = minds(innings, MatchStage.NO_MATCH).mind(bowler).plan(situation);
+
+        for (MatchMinds.Following following : new MatchMinds.Following[]{null, new MatchMinds.Following()}) {
+            MatchMinds minds = MatchMinds.of(innings, null, Workload.NONE, battingCaptain, bowlingCaptain,
+                    OptionalLong.empty(), Map.of(), Map.of(), history, following);
+            BowlingPlan plan = minds.mind(bowler).plan(situation);
+
+            assertEquals(TargetChooser.choose(situation.withHistory(new Dismissals(3, 3))), plan);
+            assertNotEquals(usual, plan);
         }
     }
 }

@@ -14,6 +14,7 @@ import org.merrihurst.subtletungsten.league.squad.SeasonDays;
 import org.merrihurst.subtletungsten.league.squad.Selection;
 import org.merrihurst.subtletungsten.league.squad.Temperament;
 import org.merrihurst.subtletungsten.league.world.ClubRoster;
+import org.merrihurst.subtletungsten.model.HeadToHead;
 import org.merrihurst.subtletungsten.model.league.Contract;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
@@ -126,10 +127,15 @@ final class Matchmaking {
             }
         }
         Pitches.Order pitch = Pitches.of(career, clubs, fixture);
+        // Kept of the user's side's matches, and felt only in them, so the rest of the week plays as it did
+        boolean users = career.userClub().isPresent() && (career.userClub().getAsInt() == fixture.homeClubId()
+                || career.userClub().getAsInt() == fixture.awayClubId());
+        HeadToHead history = users ? career.matchups().between(java.util.stream.Stream
+                .concat(homeSide.xi().stream(), awaySide.xi().stream()).toList()) : HeadToHead.NONE;
         return pitch.onto(FixtureSetup.of(fixture, homeSide, awaySide, pitch.leaning(),
                         FixtureSimulator.seedFor(career.seed(), fixture.id())))
                 .withTiredness(tiredness).withInjuries(Injuries.ON).withGround(clubs.venue(fixture))
-                .withNerves(nerves(fixture, homeSide, awaySide)).withConfidence(confidence);
+                .withNerves(nerves(fixture, homeSide, awaySide)).withConfidence(confidence).withHistory(history);
     }
 
     /**

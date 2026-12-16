@@ -82,6 +82,9 @@ public final class TargetChooser {
      * None of the presets is packed enough to. Whether a batter is worth bouncing is the captain's call, in setting the
      * field, rather than the bowler's, except for a tail-ender, whom any quick bowler softens up.
      * <p>
+     * A bowler who has got the batter out before, mostly bowled or lbw (see {@code Dismissals.atTheStumps}), bowls
+     * their stock ball at the stumps.
+     * <p>
      * A bowler who has set the batter up over the over's earlier balls bowls the ball they were setting them up for
      * instead (see {@link SetUps}).
      */
@@ -124,7 +127,7 @@ public final class TargetChooser {
         Line line = Line.OFF_CHANNEL;
         boolean quick = bowling.speedAsMensInMph(situation.category()) >= SHORT_BALL_MPH;
         if (bowling.style().isSpin()) {
-            if (bowling.turnsAwayFrom(hand)) {
+            if (bowling.turnsAwayFrom(hand) || situation.history().atTheStumps()) {
                 line = Line.STUMPS;
             }
         } else if (quick && situation.bouncersLeft() > 0 && (isSetForTheShortBall(field) || isTailEnder(situation))) {
@@ -141,6 +144,10 @@ public final class TargetChooser {
         } else if (situation.ballAge() < AttributeBasedBallCalculator.NEW_BALL_OVERS
                 && situation.weather().sky() == Weather.Sky.OVERCAST) {
             length = Length.FULL;
+        }
+        // Only the line, so that whatever length the ball calls for, it's the stumps they go for
+        if (length != Length.SHORT && situation.history().atTheStumps()) {
+            line = Line.STUMPS;
         }
         // Yorkers and short balls are bowled for what they are, whatever is on a good length
         if (length != Length.YORKER && length != Length.SHORT) {

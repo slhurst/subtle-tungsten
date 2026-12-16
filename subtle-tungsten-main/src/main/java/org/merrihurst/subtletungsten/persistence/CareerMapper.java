@@ -261,7 +261,7 @@ public final class CareerMapper {
     }
 
     public static StoredResult encode(int season, int week, FixtureResult result) {
-        return new StoredResult(result.fixtureId(), season, week, FORMAT_VERSION, JSON.writeValueAsString(result.withoutPartnerships()));
+        return new StoredResult(result.fixtureId(), season, week, FORMAT_VERSION, JSON.writeValueAsString(result.forHistory()));
     }
 
     public static FixtureResult decode(StoredResult stored) {

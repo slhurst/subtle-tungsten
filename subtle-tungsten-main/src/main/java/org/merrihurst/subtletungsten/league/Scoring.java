@@ -177,6 +177,7 @@ final class Scoring {
         int[] batter = null;
         Player backingUp = null;
         PartnershipTally partnerships = new PartnershipTally();
+        List<InningsScore.Dismissal> dismissals = new ArrayList<>();
         for (Over over : oversOf(innings)) {
             int[] bowler = bowling.computeIfAbsent(over.bowler(), _ -> new int[3]);
             balls += over.legalBalls();
@@ -198,7 +199,15 @@ final class Scoring {
                 if (ball.wicket()) {
                     dismissed.add(ball.dismissed());
                     batting.computeIfAbsent(ball.dismissed(), _ -> new int[2]);
-                    bowler[2] += ball.wicketType() != null && ball.wicketType().bowlerCredit ? 1 : 0;
+                    if (ball.wicketType() != null && ball.wicketType().bowlerCredit) {
+                        bowler[2]++;
+                        int batterId = idOf(ball.dismissed(), players);
+                        int bowlerId = idOf(over.bowler(), players);
+                        if (batterId != 0 && bowlerId != 0) {
+                            dismissals.add(new InningsScore.Dismissal(batterId, bowlerId,
+                                    ball.wicketType() == WicketType.BOWLED || ball.wicketType() == WicketType.LBW));
+                        }
+                    }
                 }
             }
         }
@@ -222,7 +231,7 @@ final class Scoring {
                 innings.isDeclared(), batters, bowlers, partnerships.stands().stream()
                 .map(s -> new InningsScore.Partnership(s.wicket(), s.runs(), idOf(s.first(), players),
                         s.first().name(), idOf(s.second(), players), s.second().name(), s.unbroken()))
-                .toList());
+                .toList(), dismissals);
     }
 
     private static int idOf(Player player, Map<String, LeaguePlayer> players) {

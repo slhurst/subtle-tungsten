@@ -307,7 +307,7 @@ public class FixtureSimulator {
 
     /**
      * What the setup's players bring into a match the user plays it as: their carried tiredness, their chances of
-     * being hurt bowling, or by a ball while batting, if injuries are on, their nerves and their confidence, so that
+     * being hurt bowling, or by a ball while batting, if injuries are on, their nerves, their confidence and the history between them, so that
      * it plays as {@link #play} would.
      */
     public static MatchFitness fitnessOf(FixtureSetup setup) {
@@ -323,7 +323,8 @@ public class FixtureSimulator {
                 overRisk.put(player.player().name(), setup.injuries().overRisk(player));
             }
         }
-        return new MatchFitness(carried, overRisk, nerves, setup.injuries().knockRisk(), confidenceOf(setup));
+        return new MatchFitness(carried, overRisk, nerves, setup.injuries().knockRisk(), confidenceOf(setup),
+                setup.history());
     }
 
     /**
@@ -568,7 +569,7 @@ public class FixtureSimulator {
                 workload = tiredness.isEmpty() ? Workload.of(match) : Workload.of(match, tiredness);
                 workloadOf = match;
             }
-            MatchStage stage = MatchStage.of(match, workload, wear);
+            MatchStage stage = MatchStage.of(match, workload, wear).withHistory(setup.history());
             Team bowling = innings.getBowlingTeam();
             Player bowler = bowling.players().stream().noneMatch(unfit::contains)
                     ? captain.chooseBowler(innings, stage)
@@ -581,6 +582,7 @@ public class FixtureSimulator {
                     .at(match.ground())
                     .feeling(nerves)
                     .confident(confidence)
+                    .remembering(setup.history())
                     .following(minds)
                     .playing(match.category())
                     .knocking(knockRisk)

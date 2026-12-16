@@ -576,4 +576,17 @@ class FixtureSimulatorTest {
         assertEquals(1, played.result().daysPlayed());
         assertEquals(Set.of(hurt), played.injured());
     }
+
+    @Test
+    void everyWicketTheBowlerIsCreditedWithIsKeptForTheHeadToHead() {
+        FixtureSetup setup = LeagueFixtures.setup(3, CompetitionFormat.FOUR_DAY, PitchType.ROAD, 0);
+
+        FixtureResult result = simulator.simulate(setup).played().result();
+
+        List<InningsScore.Dismissal> dismissals = result.innings().stream()
+                .flatMap(i -> i.dismissals().stream()).toList();
+        assertEquals(result.performances().stream().mapToInt(PlayerPerformance::wickets).sum(), dismissals.size());
+        result.performances().forEach(p -> assertEquals(p.wickets(),
+                dismissals.stream().filter(d -> d.bowlerId() == p.playerId()).count()));
+    }
 }

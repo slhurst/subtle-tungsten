@@ -40,9 +40,6 @@ after each, so totals stay realistic.
 
 ## B. Depth and story
 
-- **B2. Batter-against-bowler history.** Who has dismissed whom, kept across a career, shown on player cards and
-  available to `TargetChooser` and `BasedOnPreviousSpellBowlerChooser` ("bring on the bowler who has him four
-  times"). It's the "memory across matches" route that confidence already took.
 - **B3. Player of the match and season awards.** `TopPerformers` exists for a match; no award is named or kept. A
   season's awards (player, young player, team of the season) feed value, wage demands and reputation.
 - **B4. A dressing room.** Players who aren't picked, are underpaid against peers or are dropped as captain become

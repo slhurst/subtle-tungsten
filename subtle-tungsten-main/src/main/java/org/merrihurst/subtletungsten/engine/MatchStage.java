@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.engine;
 
 import org.merrihurst.subtletungsten.model.Category;
+import org.merrihurst.subtletungsten.model.HeadToHead;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.Weather;
@@ -34,7 +35,7 @@ import java.util.Objects;
  */
 public record MatchStage(double progress, boolean firstSession, Workload workload, MatchType matchType,
                          Weather weather, PitchSurface pitch, Footmarks footmarks, List<PitchFeature> patches,
-                         boolean inMatch, Boundary boundary, Category category) {
+                         boolean inMatch, Boundary boundary, Category category, HeadToHead history) {
 
     /**
      * The stage to assume when an innings isn't part of a match: halfway, and not in any particular session, so it
@@ -43,9 +44,10 @@ public record MatchStage(double progress, boolean firstSession, Workload workloa
      */
     public static final MatchStage NO_MATCH = new MatchStage(0.5, false, Workload.NONE, MatchType.TEST, Weather.NEUTRAL,
             PitchSurface.NEUTRAL, Footmarks.NONE, List.of(), false, Boundary.REFERENCE,
-            Category.MEN);
+            Category.MEN, HeadToHead.NONE);
 
     public MatchStage {
+        Objects.requireNonNull(history, "history");
         Objects.requireNonNull(workload, "workload");
         Objects.requireNonNull(matchType, "matchType");
         Objects.requireNonNull(weather, "weather");
@@ -63,7 +65,7 @@ public record MatchStage(double progress, boolean firstSession, Workload workloa
                       PitchSurface pitch, Footmarks footmarks, List<PitchFeature> patches, boolean inMatch,
                       Boundary boundary) {
         this(progress, firstSession, workload, matchType, weather, pitch, footmarks, patches, inMatch, boundary,
-                Category.MEN);
+                Category.MEN, HeadToHead.NONE);
     }
 
     /**
@@ -101,7 +103,7 @@ public record MatchStage(double progress, boolean firstSession, Workload workloa
     public static MatchStage of(Match match, Workload workload) {
         return new MatchStage(match.progress(), match.isFirstSessionOfDay(), workload, match.type(),
                 match.weatherNow(), match.surface(), match.footmarks(), match.learntPatches(), true,
-                match.ground().boundary(), match.category());
+                match.ground().boundary(), match.category(), match.fitness().history());
     }
 
     /**
@@ -113,7 +115,16 @@ public record MatchStage(double progress, boolean firstSession, Workload workloa
     public static MatchStage of(Match match, Workload workload, PitchWear.Tracker wear) {
         return new MatchStage(match.progress(), match.isFirstSessionOfDay(), workload, match.type(),
                 match.weatherNow(), match.surface(), wear.footmarks(match.inningses()),
-                wear.learntPatches(match.inningses()), true, match.ground().boundary(), match.category());
+                wear.learntPatches(match.inningses()), true, match.ground().boundary(), match.category(),
+                match.fitness().history());
+    }
+
+    /**
+     * @return this stage, with this history between the players
+     */
+    public MatchStage withHistory(HeadToHead history) {
+        return new MatchStage(progress, firstSession, workload, matchType, weather, pitch, footmarks, patches,
+                inMatch, boundary, category, history);
     }
 
     /**
@@ -121,7 +132,7 @@ public record MatchStage(double progress, boolean firstSession, Workload workloa
      */
     public MatchStage withWorkload(Workload workload) {
         return new MatchStage(progress, firstSession, workload, matchType, weather, pitch, footmarks, patches,
-                inMatch, boundary, category);
+                inMatch, boundary, category, history);
     }
 
     /**
@@ -129,7 +140,7 @@ public record MatchStage(double progress, boolean firstSession, Workload workloa
      */
     public MatchStage withMatchType(MatchType matchType) {
         return new MatchStage(progress, firstSession, workload, matchType, weather, pitch, footmarks, patches,
-                inMatch, boundary, category);
+                inMatch, boundary, category, history);
     }
 
     /**
@@ -137,7 +148,7 @@ public record MatchStage(double progress, boolean firstSession, Workload workloa
      */
     public MatchStage withWeather(Weather weather) {
         return new MatchStage(progress, firstSession, workload, matchType, weather, pitch, footmarks, patches,
-                inMatch, boundary, category);
+                inMatch, boundary, category, history);
     }
 
     /**
@@ -145,7 +156,7 @@ public record MatchStage(double progress, boolean firstSession, Workload workloa
      */
     public MatchStage withPitch(PitchSurface pitch) {
         return new MatchStage(progress, firstSession, workload, matchType, weather, pitch, footmarks, patches,
-                inMatch, boundary, category);
+                inMatch, boundary, category, history);
     }
 
     /**
@@ -153,7 +164,7 @@ public record MatchStage(double progress, boolean firstSession, Workload workloa
      */
     public MatchStage withFootmarks(Footmarks footmarks) {
         return new MatchStage(progress, firstSession, workload, matchType, weather, pitch, footmarks, patches,
-                inMatch, boundary, category);
+                inMatch, boundary, category, history);
     }
 
     /**
@@ -161,7 +172,7 @@ public record MatchStage(double progress, boolean firstSession, Workload workloa
      */
     public MatchStage withPatches(List<PitchFeature> patches) {
         return new MatchStage(progress, firstSession, workload, matchType, weather, pitch, footmarks, patches,
-                inMatch, boundary, category);
+                inMatch, boundary, category, history);
     }
 
     /**
@@ -169,7 +180,7 @@ public record MatchStage(double progress, boolean firstSession, Workload workloa
      */
     public MatchStage withBoundary(Boundary boundary) {
         return new MatchStage(progress, firstSession, workload, matchType, weather, pitch, footmarks, patches,
-                inMatch, boundary, category);
+                inMatch, boundary, category, history);
     }
 
     /**
@@ -177,6 +188,6 @@ public record MatchStage(double progress, boolean firstSession, Workload workloa
      */
     public MatchStage withCategory(Category category) {
         return new MatchStage(progress, firstSession, workload, matchType, weather, pitch, footmarks, patches,
-                inMatch, boundary, category);
+                inMatch, boundary, category, history);
     }
 }
