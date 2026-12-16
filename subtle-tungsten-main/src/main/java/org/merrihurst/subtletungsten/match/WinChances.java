@@ -188,7 +188,7 @@ public class WinChances {
                 balls += overs.get(o).size();
                 if ((o + 1) % every == 0 || o == overs.size() - 1) {
                     Chance chance = at(copy, i, balls);
-                    points.add(point(oversBefore + o + Math.min(1, Over.legalBalls(overs.get(o)) / 6.0), chance));
+                    points.add(point(oversBefore + o + Math.min(1, (double) Over.legalBalls(overs.get(o)) / copy.type().ballsPerOver()), chance));
                     if (chance.swingFrom(previous) > turned) {
                         turned = chance.swingFrom(previous);
                         turnInnings = i;

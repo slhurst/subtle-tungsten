@@ -368,7 +368,7 @@ public final class MomentRule {
                 int inHand = innings.getBattingTeam().players().size() - 1 - wickets;
                 return big && (target - runs <= CRUNCH_RUNS || inHand <= CRUNCH_WICKETS);
             }
-            long ballsLeft = (long) innings.getMaxOvers() * BALLS_PER_OVER - legalBalls;
+            long ballsLeft = (long) innings.getMaxOvers() * innings.getMatchType().ballsPerOver() - legalBalls;
             return ballsLeft <= EVERY_BALL_COUNTS || big && ballsLeft <= CRUNCH_BALLS;
         }
 

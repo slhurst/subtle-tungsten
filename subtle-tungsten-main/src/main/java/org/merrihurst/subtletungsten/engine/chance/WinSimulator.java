@@ -174,6 +174,7 @@ public final class WinSimulator {
                     .at(match.ground())
                     .feeling(match.fitness().nerves())
                     .confident(match.fitness().confidence())
+                    .remembering(match.fitness().history())
                     .following(minds)
                     .playing(match.category())
                     .replacingFrom(match.reservesLeft());
