@@ -33,8 +33,6 @@ after each, so totals stay realistic.
 - **C6. Old-save tests.** Saves change shape often ("a save from before this reads..."). Check in a few real saved
   matches and careers from earlier versions as test resources and assert they still load, so a mapper change that
   breaks old saves fails the build.
-- **C9. Split the largest classes.** `Match` (1,017 lines), `BallOdds` (992), `Rollover` (880) and `MarketBook`
-  (808) each hold several jobs. `Rollover` already has `Weekly*` steps as a model for its split.
 
 ## D. For the player
 
