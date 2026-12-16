@@ -16,6 +16,7 @@ import org.merrihurst.subtletungsten.engine.PitchInPlay;
 import org.merrihurst.subtletungsten.engine.PitchPreparation;
 import org.merrihurst.subtletungsten.engine.Umpiring;
 import org.merrihurst.subtletungsten.engine.Workload;
+import org.merrihurst.subtletungsten.engine.ball.AttributeBasedBallCalculator;
 import org.merrihurst.subtletungsten.model.PitchAttributes;
 import org.merrihurst.subtletungsten.model.Weather;
 import org.merrihurst.subtletungsten.engine.ball.BallCalculator;
@@ -42,7 +43,6 @@ import org.merrihurst.subtletungsten.model.scorekeeping.InningsStatus;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 import org.merrihurst.subtletungsten.model.scorekeeping.Scorecard;
 import org.merrihurst.subtletungsten.repository.TeamRepository;
-import org.merrihurst.subtletungsten.simulate.des.DesBallCalculator;
 import org.springframework.stereotype.Component;
 
 import java.util.*;
@@ -499,7 +499,7 @@ public class InningsSimulator {
     }
 
     private static BallCalculator getBallCalculator(int seed, MatchType matchType) {
-        return new DesBallCalculator(seed);
+        return new AttributeBasedBallCalculator(seed);
     }
 
     private record SimulationResult(int seed, Innings innings, PitchSurface surface, Boundary boundary) {

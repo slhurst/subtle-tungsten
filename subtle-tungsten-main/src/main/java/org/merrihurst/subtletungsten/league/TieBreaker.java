@@ -9,6 +9,7 @@ import org.merrihurst.subtletungsten.engine.OverCalculator;
 import org.merrihurst.subtletungsten.engine.Strokeplay;
 import org.merrihurst.subtletungsten.engine.Umpiring;
 import org.merrihurst.subtletungsten.engine.Workload;
+import org.merrihurst.subtletungsten.engine.ball.AttributeBasedBallCalculator;
 import org.merrihurst.subtletungsten.engine.mind.Captain;
 import org.merrihurst.subtletungsten.engine.mind.RulebookCaptain;
 import org.merrihurst.subtletungsten.model.BallResult;
@@ -19,7 +20,6 @@ import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
-import org.merrihurst.subtletungsten.simulate.des.DesBallCalculator;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -88,7 +88,7 @@ final class TieBreaker {
         innings.setMaxOvers(1);
         innings.setRunsToWin(runsToWin);
         Captain captain = new RulebookCaptain();
-        DesBallCalculator balls = new DesBallCalculator(random.nextInt());
+        AttributeBasedBallCalculator balls = new AttributeBasedBallCalculator(random.nextInt());
         long fieldingSeed = random.nextLong();
         // Fumbles come from a stream derived from fielding's seed rather than another draw, so the super over and the
         // bowl-out draw what they did before fielders fumbled
