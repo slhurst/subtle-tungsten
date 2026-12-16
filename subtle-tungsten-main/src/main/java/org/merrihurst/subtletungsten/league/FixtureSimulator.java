@@ -2,7 +2,6 @@ package org.merrihurst.subtletungsten.league;
 
 import com.google.common.collect.ImmutableList;
 import org.merrihurst.subtletungsten.engine.BasedOnPreviousSpellBowlerChooser;
-import org.merrihurst.subtletungsten.engine.DeclarationRule;
 import org.merrihurst.subtletungsten.engine.Delivering;
 import org.merrihurst.subtletungsten.engine.Fielding;
 import org.merrihurst.subtletungsten.engine.Form;
@@ -555,9 +554,8 @@ public class FixtureSimulator {
             // As the sides now stand, with anyone concussed earlier in the match replaced
             batting = match.asItStands(batting);
             Team bowling = match.asItStands(other(batting));
-            // The rule itself, not the captain's: a captain never declares for the match's player team, which is
-            // the user's in the app
-            Innings innings = new Innings(bowling, batting, DeclarationRule.forNextInnings(match, batting), type);
+            // The computer's captain declares for either side, as neither is the user's here
+            Innings innings = new Innings(bowling, batting, captain.declare(match, batting), type);
             if (match.isFinalInningsNext()) {
                 innings.setRunsToWin(type.isMultiDay() ? match.runsFor(bowling) - match.runsFor(batting) + 1
                         : match.target());

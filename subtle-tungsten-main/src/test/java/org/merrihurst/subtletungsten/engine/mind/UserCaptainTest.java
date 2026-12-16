@@ -54,16 +54,16 @@ class UserCaptainTest {
     void asksTheUserWhetherToReviewWhileTheyHaveReviewsLeft() {
         UserCaptain captain = new UserCaptain();
 
-        assertEquals(Decision.askUser(), captain.review(appeal(0), 1, false));
-        assertEquals(Decision.askUser(), captain.review(appeal(100), 2, true));
+        assertEquals(Decision.askUser(), captain.review(batting, appeal(0), 1, false, Captaincy.Juncture.NONE));
+        assertEquals(Decision.askUser(), captain.review(batting, appeal(100), 2, true, Captaincy.Juncture.NONE));
     }
 
     @Test
     void neverReviewsWithNoReviewsLeft() {
         UserCaptain captain = new UserCaptain();
 
-        assertEquals(Decision.made(false), captain.review(appeal(100), 0, true));
-        assertEquals(Decision.made(false), captain.review(appeal(100), -1, false));
+        assertEquals(Decision.made(false), captain.review(batting, appeal(100), 0, true, Captaincy.Juncture.NONE));
+        assertEquals(Decision.made(false), captain.review(batting, appeal(100), -1, false, Captaincy.Juncture.NONE));
     }
 
     @Test

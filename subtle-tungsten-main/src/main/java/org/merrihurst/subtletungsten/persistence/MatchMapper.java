@@ -1,7 +1,7 @@
 package org.merrihurst.subtletungsten.persistence;
 
 import com.google.common.collect.ImmutableList;
-import org.merrihurst.subtletungsten.engine.DeclarationRule;
+import org.merrihurst.subtletungsten.engine.mind.RulebookCaptain;
 import org.merrihurst.subtletungsten.model.Appeal;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Category;
@@ -710,11 +710,13 @@ public final class MatchMapper {
                 batting.player(savedPartOver.nonStriker()));
         Map<Player, BattingAggression> aggression = saved.aggression().entrySet().stream()
                 .collect(Collectors.toMap(e -> batting.player(e.getKey()), Map.Entry::getValue));
-        // The rule isn't saved, and the mapper has no captain, so a restored innings declares by the rulebook. A captain
-        // whose declarations differ from RulebookCaptain's would need the rule (or the captain) restored here. The
-        // sides are as they stood when it started, with anyone concussed before then replaced
-        return Innings.restore(before.asItStands(bowling.team()), before.asItStands(batting.team()),
-                DeclarationRule.forCaptainOf(before, batting.team()),
+        // The rule isn't saved, so a restored innings declares as the computer's captain would have had it, at the
+        // match's difficulty, which is a function of the overs alone, or never for the user's side, who declares
+        // when they choose. The sides are as they stood when it started, with anyone concussed before then replaced
+        Team declaring = before.asItStands(batting.team());
+        return Innings.restore(before.asItStands(bowling.team()), declaring,
+                declaring.equals(before.playerTeam()) ? _ -> false
+                        : new RulebookCaptain().at(before.difficulty()).declare(before, declaring),
                 before.type(), new Innings.State(overs, partOver, saved.status(), saved.declared(), saved.runsToWin(),
                         saved.maxOvers(), aggression,
                         saved.fieldChanges().stream()

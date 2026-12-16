@@ -26,6 +26,7 @@ import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 import org.merrihurst.subtletungsten.model.scorekeeping.PartOver;
 
 import java.util.Set;
+import java.util.function.Function;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -99,9 +100,10 @@ class RulebookCaptainTest {
                 .getOvers();
         RulebookCaptain captain = new RulebookCaptain();
 
-        assertFalse(captain.declare(match, batting).apply(big), "the user declares for their own side");
         assertTrue(DeclarationRule.forNextInnings(match, bowling).apply(big));
         assertTrue(captain.declare(match, bowling).apply(big), "the computer declares on a big total");
+        // The user's side has a UserCaptain, who never declares, so the computer declares for whichever it's asked
+        assertTrue(captain.declare(match, batting).apply(big));
         assertTrue(captain.declare(MatchType.TEST).apply(big));
         assertFalse(captain.declare(MatchType.TWENTY_OVER).apply(big));
     }
@@ -140,8 +142,12 @@ class RulebookCaptainTest {
             for (int left = 0; left <= 2; left++) {
                 for (boolean lastWicket : new boolean[]{false, true}) {
                     Appeal appeal = Appeal.pending(WicketType.LBW, null, true, false, doubt);
-                    assertEquals(Decision.made(ReviewRule.reviews(doubt, left, lastWicket)),
-                            captain.review(appeal, left, lastWicket), doubt + " " + left + " " + lastWicket);
+                    for (boolean critical : new boolean[]{false, true}) {
+                        assertEquals(Decision.made(ReviewRule.reviews(doubt, left, lastWicket)),
+                                captain.review(batting, appeal, left, lastWicket,
+                                        new Captaincy.Juncture(critical, doubt * 7L + left)),
+                                doubt + " " + left + " " + lastWicket);
+                    }
                 }
             }
         }
@@ -295,6 +301,193 @@ class RulebookCaptainTest {
 
             assertEquals(new RulebookCaptain().chooseBowler(innings, MatchStage.NO_MATCH),
                     onlyBattingEased.chooseBowler(innings, MatchStage.NO_MATCH));
+        }
+    }
+
+    /**
+     * A side captained by its third player, who has the tactics given and handles pressure as their composure, beside
+     * batting of 50, says.
+     */
+    private static Team captained(String name, long id, int tactics, int composure) {
+        Team team = Teams.numbered(name, id, name, (i, b) -> b.bowling(40 + i).keeper(i == 1).batting(50)
+                .composure(i == 3 ? composure : 50).captaincy(60, i == 3 ? tactics : 50));
+        return team.captainedBy(team.players().get(2));
+    }
+
+    private static final Appeal WORTH_REVIEWING = Appeal.pending(WicketType.LBW, null, true, false, 90);
+
+    private static boolean reviews(Captain captain, Team side, boolean critical, long situation) {
+        return captain.review(side, WORTH_REVIEWING, 2, false, new Captaincy.Juncture(critical, situation))
+                .equals(Decision.made(true));
+    }
+
+    @Test
+    void aRattledPoorTacticianLetsSomeDecisionsStandAtACriticalMomentThatTheyWouldOtherwiseReview() {
+        Team rattled = captained("Bat", 1, 0, 30);
+        RulebookCaptain captain = new RulebookCaptain();
+        int ordinarily = 0;
+        int critically = 0;
+        int onlyCritically = 0;
+        for (long situation = 0; situation < 400; situation++) {
+            boolean missed = !reviews(captain, rattled, false, situation);
+            boolean missedCritically = !reviews(captain, rattled, true, situation);
+            ordinarily += missed ? 1 : 0;
+            critically += missedCritically ? 1 : 0;
+            onlyCritically += missedCritically && !missed ? 1 : 0;
+            // Pressure only ever adds to what a captain misses
+            assertTrue(missedCritically || !missed, "situation " + situation);
+        }
+        // A quarter ordinarily, and half when it's critical, as their composure is well below their batting
+        assertTrue(ordinarily > 60 && ordinarily < 140, ordinarily + " of 400");
+        assertTrue(critically > 150 && critically < 250, critically + " of 400");
+        assertTrue(onlyCritically > 0);
+    }
+
+    @Test
+    void aSteadyCaptainNeverMissesAReviewAtACriticalMoment() {
+        Team steady = captained("Bat", 1, 0, 70);
+        RulebookCaptain captain = new RulebookCaptain();
+        int ordinarily = 0;
+        for (long situation = 0; situation < 200; situation++) {
+            assertTrue(reviews(captain, steady, true, situation), "situation " + situation);
+            ordinarily += reviews(captain, steady, false, situation) ? 0 : 1;
+        }
+        assertTrue(ordinarily > 0, "but they miss some when it isn't");
+    }
+
+    @Test
+    void aPoorTacticianSometimesWastesAReviewOnAHopelessAppeal() {
+        Team poor = captained("Bowl", 2, 0, 50);
+        RulebookCaptain captain = new RulebookCaptain();
+        Appeal hopeless = Appeal.pending(WicketType.LBW, null, false, false, 0);
+        int wasted = 0;
+        for (long situation = 0; situation < 200; situation++) {
+            Captaincy.Juncture juncture = new Captaincy.Juncture(false, situation);
+            wasted += captain.review(poor, hopeless, 2, false, juncture).equals(Decision.made(true)) ? 1 : 0;
+            assertEquals(Decision.made(false), captain.review(poor, hopeless, 0, false, juncture),
+                    "nor with none left");
+        }
+        assertTrue(wasted > 0 && wasted < 100, wasted + " of 200");
+    }
+
+    @Test
+    void theBestTacticianReviewsAsTheRuleDoes() {
+        Team perfect = captained("Bat", 1, 100, 30);
+        RulebookCaptain captain = new RulebookCaptain();
+        for (long situation = 0; situation < 200; situation++) {
+            assertTrue(reviews(captain, perfect, true, situation));
+        }
+    }
+
+    /**
+     * The overs of a first innings of {@code runs} in 130 overs, which the rule declares on, ending in a collapse if
+     * asked: the last over brings two wickets and no runs.
+     */
+    private ImmutableList<Over> bigTotal(Team side, int runs, boolean collapsing) {
+        ImmutableList<Over> overs = innings(side, bowling, MatchType.TEST).overs(130).runs(runs).inProgress().build()
+                .getOvers();
+        if (!collapsing) {
+            return overs;
+        }
+        Player batter = side.players().getFirst();
+        ImmutableList<BallResult> balls = ImmutableList.of(new BallResult(0, false, batter, null),
+                new BallResult(0, false, batter, null), new BallResult(0, false, batter, null),
+                new BallResult(0, false, batter, null), new BallResult(0, true, batter, WicketType.BOWLED),
+                new BallResult(0, true, batter, WicketType.BOWLED));
+        return ImmutableList.<Over>builder().addAll(overs.subList(0, overs.size() - 1))
+                .add(new Over(bowling.players().get(5), balls, batter, side.players().get(1))).build();
+    }
+
+    @Test
+    void aSideWithNoCaptainDeclaresAsTheRuleDoes() {
+        Match match = new Match(1, ImmutableList.of(), batting, bowling, MatchType.TEST);
+        for (int runs = 600; runs < 720; runs += 3) {
+            for (boolean collapsing : new boolean[]{false, true}) {
+                ImmutableList<Over> overs = bigTotal(batting, runs, collapsing);
+                assertEquals(DeclarationRule.forNextInnings(match, batting).apply(overs),
+                        new RulebookCaptain().declare(match, batting).apply(overs), runs + " " + collapsing);
+            }
+        }
+    }
+
+    @Test
+    void aPoorTacticianSometimesBatsOnPastTheDeclarationButNeverDeclaresEarly() {
+        Team poor = captained("Bat", 1, 0, 50);
+        Match match = new Match(1, ImmutableList.of(), poor, bowling, MatchType.TEST);
+        Function<ImmutableList<Over>, Boolean> declares = new RulebookCaptain().declare(match, poor);
+        int battedOn = 0;
+        for (int runs = 700; runs < 900; runs++) {
+            ImmutableList<Over> overs = bigTotal(poor, runs, false);
+            assertTrue(DeclarationRule.forNextInnings(match, poor).apply(overs));
+            boolean declared = declares.apply(overs);
+            assertEquals(declared, declares.apply(overs), "asked again");
+            battedOn += declared ? 0 : 1;
+        }
+        assertTrue(battedOn > 0 && battedOn < 100, battedOn + " of 200");
+        for (int overs = 1; overs < 100; overs++) {
+            assertFalse(declares.apply(innings(poor, bowling, MatchType.TEST).overs(overs).runs(overs * 3)
+                    .inProgress().build().getOvers()), overs + " overs");
+        }
+    }
+
+    @Test
+    void aSteadyCaptainNeverBatsOnPastTheDeclarationInACollapseButARattledOneMoreOften() {
+        Team steady = captained("Bat", 1, 0, 70);
+        Team rattled = captained("Bat", 1, 0, 30);
+        RulebookCaptain captain = new RulebookCaptain();
+        Match steadyMatch = new Match(1, ImmutableList.of(), steady, bowling, MatchType.TEST);
+        Match rattledMatch = new Match(1, ImmutableList.of(), rattled, bowling, MatchType.TEST);
+        int ordinarily = 0;
+        int inACollapse = 0;
+        for (int runs = 700; runs < 900; runs++) {
+            ImmutableList<Over> collapse = bigTotal(steady, runs, true);
+            assertTrue(DeclarationRule.forNextInnings(steadyMatch, steady).apply(collapse));
+            assertTrue(captain.declare(steadyMatch, steady).apply(collapse), runs + " runs");
+            ordinarily += captain.declare(rattledMatch, rattled).apply(bigTotal(rattled, runs, false)) ? 0 : 1;
+            inACollapse += captain.declare(rattledMatch, rattled).apply(collapse) ? 0 : 1;
+        }
+        assertTrue(inACollapse > ordinarily, inACollapse + " in a collapse, " + ordinarily + " otherwise");
+    }
+
+    @Test
+    void aHardCaptainNeverMissesADeclarationOrAReview() {
+        Team poor = captained("Bat", 1, 0, 30);
+        Match match = new Match(1, ImmutableList.of(), poor, bowling, MatchType.TEST);
+        Captain hard = new RulebookCaptain().at(Difficulty.HARD);
+        for (int runs = 700; runs < 800; runs++) {
+            assertTrue(hard.declare(match, poor).apply(bigTotal(poor, runs, true)));
+            assertTrue(reviews(hard, poor, true, runs));
+        }
+    }
+
+    @Test
+    void aPoorTacticianSometimesMisjudgesTheNewBallButNeverKeepsOnePastTheOldest() {
+        Team poor = captained("Bowl", 2, 0, 50);
+        RulebookCaptain captain = new RulebookCaptain();
+        int misjudged = 0;
+        for (int overs = 80; overs < 140; overs++) {
+            Innings ruled = innings(batting, bowling, MatchType.TEST).overs(overs).runs(overs * 3).wickets(3)
+                    .inProgress().build();
+            Innings captaining = innings(batting, poor, MatchType.TEST).overs(overs).runs(overs * 3).wickets(3)
+                    .inProgress().build();
+            NewBallRule.BallInUse taken = captain.takeNewBall(captaining);
+            misjudged += taken.equals(captain.takeNewBall(ruled)) ? 0 : 1;
+            assertEquals(taken, captain.takeNewBall(captaining), "asked again");
+            assertTrue(taken.age() <= 100, overs + " overs");
+        }
+        assertTrue(misjudged > 0, "misjudged " + misjudged);
+    }
+
+    @Test
+    void aCaptainFollowingTheInningsJudgesTheNewBallAsAnyOther() {
+        Team poor = captained("Bowl", 2, 0, 30);
+        Captain following = RulebookCaptain.followingTheInnings();
+        Innings whole = innings(batting, poor, MatchType.TEST).overs(250).runs(700).wickets(6).inProgress().build();
+        Innings innings = new Innings(poor, batting, _ -> false, MatchType.TEST);
+        for (Over over : whole.getOvers()) {
+            innings.addOver(over);
+            assertEquals(new RulebookCaptain().takeNewBall(innings), following.takeNewBall(innings),
+                    innings.getOvers().size() + " overs");
         }
     }
 }

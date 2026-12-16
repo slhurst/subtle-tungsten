@@ -92,6 +92,61 @@ class NewBallRuleTest {
         assertEquals(NewBallRule.ballFor(first), following.ballFor(first));
     }
 
+    private static Innings bowled(int overs, Map<Integer, WicketType> wickets) {
+        Innings innings = new Innings(BOWLING, BATTING, _ -> false, MatchType.TEST);
+        for (int over = 1; over <= overs; over++) {
+            innings.addOver(over(over, wickets.get(over)));
+        }
+        return innings;
+    }
+
+    @Test
+    void aCaptainWhoMissesEveryCallKeepsTheOldBallUntilNoCaptainWouldKeepItLonger() {
+        NewBallRule.Judgement missesEverything = (_, _, _) -> true;
+
+        assertEquals(new BallInUse(0, 1), NewBallRule.ballFor(bowled(80, Map.of())), "the rule takes it when due");
+        assertEquals(new BallInUse(80, 0), NewBallRule.ballFor(bowled(80, Map.of()), missesEverything));
+        assertEquals(new BallInUse(99, 0), NewBallRule.ballFor(bowled(99, Map.of()), missesEverything));
+        assertEquals(new BallInUse(0, 1), NewBallRule.ballFor(bowled(100, Map.of()), missesEverything));
+    }
+
+    @Test
+    void aCaptainWhoMissesTheCallTakesTheNewBallWhileTheOldOneIsStillTakingWickets() {
+        Map<Integer, WicketType> late = Map.of(78, WicketType.BOWLED);
+        NewBallRule.Judgement missesEverything = (_, _, _) -> true;
+
+        assertEquals(new BallInUse(80, 0), NewBallRule.ballFor(bowled(80, late)), "the rule keeps it");
+        assertEquals(new BallInUse(0, 1), NewBallRule.ballFor(bowled(80, late), missesEverything));
+    }
+
+    @Test
+    void theCallIsOnlyAskedAboutOnceTheNewBallIsDue() {
+        List<Integer> asked = new ArrayList<>();
+        NewBallRule.Judgement recording = (overs, _, _) -> {
+            asked.add(overs.size());
+            return false;
+        };
+
+        assertEquals(NewBallRule.ballFor(bowled(90, SOME_WICKETS)), NewBallRule.ballFor(bowled(90, SOME_WICKETS),
+                recording));
+        assertEquals(80, asked.getFirst());
+        assertTrue(asked.stream().allMatch(overs -> overs >= 80 && overs <= 90));
+    }
+
+    @Test
+    void anInningsFollowedOverByOverWithACaptainsJudgementHasTheBallThatReadingAllOfItGives() {
+        // Misses now and then, by the overs and the score, as a captain's judgement does
+        NewBallRule.Judgement now = (overs, runs, wickets) -> (overs.size() * 7 + runs + wickets) % 3 == 0;
+        NewBallRule.Following following = new NewBallRule.Following();
+        Innings innings = new Innings(BOWLING, BATTING, _ -> false, MatchType.TEST);
+        for (int over = 1; over <= 260; over++) {
+            innings.addOver(over(over, SOME_WICKETS.get(over)));
+            assertEquals(NewBallRule.ballFor(innings, now), following.ballFor(innings, now), "after " + over);
+        }
+        // And starts again for another captain, whose calls may have been different all along
+        assertEquals(NewBallRule.ballFor(innings), following.ballFor(innings));
+    }
+
     @Test
     void aFollowerLeavesLimitedOversBallsAlone() {
         Innings innings = new Innings(BOWLING, BATTING, _ -> false, MatchType.FIFTY_OVER);

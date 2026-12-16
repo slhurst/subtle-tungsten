@@ -38,7 +38,8 @@ import java.util.function.LongSupplier;
  * for a side with nobody named as captain. For a side with a captain, the rules of thumb are the right call, which the
  * player who captains now and then misses, by their tactics and nerve (see {@link Captaincy#lapses}): they bring on
  * the bowler the rules would have turned to next, misjudge how the batters should play, set the standard field when the
- * situation asked for another, or choose the other way at the toss. The game's {@link Difficulty} makes them miss
+ * situation asked for another, choose the other way at the toss, review when the rules wouldn't or not when they
+ * would, bat on past a declaration, or misjudge when to take the new ball. The game's {@link Difficulty} makes them miss
  * more often, or never ({@link #at}).
  */
 @Component
@@ -102,7 +103,12 @@ public class RulebookCaptain implements Captain {
      * on an easy game, and never on a hard one
      */
     private boolean misses(Team side, Captaincy.Call call, BooleanSupplier ordinarily, LongSupplier situation) {
-        return switch (difficulty.apply(side)) {
+        return misses(difficulty.apply(side), side, call, ordinarily, situation);
+    }
+
+    private static boolean misses(Difficulty level, Team side, Captaincy.Call call, BooleanSupplier ordinarily,
+                                  LongSupplier situation) {
+        return switch (level) {
             case NORMAL -> ordinarily.getAsBoolean();
             case EASY -> ordinarily.getAsBoolean() || Captaincy.easedOff(side, call, situation.getAsLong());
             case HARD -> false;
@@ -165,17 +171,42 @@ public class RulebookCaptain implements Captain {
                 stopped.awaitingReplacement(), reserves));
     }
 
+    /**
+     * A captain who misses the call reviews when the rule wouldn't, wasting a review on a hopeless appeal, or lets a
+     * decision the rule would have reviewed stand. With none left, there's nothing to miss.
+     */
     @Override
-    public Decision<Boolean> review(Appeal appeal, int left, boolean lastWicket) {
-        return Decision.made(ReviewRule.reviews(appeal.doubt(), left, lastWicket));
+    public Decision<Boolean> review(Team side, Appeal appeal, int left, boolean lastWicket,
+                                    Captaincy.Juncture juncture) {
+        boolean reviews = ReviewRule.reviews(appeal.doubt(), left, lastWicket);
+        if (left <= 0) {
+            return Decision.made(reviews);
+        }
+        boolean missed = misses(side, Captaincy.Call.REVIEW,
+                () -> Captaincy.lapses(side, Captaincy.Call.REVIEW, juncture.critical(), juncture.situation()),
+                juncture::situation);
+        return Decision.made(reviews != missed);
     }
 
     /**
-     * The user declares their own side's innings when they choose, so this never declares for them.
+     * Declares by {@link DeclarationRule}, for whichever side it's asked about: the user's side has a
+     * {@link UserCaptain}, who never does. A captain who misses the call bats on for another over when the rule would
+     * declare, and is asked again after it. They never declare when the rule wouldn't, as a declaration can't be taken
+     * back, and being asked after every over, a poor captain would otherwise declare within a few overs of the start.
      */
     @Override
     public Function<ImmutableList<Over>, Boolean> declare(Match match, Team battingTeam) {
-        return DeclarationRule.forCaptainOf(match, battingTeam);
+        Function<ImmutableList<Over>, Boolean> rule = DeclarationRule.forNextInnings(match, battingTeam);
+        Difficulty level = difficulty.apply(battingTeam);
+        // Nothing is worked out for a side that never misses, so it declares exactly as the rule does
+        if (battingTeam.captain() == null && level == Difficulty.NORMAL || level == Difficulty.HARD) {
+            return rule;
+        }
+        Team bowlingTeam = battingTeam.equals(match.playerTeam()) ? match.opposingTeam() : match.playerTeam();
+        return overs -> rule.apply(overs) && !misses(level, battingTeam, Captaincy.Call.DECLARATION,
+                () -> battingTeam.captain() != null && Captaincy.lapses(battingTeam, Captaincy.Call.DECLARATION,
+                        Captaincy.collapsing(overs), Captaincy.situation(battingTeam, bowlingTeam, overs)),
+                () -> Captaincy.situation(battingTeam, bowlingTeam, overs));
     }
 
     @Override
@@ -193,8 +224,45 @@ public class RulebookCaptain implements Captain {
         return batFirst != missed;
     }
 
+    /**
+     * Takes the new ball by {@link NewBallRule}, which the captain of the side bowling can miss once one is due (see
+     * {@link NewBallRule.Judgement}).
+     */
     @Override
     public NewBallRule.BallInUse takeNewBall(Innings innings) {
-        return newBall == null ? NewBallRule.ballFor(innings) : newBall.ballFor(innings);
+        NewBallRule.Judgement judgement = judgingTheNewBall(innings);
+        return newBall == null ? NewBallRule.ballFor(innings, judgement) : newBall.ballFor(innings, judgement);
+    }
+
+    private NewBallRule.Judgement judgingTheNewBall(Innings innings) {
+        Team side = innings.getBowlingTeam();
+        Difficulty level = difficulty.apply(side);
+        if (side.captain() == null && level == Difficulty.NORMAL || level == Difficulty.HARD
+                || !innings.getMatchType().isMultiDay()) {
+            return NewBallRule.Judgement.RULEBOOK;
+        }
+        return new NewBallJudgement(side, side.captain(), innings.getBattingTeam(), level, innings.getMatchType(),
+                innings.getRunsToWin(), innings.getMaxOvers());
+    }
+
+    /**
+     * How the captain of a side bowling judges the new ball. It's a record, so that one made afresh for each over
+     * equals the last, and a {@link NewBallRule.Following} carries on rather than starting again. The captain is
+     * named apart from the side, as a side is equal to itself whoever captains it, and a concussed captain hands
+     * over to another who would have judged it differently.
+     *
+     * @param runsToWin what the side batting needs, or {@code null} if it isn't chasing
+     */
+    private record NewBallJudgement(Team side, Player captain, Team batting, Difficulty level, MatchType type,
+                                    Integer runsToWin, int maxOvers) implements NewBallRule.Judgement {
+        @Override
+        public boolean misses(List<Over> overs, int runs, int wickets) {
+            LongSupplier situation = () -> Captaincy.situation(batting, side, overs.size(), runs, wickets);
+            return RulebookCaptain.misses(level, side, Captaincy.Call.NEW_BALL,
+                    () -> captain != null && Captaincy.lapses(side, Captaincy.Call.NEW_BALL,
+                            Captaincy.critical(type, overs, runs, wickets, runsToWin, maxOvers),
+                            situation.getAsLong()),
+                    situation);
+        }
     }
 }

@@ -101,9 +101,44 @@ What a missed call is:
 | How the batters bat | normally when they should attack or defend; attack or defend when they should play normally |
 | The field           | the standard field when the situation asked for another (`FieldChooser.standard`) |
 | The toss            | the other choice                                                                |
+| A review            | reviews when the rule wouldn't, or lets stand a decision the rule would review  |
+| A declaration       | bats on another over when the rule would declare                                |
+| The new ball        | once one is due, takes it while the old one is working, or keeps the old one    |
 
 Only the computer's decisions can be missed. The user makes their own, so their captain's tactics count where the
-computer decides for them: the suggested bowler, auto-play's stand-in, advice at the toss.
+computer decides for them: the suggested bowler, auto-play's stand-in (its reviews and declarations too), advice at
+the toss, and the new ball, which the user never takes themselves.
+
+### Reviews, declarations and the new ball
+
+These three were rules the innings kept, so they go through the captain of the side deciding, who can miss them as
+they can the others. The rules themselves (`ReviewRule`, `DeclarationRule`, `NewBallRule`) are unchanged: the
+captain only misses their call, and a side with no captain is given the rule itself, so it decides as before.
+
+- **Reviews.** `Captain.review` is told the side the decision went against, which reviews. An over is bowled
+  without the innings to hand, so where the innings stood when it began (a `Captaincy.Juncture`: whether it was
+  critical, and the situation) comes with the reviews to be had (`OverCalculator.Reviews`), and each ball of the over
+  is added to the situation, so two appeals in an over are judged apart. A missed call reviews a decision the rule
+  would have let stand, wasting a review on a hopeless appeal, or lets stand one it would have reviewed. With no
+  reviews left there's nothing to miss.
+- **Declarations.** `RulebookCaptain.declare` wraps the rule. A captain who misses it bats on for another over when
+  the rule would declare, and is asked again after it. They never declare when the rule wouldn't: a declaration
+  can't be taken back, and since it's asked after every over, a poor captain would otherwise declare within a few
+  overs of the start. A declaring side isn't chasing, so its only critical moment is a collapse. The answer is a
+  function of the overs alone, so `MatchMapper` restores it from a `RulebookCaptain` at the match's difficulty, and
+  the innings declares as the one saved would have. The computer's captain now declares for whichever side it's
+  asked about, as the user's side has a `UserCaptain`, who never does, so `FixtureSimulator` and auto-play's
+  declarations go through it too.
+- **The new ball.** `NewBallRule` asks a `NewBallRule.Judgement` after each over once a new ball is due, and a
+  captain who misses the call takes the new ball while the old one is still taking wickets, or keeps the old one when
+  the rule would take the new. No captain keeps one past `NewBallRule.OLDEST_BALL`, however poor. The rule's
+  judgement (`Judgement.RULEBOOK`) is never asked, so a side without a captain is spared working out the situation.
+  `NewBallRule.Following` carries the captain's calls from over to over as it carries the rule's, and starts again
+  for a judgement that isn't equal to the last, as a captain's calls may have been different all along. The
+  judgement is a record of the side, its captain and its difficulty, so one made afresh for each over equals the last.
+
+The win chances (`WinSimulator`) still declare by the rule itself, as they assume both sides are captained as the
+rules would, and the bowler chooser goes by the rule's ball, not the captain's.
 
 ### The umpire
 
