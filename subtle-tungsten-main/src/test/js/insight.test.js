@@ -168,4 +168,11 @@ describe("the charts", () => {
         assert.equal(context.CHARTS.worm.text(point(12, 15, 2)), "15/2");
         assert.equal(context.CHARTS.rate.text(point(12, 15)), "7.50");
     });
+
+    test("gives the hundred's run rate per five balls", () => {
+        const { context } = setUp();
+        context.renderInsight({ partnership: null, conditions, recentOvers: [], fallOfWickets: [], inningses: [],
+            ballsPerOver: 5 });
+        assert.equal(context.CHARTS.rate.text(point(10, 15)), "7.50");
+    });
 });
