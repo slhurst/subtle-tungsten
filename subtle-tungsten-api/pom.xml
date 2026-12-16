@@ -11,6 +11,11 @@
 
     <artifactId>subtle-tungsten-api</artifactId>
 
+    <properties>
+        <mutation.classes>org.merrihurst.subtletungsten.model.scorekeeping.*</mutation.classes>
+        <mutation.tests>org.merrihurst.subtletungsten.model.*</mutation.tests>
+    </properties>
+
     <dependencies>
         <dependency>
             <groupId>org.junit.jupiter</groupId>

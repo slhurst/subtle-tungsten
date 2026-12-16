@@ -102,6 +102,8 @@ ball calculator profiles.
   It leaves out tests marked `@Slow` (the calibrations) and coverage. Run a full `./mvnw clean verify` once before
   pushing, because CI runs both and fails on either. Mark a test `@Slow` when it plays enough cricket to take more than a
   few seconds.
+- **Mutation testing:** `./mvnw -Pmutation process-test-classes` runs PIT on the rule packages, on demand only
+  (`docs/mutation-testing.md`).
 - **Parallel tests:** test classes run in four JVMs (`test.forkCount`); CI runs them serially. If a test fails only
   locally, try `-Dtest.forkCount=1` to see whether two forks are interfering.
 - **One test:** `./mvnw -pl subtle-tungsten-main -am test -Dtest=X -Dsurefire.failIfNoSpecifiedTests=false`.

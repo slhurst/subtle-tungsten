@@ -23,6 +23,13 @@ so `./mvnw verify` doubles as a smoke test. It also writes a JaCoCo coverage rep
 branches. The DTOs, the generated jOOQ code and the `main` entry points aren't counted. Run `./mvnw clean verify` when
 you care about the numbers: JaCoCo adds to the data from earlier runs.
 
+Coverage doesn't say whether a test would notice a change, so the rule packages can also be mutation tested, on demand
+(see `docs/mutation-testing.md`):
+
+```sh
+./mvnw -Pmutation process-test-classes
+```
+
 Some of the pages' JavaScript has tests of its own, which Maven doesn't run. With Node 22 or later, and nothing to
 install (see `docs/js-tests.md`):
 
