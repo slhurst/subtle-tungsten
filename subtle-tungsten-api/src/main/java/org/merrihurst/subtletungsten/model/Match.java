@@ -325,7 +325,8 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
     private static int ballsLeftIn(Innings innings) {
         int bowled = innings.getOvers().stream().mapToInt(Over::legalBalls).sum()
                 + (innings.getPartOver() == null ? 0 : innings.getPartOver().legalBalls());
-        return Math.max(0, innings.getMaxOvers() * 6 - bowled);
+        return Math.max(0, innings.getMaxOvers() * innings.getMatchType().ballsPerOver()
+                - bowled);
     }
 
     /**
@@ -380,17 +381,17 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
         Team chasing = latest.getBattingTeam();
         Team defending = chasing.equals(playerTeam) ? opposingTeam : playerTeam;
         int needed = runsNeeded(chasing, defending);
-        // A Test's innings limit is Integer.MAX_VALUE, so this difference is only safe to multiply by six once the
+        // A Test's innings limit is Integer.MAX_VALUE, so this difference is only safe to multiply by the balls in an over once the
         // multi-day match's time left caps it below. Don't drop that min
         int inningsOversLeft = latest.getMaxOvers() - latest.getOvers().size();
         int oversLeft = type.isMultiDay() ? Math.min(inningsOversLeft, oversLeftInMatch()) : inningsOversLeft;
         // The over being bowled is part of the overs left, so the balls already bowled in it come off the total
         int partOverBalls = latest.getPartOver() == null ? 0 : latest.getPartOver().legalBalls();
-        int ballsLeft = oversLeft * 6 - partOverBalls;
+        int ballsLeft = oversLeft * type.ballsPerOver() - partOverBalls;
         if (needed <= 0 || ballsLeft <= 0) {
             return null;
         }
-        return Scorecard.formatRunsPerOver(needed, ballsLeft);
+        return Scorecard.formatRunsPerOver(needed, ballsLeft, type.ballsPerOver());
     }
 
     /**

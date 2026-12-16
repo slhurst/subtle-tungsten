@@ -502,7 +502,7 @@ public class InningsCalculator {
      * the innings has a ball left for them to come in for
      */
     private static boolean canChooseBatter(Innings innings, PartOver stopped, List<Player> choices) {
-        boolean lastBallOfInnings = stopped.legalBalls() == 6 && innings.getOvers().size() + 1 >= innings.getMaxOvers();
+        boolean lastBallOfInnings = stopped.legalBalls() == innings.getMatchType().ballsPerOver() && innings.getOvers().size() + 1 >= innings.getMaxOvers();
         return choices.size() > 1 && !lastBallOfInnings;
     }
 

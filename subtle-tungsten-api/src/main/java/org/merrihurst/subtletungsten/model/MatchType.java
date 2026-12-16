@@ -1,38 +1,142 @@
 package org.merrihurst.subtletungsten.model;
 
-public enum MatchType {
-    TEST("Test", Integer.MAX_VALUE, 2, 5, 90, 200),
+/**
+ * A match format, as data: how long the innings are, what the powerplay is and so on. The named formats are constants,
+ * and {@link #limitedOvers} makes one of any number of overs. Rules that need a table of their own go by the
+ * {@link Tempo} instead of the format.
+ *
+ * @param name           how the format is saved, so it mustn't change
+ * @param label          what people call it
+ * @param tempo          which tables and rules of thumb it's played by
+ * @param maxOvers       the most overs in an innings, or {@link Integer#MAX_VALUE} if only time limits it
+ * @param ballsPerOver   the legal balls in an over
+ * @param powerplayOvers the powerplay's length in a full innings, or 0 if there's none
+ * @param maxInningsesPerTeam how many times each side may bat
+ * @param followOnLead   the lead that allows a follow-on, or 0 if there's none
+ * @param fewestOvers    the fewest overs the side batting second must be able to face for a limited-overs match to
+ *                       have a result
+ * @param days           how many days the match is scheduled for, or 0 if it isn't split into days
+ * @param oversPerDay    how many overs are bowled in a day, or 0 if the match isn't split into days
+ */
+public record MatchType(String name, String label, Tempo tempo, int maxOvers, int ballsPerOver, int powerplayOvers,
+                        int fewestOvers, int maxInningsesPerTeam, int days, int oversPerDay, int followOnLead) {
+
     /**
-     * The county game's first-class match. It's played as a Test is, but over four days of 96 overs, the county game's
-     * daily minimum, as a four-day side needs the extra overs to force a result.
+     * How a format is played, which is what decides the odds, the rules of thumb and the constants fitted to the engine.
+     * A new format takes the tempo nearest its length, so it needs no tables of its own.
      */
-    FOUR_DAY("Four-day", Integer.MAX_VALUE, 2, 4, 96, 150),
-    FIFTY_OVER("50 overs", 50, 1),
-    TWENTY_OVER("T20", 20, 1);
+    public enum Tempo {
+        /**
+         * Multi-day cricket.
+         */
+        LONG,
+        /**
+         * An innings long enough to build, as in a 50-over match.
+         */
+        ONE_DAY,
+        /**
+         * An innings to be attacked throughout, as in a T20.
+         */
+        TWENTY20
+    }
 
     /**
      * How many overs the ball of a multi-day match must bowl before the fielding side may take a new one.
      */
     public static final int OVERS_PER_TEST_BALL = 80;
 
-    private final String label;
-    private final int maxOvers;
-    private final int maxInningsesPerTeam;
-    private final int days;
-    private final int oversPerDay;
-    private final int followOnLead;
+    /**
+     * The most overs of a limited-overs innings in a format set by the user, and the fewest.
+     */
+    public static final int FEWEST_SET_OVERS = 5;
+    public static final int MOST_SET_OVERS = 50;
 
-    MatchType(String label, int maxOvers, int maxInningsesPerTeam) {
-        this(label, maxOvers, maxInningsesPerTeam, 0, 0, 0);
+    /**
+     * The longest format of the user's setting that's played at a T20's tempo.
+     */
+    private static final int LONGEST_TWENTY20 = 25;
+
+    private static final String SET_OVERS_PREFIX = "OVERS_";
+
+    public static final MatchType TEST = multiDay("TEST", "Test", 5, 90, 200);
+    /**
+     * The county game's first-class match. It's played as a Test is, but over four days of 96 overs, the county game's
+     * daily minimum, as a four-day side needs the extra overs to force a result.
+     */
+    public static final MatchType FOUR_DAY = multiDay("FOUR_DAY", "Four-day", 4, 96, 150);
+    public static final MatchType FIFTY_OVER = limited("FIFTY_OVER", "50 overs", Tempo.ONE_DAY, 50, 6, 10, 20);
+    public static final MatchType TWENTY_OVER = limited("TWENTY_OVER", "T20", Tempo.TWENTY20, 20, 6, 6, 5);
+    public static final MatchType T10 = limited("T10", "T10", Tempo.TWENTY20, 10, 6, 3, 5);
+    /**
+     * A hundred balls an innings, bowled as twenty overs of five: a bowler may bowl twenty balls, and the powerplay is
+     * the first twenty-five. Unlike the real competition, ends change after every five and no bowler bowls ten in a row.
+     */
+    public static final MatchType HUNDRED = limited("HUNDRED", "The Hundred", Tempo.TWENTY20, 20, 5, 5, 5);
+
+    public MatchType {
+        if (maxOvers < 1 || ballsPerOver < 1) {
+            throw new IllegalArgumentException("A format needs overs of at least one ball, not " + maxOvers
+                    + " overs of " + ballsPerOver);
+        }
     }
 
-    MatchType(String label, int maxOvers, int maxInningsesPerTeam, int days, int oversPerDay, int followOnLead) {
-        this.label = label;
-        this.maxOvers = maxOvers;
-        this.maxInningsesPerTeam = maxInningsesPerTeam;
-        this.days = days;
-        this.oversPerDay = oversPerDay;
-        this.followOnLead = followOnLead;
+    /**
+     * @return a one-innings format of this many six-ball overs, with a powerplay in proportion to a T20's or a 50-over
+     * match's. Twenty and fifty overs give {@link #TWENTY_OVER} and {@link #FIFTY_OVER} themselves.
+     * @throws IllegalArgumentException if the overs are fewer than {@link #FEWEST_SET_OVERS} or more than
+     *                                  {@link #MOST_SET_OVERS}
+     */
+    public static MatchType limitedOvers(int overs) {
+        if (overs < FEWEST_SET_OVERS || overs > MOST_SET_OVERS) {
+            throw new IllegalArgumentException("Overs must be from " + FEWEST_SET_OVERS + " to " + MOST_SET_OVERS
+                    + ", not " + overs);
+        }
+        if (overs == TWENTY_OVER.maxOvers) {
+            return TWENTY_OVER;
+        }
+        if (overs == FIFTY_OVER.maxOvers) {
+            return FIFTY_OVER;
+        }
+        boolean short20 = overs <= LONGEST_TWENTY20;
+        MatchType like = short20 ? TWENTY_OVER : FIFTY_OVER;
+        return limited(SET_OVERS_PREFIX + overs, overs + " overs", like.tempo, overs, 6,
+                overs * like.powerplayOvers / like.maxOvers, Math.min(like.fewestOvers, overs));
+    }
+
+    /**
+     * @return the format with this {@link #name()}, which is how it's saved and posted by forms
+     * @throws IllegalArgumentException if there's no such format
+     */
+    public static MatchType valueOf(String name) {
+        for (MatchType type : values()) {
+            if (type.name.equals(name)) {
+                return type;
+            }
+        }
+        if (name.startsWith(SET_OVERS_PREFIX)) {
+            MatchType type = limitedOvers(Integer.parseInt(name.substring(SET_OVERS_PREFIX.length())));
+            if (type.name.equals(name)) {
+                return type;
+            }
+        }
+        throw new IllegalArgumentException("No match type " + name);
+    }
+
+    /**
+     * @return the formats with names of their own, leaving out those of a set number of overs
+     */
+    public static MatchType[] values() {
+        return new MatchType[]{TEST, FOUR_DAY, FIFTY_OVER, TWENTY_OVER, T10, HUNDRED};
+    }
+
+    private static MatchType multiDay(String name, String label, int days, int oversPerDay, int followOnLead) {
+        return new MatchType(name, label, Tempo.LONG, Integer.MAX_VALUE, 6, 0, 0, 2, days, oversPerDay,
+                followOnLead);
+    }
+
+    private static MatchType limited(String name, String label, Tempo tempo, int overs, int ballsPerOver,
+                                     int powerplayOvers, int fewestOvers) {
+        return new MatchType(name, label, tempo, overs, ballsPerOver, powerplayOvers, fewestOvers, 1, 0, 0, 0);
     }
 
     /**
@@ -52,15 +156,22 @@ public enum MatchType {
         return label;
     }
 
+    /**
+     * @return {@link #name()}, for pages
+     */
+    public String getName() {
+        return name;
+    }
+
     public int getMaxOvers() {
         return maxOvers;
     }
 
     /**
-     * @return the fewest overs the side batting second must be able to face for a limited-overs match to have a result
+     * @return how many legal balls a limited-overs innings has, or {@link Integer#MAX_VALUE} in a multi-day match
      */
-    public int fewestOvers() {
-        return this == TWENTY_OVER ? 5 : 20;
+    public int maxBalls() {
+        return isMultiDay() ? Integer.MAX_VALUE : maxOvers * ballsPerOver;
     }
 
     /**
@@ -89,10 +200,10 @@ public enum MatchType {
      * @param oversBowled how many overs of the innings have been bowled
      */
     public int ballAge(int oversBowled) {
-        return switch (this) {
-            case TEST, FOUR_DAY -> oversBowled % OVERS_PER_TEST_BALL;
-            case FIFTY_OVER -> oversBowled / 2;
-            case TWENTY_OVER -> oversBowled;
+        return switch (tempo) {
+            case LONG -> oversBowled % OVERS_PER_TEST_BALL;
+            case ONE_DAY -> oversBowled / 2;
+            case TWENTY20 -> oversBowled;
         };
     }
 
@@ -101,7 +212,7 @@ public enum MatchType {
      * first-class and 50-over cricket, and one in a T20, as the ICC's playing conditions have it.
      */
     public int getBouncersPerOver() {
-        return this == TWENTY_OVER ? 1 : 2;
+        return tempo == Tempo.TWENTY20 ? 1 : 2;
     }
 
     public int getMaxInningsesPerTeam() {
@@ -140,5 +251,13 @@ public enum MatchType {
 
     public boolean isMultiDay() {
         return days > 0;
+    }
+
+    /**
+     * @return the {@link #name()}, as an enum's would be
+     */
+    @Override
+    public String toString() {
+        return name;
     }
 }

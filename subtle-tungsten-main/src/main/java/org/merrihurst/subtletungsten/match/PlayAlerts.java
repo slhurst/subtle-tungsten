@@ -21,10 +21,10 @@ final class PlayAlerts {
      * costly over.
      */
     static int expensiveOverRuns(MatchType type) {
-        return switch (type) {
-            case TEST, FOUR_DAY -> 10;
-            case FIFTY_OVER -> 12;
-            case TWENTY_OVER -> 15;
+        return switch (type.tempo()) {
+            case LONG -> 10;
+            case ONE_DAY -> 12;
+            case TWENTY20 -> 15;
         };
     }
 

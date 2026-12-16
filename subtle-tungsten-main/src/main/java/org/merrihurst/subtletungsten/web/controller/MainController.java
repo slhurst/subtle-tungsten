@@ -139,9 +139,15 @@ public class MainController {
     }
 
     /**
+     * The format choice for an innings of as many overs as the user says.
+     */
+    private static final String SET_OVERS = "OVERS";
+
+    /**
      * The teams, match types and grounds to choose from.
      */
-    record TeamsPage(List<Squad> teams, MatchType[] matchTypes, List<StandaloneGrounds.Choice> grounds) {
+    record TeamsPage(List<Squad> teams, MatchType[] matchTypes, int fewestOvers, int mostOvers,
+                     List<StandaloneGrounds.Choice> grounds) {
     }
 
     @GetMapping("/teams")
@@ -150,7 +156,7 @@ public class MainController {
         // Nothing here depends on who's asking, but the forms that follow need the browser to have an id
         clientSession.clientId(request, response);
         return PageModel.view("teams", new TeamsPage(teamRepository.getAllSquads(), MatchType.values(),
-                grounds.choices()), model);
+                MatchType.FEWEST_SET_OVERS, MatchType.MOST_SET_OVERS, grounds.choices()), model);
     }
 
     /**
@@ -276,7 +282,9 @@ public class MainController {
         }
         MatchType type;
         try {
-            type = MatchType.valueOf(String.valueOf(form.type()));
+            // The user's own number of overs is asked for beside the format, then carried in its name
+            type = SET_OVERS.equals(form.type()) ? MatchType.limitedOvers(Integer.parseInt(String.valueOf(form.overs())))
+                    : MatchType.valueOf(String.valueOf(form.type()));
         } catch (IllegalArgumentException e) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No match type " + form.type());
         }
@@ -589,7 +597,8 @@ public class MainController {
      * @param ground   the key of a ground from {@link StandaloneGrounds}; none is the neutral ground
      * @param category whose game it is, the men's if the form doesn't say
      */
-    private record TeamsForm(String team1, String team2, String type, String ground, String category) {
+    private record TeamsForm(String team1, String team2, String type, String ground, String category,
+                             String overs) {
     }
 
     /**

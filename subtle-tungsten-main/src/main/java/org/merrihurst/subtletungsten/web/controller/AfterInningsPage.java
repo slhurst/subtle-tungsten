@@ -15,7 +15,6 @@ import java.util.stream.Collectors;
  */
 final class AfterInningsPage {
 
-    private static final int BALLS_PER_OVER = 6;
 
     private AfterInningsPage() {
     }
@@ -72,7 +71,8 @@ final class AfterInningsPage {
             // Level isn't enough: the chasing side has to pass the other's total
             int runs = match.runsFor(defending) - match.runsFor(chasing) + 1;
             int overs = match.maxOversForNextInnings();
-            target = new Target(runs, overs, Scorecard.formatRunsPerOver(runs, overs * BALLS_PER_OVER));
+            target = new Target(runs, overs, Scorecard.formatRunsPerOver(runs,
+                    overs * match.type().ballsPerOver(), match.type().ballsPerOver()));
         }
         return new Break(latest, score(latest), performers(List.of(latest)), target);
     }

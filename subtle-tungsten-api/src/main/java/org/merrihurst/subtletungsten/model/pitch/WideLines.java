@@ -44,10 +44,10 @@ public record WideLines(double offsideCm, double legsideCm) {
     }
 
     public static WideLines of(MatchType matchType) {
-        return switch (matchType) {
-            case TEST, FOUR_DAY -> TEST;
-            case FIFTY_OVER -> FIFTY_OVER;
-            case TWENTY_OVER -> TWENTY_OVER;
+        return switch (matchType.tempo()) {
+            case LONG -> TEST;
+            case ONE_DAY -> FIFTY_OVER;
+            case TWENTY20 -> TWENTY_OVER;
         };
     }
 

@@ -371,7 +371,7 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
                     ball.wicket(), dismissed == null ? null : dismissed.name(),
                     dismissed == null ? null : Scorecard.dismissal(ball, bowler),
                     dismissed == null || ball.fielder() == null ? null : ball.fielder().name(),
-                    tally.runs, tally.wickets, Scorecard.formatOvers(tally.legalBalls),
+                    tally.runs, tally.wickets, Scorecard.formatOvers(tally.legalBalls, innings.getMatchType().ballsPerOver()),
                     tally.atCrease(innings, after.striker()), tally.atCrease(innings, after.nonStriker()),
                     ShotDirection.of(matchId, inningsNumber, overNumber, delivery, ball, bowler,
                             keeper, ball.trajectory(), placement));

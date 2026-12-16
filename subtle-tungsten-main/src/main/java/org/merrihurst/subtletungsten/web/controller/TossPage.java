@@ -66,6 +66,8 @@ final class TossPage {
             return "Two innings a side over " + type.getDays() + " days of " + type.getOversPerDay() + " overs" + at;
         }
         int overs = match.isComplete() && match.inningses().isEmpty() ? type.getMaxOvers() : match.oversPerInnings();
-        return "One innings a side of " + overs + " overs" + at;
+        // The hundred is counted in balls, as its overs aren't the usual ones
+        String length = type.ballsPerOver() == 6 ? overs + " overs" : overs * type.ballsPerOver() + " balls";
+        return "One innings a side of " + length + at;
     }
 }

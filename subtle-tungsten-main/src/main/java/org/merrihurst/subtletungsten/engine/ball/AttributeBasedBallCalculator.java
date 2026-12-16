@@ -278,10 +278,10 @@ public class AttributeBasedBallCalculator implements BallCalculator {
      * How far staying in depends on aggressive rather than defensive ability: 0 is all defence, 1 all aggression.
      */
     static double aggression(MatchType matchType) {
-        return switch (matchType) {
-            case TEST, FOUR_DAY -> 0.2;
-            case FIFTY_OVER -> 0.5;
-            case TWENTY_OVER -> 0.8;
+        return switch (matchType.tempo()) {
+            case LONG -> 0.2;
+            case ONE_DAY -> 0.5;
+            case TWENTY20 -> 0.8;
         };
     }
 

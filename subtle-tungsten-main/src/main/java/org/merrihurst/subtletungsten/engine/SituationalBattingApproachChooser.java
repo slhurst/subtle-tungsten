@@ -73,6 +73,12 @@ public final class SituationalBattingApproachChooser {
     static final int OVERS_TO_BOWL_A_SIDE_OUT = 50;
 
     /**
+     * A format whose innings has at most this many balls, such as a T10, is attacked from the first ball. It's the
+     * format's length, so rain cutting a T20 short changes nothing.
+     */
+    static final int SHORT_INNINGS_BALLS = 72;
+
+    /**
      * Chooses as {@link #choose(Innings, int)} does for an innings that's the first of its match, or played on its
      * own, where the side is ahead by what it has scored.
      */
@@ -113,12 +119,16 @@ public final class SituationalBattingApproachChooser {
         if (type.isMultiDay()) {
             return isOutOfTime(type, lead, oversLeft) ? DEFEND : NEUTRAL;
         }
+        // There are too few balls in a very short innings to keep wickets for later
+        if (type.maxBalls() <= SHORT_INNINGS_BALLS && wicketsInHand > TAIL) {
+            return ATTACK;
+        }
         InningsPhase phase = InningsPhase.of(type, innings.getMaxOvers(), innings.getOvers().size());
         if (phase == InningsPhase.DEATH_OVERS) {
             return ATTACK;
         }
         // Attacking on after the first wicket cost too many wickets for a T20's balls per wicket to stay in range
-        if (phase == InningsPhase.POWERPLAY && type == MatchType.TWENTY_OVER && innings.getWickets() == 0) {
+        if (phase == InningsPhase.POWERPLAY && type.tempo() == MatchType.Tempo.TWENTY20 && innings.getWickets() == 0) {
             return ATTACK;
         }
         return wicketsInHand <= TAIL ? DEFEND : NEUTRAL;
@@ -154,10 +164,10 @@ public final class SituationalBattingApproachChooser {
      * @return a normal scoring rate in the format, in runs per over, against which a chase's required rate is judged
      */
     static double parRate(MatchType type) {
-        return switch (type) {
-            case TEST, FOUR_DAY -> 3.0;
-            case FIFTY_OVER -> 5.5;
-            case TWENTY_OVER -> 7.5;
-        };
+        return switch (type.tempo()) {
+            case LONG -> 3.0;
+            case ONE_DAY -> 5.5;
+            case TWENTY20 -> 7.5;
+        } * type.ballsPerOver() / 6;
     }
 }

@@ -4,6 +4,11 @@
 // The latest insight shown, which the charts are drawn from
 var latestInsight = null;
 
+// The legal balls in one of the format's overs, which is five in the hundred
+function ballsPerOver() {
+    return latestInsight && latestInsight.ballsPerOver || 6;
+}
+
 function renderInsight(insight) {
     if (!insight) {
         return;
@@ -110,10 +115,10 @@ var CHARTS = {
     rate: {
         fromZero: false,
         value: function (point) {
-            return point.runs * 6 / point.balls;
+            return point.runs * ballsPerOver() / point.balls;
         },
         text: function (point) {
-            return (point.runs * 6 / point.balls).toFixed(2);
+            return (point.runs * ballsPerOver() / point.balls).toFixed(2);
         },
         wickets: false,
         target: false
@@ -212,7 +217,7 @@ function drawPlot(plot, readout, chart, series) {
         return s.points;
     }));
     var maxOvers = Math.max.apply(null, [latestInsight.scheduledOvers || 10].concat(all.map(function (p) {
-        return p.balls / 6;
+        return p.balls / ballsPerOver();
     })));
     var target = chart.target ? latestInsight.target : null;
     var highest = Math.max.apply(null, [chart.fromZero ? 20 : 6, target || 0].concat(all.map(chart.value)));
@@ -250,22 +255,22 @@ function drawPlot(plot, readout, chart, series) {
         add("polyline", {
             "class": "chart-line " + s.cls,
             points: s.points.map(function (p) {
-                return x(p.balls / 6) + "," + y(chart.value(p));
+                return x(p.balls / ballsPerOver()) + "," + y(chart.value(p));
             }).join(" ")
         });
         if (chart.wickets) {
             s.points.filter(function (p) {
                 return p.overWickets > 0;
             }).forEach(function (p) {
-                add("circle", { cx: x(p.balls / 6), cy: y(chart.value(p)), r: 4, "class": "chart-dot " + s.cls });
+                add("circle", { cx: x(p.balls / ballsPerOver()), cy: y(chart.value(p)), r: 4, "class": "chart-dot " + s.cls });
             });
         }
         // Only the latest innings is labelled; the readout and the table have the rest
         if (index === series.length - 1) {
             var last = s.points[s.points.length - 1];
-            add("circle", { cx: x(last.balls / 6), cy: y(chart.value(last)), r: 4, "class": "chart-dot " + s.cls });
+            add("circle", { cx: x(last.balls / ballsPerOver()), cy: y(chart.value(last)), r: 4, "class": "chart-dot " + s.cls });
             if (last.balls) {
-                add("text", { x: x(last.balls / 6) + 7, y: y(chart.value(last)) - 4, "class": "chart-value" },
+                add("text", { x: x(last.balls / ballsPerOver()) + 7, y: y(chart.value(last)) - 4, "class": "chart-value" },
                         chart.fromZero ? last.runs : chart.text(last));
             }
         }

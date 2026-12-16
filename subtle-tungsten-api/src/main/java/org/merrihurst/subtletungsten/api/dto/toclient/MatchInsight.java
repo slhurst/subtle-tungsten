@@ -11,11 +11,13 @@ import java.util.List;
  * @param inningses      how every innings of the match so far has scored over by over, first first, for the charts. The
  *                       last is the latest
  * @param scheduledOvers the most overs this innings can last, or 0 in a multi-day match, whose charts just grow
+ * @param ballsPerOver   the legal balls in one of the format's overs
  * @param target         the runs this innings needs to win the match, or {@code null} if it isn't a chase
  * @param conditions     how the pitch, ball, weather and field are for the next delivery
  */
 public record MatchInsight(Partnership partnership, List<FallOfWicket> fallOfWickets, List<RecentOver> recentOvers,
-                           List<InningsProgress> inningses, int scheduledOvers, Integer target,
+                           List<InningsProgress> inningses, int scheduledOvers, int ballsPerOver,
+                           Integer target,
                            Conditions conditions) {
 
     /**
@@ -62,7 +64,7 @@ public record MatchInsight(Partnership partnership, List<FallOfWicket> fallOfWic
     /**
      * Where an innings stood after an over.
      *
-     * @param balls       the legal balls bowled by then, which is six an over except after one not finished
+     * @param balls       the legal balls bowled by then, which is {@code ballsPerOver} an over except after one not finished
      * @param runs        the total by then
      * @param wickets     the wickets down by then
      * @param overRuns    the runs scored in that over

@@ -669,6 +669,29 @@ class MatchFlowIntegrationTest {
     }
 
     @Test
+    void theUserCanSetTheOvers() throws Exception {
+        Browser ola = new Browser();
+        ola.get("/");
+        String selection = ola.post("/teams", "team1=1&team2=2&type=OVERS&overs=15").body();
+        assertTrue(selection.contains("name=\"type\" value=\"OVERS_15\""), selection);
+
+        String match = ola.post("/selectXI", xiForm("OVERS_15", picked(selection)) + token(selection)).body();
+        assertTrue(match.contains("One innings a side of 15 overs"), match);
+
+        assertEquals(400, ola.post("/teams", "team1=1&team2=2&type=OVERS&overs=500").statusCode());
+        assertEquals(400, ola.post("/teams", "team1=1&team2=2&type=OVERS").statusCode());
+    }
+
+    @Test
+    void theHundredIsCountedInBalls() throws Exception {
+        Browser hal = new Browser();
+        hal.get("/");
+        String selection = hal.post("/teams", "team1=1&team2=2&type=HUNDRED").body();
+        String match = hal.post("/selectXI", xiForm("HUNDRED", picked(selection)) + token(selection)).body();
+        assertTrue(match.contains("One innings a side of 100 balls"), match);
+    }
+
+    @Test
     void aWomensMatchIsBetweenEachCountrysWomen() throws Exception {
         Browser wyn = new Browser();
         wyn.get("/");

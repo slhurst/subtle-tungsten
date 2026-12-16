@@ -265,8 +265,8 @@ final class Commentator {
             if (ball.extra() == Extra.NO_BALL && !last && FreeHit.isNext(matchType, balls.subList(0, i + 1))) {
                 callouts.add(new Callout(Kind.FREE_HIT, "Free hit to come"));
             }
-            // Once six legal balls are bowled the over is done, even if it's still waiting for a new batter
-            if (i == balls.size() - 1 && legalBalls == 6 && conceded == 0) {
+            // Once the over's legal balls are bowled the over is done, even if it's still waiting for a new batter
+            if (i == balls.size() - 1 && legalBalls == matchType.ballsPerOver() && conceded == 0) {
                 callouts.add(new Callout(Kind.MAIDEN, (wicket ? "Wicket maiden" : "Maiden over") + " from "
                         + bowler.name()));
             }

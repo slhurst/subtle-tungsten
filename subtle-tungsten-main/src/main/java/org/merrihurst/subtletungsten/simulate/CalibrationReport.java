@@ -229,32 +229,44 @@ public record CalibrationReport(MatchType matchType, int innings, List<Batting> 
     private record Targets(Range inningsRuns, Range ballsPerWicket, Range boundaryShare, Range extrasShare,
                            Range caught, Range bowled, Range lbw, Range sixes) {
         static Targets of(MatchType matchType, Category category) {
+            // The short formats have innings of their own lengths, so a T20's figures don't fit them
+            boolean women = category == Category.WOMEN;
+            if (matchType.equals(MatchType.T10)) {
+                return new Targets(women ? new Range(80, 105) : new Range(95, 125), new Range(9, 16),
+                        new Range(50, 72), new Range(4, 10), new Range(48, 80), new Range(12, 27), new Range(2, 12),
+                        women ? new Range(0.7, 3) : new Range(3, 10));
+            }
+            if (matchType.equals(MatchType.HUNDRED)) {
+                return new Targets(women ? new Range(105, 130) : new Range(125, 155), new Range(14, 23),
+                        new Range(45, 68), new Range(4, 10), new Range(48, 75), new Range(14, 27), new Range(3, 12),
+                        women ? new Range(0.8, 2.5) : new Range(2, 10));
+            }
             return switch (category) {
-                case MEN -> switch (matchType) {
-                    case TEST, FOUR_DAY -> new Targets(new Range(280, 380), new Range(55, 70), new Range(45, 60),
+                case MEN -> switch (matchType.tempo()) {
+                    case LONG -> new Targets(new Range(280, 380), new Range(55, 70), new Range(45, 60),
                             new Range(4, 7), new Range(55, 65), new Range(15, 22), new Range(12, 20),
                             new Range(0.3, 6));
-                    case FIFTY_OVER -> new Targets(new Range(270, 300), new Range(33, 45), new Range(42, 55),
+                    case ONE_DAY -> new Targets(new Range(270, 300), new Range(33, 45), new Range(42, 55),
                             new Range(4, 7), new Range(55, 68), new Range(15, 22), new Range(7, 14), new Range(2, 10));
-                    case TWENTY_OVER -> new Targets(new Range(140, 165), new Range(17, 24), new Range(50, 65),
+                    case TWENTY20 -> new Targets(new Range(140, 165), new Range(17, 24), new Range(50, 65),
                             new Range(4, 8), new Range(60, 72), new Range(15, 23), new Range(4, 10), new Range(3, 12));
                 };
                 // Women's Tests: first innings 326, 3.19 an over, 61 balls a wicket, 53% in boundaries, 0.95 sixes
                 // an innings, 4.7% extras; 51% caught, 24% bowled, 21% LBW
-                case WOMEN -> switch (matchType) {
-                    case TEST, FOUR_DAY -> new Targets(new Range(270, 340), new Range(52, 68), new Range(45, 58),
+                case WOMEN -> switch (matchType.tempo()) {
+                    case LONG -> new Targets(new Range(270, 340), new Range(52, 68), new Range(45, 58),
                             new Range(3, 7), new Range(45, 60), new Range(18, 28), new Range(14, 24),
                             new Range(0.3, 1.5));
                     // RHF Trophy: 227 first innings, 33 balls a wicket, 41% in boundaries, 0.9 sixes, 8.6% extras;
                     // 49% caught, 27% bowled, 14% LBW, 6% run out, 4% stumped. Women's ODIs: 236, 35, 44%, 1.6, 6.2%;
                     // 56%, 20%, 13%, 8%, 4%
-                    case FIFTY_OVER -> new Targets(new Range(215, 250), new Range(31, 38), new Range(38, 48),
+                    case ONE_DAY -> new Targets(new Range(215, 250), new Range(31, 38), new Range(38, 48),
                             new Range(5, 10), new Range(47, 60), new Range(18, 28), new Range(10, 16),
                             new Range(0.7, 2));
                     // Charlotte Edwards Cup: 138 first innings, 17 balls a wicket, 48% in boundaries, 1.3 sixes, 6.4%
                     // extras; 50% caught, 24% bowled, 8% LBW, 10% run out, 8% stumped. Women's T20Is: 142, 19, 50%,
                     // 1.8, 5.8%; 54%, 21%, 9%, 10%, 6%
-                    case TWENTY_OVER -> new Targets(new Range(125, 150), new Range(16, 21), new Range(45, 55),
+                    case TWENTY20 -> new Targets(new Range(125, 150), new Range(16, 21), new Range(45, 55),
                             new Range(5, 10), new Range(48, 60), new Range(18, 27), new Range(5, 12),
                             new Range(1, 2.5));
                 };
@@ -558,7 +570,7 @@ public record CalibrationReport(MatchType matchType, int innings, List<Batting> 
         batting.forEach(b -> line(out, "%-20s%8d%8s%8s", b.name(), b.innings(), figure(b.average()),
                 figure(b.strikeRate())));
         line(out, "%n%-20s%8s%8s%8s%8s", "Bowler", "Overs", "Wickets", "Average", "Econ");
-        bowling.forEach(b -> line(out, "%-20s%8s%8d%8s%8s", b.name(), Scorecard.formatOvers(b.balls()), b.wickets(),
+        bowling.forEach(b -> line(out, "%-20s%8s%8d%8s%8s", b.name(), Scorecard.formatOvers(b.balls(), matchType.ballsPerOver()), b.wickets(),
                 figure(b.average()), figure(b.economy())));
         if (!fields.isEmpty()) {
             line(out, "%n%-16s%10s%8s%8s%8s%8s", "Field", "Balls", "Wickets", "B/W", "Econ", "4s/6s%");

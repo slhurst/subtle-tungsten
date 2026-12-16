@@ -62,7 +62,8 @@ final class Scoring {
      * @return the balls the innings' runs count over for net run rate: its full allocation if it was bowled out
      */
     static int netRunRateBalls(Innings innings) {
-        return innings.isAllOut() && !innings.getMatchType().isMultiDay() ? innings.getMaxOvers() * 6
+        return innings.isAllOut() && !innings.getMatchType().isMultiDay() ? innings.getMaxOvers()
+                * innings.getMatchType().ballsPerOver()
                 : legalBalls(innings);
     }
 
@@ -76,7 +77,8 @@ final class Scoring {
         boolean revised = !match.type().isMultiDay() && match.inningses().size() == 2 && innings != last
                 && last.getRunsToWin() != null && last.getRunsToWin() != innings.getRuns() + 1
                 && last.getRunsToWin() > 1;
-        return revised ? (int) Math.round(innings.getRuns() * last.getMaxOvers() * 6.0 / (last.getRunsToWin() - 1))
+        return revised ? (int) Math.round(innings.getRuns() * (double) last.getMaxOvers()
+                * last.getMatchType().ballsPerOver() / (last.getRunsToWin() - 1))
                 : netRunRateBalls(innings);
     }
 

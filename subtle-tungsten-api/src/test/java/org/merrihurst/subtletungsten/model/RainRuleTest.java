@@ -2,7 +2,7 @@ package org.merrihurst.subtletungsten.model;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -18,7 +18,7 @@ class RainRuleTest {
     }
 
     @ParameterizedTest
-    @EnumSource(value = MatchType.class, names = {"FIFTY_OVER", "TWENTY_OVER"})
+    @ValueSource(strings = {"FIFTY_OVER", "TWENTY_OVER"})
     void aFullInningsHasAllItsResourcesAndAFinishedOneNone(MatchType type) {
         RainRule rule = RainRule.of(type);
         assertEquals(1, rule.resources(type.getMaxOvers(), 0));
@@ -29,7 +29,7 @@ class RainRuleTest {
     }
 
     @ParameterizedTest
-    @EnumSource(value = MatchType.class, names = {"FIFTY_OVER", "TWENTY_OVER"})
+    @ValueSource(strings = {"FIFTY_OVER", "TWENTY_OVER"})
     void fewerOversOrMoreWicketsNeverMeanMoreResources(MatchType type) {
         for (Category category : Category.values()) {
             neverMore(type, RainRule.of(type, category));
@@ -37,7 +37,7 @@ class RainRuleTest {
     }
 
     @ParameterizedTest
-    @EnumSource(value = MatchType.class, names = {"FIFTY_OVER", "TWENTY_OVER"})
+    @ValueSource(strings = {"FIFTY_OVER", "TWENTY_OVER"})
     void aWomensMatchHasItsOwnRule(MatchType type) {
         assertSame(RainRule.of(type), RainRule.of(type, Category.MEN));
         assertTrue(RainRule.of(type, Category.WOMEN).averageScore() < RainRule.of(type).averageScore());
@@ -78,7 +78,7 @@ class RainRuleTest {
     }
 
     @ParameterizedTest
-    @EnumSource(value = MatchType.class, names = {"FIFTY_OVER", "TWENTY_OVER"})
+    @ValueSource(strings = {"FIFTY_OVER", "TWENTY_OVER"})
     void withNoStoppageTheTargetIsOneMoreThanTheScore(MatchType type) {
         RainRule rule = RainRule.of(type);
         for (int score = 0; score <= 500; score++) {
