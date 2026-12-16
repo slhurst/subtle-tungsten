@@ -81,6 +81,11 @@ public class FixtureSimulator {
      */
     static final double SUPER_OVER_AFTER_A_WASHOUT = 0.5;
 
+    /**
+     * How the summary of a cup tie settled after the match starts, which tells it from one won in the match itself.
+     */
+    public static final String SETTLED_AFTERWARDS = "Match ";
+
     private final RainForecast rainForecast;
 
     public FixtureSimulator(RainForecast rainForecast) {
@@ -388,9 +393,9 @@ public class FixtureSimulator {
         Team first = match.inningses().size() > 1 ? match.inningses().get(1).getBattingTeam() : away;
         TieBreaker.Won won = tieBreaker.settle(first, first.equals(home) ? away : home, superOverPlayable);
         String level = switch (verdict.outcome()) {
-            case TIE -> "Match tied";
-            case DRAW -> "Match drawn";
-            default -> "Match washed out";
+            case TIE -> SETTLED_AFTERWARDS + "tied";
+            case DRAW -> SETTLED_AFTERWARDS + "drawn";
+            default -> SETTLED_AFTERWARDS + "washed out";
         };
         return new Verdict(won.winner().equals(home) ? Outcome.HOME_WIN : Outcome.AWAY_WIN,
                 level + ": " + won.winner().name() + " " + won.how());

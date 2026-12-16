@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.league.records;
 
 import org.merrihurst.subtletungsten.engine.moment.RecordBars;
+import org.merrihurst.subtletungsten.league.FixtureSimulator;
 import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Fixture;
@@ -138,8 +139,8 @@ public record RecordBook(List<Mark> marks, Map<Integer, String> former) {
     private static Optional<InningsScore> chaser(Fixture fixture, FixtureResult result) {
         int innings = result.innings().size();
         boolean won = result.outcome() == Outcome.HOME_WIN || result.outcome() == Outcome.AWAY_WIN;
-        // A tie or draw settled by a super over says so first (FixtureSimulator)
-        if (!won || result.summary().startsWith("Match ") || (innings != 2 && innings != 4)) {
+        // A tie or draw settled by a super over says so first
+        if (!won || result.summary().startsWith(FixtureSimulator.SETTLED_AFTERWARDS) || (innings != 2 && innings != 4)) {
             return Optional.empty();
         }
         InningsScore last = result.innings().getLast();

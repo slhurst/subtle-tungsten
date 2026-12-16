@@ -57,6 +57,10 @@ public record InningsScore(int clubId, int runs, int wickets, int balls, boolean
     public record Bowling(int playerId, String name, int balls, int runs, int wickets) {
     }
 
+    public InningsScore withoutPartnerships() {
+        return new InningsScore(clubId, runs, wickets, balls, declared, batters, bowlers, List.of());
+    }
+
     /**
      * @return the innings without its batting and bowling
      */

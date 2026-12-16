@@ -18,7 +18,7 @@ does.
 
 `Weekly` and `WomensSeason` offer each week's full results to the book. Partnerships come with them, in
 `InningsScore.partnerships` (counted by `engine.PartnershipTally`), and like the other figures are dropped from the
-career's slim copy of a result.
+career's slim copy of a result and from the stored history of fixtures, which only the week being played needs them from.
 
 ## Breaking a record
 

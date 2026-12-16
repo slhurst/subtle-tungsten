@@ -6,6 +6,7 @@ import org.merrihurst.subtletungsten.league.records.RecordKind;
 import org.merrihurst.subtletungsten.league.squad.CareerLine;
 import org.merrihurst.subtletungsten.league.squad.CareerRecord;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
+import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
@@ -39,6 +40,7 @@ public final class Records {
      */
     static Career after(Career career, List<Fixture> fixtures, Map<Long, FixtureResult> results) {
         RecordBook book = career.recordBook();
+        // In a settled order, as the first to do something keeps the record from those who only equal it
         for (Fixture fixture : fixtures.stream().sorted(Comparator.comparingLong(Fixture::id)).toList()) {
             FixtureResult result = results.get(fixture.id());
             if (result != null) {
@@ -109,7 +111,7 @@ public final class Records {
      * @return the record in a sentence, such as for a news item
      */
     static String describe(RecordBook.Mark mark, Clubs clubs) {
-        String game = (mark.category() == org.merrihurst.subtletungsten.model.Category.WOMEN ? "women's " : "")
+        String game = (mark.category() == Category.WOMEN ? "women's " : "")
                 + switch (mark.format()) {
             case FOUR_DAY -> "four-day";
             case ONE_DAY -> "one-day";
@@ -190,6 +192,8 @@ public final class Records {
                 }
             }
         });
+        // The earliest season first, so that of two as good it's the first to do it that holds the record
+        marks.sort(Comparator.comparingInt(RecordBook.Mark::season));
         return career.withRecordBook(RecordBook.EMPTY.with(marks));
     }
 }

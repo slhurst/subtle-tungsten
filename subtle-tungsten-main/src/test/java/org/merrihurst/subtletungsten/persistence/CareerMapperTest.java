@@ -116,6 +116,17 @@ class CareerMapperTest {
     }
 
     @Test
+    void theHistoryOfFixturesKeepsNoPartnerships() {
+        InningsScore innings = new InningsScore(18, 245, 6, 300, true, List.of(), List.of(),
+                List.of(new InningsScore.Partnership(1, 90, 1, "A", 2, "B", false)));
+        FixtureResult result = new FixtureResult(9, Outcome.DRAW, new SideScore(245, 6, 300), SideScore.NONE,
+                List.of(), "Match drawn", 4, List.of(innings));
+
+        assertEquals(List.of(), CareerMapper.decode(CareerMapper.encode(2027, 3, result)).innings().getFirst()
+                .partnerships());
+    }
+
+    @Test
     void figuresWithTooManyNumbersAreRefused() throws Exception {
         Career career = withRecords(Map.of(7, new CareerRecord(List.of(
                 new CareerRecord.Entry(2027, 4, null, CompetitionFormat.T20, LINE)))));
