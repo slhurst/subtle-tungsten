@@ -190,7 +190,8 @@ public final class RandomMatch {
 
     private Match start(long seed) {
         MatchType type = any(List.of(MatchType.TEST, MatchType.FOUR_DAY, MatchType.FIFTY_OVER,
-                MatchType.TWENTY_OVER));
+                MatchType.TWENTY_OVER, MatchType.T10, MatchType.HUNDRED,
+                MatchType.limitedOvers(random.nextInt(MatchType.FEWEST_SET_OVERS, MatchType.MOST_SET_OVERS + 1))));
         Team home = team("H", 1);
         Team away = team("A", 2);
         Reserves reserves = new Reserves(Map.of(home.id(), reserves("HR"), away.id(), reserves("AR")));

@@ -60,6 +60,7 @@ class ScorebookPropertiesTest {
     private static void checkOvers(Innings innings) {
         List<List<BallResult>> overs = overs(innings);
         List<BallResult> balls = overs.stream().flatMap(List::stream).toList();
+        int ballsPerOver = innings.getMatchType().ballsPerOver();
         assertEquals(balls.stream().mapToInt(BallResult::runs).sum(), innings.getRuns(), "runs");
         assertEquals(balls.stream().filter(BallResult::wicket).count(), innings.getWickets(), "wickets");
         assertTrue(innings.getWickets() <= 10, () -> innings.getWickets() + " wickets");
@@ -67,12 +68,12 @@ class ScorebookPropertiesTest {
         assertTrue(innings.getOvers().size() <= innings.getMaxOvers(), "too many overs");
         for (int i = 0; i < overs.size(); i++) {
             int legal = Over.legalBalls(overs.get(i));
-            assertTrue(legal <= 6, () -> legal + " legal balls in an over");
-            // Only the over that ends an innings can be short of six
+            assertTrue(legal <= ballsPerOver, () -> legal + " legal balls in an over");
+            // Only the over that ends an innings can be short
             boolean last = i == overs.size() - 1
                     && (innings.getStatus() == InningsStatus.COMPLETE || innings.getPartOver() != null);
             if (!last) {
-                assertEquals(6, legal, "legal balls in over " + i);
+                assertEquals(ballsPerOver, legal, "legal balls in over " + i);
             }
         }
         for (int i = 1; i < innings.getOvers().size(); i++) {

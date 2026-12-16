@@ -15,8 +15,8 @@ which takes odds hundreds of times a career's.
 
 ## What's checked
 
-- `ScorebookPropertiesTest`, after every over and stop: runs and wickets are the sums of the balls; overs have six
-  legal balls; nobody out bats again and the right batter is on strike; the scorecard adds up; a result's margin agrees
+- `ScorebookPropertiesTest`, after every over and stop: runs and wickets are the sums of the balls; overs have the format's
+  number of legal balls; nobody out bats again and the right batter is on strike; the scorecard adds up; a result's margin agrees
   with the scores.
 - `MatchSavePropertiesTest`: a match saved step by step through `SqliteMatchStore`, as the app saves it, loads as the
   same match, and play goes on from the loaded copy.
