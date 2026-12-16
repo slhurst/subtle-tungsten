@@ -130,4 +130,38 @@ class PressTest {
         assertTrue(won.contains("cup run goes on") || won.contains("march on"), won);
         assertTrue(lost.contains("cup dream is over") || lost.contains("No more cup cricket"), lost);
     }
+
+    @Test
+    void aCupFinalIsForTheCup() {
+        Fixture last = new Fixture(98, founded.season(), 24, CompetitionFormat.ONE_DAY, null,
+                CupRound.FINAL.number(), us, them, true);
+        fixtures.add(last);
+
+        String preview = Press.preview(career(), names(), us).orElseThrow().text();
+        String won = Press.reaction(career(), names(), last, result(last, Outcome.HOME_WIN), us);
+
+        assertTrue(preview.contains(name(us) + " meet " + name(them)), preview);
+        assertTrue(won.contains("hands on the cup"), won);
+    }
+
+    @Test
+    void theNewsOfAResultEndsWithTheReaction() {
+        Fixture tie = new Fixture(99, founded.season(), 3, CompetitionFormat.ONE_DAY, null,
+                CupRound.FIRST.number(), us, them, false);
+        fixtures.add(tie);
+        result(tie, Outcome.HOME_WIN);
+        Career career = career().withManagement(founded.management()).at(founded.season(), 3);
+        int mine = career.userClub().orElseThrow();
+        fixtures.set(0, new Fixture(99, founded.season(), 3, CompetitionFormat.ONE_DAY, null,
+                CupRound.FIRST.number(), mine, them, false));
+        career = career.withCompetition(career.competition().withFixtures(fixtures));
+        List<NewsItem> news = new ArrayList<>();
+
+        new ResultsNews().apply(career, new WeeklyStep.Week(founded.season(), 3, new Clubs(repository, career), null,
+                List.of(), java.util.Map.of(), news, new ArrayList<>(), java.util.Map.of()));
+
+        assertEquals(1, news.size(), news.toString());
+        assertTrue(news.getFirst().text().matches(".*: A result\\. (The cup run goes on\\.|.* march on\\.)"),
+                news.getFirst().text());
+    }
 }

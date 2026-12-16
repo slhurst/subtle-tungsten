@@ -29,14 +29,14 @@ public final class SeasonWriteUp {
             return List.of();
         }
         List<String> paragraphs = new ArrayList<>();
-        paragraphs.add(honours(honour, names));
+        honours(honour, names).ifPresent(paragraphs::add);
         movement(honour, names).ifPresent(paragraphs::add);
         players(honour.review(), names).ifPresent(paragraphs::add);
         yours.map(season -> yours(season, honour, names)).ifPresent(paragraphs::add);
         return List.copyOf(paragraphs);
     }
 
-    private static String honours(Honour honour, Clubs names) {
+    private static Optional<String> honours(Honour honour, Clubs names) {
         List<String> said = new ArrayList<>();
         Integer champions = honour.champions().get(Division.ONE);
         List<SeasonReview.Row> top = honour.review().tables().getOrDefault(Division.ONE, List.of());
@@ -55,10 +55,10 @@ public final class SeasonWriteUp {
         if (honour.cupWinner() != 0) {
             String winner = names.club(honour.cupWinner()).name();
             said.add(champions != null && champions == honour.cupWinner()
-                    ? "They completed the double with the Challenge Cup."
+                    ? winner + " completed the double with the Challenge Cup."
                     : winner + " lifted the Challenge Cup.");
         }
-        return String.join(" ", said);
+        return said.isEmpty() ? Optional.empty() : Optional.of(String.join(" ", said));
     }
 
     private static Optional<String> movement(Honour honour, Clubs names) {
@@ -83,9 +83,9 @@ public final class SeasonWriteUp {
         String said = review.awards().stream().map(a -> {
             String club = a.clubId() == 0 ? "" : " of " + names.club(a.clubId()).name();
             return switch (a.title()) {
-                case "Top run-scorer" -> a.player() + club + " was the season's leading run-scorer with " + a.figure()
+                case SeasonReview.TOP_RUN_SCORER -> a.player() + club + " was the season's leading run-scorer with " + a.figure()
                         + ".";
-                case "Top wicket-taker" -> a.player() + club + " led the bowlers with " + a.figure() + ".";
+                case SeasonReview.TOP_WICKET_TAKER -> a.player() + club + " led the bowlers with " + a.figure() + ".";
                 default -> "";
             };
         }).filter(s -> !s.isEmpty()).collect(Collectors.joining(" "));

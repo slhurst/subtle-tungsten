@@ -90,7 +90,7 @@ public final class Press {
         text.add((fixture.neutralVenue() ? home + " meet " + away : home + " host " + away) + " at " + ground + " in "
                 + competition + ".");
         LeagueTable table = table(before, fixture);
-        Set<FixtureStakes.Fight> fights = table == null ? Set.of() : FixtureStakes.fights(before, fixture, club);
+        Set<FixtureStakes.Fight> fights = table == null ? Set.of() : FixtureStakes.fights(before, fixture, club, () -> table);
         if (table != null && table.standingOf(club).played() > 0 && table.standingOf(opponent).played() > 0) {
             text.add(us + " are " + place(table, club) + ", " + them + " " + place(table, opponent) + ".");
         }
@@ -168,7 +168,7 @@ public final class Press {
                 said.add(pick(fixture, "The cup dream is over.", "No more cup cricket for " + us + " this year."));
             }
         } else if (table != null && (won || lost)) {
-            FixtureStakes.fights(before, fixture, club).stream().findFirst().ifPresent(fight -> said.add(switch (fight) {
+            FixtureStakes.fights(before, fixture, club, () -> table).stream().findFirst().ifPresent(fight -> said.add(switch (fight) {
                 case TITLE -> won ? "A big step in the title race." : "A blow to the title hopes of " + us + ".";
                 case PROMOTION -> won ? "The promotion push is very much alive." : "That dents the promotion push.";
                 case RELEGATION -> won ? "A priceless win in the fight to stay up." : "The drop looms larger.";
@@ -200,7 +200,7 @@ public final class Press {
         if (latest == Form.LOST) {
             int losses = leading(earlier, f -> f == Form.LOST) + 1;
             if (losses >= STREAK) {
-                return Optional.of(number(losses, true) + " defeats running now, and questions are being asked.");
+                return Optional.of(capitalised(number(losses)) + " defeats running now, and questions are being asked.");
             }
             int unbeaten = leading(earlier, f -> f != Form.LOST);
             return unbeaten >= LONG_RUN ? Optional.of("It ends an unbeaten run of " + number(unbeaten) + " matches.")
@@ -216,10 +216,10 @@ public final class Press {
             return Optional.empty();
         }
         if (won && ours.position() - theirs.position() >= UPSET) {
-            return Optional.of("An upset against a side that started " + BoardReport.ordinal(theirs.position()) + ".");
+            return Optional.of("An upset against a side placed " + BoardReport.ordinal(theirs.position()) + ".");
         }
         if (!won && theirs.position() - ours.position() >= UPSET) {
-            return Optional.of("Few saw that coming from a side that started "
+            return Optional.of("Few saw that coming from a side placed "
                     + BoardReport.ordinal(theirs.position()) + ".");
         }
         return Optional.empty();
@@ -268,9 +268,8 @@ public final class Press {
         return n >= 0 && n < NUMBERS.size() ? NUMBERS.get(n) : String.valueOf(n);
     }
 
-    private static String number(int n, boolean capital) {
-        String word = number(n);
-        return capital ? Character.toUpperCase(word.charAt(0)) + word.substring(1) : word;
+    private static String capitalised(String word) {
+        return Character.toUpperCase(word.charAt(0)) + word.substring(1);
     }
 
     private static final List<String> NUMBERS = List.of("none", "one", "two", "three", "four", "five", "six", "seven",
@@ -342,6 +341,6 @@ public final class Press {
     }
 
     private static String pick(Fixture fixture, String... choices) {
-        return choices[(int) Math.floorMod(fixture.id() + fixture.week(), (long) choices.length)];
+        return choices[(int) Math.floorMod(fixture.id(), (long) choices.length)];
     }
 }

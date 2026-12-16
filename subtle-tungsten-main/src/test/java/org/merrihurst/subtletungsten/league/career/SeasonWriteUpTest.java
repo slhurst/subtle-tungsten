@@ -68,4 +68,12 @@ class SeasonWriteUpTest {
     void aSeasonThatKeptNoReviewHasNone() {
         assertTrue(SeasonWriteUp.of(new Honour(2000, Map.of(), 0, List.of()), Optional.empty(), names).isEmpty());
     }
+
+    @Test
+    void aSeasonWithNothingToTellOfHasNoEmptyParagraph() {
+        SeasonReview review = new SeasonReview(Map.of(), List.of(), List.of(), List.of());
+        Honour honour = new Honour(2030, Map.of(), 0, List.of(), review);
+
+        assertTrue(SeasonWriteUp.of(honour, Optional.empty(), names).isEmpty());
+    }
 }

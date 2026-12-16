@@ -32,8 +32,15 @@ final class ResultsNews implements WeeklyStep {
                     FixtureResult result = results.get(fixture.id());
                     String reaction = Press.reaction(seen, clubs, fixture, result, user.getAsInt());
                     week.news().add(new NewsItem(career.season(), career.week(), clubs.describe(fixture) + ": "
-                            + result.summary() + (reaction.isEmpty() ? "" : ". " + reaction)));
+                            + withReaction(result.summary(), reaction)));
                 });
         return career;
+    }
+
+    private static String withReaction(String summary, String reaction) {
+        if (reaction.isEmpty()) {
+            return summary;
+        }
+        return summary + (summary.endsWith(".") ? " " : ". ") + reaction;
     }
 }

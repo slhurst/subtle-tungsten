@@ -12,6 +12,7 @@ import org.merrihurst.subtletungsten.model.league.FixtureResult;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 /**
@@ -65,6 +66,15 @@ final class FixtureStakes {
      * the club's run-in, and nothing for a cup tie.
      */
     static Set<Fight> fights(Career career, Fixture fixture, int club) {
+        return fights(career, fixture, club, () -> Tables.of(career, fixture.division()));
+    }
+
+    /**
+     * As {@link #fights(Career, Fixture, int)}, for a caller that has the division's table already.
+     *
+     * @param standings the table of the fixture's division, asked for only in the club's run-in
+     */
+    static Set<Fight> fights(Career career, Fixture fixture, int club, Supplier<LeagueTable> standings) {
         if (fixture.isCup()) {
             return Set.of();
         }
@@ -77,7 +87,7 @@ final class FixtureStakes {
             return Set.of();
         }
         // Only worked out for a fixture in somebody's run-in, as it reads every result of the season
-        LeagueTable table = Tables.of(career, division);
+        LeagueTable table = standings.get();
         int toPlayFor = own.stream().mapToInt(f -> PointsSystem.STANDARD.of(f.format()).win()).sum();
         return fights(table, club, toPlayFor);
     }
