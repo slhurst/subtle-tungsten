@@ -1,0 +1,41 @@
+// Browser smoke tests of the built app (docs/browser-tests.md). Build the jar first, as this only runs it.
+const { defineConfig, devices } = require("@playwright/test");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+
+// The config is read again by every worker, which must find the same server and files, so the first reading picks them
+// and leaves them in the environment the workers inherit
+process.env.E2E_PORT ||= String(20000 + Math.floor(Math.random() * 20000));
+process.env.E2E_DATA ||= fs.mkdtempSync(path.join(os.tmpdir(), "subtle-tungsten-e2e-"));
+
+const port = process.env.E2E_PORT;
+const data = process.env.E2E_DATA;
+const jar = path.resolve(__dirname, "../subtle-tungsten-main/target/subtle-tungsten-main.jar");
+
+module.exports = defineConfig({
+    testDir: "tests",
+    globalTeardown: "./remove-data.js",
+    fullyParallel: true,
+    forbidOnly: !!process.env.CI,
+    // The GPU is emulated on the CPU, so more workers than this only slow each other down
+    workers: 2,
+    timeout: 90000,
+    retries: process.env.CI ? 1 : 0,
+    reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
+    use: {
+        ...devices["Desktop Chrome"],
+        baseURL: "http://localhost:" + port,
+        // WebGL drawn in software, so that a machine with no GPU draws, and one with a GPU draws the same
+        launchOptions: { args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] },
+        screenshot: "only-on-failure",
+        trace: "retain-on-failure"
+    },
+    webServer: {
+        command: `java --enable-native-access=ALL-UNNAMED -jar "${jar}" --spring.profiles.active=dev,singleMatch --server.port=${port}`
+                + ` --subtletungsten.matches-db="${data}/matches.db" --subtletungsten.careers-db="${data}/careers.db"`,
+        url: `http://localhost:${port}/dev/moments`,
+        reuseExistingServer: false,
+        timeout: 120000
+    }
+});

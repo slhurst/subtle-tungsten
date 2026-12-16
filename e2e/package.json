@@ -1,0 +1,11 @@
+{
+  "name": "subtle-tungsten-e2e",
+  "private": true,
+  "description": "Browser smoke tests (docs/browser-tests.md)",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.0"
+  }
+}

@@ -30,6 +30,21 @@ install (see `docs/js-tests.md`):
 node --test 'subtle-tungsten-main/src/test/js/*.test.js'
 ```
 
+## Browser tests
+
+The Playwright tests in `e2e/` check the 3D stage and the page flow in a headless browser. They need Node 22 or later and
+run the built jar:
+
+```sh
+./mvnw package -DskipTests
+cd e2e
+npm ci
+npx playwright install chromium-headless-shell
+npm test
+```
+
+CI runs them in their own job. `docs/browser-tests.md` says what they cover.
+
 ## Running
 
 ```sh
