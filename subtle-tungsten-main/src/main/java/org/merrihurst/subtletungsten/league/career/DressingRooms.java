@@ -12,8 +12,10 @@ import org.merrihurst.subtletungsten.model.league.FixtureResult;
 import org.merrihurst.subtletungsten.model.league.PlayerPerformance;
 import org.merrihurst.subtletungsten.repository.ClubRepository;
 
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.OptionalInt;
 import java.util.Set;
@@ -50,7 +52,7 @@ final class DressingRooms {
         List<DressingRoom.Member> squad = members(book, me);
         Matchmaking matchmaking = new Matchmaking(seen, new Clubs(repository, seen), book, _ -> null);
         DressingRoom room = career.squads().dressingRoom();
-        for (Fixture fixture : mine.stream().sorted(java.util.Comparator.comparingInt(SeasonDays::start)).toList()) {
+        for (Fixture fixture : mine.stream().sorted(Comparator.comparingInt(SeasonDays::start)).toList()) {
             int opponent = fixture.homeClubId() == me ? fixture.awayClubId() : fixture.homeClubId();
             Set<Integer> played = results.get(fixture.id()).performances().stream()
                     .filter(p -> p.clubId() == me).map(PlayerPerformance::playerId).collect(Collectors.toSet());
@@ -81,9 +83,10 @@ final class DressingRooms {
         DressingRoom after = before.afterWeek(squad);
         for (DressingRoom.Member member : squad) {
             if (after.wantsAway(member.id()) && !before.wantsAway(member.id())) {
+                DressingRoom.Grievance grievance = after.mood(member.id()).grievance();
                 news.add(new NewsItem(career.season(), career.week(), member.player().player().name()
-                        + " is unsettled and has asked to leave ("
-                        + after.mood(member.id()).grievance().label().toLowerCase(java.util.Locale.ROOT) + ")"));
+                        + " is unsettled and has asked to leave" + (grievance == null ? ""
+                        : " (" + grievance.label().toLowerCase(Locale.ROOT) + ")")));
             }
         }
         return career.withSquads(career.squads().withDressingRoom(after));

@@ -19,7 +19,8 @@ A mood runs from -1 to 1, starting at 0 (content).
 | A week passing | keeps 95% |
 | A winter | keeps half |
 
-A captain left to the selectors takes nothing from anyone. Those injured, at work or out on loan don't mind missing a
+A captain left to the selectors takes nothing from anyone. Losing it is felt hard, on purpose: enough on its own to
+make a player unhappy though not to ask to leave, and giving it back doesn't undo it. Those injured, at work or out on loan don't mind missing a
 match.
 
 ## What it does

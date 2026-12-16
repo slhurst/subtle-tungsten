@@ -117,4 +117,16 @@ class DressingRoomTest {
         assertFalse(wintered.afterWinter().wantsAway(1));
         assertEquals(Map.of(), room.afterWeek(List.of()).moods());
     }
+
+    @Test
+    void aPlayerAsksToLeaveAtOneMoodAndStaysOnlyAtABetterOne() {
+        assertTrue(decided(DressingRoom.ASKS_TO_LEAVE, false));
+        assertFalse(decided(DressingRoom.ASKS_TO_LEAVE + 0.01, false));
+        assertTrue(decided(DressingRoom.STAYS_AGAIN - 0.01, true));
+        assertFalse(decided(DressingRoom.STAYS_AGAIN, true));
+    }
+
+    private static boolean decided(double value, boolean wantsAway) {
+        return new DressingRoom.Mood(value, wantsAway, null).decided().wantsAway();
+    }
 }
