@@ -95,6 +95,9 @@ ball calculator profiles.
 - The press (`league.career.Press` and `SeasonWriteUp`, `docs/press.md`) previews the user's side's next fixture,
   reacts to its results in the news and reviews a finished season. It only words what the career already holds, draws
   nothing and saves nothing but the news.
+- A career is downloaded and uploaded as a signed file (`CareerFiles`, `persistence.CareerFile`,
+  `docs/career-download.md`), which holds what `CareerMapper` and `MatchMapper` write. An upload is untrusted: nothing
+  is parsed before its signature is checked, and its matches get new ids.
 - `docs/womens-cricket.md` plans women's cricket beside the men's: women's odds, a women's pyramid at shared clubs, and
   women in 3D. A match's `model.Category` (on `Match`, `Conditions` and `Delivery`) says whose game it is, and `MEN`
   must play exactly as every match did before.

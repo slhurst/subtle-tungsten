@@ -542,6 +542,25 @@ public class MatchService {
     }
 
     /**
+     * @return every row of the match as it is now, to put in a file, or empty if the client has no such match
+     */
+    public Optional<MatchStore.StoredMatch> export(UUID clientId, long matchId) {
+        return matchRepository.getMatch(clientId, matchId) == null ? Optional.empty()
+                : Optional.of(snapshot(clientId, matchId, MatchStore.Progress.NOTHING));
+    }
+
+    /**
+     * Gives the client a match from a file, under an id none of theirs has, and saves it.
+     *
+     * @return its id
+     */
+    public long restore(UUID clientId, Match match) {
+        long id = matchRepository.adopt(clientId, match).id();
+        save(clientId, id);
+        return id;
+    }
+
+    /**
      * Saves the match as it is when its turn to be saved comes, which may be after this returns. Never call it while
      * holding the match's or an innings' lock.
      */

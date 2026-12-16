@@ -249,6 +249,10 @@ role they're short of, so the players whose contracts have just run out are your
 Careers are saved in `~/.subtle-tungsten/careers.db` (`subtletungsten.careers-db`), the last four weeks and the start
 of each of the last ten seasons, so a restart picks up where you were.
 
+A browser's career can be downloaded from the career menu, and uploaded on the page that starts a career, so that
+clearing cookies needn't lose it. The file is signed with `career-files.key`, kept beside the careers database, and only
+uploads to a server with that key ([how it works](docs/career-download.md)).
+
 The Money tab has four pages for your club's finances. Finances shows the balance, the ledger by category for this
 season and last, the wage bill against the board's budget, a forecast of the season's end, warnings when the club nears
 administration, and bank loans (which can be paid off early). Ticket prices lets you set a price for each format

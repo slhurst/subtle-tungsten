@@ -58,6 +58,13 @@ public record OwnFixture(long fixtureId, long matchId, List<Integer> homeXi, int
         return new OwnFixture(fixtureId, AWAITING_RESERVE_DAY, homeXi, homeKeeper, awayXi, awayKeeper, null, hurt, days);
     }
 
+    /**
+     * @return this fixture, played in the match with another id, as one brought in from a file is
+     */
+    OwnFixture inMatch(long id) {
+        return new OwnFixture(fixtureId, id, homeXi, homeKeeper, awayXi, awayKeeper, result, injured, washedOutDays);
+    }
+
     public boolean isSimulated() {
         return matchId == SIMULATED;
     }

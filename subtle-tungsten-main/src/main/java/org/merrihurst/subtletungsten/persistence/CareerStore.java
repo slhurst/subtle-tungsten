@@ -41,6 +41,11 @@ public interface CareerStore {
         }
 
         @Override
+        public List<StoredResult> allResults(String clientId) {
+            return List.of();
+        }
+
+        @Override
         public Optional<StoredResult> result(String clientId, long fixtureId) {
             return Optional.empty();
         }
@@ -83,6 +88,11 @@ public interface CareerStore {
      * @return the season's fixtures, in the order they were stored
      */
     List<StoredResult> results(String clientId, int season);
+
+    /**
+     * @return every fixture stored for the client's career, in the order they were stored
+     */
+    List<StoredResult> allResults(String clientId);
 
     /**
      * @return the fixture's result, if it has been stored

@@ -126,6 +126,14 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
         }
     }
 
+    /**
+     * @return this match under another id, as a match brought in from a file needs one no other of the client's has
+     */
+    public Match withId(long newId) {
+        return new Match(newId, inningses, playerTeam, opposingTeam, type, toss, weather, surface, fitness, ground,
+                category, reserves);
+    }
+
     public Innings getLatestInnings() {
         return inningses.isEmpty() ? null : inningses.getLast();
     }
