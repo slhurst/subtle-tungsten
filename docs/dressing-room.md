@@ -19,6 +19,9 @@ A mood runs from -1 to 1, starting at 0 (content).
 | A week passing | keeps 95% |
 | A winter | keeps half |
 
+Being underpaid outweighs playing, on purpose: left as it is, such a player asks to leave within a few months.
+Team-mates out on loan count as peers, as the club pays them.
+
 A captain left to the selectors takes nothing from anyone. Losing it is felt hard, on purpose: enough on its own to
 make a player unhappy though not to ask to leave, and giving it back doesn't undo it. Those injured, at work or out on loan don't mind missing a
 match.

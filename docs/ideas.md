@@ -28,9 +28,6 @@ after each, so totals stay realistic.
 - **A6. Two players on one match.** `UserCaptain` already answers for one side; let each side have one, by a second
   client id joining over the existing STOMP channel (`web.stompwebsocket`), or hot-seat on one screen.
 
-## B. Depth and story
-
-
 ## C. Engineering
 
 - **C6. Old-save tests.** Saves change shape often ("a save from before this reads..."). Check in a few real saved
