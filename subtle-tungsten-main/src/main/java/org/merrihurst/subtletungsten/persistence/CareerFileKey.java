@@ -8,7 +8,6 @@ import java.io.UncheckedIOException;
 import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.security.SecureRandom;
 import java.util.Objects;
 
@@ -65,7 +64,8 @@ public class CareerFileKey {
         Path written = Files.createTempFile(directory, FILE_NAME, ".new");
         try {
             Files.write(written, fresh);
-            Files.move(written, file, StandardCopyOption.ATOMIC_MOVE);
+            // A plain move, as an atomic one would write over a key another had just made
+            Files.move(written, file);
         } catch (FileAlreadyExistsException _) {
             // Another made it first, and theirs is the key
         } finally {

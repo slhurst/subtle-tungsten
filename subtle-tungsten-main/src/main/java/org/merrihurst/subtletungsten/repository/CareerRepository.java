@@ -217,6 +217,8 @@ public class CareerRepository {
             if (entry.career != null && !replace) {
                 return false;
             }
+            // Made before the old career is deleted. Should that fail, the matches just added belong to no career,
+            // which costs only their rows, whereas deleting first could cost the old career
             replace(clientId, entry, career.get(), results);
             return true;
         } finally {
