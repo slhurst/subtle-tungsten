@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league;
 
+import org.merrihurst.subtletungsten.engine.PartnershipTally;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.Stoppage;
@@ -173,10 +174,12 @@ final class Scoring {
         Player facing = null;
         int[] batter = null;
         Player backingUp = null;
+        PartnershipTally partnerships = new PartnershipTally();
         for (Over over : oversOf(innings)) {
             int[] bowler = bowling.computeIfAbsent(over.bowler(), _ -> new int[3]);
             balls += over.legalBalls();
             for (BallResult ball : over.ballResults()) {
+                partnerships.add(ball);
                 // The same pair bat ball after ball, so each is only looked up when it isn't who it was last ball
                 if (batter == null || ball.batter() != facing) {
                     facing = ball.batter();
@@ -214,7 +217,10 @@ final class Scoring {
                 .toList();
         String first = innings.getBattingTeam().players().getFirst().name();
         return new InningsScore(clubs.getOrDefault(first, 0), innings.getRuns(), innings.getWickets(), balls,
-                innings.isDeclared(), batters, bowlers);
+                innings.isDeclared(), batters, bowlers, partnerships.stands().stream()
+                .map(s -> new InningsScore.Partnership(s.wicket(), s.runs(), idOf(s.first(), players),
+                        s.first().name(), idOf(s.second(), players), s.second().name(), s.unbroken()))
+                .toList());
     }
 
     private static int idOf(Player player, Map<String, LeaguePlayer> players) {

@@ -569,4 +569,76 @@ class MomentRuleTest {
         assertEquals(MomentThreshold.DEFAULT, MomentThreshold.parse("off"));
         assertEquals(MomentThreshold.DEFAULT, MomentThreshold.parse(""));
     }
+
+    private static RecordBars bars(int score, int wickets, int runs, List<Integer> partnerships, int total) {
+        return new RecordBars(score, wickets, runs, partnerships, total);
+    }
+
+    private List<Optional<Moment>> momentsAgainst(RecordBars records, BallResult... balls) {
+        Innings innings = innings(MatchType.TWENTY_OVER);
+        over(innings, bowler, balls);
+        return MomentRule.of(match(MatchType.TWENTY_OVER, innings), innings, Stakes.NONE, records).getLast();
+    }
+
+    private static Optional<Moment> battingRecord() {
+        return moment(Moment.Kind.RECORD, MomentRule.RECORD, Moment.Celebration.BATTING_RECORD);
+    }
+
+    @Test
+    void theBallThatGoesPastTheHighestScoreIsARecordAndTheNextIsNot() {
+        List<Optional<Moment>> moments = momentsAgainst(bars(7, 0, 0, List.of(), 0),
+                runs(6), runs(1), runs(1), runs(1));
+
+        assertEquals(Optional.empty(), moments.get(1));
+        assertEquals(battingRecord(), moments.get(2));
+        assertEquals(Optional.empty(), moments.get(3));
+    }
+
+    @Test
+    void aPartnershipAndATotalAreRecordsToo() {
+        assertEquals(battingRecord(), momentsAgainst(bars(0, 0, 0, List.of(5), 0), byes(4), byes(2)).get(1));
+        assertEquals(battingRecord(), momentsAgainst(bars(0, 0, 0, List.of(), 5), byes(4), byes(2)).get(1));
+        // The second wicket's partnership starts from nothing
+        assertEquals(Optional.empty(),
+                momentsAgainst(bars(0, 0, 0, List.of(100, 5), 0), byes(4), bowled(striker), byes(4)).get(2)
+                        .filter(m -> m.kind() == Moment.Kind.RECORD));
+    }
+
+    @Test
+    void theWicketThatBettersTheBestFiguresIsARecordAndTheNextIsNot() {
+        List<Optional<Moment>> moments = momentsAgainst(bars(0, 1, 0, List.of(), 0),
+                bowled(striker), bowled(striker), bowled(striker));
+
+        assertEquals(Moment.Celebration.NONE, moments.get(0).orElseThrow().celebration());
+        assertEquals(Moment.Celebration.BOWLING_RECORD, moments.get(1).orElseThrow().celebration());
+        assertEquals(Moment.Kind.RECORD, moments.get(1).orElseThrow().kind());
+        assertFalse(moments.get(2).orElseThrow().kind() == Moment.Kind.RECORD);
+    }
+
+    @Test
+    void asManyWicketsForFewerRunsIsBetter() {
+        assertEquals(Moment.Kind.RECORD,
+                momentsAgainst(bars(0, 1, 9, List.of(), 0), bowled(striker)).getFirst().orElseThrow().kind());
+    }
+
+    @Test
+    void aRecordAlreadyBrokenEarlierInTheMatchHasToBeBeatenAgain() {
+        Innings first = innings(MatchType.TEST);
+        over(first, bowler, runs(6), runs(4), dot(), dot(), dot(), dot());
+        Innings second = innings(MatchType.TEST);
+        over(second, bowler, runs(6), runs(2), runs(4), dot(), dot(), dot());
+        Match match = match(MatchType.TEST, first, second);
+        RecordBars records = bars(7, 0, 0, List.of(), 0);
+
+        List<Optional<Moment>> moments = MomentRule.of(match, second, Stakes.NONE, records).getLast();
+
+        assertFalse(moments.get(1).isPresent());
+        assertEquals(Moment.Kind.RECORD, moments.get(2).orElseThrow().kind());
+    }
+
+    @Test
+    void thereIsNothingToBreakWithoutARecord() {
+        assertEquals(momentsOf(MatchType.TWENTY_OVER, runs(6), bowled(striker)),
+                momentsAgainst(RecordBars.NONE, runs(6), bowled(striker)));
+    }
 }

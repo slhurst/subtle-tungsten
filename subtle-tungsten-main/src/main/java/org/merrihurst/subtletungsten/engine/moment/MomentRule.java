@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.engine.moment;
 
+import org.merrihurst.subtletungsten.engine.PartnershipTally;
 import org.merrihurst.subtletungsten.model.Appeal;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Category;
@@ -46,6 +47,7 @@ public final class MomentRule {
     static final int FIVE_WICKETS = 85;
     static final int HUNDRED = 90;
     static final int HAT_TRICK = 95;
+    static final int RECORD = 95;
     static final int RESULT = Moment.MAX_WEIGHT;
 
     /**
@@ -117,11 +119,27 @@ public final class MomentRule {
      * its deliveries is, if it's one
      */
     public static List<List<Optional<Moment>>> of(Match match, Innings innings, Stakes stakes) {
+        return of(match, innings, stakes, RecordBars.NONE);
+    }
+
+    /**
+     * As {@link #of(Match, Innings, Stakes)}, for a match in which records can be broken.
+     *
+     * @param records what stood before the match, which the match's earlier inningses may already have gone past
+     */
+    public static List<List<Optional<Moment>>> of(Match match, Innings innings, Stakes stakes, RecordBars records) {
+        RecordBars bars = records;
+        for (Innings earlier : match.inningses()) {
+            if (earlier == innings || records.equals(RecordBars.NONE)) {
+                break;
+            }
+            bars = raised(match, earlier, stakes, bars);
+        }
         List<Over> overs = innings.getOvers();
         PartOver partOver = innings.getPartOver();
         Optional<Moment.Celebration> ended = partOver == null ? endedWith(match, innings)
                 : Optional.empty();
-        Tally tally = new Tally(innings, stakes, match.category());
+        Tally tally = new Tally(innings, stakes, match.category(), bars);
         List<List<Optional<Moment>>> moments = new ArrayList<>();
         for (int o = 0; o < overs.size(); o++) {
             Over over = overs.get(o);
@@ -138,6 +156,28 @@ public final class MomentRule {
                     .toList());
         }
         return List.copyOf(moments);
+    }
+
+    /**
+     * @return the bars as they stand once the innings has been played
+     */
+    private static RecordBars raised(Match match, Innings innings, Stakes stakes, RecordBars bars) {
+        Tally tally = new Tally(innings, stakes, match.category(), RecordBars.NONE);
+        RecordBars raised = bars;
+        for (Over over : innings.getOvers()) {
+            for (BallResult ball : over.ballResults()) {
+                tally.next(over.bowler(), ball, Optional.empty());
+                raised = tally.raise(raised, over.bowler(), ball);
+            }
+        }
+        PartOver partOver = innings.getPartOver();
+        if (partOver != null) {
+            for (BallResult ball : partOver.balls()) {
+                tally.next(partOver.bowler(), ball, Optional.empty());
+                raised = tally.raise(raised, partOver.bowler(), ball);
+            }
+        }
+        return raised;
     }
 
     /**
@@ -174,8 +214,13 @@ public final class MomentRule {
         private final Map<Player, Integer> wicketsBy = new HashMap<>();
         /** How many of each bowler's latest legal deliveries in a row have taken a wicket. */
         private final Map<Player, Integer> streaks = new HashMap<>();
+        private final Map<Player, Integer> concededBy = new HashMap<>();
+        private final PartnershipTally partnerships = new PartnershipTally();
+        private PartnershipTally.Stand stand;
+        private final RecordBars bars;
 
-        Tally(Innings innings, Stakes stakes, Category category) {
+        Tally(Innings innings, Stakes stakes, Category category, RecordBars bars) {
+            this.bars = bars;
             this.innings = innings;
             this.stakes = stakes;
             this.six = six(category);
@@ -198,6 +243,10 @@ public final class MomentRule {
             int streak = credited ? streaks.getOrDefault(bowler, 0) + 1
                     : ball.isLegal() ? 0 : streaks.getOrDefault(bowler, 0);
 
+            int runsBefore = runs;
+            stand = partnerships.add(ball);
+            int conceded = concededBy.merge(bowler, ball.bowlerRuns(), Integer::sum);
+
             runs += ball.runs();
             wickets += ball.wicket() ? 1 : 0;
             legalBalls += ball.isLegal() ? 1 : 0;
@@ -214,6 +263,14 @@ public final class MomentRule {
             }
             if (credited && taken == 5) {
                 pick.offer(Moment.Kind.MILESTONE, FIVE_WICKETS, Moment.Celebration.BOWLING_MILESTONE);
+            }
+            // A record is celebrated by the ball that goes past it, and not by those that add to it
+            if (bars.scoreBroken(scoreBefore, score) || bars.totalBroken(runsBefore, runs)
+                    || bars.partnershipBroken(stand.wicket(), stand.runs() - ball.runs(), stand.runs())) {
+                pick.offer(Moment.Kind.RECORD, RECORD, Moment.Celebration.BATTING_RECORD);
+            }
+            if (credited && bars.figuresBroken(taken, conceded)) {
+                pick.offer(Moment.Kind.RECORD, RECORD, Moment.Celebration.BOWLING_RECORD);
             }
             // The win comes last, so that it's what a ball that is also a milestone celebrates
             if (winningRuns) {
@@ -240,6 +297,14 @@ public final class MomentRule {
                 pick.offer(Moment.Kind.DROPPED, DROPPED);
             }
             return pick.moment((onTheLine ? ON_THE_LINE : 0) + stakes.lift());
+        }
+
+        /**
+         * @return the bars, raised by anything that the ball just counted has taken past them
+         */
+        RecordBars raise(RecordBars before, Player bowler, BallResult ball) {
+            return before.raisedBy(scores.getOrDefault(ball.batter(), 0), wicketsBy.getOrDefault(bowler, 0),
+                    concededBy.getOrDefault(bowler, 0), stand.wicket(), stand.runs(), runs);
         }
 
         /**

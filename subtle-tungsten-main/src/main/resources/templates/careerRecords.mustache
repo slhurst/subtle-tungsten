@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Records · Subtle Tungsten</title>
+    {{> partials/head}}
+</head>
+<body>
+{{> partials/header}}
+<main class="container st-container st-career">
+    {{> partials/careerNav}}
+    <div class="vstack gap-4">
+        {{#tabbed}}<ul class="nav nav-tabs" id="categories">
+            {{#categories}}<li class="nav-item"><a class="nav-link{{#selected}} active" aria-current="page{{/selected}}" href="{{href}}">{{label}}</a></li>{{/categories}}
+        </ul>{{/tabbed}}
+        <p class="d-flex flex-wrap gap-2 mb-0">
+            {{#formats}}<a class="btn btn-sm text-capitalize {{#selected}}btn-primary{{/selected}}{{^selected}}btn-outline-primary{{/selected}}" href="{{href}}">{{label}}</a>{{/formats}}
+        </p>
+        <section class="card">
+            <div class="card-body p-4">
+                <h1 class="h3 mb-3">Records</h1>
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle" id="bests">
+                        <tbody>
+                        {{#bests}}<tr><th scope="row">{{what}}</th><td class="text-end text-nowrap">{{figure}}</td><td>{{who}}</td><td class="small text-body-secondary">{{details}}</td></tr>{{/bests}}
+                        </tbody>
+                    </table>
+                </div>
+                <h2 class="h6 mt-3">Partnerships</h2>
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0" id="partnerships">
+                        <tbody>
+                        {{#partnerships}}<tr><th scope="row">{{what}}</th><td class="text-end">{{figure}}</td><td>{{who}}</td><td class="small text-body-secondary">{{details}}</td></tr>{{/partnerships}}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+        <section class="card">
+            <div class="card-body p-4">
+                <h2 class="h4 mb-3">Highest chases</h2>
+                {{^anyChases}}<p class="mb-0">Nobody has won batting last yet.</p>{{/anyChases}}
+                {{#anyChases}}
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0" id="chases">
+                        <thead><tr><th>Ground</th><th class="text-end">Score</th><th>Side</th><th>When</th></tr></thead>
+                        <tbody>
+                        {{#chases}}<tr><td>{{what}}</td><td class="text-end text-nowrap">{{figure}}</td><td>{{who}}</td><td class="small text-body-secondary">{{details}}</td></tr>{{/chases}}
+                        </tbody>
+                    </table>
+                </div>
+                {{/anyChases}}
+            </div>
+        </section>
+        <section class="card">
+            <div class="card-body p-4">
+                <h2 class="h4 mb-3">{{side}}, all time</h2>
+                <form class="d-flex gap-2 mb-3" method="get" action="/career/records">
+                    <input type="hidden" name="category" value="{{category}}">
+                    <input type="hidden" name="format" value="{{format}}">
+                    <label class="visually-hidden" for="club">Club</label>
+                    <select class="form-select w-auto" id="club" name="club">
+                        {{#sides}}<option value="{{id}}"{{#selected}} selected{{/selected}}>{{name}}</option>{{/sides}}
+                    </select>
+                    <button class="btn btn-outline-primary" type="submit">Show</button>
+                </form>
+                {{^anyLeaders}}<p class="mb-0">No matches played yet.</p>{{/anyLeaders}}
+                {{#anyLeaders}}
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <h3 class="h6">Run scorers</h3>
+                        <div class="table-responsive">
+                        <table class="table table-sm mb-0" id="runScorers">
+                            <thead><tr><th>Player</th><th class="text-end"><abbr title="Matches">M</abbr></th><th class="text-end">Runs</th></tr></thead>
+                            <tbody>{{#runs}}<tr><td>{{place}}. {{name}}</td><td class="text-end">{{matches}}</td><td class="text-end">{{figures}}</td></tr>{{/runs}}</tbody>
+                        </table>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <h3 class="h6">Wicket takers</h3>
+                        <div class="table-responsive">
+                        <table class="table table-sm mb-0" id="wicketTakers">
+                            <thead><tr><th>Player</th><th class="text-end"><abbr title="Matches">M</abbr></th><th class="text-end">Wickets</th></tr></thead>
+                            <tbody>{{#wickets}}<tr><td>{{place}}. {{name}}</td><td class="text-end">{{matches}}</td><td class="text-end">{{figures}}</td></tr>{{/wickets}}</tbody>
+                        </table>
+                        </div>
+                    </div>
+                </div>
+                {{/anyLeaders}}
+            </div>
+        </section>
+    </div>
+</main>
+</body>
+</html>

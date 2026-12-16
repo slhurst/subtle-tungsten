@@ -214,6 +214,7 @@ public final class WomensSeason {
         Set<Long> ahead = prepared.keySet();
         List<FixtureResult> results = new ArrayList<>(career.women().competition().results().stream()
                 .filter(r -> !ahead.contains(r.fixtureId())).toList());
+        Map<Long, FixtureResult> full = new HashMap<>();
         for (List<Fixture> day : days(fixtures)) {
             List<Fixture> todo = day.stream().filter(f -> !prepared.containsKey(f.id())).toList();
             Map<Long, PlayedFixture> played = playing.play(todo, conditions, simulator);
@@ -223,12 +224,14 @@ public final class WomensSeason {
                         : new DecidedFixture(now.result(), now.injured());
                 playing.after(conditions, fixture, fixed);
                 records = new HashMap<>(CareerRecord.after(records, fixture, fixed.result()));
+                full.put(fixture.id(), fixed.result());
                 results.add(fixed.result().slim());
             }
         }
         Women women = career.women();
         Competition competition = settleCup(women.competition().withResults(results), fixtures);
-        return career.withSquads(career.squads().withConditions(conditions).withRecords(records))
+        return Records.after(career, fixtures, full)
+                .withSquads(career.squads().withConditions(conditions).withRecords(records))
                 .withWomen(new Women(competition, women.market(), women.outside()));
     }
 

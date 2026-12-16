@@ -19,6 +19,8 @@ public record Moment(Kind kind, int weight, Celebration celebration) {
     public enum Kind {
         /** The winning runs, or the final wicket of the match. */
         RESULT,
+        /** The ball that breaks one of a career's records. */
+        RECORD,
         /** The run that brings up a fifty or a hundred, or a bowler's fifth wicket of the innings. */
         MILESTONE,
         /** A decision either side sent upstairs, whatever came of it. */
@@ -44,6 +46,10 @@ public record Moment(Kind kind, int weight, Celebration celebration) {
         BATTING_MILESTONE,
         /** The bowler has a fifth wicket of the innings. */
         BOWLING_MILESTONE,
+        /** A batter, a partnership or the batting side has gone past the record. */
+        BATTING_RECORD,
+        /** The bowler has the best figures there have been. */
+        BOWLING_RECORD,
         /** The batting side has won the match. */
         BATTING_WIN,
         /** The fielding side has won the match. */

@@ -225,7 +225,7 @@ final class Rollover {
         career = career.withCompetition(competition).withOwn(List.of()).at(season + 1, 0);
         career = freshConditions(career);
         career = career.withNews(news);
-        Rolled begun = begin(career);
+        Rolled begun = begin(Records.remembering(start, career));
         arrivals.add(new Decision.NewSeason(season + 1));
         return new Rolled(begun.career(), arrivals);
     }

@@ -242,7 +242,7 @@ class HighlightsTest extends MatchFixture {
 
     @Test
     void everyKindOfMomentAndInningsHasItsWords() {
-        assertEquals(List.of("The result", "Milestone", "Review", "Wicket", "Six", "Four", "Dropped"),
+        assertEquals(List.of("The result", "Record", "Milestone", "Review", "Wicket", "Six", "Four", "Dropped"),
                 List.of(Moment.Kind.values()).stream().map(Highlights::title).toList());
         assertEquals(List.of("1st innings", "2nd innings", "3rd innings", "4th innings"),
                 List.of(1, 2, 3, 4).stream().map(Highlights::inningsName).toList());

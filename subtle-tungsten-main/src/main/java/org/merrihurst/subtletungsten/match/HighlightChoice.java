@@ -65,7 +65,8 @@ public record HighlightChoice(MomentThreshold threshold, Kinds kinds, Integer in
                 case WICKETS -> ball.wicket() || ball.missed() != null || moment.kind() == Moment.Kind.REVIEW;
                 case BOUNDARIES -> (ball.extra() == null || ball.extra() == Extra.NO_BALL)
                         && (ball.batterRuns() == 4 || ball.batterRuns() == 6);
-                case MILESTONES -> moment.kind() == Moment.Kind.MILESTONE || moment.kind() == Moment.Kind.RESULT;
+                case MILESTONES -> moment.kind() == Moment.Kind.MILESTONE || moment.kind() == Moment.Kind.RECORD
+                        || moment.kind() == Moment.Kind.RESULT;
             };
         }
     }

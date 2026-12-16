@@ -7,7 +7,7 @@
 // How long a flourish stays up on the scoreboard, in ms
 var FLOURISH_TIME = 1600;
 // The flourish each kind of moment gets. A dropped chance gets none, and a review only the wicket it ends in
-var FLOURISHES = { RESULT: "result", MILESTONE: "milestone", WICKET: "wicket", SIX: "six", FOUR: "four" };
+var FLOURISHES = { RESULT: "result", MILESTONE: "milestone", RECORD: "milestone", WICKET: "wicket", SIX: "six", FOUR: "four" };
 
 var sound = createSound();
 var flourishTimer = null;
@@ -29,6 +29,9 @@ function flourishOf(ball) {
 
 // What the badge says of a milestone: the ball only says that it is one
 function milestoneOf(ball) {
+    if (ball.moment.kind === "RECORD") {
+        return "RECORD!";
+    }
     if (ball.wicket && !/^run out/.test(ball.dismissal)) {
         return "FIVE WICKETS!";
     }

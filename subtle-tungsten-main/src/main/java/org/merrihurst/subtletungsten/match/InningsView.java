@@ -307,7 +307,7 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
      * lists them. Everything that shows a moment asks here, so a ball weighs the same wherever it's shown
      */
     static List<List<Optional<Moment>>> moments(Match match, Innings innings, Occasion occasion) {
-        return MomentRule.of(match, innings, occasion.stakes());
+        return MomentRule.of(match, innings, occasion.stakes(), occasion.records());
     }
 
     /**

@@ -297,7 +297,8 @@ public final class UserMarket {
         Optional<Contract> contract = book.contract(player.id());
         Integer club = contract.map(Contract::clubId).orElse(null);
         return new Listing(player, Role.of(player.player()), PlayerValuation.ability(player.player()), club,
-                club == null ? null : repository.club(club).name(), contract.orElse(null), book.value(player.id()),
+                // A woman's club is a side, which only the career's own view of the clubs can name
+                club == null ? null : new Clubs(repository, career).club(club).name(), contract.orElse(null), book.value(player.id()),
                 club == null ? 0 : book.askingPrice(player.id()), book.demand(player.id(), me).annualWage(),
                 book.unwilling(player.id(), me), Scouting.impression(career, book, player.id(), me));
     }
@@ -625,7 +626,7 @@ public final class UserMarket {
         }
         if (fee > bid.fee() * MOST_COUNTERED) {
             Career withdrawn = withdrawn(career, playerId).withNews(List.of(new NewsItem(career.season(),
-                    career.week(), repository.club(bid.buyerClubId()).name() + " have walked away from the talks for "
+                    career.week(), new Clubs(repository, career).club(bid.buyerClubId()).name() + " have walked away from the talks for "
                     + name(career, playerId))));
             return new Outcome(withdrawn, true, Verdict.REJECT, "They won't pay that, and have walked away", null,
                     null);
@@ -639,7 +640,7 @@ public final class UserMarket {
     public Outcome decline(Career career, int playerId) {
         Bid bid = approach(career, playerId);
         Career declined = withdrawn(career, playerId).withNews(List.of(new NewsItem(career.season(), career.week(),
-                "You turned down " + repository.club(bid.buyerClubId()).name() + "'s bid for "
+                "You turned down " + new Clubs(repository, career).club(bid.buyerClubId()).name() + "'s bid for "
                         + name(career, playerId))));
         return Outcome.done(declined, "You turned the bid down");
     }

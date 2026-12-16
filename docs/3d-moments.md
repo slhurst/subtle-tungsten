@@ -58,6 +58,7 @@ several things has the kind listed first here, at the weight of the heaviest:
 | Kind | When | Weight |
 |---|---|---|
 | `RESULT` | the ball a match is won, lost or tied on: the winning runs, the final wicket, or the last ball of the overs | 100 |
+| `RECORD` | the ball that breaks one of a career's records (`docs/record-books.md`) | 95 |
 | `MILESTONE` | the run that brings up a fifty or any hundred, or a bowler's fifth wicket of the innings | 75 for a fifty (60 in a multi-day match), 85 for five wickets, 90 for a hundred |
 | `REVIEW` | a review, either side's, whatever came of it | 75 |
 | `WICKET` | any dismissal | 55; 70 for a set batter's; 95 for a hat-trick ball |
@@ -117,8 +118,8 @@ who would have had to dawdle hesitated first, and for ones who would have had to
 gathered later. Whether the throw hits or is taken at the stumps comes from the ball's numbers, unless the scorecard
 gives the run out to the keeper or the bowler.
 
-A ball that is the occasion for more (`Moment.Celebration`: a batting or bowling milestone, or a win for either
-side) is scripted as what it is, and then held for a couple of seconds more: the cue says whose it is, the fielding
+A ball that is the occasion for more (`Moment.Celebration`: a batting or bowling milestone or record, or a win for
+either side) is scripted as what it is, and then held for a couple of seconds more: the cue says whose it is, the fielding
 side runs in to the bowler or the batters to each other, and the last camera shot is the celebration's.
 
 The director is given the ball's saved `Trajectory`, `Shot` and field, not the client's rounded copies. A ball with
