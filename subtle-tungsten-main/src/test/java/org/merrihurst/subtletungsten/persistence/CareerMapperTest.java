@@ -147,6 +147,18 @@ class CareerMapperTest {
     }
 
     @Test
+    void aCareerSavedBeforeAwardsReadsWithNone() throws Exception {
+        Career career = Worlds.founded();
+        String json = json(CareerMapper.encode(career));
+        String old = json.replace(",\"accolades\":{}", "").replace(",\"acclaim\":0", "");
+        assertNotEquals(json, old);
+        Career read = CareerMapper.decode(new StoredSnapshot(career.season(), 0, true, CareerMapper.FORMAT_VERSION,
+                gzip(old)));
+        assertEquals(Map.of(), read.squads().accolades());
+        assertTrue(read.market().players().stream().allMatch(p -> p.acclaim() == 0));
+    }
+
+    @Test
     void aCareerSavedBeforeGroundspeopleIsGivenItsOwn() throws Exception {
         Career career = Worlds.founded();
         tools.jackson.databind.node.ObjectNode tree = (tools.jackson.databind.node.ObjectNode)

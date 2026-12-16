@@ -10,6 +10,9 @@ public final class Reputation {
     /** Where a career starts for someone nobody has heard of. */
     public static final int UNKNOWN = 10;
 
+    /** The most a season's player awards add to their manager's reputation. */
+    private static final int MOST_FOR_AWARDS = 2;
+
     private Reputation() {
     }
 
@@ -72,6 +75,7 @@ public final class Reputation {
         if (outcome.relegated()) {
             change -= 10;
         }
+        change += Math.min(MOST_FOR_AWARDS, outcome.awards());
         return clamp(reputation + change);
     }
 

@@ -2,6 +2,8 @@ package org.merrihurst.subtletungsten.web.controller;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.merrihurst.subtletungsten.league.records.PlayerOfTheMatch;
+import org.merrihurst.subtletungsten.league.career.Records;
 import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.CareerService;
 import org.merrihurst.subtletungsten.league.career.Clubs;
@@ -66,8 +68,8 @@ public class CareerScorecardController {
      *                  abandoned without a ball had none to keep
      */
     record ScorecardPage(CareerPages.Menu menu, String home, String homeHref, String away, String awayHref, String competition, int week,
-                         String score, String summary, List<InningsCard> innings, boolean noFigures,
-                         boolean noInnings) {
+                         String score, String summary, Figure playerOfMatch, List<InningsCard> innings,
+                         boolean noFigures, boolean noInnings) {
     }
 
     @GetMapping("/career/scorecard")
@@ -90,11 +92,11 @@ public class CareerScorecardController {
                 .filter(full -> !full.innings().isEmpty()).orElse(kept);
         Clubs names = new Clubs(clubs, career);
         return PageModel.view("careerScorecard", page(CareerPages.menu(CareerPages.Page.FIXTURES, career), fixture,
-                result, names, NameLinks.of(career, names, "scorecard-" + fixture.id())));
+                result, names, NameLinks.of(career, names, "scorecard-" + fixture.id()), Records.names(career)));
     }
 
     static ScorecardPage page(CareerPages.Menu menu, Fixture fixture, FixtureResult result, Clubs names,
-                              NameLinks players) {
+                              NameLinks players, Map<Integer, String> playerNames) {
         String competition = fixture.isCup() ? CupRound.of(fixture.cupRound()).label()
                 : fixture.division().label() + ", " + fixture.format().name().replace('_', ' ').toLowerCase();
         boolean limited = FixtureScores.isLimitedOvers(fixture);
@@ -115,8 +117,20 @@ public class CareerScorecardController {
                 .allMatch(i -> i.batters().isEmpty() && i.bowlers().isEmpty());
         return new ScorecardPage(menu, names.club(fixture.homeClubId()).name(),
                 ClubPages.href(names, fixture.homeClubId(), from), names.club(fixture.awayClubId()).name(),
-                ClubPages.href(names, fixture.awayClubId(), from), competition, fixture.week(), FixtureScores.of(fixture, result), result.summary(), cards, noFigures,
+                ClubPages.href(names, fixture.awayClubId(), from), competition, fixture.week(), FixtureScores.of(fixture, result), result.summary(),
+                playerOfMatch(fixture, result, names, players, playerNames), cards, noFigures,
                 cards.isEmpty() && result.outcome() != Outcome.ABANDONED);
+    }
+
+    /**
+     * @return the player of the match and his side, or {@code null} without the players' figures to judge by
+     */
+    private static Figure playerOfMatch(Fixture fixture, FixtureResult result, Clubs names, NameLinks players,
+                                        Map<Integer, String> playerNames) {
+        return PlayerOfTheMatch.of(fixture, result).filter(p -> playerNames.containsKey(p.playerId())).map(p -> {
+            String name = playerNames.get(p.playerId());
+            return new Figure(name, players.href(name), names.club(p.clubId()).name());
+        }).orElse(null);
     }
 
     private static InningsCard card(String club, String which, String href, InningsScore innings,

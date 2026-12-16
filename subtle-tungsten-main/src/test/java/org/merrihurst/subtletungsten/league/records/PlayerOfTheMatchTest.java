@@ -1,0 +1,54 @@
+package org.merrihurst.subtletungsten.league.records;
+
+import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
+import org.merrihurst.subtletungsten.model.league.Division;
+import org.merrihurst.subtletungsten.model.league.Fixture;
+import org.merrihurst.subtletungsten.model.league.FixtureResult;
+import org.merrihurst.subtletungsten.model.league.Outcome;
+import org.merrihurst.subtletungsten.model.league.PlayerPerformance;
+import org.merrihurst.subtletungsten.model.league.SideScore;
+
+import java.util.List;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class PlayerOfTheMatchTest {
+
+    private static PlayerPerformance performance(int player, int club, int runs, int balls, int wickets,
+                                                 int bowled, int conceded) {
+        return new PlayerPerformance(player, club, 1, 0, runs, balls, runs, bowled, conceded, wickets, wickets, 0, 0);
+    }
+
+    private static Optional<PlayerPerformance> chosen(CompetitionFormat format, Outcome outcome,
+                                                      PlayerPerformance... performances) {
+        Fixture fixture = new Fixture(1, 2000, 1, format, Division.ONE, 0, 1, 2, false);
+        return PlayerOfTheMatch.of(fixture, new FixtureResult(1, outcome, new SideScore(100, 5, 120),
+                new SideScore(90, 10, 120), List.of(performances), "", 1));
+    }
+
+    @Test
+    void fiveWicketsBeatAHalfCentury() {
+        assertEquals(2, chosen(CompetitionFormat.FOUR_DAY, Outcome.DRAW, performance(1, 1, 60, 100, 0, 0, 0),
+                performance(2, 2, 0, 0, 5, 60, 30)).orElseThrow().playerId());
+    }
+
+    @Test
+    void theWinningSideHasTheEdge() {
+        assertEquals(2, chosen(CompetitionFormat.FOUR_DAY, Outcome.AWAY_WIN, performance(1, 1, 55, 90, 0, 0, 0),
+                performance(2, 2, 50, 90, 0, 0, 0)).orElseThrow().playerId());
+    }
+
+    @Test
+    void quickRunsCountForMoreInATwentyOverMatch() {
+        assertEquals(2, chosen(CompetitionFormat.T20, Outcome.TIE, performance(1, 1, 60, 60, 0, 0, 0),
+                performance(2, 2, 50, 20, 0, 0, 0)).orElseThrow().playerId());
+    }
+
+    @Test
+    void aMatchInWhichNobodyDidAnythingHasNone() {
+        assertEquals(Optional.empty(), chosen(CompetitionFormat.ONE_DAY, Outcome.ABANDONED,
+                performance(1, 1, 0, 0, 0, 0, 0)));
+    }
+}

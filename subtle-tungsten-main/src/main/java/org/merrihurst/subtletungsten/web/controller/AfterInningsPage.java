@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.web.controller;
 
+import org.merrihurst.subtletungsten.league.records.PlayerOfTheMatch;
 import org.merrihurst.subtletungsten.match.TopPerformers;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchResult;
@@ -55,8 +56,8 @@ final class AfterInningsPage {
      *
      * @param won whether the user's side won, if the match was won or lost rather than drawn or tied
      */
-    record Result(String headline, String detail, Boolean won, List<TeamScore> teamScores, Performers performers)
-            implements PageModel.Part {
+    record Result(String headline, String detail, Boolean won, List<TeamScore> teamScores,
+                  PlayerOfTheMatch.Named playerOfMatch, Performers performers) implements PageModel.Part {
     }
 
     /**
@@ -88,22 +89,23 @@ final class AfterInningsPage {
                 teamScore(second, result, scorecards));
         if (result.noResult()) {
             return new Result("No result", "Rain ended the match before either side could win it.", null, teamScores,
-                    performers(scorecards));
+                    PlayerOfTheMatch.of(match, result).orElse(null), performers(scorecards));
         }
         if (result.drawn()) {
             int lost = match.oversLostToWeather();
             return new Result("Match drawn", "Time ran out after " + match.type().getDays() + " days."
                     + (lost == 0 ? "" : " The weather cost " + lost + (lost == 1 ? " over." : " overs.")), null,
-                    teamScores, performers(scorecards));
+                    teamScores, PlayerOfTheMatch.of(match, result).orElse(null), performers(scorecards));
         }
         if (result.isTie()) {
-            return new Result("It's a tie!", "The scores finished level.", null, teamScores, performers(scorecards));
+            return new Result("It's a tie!", "The scores finished level.", null, teamScores, PlayerOfTheMatch.of(match, result).orElse(null), performers(scorecards));
         }
         boolean won = result.winner().equals(match.playerTeam());
         // Only a win is cheered: an exclamation over the other side's margin read as if the user had won
         return new Result(result.summary() + (won ? "!" : "."),
                 won ? "Congratulations, your side won." : "Your side was beaten.",
-                won, teamScores, performers(scorecards));
+                won, teamScores, PlayerOfTheMatch.of(match, result).orElse(null),
+                performers(scorecards));
     }
 
     private static TeamScore teamScore(Team team, MatchResult result, List<Scorecard> scorecards) {

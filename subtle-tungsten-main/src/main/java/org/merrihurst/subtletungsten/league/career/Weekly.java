@@ -6,6 +6,7 @@ import org.merrihurst.subtletungsten.league.PlayedFixture;
 import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
 import org.merrihurst.subtletungsten.league.market.MarketBook;
 import org.merrihurst.subtletungsten.league.squad.AfterFixture;
+import org.merrihurst.subtletungsten.league.squad.Accolade;
 import org.merrihurst.subtletungsten.league.squad.CareerRecord;
 import org.merrihurst.subtletungsten.league.squad.Injuries;
 import org.merrihurst.subtletungsten.league.squad.PlayerCondition;
@@ -115,6 +116,7 @@ final class Weekly {
 
         Map<Integer, PlayerCondition> conditions = new HashMap<>(career.squads().conditions());
         Map<Integer, CareerRecord> records = new HashMap<>(career.squads().records());
+        Map<Integer, List<Accolade>> accolades = career.squads().accolades();
         Matchmaking matchmaking = new Matchmaking(career, clubs, book, choices::of);
         // Ordered from the same career the fixtures are set up from, so the step that keeps the groundspeople's records
         // sees the orders the pitches were prepared to, whatever the week changes afterwards
@@ -146,6 +148,7 @@ final class Weekly {
                 conditions.putAll(after);
                 injure(conditions, everyone, result, hurt, medical, injuries(career, fixture));
                 records = new HashMap<>(CareerRecord.after(records, fixture, result));
+                accolades = Accolade.after(accolades, fixture, result);
             }
         }
 
@@ -154,7 +157,7 @@ final class Weekly {
         List<FixtureResult> slim = new ArrayList<>(career.withoutDecided().competition().results());
         full.values().forEach(r -> slim.add(r.slim()));
         Competition competition = career.competition().withResults(slim);
-        career = career.withSquads(career.squads().withConditions(conditions).withRecords(records)
+        career = career.withSquads(career.squads().withConditions(conditions).withRecords(records).withAccolades(accolades)
                         .withDesk(career.squads().desk().afterPlaying(fixtures)))
                 .withCompetition(competition)
                 .withOwn(career.own().stream().filter(o -> fixtures.stream().noneMatch(f -> f.id() == o.fixtureId()))

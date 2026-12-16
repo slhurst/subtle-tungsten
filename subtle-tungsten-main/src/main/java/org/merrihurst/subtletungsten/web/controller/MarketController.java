@@ -476,7 +476,7 @@ public class MarketController {
     record PlayerPage(CareerPages.Menu menu, PlayerPages.Profile profile, int id, Found found, boolean free,
                       String window, long fee, long wage, int seasons, boolean fullTime, boolean askedFullTime,
                       List<PlayerPages.WeekChoice> untilWeeks, String message, Boolean countered, BackLink back,
-                      PlayerPages.Rivals rivals) {
+                      PlayerPages.Rivals rivals, PlayerPages.Awards awards) {
     }
 
     /**
@@ -508,7 +508,8 @@ public class MarketController {
                 listing.contract() == null, windowText(career), start.fee(), start.wage(), start.seasons(),
                 start.fullTime(), asked.fullTime(), PlayerPages.weeks(career), message,
                 message != null ? countered : null,
-                BackLink.of(from, new BackLink("/career/market", "The market")), PlayerPages.rivals(career, id)));
+                BackLink.of(from, new BackLink("/career/market", "The market")), PlayerPages.rivals(career, id),
+                        PlayerPages.awards(career, id)));
     }
 
     private record Offer(long fee, long wage, int seasons, boolean fullTime) {

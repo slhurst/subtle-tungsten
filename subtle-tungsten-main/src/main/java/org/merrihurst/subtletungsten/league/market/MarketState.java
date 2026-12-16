@@ -30,4 +30,8 @@ public record MarketState(int season, List<LeaguePlayer> players, List<MarketClu
         players.forEach(p -> names.put(p.id(), p.player().name()));
         return names;
     }
+
+    public MarketState withPlayers(List<LeaguePlayer> newPlayers) {
+        return new MarketState(season, newPlayers, clubs, contracts, loans);
+    }
 }

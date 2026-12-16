@@ -166,8 +166,8 @@ public class CareerHistoryController {
      */
     record ReviewPage(CareerPages.Menu menu, int year, boolean latest, int previous, int next, String cupWinner,
                       List<TableView> tables, List<MoveView> moves, List<AwardView> awards,
-                      List<LeadersView> leaders, List<RetirementView> retirements, String yours, String prizes,
-                      List<String> writeUp) {
+                      List<LeadersView> leaders, List<DivisionAwardsView> divisionAwards,
+                      List<RetirementView> retirements, String yours, String prizes, List<String> writeUp) {
     }
 
     @GetMapping("/career/review")
@@ -199,12 +199,44 @@ public class CareerHistoryController {
                                 a.clubId() == 0 ? "" : names.club(a.clubId()).name(), a.figure())).toList(),
                 honour.review() == null ? List.of() : honour.review().leaders().stream()
                         .map(l -> leaders(l, names, mine)).toList(),
+                Stream.concat(Stream.of(honour), career.women().competition().honours().stream()
+                                .filter(h -> h.season() == year))
+                        .filter(h -> h.review() != null)
+                        .flatMap(h -> h.review().divisionAwards().stream())
+                        .map(a -> divisionAwards(a, names, mine)).toList(),
                 honour.review() == null ? List.of() : honour.review().retirements().stream()
                         .map(r -> retirement(r, names, mine)).toList(),
                 career.management().seasons().stream().filter(s -> s.season() == year).findFirst()
                         .map(s -> yours(s, names)).orElse(null), prizes(career, year),
                 SeasonWriteUp.of(honour, career.management().seasons().stream().filter(s -> s.season() == year)
                         .findFirst(), names)));
+    }
+
+    record WinnerView(String title, String player, String club, boolean mine, String figure) {
+    }
+
+    /**
+     * @param open whether it's shown unfolded, as the user's division's is
+     */
+    record DivisionAwardsView(String division, boolean open, List<WinnerView> winners) {
+    }
+
+    private static DivisionAwardsView divisionAwards(SeasonReview.DivisionAwards awards, Clubs names,
+                                                     OptionalInt mine) {
+        List<WinnerView> winners = new ArrayList<>();
+        if (awards.player() != null) {
+            winners.add(winner("Player of the Season", awards.player(), names, mine));
+        }
+        if (awards.young() != null) {
+            winners.add(winner("Young Player of the Season", awards.young(), names, mine));
+        }
+        awards.team().forEach(w -> winners.add(winner("Team of the Season", w, names, mine)));
+        return new DivisionAwardsView(awards.division().label(), winners.stream().anyMatch(WinnerView::mine), winners);
+    }
+
+    private static WinnerView winner(String title, SeasonReview.Winner winner, Clubs names, OptionalInt mine) {
+        return new WinnerView(title, winner.name(), names.club(winner.clubId()).name(),
+                mine.isPresent() && mine.getAsInt() == winner.clubId(), winner.figure());
     }
 
     private static String prizes(Career career, int year) {

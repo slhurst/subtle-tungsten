@@ -140,6 +140,8 @@ final class Rollover {
         int season = start.season();
         List<NewsItem> news = new ArrayList<>();
         List<Decision> arrivals = new ArrayList<>();
+        // Judged on the season as it was played, with those who played it at the ages they were
+        List<SeasonReview.DivisionAwards> awards = SeasonAwards.of(ended);
         Clubs before = new Clubs(repository, start);
 
         Map<Division, LeagueTable> tables = Tables.all(start);
@@ -179,10 +181,11 @@ final class Rollover {
                 int club = standing.clubId();
                 outcomes.add(new SeasonOutcome(club, standing.position(), table.standings().size(),
                         standing.position() == 1, promoted.contains(club), relegated.contains(club),
-                        club == cup.winner(), cup.reached().getOrDefault(club, 0)));
+                        club == cup.winner(), cup.reached().getOrDefault(club, 0),
+                        SeasonAwards.won(awards, club)));
             }
         }
-        outcomes.addAll(womensOutcomes);
+        womensOutcomes.forEach(o -> outcomes.add(o.withAwards(SeasonAwards.won(awards, o.clubId()))));
         outcomes.sort(java.util.Comparator.comparingInt(SeasonOutcome::clubId));
         // Every side's, men's and women's, as the job market has both
         Map<Integer, Division> sides = new HashMap<>(divisions);
@@ -197,7 +200,8 @@ final class Rollover {
         news.addAll(Records.achievementNews(Achievements.fromSeasons(start.management().seasons()),
                 Achievements.fromSeasons(career.management().seasons()), season, Weekly.SEASON_WEEKS));
 
-        SeasonReview review = SeasonReview.of(start, tables);
+        SeasonReview review = SeasonReview.of(start, tables)
+                .withDivisionAwards(SeasonAwards.of(awards, Category.MEN));
         // From here on the clubs are in the divisions they'll play in next season
         career = career.withCompetition(career.competition().withDivisions(divisions));
         career = winterBuilding(career);
@@ -208,6 +212,11 @@ final class Rollover {
         career = Groundspeople.winter(career, news);
         career = CoachingStaff.winter(career, news);
         career = Academies.winter(career, divisions, repository, players);
+        // Before the contracts, whose wages the season's awards raise
+        career = SeasonAwards.honour(career, awards);
+        if (career.userClub().isPresent()) {
+            news.addAll(SeasonAwards.news(awards, career.userClub().getAsInt(), season));
+        }
         career = contracts(career, news);
         career = Academies.leave(career, news);
         career = WomensWinter.winter(career, womensCoaching, repository, players, news);

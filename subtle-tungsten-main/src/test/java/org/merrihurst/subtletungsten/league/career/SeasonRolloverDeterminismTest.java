@@ -42,5 +42,6 @@ class SeasonRolloverDeterminismTest {
     // Repinned when wages rose more steeply for the best players (PlayerValuation.wage)
     // Repinned when the computer clubs' owners began taking dividends (ComputerClubPolicy.dividend), which leaves less
     // in the bank and so less in the boards' wage budgets
-    private static final String PINNED_DIGEST = "1720 1567 378113538 218921300 40 16 4 {ONE=4, TWO=47, THREE=58, FOUR=15, NATIONAL_NORTH=45, NATIONAL_SOUTH=3}";
+    // Repinned when season awards began raising what their winners ask to be paid (SeasonAwards)
+    private static final String PINNED_DIGEST = "1720 1565 378113538 219268900 40 16 4 {ONE=4, TWO=47, THREE=58, FOUR=15, NATIONAL_NORTH=45, NATIONAL_SOUTH=3}";
 }

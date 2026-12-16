@@ -51,6 +51,22 @@
             </div>
         </section>
         {{/-last}}{{/leaders}}
+        {{#divisionAwards}}{{#-first}}
+        <section class="card" aria-labelledby="awardsTitle" id="divisionAwards">
+            <div class="card-body p-4">
+                <h2 class="h5" id="awardsTitle">Season awards</h2>
+                <p class="small text-body-secondary">Your club's players are in bold.</p>
+        {{/-first}}
+                <details class="mb-2"{{#open}} open{{/open}}>
+                    <summary>{{division}}</summary>
+                    <ul class="mb-0">
+                        {{#winners}}<li{{#mine}} class="fw-semibold"{{/mine}}>{{title}}: {{player}} ({{club}}){{#figure}}, {{figure}}{{/figure}}</li>{{/winners}}
+                    </ul>
+                </details>
+        {{#-last}}
+            </div>
+        </section>
+        {{/-last}}{{/divisionAwards}}
         {{#retirements}}{{#-first}}
         <section class="card" aria-labelledby="retirementsTitle" id="retirements">
             <div class="card-body p-4">

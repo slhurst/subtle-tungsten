@@ -16,6 +16,7 @@
                 <p class="text-body-secondary mb-3">{{competition}}, week {{week}}</p>
                 <p class="mb-1"><strong id="scorecardScore">{{score}}</strong></p>
                 <p id="scorecardSummary" class="mb-0">{{summary}}</p>
+                {{#playerOfMatch}}<p id="playerOfMatch" class="mt-2 mb-0">Player of the match: {{#href}}<a href="{{href}}">{{name}}</a>{{/href}}{{^href}}{{name}}{{/href}} ({{figures}})</p>{{/playerOfMatch}}
             </div>
         </section>
         {{#innings}}
