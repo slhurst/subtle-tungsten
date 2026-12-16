@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.league.career;
 
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.competition.CupRound;
+import org.merrihurst.subtletungsten.league.competition.Rivalries;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
@@ -14,6 +15,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class PressTest {
@@ -74,7 +76,7 @@ class PressTest {
         assertEquals(first.id(), preview.fixtureId());
         assertTrue(preview.text().contains(name(us) + " host " + name(them)), preview.text());
         assertTrue(preview.text().contains("everything to prove"), preview.text());
-        assertTrue(!preview.headline().isEmpty());
+        assertFalse(preview.headline().isEmpty());
     }
 
     @Test
@@ -163,5 +165,49 @@ class PressTest {
         assertEquals(1, news.size(), news.toString());
         assertTrue(news.getFirst().text().matches(".*: A result\\. (The cup run goes on\\.|.* march on\\.)"),
                 news.getFirst().text());
+    }
+
+    @Test
+    void aRunInTellsOfWhatIsStillToBeWonAndLost() {
+        // Nobody has a point and there's one match left, so these can still go up and can still go down
+        Fixture last = fixture(22, us, them);
+
+        Press.Preview preview = Press.preview(career(), names(), us).orElseThrow();
+
+        assertTrue(preview.headline().contains("Survival") || preview.headline().contains("stay up"),
+                preview.headline());
+        assertTrue(preview.text().contains("not yet safe from the drop"), preview.text());
+        assertTrue(Press.reaction(career(), names(), last, result(last, Outcome.HOME_WIN), us)
+                .contains("fight to stay up"));
+    }
+
+    @Test
+    void aDerbyIsMadeMuchOf() {
+        var derby = repository.rivalries().stream().filter(r -> Rivalries.derby(r.strength())).findFirst()
+                .orElseThrow();
+        Fixture meeting = fixture(1, derby.clubId(), derby.otherClubId());
+
+        String preview = Press.preview(career(), names(), derby.clubId()).orElseThrow().text();
+        String won = Press.reaction(career(), names(), meeting, result(meeting, Outcome.HOME_WIN), derby.clubId());
+
+        assertTrue(preview.contains("nobody will need reminding"), preview);
+        assertTrue(won.contains("Bragging rights") || won.contains("savoured"), won);
+    }
+
+    @Test
+    void beatingASideWellAboveIsAnUpset() {
+        for (int week = 1; week <= 3; week++) {
+            played(week, us, two.get(2), Outcome.AWAY_WIN);
+            played(week, them, two.get(3), Outcome.HOME_WIN);
+        }
+        Fixture meeting = fixture(4, us, them);
+        // Plenty left to play, so no fight takes up the reaction's room
+        for (int week = 5; week < 5 + FixtureStakes.RUN_IN; week++) {
+            fixture(week, us, them);
+        }
+
+        String reaction = Press.reaction(career(), names(), meeting, result(meeting, Outcome.HOME_WIN), us);
+
+        assertTrue(reaction.contains("An upset"), reaction);
     }
 }

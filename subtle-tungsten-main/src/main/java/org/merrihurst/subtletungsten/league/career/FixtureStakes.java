@@ -39,8 +39,8 @@ final class FixtureStakes {
     /** How many go up from a division of the League, and how many go down. */
     private static final int PLACES = 2;
 
-    /** What a club can still win, or has still to avoid. */
-    enum Fight { TITLE, PROMOTION, RELEGATION }
+    /** What a club can still win, or has still to avoid, the most pressing first. */
+    enum Fight { TITLE, RELEGATION, PROMOTION }
 
     private FixtureStakes() {
     }

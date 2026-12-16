@@ -50,6 +50,9 @@ public final class Press {
     /** The most sentences a reaction runs to, the most important first. */
     private static final int REACTION = 2;
 
+    private static final List<String> NUMBERS = List.of("none", "one", "two", "three", "four", "five", "six", "seven",
+            "eight", "nine", "ten");
+
     private static final Comparator<Fixture> ORDER = Comparator.comparingInt(Fixture::week)
             .thenComparingInt(SeasonDays::start).thenComparingLong(Fixture::id);
 
@@ -271,9 +274,6 @@ public final class Press {
     private static String capitalised(String word) {
         return Character.toUpperCase(word.charAt(0)) + word.substring(1);
     }
-
-    private static final List<String> NUMBERS = List.of("none", "one", "two", "three", "four", "five", "six", "seven",
-            "eight", "nine", "ten");
 
     /**
      * @return the side's results this season, latest first, in any competition, without those never played out

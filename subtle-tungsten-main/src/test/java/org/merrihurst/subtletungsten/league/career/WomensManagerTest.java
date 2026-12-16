@@ -59,6 +59,15 @@ class WomensManagerTest {
     }
 
     @Test
+    void aWomensManagerIsPreviewedTheirSidesNextFixture() {
+        Career seen = WomensSeason.forUser(Season.FOUNDED);
+
+        Press.Preview preview = Press.preview(seen, new Clubs(Worlds.CLUBS, seen), KENT_WOMEN).orElseThrow();
+
+        assertTrue(preview.text().contains("Kent Women"), preview.text());
+    }
+
+    @Test
     void aWomensSideIsManagedWhileItsClubKeepsTheBusiness() {
         Career career = Season.FOUNDED;
         assertEquals(KENT_WOMEN, career.userClub().orElseThrow());
