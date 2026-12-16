@@ -228,7 +228,8 @@ stops Continue on a page that explains it and leads to the jobs. History pages: 
 the cup, the top run-scorer and wicket-taker, and each competition's leading run-scorers, wicket-takers and
 catchers, shown when a season ends), Honours (champions and cup winners by
 season, back through the pre-history), Records (the career's best scores, figures, partnerships and chases, and each
-club's all-time run-scorers and wicket-takers; see `docs/record-books.md`), and Clubs (each club's honours, records, past greats and ground).
+club's all-time run-scorers and wicket-takers; see `docs/record-books.md`), Achievements (goals the manager has earned and those still to try; see
+`docs/achievements.md`), and Clubs (each club's honours, records, past greats and ground).
 
 The Squad page lists your players with their contracts, form, tiredness, injury-risk rating and whether a part-timer
 can get the day off, with each player's career figures, season by season, who has got them out and whom they've got out (see

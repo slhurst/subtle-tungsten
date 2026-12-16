@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Achievements · Subtle Tungsten</title>
+    {{> partials/head}}
+</head>
+<body>
+{{> partials/header}}
+<main class="container st-container st-career">
+    {{> partials/careerNav}}
+    <div class="vstack gap-4">
+        <section class="card">
+            <div class="card-body p-4">
+                <h1 class="h3 mb-1">Achievements</h1>
+                <p class="text-body-secondary" id="earned">{{earned}} of {{total}} earned</p>
+                <h2 class="h6">Seasons</h2>
+                <ul class="list-group mb-3" id="seasonAchievements">
+                    {{#seasons}}
+                    <li class="list-group-item{{#earned}} list-group-item-success{{/earned}}">
+                        <div class="fw-semibold">{{title}}{{#earned}} <span class="badge text-bg-success">Earned</span>{{/earned}}</div>
+                        <div>{{description}}</div>
+                        {{#earned}}<div class="small">{{when}}</div>{{/earned}}
+                    </li>
+                    {{/seasons}}
+                </ul>
+                <h2 class="h6">Matches</h2>
+                <ul class="list-group" id="matchAchievements">
+                    {{#matches}}
+                    <li class="list-group-item{{#earned}} list-group-item-success{{/earned}}">
+                        <div class="fw-semibold">{{title}}{{#earned}} <span class="badge text-bg-success">Earned</span>{{/earned}}</div>
+                        <div>{{description}}</div>
+                        {{#earned}}<div class="small">{{when}}</div>{{/earned}}
+                    </li>
+                    {{/matches}}
+                </ul>
+            </div>
+        </section>
+    </div>
+</main>
+</body>
+</html>

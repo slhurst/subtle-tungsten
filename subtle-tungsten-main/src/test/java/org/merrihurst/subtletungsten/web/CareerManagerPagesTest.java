@@ -48,7 +48,8 @@ class CareerManagerPagesTest {
     void theManagersAndHistoryPagesShowACareer() throws Exception {
         get("/");
         for (String page : new String[]{"/career/board", "/career/jobs", "/career/review", "/career/honours",
-                "/career/clubs", "/career/clubs/18", "/career/sacked"}) {
+                "/career/clubs", "/career/clubs/18", "/career/sacked",
+                "/career/achievements"}) {
             assertTrue(get(page).contains("Start a career"), page);
         }
         post("/career/new", "name=Sam&club=unknown&seed=11&difficulty=EASY");
@@ -73,6 +74,10 @@ class CareerManagerPagesTest {
         assertTrue(jobs.contains("Your career"), jobs);
         assertEquals(400, post("/career/jobs", "action=dance").statusCode());
         assertEquals(409, post("/career/jobs", "action=accept&clubId=1").statusCode());
+
+        String achievements = get("/career/achievements");
+        assertTrue(achievements.contains("id=\"matchAchievements\""), achievements);
+        assertTrue(achievements.contains("Defend under 120 in a T20."), achievements);
 
         String honours = get("/career/honours");
         assertTrue(honours.contains("Most championships"), honours);
