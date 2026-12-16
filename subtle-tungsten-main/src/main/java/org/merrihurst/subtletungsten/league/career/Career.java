@@ -228,7 +228,9 @@ public record Career(long seed, int season, int week, String userName, World wor
         OptionalInt now = newManagement.userAppointment().map(Appointment::clubId).map(OptionalInt::of)
                 .orElseGet(OptionalInt::empty);
         if (!now.equals(userClub())) {
-            kept = squads.withDesk(squads.desk().forNewClub());
+            // Nor do the players of one club feel anything about the manager's choices at another
+            kept = squads.withDesk(squads.desk().forNewClub())
+                    .withDressingRoom(org.merrihurst.subtletungsten.league.squad.DressingRoom.EMPTY);
         }
         return new Career(seed, season, week, userName, world, market, kept, competition, money, newManagement,
                 news, own, id, decided, groundstaff, coaches, women, recordBook, matchups, difficulty, feats);

@@ -37,7 +37,11 @@ final class WeeklyMarket {
                     career.difficulty());
             state = round.state();
             deals.addAll(round.deals());
-            approaches = round.approaches();
+            approaches = new ArrayList<>(round.approaches());
+            // Those who want to leave are bid for too, from a generator of their own, so the market's round is the same
+            approaches.addAll(ComputerMarket.suitors(state, week, userClubs,
+                    career.squads().dressingRoom().wantingAway(),
+                    Streams.of(career.seed(), Purpose.DRESSING_ROOM, career.season(), week)));
         }
         MarketBook book = MarketBook.open(state, week);
         Stopgaps stopgaps = newcomers.stopgaps(week, 1);

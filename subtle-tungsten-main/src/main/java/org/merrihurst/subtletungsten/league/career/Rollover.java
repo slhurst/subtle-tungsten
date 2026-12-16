@@ -662,7 +662,8 @@ final class Rollover {
         for (int id : ids) {
             conditions.put(id, PlayerCondition.atStartOfSeason(random));
         }
-        return career.withSquads(career.squads().withConditions(conditions));
+        return career.withSquads(career.squads().withConditions(conditions)
+                .withDressingRoom(career.squads().dressingRoom().afterWinter()));
     }
 
     // The start of a season

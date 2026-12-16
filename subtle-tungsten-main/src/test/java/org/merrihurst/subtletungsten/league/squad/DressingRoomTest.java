@@ -1,0 +1,120 @@
+package org.merrihurst.subtletungsten.league.squad;
+
+import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
+import org.merrihurst.subtletungsten.model.players.BattingAttributes;
+import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
+import org.merrihurst.subtletungsten.model.players.Player;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class DressingRoomTest {
+
+    private static DressingRoom.Member member(int id, int age, int ability, long wage) {
+        return new DressingRoom.Member(new LeaguePlayer(id, new Player("Player " + id, new BattingAttributes(50), new BowlingAttributes(50), false), age, "English", false, 80),
+                ability, wage);
+    }
+
+    /** Sixteen players, the first the best, all paid alike. */
+    private static List<DressingRoom.Member> squad() {
+        return IntStream.rangeClosed(1, 16).mapToObj(id -> member(id, 27, 80 - id, 50_000)).toList();
+    }
+
+    private static final Set<Integer> FIRST_ELEVEN = IntStream.rangeClosed(2, 12).boxed().collect(Collectors.toSet());
+
+    private static DressingRoom matches(DressingRoom room, int count) {
+        for (int i = 0; i < count; i++) {
+            room = room.afterFixture(squad(), FIRST_ELEVEN, Set.of(), null).afterWeek(squad());
+        }
+        return room;
+    }
+
+    @Test
+    void aContentSquadPlaysAsItWould() {
+        List<Integer> ids = IntStream.rangeClosed(1, 16).boxed().toList();
+        ids.forEach(id -> assertEquals(0, DressingRoom.EMPTY.formLift(id, ids)));
+        assertEquals("Settled", DressingRoom.EMPTY.describe(1));
+    }
+
+    @Test
+    void theBestPlayerLeftOutAsksToLeaveInTime() {
+        DressingRoom room = matches(DressingRoom.EMPTY, 3);
+        assertFalse(room.wantsAway(1));
+        room = matches(room, 9);
+        assertTrue(room.wantsAway(1));
+        assertEquals("Wants to leave", room.describe(1));
+        assertEquals(DressingRoom.Grievance.LEFT_OUT, room.mood(1).grievance());
+        assertTrue(room.formLift(1, List.of(1)) < 0);
+        assertEquals(Set.of(1), room.wantingAway());
+    }
+
+    @Test
+    void thoseWhoDontExpectToPlayDontMind() {
+        DressingRoom room = matches(DressingRoom.EMPTY, 12);
+        assertEquals(0, room.mood(16).value());
+    }
+
+    @Test
+    void theInjuredAndThoseAtWorkDontMindMissingAMatch() {
+        DressingRoom room = DressingRoom.EMPTY.afterFixture(squad(), FIRST_ELEVEN, Set.of(1), null);
+        assertEquals(0, room.mood(1).value());
+    }
+
+    @Test
+    void aHappySquadGetsALift() {
+        DressingRoom room = matches(DressingRoom.EMPTY, 16);
+        List<Integer> squad = IntStream.rangeClosed(2, 12).boxed().toList();
+        assertEquals("Happy", room.describe(2));
+        assertEquals(DressingRoom.HAPPY_LIFT, room.formLift(2, squad));
+    }
+
+    @Test
+    void onlyAWageWellBelowTeamMatesOfTheSameAbilityIsResented() {
+        List<DressingRoom.Member> squad = new ArrayList<>();
+        squad.add(member(1, 27, 70, 30_000));
+        squad.add(member(2, 27, 70, 40_000));
+        for (int id = 3; id <= 6; id++) {
+            squad.add(member(id, 27, 71, 50_000));
+        }
+        squad.add(member(7, 19, 70, 5_000));
+        assertTrue(DressingRoom.underpaid(squad.get(0), squad));
+        assertFalse(DressingRoom.underpaid(squad.get(1), squad));
+        assertFalse(DressingRoom.underpaid(squad.get(6), squad));
+        DressingRoom room = DressingRoom.EMPTY;
+        for (int week = 0; week < 20; week++) {
+            room = room.afterWeek(squad);
+        }
+        assertTrue(room.wantsAway(1));
+        assertEquals(DressingRoom.Grievance.UNDERPAID, room.mood(1).grievance());
+    }
+
+    @Test
+    void onlyNamingSomeoneElseTakesTheCaptaincyAway() {
+        DressingRoom room = DressingRoom.EMPTY.afterFixture(squad(), FIRST_ELEVEN, Set.of(), 2);
+        double before = room.mood(2).value();
+        DressingRoom left = room.afterFixture(squad(), FIRST_ELEVEN, Set.of(), null);
+        assertTrue(left.mood(2).value() > before);
+        assertEquals(2, left.captain());
+        DressingRoom taken = left.afterFixture(squad(), FIRST_ELEVEN, Set.of(), 3);
+        assertEquals(DressingRoom.Grievance.CAPTAINCY, taken.mood(2).grievance());
+        assertEquals("Unhappy", taken.describe(2));
+    }
+
+    @Test
+    void theWinterAndALeaversDepartureSettleThings() {
+        DressingRoom room = new DressingRoom(Map.of(1, new DressingRoom.Mood(-0.8, true,
+                DressingRoom.Grievance.LEFT_OUT)), null);
+        DressingRoom wintered = room.afterWinter();
+        assertEquals(-0.4, wintered.mood(1).value(), 1e-9);
+        assertTrue(wintered.wantsAway(1));
+        assertFalse(wintered.afterWinter().wantsAway(1));
+        assertEquals(Map.of(), room.afterWeek(List.of()).moods());
+    }
+}

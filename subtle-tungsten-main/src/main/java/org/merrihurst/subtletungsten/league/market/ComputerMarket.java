@@ -512,6 +512,39 @@ public final class ComputerMarket {
     }
 
     /**
+     * Bids for those of the user's players who want to leave: word gets round, so each has a suitor if any club would
+     * have them, at about what they're worth. None in the week a window closes, as with any approach.
+     *
+     * @param wanted the ids of those who have asked to leave
+     */
+    public static List<Bid> suitors(MarketState state, int week, Set<Integer> userClubs, Set<Integer> wanted,
+                                    RandomGenerator random) {
+        if (wanted.isEmpty() || TransferWindow.closing(week)) {
+            return List.of();
+        }
+        MarketBook book = MarketBook.open(state, week);
+        List<Integer> computers = computerClubs(book, userClubs);
+        List<Bid> bids = new ArrayList<>();
+        for (int userClub : userClubs.stream().sorted().toList()) {
+            for (LeaguePlayer player : book.ownPlayers(userClub).stream()
+                    .filter(p -> wanted.contains(p.id())).sorted(BEST_FIRST).toList()) {
+                long fee = PlayerValuation.roundToHundred(book.value(player.id()) * (0.8 + 0.3 * random.nextDouble()));
+                List<Bid> suitable = computers.stream().map(buyer -> new Bid(buyer, player.id(), fee))
+                        .filter(bid -> PlayerValuation.ability(player.player())
+                                > starterStandard(book.ownPlayers(bid.buyerClubId()))
+                                && book.transferBlock(bid).isEmpty()
+                                && affordsTerms(book, player.id(), bid.buyerClubId(),
+                                book.demand(player.id(), bid.buyerClubId())))
+                        .toList();
+                if (!suitable.isEmpty()) {
+                    bids.add(suitable.get(random.nextInt(suitable.size())));
+                }
+            }
+        }
+        return bids;
+    }
+
+    /**
      * Bids from computer clubs for the user's players, each from a club the player would better and which can pay.
      */
     private static List<Bid> approaches(MarketBook book, List<Integer> computers, Set<Integer> userClubs,

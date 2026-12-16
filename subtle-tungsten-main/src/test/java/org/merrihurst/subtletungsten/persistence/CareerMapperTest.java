@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.persistence;
 
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
+import org.merrihurst.subtletungsten.league.squad.DressingRoom;
 import org.merrihurst.subtletungsten.model.Dismissals;
 import org.merrihurst.subtletungsten.league.records.Achievement;
 import org.merrihurst.subtletungsten.league.records.Feat;
@@ -156,6 +157,27 @@ class CareerMapperTest {
                 gzip(old)));
         assertEquals(Map.of(), read.squads().accolades());
         assertTrue(read.market().players().stream().allMatch(p -> p.acclaim() == 0));
+    }
+
+    @Test
+    void aCareerSavedBeforeThereWasADressingRoomReadsAsContent() throws Exception {
+        Career career = Worlds.founded();
+        String json = json(CareerMapper.encode(career));
+        String old = json.replace(",\"dressingRoom\":{\"moods\":{},\"captain\":null}", "");
+        assertNotEquals(json, old);
+        Career read = CareerMapper.decode(new StoredSnapshot(career.season(), 0, true, CareerMapper.FORMAT_VERSION,
+                gzip(old)));
+        assertEquals(DressingRoom.EMPTY, read.squads().dressingRoom());
+    }
+
+    @Test
+    void aDressingRoomIsSaved() {
+        DressingRoom room = new DressingRoom(Map.of(7, new DressingRoom.Mood(-0.7, true,
+                DressingRoom.Grievance.UNDERPAID)), 3);
+        Career career = Worlds.founded();
+        Career read = CareerMapper.decode(CareerMapper.encode(
+                career.withSquads(career.squads().withDressingRoom(room))));
+        assertEquals(room, read.squads().dressingRoom());
     }
 
     @Test
