@@ -24,14 +24,15 @@ $(function () {
             innings: data.innings, over: data.over, delivery: data.delivery, scripted: data.scripted === "true",
             title: data.title, inningsName: data.inningsName, battingTeam: data.battingTeam, ball: data.ball,
             bowler: data.bowler, batter: data.batter, outcome: data.outcome, score: data.score,
-            scoreBefore: data.scoreBefore, scoreAfter: data.scoreAfter
+            scoreBefore: data.scoreBefore, scoreAfter: data.scoreAfter, chance: data.chance
         };
     }).get();
 
     function fromServer(highlight) {
         var scoreline = highlight.moment && highlight.moment.scoreline;
         return $.extend({}, highlight, { scoreBefore: scoreline ? scoreline.before : "",
-            scoreAfter: scoreline ? scoreline.after : "" });
+            scoreAfter: scoreline ? scoreline.after : "",
+            chance: highlight.moment && highlight.moment.chance });
     }
     // Whether the picture can't be drawn, when the words are all there is
     var unable = !webgl();
@@ -73,7 +74,7 @@ $(function () {
     }
 
     function caption(item) {
-        return matchup(item) + ": " + item.outcome;
+        return matchup(item) + ": " + item.outcome + (item.chance ? ". " + item.chance : "");
     }
 
     function where(item) {

@@ -18,10 +18,14 @@ function renderInsight(insight) {
     renderConditions(insight.conditions);
     renderRecentOvers(insight.recentOvers);
     renderFallOfWickets(insight.fallOfWickets);
-    $(".chart").each(function () {
+    $(".chart[data-chart]").each(function () {
         renderChart(this);
     });
     $("#insight").removeClass("hidden");
+    // Absent where this script runs without winChance.js, as in its tests
+    if (typeof winChance !== "undefined") {
+        winChance.refresh();
+    }
 }
 
 function counted(n, noun) {
@@ -331,7 +335,7 @@ $(function () {
             }
         });
     });
-    $(".chart-plot").each(function () {
+    $(".chart[data-chart] .chart-plot").each(function () {
         observer.observe(this);
     });
 });

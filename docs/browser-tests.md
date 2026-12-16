@@ -11,7 +11,8 @@ is unit tested instead (`js-tests.md`).
   colours than a background alone has). A few more draw the made-up grounds, a left-hander, spin and a women's match.
   One moment is played through.
 - **A single match:** the sides, the XI and the toss, one T20 over on the match page with every moment on (answering
-  whatever stops play), the rest of the match simulated, and one highlight played in 3D on the end page.
+  whatever stops play), the rest of the match simulated, and one highlight played in 3D on the end page. The chart of win
+  chances is checked to draw on both pages.
 
 Any uncaught exception or console error fails a test, as does `moments.js` giving up on 3D, which the page otherwise
 survives silently.

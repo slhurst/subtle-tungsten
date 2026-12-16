@@ -135,6 +135,13 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
      * @param occasion where the match is played and what rides on it
      */
     public static InningsView of(Match match, Captain captain, Occasion occasion) {
+        return of(match, captain, occasion, WinChances.NONE);
+    }
+
+    /**
+     * {@link #of(Match, Captain, Occasion)} with the chances of the result, for the moments to show.
+     */
+    static InningsView of(Match match, Captain captain, Occasion occasion, WinChances chances) {
         Innings innings = match.getLatestInnings();
         Team bowlingTeam = innings.getBowlingTeam();
         boolean playerBatting = innings.getBattingTeam().equals(match.playerTeam());
@@ -200,7 +207,7 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
                 playerBatting, batter(innings, innings.nextStriker()),
                 batter(innings, innings.nextNonStriker()), nextBowler, defaultBowler, scorecard,
                 thisOver,
-                Commentator.annotate(replayBalls(match, occasion), commentary),
+                Commentator.annotate(replayBalls(match, occasion, chances), commentary),
                 batterChoices, wicket,
                 innings.canDeclare() ? declareWarning(match) : null, breakInPlay, Commentator.recent(commentary),
                 MatchInsights.of(match, captain),
@@ -295,10 +302,18 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
      * @param occasion its ground, whose rope the scripts are made for, and its stakes, which lift every moment
      */
     static List<MatchState.Ball> replayBalls(Match match, Occasion occasion) {
+        return replayBalls(match, occasion, WinChances.NONE);
+    }
+
+    static List<MatchState.Ball> replayBalls(Match match, Occasion occasion, WinChances chances) {
         Innings innings = match.getLatestInnings();
-        List<List<Optional<Moment>>> moments = moments(match, innings, occasion);
+        // Only the latest over is shown, so only its balls are asked whether they swung the match
+        int last = innings.getOvers().size() - (innings.getPartOver() == null ? 1 : 0);
+        MomentRule.Swings swings = chances.swings(match, match.inningses().size() - 1);
+        List<List<Optional<Moment>>> moments = MomentRule.of(match, innings, occasion.stakes(),
+                occasion.records(), (over, ball) -> over == last && swings.swung(over, ball));
         return moments.isEmpty() ? List.of()
-                : overBalls(match, match.inningses().size(), moments.size() - 1, moments.getLast(), occasion);
+                : overBalls(match, match.inningses().size(), moments.size() - 1, moments.getLast(), occasion, chances);
     }
 
     /**
@@ -308,8 +323,9 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
      * @return the moment each ball of the innings is, if it's one, as {@link MomentRule#of(Match, Innings, Stakes)}
      * lists them. Everything that shows a moment asks here, so a ball weighs the same wherever it's shown
      */
-    static List<List<Optional<Moment>>> moments(Match match, Innings innings, Occasion occasion) {
-        return MomentRule.of(match, innings, occasion.stakes(), occasion.records());
+    static List<List<Optional<Moment>>> moments(Match match, Innings innings, Occasion occasion, WinChances chances) {
+        return MomentRule.of(match, innings, occasion.stakes(), occasion.records(),
+                chances.swings(match, match.inningses().indexOf(innings)));
     }
 
     /**
@@ -323,7 +339,7 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
      * @param occasion      the match's, whose rope the scripts are made for
      */
     static List<MatchState.Ball> overBalls(Match match, int inningsNumber, int overIndex,
-                                           List<Optional<Moment>> moments, Occasion occasion) {
+                                           List<Optional<Moment>> moments, Occasion occasion, WinChances chances) {
         long matchId = match.id();
         Innings innings = match.inningses().get(inningsNumber - 1);
         List<Over> overs = innings.getOvers();
@@ -377,6 +393,7 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
                     tally.atCrease(innings, after.striker()), tally.atCrease(innings, after.nonStriker()),
                     ShotDirection.of(matchId, inningsNumber, overNumber, delivery, ball, bowler,
                             keeper, ball.trajectory(), placement));
+            int position = bowledBefore + i;
             replay.add(described.withLanding(landing(towards, ball.trajectory(), bowler))
                     .withMoment(moments.get(i).map(m -> moment(m, ball.awaitingReview(),
                             () -> new MomentBall(ball, bowler, keeper,
@@ -384,6 +401,8 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
                             .withCategory(match.category()))
                             .withScoreline(scorelines.either(runsBefore, wicketsBefore, ballsBefore,
                                     tally.runs, tally.wickets, tally.legalBalls)))
+                            .map(told -> ball.awaitingReview() || !MomentThreshold.anyLets(told.weight()) ? told
+                                    : told.withChance(chances.moved(match, inningsNumber - 1, position)))
                             .orElse(null))
                     .withField(FieldViews.view(setting, placement,
                             ball.batter().battingAttributes().hand())));

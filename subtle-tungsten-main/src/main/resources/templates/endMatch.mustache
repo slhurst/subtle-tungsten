@@ -4,10 +4,12 @@
     <title>Result · Subtle Tungsten</title>
     {{> partials/head}}
     <link href="/between.css" rel="stylesheet">
+    <link href="/insight.css" rel="stylesheet">
+    <script src="/webjars/jquery/jquery.min.js"></script>
+    <script src="/winChance.js"></script>
     {{#reel}}
     {{! The reel's picture is the innings page's, so it's styled there. Without scripts the list is still there to read }}
     <link href="/atmosphere.css" rel="stylesheet">
-    <script src="/webjars/jquery/jquery.min.js"></script>
     <script src="/moments.js"></script>
     <script src="/highlights.js"></script>
     {{/reel}}
@@ -46,6 +48,12 @@
                 <a class="btn {{#singleMatch}}btn-outline-primary{{/singleMatch}}{{^singleMatch}}btn-primary{{/singleMatch}} btn-lg px-4" href="/">Back to main menu</a>
                 {{/careerMatch}}
             </div>
+        </div>
+    </div>
+    <div class="card mb-4">
+        <div class="card-body">
+            <p id="turningPoint" class="mb-3 hidden"><strong>Turning point:</strong> <span></span></p>
+            {{> partials/winChance}}
         </div>
     </div>
     {{#reel}}
@@ -90,8 +98,9 @@
                 data-scripted="{{scripted}}" data-title="{{title}}" data-innings-name="{{inningsName}}"
                 data-batting-team="{{battingTeam}}" data-ball="{{ball}}" data-bowler="{{bowler}}" data-batter="{{batter}}"
                 data-outcome="{{outcome}}" data-score="{{score}}"
-                data-score-before="{{moment.scoreline.before}}" data-score-after="{{moment.scoreline.after}}">
-                <span class="highlight-text"><span class="badge text-bg-secondary me-1">{{title}}</span> {{caption}}</span>
+                data-score-before="{{moment.scoreline.before}}" data-score-after="{{moment.scoreline.after}}"
+                data-chance="{{#moment.chance}}{{.}}{{/moment.chance}}">
+                <span class="highlight-text"><span class="badge text-bg-secondary me-1">{{title}}</span> {{caption}}{{#moment.chance}} <span class="small text-body-secondary">{{moment.chance}}</span>{{/moment.chance}}</span>
                 <span class="small text-body-secondary">{{battingTeam}} {{score}}, {{inningsName}}</span>
             </li>
             {{/highlights}}

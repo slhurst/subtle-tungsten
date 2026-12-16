@@ -54,6 +54,8 @@ public class Innings {
      * replacement made since.
      */
     private Team battingTeam;
+    /** The batting side as it began, which {@link #battingTeam} may have moved on from with replacements. */
+    private final Team startingTeam;
     private final Team bowlingTeam;
     private final Function<ImmutableList<Over>, Boolean> shouldDeclare;
     private final MatchType matchType;
@@ -94,6 +96,7 @@ public class Innings {
     public Innings(Team bowlingTeam, Team battingTeam, Function<ImmutableList<Over>, Boolean> shouldDeclare, MatchType matchType) {
         this.bowlingTeam = bowlingTeam;
         this.battingTeam = battingTeam;
+        this.startingTeam = battingTeam;
         this.shouldDeclare = shouldDeclare;
         this.overs = new ArrayList<>();
         this.status = NEW;
@@ -328,6 +331,26 @@ public class Innings {
             }
         }
         return Set.copyOf(replaced);
+    }
+
+    /**
+     * A copy of this innings, which can be played on without touching this one, as it stood after some of its overs and
+     * the balls of the next. Asked for all its overs and the part-over it has, it's the innings as it is; anything
+     * earlier is in progress, or yet to start, with the field changes up to then.
+     *
+     * @param overCount     how many of the finished overs it has
+     * @param part          the over being bowled then, or {@code null} between overs
+     * @param shouldDeclare when the copy's captain declares, as this innings' own may be the user's, who never does
+     */
+    public Innings copyAt(int overCount, PartOver part, Function<ImmutableList<Over>, Boolean> shouldDeclare) {
+        boolean exact = overCount == overs.size() && part == partOver;
+        List<Over> earlier = overs.subList(0, overCount);
+        int balls = earlier.stream().mapToInt(o -> o.ballResults().size()).sum()
+                + (part == null ? 0 : part.balls().size());
+        InningsStatus then = exact ? status : overCount == 0 && part == null ? NEW : IN_PROGRESS;
+        return restore(bowlingTeam, startingTeam, shouldDeclare, matchType, new State(earlier, part, then,
+                exact && declared, runsToWin, getMaxOvers(), aggression,
+                fieldChanges.stream().filter(c -> exact || c.ball() <= balls).toList(), keptFields, unfit));
     }
 
     /**

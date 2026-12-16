@@ -32,7 +32,9 @@ public record Moment(Kind kind, int weight, Celebration celebration) {
         /** A four off the bat. */
         FOUR,
         /** A dropped catch or a missed stumping. */
-        DROPPED
+        DROPPED,
+        /** A ball that swung the chances of the result, and is nothing else. */
+        SWING
     }
 
     /**

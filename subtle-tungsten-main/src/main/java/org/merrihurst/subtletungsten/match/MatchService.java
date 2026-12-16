@@ -68,6 +68,7 @@ public class MatchService {
     private final Captain captain;
     private final MatchSaver matchSaver;
     private final Occasions occasions;
+    private final WinChances chances;
 
     /**
      * The occasion of the match a request is about, for whatever describes the innings while answering it. It's looked
@@ -83,7 +84,15 @@ public class MatchService {
      */
     public MatchService(MatchRepository matchRepository, InningsCalculator inningsCalculator, Captain captain,
                         MatchSaver matchSaver) {
-        this(matchRepository, inningsCalculator, captain, matchSaver, Occasions.NONE);
+        this(matchRepository, inningsCalculator, captain, matchSaver, Occasions.NONE, WinChances.NONE);
+    }
+
+    /**
+     * A service that says nothing of the chances of the result.
+     */
+    public MatchService(MatchRepository matchRepository, InningsCalculator inningsCalculator, Captain captain,
+                        MatchSaver matchSaver, Occasions occasions) {
+        this(matchRepository, inningsCalculator, captain, matchSaver, occasions, WinChances.NONE);
     }
 
     /**
@@ -92,7 +101,8 @@ public class MatchService {
      */
     @Autowired
     public MatchService(MatchRepository matchRepository, InningsCalculator inningsCalculator, Captain captain,
-                        MatchSaver matchSaver, Occasions occasions) {
+                        MatchSaver matchSaver, Occasions occasions, WinChances chances) {
+        this.chances = chances;
         this.matchRepository = matchRepository;
         this.inningsCalculator = inningsCalculator;
         this.captain = captain;
@@ -172,7 +182,7 @@ public class MatchService {
         // Before the innings' lock, as it may take the career's
         Occasion occasion = latest == null ? Occasion.plain(match) : occasions.of(clientId, match);
         InningsView view = latest == null ? null : locked(latest,
-                () -> latest.getStatus() == InningsStatus.COMPLETE ? null : InningsView.of(match, captain, occasion));
+                () -> latest.getStatus() == InningsStatus.COMPLETE ? null : InningsView.of(match, captain, occasion, chances));
         if (view == null) {
             return null;
         }
@@ -202,7 +212,7 @@ public class MatchService {
      * @return where the latest innings of the match has got to. Never call it while holding the match's lock
      */
     InningsView view(Match match) {
-        return locked(match.getLatestInnings(), () -> InningsView.of(match, captain));
+        return locked(match.getLatestInnings(), () -> InningsView.of(match, captain, Occasion.plain(match), chances));
     }
 
     /**
@@ -709,7 +719,7 @@ public class MatchService {
     private Reply reply(Match match, Innings innings, OverOutcome outcome) {
         return switch (outcome) {
             case OverOutcome.Complete _ -> new Reply.InningsComplete(match.id(), Commentator.annotate(
-                    InningsView.replayBalls(match, occasion()),
+                    InningsView.replayBalls(match, occasion(), chances),
                     Commentator.commentary(match)));
             case OverOutcome.Rejected rejected -> new Reply.Refused(rejected.reason());
             case OverOutcome.Bowled _, OverOutcome.NeedsBatter _, OverOutcome.NeedsReview _,
@@ -736,7 +746,7 @@ public class MatchService {
     }
 
     private Reply inPlay(Match match) {
-        return new Reply.InPlay(InningsView.of(match, captain, occasion()));
+        return new Reply.InPlay(InningsView.of(match, captain, occasion(), chances));
     }
 
     /**
