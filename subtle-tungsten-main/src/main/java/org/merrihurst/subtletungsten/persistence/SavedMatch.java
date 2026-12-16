@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.persistence;
 import org.merrihurst.subtletungsten.model.HeadToHead;
 import org.merrihurst.subtletungsten.model.Appeal;
 import org.merrihurst.subtletungsten.model.Category;
+import org.merrihurst.subtletungsten.model.Difficulty;
 import org.merrihurst.subtletungsten.model.Extra;
 import org.merrihurst.subtletungsten.model.Fumble;
 import org.merrihurst.subtletungsten.model.MatchType;
@@ -60,8 +61,9 @@ public record SavedMatch(long id, MatchType type, SavedToss toss, SavedTeam play
      */
     public record MatchRow(long id, MatchType type, SavedToss toss, SavedTeam playerTeam, SavedTeam opposingTeam,
                            SavedWeather weather, SavedPitch pitch, SavedFitness fitness, SavedGround ground,
-                           Category category, List<SavedReserves> reserves) {
+                           Category category, List<SavedReserves> reserves, Difficulty difficulty) {
         public MatchRow {
+            Objects.requireNonNull(difficulty, "difficulty");
             reserves = List.copyOf(Objects.requireNonNull(reserves, "reserves"));
             Objects.requireNonNull(category, "category");
             Objects.requireNonNull(ground, "ground");

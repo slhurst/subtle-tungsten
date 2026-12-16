@@ -193,7 +193,7 @@ class MatchRepositoryLoadTest {
     @Test
     void aMatchSavedInAFormatTooOldToReadIsSkippedButKeepsItsId() {
         StoredMatch current = row(3, null);
-        StoredMatch older = new StoredMatch(current.clientId(), 3, null, MatchMapper.FORMAT_VERSION - 10,
+        StoredMatch older = new StoredMatch(current.clientId(), 3, null, 13,
                 current.json(), current.inningses());
 
         MatchRepository repository = load(row(1, null), older);

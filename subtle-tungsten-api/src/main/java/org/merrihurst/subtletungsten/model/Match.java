@@ -32,10 +32,11 @@ import java.util.stream.Collectors;
  * @param ground   where it's played, chosen when it was made. Its home side, if it has one, is one of the two playing
  * @param category whose game it is. Both sides are of it, as no team is mixed
  * @param reserves who each side can bring on to replace a concussed batter
+ * @param difficulty how well the computer's captain plays against the user
  */
 public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, Team opposingTeam, MatchType type,
                     Toss toss, MatchWeather weather, PitchSurface surface, MatchFitness fitness, MatchGround ground,
-                    Category category, Reserves reserves) {
+                    Category category, Reserves reserves, Difficulty difficulty) {
 
     /**
      * The time lost to changing innings in a multi-day match, in overs
@@ -99,7 +100,18 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
                 Reserves.NONE);
     }
 
+    /**
+     * A match against the computer's captain as they ordinarily play, as every match was before there was a choice.
+     */
+    public Match(long id, ImmutableList<Innings> inningses, Team playerTeam, Team opposingTeam, MatchType type,
+                 Toss toss, MatchWeather weather, PitchSurface surface, MatchFitness fitness, MatchGround ground,
+                 Category category, Reserves reserves) {
+        this(id, inningses, playerTeam, opposingTeam, type, toss, weather, surface, fitness, ground, category,
+                reserves, Difficulty.NORMAL);
+    }
+
     public Match {
+        Objects.requireNonNull(difficulty, "difficulty");
         Objects.requireNonNull(reserves, "reserves");
         Objects.requireNonNull(weather, "weather");
         Objects.requireNonNull(surface, "surface");
@@ -124,7 +136,7 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
                 .add(innings)
                 .build();
         return new Match(id, newInningses, playerTeam, opposingTeam, type, toss, weather, surface, fitness, ground,
-                category, reserves);
+                category, reserves, difficulty);
     }
 
     /**
@@ -137,32 +149,37 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
             throw new IllegalStateException("No innings has started");
         }
         return new Match(id, inningses.subList(0, inningses.size() - 1), playerTeam, opposingTeam, type, toss, weather,
-                surface, fitness, ground, category, reserves);
+                surface, fitness, ground, category, reserves, difficulty);
     }
 
     public Match withToss(Toss toss) {
         return new Match(id, inningses, playerTeam, opposingTeam, type, toss, weather, surface, fitness, ground,
-                category, reserves);
+                category, reserves, difficulty);
     }
 
     public Match withFitness(MatchFitness fitness) {
         return new Match(id, inningses, playerTeam, opposingTeam, type, toss, weather, surface, fitness, ground,
-                category, reserves);
+                category, reserves, difficulty);
     }
 
     public Match withGround(MatchGround ground) {
         return new Match(id, inningses, playerTeam, opposingTeam, type, toss, weather, surface, fitness, ground,
-                category, reserves);
+                category, reserves, difficulty);
     }
 
     public Match withReserves(Reserves reserves) {
         return new Match(id, inningses, playerTeam, opposingTeam, type, toss, weather, surface, fitness, ground,
-                category, reserves);
+                category, reserves, difficulty);
     }
 
     public Match withCategory(Category category) {
         return new Match(id, inningses, playerTeam, opposingTeam, type, toss, weather, surface, fitness, ground,
-                category, reserves);
+                category, reserves, difficulty);
+    }
+
+    public Match withDifficulty(Difficulty difficulty) {
+        return new Match(id, inningses, playerTeam, opposingTeam, type, toss, weather, surface, fitness, ground,
+                category, reserves, difficulty);
     }
 
     /**

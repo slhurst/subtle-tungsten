@@ -599,7 +599,7 @@ final class Rollover {
         // The user renews their own players, who go if they haven't
         Newcomers newcomers = new Newcomers(career, repository, players);
         SeasonEnd end = ComputerMarket.endSeason(Treasury.sync(career), career.userClubs(),
-                newcomers.stopgaps(WINTER_WEEK, 0));
+                newcomers.stopgaps(WINTER_WEEK, 0), career.difficulty());
         for (int club : end.shortClubs()) {
             news.add(new NewsItem(career.season(), 24, repository.club(club).name()
                     + " can't find enough players to field a side"));
@@ -855,7 +855,7 @@ final class Rollover {
             Newcomers newcomers = new Newcomers(current, repository, players);
             MarketRound traded = ComputerMarket.trade(state, 0, current.userClubs(),
                     Streams.of(current.seed(), Purpose.MARKET, current.season(), 0, round),
-                    newcomers.stopgaps(0, round));
+                    newcomers.stopgaps(0, round), current.difficulty());
             Career moved = current.withMarket(traded.state())
                     .withSquads(current.squads().withAcademy(newcomers.academy()));
             news.addAll(Transfers.news(moved, traded.deals(), 0));

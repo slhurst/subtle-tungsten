@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.career;
 
+import org.merrihurst.subtletungsten.model.Difficulty;
 import org.merrihurst.subtletungsten.engine.moment.Stakes;
 import org.merrihurst.subtletungsten.league.competition.CupRound;
 import org.merrihurst.subtletungsten.match.MatchService;
@@ -83,6 +84,15 @@ public class CareerService {
      * @throws Busy         if too many are being founded already
      */
     public void start(UUID clientId, String userName, OptionalInt club, long seed, boolean replace) {
+        start(clientId, userName, club, seed, replace, Difficulty.NORMAL);
+    }
+
+    /**
+     * As {@link #start(UUID, String, OptionalInt, long, boolean)}, with the computer as hard to beat as
+     * {@code difficulty} says. The world founded is the same at every difficulty.
+     */
+    public void start(UUID clientId, String userName, OptionalInt club, long seed, boolean replace,
+                      Difficulty difficulty) {
         if (!replace && careers.has(clientId)) {
             throw new CareerExists();
         }
@@ -95,7 +105,7 @@ public class CareerService {
         } finally {
             founding.release();
         }
-        if (!careers.start(clientId, founded.withId(UUID.randomUUID()), replace)) {
+        if (!careers.start(clientId, founded.withDifficulty(difficulty).withId(UUID.randomUUID()), replace)) {
             throw new CareerExists();
         }
         ahead.cancel(clientId);
@@ -217,6 +227,7 @@ public class CareerService {
             Match match = setup.createLeagueMatch(clientId, token, prepared.playerTeam(), prepared.opposition(),
                     prepared.type(), prepared.weather(), prepared.surface(), prepared.coin(), prepared.fitness(),
                     prepared.ground(), identified.userCategory(), prepared.reserves());
+            setup.setDifficulty(clientId, match.id(), identified.difficulty());
             return Change.of(engine.linked(identified, prepared, match.id()), match.id());
         });
         ahead.submit(clientId);
@@ -265,6 +276,14 @@ public class CareerService {
     public void resign(UUID clientId) {
         change(clientId, engine::resign);
         ahead.cancel(clientId);
+    }
+
+    /**
+     * Makes the computer harder or easier to beat from here on. A match already tossed for keeps the difficulty it
+     * had, as do the other clubs' business and results so far.
+     */
+    public void setDifficulty(UUID clientId, Difficulty difficulty) {
+        change(clientId, career -> career.withDifficulty(difficulty));
     }
 
     private void change(UUID clientId, UnaryOperator<Career> change) {

@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.web.controller;
 
+import org.merrihurst.subtletungsten.model.Difficulty;
 import org.merrihurst.subtletungsten.api.dto.toclient.Highlight;
 import org.merrihurst.subtletungsten.engine.moment.MomentThreshold;
 import org.merrihurst.subtletungsten.web.MatchDto;
@@ -200,9 +201,10 @@ public class MainController {
         Team oppositionTeam = oppositionSquad.defaultTeam();
         Match match = matchSetup.createMatch(clientId, token, playerTeam, oppositionTeam, type, fixture.venue(),
                 fixture.category());
+        match = matchSetup.setDifficulty(clientId, match.id(), fixture.difficulty());
         // A match that has been tossed for keeps its teams, so the page says if they aren't the ones just submitted
         String kept = MatchSetup.sameFixture(match, playerTeam, oppositionTeam, type, fixture.venue(),
-                fixture.category()) ? ""
+                fixture.category()) && match.difficulty() == fixture.difficulty() ? ""
                 : "&kept=true";
         return new ModelAndView("redirect:/match?matchId=" + match.id() + kept);
     }
@@ -243,7 +245,7 @@ public class MainController {
      */
     record SelectXiPage(Squad squad, UUID token, List<SquadPlayer> players, Squad opposition,
                         List<Player> oppositionXi, MatchType type, String groundKey, Category category,
-                        Outlook outlook, String error) {
+                        Outlook outlook, String error, Difficulty difficulty) {
     }
 
     private ModelAndView selectXi(Fixture fixture, UUID token, List<String> selected, String keeper, String error,
@@ -264,8 +266,8 @@ public class MainController {
         MatchSetup.Conditions conditions = matchSetup.conditions(token, type, fixture.venue());
         return PageModel.view("selectXI", new SelectXiPage(squad, token, rows, opposition,
                 opposition.defaultTeam().players(), type, fixture.ground(), fixture.category(),
-                Outlook.of(type, conditions.weather(), conditions.surface()).at(fixture.venue().ground()), error),
-                model);
+                Outlook.of(type, conditions.weather(), conditions.surface()).at(fixture.venue().ground()), error,
+                fixture.difficulty()), model);
     }
 
     private Fixture getFixture(TeamsForm form) {
@@ -291,8 +293,14 @@ public class MainController {
         String ground = form.ground() == null ? StandaloneGrounds.NEUTRAL : form.ground();
         Venue venue = grounds.venue(ground)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "No ground " + ground));
+        Difficulty difficulty;
+        try {
+            difficulty = form.difficulty() == null ? Difficulty.NORMAL : Difficulty.valueOf(form.difficulty());
+        } catch (IllegalArgumentException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No difficulty " + form.difficulty());
+        }
         return new Fixture(player, opposition, type, ground, category == Category.WOMEN ? venue.forWomen() : venue,
-                category);
+                category, difficulty);
     }
 
     /**
@@ -598,7 +606,7 @@ public class MainController {
      * @param category whose game it is, the men's if the form doesn't say
      */
     private record TeamsForm(String team1, String team2, String type, String ground, String category,
-                             String overs) {
+                             String overs, String difficulty) {
     }
 
     /**
@@ -611,7 +619,7 @@ public class MainController {
      * @param ground the key the form named the ground by
      */
     private record Fixture(Squad player, Squad opposition, MatchType type, String ground, Venue venue,
-                           Category category) {
+                           Category category, Difficulty difficulty) {
     }
 
     private record TossForm(long matchId, String call) {

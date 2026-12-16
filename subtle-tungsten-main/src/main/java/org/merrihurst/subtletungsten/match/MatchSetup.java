@@ -6,6 +6,7 @@ import org.merrihurst.subtletungsten.engine.WeatherForecast;
 import org.merrihurst.subtletungsten.match.MatchService.RequestRefused;
 import org.merrihurst.subtletungsten.match.MatchService.RequestRefused.Reason;
 import org.merrihurst.subtletungsten.model.Category;
+import org.merrihurst.subtletungsten.model.Difficulty;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchFitness;
 import org.merrihurst.subtletungsten.model.MatchType;
@@ -194,6 +195,20 @@ public class MatchSetup {
         matchRepository.fixCoin(clientId, match.id(), coin);
         matches.save(clientId, match.id());
         return match;
+    }
+
+    /**
+     * Sets how well the computer's captain plays in a match that hasn't been tossed for. One that has been keeps the
+     * difficulty it was tossed at.
+     *
+     * @return the match as it now is
+     */
+    public Match setDifficulty(UUID clientId, long matchId, Difficulty difficulty) {
+        Match updated = matchRepository.update(clientId, matchId,
+                current -> current.toss() != null || current.difficulty() == difficulty ? current
+                        : current.withDifficulty(difficulty));
+        matches.save(clientId, updated.id());
+        return updated;
     }
 
     private MatchWeather drawWeather(MatchType type, RandomGenerator random) {

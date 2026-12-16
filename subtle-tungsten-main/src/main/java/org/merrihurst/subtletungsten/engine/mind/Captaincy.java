@@ -57,6 +57,15 @@ public final class Captaincy {
     static final double MOST_LAPSES = 0.25;
 
     /**
+     * The share of calls the computer's captain misses on an easy game, over and above any its captain would miss
+     * anyway.
+     */
+    static final double EASY_LAPSES = 0.4;
+
+    /** Sets the draws of an easy game's lapses apart from a captain's own. */
+    private static final long EASY_SALT = 0x6A09E667F3BCC909L;
+
+    /**
      * How many of the last overs of a limited-overs chase make a close one critical.
      */
     static final int CLOSING_OVERS = 6;
@@ -123,6 +132,15 @@ public final class Captaincy {
         }
         long seed = (situation * 31 + call.ordinal()) * 31 + captain.name().hashCode();
         return new SplittableRandom(seed).nextDouble() < lapseChance(captain, critical);
+    }
+
+    /**
+     * @return whether the computer's captain of the side misses the call for the game being an easy one, which like
+     * {@link #lapses(Team, Call, boolean, long)} draws nothing from any match's generators
+     */
+    static boolean easedOff(Team side, Call call, long situation) {
+        long seed = (situation * 31 + call.ordinal()) * 31 + side.id();
+        return new SplittableRandom(seed ^ EASY_SALT).nextDouble() < EASY_LAPSES;
     }
 
     /**

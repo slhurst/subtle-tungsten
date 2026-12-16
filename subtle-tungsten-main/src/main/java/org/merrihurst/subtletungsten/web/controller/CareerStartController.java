@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.web.controller;
 
+import org.merrihurst.subtletungsten.model.Difficulty;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.merrihurst.subtletungsten.league.career.Beginning;
@@ -153,6 +154,7 @@ public class CareerStartController {
                               @RequestParam(name = "club", defaultValue = "unknown") String club,
                               @RequestParam(name = "seed", defaultValue = "1") long seed,
                               @RequestParam(name = "replace", defaultValue = "no") String replace,
+                              @RequestParam(name = "difficulty", defaultValue = "NORMAL") Difficulty difficulty,
                               HttpServletRequest request, HttpServletResponse response) {
         UUID clientId = clientSession.clientId(request, response);
         String manager = name.strip();
@@ -162,7 +164,7 @@ public class CareerStartController {
         }
         OptionalInt chosen = chosen(club);
         try {
-            careers.start(clientId, manager, chosen, seed, "yes".equals(replace));
+            careers.start(clientId, manager, chosen, seed, "yes".equals(replace), difficulty);
         } catch (CareerService.CareerExists e) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, e.getMessage(), e);
         } catch (CareerService.Busy e) {

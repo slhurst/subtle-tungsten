@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.match;
 
 import com.google.common.collect.ImmutableList;
+import org.merrihurst.subtletungsten.model.Difficulty;
 import org.merrihurst.subtletungsten.api.dto.Position;
 import org.merrihurst.subtletungsten.api.dto.toclient.MatchState;
 import org.merrihurst.subtletungsten.engine.moment.MomentThreshold;
@@ -352,7 +353,8 @@ public class MatchService {
             return new Reply.Refused(bowlerName + " is injured and can't bowl again in this match");
         }
         // The approach depends only on the innings, so if the over is refused, the next one gets the same
-        captain.instructBatters(innings, match.leadOf(innings.getBattingTeam()));
+        computerCaptain(match, innings.getBattingTeam())
+                .instructBatters(innings, match.leadOf(innings.getBattingTeam()));
         return bowled(match, innings, () -> calculator(match).calculateNextOver(innings, bowler, captains(match, innings),
                 match.pitch(), Workload.of(match), match.weatherNow()));
     }
@@ -362,7 +364,7 @@ public class MatchService {
             return new Reply.Refused("Your side is bowling! Please choose a bowler");
         }
         MatchStage stage = MatchStage.of(match);
-        Player bowler = captain.chooseBowler(innings, stage);
+        Player bowler = computerCaptain(match, innings.getBowlingTeam()).chooseBowler(innings, stage);
         return bowled(match, innings, () -> calculator(match).calculateNextOver(innings, bowler, captains(match, innings),
                 match.pitch(), stage.workload(), match.weatherNow()));
     }
@@ -646,7 +648,8 @@ public class MatchService {
      * @return nothing, for {@link #locked}
      */
     private Void playOut(Match match, Innings innings) {
-        InningsCalculator.Captains both = InningsCalculator.Captains.both(captain);
+        InningsCalculator.Captains both = new InningsCalculator.Captains(
+                computerCaptain(match, innings.getBattingTeam()), computerCaptain(match, innings.getBowlingTeam()));
         // The user's side was given a captain who never declares, as the user declares when they choose. The
         // computer's side has its captain's rule already
         Function<ImmutableList<Over>, Boolean> userDeclares = isPlayerBatting(match, innings)
@@ -659,9 +662,10 @@ public class MatchService {
             } else if (userDeclares != null && innings.canDeclare() && userDeclares.apply(innings.getOvers())) {
                 outcome = inningsCalculator.declare(innings);
             } else {
-                captain.instructBatters(innings, match.leadOf(innings.getBattingTeam()));
+                computerCaptain(match, innings.getBattingTeam())
+                        .instructBatters(innings, match.leadOf(innings.getBattingTeam()));
                 MatchStage stage = MatchStage.of(match);
-                Player bowler = captain.chooseBowler(innings, stage);
+                Player bowler = computerCaptain(match, innings.getBowlingTeam()).chooseBowler(innings, stage);
                 outcome = bowl(match, innings, () -> calculator(match).calculateNextOver(innings, bowler, both,
                         match.pitch(), stage.workload(), match.weatherNow()));
             }
@@ -768,7 +772,16 @@ public class MatchService {
      * the user's side, advised by the computer's captain, or the computer's captain for the opposition
      */
     Captain captainOf(Match match, Team team) {
-        return team.equals(match.playerTeam()) ? new UserCaptain(captain) : captain;
+        return team.equals(match.playerTeam()) ? new UserCaptain(captain) : computerCaptain(match, team);
+    }
+
+    /**
+     * @return the computer's captain deciding for the side: as well as the match's difficulty says for the
+     * opposition, and as well as ever for the user's side, whom they only advise or stand in for
+     */
+    private Captain computerCaptain(Match match, Team team) {
+        return team.equals(match.playerTeam()) || match.difficulty() == Difficulty.NORMAL ? captain
+                : captain.at(match.difficulty());
     }
 
     /**

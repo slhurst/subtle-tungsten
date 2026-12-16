@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.match;
 
 import java.util.random.RandomGenerator;
+import org.merrihurst.subtletungsten.model.Difficulty;
 import org.merrihurst.subtletungsten.engine.RainForecast;
 import org.merrihurst.subtletungsten.engine.mind.Captain;
 import org.merrihurst.subtletungsten.engine.mind.RulebookCaptain;
@@ -201,6 +202,17 @@ class MatchSetupTest extends MatchFixture {
         assertEquals(started, setup.createMatch(client, form, you, usurper, MatchType.TEST), "the opposition's id");
         assertEquals(started, setup.createMatch(client, form, otherPlayer, them, MatchType.TEST), "your side's id");
         assertEquals(1, service.matches(client).size());
+    }
+
+    @Test
+    void theDifficultyIsSetOnlyUntilTheToss() {
+        long id = setup.createMatch(client, you, them, MatchType.TWENTY_OVER).id();
+        assertEquals(Difficulty.NORMAL, matchRepository.getMatch(client, id).difficulty());
+
+        assertEquals(Difficulty.EASY, setup.setDifficulty(client, id, Difficulty.EASY).difficulty());
+        setup.toss(client, id, Toss.Coin.HEADS);
+
+        assertEquals(Difficulty.EASY, setup.setDifficulty(client, id, Difficulty.HARD).difficulty());
     }
 
     @Test

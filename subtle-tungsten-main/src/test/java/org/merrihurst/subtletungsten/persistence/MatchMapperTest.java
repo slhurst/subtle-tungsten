@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.persistence;
 
+import org.merrihurst.subtletungsten.model.Difficulty;
 import org.merrihurst.subtletungsten.model.HeadToHead;
 import org.merrihurst.subtletungsten.model.Dismissals;
 import com.google.common.collect.ImmutableList;
@@ -645,6 +646,17 @@ class MatchMapperTest {
                 stored.formatVersion(), "[]", stored.inningses());
 
         assertThrows(IllegalArgumentException.class, () -> MatchMapper.decode(damaged));
+    }
+
+    /**
+     * Matches saved before there was a difficulty are still read, as ones at normal difficulty. Don't edit the sample
+     * to make this pass.
+     */
+    @Test
+    void aMatchSavedBeforeDifficultyIsAtNormal() throws IOException {
+        assertEquals(Difficulty.NORMAL,
+                MatchMapper.decode(sampleOfVersion(MatchMapper.WITHOUT_DIFFICULTY)).difficulty());
+        assertEquals(Difficulty.EASY, MatchMapper.decode(sampleOfVersion(MatchMapper.FORMAT_VERSION)).difficulty());
     }
 
     @Test

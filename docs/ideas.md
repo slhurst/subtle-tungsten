@@ -27,9 +27,6 @@ after each, so totals stay realistic.
   net run rate (already in `league.competition`), knockouts. Reuses `competition`'s scheduler and tables.
 - **A6. Two players on one match.** `UserCaptain` already answers for one side; let each side have one, by a second
   client id joining over the existing STOMP channel (`web.stompwebsocket`), or hot-seat on one screen.
-- **A7. Difficulty.** There's none: the computer plays one way. A setting that changes only the computer captain's
-  quality (reusing `Captaincy`'s "calls `RulebookCaptain` misses") and the computer clubs' market sense, never the
-  odds, so calibration and determinism are untouched.
 
 ## B. Depth and story
 

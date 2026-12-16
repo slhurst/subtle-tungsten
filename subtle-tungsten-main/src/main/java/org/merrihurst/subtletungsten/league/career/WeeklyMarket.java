@@ -33,7 +33,8 @@ final class WeeklyMarket {
         List<Bid> approaches = List.of();
         if (week == 12 || week == 13) {
             MarketRound round = ComputerMarket.trade(state, week, userClubs,
-                    Streams.of(career.seed(), Purpose.MARKET, career.season(), week), newcomers.stopgaps(week, 0));
+                    Streams.of(career.seed(), Purpose.MARKET, career.season(), week), newcomers.stopgaps(week, 0),
+                    career.difficulty());
             state = round.state();
             deals.addAll(round.deals());
             approaches = round.approaches();

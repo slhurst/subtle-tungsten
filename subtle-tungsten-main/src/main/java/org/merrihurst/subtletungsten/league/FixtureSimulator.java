@@ -442,7 +442,7 @@ public class FixtureSimulator {
         private final SplittableRandom tieRandom;
         /** The chance of a knock (see {@code MatchFitness.knockRisk}), which only a fixture with injuries has. */
         private final double knockRisk;
-        private final Captain captain = RulebookCaptain.followingTheInnings();
+        private final Captain captain;
         /**
          * Chooses when someone is unfit, which the captain doesn't allow for. It follows the bowlers' tiredness by
          * itself, apart from the captain's chooser: each is asked only some of the time, and a follower is for one
@@ -469,6 +469,8 @@ public class FixtureSimulator {
 
         private Game(FixtureSetup setup) {
             this.setup = Objects.requireNonNull(setup, "setup");
+            this.captain = RulebookCaptain.followingTheInnings().judging(team -> team.id() == setup.home().clubId()
+                    ? setup.home().captaincy() : setup.away().captaincy());
             this.type = setup.matchType();
             this.nerves = nervesOf(setup);
             this.confidence = confidenceOf(setup);
