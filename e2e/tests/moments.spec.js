@@ -24,12 +24,12 @@ async function frame(page, query) {
 
 test("every kind of scene on the page has a test", async ({ page }) => {
     await page.goto("/dev/moments");
-    await expect(page.locator("#moments button")).toHaveCount(KINDS.length);
+    await expect(page.locator("#moments button").first()).toBeVisible();
     expect(await page.locator("#moments button").evaluateAll(function (buttons) {
         return buttons.map(function (button) {
             return button.dataset.moment;
         });
-    })).toEqual(KINDS);
+    }), "add a new kind of scene to KINDS in moments.spec.js").toEqual(KINDS);
 });
 
 for (const kind of KINDS) {

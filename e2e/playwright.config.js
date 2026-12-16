@@ -15,6 +15,7 @@ const jar = path.resolve(__dirname, "../subtle-tungsten-main/target/subtle-tungs
 
 module.exports = defineConfig({
     testDir: "tests",
+    globalTeardown: "./remove-data.js",
     fullyParallel: true,
     forbidOnly: !!process.env.CI,
     // The GPU is emulated on the CPU, so more workers than this only slow each other down
