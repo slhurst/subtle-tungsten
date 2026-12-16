@@ -22,7 +22,7 @@ public final class Properties {
     public static void forAll(int tries, LongConsumer property) {
         Long only = Long.getLong("property.seed");
         long first = only == null ? 0 : only;
-        long last = only == null ? (long) tries * Integer.getInteger("property.scale", 1) : only + 1;
+        long last = only == null ? (long) tries * Math.max(1, Integer.getInteger("property.scale", 1)) : only + 1;
         for (long seed = first; seed < last; seed++) {
             try {
                 property.accept(seed);
