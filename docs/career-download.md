@@ -40,5 +40,8 @@ part of a career. No client id is in the file.
 - The career gets a new `id`, so that matches started, or weeks played ahead, for the career it came from (or for an
   earlier upload of the same file) aren't taken for its own.
 
+A file isn't tied to a browser: whoever has it has a copy of the career, on a server with its key. The matches of a
+career that an upload replaces stay with the client, as when another career is started.
+
 An old file can be uploaded to go back to it, and a match not yet tossed gets a fair coin rather than the career's.
 The game is for one person, so neither is guarded against.

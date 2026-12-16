@@ -111,14 +111,15 @@ public class CareerFiles {
     /**
      * Gives the client the career in a file. Everything in it is read before anything of the client's is changed.
      *
+     * @param bytes   reads the file, once it's this file's turn, so that uploads turned away hold none in memory
      * @param replace whether the user has agreed that it replaces the career they have
      * @throws CareerFile.Unreadable         if the file can't be taken
      * @throws CareerService.CareerExists    if the client has a career and {@code replace} is false
      * @throws Busy                          if too many are being made or read already
      */
-    public void upload(UUID clientId, byte[] file, boolean replace) {
+    public void upload(UUID clientId, Supplier<byte[]> bytes, boolean replace) {
         oneOfFew(() -> {
-            CareerFile.Contents contents = CareerFile.read(file, key.get());
+            CareerFile.Contents contents = CareerFile.read(bytes.get(), key.get());
             Career career = read(contents);
             Map<Long, Match> filed = matches(contents);
             checkResults(contents.results());

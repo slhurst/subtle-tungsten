@@ -129,6 +129,16 @@ class CareerRepositoryTest {
     }
 
     @Test
+    void aRestoreThatFailsLeavesTheCareerThere() {
+        repository.start(client, career);
+        assertThrows(IllegalStateException.class, () -> repository.restore(client, () -> {
+            throw new IllegalStateException("no matches");
+        }, List.of(), true));
+        assertEquals(career, repository.get(client).orElseThrow());
+        assertEquals(1, store.deleted, "only by the start");
+    }
+
+    @Test
     void aClientWithoutACareerHasNone() {
         assertTrue(repository.get(client).isEmpty());
         assertFalse(repository.unsaved(UUID.randomUUID()));

@@ -72,17 +72,23 @@ public class CareerFileController {
             throw new ResponseStatusException(HttpStatus.CONTENT_TOO_LARGE, TOO_BIG);
         }
         try {
-            files.upload(clientId, file.getBytes(), "yes".equals(replace));
+            files.upload(clientId, () -> bytes(file), "yes".equals(replace));
         } catch (CareerFile.Unreadable e) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage(), e);
         } catch (CareerService.CareerExists e) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, e.getMessage(), e);
         } catch (CareerFiles.Busy e) {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, e.getMessage(), e);
+        }
+        return CareerNotices.Done.UPLOADED.redirect("/career");
+    }
+
+    private static byte[] bytes(MultipartFile file) {
+        try {
+            return file.getBytes();
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
-        return CareerNotices.Done.UPLOADED.redirect("/career");
     }
 
     /**

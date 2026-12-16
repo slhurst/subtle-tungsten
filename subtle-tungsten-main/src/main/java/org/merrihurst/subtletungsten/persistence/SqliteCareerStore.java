@@ -14,7 +14,6 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
-import java.sql.Types;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -197,16 +196,14 @@ public class SqliteCareerStore implements CareerStore {
     }
 
     private List<StoredResult> results(String clientId, OptionalInt season) {
-        try (Connection connection = open(); PreparedStatement statement = connection.prepareStatement("""
-                SELECT fixture_id, season, week, format_version, json FROM career_result
-                WHERE client_id = ? AND (? IS NULL OR season = ?) ORDER BY rowid""")) {
+        // A condition of its own rather than an optional one, so that a season's results are found by its index
+        String ofSeason = season.isPresent() ? " AND season = ?" : "";
+        try (Connection connection = open(); PreparedStatement statement = connection.prepareStatement(
+                "SELECT fixture_id, season, week, format_version, json FROM career_result WHERE client_id = ?"
+                        + ofSeason + " ORDER BY rowid")) {
             statement.setString(1, clientId);
             if (season.isPresent()) {
                 statement.setInt(2, season.getAsInt());
-                statement.setInt(3, season.getAsInt());
-            } else {
-                statement.setNull(2, Types.INTEGER);
-                statement.setNull(3, Types.INTEGER);
             }
             try (ResultSet rows = statement.executeQuery()) {
                 List<StoredResult> results = new ArrayList<>();
