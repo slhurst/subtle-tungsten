@@ -123,8 +123,10 @@ public final class BattingOrderCaptain {
         innings.getOvers().forEach(o -> balls.addAll(o.ballResults()));
         balls.addAll(stopped.balls());
         int runs = balls.stream().mapToInt(BallResult::runs).sum();
-        long ballsLeft = ((long) innings.getMaxOvers() - innings.getOvers().size()) * type.ballsPerOver() - stopped.legalBalls();
-        double share = (runsToWin - runs) * 6.0 / Math.max(1, ballsLeft)
+        long ballsLeft = ((long) innings.getMaxOvers() - innings.getOvers().size()) * type.ballsPerOver()
+                - stopped.legalBalls();
+        // Per over of the format, as the par rate is
+        double share = (runsToWin - runs) * (double) type.ballsPerOver() / Math.max(1, ballsLeft)
                 / SituationalBattingApproachChooser.parRate(type);
         if (share <= SituationalBattingApproachChooser.BEHIND) {
             return false;

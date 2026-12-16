@@ -12,7 +12,8 @@ package org.merrihurst.subtletungsten.model;
  * covers a delayed start, and a chase given fewer overs than the format's, which lose overs with no wickets down
  * before a ball is bowled.
  * <p>
- * Stoppages only come between overs, so overs are whole.
+ * Stoppages only come between overs, so overs are whole. They are the format's own overs, of five balls in the
+ * hundred.
  * <p>
  * Women's cricket scores differently, so it has constants of its own, fitted the same way, and a rain-hit women's
  * match never uses the men's ({@code docs/womens-cricket.md}).

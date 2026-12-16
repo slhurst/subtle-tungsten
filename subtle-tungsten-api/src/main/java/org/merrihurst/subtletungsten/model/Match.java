@@ -325,7 +325,8 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
     private static int ballsLeftIn(Innings innings) {
         int bowled = innings.getOvers().stream().mapToInt(Over::legalBalls).sum()
                 + (innings.getPartOver() == null ? 0 : innings.getPartOver().legalBalls());
-        return Math.max(0, innings.getMaxOvers() * innings.getMatchType().ballsPerOver() - bowled);
+        return Math.max(0, innings.getMaxOvers() * innings.getMatchType().ballsPerOver()
+                - bowled);
     }
 
     /**

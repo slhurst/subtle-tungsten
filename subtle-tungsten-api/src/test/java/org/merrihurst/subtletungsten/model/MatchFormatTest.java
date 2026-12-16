@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.model;
 
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.model.scorekeeping.Scorecard;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -57,6 +58,25 @@ class MatchFormatTest {
         assertThrows(IllegalArgumentException.class, () -> MatchType.valueOf("OVERS_20"));
         assertThrows(IllegalArgumentException.class, () -> MatchType.valueOf("OVERS_x"));
         assertThrows(IllegalArgumentException.class, () -> MatchType.valueOf("T5"));
+    }
+
+    @Test
+    void aStoppageInTheHundredIsMeasuredInItsOwnOvers() {
+        RainRule rule = RainRule.of(MatchType.HUNDRED);
+        // Fifty balls to come are between eight and nine overs' worth of a T20's curve, as runs rather than shares
+        RainRule t20 = RainRule.of(MatchType.TWENTY_OVER);
+        double left = rule.resources(10, 2);
+        double runs = left * rule.averageScore();
+        assertTrue(runs > t20.resources(8, 2) * t20.averageScore());
+        assertTrue(runs < t20.resources(9, 2) * t20.averageScore());
+        assertEquals(left - rule.resources(5, 2), rule.resourcesLost(10, 5, 2), 1e-12);
+    }
+
+    @Test
+    void oversOfFiveBallsAreWrittenAsSuch() {
+        assertEquals("2", Scorecard.formatOvers(10, 5));
+        assertEquals("2.4", Scorecard.formatOvers(14, 5));
+        assertEquals("7.50", Scorecard.formatRunsPerOver(30, 20, 5));
     }
 
     @Test

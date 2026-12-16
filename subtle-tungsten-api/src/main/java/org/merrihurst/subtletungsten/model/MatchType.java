@@ -6,9 +6,13 @@ package org.merrihurst.subtletungsten.model;
  * {@link Tempo} instead of the format.
  *
  * @param name           how the format is saved, so it mustn't change
+ * @param label          what people call it
+ * @param tempo          which tables and rules of thumb it's played by
  * @param maxOvers       the most overs in an innings, or {@link Integer#MAX_VALUE} if only time limits it
  * @param ballsPerOver   the legal balls in an over
  * @param powerplayOvers the powerplay's length in a full innings, or 0 if there's none
+ * @param maxInningsesPerTeam how many times each side may bat
+ * @param followOnLead   the lead that allows a follow-on, or 0 if there's none
  * @param fewestOvers    the fewest overs the side batting second must be able to face for a limited-overs match to
  *                       have a result
  * @param days           how many days the match is scheduled for, or 0 if it isn't split into days
@@ -68,6 +72,13 @@ public record MatchType(String name, String label, Tempo tempo, int maxOvers, in
      * the first twenty-five. Unlike the real competition, ends change after every five and no bowler bowls ten in a row.
      */
     public static final MatchType HUNDRED = limited("HUNDRED", "The Hundred", Tempo.TWENTY20, 20, 5, 5, 5);
+
+    public MatchType {
+        if (maxOvers < 1 || ballsPerOver < 1) {
+            throw new IllegalArgumentException("A format needs overs of at least one ball, not " + maxOvers
+                    + " overs of " + ballsPerOver);
+        }
+    }
 
     /**
      * @return a one-innings format of this many six-ball overs, with a powerplay in proportion to a T20's or a 50-over

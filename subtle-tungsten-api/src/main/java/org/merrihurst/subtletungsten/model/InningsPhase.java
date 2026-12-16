@@ -67,7 +67,7 @@ public enum InningsPhase {
     }
 
     /**
-     * How many overs the powerplay lasts: the first 10 of a 50-over innings, the first 6 of a T20 and as the format has it elsewhere. A shortened
+     * How many overs the powerplay lasts: as the format has it, such as the first 10 of a 50-over innings and the first 6 of a T20. A shortened
      * innings has a powerplay in proportion, rounded down.
      */
     static int powerplayOvers(MatchType type, int maxOvers) {
