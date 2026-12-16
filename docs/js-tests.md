@@ -24,4 +24,4 @@ CI runs them in their own job (`javascript` in `.github/workflows/maven.yml`); M
 ## What isn't
 
 Drawing a chart (`drawPlot`, the legend and table, resizing and the pointer and keyboard readout) depends on layout
-and real events, so it belongs in a browser test, as do the other scripts.
+and real events, so it belongs in a browser test (`browser-tests.md`), as do the other scripts.

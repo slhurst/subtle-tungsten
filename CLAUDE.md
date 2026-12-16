@@ -51,8 +51,9 @@ ball calculator profiles.
 - `static/moments3d.js` is the 3D stage those moments are shown on (`docs/3d-moments.md`): the page's one ES
   module, imported with `import()` when a moment is played, which finds three.js (a webjar) through
   the import map in `partials/head.mustache`. It only draws a `MomentScript`; anything that decides where something
-  goes belongs in the script. No JavaScript test covers it, so the drawing is checked by eye on the development
-  page, `/dev/moments` (`DevMomentsController`, `dev/moments.js`, only under the `dev` profile; the README has its
+  goes belongs in the script. The browser tests (`e2e/`) only check that each kind of scene draws without errors, so
+  what the drawing looks like is checked by eye on the development page, `/dev/moments` (`DevMomentsController`,
+  `dev/moments.js`, only under the `dev` profile; the README has its
   parameters). Its simpler kinds are written out in `dev/moments.js`; the rest are the director's own scripts of
   made-up balls (`DevMomentBalls`), so a new kind of scene is added there.
 - A finished match's end page plays its moments again as a reel (`match.Highlights`, `HighlightsController`,
@@ -84,6 +85,9 @@ ball calculator profiles.
 - **Build first.** `./mvnw verify` generates the SQLite database
   (`subtle-tungsten-main/src/main/resources/db/static-data.db`, from `schema.sql`, `teams.sql` and `clubs.sql`) and the jOOQ
   classes. Neither is checked in, so nothing compiles in an IDE before a build.
+- **Browser tests:** `e2e/` has Playwright tests of the 3D stage and the page flow, run against the built jar in a CI
+  job of their own (`docs/browser-tests.md`). A new kind of scene on `/dev/moments` needs adding to
+  `e2e/tests/moments.spec.js`, or its first test fails.
 - **Quick build:** while working, build with `./mvnw verify -Pfast` (about 1.5 minutes, against 4.5 for a full build).
   It leaves out tests marked `@Slow` (the calibrations) and coverage. Run a full `./mvnw clean verify` once before
   pushing, because CI runs both and fails on either. Mark a test `@Slow` when it plays enough cricket to take more than a

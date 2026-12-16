@@ -32,8 +32,8 @@ moments of its own (a title, a promotion, a cup win); see `league.md`.
   engine modelled (landing spot, swing, deviation, bounce, the shot's angle and reach, the fielder) is shown as it
   was; what it didn't (height, timing, the last few centimetres) is solved to fit.
 - **The server directs, the page plays.** The geometry is worked out in Java, where it can be tested and counted by
-  JaCoCo, and sent as a script of keyframes in metres. The JavaScript only draws it. No JavaScript test covers
-  the drawing, so nothing that can be wrong in an interesting way goes there.
+  JaCoCo, and sent as a script of keyframes in metres. The JavaScript only draws it. The browser tests
+  (`browser-tests.md`) only check that it draws, so nothing that can be wrong in an interesting way goes there.
 - **No engine randomness.** A script is a pure function of the saved ball, the field and the ground. Where it needs
   variety (which way the bails fly), it comes from the match, innings, over and ball numbers, as the made-up shots of
   old saves do, so a moment looks the same every time it's replayed. `InningsSimulatorDeterminismTest` isn't touched.

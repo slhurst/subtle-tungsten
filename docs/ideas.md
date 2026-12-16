@@ -12,7 +12,6 @@ after each, so totals stay realistic.
 
 1. **Win probability (A1)**: the highest value for the least new machinery, since the fast simulator exists.
 2. **Scenarios (A2)**: a new way to play that needs no career, built from the same pieces.
-3. **Browser smoke tests (C1)**: the 2,900-line `moments3d.js` and the page flow have no automated check at all.
 
 ## A. New ways to play
 
@@ -63,10 +62,7 @@ after each, so totals stay realistic.
 
 ## C. Engineering
 
-- **C1. Browser smoke tests.** There are no JavaScript tests and the 3D stage is checked by eye. A small Playwright
-  suite under the `dev` profile: load `/dev/moments` for each scene kind and assert no console error and a
-  non-blank canvas; play one T20 over on the real page. It'd run as its own CI job, so the Maven build isn't slowed.
-- **C2. Screenshot comparison for 3D.** On top of C1: `/dev/moments` is seeded, so a paused frame per scene is
+- **C2. Screenshot comparison for 3D.** On top of the browser tests (`browser-tests.md`): `/dev/moments` is seeded, so a paused frame per scene is
   stable and can be compared with a stored image, with a tolerance. Catches "the bat is in the wrong hand".
 - **C4. Property-based tests for the scorebook.** `Innings` and `Match` are 1,800 lines of rules with example
   tests. jqwik-generated sequences of balls would check invariants: runs equal the sum of balls, wickets never pass
