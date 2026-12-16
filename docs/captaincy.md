@@ -29,11 +29,34 @@ the part-time batters, whose composure is their batting) handles the job as an a
 - **In a career** every club's side has a captain. `Team.bestCaptain` is the selectors' choice: the highest
   management plus tactics plus composure gap, the first in the order between equals. It names nobody in a side none of
   whose captaincy is rated, so a side of unrated players still has no captain (`FixtureSimulatorParityTest`).
-- **The user** chooses their captain on the team sheet (`careerPick`, `SquadDesk.pick`), beside the keeper. A
+- **The user** chooses their captain on the team sheet (`careerPick`, `SquadDesk.pick`), beside the keeper, or appoints
+  a club captain for every match (below). A
   `Selection` with no `captainId` leaves it to the selectors, as the computer's do, and as a career saved without
   captains reads.
 - **A concussed captain** hands over to the best captain of the rest, not the replacement just arrived
   (`Team.withReplacement`).
+
+### A club captain
+
+The user can appoint a club captain for their side on the squad page, so they needn't choose one each week. It's
+career state, the user's decision about their own club, so it's kept on their `Desk` (`Desk.clubCaptain`) and goes no
+further than the club (`Desk.forNewClub`). It stands until the user appoints another or ends it: a season's end
+doesn't, as clubs usually keep their captain.
+
+- **They captain every fixture they're in the XI**, the selectors' side or the user's, even one saved naming another
+  before the appointment (`Selection.captainedBy`, applied by `UserClubChoices.selection`). Naming another over them on
+  the team sheet is refused, rather than saved and ignored.
+- **When they aren't picked**, the fixture's captain is chosen as before: by the selectors, or by the user for that
+  match. The team sheet says which.
+- **Only one of the club's own players** can be appointed: not a borrowed one, who is another club's.
+- **Computer clubs have no club captain.** Their selectors already name the same best captain of the XI each fixture
+  (`Team.bestCaptain`), which is what a club captain would mostly be, so a second rule would only add a case to keep in
+  step and save. They play exactly as before, and so does a career with no appointment, which is how one saved before
+  there were club captains reads (`CareerMapper`, format 10, which needs no step).
+
+Taking the captaincy away (`docs/dressing-room.md`) is clearer with a club captain: appointing another, or ending the
+appointment, costs whoever led before at once, the club captain or whoever the user last named for a fixture. While a
+club captain is at the club, a stand-in named for a match they miss takes nothing from them.
 
 ## What a captain does
 
@@ -101,6 +124,8 @@ suggests a bowler and the next over asks again), and nothing is drawn from any m
 
 - The team sheet has a captain column: a choice when the user picks, a tick for the selectors' choice otherwise, and
   each player's management/tactics with how they handle pressure.
+- The squad page appoints the club captain, or ends the appointment, with each player's management/tactics; the team
+  sheet says whether the club captain leads the side shown.
 - A match's sides mark the captain "(c)", and the captain's card shows their management and tactics.
 
 ## Still open

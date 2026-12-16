@@ -70,6 +70,8 @@ public class CareerNotices {
         PICKED("Your side is saved."),
         SUGGESTED("The selectors' side is in, for you to change."),
         CLEARED("The selectors will pick your side."),
+        APPOINTED("{player} is club captain, and will captain whenever they play."),
+        UNAPPOINTED("There's no club captain now: the captain is chosen for each match."),
         APPLIED("You applied for the job at {club}."),
         ACCEPTED("You are now the manager of {club}."),
         RESIGNED("You resigned from {club}."),

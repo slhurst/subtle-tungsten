@@ -5,6 +5,7 @@ import org.merrihurst.subtletungsten.league.market.PlayerValuation;
 import org.merrihurst.subtletungsten.league.market.Role;
 import org.merrihurst.subtletungsten.league.squad.Candidate;
 import org.merrihurst.subtletungsten.league.squad.CareerRecord;
+import org.merrihurst.subtletungsten.league.squad.DressingRoom;
 import org.merrihurst.subtletungsten.league.squad.Injuries;
 import org.merrihurst.subtletungsten.league.squad.InjuryRisk;
 import org.merrihurst.subtletungsten.league.squad.PlayerCondition;
@@ -23,6 +24,7 @@ import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
@@ -276,6 +278,13 @@ public final class SquadDesk {
         if (captain != null && !batting.contains(captain)) {
             throw new IllegalArgumentException("The captain must be in the XI");
         }
+        // A club captain captains whenever they play, so naming another over them would be ignored: say so instead
+        Integer clubCaptain = career.squads().desk().clubCaptain();
+        if (captain != null && clubCaptain != null && batting.contains(clubCaptain) && !captain.equals(clubCaptain)) {
+            String name = roster.stream().filter(c -> c.player().id() == clubCaptain).findFirst()
+                    .map(c -> c.player().player().name()).orElse("The club captain");
+            throw new IllegalArgumentException(name + " is club captain, and captains whenever they play");
+        }
         Selection selection;
         try {
             selection = new Selection(squad.stream().limit(Squad.MAX_PLAYERS).toList(), batting, keeper, captain);
@@ -286,6 +295,42 @@ public final class SquadDesk {
             throw new IllegalArgumentException(why);
         });
         return career.withSquads(career.squads().withDesk(career.squads().desk().withPick(fixtureId, selection)));
+    }
+
+    /**
+     * Appoints a club captain, who captains every fixture they play in until the user says otherwise, or ends the
+     * appointment. Whoever led before minds losing it (see {@link DressingRoom#appointed}).
+     *
+     * @param playerId the new club captain, or {@code null} to go back to choosing a captain fixture by fixture
+     * @throws IllegalArgumentException if they aren't one of the club's own players, who are the only ones it can make
+     *                                  captain
+     */
+    public Career appoint(Career career, Integer playerId) {
+        SquadView view = squad(career);
+        List<Integer> own = java.util.stream.Stream.concat(view.rows().stream(), view.lentOut().stream())
+                .filter(r -> !r.borrowed()).map(r -> r.player().id()).toList();
+        if (playerId != null && !own.contains(playerId)) {
+            throw new IllegalArgumentException("Only one of the club's own players can be club captain");
+        }
+        if (Objects.equals(playerId, career.squads().desk().clubCaptain())) {
+            return career;
+        }
+        return career.withSquads(career.squads()
+                .withDesk(career.squads().desk().withClubCaptain(playerId))
+                .withDressingRoom(career.squads().dressingRoom().appointed(playerId, own)));
+    }
+
+    /**
+     * @return the club captain, if the user has appointed one who is still one of the club's players
+     */
+    public Optional<LeaguePlayer> clubCaptain(Career career) {
+        Integer id = career.squads().desk().clubCaptain();
+        if (id == null) {
+            return Optional.empty();
+        }
+        SquadView view = squad(career);
+        return java.util.stream.Stream.concat(view.rows().stream(), view.lentOut().stream())
+                .filter(r -> !r.borrowed() && r.player().id() == id).map(Row::player).findFirst();
     }
 
     /**

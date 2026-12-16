@@ -210,6 +210,27 @@ class ClubPagesTest {
     }
 
     @Test
+    void aClubCaptainIsAppointedFromTheSquadPage() throws Exception {
+        get("/");
+        post("/career/new", "name=Sam&club=18&seed=42");
+        String squad = get("/career/squad");
+        assertTrue(squad.contains("There's no club captain"), squad);
+        String id = first(squad, "id=\"clubCaptainChoice\">\\s*<option value=\"\" selected>[^<]*</option>\\s*"
+                + "<option value=\"(\\d+)\"");
+        String appointed = post("/career/squad/captain", "id=" + id).body();
+        assertTrue(appointed.contains("is club captain, and will captain whenever they play"), appointed);
+        assertTrue(appointed.contains("<option value=\"" + id + "\" selected>"), "the appointment is shown");
+
+        String next = post("/career/continue", "").body();
+        String fixture = first(next, "pick\\?fixtureId=(\\d+)");
+        assertTrue(get("/career/squad/pick?fixtureId=" + fixture).contains("id=\"clubCaptain\""),
+                "the team sheet says what the club captain means for the side");
+
+        assertEquals(400, post("/career/squad/captain", "id=999999").statusCode());
+        assertTrue(post("/career/squad/captain", "id=").body().contains("no club captain now"));
+    }
+
+    @Test
     void aManagerWithoutAClubHasNoSquadOrMarket() throws Exception {
         get("/");
         post("/career/new", "name=Sam&club=18&seed=42");

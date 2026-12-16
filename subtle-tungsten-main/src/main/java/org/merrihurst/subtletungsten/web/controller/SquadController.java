@@ -136,10 +136,19 @@ public class SquadController {
      * @param academy how many youngsters are in the club's academy
      * @param next    the next fixture, if there is one this season
      * @param ordered how the players are ordered, in words
+     * @param clubCaptain the club captain's name, or {@code null} if the captain is chosen fixture by fixture
+     * @param captains    whom the user can appoint club captain
      */
     record SquadPage(CareerPages.Menu menu, String club, List<PlayerRow> players, List<PlayerRow> lentOut,
                      boolean anyLentOut, String wageBill, String wageBudget, boolean overBudget, int size,
-                     long fullTime, Next next, int academy, String ordered) {
+                     long fullTime, Next next, int academy, String ordered, String clubCaptain,
+                     List<CaptainChoice> captains) {
+    }
+
+    /**
+     * A player the user could appoint club captain, with how well they'd do it.
+     */
+    record CaptainChoice(int id, String label, boolean selected) {
     }
 
     @GetMapping("/career/squad")
@@ -161,7 +170,34 @@ public class SquadController {
                 view.wageBill() > view.wageBudget(), view.rows().size(), view.fullTime(),
                 view.next().map(f -> new Next(names.describe(f), f.id(), f.week())).orElse(null),
                 career.squads().academy().of(view.clubId()).size(),
-                "Players " + SquadOrder.of(sort).label));
+                "Players " + SquadOrder.of(sort).label,
+                squad.clubCaptain(career).map(p -> p.player().name()).orElse(null), captains(career, view)));
+    }
+
+    /**
+     * @return the club's own players, best captains first, as a club captain must be one of them
+     */
+    private List<CaptainChoice> captains(Career career, SquadDesk.SquadView view) {
+        Integer appointed = squad.clubCaptain(career).map(LeaguePlayer::id).orElse(null);
+        return view.rows().stream().filter(r -> !r.borrowed()).map(SquadDesk.Row::player)
+                .sorted(Comparator.comparingInt((LeaguePlayer p) -> -(p.player().captaincy().management()
+                        + p.player().captaincy().tactics())).thenComparing(p -> p.player().name()))
+                .map(p -> new CaptainChoice(p.id(), p.player().name() + " (" + p.player().captaincy().management()
+                        + "/" + p.player().captaincy().tactics() + ")", Integer.valueOf(p.id()).equals(appointed)))
+                .toList();
+    }
+
+    @PostMapping("/career/squad/captain")
+    public ModelAndView appoint(@RequestParam(name = "id", required = false) Integer id, HttpServletRequest request,
+                                HttpServletResponse response) {
+        UUID clientId = clientSession.clientId(request, response);
+        try {
+            club.appointCaptain(clientId, id);
+        } catch (IllegalArgumentException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage());
+        }
+        return new ModelAndView(id == null ? CareerNotices.Done.UNAPPOINTED.redirect("/career/squad")
+                : CareerNotices.Done.APPOINTED.redirect("/career/squad", id));
     }
 
     private static PlayerRow row(Career career, SquadDesk.Row r, boolean lentOut) {

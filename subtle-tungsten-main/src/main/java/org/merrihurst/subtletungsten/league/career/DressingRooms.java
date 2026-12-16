@@ -52,6 +52,10 @@ final class DressingRooms {
         List<DressingRoom.Member> squad = members(book, me);
         Matchmaking matchmaking = new Matchmaking(seen, new Clubs(repository, seen), book, _ -> null);
         DressingRoom room = career.squads().dressingRoom();
+        // While there's a club captain still at the club, a stand-in named for a fixture they miss takes nothing from
+        // them: only ending the appointment does (see DressingRoom#appointed)
+        Integer clubCaptain = career.squads().desk().clubCaptain();
+        boolean appointed = clubCaptain != null && squad.stream().anyMatch(m -> m.id() == clubCaptain);
         for (Fixture fixture : mine.stream().sorted(Comparator.comparingInt(SeasonDays::start)).toList()) {
             int opponent = fixture.homeClubId() == me ? fixture.awayClubId() : fixture.homeClubId();
             Set<Integer> played = results.get(fixture.id()).performances().stream()
@@ -63,7 +67,8 @@ final class DressingRooms {
             Set<Integer> excused = new HashSet<>(squad.stream().map(DressingRoom.Member::id).toList());
             excused.removeAll(available);
             Selection pick = picks.get(fixture.id());
-            room = room.afterFixture(squad, played, excused, pick == null ? null : pick.captainId());
+            room = room.afterFixture(squad, played, excused,
+                    appointed || pick == null ? null : pick.captainId());
         }
         return career.withSquads(career.squads().withDressingRoom(room));
     }

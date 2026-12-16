@@ -17,7 +17,8 @@ import java.util.stream.Collectors;
  * content plays exactly as one with no dressing room, which is also what a career saved before there was one has.
  *
  * @param moods   by player id; a player not in it is content
- * @param captain the id of whoever the user last named as captain, or {@code null} if they never have
+ * @param captain the id of whoever the user last named as captain, for a fixture or as club captain, or {@code null} if
+ *                they never have or have since ended a club captain's appointment
  */
 public record DressingRoom(Map<Integer, Mood> moods, Integer captain) {
 
@@ -185,6 +186,22 @@ public record DressingRoom(Map<Integer, Mood> moods, Integer captain) {
             move(updated, captain, -DECAPTAINED, Grievance.CAPTAINCY);
         }
         return new DressingRoom(updated, named == null ? captain : named);
+    }
+
+    /**
+     * The user appoints a club captain, or ends the appointment. Whoever led before, by appointment or because the user
+     * last named them for a fixture, loses it there and then, as it's a decision the whole club hears of rather than a
+     * team sheet. Nobody led before, or the same player again, takes nothing from anyone.
+     *
+     * @param appointee the new club captain's id, or {@code null} to go back to choosing one fixture by fixture
+     * @param squad     the ids of everyone under contract to the club, as only one still there can mind
+     */
+    public DressingRoom appointed(Integer appointee, Collection<Integer> squad) {
+        Map<Integer, Mood> updated = new HashMap<>(moods);
+        if (captain != null && !captain.equals(appointee) && squad.contains(captain)) {
+            move(updated, captain, -DECAPTAINED, Grievance.CAPTAINCY);
+        }
+        return new DressingRoom(updated, appointee);
     }
 
     /**

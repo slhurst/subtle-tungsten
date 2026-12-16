@@ -108,6 +108,35 @@ class DressingRoomTest {
     }
 
     @Test
+    void appointingAnotherClubCaptainTakesItAwayAtOnce() {
+        Set<Integer> ids = squad().stream().map(DressingRoom.Member::id).collect(Collectors.toSet());
+        DressingRoom first = DressingRoom.EMPTY.appointed(2, ids);
+        assertEquals(DressingRoom.EMPTY.moods(), first.moods(), "nobody led before");
+        assertEquals(2, first.captain());
+        assertEquals(first, first.appointed(2, ids), "the same captain again");
+        DressingRoom replaced = first.appointed(3, ids);
+        assertEquals(DressingRoom.Grievance.CAPTAINCY, replaced.mood(2).grievance());
+        assertEquals("Unhappy", replaced.describe(2));
+        assertEquals(3, replaced.captain());
+        DressingRoom ended = replaced.appointed(null, ids);
+        assertEquals(DressingRoom.Grievance.CAPTAINCY, ended.mood(3).grievance(), "ending it takes it away too");
+        assertNull(ended.captain());
+    }
+
+    @Test
+    void aClubCaptainWhoHasLeftMindsNothing() {
+        DressingRoom room = DressingRoom.EMPTY.appointed(2, Set.of(2, 3)).appointed(3, Set.of(3));
+        assertEquals(0, room.mood(2).value());
+    }
+
+    @Test
+    void appointingAClubCaptainTakesItFromTheOneLastNamedForAFixture() {
+        DressingRoom named = DressingRoom.EMPTY.afterFixture(squad(), FIRST_ELEVEN, Set.of(), 4);
+        DressingRoom appointed = named.appointed(5, Set.of(4, 5));
+        assertEquals(DressingRoom.Grievance.CAPTAINCY, appointed.mood(4).grievance());
+    }
+
+    @Test
     void theWinterAndALeaversDepartureSettleThings() {
         DressingRoom room = new DressingRoom(Map.of(1, new DressingRoom.Mood(-0.8, true,
                 DressingRoom.Grievance.LEFT_OUT)), null);

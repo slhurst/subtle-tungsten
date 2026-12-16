@@ -49,7 +49,9 @@ public final class UserClubChoices implements ClubChoices {
 
     @Override
     public Selection selection(Career career, int clubId, Fixture fixture, List<Candidate> roster) {
+        // A club captain leads whichever side plays, the user's or the selectors', whenever they're in it
         return SquadDesk.chosen(career, fixture, roster)
-                .orElseGet(() -> computer.selection(career, clubId, fixture, roster));
+                .orElseGet(() -> computer.selection(career, clubId, fixture, roster))
+                .captainedBy(career.squads().desk().clubCaptain());
     }
 }
