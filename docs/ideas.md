@@ -28,12 +28,6 @@ after each, so totals stay realistic.
 - **A6. Two players on one match.** `UserCaptain` already answers for one side; let each side have one, by a second
   client id joining over the existing STOMP channel (`web.stompwebsocket`), or hot-seat on one screen.
 
-## B. Depth and story
-
-- **B4. A dressing room.** Players who aren't picked, are underpaid against peers or are dropped as captain become
-  unsettled, ask to leave, or play worse; a happy squad gets a small lift. No morale exists today (only a mention in
-  `captaincy.md`). It gives squad rotation and contracts a cost beyond money.
-
 ## C. Engineering
 
 - **C6. Old-save tests.** Saves change shape often ("a save from before this reads..."). Check in a few real saved

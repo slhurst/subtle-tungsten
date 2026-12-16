@@ -8,6 +8,7 @@ import org.merrihurst.subtletungsten.league.market.MarketBook;
 import org.merrihurst.subtletungsten.league.squad.Availability;
 import org.merrihurst.subtletungsten.league.squad.Candidate;
 import org.merrihurst.subtletungsten.league.squad.CareerRecord;
+import org.merrihurst.subtletungsten.league.squad.DressingRoom;
 import org.merrihurst.subtletungsten.league.squad.Injuries;
 import org.merrihurst.subtletungsten.league.squad.PlayerCondition;
 import org.merrihurst.subtletungsten.league.squad.SeasonDays;
@@ -176,10 +177,15 @@ final class Matchmaking {
         picked.roster().forEach(c -> byId.put(c.player().id(), c));
         List<LeaguePlayer> xi = new ArrayList<>();
         double lift = coaching.getOrDefault(clubId, Coaching.STANDARD).formLift();
+        // Only the user's side has a dressing room, so everyone else plays as they would without one
+        boolean users = career.userClub().isPresent() && career.userClub().getAsInt() == clubId;
+        DressingRoom room = career.squads().dressingRoom();
+        List<Integer> squad = users ? picked.roster().stream().map(c -> c.player().id()).toList() : List.of();
         for (int id : picked.selection().xi()) {
             Candidate candidate = byId.get(id);
             LeaguePlayer player = candidate.player();
-            int today = candidate.condition().matchForm(form, lift);
+            int today = candidate.condition().matchForm(form,
+                    users ? lift + room.formLift(id, squad) : lift);
             xi.add(new LeaguePlayer(player.id(), player.player().withForm(today), player.age(), player.nationality(),
                     player.overseas(), player.potential(), player.category(), player.acclaim()));
         }

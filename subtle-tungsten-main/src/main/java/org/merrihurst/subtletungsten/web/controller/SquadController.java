@@ -13,6 +13,7 @@ import org.merrihurst.subtletungsten.league.market.PersonalTerms;
 import org.merrihurst.subtletungsten.league.market.PlayerLoan;
 import org.merrihurst.subtletungsten.league.squad.CareerLine;
 import org.merrihurst.subtletungsten.league.squad.CareerRecord;
+import org.merrihurst.subtletungsten.league.squad.DressingRoom;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Division;
@@ -68,7 +69,7 @@ public class SquadController {
      */
     public record PlayerRow(int id, String name, String role, int age, String nationality, boolean overseas, int ability,
                             int batting, int bowling, String contract, boolean fullTime, boolean expiring, boolean borrowed, boolean lentOut,
-                            String form, String confidence, String tiredness, String risk, String status,
+                            String form, String confidence, String morale, String tiredness, String risk, String status,
                             boolean unavailable, String matches, String runs, String wickets, int expires) {
     }
 
@@ -174,9 +175,20 @@ public class SquadController {
                 p.overseas(), r.ability(), p.player().battingAttributes().overallRating(),
                 p.player().bowlingAttributes().overallRating(),
                 contract, r.contract().fullTime(), r.expiring(), r.borrowed(), lentOut,
-                String.format("%+d", r.form()), r.confidence(), r.tiredness(), r.risk().label(), status, !r.pickable(),
+                String.format("%+d", r.form()), r.confidence(), morale(career, p.id()), r.tiredness(), r.risk().label(), status, !r.pickable(),
                 String.valueOf(total.matches()), String.valueOf(total.runs()),
                 String.valueOf(total.wickets()), r.contract().expirySeason());
+    }
+
+    /**
+     * @return how the player feels about the club, and why if they're unhappy. A borrowed player is another club's
+     */
+    private static String morale(Career career, int id) {
+        DressingRoom room = career.squads().dressingRoom();
+        String mood = room.describe(id);
+        DressingRoom.Mood felt = room.mood(id);
+        return felt.grievance() != null && (mood.equals("Unhappy") || felt.wantsAway())
+                ? mood + " (" + felt.grievance().label().toLowerCase(java.util.Locale.ROOT) + ")" : mood;
     }
 
     // One player

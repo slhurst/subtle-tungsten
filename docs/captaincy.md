@@ -106,7 +106,8 @@ suggests a bowler and the next over asks again), and nothing is drawn from any m
 ## Still open
 
 - **A captain for the season.** The captain is chosen fixture by fixture, as the keeper is. A club captain, appointed
-  for the season, would save the user choosing each week, and could have morale effects when changed.
+  for the season, would save the user choosing each week, and would make the dressing room's cost of
+  taking it away (`docs/dressing-room.md`) clearer than it is now.
 - **Reviews, declarations and the new ball.** `Captain.review` isn't told which side reviews, and declarations and the
   new ball are rules the innings keeps, so a captain's tactics don't reach them yet.
 - **Growth.** Captaincy could grow with experience of the job.

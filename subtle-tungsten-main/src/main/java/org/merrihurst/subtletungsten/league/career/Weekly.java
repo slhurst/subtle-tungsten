@@ -75,7 +75,8 @@ final class Weekly {
         this.choices = choices;
         this.money = new WeeklyMoney(repository, simulator, observer);
         this.steps = List.of(new WeeklyPitches(), new WeeklyOverRates(), new ResultsNews(), money, cup,
-                new WeeklyBoards(), new WeeklyStadiums());
+                new WeeklyBoards(), new WeeklyStadiums(),
+                new WeeklyDressingRoom());
     }
 
     /**
@@ -165,6 +166,7 @@ final class Weekly {
                 .withDecided(List.of());
 
         career = Records.after(career, fixtures, full);
+        career = DressingRooms.afterFixtures(career, repository, fixtures, full, start.squads().desk().picks());
 
         // The women play before the steps, so that the week's money has their crowds
         career = WomensSeason.play(career, repository, simulator, choices, womensDecided);

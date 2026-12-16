@@ -442,6 +442,9 @@ public final class UserMarket {
         if (book.contract(playerId).filter(c -> c.clubId() == me).isEmpty()) {
             return Outcome.refused(career, "They aren't your player");
         }
+        if (career.squads().dressingRoom().wantsAway(playerId)) {
+            return Outcome.refused(career, "They want to leave and won't sign a new contract");
+        }
         TermsResponse asked = answer(career, book, playerId, terms);
         if (asked.verdict() != Verdict.ACCEPT) {
             return refusedTerms(career, playerId, asked);

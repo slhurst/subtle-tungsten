@@ -233,10 +233,11 @@ public final class WomensSeason {
         }
         Women women = career.women();
         Competition competition = settleCup(women.competition().withResults(results), fixtures);
-        return Records.after(career, fixtures, full)
+        Career played = Records.after(career, fixtures, full)
                 .withSquads(career.squads().withConditions(conditions).withRecords(records)
                         .withAccolades(accolades))
                 .withWomen(new Women(competition, women.market(), women.outside()));
+        return DressingRooms.afterFixtures(played, repository, fixtures, full, career.squads().desk().picks());
     }
 
     /**
