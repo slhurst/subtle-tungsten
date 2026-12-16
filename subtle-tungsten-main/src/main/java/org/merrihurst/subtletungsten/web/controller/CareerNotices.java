@@ -73,7 +73,8 @@ public class CareerNotices {
         APPLIED("You applied for the job at {club}."),
         ACCEPTED("You are now the manager of {club}."),
         RESIGNED("You resigned from {club}."),
-        STARTED("Your career has begun.");
+        STARTED("Your career has begun."),
+        UPLOADED("Your career has been uploaded.");
 
         private final String message;
 

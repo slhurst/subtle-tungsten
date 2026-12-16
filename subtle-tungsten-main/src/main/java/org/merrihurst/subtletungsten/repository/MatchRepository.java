@@ -180,6 +180,19 @@ public class MatchRepository {
     }
 
     /**
+     * Takes in a match from elsewhere, e.g. a career file, under an id of the client's that nothing else has, so that
+     * it never takes the place of one of theirs. Saving it is up to the caller.
+     *
+     * @return the match as the client now has it
+     */
+    public Match adopt(UUID clientId, Match match) {
+        ClientMatches clientMatches = forClient(clientId);
+        Match adopted = match.withId(clientMatches.idCreator.incrementAndGet());
+        clientMatches.matchesById.put(adopted.id(), adopted);
+        return adopted;
+    }
+
+    /**
      * Creates a match in {@link MatchWeather#NEUTRAL} weather.
      */
     public Match createMatch(UUID clientId, Team playerTeam, Team oppositionTeam, MatchType type) {

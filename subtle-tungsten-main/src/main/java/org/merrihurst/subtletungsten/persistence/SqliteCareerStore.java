@@ -14,9 +14,11 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.sql.Types;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.OptionalInt;
 
 /**
  * Keeps careers in a SQLite file of their own, beside the matches' and likewise outside the jar. A career is saved
@@ -186,11 +188,26 @@ public class SqliteCareerStore implements CareerStore {
 
     @Override
     public List<StoredResult> results(String clientId, int season) {
+        return results(clientId, OptionalInt.of(season));
+    }
+
+    @Override
+    public List<StoredResult> allResults(String clientId) {
+        return results(clientId, OptionalInt.empty());
+    }
+
+    private List<StoredResult> results(String clientId, OptionalInt season) {
         try (Connection connection = open(); PreparedStatement statement = connection.prepareStatement("""
                 SELECT fixture_id, season, week, format_version, json FROM career_result
-                WHERE client_id = ? AND season = ? ORDER BY rowid""")) {
+                WHERE client_id = ? AND (? IS NULL OR season = ?) ORDER BY rowid""")) {
             statement.setString(1, clientId);
-            statement.setInt(2, season);
+            if (season.isPresent()) {
+                statement.setInt(2, season.getAsInt());
+                statement.setInt(3, season.getAsInt());
+            } else {
+                statement.setNull(2, Types.INTEGER);
+                statement.setNull(3, Types.INTEGER);
+            }
             try (ResultSet rows = statement.executeQuery()) {
                 List<StoredResult> results = new ArrayList<>();
                 while (rows.next()) {

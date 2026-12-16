@@ -61,6 +61,11 @@ class CareerRepositoryTest {
         }
 
         @Override
+        public List<StoredResult> allResults(String clientId) {
+            return List.copyOf(results);
+        }
+
+        @Override
         public Optional<StoredResult> result(String clientId, long fixtureId) {
             return results.stream().filter(r -> r.fixtureId() == fixtureId).findFirst();
         }
@@ -97,6 +102,31 @@ class CareerRepositoryTest {
     private final CareerRepository repository = new CareerRepository(store, clock);
     private final UUID client = UUID.randomUUID();
     private final Career career = Worlds.founded();
+
+    private static CareerStore.StoredResult result(long fixtureId) {
+        return new CareerStore.StoredResult(fixtureId, 2027, 1, 1, "{}");
+    }
+
+    @Test
+    void aSnapshotHasResultsStoredAndStillWaitingToBe() {
+        assertTrue(repository.snapshot(client, (c, results) -> results).isEmpty());
+        assertTrue(repository.restore(client, () -> career, List.of(result(1)), false));
+        assertEquals(List.of(result(1)), repository.snapshot(client, (c, results) -> results).orElseThrow());
+        store.failing.set(true);
+        assertTrue(repository.restore(client, () -> career, List.of(result(2)), true));
+        assertEquals(List.of(result(2)), repository.snapshot(client, (c, results) -> results).orElseThrow(),
+                "a restored career that couldn't be saved keeps its history");
+        store.failing.set(false);
+        repository.get(client);
+        assertEquals(List.of(result(2)), store.results);
+    }
+
+    @Test
+    void aCareerIsOnlyRestoredOverAnotherWhenItMayReplaceIt() {
+        repository.start(client, career);
+        assertFalse(repository.restore(client, () -> fail("nothing should be made for it"), List.of(), false));
+        assertEquals(career, repository.get(client).orElseThrow());
+    }
 
     @Test
     void aClientWithoutACareerHasNone() {

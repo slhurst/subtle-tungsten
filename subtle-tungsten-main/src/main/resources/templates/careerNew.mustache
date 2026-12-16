@@ -59,6 +59,25 @@
             </form>
         </div>
     </div>
+    <section class="card mt-4" aria-labelledby="uploadTitle">
+        <div class="card-body p-4">
+            <h2 id="uploadTitle" class="h4">Carry on a downloaded career</h2>
+            <p class="text-body-secondary">Upload a career file you downloaded from here.</p>
+            <form action="/career/upload" method="post" enctype="multipart/form-data">
+                <div class="mb-3">
+                    <label for="careerFile" class="form-label">Career file</label>
+                    <input type="file" id="careerFile" name="file" class="form-control" accept=".stcareer" required>
+                </div>
+                {{#hasCareer}}
+                <div class="form-check mb-3">
+                    <input class="form-check-input" type="checkbox" id="replaceWithFile" name="replace" value="yes" required>
+                    <label class="form-check-label" for="replaceWithFile">Replace my current career with the file's</label>
+                </div>
+                {{/hasCareer}}
+                <button type="submit" id="uploadCareer" class="btn btn-outline-primary" data-busy="Uploading…">Upload</button>
+            </form>
+        </div>
+    </section>
 </main>
 <script src="/clubAbout.js"></script>
 </body>

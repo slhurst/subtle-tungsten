@@ -51,8 +51,6 @@ after each, so totals stay realistic.
 
 - **D1. Learn the game.** No glossary or tutorial exists, and the page assumes cricket knowledge. Tooltips on terms
   from one glossary file, and a guided first match (a scenario from A2 with prompts).
-- **D2. Save export and import.** Saves live in the server's SQLite, keyed by a client cookie, so clearing cookies
-  loses a career. A download and upload of a career (the mapper's JSON already exists) fixes that without accounts.
 - **D3. Share a scorecard.** A read-only link or an image of a finished match's card and its highlights reel.
 - **D4. Achievements.** Goals that reward trying things: win by an innings, take a National League club to the top
   division, defend under 120 in a T20. They'd be found from the CV and records, as `SeasonMoments` are, so nothing

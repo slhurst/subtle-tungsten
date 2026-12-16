@@ -14,13 +14,16 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.locks.ReentrantLock;
+import java.util.function.BiFunction;
 import java.util.function.Function;
+import java.util.function.Supplier;
 
 /**
  * Each client's career, kept in memory while the client is using it, as {@link MatchRepository} keeps matches: loaded
@@ -170,16 +173,65 @@ public class CareerRepository {
             if (entry.career != null && !replace) {
                 return false;
             }
-            store.delete(clientId.toString());
-            entry.loaded = true;
-            entry.unsavedResults.clear();
-            entry.career = career;
-            entry.unsaved = true;
-            retry(clientId, entry);
+            replace(clientId, entry, career, List.of());
             return true;
         } finally {
             entry.lock.unlock();
         }
+    }
+
+    /**
+     * Reads the client's career and every result of it as they are at one moment, under the client's lock.
+     *
+     * @param read given the career and its results, stored or not; it may read the client's matches, but not change
+     *             any career
+     * @return what {@code read} makes of them, or empty if the client has no career
+     */
+    public <T> Optional<T> snapshot(UUID clientId, BiFunction<Career, List<CareerStore.StoredResult>, T> read) {
+        return update(clientId, current -> Change.unchanged(current.map(career -> {
+            // The update holds the client's lock, so these can't change while they're read
+            Entry entry = careers.get(clientId);
+            Map<Long, CareerStore.StoredResult> results = new LinkedHashMap<>();
+            store.allResults(clientId.toString()).forEach(r -> results.put(r.fixtureId(), r));
+            entry.unsavedResults.forEach(r -> results.putIfAbsent(r.fixtureId(), r));
+            return read.apply(career, List.copyOf(results.values()));
+        })));
+    }
+
+    /**
+     * Gives the client a career from a file, with its history, replacing the one they have only if {@code replace}.
+     *
+     * @param career  makes the career, under the client's lock and only once it's sure to be taken, so that it may add
+     *                the matches the career needs
+     * @return whether the career was taken, which it isn't if the client has one and mayn't replace it
+     */
+    public boolean restore(UUID clientId, Supplier<Career> career, List<CareerStore.StoredResult> results,
+                           boolean replace) {
+        Entry entry = entry(clientId);
+        entry.lock.lock();
+        try {
+            if (careers.get(clientId) != entry) {
+                return restore(clientId, career, results, replace);
+            }
+            load(clientId, entry);
+            if (entry.career != null && !replace) {
+                return false;
+            }
+            replace(clientId, entry, career.get(), results);
+            return true;
+        } finally {
+            entry.lock.unlock();
+        }
+    }
+
+    private void replace(UUID clientId, Entry entry, Career career, List<CareerStore.StoredResult> results) {
+        store.delete(clientId.toString());
+        entry.loaded = true;
+        entry.unsavedResults.clear();
+        entry.unsavedResults.addAll(results);
+        entry.career = career;
+        entry.unsaved = true;
+        retry(clientId, entry);
     }
 
     /**

@@ -72,6 +72,11 @@ class CareerOccasionsTest {
         }
 
         @Override
+        public List<StoredResult> allResults(String clientId) {
+            return List.of();
+        }
+
+        @Override
         public Optional<StoredResult> result(String clientId, long fixtureId) {
             return Optional.empty();
         }
