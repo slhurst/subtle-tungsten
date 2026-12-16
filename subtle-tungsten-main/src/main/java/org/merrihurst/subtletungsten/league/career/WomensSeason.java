@@ -19,6 +19,7 @@ import org.merrihurst.subtletungsten.league.market.MarketBook;
 import org.merrihurst.subtletungsten.league.market.MarketClub;
 import org.merrihurst.subtletungsten.league.market.MarketState;
 import org.merrihurst.subtletungsten.league.market.PlayerValuation;
+import org.merrihurst.subtletungsten.league.squad.Accolade;
 import org.merrihurst.subtletungsten.league.squad.AfterFixture;
 import org.merrihurst.subtletungsten.league.squad.CareerRecord;
 import org.merrihurst.subtletungsten.league.squad.Injuries;
@@ -210,6 +211,7 @@ public final class WomensSeason {
         Playing playing = new Playing(career, repository, choices);
         Map<Integer, PlayerCondition> conditions = new HashMap<>(career.squads().conditions());
         Map<Integer, CareerRecord> records = new HashMap<>(career.squads().records());
+        Map<Integer, List<Accolade>> accolades = career.squads().accolades();
         // Those decided ahead are put back in the order they'd have been in had the whole week been played now
         Set<Long> ahead = prepared.keySet();
         List<FixtureResult> results = new ArrayList<>(career.women().competition().results().stream()
@@ -224,6 +226,7 @@ public final class WomensSeason {
                         : new DecidedFixture(now.result(), now.injured());
                 playing.after(conditions, fixture, fixed);
                 records = new HashMap<>(CareerRecord.after(records, fixture, fixed.result()));
+                accolades = Accolade.after(accolades, fixture, fixed.result());
                 full.put(fixture.id(), fixed.result());
                 results.add(fixed.result().slim());
             }
@@ -231,7 +234,8 @@ public final class WomensSeason {
         Women women = career.women();
         Competition competition = settleCup(women.competition().withResults(results), fixtures);
         return Records.after(career, fixtures, full)
-                .withSquads(career.squads().withConditions(conditions).withRecords(records))
+                .withSquads(career.squads().withConditions(conditions).withRecords(records)
+                        .withAccolades(accolades))
                 .withWomen(new Women(competition, women.market(), women.outside()));
     }
 

@@ -215,7 +215,7 @@ public class SquadController {
      */
     record PlayerPage(CareerPages.Menu menu, PlayerPages.Profile profile, PlayerRow player, List<Figures> figures,
                       List<SeasonFigures> seasons, String message, boolean mine, Terms terms, BackLink back,
-                      PlayerPages.Rivals rivals) {
+                      PlayerPages.Rivals rivals, PlayerPages.Awards awards) {
     }
 
     private ModelAndView playerPage(int id, String message, String from, HttpServletRequest request,
@@ -238,7 +238,8 @@ public class SquadController {
                 row(career, found, mine && view.lentOut().stream().anyMatch(r -> r.player().id() == id)),
                 figures(record), seasons(record, new Clubs(clubs, career)), message, mine,
                 mine ? terms(career, me, id) : null,
-                BackLink.of(from, new BackLink("/career/squad", "The squad")), PlayerPages.rivals(career, id)));
+                BackLink.of(from, new BackLink("/career/squad", "The squad")), PlayerPages.rivals(career, id),
+                        PlayerPages.awards(career, id)));
     }
 
     private Terms terms(Career career, int me, int id) {

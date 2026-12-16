@@ -50,7 +50,8 @@ public final class FinerAttributes {
      */
     public static LeaguePlayer of(LeaguePlayer player) {
         return new LeaguePlayer(player.id(), of(player.id(), player.player()), player.age(), player.nationality(),
-                player.overseas(), player.potential(), player.category());
+                player.overseas(), player.potential(), player.category(),
+                player.acclaim());
     }
 
     /**

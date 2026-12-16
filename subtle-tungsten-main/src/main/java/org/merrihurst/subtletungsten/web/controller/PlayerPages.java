@@ -4,6 +4,7 @@ import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.Records;
 import org.merrihurst.subtletungsten.league.market.MarketRules;
 import org.merrihurst.subtletungsten.league.market.Role;
+import org.merrihurst.subtletungsten.league.squad.Accolade;
 import org.merrihurst.subtletungsten.league.squad.Ageing;
 import org.merrihurst.subtletungsten.model.Dismissals;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
@@ -119,6 +120,22 @@ final class PlayerPages {
                 .sorted(Comparator.comparingInt(Rival::times).reversed().thenComparing(Rival::name))
                 .limit(RIVALS_SHOWN)
                 .toList();
+    }
+
+    /**
+     * The awards a player has won, latest season first.
+     */
+    record Awards(List<String> awards, boolean anyAwards) implements PageModel.Part {
+    }
+
+    static Awards awards(Career career, int id) {
+        List<String> awards = career.squads().accolades().getOrDefault(id, List.of()).stream()
+                .sorted(Comparator.comparingInt(Accolade::season).reversed().thenComparing(Accolade::kind)
+                        .thenComparing(a -> a.division() == null ? Integer.MAX_VALUE : a.division().ordinal()))
+                .map(a -> a.season() + ": " + a.kind().label() + (a.count() > 1 ? " " + a.count() + " times" : "")
+                        + " (" + (a.division() == null ? "Cup" : a.division().label()) + ")")
+                .toList();
+        return new Awards(awards, !awards.isEmpty());
     }
 
     /**

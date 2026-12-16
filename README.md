@@ -226,7 +226,8 @@ The manager's pages: Board (targets, wage budget, the board's confidence and wha
 (offers, vacancies with your chance, who manages every club, and your CV through any number of clubs). Being sacked
 stops Continue on a page that explains it and leads to the jobs. History pages: Season review (final tables, movement,
 the cup, the top run-scorer and wicket-taker, and each competition's leading run-scorers, wicket-takers and
-catchers, shown when a season ends), Honours (champions and cup winners by
+catchers, and each division's player, young player and team of the season, which raise what their winners are worth and
+ask (see `docs/awards.md`), shown when a season ends), Honours (champions and cup winners by
 season, back through the pre-history), Records (the career's best scores, figures, partnerships and chases, and each
 club's all-time run-scorers and wicket-takers; see `docs/record-books.md`), Achievements (goals the manager has earned and those still to try; see
 `docs/achievements.md`), and Clubs (each club's honours, records, past greats and ground).

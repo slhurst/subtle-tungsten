@@ -138,6 +138,6 @@ class CareerScorecardTest {
 
     private CareerScorecardController.ScorecardPage page(Fixture fixture, FixtureResult result) {
         return CareerScorecardController.page(CareerPages.menu(CareerPages.Page.FIXTURES, career), fixture, result,
-                names, new NameLinks(java.util.Map.of()));
+                names, new NameLinks(java.util.Map.of()), java.util.Map.of());
     }
 }

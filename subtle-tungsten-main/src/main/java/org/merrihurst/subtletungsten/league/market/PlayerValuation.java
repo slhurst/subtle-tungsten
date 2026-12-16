@@ -69,7 +69,7 @@ public final class PlayerValuation {
         double quality = tapered(Math.max(0.4, Math.pow(2, above / 10 + beyond * beyond / (20 * STAR_STEEPENING))));
         double age = player.age() <= 20 ? 0.6 : player.age() >= 34 ? 0.8 : 1;
         double own = 1 + WAGE_SPREAD * (2 * temperament(player, WAGE_SALT) - 1);
-        return roundToHundred(averageWage(division) * quality * age * own);
+        return roundToHundred(averageWage(division) * quality * age * own * (1 + player.acclaim() / 100.0));
     }
 
     private static double tapered(double quality) {
@@ -99,7 +99,8 @@ public final class PlayerValuation {
         double ageFactor = age <= 21 ? 1.3 : age <= 24 ? 1.2 : age <= 29 ? 1 : age <= 31 ? 0.75 : age <= 33 ? 0.5 : 0.3;
         double promise = age <= 25 ? 1 + Math.max(0, player.potential() - ability) / 50.0 : 1;
         double contract = seasonsLeft <= 0 ? 0.4 : seasonsLeft == 1 ? 0.8 : 1;
-        return roundToHundred(averageWage(seller) * FEE_PER_WAGE * quality * ageFactor * promise * contract);
+        return roundToHundred(averageWage(seller) * FEE_PER_WAGE * quality * ageFactor * promise * contract
+                * (1 + player.acclaim() / 50.0));
     }
 
     /**

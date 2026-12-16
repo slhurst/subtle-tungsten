@@ -181,7 +181,7 @@ final class Matchmaking {
             LeaguePlayer player = candidate.player();
             int today = candidate.condition().matchForm(form, lift);
             xi.add(new LeaguePlayer(player.id(), player.player().withForm(today), player.age(), player.nationality(),
-                    player.overseas(), player.potential(), player.category()));
+                    player.overseas(), player.potential(), player.category(), player.acclaim()));
         }
         // The reserves draw no form of their own, as that would change every later draw of the fixture's form
         List<LeaguePlayer> reserves = picked.selection().squad().stream()

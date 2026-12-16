@@ -123,7 +123,7 @@ public final class Development {
         Player after = new Player(before.name(), battingAfter, bowlingAfter, before.wicketkeeper(), 0,
                 fieldingAfter, before.captaincy());
         return new LeaguePlayer(player.id(), after, age, player.nationality(), player.overseas(), player.potential(),
-                player.category());
+                player.category(), player.acclaim());
     }
 
     private static int change(int rating, int potential, int age, Ageing ageing, double coaching, double growth,

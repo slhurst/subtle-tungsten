@@ -107,6 +107,9 @@
         </ol>
     </section>
     {{/reel}}
+    {{#playerOfMatch}}
+    <p class="lead" id="playerOfMatch">Player of the match: <span class="fw-semibold">{{name}}</span> <span class="small text-body-secondary">{{team}}</span> {{figures}}</p>
+    {{/playerOfMatch}}
     {{> partials/topPerformers}}
     <h2 class="h5 mb-3">Scorecards</h2>
     {{> partials/inningsSummary}}

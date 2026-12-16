@@ -34,9 +34,35 @@ import java.util.function.ToIntFunction;
  *                they were kept
  * @param retirements those who gave the game up in the winter after it: all of the club's the user managed, then the most
  *                distinguished of the rest; empty for a season reviewed before they were kept
+ * @param divisionAwards each division's player, young player and team of the season, men's and women's; empty for a
+ *                season reviewed before there were any
  */
 public record SeasonReview(Map<Division, List<Row>> tables, List<Award> awards, List<Leaders> leaders,
-                           List<Retirement> retirements) {
+                           List<Retirement> retirements, List<DivisionAwards> divisionAwards) {
+
+    /**
+     * @param figure what they did in the division, e.g. {@code 812 runs, 14 wickets}
+     */
+    public record Winner(int playerId, String name, int clubId, String figure) {
+    }
+
+    /**
+     * @param player the player of the season, or {@code null} if nobody did anything, as for {@code young}
+     * @param team   the eleven: five batters, the wicketkeeper and five bowlers
+     */
+    public record DivisionAwards(Division division, Winner player, Winner young, List<Winner> team) {
+        public DivisionAwards {
+            team = team == null ? List.of() : List.copyOf(team);
+        }
+    }
+
+    /**
+     * A review without division awards.
+     */
+    public SeasonReview(Map<Division, List<Row>> tables, List<Award> awards, List<Leaders> leaders,
+                        List<Retirement> retirements) {
+        this(tables, awards, leaders, retirements, List.of());
+    }
 
     /**
      * How many retiring players from other clubs a review names.
@@ -108,10 +134,15 @@ public record SeasonReview(Map<Division, List<Row>> tables, List<Award> awards, 
         awards = awards == null ? List.of() : List.copyOf(awards);
         leaders = leaders == null ? List.of() : List.copyOf(leaders);
         retirements = retirements == null ? List.of() : List.copyOf(retirements);
+        divisionAwards = divisionAwards == null ? List.of() : List.copyOf(divisionAwards);
     }
 
     SeasonReview withRetirements(List<Retirement> retired) {
-        return new SeasonReview(tables, awards, leaders, retired);
+        return new SeasonReview(tables, awards, leaders, retired, divisionAwards);
+    }
+
+    SeasonReview withDivisionAwards(List<DivisionAwards> won) {
+        return new SeasonReview(tables, awards, leaders, retirements, won);
     }
 
     /**
