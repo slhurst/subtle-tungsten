@@ -26,6 +26,12 @@
         <test.forkCount>4</test.forkCount>
         <java.version>25</java.version>
         <guava.version>33.8.0-jre</guava.version>
+        <pitest.version>1.31.0</pitest.version>
+        <pitest-junit5-plugin.version>1.2.3</pitest-junit5-plugin.version>
+        <!-- Mutation testing, run only under -Pmutation (docs/mutation-testing.md). Each module names its own. -->
+        <mutation.classes/>
+        <mutation.tests/>
+        <mutation.threads>2</mutation.threads>
     </properties>
 
     <dependencyManagement>
@@ -162,6 +168,53 @@
                         <artifactId>maven-surefire-plugin</artifactId>
                         <configuration>
                             <excludedGroups>slow</excludedGroups>
+                        </configuration>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+        <!-- PIT mutation testing of the rule packages, on demand: see docs/mutation-testing.md. It's bound to
+             process-test-classes so that running that phase runs it without the ordinary tests first. -->
+        <profile>
+            <id>mutation</id>
+            <properties>
+                <jacoco.skip>true</jacoco.skip>
+            </properties>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.pitest</groupId>
+                        <artifactId>pitest-maven</artifactId>
+                        <version>${pitest.version}</version>
+                        <dependencies>
+                            <dependency>
+                                <groupId>org.pitest</groupId>
+                                <artifactId>pitest-junit5-plugin</artifactId>
+                                <version>${pitest-junit5-plugin.version}</version>
+                            </dependency>
+                        </dependencies>
+                        <executions>
+                            <execution>
+                                <phase>process-test-classes</phase>
+                                <goals>
+                                    <goal>mutationCoverage</goal>
+                                </goals>
+                            </execution>
+                        </executions>
+                        <configuration>
+                            <targetClasses>${mutation.classes}</targetClasses>
+                            <targetTests>${mutation.tests}</targetTests>
+                            <excludedGroups>
+                                <param>slow</param>
+                            </excludedGroups>
+                            <threads>${mutation.threads}</threads>
+                            <!-- So that narrowing mutation.classes to one module's doesn't fail the other -->
+                            <failWhenNoMutations>false</failWhenNoMutations>
+                            <timestampedReports>false</timestampedReports>
+                            <outputFormats>
+                                <param>HTML</param>
+                                <param>XML</param>
+                            </outputFormats>
                         </configuration>
                     </plugin>
                 </plugins>

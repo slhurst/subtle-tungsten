@@ -15,6 +15,8 @@
         <db.driver>org.sqlite.JDBC</db.driver>
         <db.url>jdbc:sqlite:${basedir}/src/main/resources/db/static-data.db</db.url>
         <sqlite-jdbc.version>3.55.0.0</sqlite-jdbc.version>
+        <mutation.classes>org.merrihurst.subtletungsten.league.competition.*,org.merrihurst.subtletungsten.league.finance.*</mutation.classes>
+        <mutation.tests>org.merrihurst.subtletungsten.league.competition.*,org.merrihurst.subtletungsten.league.finance.*</mutation.tests>
     </properties>
 
     <build>
