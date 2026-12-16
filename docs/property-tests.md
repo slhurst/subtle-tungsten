@@ -20,7 +20,7 @@ which takes odds hundreds of times a career's.
   with the scores.
 - `MatchSavePropertiesTest`: a match saved step by step through `SqliteMatchStore`, as the app saves it, loads as the
   same match, and play goes on from the loaded copy.
-- `CareerSavePropertiesTest` (`@Slow`): a career round trips through `CareerMapper` at every stop of Continue, with
+- `CareerSavePropertiesTest` (`@Slow`): a career round trips through `CareerMapper` at stops of Continue into a second season, with
   stand-ins for the cricket.
 
 ## Running them

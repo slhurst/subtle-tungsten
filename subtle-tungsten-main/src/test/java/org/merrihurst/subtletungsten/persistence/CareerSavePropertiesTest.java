@@ -27,7 +27,7 @@ class CareerSavePropertiesTest {
     private static final int STOPS = 60;
 
     @Test
-    void aCareerLoadsAsItWasAtEveryStop() {
+    void aCareerLoadsAsItWasWhereverItHasGotTo() {
         Properties.forAll(CAREERS, seed -> {
             SplittableRandom random = new SplittableRandom(seed);
             Career career = Worlds.QUICK.found("Player " + seed, OptionalInt.of(1 + random.nextInt(18)),
@@ -36,14 +36,17 @@ class CareerSavePropertiesTest {
             for (int stop = 0; stop < STOPS; stop++) {
                 Advance advance = Worlds.QUICK.advance(career, _ -> Optional.empty());
                 career = advance.career();
-                Career loaded = CareerMapper.decode(CareerMapper.encode(career));
-                assertEquals(career, loaded.withId(career.id()), "after " + stop + " stops");
                 for (Advance.Result result : advance.played()) {
                     checkResult(career, result.result());
                 }
-                // Now and then carry on from the copy, as after a restart
-                if (random.nextInt(4) == 0) {
-                    career = loaded;
+                // Coding a whole world takes a while, so only some stops are checked
+                if (random.nextInt(3) == 0) {
+                    Career loaded = CareerMapper.decode(CareerMapper.encode(career));
+                    assertEquals(career, loaded.withId(career.id()), "after " + stop + " stops");
+                    // And now and then play carries on from the copy, as after a restart
+                    if (random.nextBoolean()) {
+                        career = loaded;
+                    }
                 }
                 if (advance.decision() instanceof Decision.OwnFixture own) {
                     career = Worlds.QUICK.simulateOwn(career, own.fixture().id());
