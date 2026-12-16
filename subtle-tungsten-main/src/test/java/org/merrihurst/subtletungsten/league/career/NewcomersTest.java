@@ -45,7 +45,7 @@ class NewcomersTest {
         Stopgaps stopgaps = new Newcomers(career, Worlds.CLUBS, PLAYERS).stopgaps(3, 0);
         Set<String> names = new HashSet<>();
         career.market().players().forEach(p -> names.add(p.player().name()));
-        int next = Rollover.nextPlayerId(career);
+        int next = PlayerIds.nextMan(career);
         LeaguePlayer keeper = stopgaps.find(KENT, true, 60).orElseThrow();
         LeaguePlayer other = stopgaps.find(KENT, false, 60).orElseThrow();
         assertEquals(next, keeper.id());
