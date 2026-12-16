@@ -12,7 +12,11 @@ const KINDS = [
 // Fewer than this and there's no more than a background in the picture
 const DRAWN = 12;
 
-// Opens the page on one frame, which it draws as a picture in the canvas's place, and checks there's something in it
+// The size of the pictures compared, and so of the baselines kept
+test.use({ viewport: { width: 960, height: 540 } });
+
+// Opens the page on one frame, which it draws as a picture in the canvas's place, checks there's something in it, and
+// compares it, with any words laid over it, with its baseline
 async function frame(page, query) {
     await page.goto("/dev/moments?" + query);
     const picture = page.locator("#stage img");
@@ -20,6 +24,8 @@ async function frame(page, query) {
     await expect(picture.or(failure)).toBeVisible({ timeout: 30000 });
     await expect(failure).toHaveCount(0);
     expect(await coloursIn(page, await picture.getAttribute("src")), "colours in " + query).toBeGreaterThan(DRAWN);
+    // Soft, so that a difference in one frame doesn't hide one in the next
+    await expect.soft(page).toHaveScreenshot(query.replace(/^moment=/, "").replace(/[=&]/g, "-") + ".png");
 }
 
 test("every kind of scene on the page has a test", async ({ page }) => {

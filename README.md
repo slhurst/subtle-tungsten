@@ -43,7 +43,8 @@ npx playwright install chromium-headless-shell
 npm test
 ```
 
-CI runs them in their own job. `docs/browser-tests.md` says what they cover.
+CI runs them in their own job. `docs/browser-tests.md` says what they cover. CI also compares screenshots of the 3D
+stage with stored ones; `docs/screenshot-comparison.md` says how to update them.
 
 ## Running
 

@@ -61,7 +61,8 @@ jobs:
 
   # The pages that need a browser to test (docs/browser-tests.md). A job of its own, so the build above isn't slowed.
   browser:
-    runs-on: ubuntu-latest
+    # A named version, as the screenshot baselines are what it draws (docs/screenshot-comparison.md)
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
 
     steps:
@@ -97,6 +98,20 @@ jobs:
         path: |
           e2e/playwright-report/
           e2e/test-results/
+        if-no-files-found: ignore
+        retention-days: 14
+    # What this runner draws, to be looked at and committed if the drawing was meant to change. After the report, as
+    # running again clears the test results
+    - name: Draw new screenshot baselines
+      if: failure()
+      working-directory: e2e
+      run: npx playwright test moments --update-snapshots=changed
+    - name: Upload the screenshot baselines
+      if: failure()
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: baselines
+        path: e2e/baselines/
         if-no-files-found: ignore
         retention-days: 14
 

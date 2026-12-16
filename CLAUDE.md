@@ -51,8 +51,8 @@ ball calculator profiles.
 - `static/moments3d.js` is the 3D stage those moments are shown on (`docs/3d-moments.md`): the page's one ES
   module, imported with `import()` when a moment is played, which finds three.js (a webjar) through
   the import map in `partials/head.mustache`. It only draws a `MomentScript`; anything that decides where something
-  goes belongs in the script. The browser tests (`e2e/`) only check that each kind of scene draws without errors, so
-  what the drawing looks like is checked by eye on the development page, `/dev/moments` (`DevMomentsController`,
+  goes belongs in the script. The browser tests (`e2e/`) check that each kind of scene draws without errors, and in CI
+  that it draws as before. Whether that looks right is checked by eye on the development page, `/dev/moments` (`DevMomentsController`,
   `dev/moments.js`, only under the `dev` profile; the README has its
   parameters). Its simpler kinds are written out in `dev/moments.js`; the rest are the director's own scripts of
   made-up balls (`DevMomentBalls`), so a new kind of scene is added there.
@@ -90,7 +90,8 @@ ball calculator profiles.
   classes. Neither is checked in, so nothing compiles in an IDE before a build.
 - **Browser tests:** `e2e/` has Playwright tests of the 3D stage and the page flow, run against the built jar in a CI
   job of their own (`docs/browser-tests.md`). A new kind of scene on `/dev/moments` needs adding to
-  `e2e/tests/moments.spec.js`, or its first test fails.
+  `e2e/tests/moments.spec.js`, or its first test fails. A change to how the 3D stage draws fails CI until the
+  screenshot baselines are updated from the run (`docs/screenshot-comparison.md`).
 - **Quick build:** while working, build with `./mvnw verify -Pfast` (about 1.5 minutes, against 4.5 for a full build).
   It leaves out tests marked `@Slow` (the calibrations) and coverage. Run a full `./mvnw clean verify` once before
   pushing, because CI runs both and fails on either. Mark a test `@Slow` when it plays enough cricket to take more than a

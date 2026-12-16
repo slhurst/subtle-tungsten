@@ -23,6 +23,13 @@ module.exports = defineConfig({
     timeout: 90000,
     retries: process.env.CI ? 1 : 0,
     reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
+    // The screenshot comparison (docs/screenshot-comparison.md). The baselines are what CI's runner draws, and another
+    // machine's fonts and processor draw a little differently, so elsewhere they're only compared when asked for
+    ignoreSnapshots: !process.env.CI && !process.env.E2E_SCREENSHOTS,
+    // CI never writes a missing baseline while comparing, or a retry would compare with it and pass
+    updateSnapshots: process.env.CI ? "none" : "missing",
+    snapshotPathTemplate: "{testDir}/../baselines/{arg}{ext}",
+    expect: { toHaveScreenshot: { threshold: 0.2, maxDiffPixels: 50 } },
     use: {
         ...devices["Desktop Chrome"],
         baseURL: "http://localhost:" + port,
