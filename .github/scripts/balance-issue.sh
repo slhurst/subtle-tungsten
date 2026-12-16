@@ -24,7 +24,7 @@ if [[ -z $body ]]; then
     exit 0
 fi
 
-body="The [weekly balance report](../blob/master/docs/balance-report.md) finds these off target. Close this as not \
+body="The [weekly balance report]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/master/docs/balance-report.md) finds these off target. Close this as not \
 planned to accept them.
 
 $body"

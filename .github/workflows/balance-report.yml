@@ -22,6 +22,7 @@ concurrency:
   group: balance-report
 
 jobs:
+  # The heaps and timeouts below are for a public repository's runners, which have 4 cores and 16 GB
   cricket:
     runs-on: ubuntu-latest
     timeout-minutes: 45
