@@ -89,7 +89,7 @@ class WomensMoneyTest {
                 .MarketState(market.season(), market.players(), market.clubs(), dear, market.loans())));
 
         Career fitted = WomensMoney.fitted(overpaid, Worlds.CLUBS);
-        long budget = Rollover.womensTargets(overpaid, Worlds.CLUBS).stream().filter(t -> t.clubId() == side)
+        long budget = PreSeasonTargets.womensTargets(overpaid, Worlds.CLUBS).stream().filter(t -> t.clubId() == side)
                 .findFirst().orElseThrow().wageBudget();
         long bill = fitted.women().market().contracts().stream().filter(c -> c.clubId() == side)
                 .mapToLong(c -> c.annualWage()).sum();

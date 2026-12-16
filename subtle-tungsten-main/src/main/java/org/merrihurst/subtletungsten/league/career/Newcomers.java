@@ -144,7 +144,7 @@ final class Newcomers {
             career.world().amateurRosters().forEach(r -> r.players().forEach(p -> names.add(p.player().name())));
             career.squads().academy().players().forEach(p -> names.add(p.player().name()));
             career.women().players().forEach(p -> names.add(p.player().name()));
-            nextId = category == Category.MEN ? Rollover.nextPlayerId(career) : Rollover.nextWomanId(career);
+            nextId = category == Category.MEN ? PlayerIds.nextMan(career) : PlayerIds.nextWoman(career);
         }
         return names;
     }

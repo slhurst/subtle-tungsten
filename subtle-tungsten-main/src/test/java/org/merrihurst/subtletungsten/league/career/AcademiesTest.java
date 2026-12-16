@@ -48,7 +48,7 @@ class AcademiesTest {
             assertTrue(names.add(p.player().name()), p.player().name());
             assertFalse(p.overseas());
         });
-        assertTrue(Rollover.nextPlayerId(career) > ids.stream().mapToInt(Integer::intValue).max().orElseThrow());
+        assertTrue(PlayerIds.nextMan(career) > ids.stream().mapToInt(Integer::intValue).max().orElseThrow());
     }
 
     @Test
@@ -91,7 +91,7 @@ class AcademiesTest {
         int computer = founded.competition().divisions().keySet().stream().filter(id -> id != KENT).sorted()
                 .findFirst().orElseThrow();
         LeaguePlayer model = founded.squads().academy().of(computer).getFirst();
-        int next = Rollover.nextPlayerId(founded);
+        int next = PlayerIds.nextMan(founded);
         LeaguePlayer promising = aged(model, next, Academy.LEAVING_AGE, 99);
         LeaguePlayer hopeless = aged(model, next + 1, Academy.LEAVING_AGE, 30);
         LeaguePlayer young = aged(model, next + 2, 17, 30);
@@ -132,7 +132,7 @@ class AcademiesTest {
         MarketBook book = MarketBook.open(founded.market(), 0);
         LeaguePlayer best = book.ownPlayers(computer).stream()
                 .max(java.util.Comparator.comparingInt(p -> PlayerValuation.ability(p.player()))).orElseThrow();
-        LeaguePlayer prodigy = aged(best, Rollover.nextPlayerId(founded), 18, 99);
+        LeaguePlayer prodigy = aged(best, PlayerIds.nextMan(founded), 18, 99);
         Set<Integer> dropped = new HashSet<>(book.ownPlayers(computer).stream().skip(20).map(LeaguePlayer::id)
                 .toList());
         MarketState market = founded.market();
@@ -166,7 +166,7 @@ class AcademiesTest {
         List<LeaguePlayer> players = new ArrayList<>(state.players());
         List<Contract> contracts = new ArrayList<>(state.contracts());
         int have = (int) contracts.stream().filter(c -> c.clubId() == KENT).count();
-        int id = Rollover.nextPlayerId(founded) + 100;
+        int id = PlayerIds.nextMan(founded) + 100;
         for (int i = have; i < org.merrihurst.subtletungsten.league.market.MarketRules.MAX_ROSTER; i++, id++) {
             players.add(aged(youngster, id, 25, 60));
             contracts.add(new Contract(id, KENT, 10_000, state.season() + 1, true));

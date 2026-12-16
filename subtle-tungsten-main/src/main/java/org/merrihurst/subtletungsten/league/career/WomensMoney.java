@@ -122,14 +122,15 @@ final class WomensMoney {
     }
 
     /**
-     * Fits a newly founded women's side's contracts to what its board would allow ({@link Rollover#womensTargets}): a
+     * Fits a newly founded women's side's contracts to what its board would allow
+     * ({@link PreSeasonTargets#womensTargets}): a
      * side whose wage bill is over its budget has every wage cut in proportion, so that founding doesn't give a club a
      * side it can't pay for. A side's budget is reckoned from what a men's side of its standing would take in, so the
      * two games' money stays equal. No wage is cut below 100, so a side far over its budget may stay a little over.
      */
     static Career fitted(Career career, ClubRepository repository) {
         Map<Integer, Long> budgets = new HashMap<>();
-        Rollover.womensTargets(career, repository).forEach(t -> budgets.put(t.clubId(), t.wageBudget()));
+        PreSeasonTargets.womensTargets(career, repository).forEach(t -> budgets.put(t.clubId(), t.wageBudget()));
         Map<Integer, Long> bills = career.women().market().contracts().stream()
                 .collect(Collectors.groupingBy(Contract::clubId, Collectors.summingLong(Contract::annualWage)));
         List<Contract> contracts = career.women().market().contracts().stream().map(c -> {

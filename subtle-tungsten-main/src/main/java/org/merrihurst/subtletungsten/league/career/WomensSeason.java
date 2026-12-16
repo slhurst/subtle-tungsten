@@ -491,7 +491,7 @@ public final class WomensSeason {
      */
     static Career honoured(Career career, Collection<Integer> champions, int cupWinner) {
         int cupClub = ClubIds.clubOf(cupWinner);
-        return Rollover.honoured(career, champions.stream().map(ClubIds::clubOf).toList(),
+        return RolloverMoney.honoured(career, champions.stream().map(ClubIds::clubOf).toList(),
                 cupWinner != 0 && cupClub < ClubIds.FIRST_AMATEUR ? cupClub : 0);
     }
 }

@@ -36,7 +36,7 @@ class DividendsTest {
                 .sorted().findFirst().orElseThrow();
         int amateur = clubIn(career, Division.NATIONAL_NORTH, user);
 
-        Career paid = Rollover.dividends(career);
+        Career paid = RolloverMoney.dividends(career);
 
         assertEquals(RICH, paid.money().finances().get(user).balance());
         assertTrue(dividends(paid, user).isEmpty());
@@ -61,7 +61,7 @@ class DividendsTest {
                 held.appointments().stream().filter(a -> a.managerId() != held.userManagerId()).toList(),
                 held.targets(), held.vacancies(), held.offers(), held.jobs(), held.seasons());
 
-        Career paid = Rollover.dividends(career.withManagement(out));
+        Career paid = RolloverMoney.dividends(career.withManagement(out));
 
         assertFalse(dividends(paid, left).isEmpty());
     }
