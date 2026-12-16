@@ -1,7 +1,8 @@
 # Browser tests
 
 Playwright tests (`e2e/`) for what the Java tests can't see: the 3D stage (`static/moments3d.js`) and the pages'
-JavaScript. They're smoke tests: they ask whether the thing works at all, not whether it looks right. Logic that needs no real page
+JavaScript. Mostly they're smoke tests, which ask whether the thing works at all. Whether the 3D stage still looks as it did is
+the screenshot comparison's question (`screenshot-comparison.md`). Logic that needs no real page
 is unit tested instead (`js-tests.md`).
 
 ## What's covered
@@ -24,7 +25,7 @@ Java CI workflow, apart from the Maven build, and uploads the report when they f
 
 ## Choices
 
-- **Node, not Playwright for Java:** the screenshot comparison planned on top (`ideas.md`, C2) is built into
+- **Node, not Playwright for Java:** the screenshot comparison (`screenshot-comparison.md`) is built into
   Playwright's own test runner, and the Maven build is left alone.
 - **Frames, not playback,** for the scenes: `?w=` shows one frame as an image without waiting for the moment to play.
 - **The match isn't seeded,** so its test takes whatever the over brings. A failure that doesn't recur may be real:

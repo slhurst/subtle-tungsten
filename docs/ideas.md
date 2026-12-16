@@ -59,8 +59,6 @@ after each, so totals stay realistic.
 
 ## C. Engineering
 
-- **C2. Screenshot comparison for 3D.** On top of the browser tests (`browser-tests.md`): `/dev/moments` is seeded, so a paused frame per scene is
-  stable and can be compared with a stored image, with a tolerance. Catches "the bat is in the wrong hand".
 - **C4. Property-based tests for the scorebook.** `Innings` and `Match` are 1,800 lines of rules with example
   tests. jqwik-generated sequences of balls would check invariants: runs equal the sum of balls, wickets never pass
   ten, an over has six legal balls, save-then-load gives the same match (`MatchMapper`, `CareerMapper`).
