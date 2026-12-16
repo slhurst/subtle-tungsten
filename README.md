@@ -216,7 +216,8 @@ The manager's pages: Board (targets, wage budget, the board's confidence and wha
 stops Continue on a page that explains it and leads to the jobs. History pages: Season review (final tables, movement,
 the cup, the top run-scorer and wicket-taker, and each competition's leading run-scorers, wicket-takers and
 catchers, shown when a season ends), Honours (champions and cup winners by
-season, back through the pre-history), and Clubs (each club's honours, records, past greats and ground).
+season, back through the pre-history), Records (the career's best scores, figures, partnerships and chases, and each
+club's all-time run-scorers and wicket-takers; see `docs/record-books.md`), and Clubs (each club's honours, records, past greats and ground).
 
 The Squad page lists your players with their contracts, form, tiredness, injury-risk rating and whether a part-timer
 can get the day off, with each player's career figures, season by season, and the means to renew, release (paying half the wages left on

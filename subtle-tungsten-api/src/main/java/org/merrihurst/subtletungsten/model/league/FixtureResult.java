@@ -44,6 +44,15 @@ public record FixtureResult(long fixtureId, Outcome outcome, SideScore home, Sid
     }
 
     /**
+     * @return the result as the history of fixtures keeps it: without the partnerships, which are only for the record
+     * book to see when the week is played, and would add much to a file that only ever grows
+     */
+    public FixtureResult withoutPartnerships() {
+        return new FixtureResult(fixtureId, outcome, home, away, performances, summary, daysPlayed,
+                innings.stream().map(InningsScore::withoutPartnerships).toList(), homeOversShort, awayOversShort);
+    }
+
+    /**
      * @return the result as a career's snapshot keeps it: without the players' figures, which are kept with the
      * fixture's full result instead
      */

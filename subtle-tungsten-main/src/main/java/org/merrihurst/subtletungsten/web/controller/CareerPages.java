@@ -52,7 +52,8 @@ final class CareerPages {
         STAFF(Group.MONEY, "/career/staff", "Staff"), SPONSORS(Group.MONEY, "/career/sponsors", "Sponsors"),
         STADIUM(Group.MONEY, "/career/stadium", "Stadium"),
         REVIEW(Group.HISTORY, "/career/review", "Season review"),
-        HONOURS(Group.HISTORY, "/career/honours", "Honours"), CLUBS(Group.HISTORY, "/career/clubs", "Clubs"),
+        HONOURS(Group.HISTORY, "/career/honours", "Honours"),
+        RECORDS(Group.HISTORY, "/career/records", "Records"), CLUBS(Group.HISTORY, "/career/clubs", "Clubs"),
         JOBS(Group.JOBS, "/career/jobs", "Jobs");
 
         private final Group group;

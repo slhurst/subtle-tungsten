@@ -64,6 +64,9 @@ ball calculator profiles.
   dresses the ground as `CareerOccasions` does; `SeasonDirector` (`engine.moment`) scripts the club's side
   (`squad1` to `squad11`) and the trophy; `/career/moment` serves the script and `static/seasonMoments.js` plays
   it once, remembering in `localStorage` that it has.
+- A career's record book is `league.records.RecordBook`, offered each week's full results (`Weekly`, `WomensSeason`);
+  what a ball must pass to break a record reaches `MomentRule` as `Occasion.records`. `docs/record-books.md` has the
+  design.
 - `docs/league.md` plans an alternate-history county pyramid: divisions, promotion and relegation, an open cup,
   finances, transfers and a manager's career. Its shared records are in `model.league`. The clubs are static data
   (`clubs.sql`, `ClubRepository`), whose ids must never change, and `league.world` generates a career's players and

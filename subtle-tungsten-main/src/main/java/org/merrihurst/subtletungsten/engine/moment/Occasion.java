@@ -25,8 +25,17 @@ import java.util.Objects;
  * @param opposition the other side's, likewise
  * @param dayNight   whether it's played into the evening under the ground's floodlights
  * @param stakes     what rides on it, which lifts the weight of its moments
+ * @param records    the records that can be broken in it, which only a career has
  */
-public record Occasion(MomentGround ground, Colours player, Colours opposition, boolean dayNight, Stakes stakes) {
+public record Occasion(MomentGround ground, Colours player, Colours opposition, boolean dayNight, Stakes stakes,
+                       RecordBars records) {
+
+    /**
+     * An occasion with no records to break.
+     */
+    public Occasion(MomentGround ground, Colours player, Colours opposition, boolean dayNight, Stakes stakes) {
+        this(ground, player, opposition, dayNight, stakes, RecordBars.NONE);
+    }
 
     /** A match outside a career: a ground with nothing said about it but its rope, and nothing riding on it. */
     public static final Occasion PLAIN = new Occasion(new MomentGround(MomentBall.DEFAULT_BOUNDARY_M), null, null,
@@ -62,6 +71,7 @@ public record Occasion(MomentGround ground, Colours player, Colours opposition, 
     public Occasion {
         Objects.requireNonNull(ground, "ground");
         Objects.requireNonNull(stakes, "stakes");
+        Objects.requireNonNull(records, "records");
     }
 
     /**

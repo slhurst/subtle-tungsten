@@ -15,6 +15,7 @@ import org.merrihurst.subtletungsten.league.finance.BuildingWork;
 import org.merrihurst.subtletungsten.league.finance.SlotType;
 import org.merrihurst.subtletungsten.league.finance.SponsorProfile;
 import org.merrihurst.subtletungsten.league.finance.Stadium;
+import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.match.Occasions;
 import org.merrihurst.subtletungsten.match.StandaloneGrounds;
 import org.merrihurst.subtletungsten.model.Match;
@@ -192,7 +193,8 @@ public class CareerOccasions implements Occasions {
         Occasion.Colours awayColours = new Occasion.Colours(awayClub.colour(), awayClub.trim(),
                 shirtSponsor(career, away, t20));
         return new Occasion(dressed, playerAtHome ? homeColours : awayColours,
-                playerAtHome ? awayColours : homeColours, dayNight, stakes);
+                playerAtHome ? awayColours : homeColours, dayNight, stakes,
+                career.recordBook().bars(ClubIds.categoryOf(home), fixture.format()));
     }
 
     /**

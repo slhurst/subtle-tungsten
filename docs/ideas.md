@@ -40,9 +40,6 @@ after each, so totals stay realistic.
 
 ## B. Depth and story
 
-- **B1. Record books.** Career-wide records: highest scores, best figures, partnerships by wicket, a club's
-  all-time run scorers, a ground's highest chase. `SeasonStats` and `CareerCv` keep seasons; nothing keeps all-time
-  bests. Breaking one is a natural `Moment.Celebration` and news item.
 - **B2. Batter-against-bowler history.** Who has dismissed whom, kept across a career, shown on player cards and
   available to `TargetChooser` and `BasedOnPreviousSpellBowlerChooser` ("bring on the bowler who has him four
   times"). It's the "memory across matches" route that confidence already took.

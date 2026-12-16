@@ -1,6 +1,9 @@
 package org.merrihurst.subtletungsten.persistence;
 
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.league.records.RecordBook;
+import org.merrihurst.subtletungsten.league.records.RecordKind;
+import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.players.CaptaincyAttributes;
 import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.Worlds;
@@ -92,6 +95,35 @@ class CareerMapperTest {
                         new CareerRecord.Entry(0, 0, null, CompetitionFormat.ONE_DAY,
                                 new CareerLine(1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0))),
                 read.squads().records().get(7).entries());
+    }
+
+    @Test
+    void aCareerFromBeforeTheRecordBookStartsOneFromItsPlayersFigures() throws Exception {
+        Career career = withRecords(Map.of(7, new CareerRecord(List.of(
+                new CareerRecord.Entry(2027, 4, Division.TWO, CompetitionFormat.T20,
+                        new CareerLine(3, 4, 2, 120, 150, 70, 60, 45, 3, 2, 1, 1, 17))))));
+        String json = json(CareerMapper.encode(career));
+        String old = json.replace(",\"recordBook\":{\"marks\":[],\"former\":{}}", "");
+        assertNotEquals(json, old);
+
+        RecordBook book = CareerMapper.decode(new StoredSnapshot(2027, 0, true, CareerMapper.FORMAT_VERSION,
+                gzip(old))).recordBook();
+
+        assertEquals(70, book.find(RecordKind.HIGHEST_SCORE, Category.MEN, CompetitionFormat.T20, 0, 0)
+                .orElseThrow().value());
+        assertEquals(17, book.find(RecordKind.BEST_FIGURES, Category.MEN, CompetitionFormat.T20, 0, 0)
+                .orElseThrow().against());
+    }
+
+    @Test
+    void theHistoryOfFixturesKeepsNoPartnerships() {
+        InningsScore innings = new InningsScore(18, 245, 6, 300, true, List.of(), List.of(),
+                List.of(new InningsScore.Partnership(1, 90, 1, "A", 2, "B", false)));
+        FixtureResult result = new FixtureResult(9, Outcome.DRAW, new SideScore(245, 6, 300), SideScore.NONE,
+                List.of(), "Match drawn", 4, List.of(innings));
+
+        assertEquals(List.of(), CareerMapper.decode(CareerMapper.encode(2027, 3, result)).innings().getFirst()
+                .partnerships());
     }
 
     @Test

@@ -260,6 +260,7 @@ public class Highlights {
     static String title(Moment.Kind kind) {
         return switch (kind) {
             case RESULT -> "The result";
+            case RECORD -> "Record";
             case MILESTONE -> "Milestone";
             case REVIEW -> "Review";
             case WICKET -> "Wicket";

@@ -4,6 +4,7 @@ import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.CoachingStaff;
 import org.merrihurst.subtletungsten.league.career.Groundspeople;
 import org.merrihurst.subtletungsten.league.commerce.TicketService;
+import org.merrihurst.subtletungsten.league.career.Records;
 import org.merrihurst.subtletungsten.league.finance.StaffBudget;
 import org.merrihurst.subtletungsten.league.finance.TicketPrices;
 import org.merrihurst.subtletungsten.league.world.FinerAttributes;
@@ -86,6 +87,9 @@ public final class CareerMapper {
                 captaincy(json);
             }
             Career career = JSON.treeToValue(json, Career.class);
+            // A career from before the record book has its best scores and figures from its players' figures, so
+            // that nothing short of them is taken for a record
+            career = json.has("recordBook") ? career : Records.found(career);
             // Version 3 added head groundspeople, and version 6 coaches, whom an older career is given now as a new one
             // is when founded. Version 7 added the women's sides, which an older career is given at the end of its
             // season (by WomensSides, which needs the static data), and its players read as men
@@ -257,7 +261,7 @@ public final class CareerMapper {
     }
 
     public static StoredResult encode(int season, int week, FixtureResult result) {
-        return new StoredResult(result.fixtureId(), season, week, FORMAT_VERSION, JSON.writeValueAsString(result));
+        return new StoredResult(result.fixtureId(), season, week, FORMAT_VERSION, JSON.writeValueAsString(result.withoutPartnerships()));
     }
 
     public static FixtureResult decode(StoredResult stored) {

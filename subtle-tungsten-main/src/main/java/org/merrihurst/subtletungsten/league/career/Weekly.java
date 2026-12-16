@@ -161,6 +161,8 @@ final class Weekly {
                         .toList())
                 .withDecided(List.of());
 
+        career = Records.after(career, fixtures, full);
+
         // The women play before the steps, so that the week's money has their crowds
         career = WomensSeason.play(career, repository, simulator, choices, womensDecided);
         // The user's own women's fixtures of the week are played now too
@@ -170,6 +172,7 @@ final class Weekly {
         for (WeeklyStep step : steps) {
             career = step.apply(career, thisWeek);
         }
+        news.addAll(Records.news(start, career, clubs));
         return new Played(career.at(season, week + 1).withNews(news), List.copyOf(full.values()), arrivals);
     }
 

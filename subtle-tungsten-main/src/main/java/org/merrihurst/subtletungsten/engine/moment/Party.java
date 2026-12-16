@@ -27,6 +27,7 @@ record Party(boolean batting, boolean win, int atMs, int endMs) {
     static Optional<Party> of(Moment.Celebration celebration, Flight flight, int wicketCelebratedMs) {
         boolean wicket = wicketCelebratedMs >= 0;
         boolean batting = celebration == Moment.Celebration.BATTING_MILESTONE
+                || celebration == Moment.Celebration.BATTING_RECORD
                 || celebration == Moment.Celebration.BATTING_WIN;
         boolean win = celebration == Moment.Celebration.BATTING_WIN
                 || celebration == Moment.Celebration.FIELDING_WIN;
