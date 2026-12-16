@@ -301,16 +301,15 @@ public class OverCalculator {
     }
 
     /**
-     * @param needed the runs still needed to win as the ball is bowled
-     * @return the ball as it stands in a chase. The match is won as soon as the winning run is completed, so a batter
-     * run out after it isn't out, and the runs they ran on for don't count
+     * The match is won as soon as the winning run is completed, which leaves the ball dead, so a run out after that
+     * doesn't count.
+     *
+     * @param needed the runs still needed to win as the ball is bowled, which is at least 1
+     * @return the ball as it stands in a chase
      */
     static BallResult noRunOutOnceWon(BallResult ball, int needed) {
-        if (ball.wicketType() != WicketType.RUN_OUT || ball.runs() < needed) {
-            return ball;
-        }
-        return new BallResult(needed, false, ball.batter(), null, null, null, ball.nonStriker(), false, null, null,
-                ball.trajectory(), ball.shot());
+        // A run out's runs are those completed before it, and any penalty or extras among them
+        return ball.wicketType() != WicketType.RUN_OUT || ball.runs() < needed ? ball : ball.notRunOut(needed);
     }
 
     /**

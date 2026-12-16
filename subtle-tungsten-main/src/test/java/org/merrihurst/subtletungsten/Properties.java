@@ -26,9 +26,9 @@ public final class Properties {
         for (long seed = first; seed < last; seed++) {
             try {
                 property.accept(seed);
-            } catch (Throwable e) {
+            } catch (Exception | AssertionError e) {
                 throw new AssertionError("Failed for seed " + seed + " (replay with -Dproperty.seed=" + seed + "): "
-                        + e.getMessage(), e);
+                        + e, e);
             }
         }
     }

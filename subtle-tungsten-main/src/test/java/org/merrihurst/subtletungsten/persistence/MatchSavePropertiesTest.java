@@ -22,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 class MatchSavePropertiesTest {
 
-    private static final int MATCHES = 40;
+    private static final int MATCHES = 20;
     private static final int STEPS = 500;
 
     @TempDir

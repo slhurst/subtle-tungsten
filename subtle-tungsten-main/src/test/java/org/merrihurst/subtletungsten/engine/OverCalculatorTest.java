@@ -615,6 +615,18 @@ class OverCalculatorTest {
     }
 
     @Test
+    void extrasThatWinTheMatchBeforeARunOutStayExtras() {
+        expect(ballCalculator.calculateBall(to(player1)))
+                .andReturn(new BallResult(3, true, player1, WicketType.RUN_OUT, null, Extra.NO_BALL));
+        mocksControl.replay();
+        BallResult winner = bowlOver(null, nobody("Bowler 1").build(), player1, player2, 2).ballResults().getFirst();
+        Assertions.assertFalse(winner.wicket());
+        Assertions.assertEquals(Extra.NO_BALL, winner.extra());
+        Assertions.assertEquals(2, winner.runs());
+        Assertions.assertEquals(1, winner.batterRuns(), "the penalty is still not the batter's");
+    }
+
+    @Test
     void aBatterRunOutGoingForTheWinningRunIsOut() {
         expect(ballCalculator.calculateBall(to(player1)))
                 .andReturn(BallResult.runOut(1, player1, false));
