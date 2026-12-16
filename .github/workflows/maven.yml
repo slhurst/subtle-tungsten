@@ -43,6 +43,22 @@ jobs:
         if-no-files-found: ignore
         retention-days: 14
 
+  # Apart from the Maven build, as it needs none of it and takes seconds. There are no packages to install.
+  javascript:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+    - name: Set up Node
+      uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version: '24'
+        # There is no lock file to cache by.
+        package-manager-cache: false
+    - name: Test the pages' scripts
+      run: node --test 'subtle-tungsten-main/src/test/js/*.test.js'
+
   dependency-graph:
     # Gated on the build so a broken commit doesn't update the graph.
     needs: build

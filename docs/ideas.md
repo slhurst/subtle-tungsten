@@ -68,8 +68,6 @@ after each, so totals stay realistic.
   non-blank canvas; play one T20 over on the real page. It'd run as its own CI job, so the Maven build isn't slowed.
 - **C2. Screenshot comparison for 3D.** On top of C1: `/dev/moments` is seeded, so a paused frame per scene is
   stable and can be compared with a stored image, with a tolerance. Catches "the bat is in the wrong hand".
-- **C3. Unit tests for the plain JavaScript.** `replay.js`, `commentary.js` and `insight.js` hold logic with no DOM
-  need; Node's built-in test runner covers them with no bundler.
 - **C4. Property-based tests for the scorebook.** `Innings` and `Match` are 1,800 lines of rules with example
   tests. jqwik-generated sequences of balls would check invariants: runs equal the sum of balls, wickets never pass
   ten, an over has six legal balls, save-then-load gives the same match (`MatchMapper`, `CareerMapper`).
