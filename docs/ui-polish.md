@@ -56,7 +56,7 @@ to not break badly.
 
 ## Testing
 
-- There are no JavaScript tests, so each page model change has a controller test.
+- No JavaScript test covers the pages, so each page model change has a controller test.
 - `CareerPagesRenderTest` renders every career page and fails on a missing heading, an empty element or a gap left by a
   blank key. A new page is covered when it joins the menu; a page or view reached another way needs adding.
 - CSS and layout are checked by eye at 1280 px in both themes.

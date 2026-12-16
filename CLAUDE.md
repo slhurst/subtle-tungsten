@@ -51,7 +51,7 @@ ball calculator profiles.
 - `static/moments3d.js` is the 3D stage those moments are shown on (`docs/3d-moments.md`): the page's one ES
   module, imported with `import()` when a moment is played, which finds three.js (a webjar) through
   the import map in `partials/head.mustache`. It only draws a `MomentScript`; anything that decides where something
-  goes belongs in the script. There are no JavaScript tests, so the drawing is checked by eye on the development
+  goes belongs in the script. No JavaScript test covers it, so the drawing is checked by eye on the development
   page, `/dev/moments` (`DevMomentsController`, `dev/moments.js`, only under the `dev` profile; the README has its
   parameters). Its simpler kinds are written out in `dev/moments.js`; the rest are the director's own scripts of
   made-up balls (`DevMomentBalls`), so a new kind of scene is added there.
@@ -91,6 +91,8 @@ ball calculator profiles.
 - **Parallel tests:** test classes run in four JVMs (`test.forkCount`); CI runs them serially. If a test fails only
   locally, try `-Dtest.forkCount=1` to see whether two forks are interfering.
 - **One test:** `./mvnw -pl subtle-tungsten-main -am test -Dtest=X -Dsurefire.failIfNoSpecifiedTests=false`.
+- **JavaScript tests:** `node --test 'subtle-tungsten-main/src/test/js/*.test.js'` tests `replay.js`,
+  `commentary.js` and `insight.js` with no packages; CI runs it apart from Maven. `docs/js-tests.md` has how.
 - **Coverage gates:** JaCoCo fails `verify` below 90% lines or 85% branches per module. Use `clean verify` for accurate
   numbers, because JaCoCo adds to the data from earlier runs. The root `pom.xml` lists what's excluded.
 - **Running the app:** `spring-boot:run` fails from the parent pom. Install first; the README has the commands.
