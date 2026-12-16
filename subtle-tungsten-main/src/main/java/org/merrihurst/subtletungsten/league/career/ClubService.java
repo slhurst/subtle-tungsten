@@ -134,7 +134,9 @@ public class ClubService {
             Career seen = WomensSeason.forUser(career);
             UserMarket.Outcome outcome = action.apply(seen);
             // An offer turned down can still change the career: the player remembers how hard they were pushed
-            return outcome.career() != seen ? Change.of(WomensSeason.fromUser(career, outcome.career()), outcome)
+            // A captain the business has taken from the club is forgotten there and then (see DressingRooms)
+            return outcome.career() != seen ? Change.of(DressingRooms.forgetLeavers(
+                    WomensSeason.fromUser(career, outcome.career()), outcome.career()), outcome)
                     : Change.unchanged(outcome);
         });
     }

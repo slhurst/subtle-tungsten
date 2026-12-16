@@ -228,6 +228,59 @@ class ClubPagesTest {
 
         assertEquals(400, post("/career/squad/captain", "id=999999").statusCode());
         assertTrue(post("/career/squad/captain", "id=").body().contains("no club captain now"));
+        post("/career/squad/captain", "id=" + id);
+        assertTrue(post("/career/squad/captain", "").body().contains("no club captain now"),
+                "leaving the choice out ends the appointment too");
+    }
+
+    @Test
+    void aTeamSheetNamingAnotherOverTheClubCaptainIsRefusedWithAMessage() throws Exception {
+        get("/");
+        post("/career/new", "name=Sam&club=18&seed=42");
+        String fixture = first(post("/career/continue", "").body(), "pick\\?fixtureId=(\\d+)");
+        // The form as the user had it before appointing anyone, with the selectors' captain chosen
+        String sheet = post("/career/squad/pick", "fixtureId=" + fixture + "&action=suggest").body();
+        StringBuilder form = new StringBuilder("fixtureId=" + fixture + "&action=save");
+        java.util.List<String> xi = new java.util.ArrayList<>();
+        Matcher slots = Pattern.compile("name=\"slot_(\\d+)\"[^>]*>(.*?)</select>", Pattern.DOTALL).matcher(sheet);
+        while (slots.find()) {
+            Matcher chosen = Pattern.compile("<option value=\"([^\"]*)\" selected>").matcher(slots.group(2));
+            String place = chosen.find() ? chosen.group(1) : "";
+            form.append("&slot_").append(slots.group(1)).append('=').append(place);
+            if (place.matches("\\d+")) {
+                xi.add(slots.group(1));
+            }
+        }
+        String keeper = first(sheet, "name=\"keeper\" value=\"(\\d+)\" checked");
+        String captain = first(sheet, "name=\"captain\" value=\"(\\d+)\" checked");
+        form.append("&keeper=").append(keeper).append("&captain=").append(captain);
+        assertEquals(11, xi.size(), sheet);
+        String clubCaptain = xi.stream().filter(p -> !p.equals(captain)).findFirst().orElseThrow();
+        post("/career/squad/captain", "id=" + clubCaptain);
+
+        HttpResponse<String> refused = post("/career/squad/pick", form.toString());
+        assertEquals(200, refused.statusCode());
+        assertTrue(refused.body().contains("id=\"message\"") && refused.body().contains("is club captain"),
+                refused.body());
+        // The club captain is shown leading the side, and with them chosen the side saves
+        assertTrue(refused.body().contains("name=\"captain\" value=\"" + clubCaptain + "\" checked"),
+                "the sheet starts from the club captain");
+        String saved = post("/career/squad/pick", form.toString().replace("&captain=" + captain,
+                "&captain=" + clubCaptain)).body();
+        assertTrue(saved.contains("Your side is saved"), saved);
+    }
+
+    @Test
+    void aClubCaptainWhoIsReleasedIsNoLongerClubCaptain() throws Exception {
+        get("/");
+        post("/career/new", "name=Sam&club=18&seed=42");
+        String id = first(get("/career/squad"), "id=\"clubCaptainChoice\">\\s*<option value=\"\" selected>[^<]*"
+                + "</option>\\s*<option value=\"(\\d+)\"");
+        post("/career/squad/captain", "id=" + id);
+        post("/career/squad/release", "id=" + id);
+        String squad = get("/career/squad");
+        assertFalse(squad.contains("/career/squad/player?id=" + id + "\""), "they've gone");
+        assertTrue(squad.contains("There's no club captain"), squad);
     }
 
     @Test

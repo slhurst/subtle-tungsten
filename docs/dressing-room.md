@@ -23,11 +23,14 @@ A mood runs from -1 to 1, starting at 0 (content).
 Being underpaid outweighs playing, on purpose: left as it is, such a player asks to leave within a few months.
 Team-mates out on loan count as peers, as the club pays them.
 
-A captain left to the selectors takes nothing from anyone. A club captain (`docs/captaincy.md`) counts as named by
-the user: appointing another or ending the appointment takes it from whoever led before, there and then, as the whole
-club hears of it. While they're at the club, a stand-in for a match they miss takes nothing from them. Losing it is felt hard, on purpose: enough on its own to
-make a player unhappy though not to ask to leave, and giving it back doesn't undo it. Those injured, at work or out on loan don't mind missing a
-match.
+A captain left to the selectors takes nothing from anyone. Losing it is felt hard, on purpose: enough on its own to
+make a player unhappy though not to ask to leave, and giving it back doesn't undo it. Those injured, at work or out on
+loan don't mind missing a match.
+
+A club captain (`docs/captaincy.md`) counts as named by the user: appointing another or ending the appointment takes it
+from whoever led before, there and then, as the whole club hears of it. While they're at the club, a stand-in for a
+match they miss takes nothing from them. A captain who leaves the club is forgotten, so a player who comes back is
+neither club captain again nor owed anything for losing it.
 
 ## What it does
 

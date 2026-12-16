@@ -19,6 +19,7 @@ import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
+import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.repository.ClubRepository;
 import org.merrihurst.subtletungsten.web.ClientSession;
 import org.springframework.http.HttpStatus;
@@ -175,13 +176,14 @@ public class SquadController {
     }
 
     /**
-     * @return the club's own players, best captains first, as a club captain must be one of them
+     * @return the club's own players, as a club captain must be one of them, best captains first as the selectors judge
+     * them (see {@link Team#bestCaptain}), so the first is whom they'd choose from the whole squad
      */
     private List<CaptainChoice> captains(Career career, SquadDesk.SquadView view) {
         Integer appointed = squad.clubCaptain(career).map(LeaguePlayer::id).orElse(null);
         return view.rows().stream().filter(r -> !r.borrowed()).map(SquadDesk.Row::player)
-                .sorted(Comparator.comparingInt((LeaguePlayer p) -> -(p.player().captaincy().management()
-                        + p.player().captaincy().tactics())).thenComparing(p -> p.player().name()))
+                .sorted(Comparator.comparingInt((LeaguePlayer p) -> -Team.captaincyScore(p.player()))
+                        .thenComparing(p -> p.player().name()))
                 .map(p -> new CaptainChoice(p.id(), p.player().name() + " (" + p.player().captaincy().management()
                         + "/" + p.player().captaincy().tactics() + ")", Integer.valueOf(p.id()).equals(appointed)))
                 .toList();

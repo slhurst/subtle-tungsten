@@ -7,6 +7,7 @@ import org.merrihurst.subtletungsten.league.squad.DressingRoom;
 import org.merrihurst.subtletungsten.league.squad.PlayerCondition;
 import org.merrihurst.subtletungsten.league.squad.SeasonDays;
 import org.merrihurst.subtletungsten.league.squad.Selection;
+import org.merrihurst.subtletungsten.model.league.Contract;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
 import org.merrihurst.subtletungsten.model.league.PlayerPerformance;
@@ -53,7 +54,8 @@ final class DressingRooms {
         Matchmaking matchmaking = new Matchmaking(seen, new Clubs(repository, seen), book, _ -> null);
         DressingRoom room = career.squads().dressingRoom();
         // While there's a club captain still at the club, a stand-in named for a fixture they miss takes nothing from
-        // them: only ending the appointment does (see DressingRoom#appointed)
+        // them: only ending the appointment does (see DressingRoom#appointed). It's worked out once, as the squad is:
+        // the week's business is done before its fixtures, so nobody joins or leaves between them
         Integer clubCaptain = career.squads().desk().clubCaptain();
         boolean appointed = clubCaptain != null && squad.stream().anyMatch(m -> m.id() == clubCaptain);
         for (Fixture fixture : mine.stream().sorted(Comparator.comparingInt(SeasonDays::start)).toList()) {
@@ -67,8 +69,8 @@ final class DressingRooms {
             Set<Integer> excused = new HashSet<>(squad.stream().map(DressingRoom.Member::id).toList());
             excused.removeAll(available);
             Selection pick = picks.get(fixture.id());
-            room = room.afterFixture(squad, played, excused,
-                    appointed || pick == null ? null : pick.captainId());
+            Integer named = appointed || pick == null ? null : pick.captainId();
+            room = room.afterFixture(squad, played, excused, named);
         }
         return career.withSquads(career.squads().withDressingRoom(room));
     }
@@ -94,7 +96,36 @@ final class DressingRooms {
                         : " (" + grievance.label().toLowerCase(Locale.ROOT) + ")")));
             }
         }
-        return career.withSquads(career.squads().withDressingRoom(after));
+        return forgetLeavers(career.withSquads(career.squads().withDressingRoom(after)), seen);
+    }
+
+    /**
+     * Forgets a captain who has left the user's club, sold, released, retired or gone when their contract ran out: the
+     * club captaincy ends with them, and so does being the one the user last named. Otherwise a player who came back
+     * would be club captain again without anyone appointing them, and would mind losing a captaincy they'd already
+     * given up by leaving. It changes nothing while the captain is still at the club, lent out included.
+     *
+     * @param career the whole career
+     * @param seen   the career as the user's side sees it ({@link WomensSeason#forUser}), whose contracts say who's at
+     *               the club
+     */
+    static Career forgetLeavers(Career career, Career seen) {
+        OptionalInt club = career.userClub();
+        Desk desk = career.squads().desk();
+        DressingRoom room = career.squads().dressingRoom();
+        if (club.isEmpty() || desk.clubCaptain() == null && room.captain() == null) {
+            return career;
+        }
+        Set<Integer> members = seen.market().contracts().stream().filter(c -> c.clubId() == club.getAsInt())
+                .map(Contract::playerId).collect(Collectors.toSet());
+        boolean clubCaptainLeft = desk.clubCaptain() != null && !members.contains(desk.clubCaptain());
+        boolean captainLeft = room.captain() != null && !members.contains(room.captain());
+        if (!clubCaptainLeft && !captainLeft) {
+            return career;
+        }
+        return career.withSquads(career.squads()
+                .withDesk(clubCaptainLeft ? desk.withClubCaptain(null) : desk)
+                .withDressingRoom(captainLeft ? new DressingRoom(room.moods(), null) : room));
     }
 
     private static boolean fit(Candidate candidate, int day) {

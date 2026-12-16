@@ -49,6 +49,9 @@ doesn't, as clubs usually keep their captain.
 - **When they aren't picked**, the fixture's captain is chosen as before: by the selectors, or by the user for that
   match. The team sheet says which.
 - **Only one of the club's own players** can be appointed: not a borrowed one, who is another club's.
+- **A club captain who leaves**, sold, released, retired or out of contract, takes the appointment with them
+  (`DressingRooms.forgetLeavers`, after the user's business, each week and at the start of a season), so one who
+  comes back isn't club captain again unless the user appoints them.
 - **Computer clubs have no club captain.** Their selectors already name the same best captain of the XI each fixture
   (`Team.bestCaptain`), which is what a club captain would mostly be, so a second rule would only add a case to keep in
   step and save. They play exactly as before, and so does a career with no appointment, which is how one saved before

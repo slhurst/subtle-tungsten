@@ -96,14 +96,23 @@ public record Team(List<Player> players, String name, long id, Player wicketkeep
                     && batting.composure() == batting.overallRating()) {
                 continue;
             }
-            int score = player.captaincy().management() + player.captaincy().tactics()
-                    + batting.composure() - batting.overallRating();
+            int score = captaincyScore(player);
             if (score > bestScore) {
                 best = player;
                 bestScore = score;
             }
         }
         return best;
+    }
+
+    /**
+     * @return how well the player would captain, as the selectors weigh it (see {@link #bestCaptain}): their
+     * management and tactics, and how much steadier than their batting they are under pressure. Higher is better
+     */
+    public static int captaincyScore(Player player) {
+        BattingAttributes batting = player.battingAttributes();
+        return player.captaincy().management() + player.captaincy().tactics()
+                + batting.composure() - batting.overallRating();
     }
 
     @Override

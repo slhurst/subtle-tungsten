@@ -94,4 +94,22 @@ class DressingRoomsTest {
         assertTrue(everSquad.containsAll(ids), () -> ids.toString());
         assertFalse(ids.isEmpty());
     }
+
+    @Test
+    void aCaptainWhoLeavesTheClubIsForgotten() {
+        int id = squad().getFirst();
+        Career appointed = new SquadDesk(Worlds.CLUBS).appoint(career, id);
+        assertEquals(id, appointed.squads().dressingRoom().captain());
+        assertSame(appointed, DressingRooms.forgetLeavers(appointed, appointed), "while they're still at the club");
+
+        var released = new UserMarket(Worlds.CLUBS).release(appointed, id);
+        assertTrue(released.done(), released.message());
+        Career gone = DressingRooms.forgetLeavers(released.career(), released.career());
+        assertNull(gone.squads().desk().clubCaptain(), "the appointment goes with them");
+        assertNull(gone.squads().dressingRoom().captain(), "and so does having been named");
+        // A week's turn forgets them too, for those who leave in the week's business
+        Career week = DressingRooms.afterWeek(released.career(), new ArrayList<>());
+        assertNull(week.squads().desk().clubCaptain());
+        assertNull(week.squads().dressingRoom().captain());
+    }
 }
