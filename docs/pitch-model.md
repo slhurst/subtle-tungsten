@@ -177,8 +177,6 @@ instead, and the design keeps the way open to it:
   the qualitative implementation, and a `PhysicalTrajectoryModel` could replace it, returning a `Trajectory` (or a
   richer subtype with heights and speeds at the batter). `LandingEffect` is kept apart from the model that produces the
   trajectory, so it can keep turning trajectories into odds while geometric outcomes are added one at a time.
-- **Where it would run.** The `simulate.des` experiment already splits a ball into events (`BowlerStartsRunUpEvent`,
-  `BallPitchesEvent`, `BatterMeetsBallEvent`), which is the natural place for a ball worked out step by step.
 - **What it must keep.** The same rules as the qualitative model: its own random stream, a neutral setting that changes nothing, and
   calibration against `CalibrationReport`'s targets.
 

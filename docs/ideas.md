@@ -73,7 +73,6 @@ after each, so totals stay realistic.
 - **C7. A balance report for the cricket in CI.** `CalibrationReport` and `EconomyReport` are run by hand. A
   scheduled workflow that runs them weekly and posts the drift against targets would catch an engine change that
   passes the pinned tests but shifts totals.
-- **C8. Decide what `simulate.des` is.** Seven files that nothing runs, kept for two docs' "would go here". Either give it a first real use or delete it and its profile.
 - **C9. Split the largest classes.** `Match` (1,017 lines), `BallOdds` (992), `Rollover` (880) and `MarketBook`
   (808) each hold several jobs. `Rollover` already has `Weekly*` steps as a model for its split.
 

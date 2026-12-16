@@ -84,5 +84,4 @@ until it's decided.
 ## Possible features
 
 - Temperament per player: a batter who ignores "defend", a nervous starter, a bowler who loses control as they tire.
-- Minds acting in the `simulate.des` events (`BatterMeetsBallEvent` and the rest).
 - Grudges and other memory across matches, carried as confidence is.

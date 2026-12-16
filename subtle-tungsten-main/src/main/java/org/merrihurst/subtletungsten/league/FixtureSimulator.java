@@ -20,6 +20,7 @@ import org.merrihurst.subtletungsten.engine.Strokeplay;
 import org.merrihurst.subtletungsten.engine.Umpiring;
 import org.merrihurst.subtletungsten.engine.WeatherForecast;
 import org.merrihurst.subtletungsten.engine.Workload;
+import org.merrihurst.subtletungsten.engine.ball.AttributeBasedBallCalculator;
 import org.merrihurst.subtletungsten.engine.mind.Captain;
 import org.merrihurst.subtletungsten.engine.mind.MatchMinds;
 import org.merrihurst.subtletungsten.engine.mind.RulebookCaptain;
@@ -46,7 +47,6 @@ import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.InningsStatus;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
-import org.merrihurst.subtletungsten.simulate.des.DesBallCalculator;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
@@ -488,7 +488,8 @@ public class FixtureSimulator {
             this.tieRandom = formRandom.split();
             Knocks knocks = Knocks.seeded(formRandom.split());
             Fumbling fumbling = Fumbling.forMatch(setup.seed());
-            this.inningsCalculator = new InningsCalculator(new OverCalculator(new DesBallCalculator(setup.seed()),
+            this.inningsCalculator = new InningsCalculator(new OverCalculator(
+                    new AttributeBasedBallCalculator(setup.seed()),
                     fielding, umpiring, delivering, strokeplay, knocks, fumbling));
             this.knockRisk = setup.injuries().knockRisk();
             this.surface = setup.influences().pitch()

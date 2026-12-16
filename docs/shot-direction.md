@@ -24,12 +24,6 @@ The engine decides where the batter hits each ball that lands, before the ball i
 simulator's detailed mode one split off the form's after all the others. Nothing is drawn when balls aren't landed, so
 the neutral mode draws none.
 
-## Alternative dismissed: `simulate.des`
-
-The discrete-event experiment isn't wired into the app or the simulator, and the aim needs to reach the odds, the
-fielding and the saved ball, which all go through `OverCalculator`. Putting it there serves every calculator without a
-second path. `BatterMeetsBallEvent` could ask `Strokeplay` too.
-
 ## Still open
 
 - Sixes go where the shot was aimed, by `ShotZones.shots`, so a six square of the wicket is as likely as any other

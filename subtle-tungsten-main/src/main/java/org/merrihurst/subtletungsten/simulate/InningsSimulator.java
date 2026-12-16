@@ -16,6 +16,7 @@ import org.merrihurst.subtletungsten.engine.PitchInPlay;
 import org.merrihurst.subtletungsten.engine.PitchPreparation;
 import org.merrihurst.subtletungsten.engine.Umpiring;
 import org.merrihurst.subtletungsten.engine.Workload;
+import org.merrihurst.subtletungsten.engine.ball.AttributeBasedBallCalculator;
 import org.merrihurst.subtletungsten.model.PitchAttributes;
 import org.merrihurst.subtletungsten.model.Weather;
 import org.merrihurst.subtletungsten.engine.ball.BallCalculator;
@@ -42,7 +43,6 @@ import org.merrihurst.subtletungsten.model.scorekeeping.InningsStatus;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 import org.merrihurst.subtletungsten.model.scorekeeping.Scorecard;
 import org.merrihurst.subtletungsten.repository.TeamRepository;
-import org.merrihurst.subtletungsten.simulate.des.DesBallCalculator;
 import org.springframework.stereotype.Component;
 
 import java.util.*;
@@ -213,11 +213,11 @@ public class InningsSimulator {
 
         System.out.println("\n===============     MAX    ==============");
         analyseInnings(calculateParticularSeed(bowlingTeam, battingTeam, seedForMax, matchType, pitches, grounds,
-                category, getBallCalculator(seedForMax, matchType)).innings, battingTeam);
+                category, new AttributeBasedBallCalculator(seedForMax)).innings, battingTeam);
 
         System.out.println("\n===============     MIN    ==============");
         analyseInnings(calculateParticularSeed(bowlingTeam, battingTeam, seedForMin, matchType, pitches, grounds,
-                category, getBallCalculator(seedForMin, matchType)).innings, battingTeam);
+                category, new AttributeBasedBallCalculator(seedForMin)).innings, battingTeam);
         return new InningsSimulatorResultWrapper(overs, runs, seedForMax, seedForMin,
                 CalibrationReport.of(completed, surfaces, boundaries, category));
     }
@@ -341,7 +341,7 @@ public class InningsSimulator {
         if (bowlingXi.equals(battingXi)) {
             throw new IllegalArgumentException("A side can't play itself: " + battingXi.name());
         }
-        Play play = prepare(bowlingXi, battingXi, seed, getBallCalculator(seed, matchType), PitchPreparation::draw,
+        Play play = prepare(bowlingXi, battingXi, seed, new AttributeBasedBallCalculator(seed), PitchPreparation::draw,
                 null);
         Team bowlingFirst = play.bowlingTeam();
         Team battingFirst = play.battingTeam();
@@ -494,12 +494,8 @@ public class InningsSimulator {
         @Override
         public SimulationResult call() {
             return calculateParticularSeed(bowlingTeam, battingTeam, seed, matchType, pitches, grounds, category,
-                    getBallCalculator(seed, matchType));
+                    new AttributeBasedBallCalculator(seed));
         }
-    }
-
-    private static BallCalculator getBallCalculator(int seed, MatchType matchType) {
-        return new DesBallCalculator(seed);
     }
 
     private record SimulationResult(int seed, Innings innings, PitchSurface surface, Boundary boundary) {

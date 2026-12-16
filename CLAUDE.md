@@ -8,7 +8,7 @@ ball calculator profiles.
 - `subtle-tungsten-api`: the domain model (`model`) and the client DTOs (`api.dto`). Despite the name it isn't only the
   API. Its test-jar is shared with the main module.
 - `subtle-tungsten-main`, under `org.merrihurst.subtletungsten`: ball calculators (`engine.ball`: `BallCalculator`,
-  `BallOdds` and the four calculators) are chosen by Spring profile. `simulate.des` is the discrete-event experiment.
+  `BallOdds` and the four calculators) are chosen by Spring profile.
   Everything a calculator is told about a ball is in one `Delivery` record, passed to the single
   `BallCalculator.calculateBall`: a new influence on the ball is a new component there (and, if it's the same for a
   whole over, on `OverCalculator.Conditions`), not a new overload. Tests start from `Delivery.of` and
