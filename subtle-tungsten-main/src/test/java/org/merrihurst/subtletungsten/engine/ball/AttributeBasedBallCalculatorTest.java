@@ -70,7 +70,7 @@ class AttributeBasedBallCalculatorTest {
 
     private static Totals bowl(Player bowler, Player batter, MatchType matchType, BattingAggression aggression,
                                PitchAttributes pitch) {
-        return bowl(bowler, batter, matchType, aggression, pitch, BallOdds.BALLS_TO_GET_SET);
+        return bowl(bowler, batter, matchType, aggression, pitch, Temperament.BALLS_TO_GET_SET);
     }
 
     private static Totals bowl(Player bowler, Player batter, int ballsFaced) {
@@ -84,7 +84,7 @@ class AttributeBasedBallCalculatorTest {
 
     private static Totals bowlWithBall(Player bowler, Player batter, int ballAge) {
         return bowl(bowler, batter, MatchType.TEST, BattingAggression.NEUTRAL, PitchAttributes.MIDWAY,
-                BallOdds.BALLS_TO_GET_SET, ballAge);
+                Temperament.BALLS_TO_GET_SET, ballAge);
     }
 
     private static Totals bowl(Player bowler, Player batter, MatchType matchType, BattingAggression aggression,
@@ -123,7 +123,7 @@ class AttributeBasedBallCalculatorTest {
         int boundaries = 0;
         for (int i = 0; i < BALLS; i++) {
             BallResult ball = calculator.calculateBall(Delivery.of(bowler, batter, MatchType.TEST)
-                    .withBallsFaced(BallOdds.BALLS_TO_GET_SET).withFatigue(fatigue));
+                    .withBallsFaced(Temperament.BALLS_TO_GET_SET).withFatigue(fatigue));
             runs += ball.runs();
             if (ball.runs() >= 4) boundaries++;
             if (ball.wicket()) wickets++;
@@ -147,7 +147,7 @@ class AttributeBasedBallCalculatorTest {
         int boundaries = 0;
         for (int i = 0; i < BALLS; i++) {
             BallResult ball = calculator.calculateBall(Delivery.of(bowler, batter, MatchType.FIFTY_OVER)
-                    .withBallsFaced(BallOdds.BALLS_TO_GET_SET).withPressure(pressure));
+                    .withBallsFaced(Temperament.BALLS_TO_GET_SET).withPressure(pressure));
             runs += ball.runs();
             if (ball.runs() >= 4) boundaries++;
             if (ball.wicket()) wickets++;
@@ -168,7 +168,7 @@ class AttributeBasedBallCalculatorTest {
     @Test
     void freshBowlerBowlsAsBeforeFatigueCounted() {
         Player batter = batter(70, 70, 70, 70);
-        assertEquals(bowl(SEAMER, batter, BallOdds.BALLS_TO_GET_SET), bowlTired(SEAMER, batter, 0));
+        assertEquals(bowl(SEAMER, batter, Temperament.BALLS_TO_GET_SET), bowlTired(SEAMER, batter, 0));
     }
 
     @Test
@@ -364,7 +364,7 @@ class AttributeBasedBallCalculatorTest {
         int freeHitBoundaries = 0;
         for (int i = 0; i < BALLS; i++) {
             Delivery ball = Delivery.of(SEAMER, batter, MatchType.TWENTY_OVER).withAggression(BattingAggression.ATTACK)
-                    .withBallsFaced(BallOdds.BALLS_TO_GET_SET);
+                    .withBallsFaced(Temperament.BALLS_TO_GET_SET);
             BallResult attack = attacking.calculateBall(ball);
             BallResult freeHit = freeHits.calculateBall(ball.withFreeHit(true));
             attackRuns += attack.runs();
@@ -375,7 +375,7 @@ class AttributeBasedBallCalculatorTest {
         assertTrue(freeHitRuns > attackRuns * 1.2, freeHitRuns + " runs off free hits, " + attackRuns + " attacking");
         assertTrue(freeHitBoundaries > attackBoundaries * 1.3,
                 freeHitBoundaries + " boundaries off free hits, " + attackBoundaries + " attacking");
-        // A little over two runs a ball, as BallOdds.FREE_HIT says
+        // A little over two runs a ball, as Approach.FREE_HIT says
         double perBall = freeHitRuns / (double) BALLS;
         assertTrue(perBall > 1.7 && perBall < 2.6, perBall + " runs a free hit");
     }
@@ -425,7 +425,7 @@ class AttributeBasedBallCalculatorTest {
         Player batter = batter(70, 70, 70, 70);
         Totals firstBall = bowl(SEAMER, batter, 0);
         Totals tenthBall = bowl(SEAMER, batter, 9);
-        Totals set = bowl(SEAMER, batter, BallOdds.BALLS_TO_GET_SET);
+        Totals set = bowl(SEAMER, batter, Temperament.BALLS_TO_GET_SET);
         assertTrue(firstBall.wickets() > tenthBall.wickets() && tenthBall.wickets() > set.wickets(),
                 "first " + firstBall + ", tenth " + tenthBall + ", set " + set);
     }
@@ -435,7 +435,7 @@ class AttributeBasedBallCalculatorTest {
         Player batter = batter(70, 70, 70, 70);
         Totals firstBall = bowl(SEAMER, batter, 0);
         Totals tenthBall = bowl(SEAMER, batter, 9);
-        Totals set = bowl(SEAMER, batter, BallOdds.BALLS_TO_GET_SET);
+        Totals set = bowl(SEAMER, batter, Temperament.BALLS_TO_GET_SET);
         assertTrue(firstBall.runs() < tenthBall.runs() && tenthBall.runs() < set.runs(),
                 "first " + firstBall + ", tenth " + tenthBall + ", set " + set);
     }
@@ -443,15 +443,15 @@ class AttributeBasedBallCalculatorTest {
     @Test
     void facingMoreBallsOnceSetChangesNothingUntilConcentrationSlips() {
         Player batter = batter(70, 70, 70, 70);
-        assertEquals(bowl(SEAMER, batter, BallOdds.BALLS_TO_GET_SET),
-                bowl(SEAMER, batter, BallOdds.CONCENTRATION_LASTS));
+        assertEquals(bowl(SEAMER, batter, Temperament.BALLS_TO_GET_SET),
+                bowl(SEAMER, batter, Temperament.CONCENTRATION_LASTS));
     }
 
     @Test
     void aLongInningsWearsDownConcentration() {
         Player batter = batter(70, 70, 70, 70);
-        Totals fresh = bowl(SEAMER, batter, BallOdds.CONCENTRATION_LASTS);
-        Totals tired = bowl(SEAMER, batter, BallOdds.CONCENTRATION_LASTS + 200);
+        Totals fresh = bowl(SEAMER, batter, Temperament.CONCENTRATION_LASTS);
+        Totals tired = bowl(SEAMER, batter, Temperament.CONCENTRATION_LASTS + 200);
         assertTrue(tired.wickets() > fresh.wickets(), "fresh " + fresh + ", tired " + tired);
     }
 
@@ -460,7 +460,7 @@ class AttributeBasedBallCalculatorTest {
         Player batter = batter(70, 70, 70, 70);
         Totals newAttacker = bowl(SEAMER, batter, MatchType.TEST, BattingAggression.ATTACK, PitchAttributes.MIDWAY, 0);
         Totals setAttacker = bowl(SEAMER, batter, MatchType.TEST, BattingAggression.ATTACK, PitchAttributes.MIDWAY,
-                BallOdds.BALLS_TO_GET_SET);
+                Temperament.BALLS_TO_GET_SET);
         assertTrue(newAttacker.wickets() > setAttacker.wickets(), "new " + newAttacker + " vs set " + setAttacker);
         assertTrue(newAttacker.runs() < setAttacker.runs(), "new " + newAttacker + " vs set " + setAttacker);
     }
@@ -567,7 +567,7 @@ class AttributeBasedBallCalculatorTest {
         int boundaries = 0;
         for (int i = 0; i < BALLS; i++) {
             BallResult ball = calculator.calculateBall(Delivery.of(bowler, batter, MatchType.TWENTY_OVER)
-                    .withBallsFaced(BallOdds.BALLS_TO_GET_SET).withWeather(weather));
+                    .withBallsFaced(Temperament.BALLS_TO_GET_SET).withWeather(weather));
             runs += ball.runs();
             if (ball.runs() >= 4) boundaries++;
             if (ball.wicket()) wickets++;
@@ -641,7 +641,7 @@ class AttributeBasedBallCalculatorTest {
         int wickets = 0;
         for (int i = 0; i < BALLS; i++) {
             BallResult ball = calculator.calculateBall(Delivery.of(SEAMER, batter, MatchType.FIFTY_OVER)
-                    .withBallsFaced(BallOdds.BALLS_TO_GET_SET).withPhase(phase));
+                    .withBallsFaced(Temperament.BALLS_TO_GET_SET).withPhase(phase));
             runs += ball.runs();
             if (ball.runs() >= 4) boundaries++;
             if (ball.wicket()) {
@@ -732,7 +732,7 @@ class AttributeBasedBallCalculatorTest {
         int[] kinds = new int[7];
         for (int i = 0; i < BALLS; i++) {
             BallResult ball = calculator.calculateBall(Delivery.of(bowler, batter, MatchType.FIFTY_OVER)
-                    .withBallsFaced(BallOdds.BALLS_TO_GET_SET).withArm(arm));
+                    .withBallsFaced(Temperament.BALLS_TO_GET_SET).withArm(arm));
             if (!ball.wicket() && ball.extra() == null) {
                 kinds[Math.min(6, ball.runs())]++;
             }
@@ -756,7 +756,7 @@ class AttributeBasedBallCalculatorTest {
         int boundaries = 0;
         for (int i = 0; i < BALLS; i++) {
             BallResult ball = calculator.calculateBall(change.apply(Delivery.of(bowler, batter, matchType)
-                    .withBallsFaced(BallOdds.BALLS_TO_GET_SET)));
+                    .withBallsFaced(Temperament.BALLS_TO_GET_SET)));
             runs += ball.runs();
             if (ball.runs() >= 4) boundaries++;
             if (ball.wicket()) wickets++;
@@ -939,7 +939,7 @@ class AttributeBasedBallCalculatorTest {
     private static Totals bowlRunningWith(Player striker, Player nonStriker) {
         AttributeBasedBallCalculator calculator = new AttributeBasedBallCalculator(42);
         Delivery delivery = Delivery.of(SEAMER, striker, MatchType.TWENTY_OVER)
-                .withBallsFaced(BallOdds.BALLS_TO_GET_SET).withNonStriker(nonStriker);
+                .withBallsFaced(Temperament.BALLS_TO_GET_SET).withNonStriker(nonStriker);
         int wickets = 0;
         int runs = 0;
         int boundaries = 0;
@@ -984,7 +984,7 @@ class AttributeBasedBallCalculatorTest {
         int[] kinds = new int[7];
         for (int i = 0; i < BALLS; i++) {
             BallResult ball = calculator.calculateBall(change.apply(Delivery.of(bowler, batter, MatchType.FIFTY_OVER)
-                    .withBallsFaced(BallOdds.BALLS_TO_GET_SET)));
+                    .withBallsFaced(Temperament.BALLS_TO_GET_SET)));
             if (!ball.wicket() && ball.extra() == null) {
                 kinds[Math.min(6, ball.runs())]++;
             }

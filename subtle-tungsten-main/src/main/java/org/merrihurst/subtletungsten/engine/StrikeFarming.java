@@ -18,7 +18,7 @@ import java.util.OptionalInt;
 public final class StrikeFarming {
 
     /**
-     * How many balls a batter has faced to count as set: {@code BallOdds.BALLS_TO_GET_SET}, which is private to the
+     * How many balls a batter has faced to count as set: {@code Temperament.BALLS_TO_GET_SET}, which is private to the
      * calculators' package, and which {@code BallOddsTest} checks this against.
      */
     public static final int SET_BALLS = 30;

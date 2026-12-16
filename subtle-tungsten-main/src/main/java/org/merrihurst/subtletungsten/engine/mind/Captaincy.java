@@ -48,7 +48,7 @@ public final class Captaincy {
 
     /**
      * How far a captain's composure must be from their overall batting rating to carry the job, or be weighed down by
-     * it, as fully as they can: as for a batter's calm under pressure ({@code BallOdds.calm}), beyond the widest gap a
+     * it, as fully as they can: as for a batter's calm under pressure ({@code Temperament.calm}), beyond the widest gap a
      * career's players are given, so none is at either end.
      */
     static final int COMPOSURE_POINTS = 20;

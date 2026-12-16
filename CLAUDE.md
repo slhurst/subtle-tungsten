@@ -8,7 +8,9 @@ ball calculator profiles.
 - `subtle-tungsten-api`: the domain model (`model`) and the client DTOs (`api.dto`). Despite the name it isn't only the
   API. Its test-jar is shared with the main module.
 - `subtle-tungsten-main`, under `org.merrihurst.subtletungsten`: ball calculators (`engine.ball`: `BallCalculator`,
-  `BallOdds` and the four calculators) are chosen by Spring profile.
+  `BallOdds` and the four calculators) are chosen by Spring profile. `BallOdds`
+  holds each format's tables (`RunOdds`, `ExtraOdds`, `Temperament`, `PressureOdds`), and an `Approach` is what
+  shifts them.
   Everything a calculator is told about a ball is in one `Delivery` record, passed to the single
   `BallCalculator.calculateBall`: a new influence on the ball is a new component there (and, if it's the same for a
   whole over, on `OverCalculator.Conditions`), not a new overload. Tests start from `Delivery.of` and
@@ -139,7 +141,7 @@ ball calculator profiles.
 
 - **Determinism.** `InningsSimulatorDeterminismTest` pins seeded simulator results, so changes must not alter how
   random numbers are drawn.
-  - A neutral batting approach must draw exactly as it did before approaches existed (`BallOdds.runs`).
+  - A neutral batting approach must draw exactly as it did before approaches existed (`RunOdds.runs`).
   - Fielders, dropped catches and missed stumpings come from `Fielding`, which draws from its own generator so it
     doesn't use up the ball calculator's stream: `ThreadLocalRandom` in the app, and one split from the form's seeded
     generator in the simulator.

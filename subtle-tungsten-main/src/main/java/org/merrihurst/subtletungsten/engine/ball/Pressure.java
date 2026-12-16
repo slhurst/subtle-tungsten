@@ -9,7 +9,7 @@ import java.util.List;
 /**
  * How much pressure the batting side is under before a ball, worked out from the balls bowled so far rather than
  * drawn, so it never uses up a random number. A run of dot balls builds pressure, and a partnership that has lasted a
- * while relieves it. {@link BallOdds#underPressure} decides what that does to the odds.
+ * while relieves it. {@link PressureOdds#underPressure} decides what that does to the odds.
  *
  * @param dotBalls         the legal balls in a row, up to this one, off which the side has scored nothing. A wicket
  *                         doesn't end the run, as the new batter walks in to the same pressure
@@ -21,7 +21,7 @@ import java.util.List;
  *                         ordinary match, which changes nothing
  * @param quickWickets     how many wickets have fallen in quick succession, each within {@link #QUICK_BALLS} balls of
  *                         the one before, while the partnership since the last of them is still that young: 2 or more
- *                         is a collapse, which unsettles the batters (see {@link BallOdds#inACollapse}). It goes back
+ *                         is a collapse, which unsettles the batters (see {@link PressureOdds#inACollapse}). It goes back
  *                         to 0 once the new pair have faced {@link #QUICK_BALLS} together
  */
 public record Pressure(int dotBalls, int partnershipBalls, double nerves, int quickWickets) {
@@ -181,7 +181,7 @@ public record Pressure(int dotBalls, int partnershipBalls, double nerves, int qu
      * attribute-based and probability-based calculators judge it
      */
     public boolean building(MatchType matchType) {
-        return BallOdds.of(matchType).pressingDotBalls(this) > 0;
+        return BallOdds.of(matchType).pressureOdds().pressingDotBalls(this) > 0;
     }
 
     /**
@@ -189,6 +189,6 @@ public record Pressure(int dotBalls, int partnershipBalls, double nerves, int qu
      * partnership, as the attribute-based and probability-based calculators judge it
      */
     public boolean settledPartnership(MatchType matchType) {
-        return BallOdds.of(matchType).settledPartnership(this);
+        return BallOdds.of(matchType).pressureOdds().settledPartnership(this);
     }
 }

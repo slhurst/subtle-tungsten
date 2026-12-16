@@ -43,7 +43,7 @@ class GroundOddsTest {
     void theReferenceGroundChangesNothing() {
         assertEquals(GroundOdds.NEUTRAL, GroundOdds.at(Boundary.REFERENCE_M));
         assertEquals(GroundOdds.NEUTRAL, GroundOdds.of(Delivery.of(BOWLER, BATTER, MatchType.TEST)));
-        assertEquals(BallOdds.Approach.NEUTRAL, GroundOdds.NEUTRAL.scoring());
+        assertEquals(Approach.NEUTRAL, GroundOdds.NEUTRAL.scoring());
         assertEquals(1, GroundOdds.NEUTRAL.wickets(0.4));
     }
 

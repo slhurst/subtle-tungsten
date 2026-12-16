@@ -51,28 +51,28 @@ public class ProbabilityBasedBallCalculator implements BallCalculator {
                 - bowler.bowlingAttributes().overallRating() - bowler.form() - NEUTRAL_EDGE;
 
         int rating = batter.battingAttributes().overallRating();
-        BallOdds.Approach chosen = BallOdds.Approach.of(aggression, rating)
-                .times(BallOdds.Approach.of(delivery.reading(), rating));
-        double calm = BallOdds.calm(batter.battingAttributes());
-        BallOdds.Approach approach = odds.underPressure(odds.whenFaced(chosen, delivery.batterState(), calm),
-                delivery.pressure(), calm);
+        Approach chosen = Approach.of(aggression, rating)
+                .times(Approach.of(delivery.reading(), rating));
+        double calm = Temperament.calm(batter.battingAttributes());
+        Approach settled = odds.temperament().whenFaced(chosen, delivery.batterState(), calm);
+        Approach approach = odds.pressureOdds().underPressure(settled, delivery.pressure(), calm);
         // Every factor is exactly 1 for the standard field, so its balls draw and score exactly as before fields counted
-        BallOdds.Approach field = FieldOdds.relative(delivery);
+        Approach field = FieldOdds.relative(delivery);
         // So is every factor for the reference ground, which is what other grounds are measured against
         GroundOdds ground = GroundOdds.of(delivery);
-        BallOdds.Approach scoring = approach.withField(field).withField(ground.scoring());
+        Approach scoring = approach.withField(field).withField(ground.scoring());
         DismissalMix mix = odds.dismissals(DismissalMix.of(bowler.bowlingAttributes().style(), aggression,
                 delivery.pitch(), matchType, AttributeBasedBallCalculator.NEW_BALL_OVERS));
         double catches = field.wicketFactor() * ground.wickets(mix, delivery);
 
-        Extra extra = odds.extra(random, bowler.bowlingAttributes().style(), delivery.keeping());
+        Extra extra = odds.extraOdds().extra(random, bowler.bowlingAttributes().style(), delivery.keeping());
         if (extra != null) {
             return odds.extraBall(random, extra, batter, edge, scoring);
         }
         return switch (odds.wicket(random, edge, approach, catches)) {
             case OUT -> wicket(random, batter, mix.withFewerCatches(catches));
             case CAUGHT_BY_THE_FIELD -> new BallResult(0, true, batter, WicketType.CAUGHT);
-            case NOT_OUT -> new BallResult(odds.runs(random, edge, scoring), false, batter, null);
+            case NOT_OUT -> new BallResult(odds.runOdds().runs(random, edge, scoring), false, batter, null);
         };
     }
 }

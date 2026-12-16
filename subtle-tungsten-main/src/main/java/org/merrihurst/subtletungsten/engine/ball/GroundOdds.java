@@ -30,7 +30,7 @@ record GroundOdds(double boundaryFactor, double sixFactor, double deepCatchFacto
     /**
      * How much the weight of the 6s grows for each metre the rope is closer than the reference ground's, or shrinks for
      * each metre further. Some of it is lost as the boundaries' weight is shared out against the other runs (see
-     * {@code BallOdds.boundaryWeighted}) and as fewer catches mean more batters getting out other ways, so in the
+     * {@code RunOdds.boundaryWeighted}) and as fewer catches mean more batters getting out other ways, so in the
      * simulator it gives about a third more 6s at 62 metres than at 68, and a third fewer at 75.
      */
     static final double SIXES_PER_METRE = 0.055;
@@ -90,10 +90,10 @@ record GroundOdds(double boundaryFactor, double sixFactor, double deepCatchFacto
     private static final int[] USUAL_SIXES = ShotZones.sixes(null, null, 0);
 
     /**
-     * @return the factors on the runs off a ball, to scale an approach's by (see {@link BallOdds.Approach#withField})
+     * @return the factors on the runs off a ball, to scale an approach's by (see {@link Approach#withField})
      */
-    BallOdds.Approach scoring() {
-        return new BallOdds.Approach(1, 1, boundaryFactor, sixFactor);
+    Approach scoring() {
+        return new Approach(1, 1, boundaryFactor, sixFactor);
     }
 
     /**
@@ -111,7 +111,7 @@ record GroundOdds(double boundaryFactor, double sixFactor, double deepCatchFacto
      * Only catches in the deep change: edges to the keeper and slips, close catches and caught-and-bowled are the same
      * at any ground. So the chance of a wicket moves by the deep catches' share of the wickets, and among those that
      * fall only the catches change, as they do for a field's wicket factor (see
-     * {@link BallOdds#wicket(java.util.random.RandomGenerator, double, BallOdds.Approach, double)}).
+     * {@link BallOdds#wicket(java.util.random.RandomGenerator, double, Approach, double)}).
      *
      * @param caughtInTheDeep the share of wickets that are catches in the deep, on the reference ground
      * @return what the ground multiplies the chance of a wicket by: exactly 1 on the reference ground, or where nobody

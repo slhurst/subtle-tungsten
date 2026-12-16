@@ -34,8 +34,8 @@ import static org.merrihurst.subtletungsten.engine.ball.BallOdds.NEUTRAL_EDGE;
  *     <li>a quick bowler is harder to face for a batter weaker against the short ball than their overall rating, and
  *     easier for one stronger against it (see {@link #shortBallEdge})</li>
  *     <li>a pair who run well take more 2s and 3s and are run out less, the striker and non-striker counting alike
- *     (see {@link BallOdds#running})</li>
- *     <li>a power hitter hits more boundaries but scores off fewer balls (see {@link BallOdds#power})</li>
+ *     (see {@link Running#running})</li>
+ *     <li>a power hitter hits more boundaries but scores off fewer balls (see {@link Approach#power})</li>
  *     <li>a spinner is harder to face on a worn pitch that turns, and easier on a fresh one</li>
  *     <li>a seamer is harder to face on a fresh pitch with seam movement, and easier on a worn one</li>
  *     <li>any bowler is harder to face on a worn pitch with uneven bounce, and easier on a fresh one, a seamer much
@@ -55,31 +55,31 @@ import static org.merrihurst.subtletungsten.engine.ball.BallOdds.NEUTRAL_EDGE;
  *     {@link #movementFactor})</li>
  *     <li>a tired bowler is easier to face (see {@code Workload})</li>
  *     <li>a batter facing a free hit swings harder still than one attacking, as only a run out can get them out (see
- *     {@link BallOdds#FREE_HIT})</li>
+ *     {@link Approach#FREE_HIT})</li>
  *     <li>a batter told to attack or defend shifts the odds by an amount depending on their aggressive or defensive
- *     ability (see {@link BallOdds.Approach})</li>
+ *     ability (see {@link Approach})</li>
  *     <li>a batter still getting set, just back from a break, tiring late in a long innings or nearing a hundred is
- *     more likely to get out (see {@link BallOdds#whenFaced(BallOdds.Approach, BatterState)})</li>
+ *     more likely to get out (see {@link Temperament#whenFaced(Approach, BatterState)})</li>
  *     <li>each player's {@link Player#form() form} for the match adds to all their batting abilities, or to their
  *     bowling rating</li>
  *     <li>a run of dot balls makes a wicket a little more likely, and a settled partnership a little less (see
  *     {@link Pressure}), and two or more wickets in quick succession unsettle the batters in a collapse (see
- *     {@link BallOdds#inACollapse})</li>
+ *     {@link PressureOdds#inACollapse})</li>
  *     <li>a batter sure of themselves from a run of scores in the matches before gets set more surely, and one
  *     out of form is scratchier until they have; a bowler among the wickets finds a few more (see
- *     {@link BallOdds#withConfidence})</li>
+ *     {@link Confidence#apply})</li>
  *     <li>a captain's management lifts or lowers the rest of their side, and the captain plays above or below
  *     themselves by how well they carry the job, as rating points added like form (see {@link Leadership})</li>
  *     <li>a set batter farming the strike from a tailender turns down singles early in the over and looks for one
  *     at its end (see {@link Farming})</li>
  *     <li>in a limited-overs innings, the powerplay's field gives more boundaries and more catches, and the middle
- *     overs' field fewer runs (see {@link BallOdds#inPhase})</li>
+ *     overs' field fewer runs (see {@link Approach#inPhase})</li>
  *     <li>a field other than the standard one trades wickets, runs and boundaries against it, by how well each covers
  *     where a ball of this line and length is hit (see {@link FieldOdds})</li>
  *     <li>a short boundary gives more 4s and many more 6s, and fewer catches in the deep, and a long one the reverse
  *     (see {@link GroundOdds})</li>
  *     <li>a few deliveries are extras, fast bowlers' a little more often, and byes more often past a poor keeper (see
- *     {@link BallOdds#extra})</li>
+ *     {@link ExtraOdds#extra})</li>
  *     <li>how a wicket falls depends on the format and the ball as well as the bowler, the batter's approach and the
  *     pitch (see {@link DismissalMix})</li>
  *     <li>a ball with a {@link Landing.Pitched pitched landing} is judged on the pitch where it landed, and its length,
@@ -287,11 +287,11 @@ public class AttributeBasedBallCalculator implements BallCalculator {
 
     /**
      * The delivery's fatigue is taken straight off the bowler's rating, so a tired bowler is easier to face in every
-     * way; the keeping decides how many byes get through (see {@link BallOdds#byeFactor}); the batter's state how set,
-     * tired and nervous they are (see {@link BallOdds#whenFaced(BallOdds.Approach, BatterState)}); the pressure shifts
-     * the chance of a wicket (see {@link BallOdds#underPressure}); the weather shifts the bowler's rating (see
+     * way; the keeping decides how many byes get through (see {@link ExtraOdds#byeFactor}); the batter's state how set,
+     * tired and nervous they are (see {@link Temperament#whenFaced(Approach, BatterState)}); the pressure shifts
+     * the chance of a wicket (see {@link PressureOdds#underPressure}); the weather shifts the bowler's rating (see
      * {@link #weatherRating}); how the batter reads the field scales their approach (see
-     * {@link BallOdds.Approach#of(org.merrihurst.subtletungsten.model.field.FieldReading, BattingAttributes)});
+     * {@link Approach#of(org.merrihurst.subtletungsten.model.field.FieldReading, BattingAttributes)});
      * the phase and the field scale the odds, the field by where the landing sends shots (see
      * {@link FieldOdds}); the landing says how the pitch played and what else the ball did (see
      * {@link LandingEffect}); and a ball the bowler has set the batter up for is harder to survive unless the batter
@@ -339,39 +339,40 @@ public class AttributeBasedBallCalculator implements BallCalculator {
                 - bowlingRating - accuracyEdge(bowling, delivery.landing()) - NEUTRAL_EDGE + shortBall
                 + landing.scoringEdge() + delivery.setUp().scoringEdge();
 
-        double calm = BallOdds.calm(batting);
-        BallOdds.Approach told = BallOdds.Approach.of(aggression, batting)
-                .times(BallOdds.Approach.of(delivery.reading(), batting));
+        double calm = Temperament.calm(batting);
+        Approach told = Approach.of(aggression, batting).times(Approach.of(delivery.reading(), batting));
         if (delivery.freeHit()) {
-            told = told.times(BallOdds.FREE_HIT);
+            told = told.times(Approach.FREE_HIT);
         }
         // Each of these only multiplies the factors, so the order they're applied in makes no difference
-        BallOdds.Approach chosen = odds.withConfidence(odds.inACollapse(odds.underPressure(odds.whenFaced(told,
-                delivery.batterState(), calm), delivery.pressure(), calm), delivery.pressure(), batting),
-                delivery.confidence(), delivery.batterState());
-        BallOdds.Approach field = FieldOdds.of(delivery);
+        Approach settled = odds.temperament().whenFaced(told, delivery.batterState(), calm);
+        Approach pressed = odds.pressureOdds().underPressure(settled, delivery.pressure(), calm);
+        Approach collapsing = PressureOdds.inACollapse(pressed, delivery.pressure(), batting);
+        Approach chosen = delivery.confidence().apply(collapsing, delivery.batterState());
+        Approach field = FieldOdds.of(delivery);
         GroundOdds ground = GroundOdds.of(delivery);
-        BallOdds.Approach scoring = chosen.withField(field).withField(BallOdds.power(batting))
-                .withField(new BallOdds.Approach(1, 1, landing.boundaryFactor())).withField(ground.scoring());
+        Approach scoring = chosen.withField(field).withField(Approach.power(batting))
+                .withField(new Approach(1, 1, landing.boundaryFactor())).withField(ground.scoring());
         // Without a non-striker to go by, the striker is taken to have a partner who runs just as they do
         BattingAttributes partner = delivery.nonStriker() == null ? batting : delivery.nonStriker().battingAttributes();
-        double running = BallOdds.running(batting, partner, delivery.arm());
-        double runOutRisk = BallOdds.runOutRisk(batting, partner, delivery.arm());
+        double running = Running.running(batting, partner, delivery.arm());
+        double runOutRisk = Running.runOutRisk(batting, partner, delivery.arm());
         DismissalMix mix = landing.applyTo(odds.dismissals(
                 DismissalMix.of(bowling.style(), aggression, pitch, matchType, ballAge, delivery.keeperStance())));
         // A poorly running pair gets out more often, and a good one less, by as much as their run outs change
-        BallOdds.Approach survival = chosen.withWickets(mix.wicketsWithRunOuts(runOutRisk));
+        Approach survival = chosen.withWickets(mix.wicketsWithRunOuts(runOutRisk));
         // The ground's catches in the deep come and go as the field's catches do, so it's applied with the field's
         double catches = field.wicketFactor() * groundWickets(ground, mix, delivery);
 
-        Extra extra = odds.extra(random, bowling, delivery.keepingForByes(), landing.wide(), landing.noBall());
+        Extra extra = odds.extraOdds().extra(random, bowling, delivery.keepingForByes(), landing.wide(),
+                landing.noBall());
         if (extra != null) {
             return odds.extraBall(random, extra, batter, scoringEdge, scoring, running);
         }
         return switch (odds.wicket(random, survivalEdge, survival, catches)) {
             case OUT -> wicket(random, batter, mix.withRunOuts(runOutRisk).withFewerCatches(catches));
             case CAUGHT_BY_THE_FIELD -> new BallResult(0, true, batter, WicketType.CAUGHT);
-            case NOT_OUT -> new BallResult(farmed(odds.runs(random, scoringEdge,
+            case NOT_OUT -> new BallResult(farmed(odds.runOdds().runs(random, scoringEdge,
                     lookingForOne(scoring, delivery.farming()), running), delivery.farming()), false, batter, null);
         };
     }
@@ -381,9 +382,9 @@ public class AttributeBasedBallCalculator implements BallCalculator {
      * {@link #LOOKING_FOR_ONE} times as many balls and sends fewer to the rope, pushing into the gaps rather than
      * swinging. Otherwise the approach is left as it was, so it draws as before
      */
-    private static BallOdds.Approach lookingForOne(BallOdds.Approach scoring, Farming farming) {
+    private static Approach lookingForOne(Approach scoring, Farming farming) {
         return farming == Farming.LOOK_FOR_ONE
-                ? scoring.withField(new BallOdds.Approach(1, LOOKING_FOR_ONE, 1 / LOOKING_FOR_ONE)) : scoring;
+                ? scoring.withField(new Approach(1, LOOKING_FOR_ONE, 1 / LOOKING_FOR_ONE)) : scoring;
     }
 
     /**

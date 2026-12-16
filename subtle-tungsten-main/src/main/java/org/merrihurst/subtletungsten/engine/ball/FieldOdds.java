@@ -85,13 +85,13 @@ final class FieldOdds {
 
     /**
      * @return how the delivery's field scales its odds, judged against where shots off its landing go, or against the
-     * usual spread of shots if it wasn't landed. The phase's own effect ({@link BallOdds#inPhase}) is included
+     * usual spread of shots if it wasn't landed. The phase's own effect ({@link Approach#inPhase}) is included
      */
-    static BallOdds.Approach of(Delivery delivery) {
+    static Approach of(Delivery delivery) {
         BowlingAttributes bowling = delivery.bowler().bowlingAttributes();
         // Most balls are to the standard field, which doesn't care where they go
         if (delivery.field() instanceof FieldEffect.Standard) {
-            return BallOdds.inPhase(delivery.phase());
+            return Approach.inPhase(delivery.phase());
         }
         return of(delivery.field(), delivery.phase(), bowling.style(), weights(delivery), delivery.towards());
     }
@@ -136,7 +136,7 @@ final class FieldOdds {
     /**
      * Like {@link #of(Delivery)}, for a ball that wasn't landed.
      */
-    static BallOdds.Approach of(FieldEffect effect, InningsPhase phase, BowlingStyle style) {
+    static Approach of(FieldEffect effect, InningsPhase phase, BowlingStyle style) {
         return of(effect, phase, style, USUAL, null);
     }
 
@@ -145,35 +145,35 @@ final class FieldOdds {
      * phase's own effect, for a calculator that ignores phases. Such a calculator ignores the landing and the aim too,
      * so the field is judged against the usual spread of shots.
      *
-     * @return {@link BallOdds.Approach#NEUTRAL} for the standard field
+     * @return {@link Approach#NEUTRAL} for the standard field
      */
-    static BallOdds.Approach relative(Delivery delivery) {
+    static Approach relative(Delivery delivery) {
         return relative(delivery.field(), delivery.phase(), delivery.bowler().bowlingAttributes().style(), USUAL,
                 null);
     }
 
-    private static BallOdds.Approach of(FieldEffect effect, InningsPhase phase, BowlingStyle style, int[] weights,
+    private static Approach of(FieldEffect effect, InningsPhase phase, BowlingStyle style, int[] weights,
                                         Zone towards) {
-        BallOdds.Approach inPhase = BallOdds.inPhase(phase);
+        Approach inPhase = Approach.inPhase(phase);
         if (effect instanceof FieldEffect.Standard) {
             return inPhase;
         }
-        BallOdds.Approach relative = relative(effect, phase, style, weights, towards);
-        return new BallOdds.Approach(inPhase.wicketFactor() * relative.wicketFactor(),
+        Approach relative = relative(effect, phase, style, weights, towards);
+        return new Approach(inPhase.wicketFactor() * relative.wicketFactor(),
                 inPhase.scoringFactor() * relative.scoringFactor(),
                 inPhase.boundaryFactor() * relative.boundaryFactor());
     }
 
-    private static BallOdds.Approach relative(FieldEffect effect, InningsPhase phase, BowlingStyle style,
+    private static Approach relative(FieldEffect effect, InningsPhase phase, BowlingStyle style,
                                               int[] weights, Zone towards) {
         return switch (effect) {
-            case FieldEffect.Standard _ -> BallOdds.Approach.NEUTRAL;
+            case FieldEffect.Standard _ -> Approach.NEUTRAL;
             case FieldEffect.Placed(Field field) -> {
-                BallOdds.Approach set = raw(field, weights, towards);
-                BallOdds.Approach standard = raw(FieldPreset.STANDARD.field(phase, style), weights, null);
+                Approach set = raw(field, weights, towards);
+                Approach standard = raw(FieldPreset.STANDARD.field(phase, style), weights, null);
                 // Without a direction, each ratio is exactly 1 for the standard field, which leaves the odds it
                 // scales untouched. With one, it's 1 on average over where the shots go
-                yield new BallOdds.Approach(set.wicketFactor() / standard.wicketFactor(),
+                yield new Approach(set.wicketFactor() / standard.wicketFactor(),
                         set.scoringFactor() / standard.scoringFactor(),
                         set.boundaryFactor() / standard.boundaryFactor());
             }
@@ -187,7 +187,7 @@ final class FieldOdds {
      * @param towards the zone this shot goes to, or {@code null} to judge the ring and deep fielders on every zone, by
      *                its share of the shots
      */
-    private static BallOdds.Approach raw(Field field, int[] weights, Zone towards) {
+    private static Approach raw(Field field, int[] weights, Zone towards) {
         double total = sum(weights);
         int[] fielders = fielders(field);
         double wickets = 1;
@@ -206,7 +206,7 @@ final class FieldOdds {
             scoring += aimed * (DEEP_GIVES_SINGLES * deep - RING_SAVES_RUNS * ring);
             boundaries -= aimed * (DEEP_SAVES_BOUNDARIES * deep + RING_SAVES_BOUNDARIES * ring);
         }
-        return new BallOdds.Approach(wickets, scoring, boundaries);
+        return new Approach(wickets, scoring, boundaries);
     }
 
     /**

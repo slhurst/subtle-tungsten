@@ -78,7 +78,7 @@ until it's decided.
 - **Memory across matches.** Confidence (`PlayerMind.confidence`) comes from a career's rolling form
   (`PlayerCondition.confidence`), brought into each fixture through `FixtureSetup` and `MatchFitness`, which a user's
   match saves, so its minds rebuilt on each request keep it. A batter's counts while they get set and a bowler's on
-  every ball (`BallOdds.withConfidence`). Rolling form is one number for both disciplines, so a bowling streak lifts an
+  every ball (`Confidence.apply`). Rolling form is one number for both disciplines, so a bowling streak lifts an
   all-rounder's batting too; keeping batting and bowling form apart would need a change to the career save.
 
 ## Possible features
