@@ -37,6 +37,9 @@ ball calculator profiles.
   `engine.mind.Captaincy` turns their management and composure into rating points for the side (`Delivery.leadership`)
   and their tactics into calls `RulebookCaptain` misses. A side with no captain, as every one outside a career, plays
   exactly as before. `docs/captaincy.md` has the design.
+- `model.Difficulty` (on `Match` and `Career`) makes the computer's captain miss more of those calls, or none, and
+  computer clubs judge players worse or better (`MarketJudgement`). It never touches the odds, and `NORMAL` must play
+  exactly as before. `docs/difficulty.md` has the design.
 - A career remembers who has got whom out in the user's side's matches (`league.records.Matchups`), which a match
   is given as `MatchFitness.history`: the bowler chooser (through `MatchStage`) and a bowler's mind go by it, and no
   ball's odds do. `docs/head-to-head.md` has the design.

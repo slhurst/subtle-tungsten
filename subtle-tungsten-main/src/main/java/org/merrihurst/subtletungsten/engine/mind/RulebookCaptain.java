@@ -13,6 +13,7 @@ import org.merrihurst.subtletungsten.engine.SituationalBattingApproachChooser;
 import org.merrihurst.subtletungsten.engine.TossChooser;
 import org.merrihurst.subtletungsten.engine.Workload;
 import org.merrihurst.subtletungsten.model.Appeal;
+import org.merrihurst.subtletungsten.model.Difficulty;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.field.FieldSetting;
@@ -28,14 +29,17 @@ import org.springframework.stereotype.Component;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.BooleanSupplier;
 import java.util.function.Function;
+import java.util.function.LongSupplier;
 
 /**
  * A captain who goes by the engine's rules of thumb, so decides exactly as the computer did before it had a captain,
  * for a side with nobody named as captain. For a side with a captain, the rules of thumb are the right call, which the
  * player who captains now and then misses, by their tactics and nerve (see {@link Captaincy#lapses}): they bring on
  * the bowler the rules would have turned to next, misjudge how the batters should play, set the standard field when the
- * situation asked for another, or choose the other way at the toss.
+ * situation asked for another, or choose the other way at the toss. The game's {@link Difficulty} makes them miss
+ * more often, or never ({@link #at}).
  */
 @Component
 public class RulebookCaptain implements Captain {
@@ -45,17 +49,22 @@ public class RulebookCaptain implements Captain {
     private final NewBallRule.Following newBall;
     private final SituationalBattingApproachChooser battingApproachChooser = new SituationalBattingApproachChooser();
 
+    /** How well each side's captain is to play, which a difficulty other than normal changes. */
+    private final Function<Team, Difficulty> difficulty;
+
     /**
      * A captain who keeps nothing between decisions, so can be shared by every match, as the app's is.
      */
     @Autowired
     public RulebookCaptain() {
-        this(new BasedOnPreviousSpellBowlerChooser(), null);
+        this(new BasedOnPreviousSpellBowlerChooser(), null, _ -> Difficulty.NORMAL);
     }
 
-    private RulebookCaptain(BasedOnPreviousSpellBowlerChooser bowlerChooser, NewBallRule.Following newBall) {
+    private RulebookCaptain(BasedOnPreviousSpellBowlerChooser bowlerChooser, NewBallRule.Following newBall,
+                            Function<Team, Difficulty> difficulty) {
         this.bowlerChooser = bowlerChooser;
         this.newBall = newBall;
+        this.difficulty = difficulty;
     }
 
     /**
@@ -65,7 +74,39 @@ public class RulebookCaptain implements Captain {
      */
     public static RulebookCaptain followingTheInnings() {
         return new RulebookCaptain(new BasedOnPreviousSpellBowlerChooser(new Workload.Following()),
-                new NewBallRule.Following());
+                new NewBallRule.Following(), _ -> Difficulty.NORMAL);
+    }
+
+    @Override
+    public RulebookCaptain at(Difficulty level) {
+        return judging(_ -> level);
+    }
+
+    /**
+     * @param levels how well the captain of each side is to play, for one captain who decides for both sides
+     * @return this captain, playing each side as well as its level says
+     */
+    public RulebookCaptain judging(Function<Team, Difficulty> levels) {
+        return new RulebookCaptain(bowlerChooser, newBall, levels);
+    }
+
+    private boolean misses(Team side, Captaincy.Call call, Innings innings, PartOver current) {
+        return misses(side, call, () -> Captaincy.lapses(side, call, innings, current),
+                () -> Captaincy.situation(innings, current));
+    }
+
+    /**
+     * @param ordinarily whether the captain misses the call by their own tactics and nerve
+     * @param situation  what the call is made on, which seeds an easy game's lapses
+     * @return whether the side's captain misses the call: as they would ordinarily at normal difficulty, more often
+     * on an easy game, and never on a hard one
+     */
+    private boolean misses(Team side, Captaincy.Call call, BooleanSupplier ordinarily, LongSupplier situation) {
+        return switch (difficulty.apply(side)) {
+            case NORMAL -> ordinarily.getAsBoolean();
+            case EASY -> ordinarily.getAsBoolean() || Captaincy.easedOff(side, call, situation.getAsLong());
+            case HARD -> false;
+        };
     }
 
     @Override
@@ -73,7 +114,7 @@ public class RulebookCaptain implements Captain {
         Team side = innings.getBowlingTeam();
         Player chosen = bowlerChooser.choose(side, innings.getOvers(), innings.getMaxOversPerBowler(), stage,
                 innings.battersAtTheCrease(), innings.getUnfit());
-        if (!Captaincy.lapses(side, Captaincy.Call.BOWLER, innings, null)) {
+        if (!misses(side, Captaincy.Call.BOWLER, innings, null)) {
             return chosen;
         }
         // The one the rules would have turned to without them, who is whoever's left if there's nobody else
@@ -87,7 +128,7 @@ public class RulebookCaptain implements Captain {
     public void instructBatters(Innings innings, int lead) {
         BattingAggression approach = battingApproachChooser.choose(innings, lead);
         Team side = innings.getBattingTeam();
-        BattingAggression told = Captaincy.lapses(side, Captaincy.Call.BATTING, innings, null)
+        BattingAggression told = misses(side, Captaincy.Call.BATTING, innings, null)
                 ? misjudged(approach, innings) : approach;
         // Every batter on the side, so that one who comes in part way through the over plays the same way
         side.players().forEach(batter -> innings.setAggression(batter, told));
@@ -107,7 +148,7 @@ public class RulebookCaptain implements Captain {
 
     @Override
     public void setField(Innings innings, PartOver current, MatchStage stage) {
-        FieldSetting field = Captaincy.lapses(innings.getBowlingTeam(), Captaincy.Call.FIELD, innings, current)
+        FieldSetting field = misses(innings.getBowlingTeam(), Captaincy.Call.FIELD, innings, current)
                 ? FieldChooser.standard(innings, current, stage)
                 : FieldChooser.choose(innings, current, stage, takeNewBall(innings).age());
         innings.setField(field, current);
@@ -147,7 +188,9 @@ public class RulebookCaptain implements Captain {
         boolean batFirst = TossChooser.batsFirst(match.type(),
                 TossChooser.pitchAsRead(match.surface().type(), match.ground(), side), match.weather());
         // The toss is never a critical moment: nothing has happened yet
-        return batFirst != Captaincy.lapses(side, Captaincy.Call.TOSS, false, match.id());
+        boolean missed = misses(side, Captaincy.Call.TOSS,
+                () -> Captaincy.lapses(side, Captaincy.Call.TOSS, false, match.id()), match::id);
+        return batFirst != missed;
     }
 
     @Override

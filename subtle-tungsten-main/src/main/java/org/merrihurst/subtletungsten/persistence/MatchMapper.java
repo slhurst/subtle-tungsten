@@ -5,6 +5,7 @@ import org.merrihurst.subtletungsten.engine.DeclarationRule;
 import org.merrihurst.subtletungsten.model.Appeal;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Category;
+import org.merrihurst.subtletungsten.model.Difficulty;
 import org.merrihurst.subtletungsten.model.Fumble;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
@@ -108,7 +109,13 @@ public final class MatchMapper {
      * {@link #WITHOUT_NERVES} and {@link #WITHOUT_GROUND} are the only versions read: a match saved in any other is
      * refused.
      */
-    public static final int FORMAT_VERSION = 23;
+    public static final int FORMAT_VERSION = 24;
+
+    /**
+     * The version before a match had a difficulty, whose matches are read as {@link Difficulty#NORMAL}, as the
+     * computer then always played. Its innings and over rows are as the current version's.
+     */
+    static final int WITHOUT_DIFFICULTY = 23;
 
     /**
      * The version before the history between the players was saved, whose matches are read as ones with none. Its
@@ -241,7 +248,7 @@ public final class MatchMapper {
     public static Match decode(StoredMatch stored) {
         MatchRow match = switch (stored.formatVersion()) {
             case FORMAT_VERSION -> JSON.readValue(stored.json(), MatchRow.class);
-            case WITHOUT_HISTORY, WITHOUT_CAPTAINS, WITHOUT_CONFIDENCE, WITHOUT_FUMBLES, WITHOUT_RETIREMENTS, WITHOUT_FINER, WITHOUT_CATEGORY,
+            case WITHOUT_DIFFICULTY, WITHOUT_HISTORY, WITHOUT_CAPTAINS, WITHOUT_CONFIDENCE, WITHOUT_FUMBLES, WITHOUT_RETIREMENTS, WITHOUT_FINER, WITHOUT_CATEGORY,
                  WITHOUT_NERVES, WITHOUT_GROUND ->
                     upgraded(stored.json(), stored.formatVersion());
             default -> throw new IllegalArgumentException("Unknown match format version " + stored.formatVersion());
@@ -269,7 +276,8 @@ public final class MatchMapper {
         }
         return fromSaved(new SavedMatch(match.id(), match.type(), match.toss(), match.playerTeam(),
                 match.opposingTeam(), inningses), weather(match.weather()), surface(match.pitch()),
-                fitness(match.fitness()), ground(match.ground()), match.category(), match.reserves());
+                fitness(match.fitness()), ground(match.ground()), match.category(), match.reserves())
+                .withDifficulty(match.difficulty());
     }
 
     /**
@@ -309,6 +317,9 @@ public final class MatchMapper {
     private static MatchRow upgraded(String json, int version) {
         if (!(JSON.readTree(json) instanceof ObjectNode row)) {
             throw new IllegalArgumentException("A match row is a JSON object");
+        }
+        if (version <= WITHOUT_DIFFICULTY) {
+            row.put("difficulty", Difficulty.NORMAL.name());
         }
         if (version <= WITHOUT_GROUND) {
             row.set("ground", JSON.valueToTree(saved(MatchGround.NEUTRAL)));
@@ -434,7 +445,8 @@ public final class MatchMapper {
                         .filter(team -> !match.reserves().of(team).isEmpty())
                         .map(team -> new SavedReserves(team.id(),
                                 match.reserves().of(team).stream().map(MatchMapper::saved).toList()))
-                        .toList());
+                        .toList(),
+                match.difficulty());
     }
 
     private static SavedGround saved(MatchGround ground) {

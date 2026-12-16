@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league;
 
+import org.merrihurst.subtletungsten.model.Difficulty;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
@@ -18,9 +19,18 @@ import java.util.Objects;
  *                       would turn to them
  * @param captainId      which of them captains, or {@code null} for whoever would best captain them (see
  *                       {@link Team#bestCaptain}). Every club's side has a captain
+ * @param captaincy      how well the computer's captain plays for this side, which only the user's opponents vary
  */
 public record FixtureSide(int clubId, String name, List<LeaguePlayer> xi, Integer wicketkeeperId,
-                          List<LeaguePlayer> reserves, Integer captainId) {
+                          List<LeaguePlayer> reserves, Integer captainId, Difficulty captaincy) {
+
+    /**
+     * A side whose calls are made as well as the computer ordinarily makes them.
+     */
+    public FixtureSide(int clubId, String name, List<LeaguePlayer> xi, Integer wicketkeeperId,
+                       List<LeaguePlayer> reserves, Integer captainId) {
+        this(clubId, name, xi, wicketkeeperId, reserves, captainId, Difficulty.NORMAL);
+    }
 
     /**
      * A side captained by whoever would best captain it.
@@ -39,6 +49,7 @@ public record FixtureSide(int clubId, String name, List<LeaguePlayer> xi, Intege
 
     public FixtureSide {
         Objects.requireNonNull(name, "name");
+        Objects.requireNonNull(captaincy, "captaincy");
         xi = List.copyOf(xi);
         reserves = List.copyOf(reserves);
         if (xi.size() != 11) {
@@ -56,6 +67,13 @@ public record FixtureSide(int clubId, String name, List<LeaguePlayer> xi, Intege
                 throw new IllegalArgumentException("Player " + id + " isn't in the " + name + " XI to captain it");
             }
         }
+    }
+
+    /**
+     * @return this side, its calls made by the computer's captain as well as the difficulty says
+     */
+    public FixtureSide withCaptaincy(Difficulty level) {
+        return new FixtureSide(clubId, name, xi, wicketkeeperId, reserves, captainId, level);
     }
 
     /**

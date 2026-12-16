@@ -51,7 +51,12 @@ class CareerManagerPagesTest {
                 "/career/clubs", "/career/clubs/18", "/career/sacked"}) {
             assertTrue(get(page).contains("Start a career"), page);
         }
-        post("/career/new", "name=Sam&club=unknown&seed=11");
+        post("/career/new", "name=Sam&club=unknown&seed=11&difficulty=EASY");
+        assertTrue(get("/career/board").contains("value=\"EASY\" selected"));
+        String changed = post("/career/difficulty", "difficulty=HARD").body();
+        assertTrue(changed.contains("Difficulty set to Hard.") && changed.contains("value=\"HARD\" selected"),
+                changed);
+        assertEquals(400, post("/career/difficulty", "difficulty=IMPOSSIBLE").statusCode());
 
         String board = get("/career/board");
         assertTrue(board.contains("The board"), board);

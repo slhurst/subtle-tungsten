@@ -10,6 +10,7 @@ import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Region;
 import org.merrihurst.subtletungsten.repository.ClubRepository;
 import org.merrihurst.subtletungsten.league.career.CareerService;
+import org.merrihurst.subtletungsten.model.Difficulty;
 import org.merrihurst.subtletungsten.web.ClientSession;
 import org.springframework.http.HttpStatus;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -53,7 +54,7 @@ class CareerStartControllerTest {
 
     private HttpStatus start(String replace) {
         try {
-            controller.start("Sam", "unknown", 1, replace, request, new MockHttpServletResponse());
+            controller.start("Sam", "unknown", 1, replace, Difficulty.NORMAL, request, new MockHttpServletResponse());
             return HttpStatus.OK;
         } catch (ResponseStatusException e) {
             return HttpStatus.valueOf(e.getStatusCode().value());
@@ -77,15 +78,15 @@ class CareerStartControllerTest {
 
     @Test
     void tooManyFoundingAtOnceIsServiceUnavailable() {
-        doThrow(new CareerService.Busy()).when(careers).start(any(), any(), any(), anyLong(), anyBoolean());
+        doThrow(new CareerService.Busy()).when(careers).start(any(), any(), any(), anyLong(), anyBoolean(), any());
         assertEquals(HttpStatus.SERVICE_UNAVAILABLE, start("no"));
     }
 
     @Test
     void aCareerThatIsntConfirmedAsReplaceableIsAConflict() {
-        doThrow(new CareerService.CareerExists()).when(careers).start(any(), any(), any(), anyLong(), eq(false));
+        doThrow(new CareerService.CareerExists()).when(careers).start(any(), any(), any(), anyLong(), eq(false), any());
         assertEquals(HttpStatus.CONFLICT, start("no"));
         assertEquals(HttpStatus.OK, start("yes"));
-        verify(careers).start(any(), eq("Sam"), eq(OptionalInt.empty()), eq(1L), eq(true));
+        verify(careers).start(any(), eq("Sam"), eq(OptionalInt.empty()), eq(1L), eq(true), eq(Difficulty.NORMAL));
     }
 }

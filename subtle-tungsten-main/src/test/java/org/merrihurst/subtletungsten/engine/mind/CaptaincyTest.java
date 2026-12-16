@@ -11,6 +11,9 @@ import org.merrihurst.subtletungsten.model.players.Teams;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 
+import java.util.List;
+import java.util.stream.LongStream;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -166,5 +169,15 @@ class CaptaincyTest {
         }
         // Nobody is out, so no moment is critical, and the chance is the captain's own
         assertEquals(Captaincy.MOST_LAPSES, missed / (double) calls, 0.02);
+    }
+
+    @Test
+    void anEasyGameMissesAboutItsShareOfCalls() {
+        Team side = Teams.numbered("Side", 7, "Side", (i, b) -> b.keeper(i == 1));
+        long missed = LongStream.range(0, 10_000)
+                .filter(situation -> Captaincy.easedOff(side, Captaincy.Call.BOWLER, situation))
+                .count();
+
+        assertEquals(Captaincy.EASY_LAPSES, missed / 10_000.0, 0.02);
     }
 }

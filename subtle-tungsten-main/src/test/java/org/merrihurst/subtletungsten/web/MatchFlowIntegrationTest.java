@@ -671,6 +671,22 @@ class MatchFlowIntegrationTest {
     }
 
     @Test
+    void theComputersCaptainCanBeMadeEasyUntilTheToss() throws Exception {
+        Browser ed = new Browser();
+        ed.get("/");
+        String selection = ed.post("/teams", "team1=1&team2=2&type=TWENTY_OVER&difficulty=EASY").body();
+        assertTrue(selection.contains("name=\"difficulty\" value=\"EASY\""), selection);
+        String form = xiForm("TWENTY_OVER", picked(selection)) + token(selection);
+
+        ed.post("/selectXI", form + "&difficulty=EASY");
+        ed.toss(1, "heads");
+
+        assertEquals("matchId=1", ed.post("/selectXI", form + "&difficulty=EASY").uri().getQuery());
+        assertEquals("matchId=1&kept=true", ed.post("/selectXI", form).uri().getQuery());
+        assertEquals(400, ed.post("/teams", "team1=1&team2=2&type=TWENTY_OVER&difficulty=NONE").statusCode());
+    }
+
+    @Test
     void theUserCanSetTheOvers() throws Exception {
         Browser ola = new Browser();
         ola.get("/");

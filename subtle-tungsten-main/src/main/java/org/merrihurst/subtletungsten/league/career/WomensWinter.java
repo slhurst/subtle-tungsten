@@ -143,7 +143,7 @@ final class WomensWinter {
                                     List<NewsItem> news) {
         Newcomers newcomers = Newcomers.women(career, repository, players);
         SeasonEnd end = ComputerMarket.endSeason(WomensSeason.view(career).market(), career.userClubs(),
-                newcomers.stopgaps(WINTER_WEEK, 0));
+                newcomers.stopgaps(WINTER_WEEK, 0), career.difficulty());
         Career signed = career.withWomen(career.women().withMarket(kept(end.state())))
                 .withSquads(career.squads().withAcademy(newcomers.academy()))
                 .withMoney(Treasury.postDeals(career.money(), end.deals(), career.season(), Weekly.SEASON_WEEKS));
@@ -183,7 +183,7 @@ final class WomensWinter {
         Newcomers newcomers = Newcomers.women(career, repository, players);
         MarketRound traded = ComputerMarket.trade(WomensSeason.view(career).market(), week, career.userClubs(),
                 Streams.of(career.seed(), Purpose.WOMEN, career.season(), MARKET, round(week, round)),
-                newcomers.stopgaps(week, round));
+                newcomers.stopgaps(week, round), career.difficulty());
         return career.withWomen(career.women().withMarket(kept(traded.state())))
                 .withSquads(career.squads().withAcademy(newcomers.academy()))
                 .withMoney(Treasury.postDeals(career.money(), traded.deals(), career.season(), week));

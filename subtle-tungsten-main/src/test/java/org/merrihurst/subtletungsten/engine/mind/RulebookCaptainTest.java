@@ -1,6 +1,8 @@
 package org.merrihurst.subtletungsten.engine.mind;
 
 import com.google.common.collect.ImmutableList;
+import org.merrihurst.subtletungsten.model.players.CaptaincyAttributes;
+import org.merrihurst.subtletungsten.model.Difficulty;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.engine.BasedOnPreviousSpellBowlerChooser;
 import org.merrihurst.subtletungsten.engine.BattingOrderCaptain;
@@ -238,5 +240,61 @@ class RulebookCaptainTest {
                 innings.nextStriker(), innings.nextNonStriker());
         captain.setField(innings, current, MatchStage.NO_MATCH);
         return innings.getField().orElseThrow().preset();
+    }
+
+    @Test
+    void normalDifficultyIsTheCaptainAsBefore() {
+        Captain normal = new RulebookCaptain().at(Difficulty.NORMAL);
+        for (int overs = 1; overs < 30; overs++) {
+            Innings innings = innings(batting, bowling, MatchType.FIFTY_OVER).overs(overs).inProgress().build();
+
+            assertEquals(new RulebookCaptain().chooseBowler(innings, MatchStage.NO_MATCH),
+                    normal.chooseBowler(innings, MatchStage.NO_MATCH));
+        }
+    }
+
+    @Test
+    void anEasyCaptainMissesSomeCallsThatAnOrdinaryOneMakes() {
+        Captain easy = new RulebookCaptain().at(Difficulty.EASY);
+        int missed = 0;
+        for (int overs = 1; overs < 40; overs++) {
+            Innings innings = innings(batting, bowling, MatchType.FIFTY_OVER).overs(overs).inProgress().build();
+            Player chosen = easy.chooseBowler(innings, MatchStage.NO_MATCH);
+
+            // Asking again must give the same answer, as the page suggests a bowler before the over asks for one
+            assertEquals(chosen, easy.chooseBowler(innings, MatchStage.NO_MATCH));
+            if (!chosen.equals(new RulebookCaptain().chooseBowler(innings, MatchStage.NO_MATCH))) {
+                missed++;
+            }
+        }
+        assertTrue(missed > 5 && missed < 30, "missed " + missed);
+    }
+
+    @Test
+    void aHardCaptainMakesEveryCallHoweverPoorTheirTactics() {
+        Player poor = bowling.players().get(2).withCaptaincy(new CaptaincyAttributes(50, 0));
+        Team captained = new Team(bowling.players().stream().map(p -> p.equals(poor) ? poor : p).toList(),
+                bowling.name(), bowling.id()).captainedBy(poor);
+        Captain hard = new RulebookCaptain().at(Difficulty.HARD);
+        for (int overs = 1; overs < 40; overs++) {
+            Innings innings = innings(batting, captained, MatchType.FIFTY_OVER).overs(overs).inProgress().build();
+
+            assertEquals(new RulebookCaptain().chooseBowler(
+                            innings(batting, bowling, MatchType.FIFTY_OVER).overs(overs).inProgress().build(),
+                            MatchStage.NO_MATCH),
+                    hard.chooseBowler(innings, MatchStage.NO_MATCH));
+        }
+    }
+
+    @Test
+    void oneCaptainCanPlayEachSideAtItsOwnDifficulty() {
+        Captain onlyBattingEased = new RulebookCaptain()
+                .judging(side -> side.equals(batting) ? Difficulty.EASY : Difficulty.NORMAL);
+        for (int overs = 1; overs < 20; overs++) {
+            Innings innings = innings(batting, bowling, MatchType.FIFTY_OVER).overs(overs).inProgress().build();
+
+            assertEquals(new RulebookCaptain().chooseBowler(innings, MatchStage.NO_MATCH),
+                    onlyBattingEased.chooseBowler(innings, MatchStage.NO_MATCH));
+        }
     }
 }

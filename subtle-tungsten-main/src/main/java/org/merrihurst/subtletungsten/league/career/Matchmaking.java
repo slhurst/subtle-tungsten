@@ -130,6 +130,14 @@ final class Matchmaking {
         // Kept of the user's side's matches, and felt only in them, so the rest of the week plays as it did
         boolean users = career.userClub().isPresent() && (career.userClub().getAsInt() == fixture.homeClubId()
                 || career.userClub().getAsInt() == fixture.awayClubId());
+        if (users) {
+            // Only the user's opponents are any easier or harder; the rest of the week plays as it always does
+            if (career.userClub().getAsInt() == fixture.homeClubId()) {
+                awaySide = awaySide.withCaptaincy(career.difficulty());
+            } else {
+                homeSide = homeSide.withCaptaincy(career.difficulty());
+            }
+        }
         HeadToHead history = users ? career.matchups().between(java.util.stream.Stream
                 .concat(homeSide.xi().stream(), awaySide.xi().stream()).toList()) : HeadToHead.NONE;
         return pitch.onto(FixtureSetup.of(fixture, homeSide, awaySide, pitch.leaning(),

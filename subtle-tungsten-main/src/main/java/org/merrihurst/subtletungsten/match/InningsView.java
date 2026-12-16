@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.match;
 
+import org.merrihurst.subtletungsten.model.Difficulty;
 import org.merrihurst.subtletungsten.engine.FieldPlacement;
 import org.merrihurst.subtletungsten.engine.MatchStage;
 import org.merrihurst.subtletungsten.engine.mind.Captain;
@@ -154,7 +155,8 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
         Scorecard scorecard = Scorecard.of(innings);
         if (playerBatting) {
             nextBowler = partOver != null ? partOver.bowler()
-                    : captain.chooseBowler(innings, MatchStage.of(match));
+                    : (match.difficulty() == Difficulty.NORMAL ? captain : captain.at(match.difficulty()))
+                    .chooseBowler(innings, MatchStage.of(match));
         } else {
             // Offering a bowler who has bowled out would only get the user's choice refused
             Player lastFromThisEnd = innings.bowlerTwoOversAgo();

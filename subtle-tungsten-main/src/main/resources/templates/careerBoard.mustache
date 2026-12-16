@@ -59,6 +59,23 @@
                 {{/employed}}
             </div>
         </section>
+        <section class="card" aria-labelledby="difficultyTitle">
+            <div class="card-body p-4">
+                <h2 id="difficultyTitle" class="h5">Difficulty</h2>
+                <form action="/career/difficulty" method="post" class="d-flex gap-2 mb-2">
+                    <label for="difficulty" class="visually-hidden">Difficulty</label>
+                    <select id="difficulty" name="difficulty" class="form-select w-auto">
+                        {{#difficulties}}
+                        <option value="{{name}}"{{#selected}} selected{{/selected}}>{{label}}</option>
+                        {{/difficulties}}
+                    </select>
+                    <button type="submit" id="saveDifficulty" class="btn btn-sm btn-outline-primary">Save</button>
+                </form>
+                <p class="text-body-secondary small mb-0">How well the other captains call the game and the other clubs
+                    judge players. It never changes the odds of a ball. A match already tossed for keeps the difficulty
+                    it had.</p>
+            </div>
+        </section>
     </div>
 </main>
 </body>

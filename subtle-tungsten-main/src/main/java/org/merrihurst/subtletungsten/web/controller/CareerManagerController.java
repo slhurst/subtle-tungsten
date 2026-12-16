@@ -1,5 +1,7 @@
 package org.merrihurst.subtletungsten.web.controller;
 
+import java.util.Arrays;
+import org.merrihurst.subtletungsten.model.Difficulty;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.merrihurst.subtletungsten.league.board.ManagementState;
@@ -88,6 +90,9 @@ public class CareerManagerController {
     record Club(String club, String division) implements PageModel.Part {
     }
 
+    public record DifficultyOption(String name, String label, boolean selected) {
+    }
+
     /**
      * What the board makes of the user's work this season.
      */
@@ -103,7 +108,7 @@ public class CareerManagerController {
      * @param notice what became of the user's last request, if they made one
      */
     record BoardPage(CareerPages.Menu menu, ManagerReputation reputation, boolean employed, Club club, Report report,
-                     String notice) {
+                     String notice, List<DifficultyOption> difficulties) {
     }
 
     @GetMapping("/career/board")
@@ -121,7 +126,21 @@ public class CareerManagerController {
                 club.isPresent() ? BoardReport.of(career, club.getAsInt()).map(CareerManagerController::report)
                         .orElse(null) : null,
                 notice == null ? null
-                        : notice.substring(0, Math.min(notice.length(), SquadController.LONGEST_NOTICE))));
+                        : notice.substring(0, Math.min(notice.length(), SquadController.LONGEST_NOTICE)),
+                Arrays.stream(Difficulty.values())
+                        .map(d -> new DifficultyOption(d.name(), d.label(), d == career.difficulty())).toList()));
+    }
+
+    @PostMapping("/career/difficulty")
+    public ModelAndView difficulty(@RequestParam("difficulty") Difficulty difficulty, HttpServletRequest request,
+                                   HttpServletResponse response) {
+        UUID clientId = clientSession.clientId(request, response);
+        if (careers.career(clientId).isEmpty()) {
+            return new ModelAndView(CareerPages.START);
+        }
+        careers.setDifficulty(clientId, difficulty);
+        return new ModelAndView("redirect:/career/board?notice="
+                + URLEncoder.encode("Difficulty set to " + difficulty.label() + ".", StandardCharsets.UTF_8));
     }
 
     /**

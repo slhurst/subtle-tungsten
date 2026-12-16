@@ -5,6 +5,7 @@ import org.merrihurst.subtletungsten.engine.MatchStage;
 import org.merrihurst.subtletungsten.engine.NewBallRule;
 import org.merrihurst.subtletungsten.engine.Workload;
 import org.merrihurst.subtletungsten.model.Appeal;
+import org.merrihurst.subtletungsten.model.Difficulty;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.players.Player;
@@ -117,6 +118,14 @@ public interface Captain {
      * @param side  the side that won it, which knows its own ground's pitches better than visitors do
      */
     boolean batFirst(Match match, Team side);
+
+    /**
+     * @return a captain who decides as this one does, but as well as the computer plays at this difficulty. One whose
+     * judgement doesn't vary with it is returned as it is
+     */
+    default Captain at(Difficulty difficulty) {
+        return this;
+    }
 
     /**
      * Decides, over by over, when the side bowling in the innings has taken a new ball, and so which ball it will
