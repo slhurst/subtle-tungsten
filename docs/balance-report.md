@@ -27,7 +27,8 @@ issues, and it builds nothing.
 - With something off and no issue open, it opens one.
 - With one open, it updates the description and comments only when what's off has changed.
 - With nothing off, it closes it.
-- Closing it as "not planned" accepts what it lists: no new issue is opened until that changes.
+- Closing it as "not planned" accepts what it lists: no new issue is opened until what's off differs
+  from that list, even if it was all on target in between.
 
 A failed run leaves the issue alone.
 

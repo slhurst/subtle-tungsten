@@ -4,7 +4,8 @@ import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.repository.TeamRepository;
-import org.springframework.boot.SpringApplication;
+import org.springframework.boot.WebApplicationType;
+import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.context.ConfigurableApplicationContext;
 
 import java.io.IOException;
@@ -46,7 +47,9 @@ public final class BalanceReportRunner {
     }
 
     private static BalanceReport cricket() throws ExecutionException, InterruptedException {
-        try (ConfigurableApplicationContext context = SpringApplication.run(InningsSimulatorRunner.class)) {
+        // No web server, which the report has no use for and whose port may be taken
+        try (ConfigurableApplicationContext context = new SpringApplicationBuilder(InningsSimulatorRunner.class)
+                .web(WebApplicationType.NONE).run()) {
             InningsSimulator simulator = context.getBean(InningsSimulator.class);
             TeamRepository teams = context.getBean(TeamRepository.class);
             Team bowling = teams.getTeamByName(InningsSimulatorRunner.BOWLING_SQUAD);
