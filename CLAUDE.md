@@ -74,6 +74,8 @@ ball calculator profiles.
 - A finished match's end page plays its moments again as a reel (`match.Highlights`, `HighlightsController`,
   `static/highlights.js`). A highlight is rebuilt by `InningsView.overBalls`, which also describes the over being
   played, so whatever changes how a ball or its moment is described changes both alike.
+- A manager's achievements (`league.records.Achievements`, `docs/achievements.md`): those of a season are found from the
+  CV; those of a match are saved in `Career.feats` as a week is played, since a season's matches aren't kept.
 - A career has moments that aren't balls: a title, a cup or promotion, celebrated on the hub in the pre-season that
   follows. `SeasonMoments` (`league.career`) finds them from the user's CV, so nothing is saved for them, and
   dresses the ground as `CareerOccasions` does; `SeasonDirector` (`engine.moment`) scripts the club's side

@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.career;
 
+import org.merrihurst.subtletungsten.league.records.Achievements;
 import org.merrihurst.subtletungsten.league.board.Board;
 import org.merrihurst.subtletungsten.league.board.ClubOutlook;
 import org.merrihurst.subtletungsten.league.board.JobMarket;
@@ -193,6 +194,8 @@ final class Rollover {
         // The user's season is judged in the division they played it in, which for a women's side has changed already
         career = career.withManagement(CareerCv.afterSeason(start.withWomen(ended.women()), career.management(),
                 outcomes));
+        news.addAll(Records.achievementNews(Achievements.fromSeasons(start.management().seasons()),
+                Achievements.fromSeasons(career.management().seasons()), season, Weekly.SEASON_WEEKS));
 
         SeasonReview review = SeasonReview.of(start, tables);
         // From here on the clubs are in the divisions they'll play in next season

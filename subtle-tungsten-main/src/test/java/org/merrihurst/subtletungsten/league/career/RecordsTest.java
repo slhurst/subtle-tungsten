@@ -6,6 +6,8 @@ import org.merrihurst.subtletungsten.model.league.InningsScore;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.Dismissals;
+import org.merrihurst.subtletungsten.league.records.Achievement;
+import org.merrihurst.subtletungsten.league.records.Feat;
 import org.merrihurst.subtletungsten.league.records.Matchups;
 import org.merrihurst.subtletungsten.league.market.MarketBook;
 import org.merrihurst.subtletungsten.league.FixtureSimulator;
@@ -115,6 +117,24 @@ class RecordsTest {
                 List.of(), List.of(new InningsScore.Dismissal(batter, bowler, true)));
         return new FixtureResult(fixture.id(), Outcome.DRAW, SideScore.NONE, SideScore.NONE, List.of(), "", 1,
                 List.of(innings));
+    }
+
+    @Test
+    void anAchievementOfAMatchIsKeptAndToldOfOnce() {
+        Career career = Worlds.founded();
+        int club = career.userClub().orElseThrow();
+        Fixture ours = career.competition().fixtures().stream().filter(f -> f.homeClubId() == club).findFirst()
+                .orElseThrow();
+        FixtureResult won = new FixtureResult(ours.id(), Outcome.HOME_WIN, SideScore.NONE, SideScore.NONE, List.of(),
+                "Us won by 10 wickets", 1, List.of());
+
+        Career after = Records.after(career, List.of(ours), Map.of(ours.id(), won));
+
+        assertEquals(List.of(new Feat(Achievement.TEN_WICKETS, ours.season(), ours.week(), club, ours.awayClubId())),
+                after.feats());
+        assertEquals(List.of("Achievement earned: Without loss"), Records.news(career, after,
+                new Clubs(Worlds.CLUBS, after)).stream().map(NewsItem::text).toList());
+        assertEquals(after.feats(), Records.after(after, List.of(ours), Map.of(ours.id(), won)).feats());
     }
 
     @Test

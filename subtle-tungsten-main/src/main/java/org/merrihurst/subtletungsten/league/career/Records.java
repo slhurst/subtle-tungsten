@@ -1,6 +1,9 @@
 package org.merrihurst.subtletungsten.league.career;
 
+import org.merrihurst.subtletungsten.league.records.Achievement;
+import org.merrihurst.subtletungsten.league.records.Achievements;
 import org.merrihurst.subtletungsten.league.records.ClubLeaders;
+import org.merrihurst.subtletungsten.league.records.Feat;
 import org.merrihurst.subtletungsten.league.records.RecordBook;
 import java.util.Objects;
 import org.merrihurst.subtletungsten.league.records.Matchups;
@@ -50,7 +53,43 @@ public final class Records {
                 book = book.after(fixture, result, ground, ClubIds.categoryOf(fixture.homeClubId()));
             }
         }
-        return career.withRecordBook(book).withMatchups(matchups(career, fixtures, results));
+        return career.withFeats(feats(career, book, fixtures, results)).withRecordBook(book)
+                .withMatchups(matchups(career, fixtures, results));
+    }
+
+    /**
+     * @return the career's feats with any the side the user manages has earned in the week's fixtures
+     */
+    private static List<Feat> feats(Career career, RecordBook book, List<Fixture> fixtures,
+                                    Map<Long, FixtureResult> results) {
+        OptionalInt managed = career.userClub();
+        if (managed.isEmpty()) {
+            return career.feats();
+        }
+        int side = managed.getAsInt();
+        List<Feat> found = new ArrayList<>();
+        for (Fixture fixture : fixtures.stream().sorted(Comparator.comparingLong(Fixture::id)).toList()) {
+            FixtureResult result = results.get(fixture.id());
+            if (result != null && (fixture.homeClubId() == side || fixture.awayClubId() == side)) {
+                int opponent = fixture.homeClubId() == side ? fixture.awayClubId() : fixture.homeClubId();
+                Achievements.of(fixture, result, side).forEach(a -> found.add(
+                        new Feat(a, fixture.season(), fixture.week(), side, opponent)));
+            }
+        }
+        RecordBook.broken(career.recordBook(), book).stream().filter(mark -> mark.clubId() == side).findFirst()
+                .ifPresent(mark -> found.add(new Feat(Achievement.RECORD_BREAKERS, mark.season(), mark.week(), side,
+                        mark.opponentId())));
+        return Achievements.adding(career.feats(), found);
+    }
+
+    /**
+     * @return news of the achievements in {@code now} that aren't in {@code before}
+     */
+    static List<NewsItem> achievementNews(List<Feat> before, List<Feat> now, int season, int week) {
+        return now.stream()
+                .filter(feat -> before.stream().noneMatch(f -> f.achievement() == feat.achievement()))
+                .map(feat -> new NewsItem(season, week, "Achievement earned: " + feat.achievement().title()))
+                .toList();
     }
 
     /**
@@ -70,6 +109,7 @@ public final class Records {
             leader(before, after, side.getAsInt(), CareerLine::runs, CLUB_RUNS, "run scorer", clubs, news);
             leader(before, after, side.getAsInt(), CareerLine::wickets, CLUB_WICKETS, "wicket taker", clubs, news);
         }
+        news.addAll(achievementNews(before.feats(), after.feats(), before.season(), before.week()));
         return news;
     }
 

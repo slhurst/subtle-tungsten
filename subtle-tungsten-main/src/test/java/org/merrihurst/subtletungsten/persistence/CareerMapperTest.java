@@ -3,6 +3,8 @@ package org.merrihurst.subtletungsten.persistence;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
 import org.merrihurst.subtletungsten.model.Dismissals;
+import org.merrihurst.subtletungsten.league.records.Achievement;
+import org.merrihurst.subtletungsten.league.records.Feat;
 import org.merrihurst.subtletungsten.league.records.Matchups;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.records.RecordBook;
@@ -373,6 +375,21 @@ class CareerMapperTest {
         String notACareer = CareerMapper.encode(Worlds.founded()).data();
         assertThrows(CareerStoreException.class, () -> CareerMapper.decode(new StoredSnapshot(2027, 1, false, 1,
                 notACareer.substring(0, 40))));
+    }
+
+    @Test
+    void theFeatsReadBackAndAnOlderCareerHasNone() throws Exception {
+        List<Feat> feats = List.of(new Feat(Achievement.FOLLOW_ON, 2027, 4, 3, 5));
+        Career career = Worlds.founded().withFeats(feats);
+        StoredSnapshot saved = CareerMapper.encode(career);
+
+        assertEquals(feats, CareerMapper.decode(saved).feats());
+
+        ObjectNode json = (ObjectNode) JsonMapper.builder().build().readTree(json(saved));
+        json.remove("feats");
+        StoredSnapshot old = new StoredSnapshot(saved.season(), saved.week(), saved.week() == 0,
+                saved.formatVersion(), gzip(json.toString()));
+        assertEquals(List.of(), CareerMapper.decode(old).feats());
     }
 
     @Test
