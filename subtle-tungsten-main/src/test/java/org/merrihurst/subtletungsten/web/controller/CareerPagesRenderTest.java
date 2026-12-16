@@ -154,6 +154,12 @@ class CareerPagesRenderTest {
     }
 
     @Test
+    void theHubPreviewsTheNextFixture() throws Exception {
+        String hub = get("/career");
+        assertTrue(hub.contains("id=\"pressPreview\""), hub);
+    }
+
+    @Test
     void theGuardFindsABlankKey() {
         String broken = "<html><head><title> · Subtle Tungsten</title></head><body><main><h1>Squad</h1>"
                 + "<p>Position  (0 points from 0)</p><h2 class=\"h5\"></h2><ul></ul></main></body></html>";

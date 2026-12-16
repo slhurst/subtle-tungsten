@@ -89,6 +89,9 @@ ball calculator profiles.
   a week at a time (`Weekly`, `Rollover`) until a `Decision` needs the user, and `CareerService` is what the web pages
   call. The user's club's choices go through `ClubChoices` (`UserClubChoices`, falling back to `ComputerChoices`), and `Career.userClubs()` is the set of clubs the computer's market and renewals
   leave alone because the user does their own business. Careers are saved by `CareerRepository` and `SqliteCareerStore`.
+- The press (`league.career.Press` and `SeasonWriteUp`, `docs/press.md`) previews the user's side's next fixture,
+  reacts to its results in the news and reviews a finished season. It only words what the career already holds, draws
+  nothing and saves nothing but the news.
 - `docs/womens-cricket.md` plans women's cricket beside the men's: women's odds, a women's pyramid at shared clubs, and
   women in 3D. A match's `model.Category` (on `Match`, `Conditions` and `Delivery`) says whose game it is, and `MEN`
   must play exactly as every match did before.

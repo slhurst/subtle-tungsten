@@ -44,6 +44,21 @@ class WomensManagerTest {
     }
 
     @Test
+    void aWomensManagerReadsOfTheirSidesResults() {
+        // Looked for as the season goes, as the winter's news pushes it out
+        Career career = Season.FOUNDED;
+        while (career.season() == Season.FOUNDED.season() && career.news().stream()
+                .noneMatch(n -> n.text().contains("Kent Women") && n.text().contains(" v "))) {
+            Advance advance = Worlds.QUICK.advance(career, _ -> java.util.Optional.empty());
+            career = advance.career();
+            if (advance.decision() instanceof Decision.OwnFixture own) {
+                career = Worlds.QUICK.simulateOwn(career, own.fixture().id());
+            }
+        }
+        assertEquals(Season.FOUNDED.season(), career.season(), career.news().toString());
+    }
+
+    @Test
     void aWomensSideIsManagedWhileItsClubKeepsTheBusiness() {
         Career career = Season.FOUNDED;
         assertEquals(KENT_WOMEN, career.userClub().orElseThrow());

@@ -25,6 +25,16 @@
                 {{#awards}}{{#-first}}<h2 class="h5">Awards</h2><ul>{{/-first}}<li><strong>{{title}}:</strong> {{player}}{{#club}} ({{club}}){{/club}}, {{figure}}</li>{{#-last}}</ul>{{/-last}}{{/awards}}
             </div>
         </section>
+        {{#writeUp}}{{#-first}}
+        <section class="card" aria-labelledby="writeUpTitle" id="writeUp">
+            <div class="card-body p-4">
+                <h2 class="h5" id="writeUpTitle">The press's verdict</h2>
+        {{/-first}}
+                <p>{{.}}</p>
+        {{#-last}}
+            </div>
+        </section>
+        {{/-last}}{{/writeUp}}
         {{#leaders}}{{#-first}}
         <section class="card" aria-labelledby="leadersTitle" id="leaders">
             <div class="card-body p-4">

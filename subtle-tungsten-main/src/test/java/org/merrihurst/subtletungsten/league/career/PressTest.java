@@ -1,0 +1,133 @@
+package org.merrihurst.subtletungsten.league.career;
+
+import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.league.competition.CupRound;
+import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
+import org.merrihurst.subtletungsten.model.league.Division;
+import org.merrihurst.subtletungsten.model.league.Fixture;
+import org.merrihurst.subtletungsten.model.league.FixtureResult;
+import org.merrihurst.subtletungsten.model.league.Outcome;
+import org.merrihurst.subtletungsten.model.league.SideScore;
+import org.merrihurst.subtletungsten.repository.ClubRepository;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class PressTest {
+
+    private final Career founded = Worlds.founded();
+    private final ClubRepository repository = Worlds.CLUBS;
+    private final List<Fixture> fixtures = new ArrayList<>();
+    private final List<FixtureResult> results = new ArrayList<>();
+    private final List<Integer> two = founded.competition().members().get(Division.TWO);
+    private final int us = two.get(0);
+    private final int them = two.get(1);
+    private long nextId = 1;
+
+    private Fixture fixture(int week, int home, int away) {
+        Fixture fixture = new Fixture(nextId++, founded.season(), week, CompetitionFormat.T20, Division.TWO, 0, home,
+                away, false);
+        fixtures.add(fixture);
+        return fixture;
+    }
+
+    private FixtureResult result(Fixture fixture, Outcome outcome) {
+        FixtureResult result = new FixtureResult(fixture.id(), outcome, SideScore.NONE, SideScore.NONE, List.of(),
+                "A result", 1);
+        results.add(result);
+        return result;
+    }
+
+    private void played(int week, int home, int away, Outcome outcome) {
+        result(fixture(week, home, away), outcome);
+    }
+
+    private Career career() {
+        return founded.withCompetition(founded.competition().withFixtures(fixtures).withResults(results));
+    }
+
+    private Clubs names() {
+        return new Clubs(repository, career());
+    }
+
+    private String name(int club) {
+        return names().club(club).name();
+    }
+
+    @Test
+    void aSideWithNoFixtureLeftHasNoPreview() {
+        played(1, us, them, Outcome.HOME_WIN);
+
+        assertTrue(Press.preview(career(), names(), us).isEmpty());
+    }
+
+    @Test
+    void theSeasonsFirstPreviewHasNoFormToGoOn() {
+        Fixture first = fixture(1, us, them);
+        fixture(2, them, us);
+
+        Press.Preview preview = Press.preview(career(), names(), us).orElseThrow();
+
+        assertEquals(first.id(), preview.fixtureId());
+        assertTrue(preview.text().contains(name(us) + " host " + name(them)), preview.text());
+        assertTrue(preview.text().contains("everything to prove"), preview.text());
+        assertTrue(!preview.headline().isEmpty());
+    }
+
+    @Test
+    void aPreviewTellsOfBothSidesFormAndPlaces() {
+        for (int week = 1; week <= 4; week++) {
+            played(week, us, two.get(2), Outcome.HOME_WIN);
+            played(week, them, two.get(3), Outcome.AWAY_WIN);
+        }
+        fixture(5, us, them);
+
+        String text = Press.preview(career(), names(), us).orElseThrow().text();
+
+        assertTrue(text.contains(name(us) + " have won their last four."), text);
+        assertTrue(text.contains(name(them) + " have lost their last four."), text);
+        assertTrue(text.contains(name(us) + " are 1st") || text.contains(name(us) + " are 2nd"), text);
+    }
+
+    @Test
+    void aReactionTellsOfARunAndOfOneEnded() {
+        played(1, us, two.get(2), Outcome.HOME_WIN);
+        played(2, us, two.get(2), Outcome.HOME_WIN);
+        Fixture third = fixture(3, us, two.get(3));
+        FixtureResult won = result(third, Outcome.HOME_WIN);
+
+        String reaction = Press.reaction(career(), names(), third, won, us);
+
+        assertTrue(reaction.contains("three wins in a row"), reaction);
+        Fixture fourth = fixture(4, us, two.get(3));
+        assertTrue(Press.reaction(career(), names(), fourth, result(fourth, Outcome.HOME_WIN), us)
+                .contains("four wins in a row"));
+        Fixture fifth = fixture(5, two.get(3), us);
+        assertTrue(Press.reaction(career(), names(), fifth, result(fifth, Outcome.HOME_WIN), us)
+                .contains("unbeaten run of four"));
+    }
+
+    @Test
+    void aMatchNeverPlayedOutIsNotReactedTo() {
+        Fixture washed = fixture(1, us, them);
+
+        assertEquals("", Press.reaction(career(), names(), washed, result(washed, Outcome.ABANDONED), us));
+    }
+
+    @Test
+    void aCupTiesReactionSaysWhetherTheRunGoesOn() {
+        Fixture tie = new Fixture(99, founded.season(), 3, CompetitionFormat.ONE_DAY, null,
+                CupRound.FIRST.number(), us, them, false);
+        fixtures.add(tie);
+
+        String won = Press.reaction(career(), names(), tie, result(tie, Outcome.HOME_WIN), us);
+        results.clear();
+        String lost = Press.reaction(career(), names(), tie, result(tie, Outcome.AWAY_WIN), us);
+
+        assertTrue(won.contains("cup run goes on") || won.contains("march on"), won);
+        assertTrue(lost.contains("cup dream is over") || lost.contains("No more cup cricket"), lost);
+    }
+}

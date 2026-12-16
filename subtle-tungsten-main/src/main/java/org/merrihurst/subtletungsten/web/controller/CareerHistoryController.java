@@ -15,6 +15,7 @@ import org.merrihurst.subtletungsten.league.career.CareerService;
 import org.merrihurst.subtletungsten.league.career.Clubs;
 import org.merrihurst.subtletungsten.league.career.Honour;
 import org.merrihurst.subtletungsten.league.career.SeasonReview;
+import org.merrihurst.subtletungsten.league.career.SeasonWriteUp;
 import org.merrihurst.subtletungsten.league.career.Titles;
 import org.merrihurst.subtletungsten.league.competition.ClubMove;
 import org.merrihurst.subtletungsten.league.finance.Popularity;
@@ -165,7 +166,8 @@ public class CareerHistoryController {
      */
     record ReviewPage(CareerPages.Menu menu, int year, boolean latest, int previous, int next, String cupWinner,
                       List<TableView> tables, List<MoveView> moves, List<AwardView> awards,
-                      List<LeadersView> leaders, List<RetirementView> retirements, String yours, String prizes) {
+                      List<LeadersView> leaders, List<RetirementView> retirements, String yours, String prizes,
+                      List<String> writeUp) {
     }
 
     @GetMapping("/career/review")
@@ -200,7 +202,9 @@ public class CareerHistoryController {
                 honour.review() == null ? List.of() : honour.review().retirements().stream()
                         .map(r -> retirement(r, names, mine)).toList(),
                 career.management().seasons().stream().filter(s -> s.season() == year).findFirst()
-                        .map(s -> yours(s, names)).orElse(null), prizes(career, year)));
+                        .map(s -> yours(s, names)).orElse(null), prizes(career, year),
+                SeasonWriteUp.of(honour, career.management().seasons().stream().filter(s -> s.season() == year)
+                        .findFirst(), names)));
     }
 
     private static String prizes(Career career, int year) {

@@ -38,8 +38,6 @@ after each, so totals stay realistic.
 - **B4. A dressing room.** Players who aren't picked, are underpaid against peers or are dropped as captain become
   unsettled, ask to leave, or play worse; a happy squad gets a small lift. No morale exists today (only a mention in
   `captaincy.md`). It gives squad rotation and contracts a cost beyond money.
-- **B5. The press.** `NewsItem`s report results. Add previews and reaction written from the stakes
-  (`FixtureStakes`), form and rivalries, and a season-end written review. Pure text from existing facts.
 
 ## C. Engineering
 
