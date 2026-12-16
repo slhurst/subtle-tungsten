@@ -168,7 +168,7 @@ public class OverCalculator {
         // bouncers. Whether each ball was one is judged by the bowler finishing it, as the length a ball pitched on
         // depends on the pace it was bowled at, and a part-over is almost always one bowler's
         int bouncers = Bouncer.in(balls, bowler.bowlingAttributes());
-        while (legalBalls < 6) {
+        while (legalBalls < conditions.matchType().ballsPerOver()) {
             OptionalInt stillNeeded = runsNeeded.isPresent()
                     ? OptionalInt.of(runsNeeded.getAsInt() - runsInOver) : OptionalInt.empty();
             Delivery delivery = conditions.delivery(bowler, striker, nonStriker, keeping, stance, arm, legalBalls,

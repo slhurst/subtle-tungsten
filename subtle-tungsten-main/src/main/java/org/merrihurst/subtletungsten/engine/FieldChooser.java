@@ -166,7 +166,7 @@ public final class FieldChooser {
         long oversLeft = (long) innings.getMaxOvers() - innings.getOvers().size();
         Integer needed = innings.getRunsToWin() == null ? null : innings.getRunsToWin() - runs(innings, current);
         if (needed != null) {
-            long ballsLeft = 6L * oversLeft - Over.legalBalls(current.balls());
+            long ballsLeft = (long) innings.getMatchType().ballsPerOver() * oversLeft - Over.legalBalls(current.balls());
             if (needed <= 2 || (!multiDay && ballsLeft <= 6 && needed <= ballsLeft)) {
                 return FieldPreset.SAVE_THE_SINGLE;
             }
@@ -200,7 +200,7 @@ public final class FieldChooser {
         }
         if (faced < NEW_BATTER_BALLS) {
             // A T20 side can't afford the runs a ring of catchers gives away once the powerplay is over
-            return innings.getMatchType() == MatchType.TWENTY_OVER ? FieldPreset.STANDARD : attack;
+            return innings.getMatchType().tempo() == MatchType.Tempo.TWENTY20 ? FieldPreset.STANDARD : attack;
         }
         if (multiDay && !spin && (ballAge < AttributeBasedBallCalculator.NEW_BALL_OVERS
                 || (stage.firstSession() && ballAge < MORNING_BALL_OVERS))) {

@@ -170,7 +170,7 @@ class RainRuleCalibrationTest {
         int overs = type.getMaxOvers();
         CompetitionFormat format = type == MatchType.FIFTY_OVER ? CompetitionFormat.ONE_DAY : CompetitionFormat.T20;
         Sample sample = new Sample(new double[overs + 1][WICKETS + 1], new int[overs + 1][WICKETS + 1]);
-        Random random = new Random(type.ordinal());
+        Random random = new Random(List.of(MatchType.values()).indexOf(type));
         List<FixtureSetup> setups = new ArrayList<>();
         int pairs = 40;
         int id = 1;

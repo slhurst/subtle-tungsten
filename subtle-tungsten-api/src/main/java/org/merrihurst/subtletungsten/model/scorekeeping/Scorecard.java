@@ -65,8 +65,15 @@ public record Scorecard(String battingTeamName, String bowlingTeamName, int runs
      * e.g. {@code 19.3} for 19 overs and 3 balls, or {@code 20} for exactly 20 overs
      */
     public static String formatOvers(int balls) {
-        int partial = balls % BALLS_PER_OVER;
-        return partial == 0 ? Integer.toString(balls / BALLS_PER_OVER) : balls / BALLS_PER_OVER + "." + partial;
+        return formatOvers(balls, BALLS_PER_OVER);
+    }
+
+    /**
+     * As {@link #formatOvers(int)}, for a format whose overs aren't six balls.
+     */
+    public static String formatOvers(int balls, int ballsPerOver) {
+        int partial = balls % ballsPerOver;
+        return partial == 0 ? Integer.toString(balls / ballsPerOver) : balls / ballsPerOver + "." + partial;
     }
 
     /**
@@ -74,7 +81,14 @@ public record Scorecard(String battingTeamName, String bowlingTeamName, int runs
      * {@code -} if no balls have been bowled yet
      */
     public static String formatRunsPerOver(int runs, int balls) {
-        return balls == 0 ? "-" : String.format(Locale.ROOT, "%.2f", runs * (double) BALLS_PER_OVER / balls);
+        return formatRunsPerOver(runs, balls, BALLS_PER_OVER);
+    }
+
+    /**
+     * As {@link #formatRunsPerOver(int, int)}, for a format whose overs aren't six balls.
+     */
+    public static String formatRunsPerOver(int runs, int balls, int ballsPerOver) {
+        return balls == 0 ? "-" : String.format(Locale.ROOT, "%.2f", runs * (double) ballsPerOver / balls);
     }
 
     /**
@@ -112,6 +126,7 @@ public record Scorecard(String battingTeamName, String bowlingTeamName, int runs
 
     public static Scorecard of(Innings innings) {
         List<Over> overs = new ArrayList<>(innings.getOvers());
+        int ballsPerOver = innings.getMatchType().ballsPerOver();
         PartOver partOver = innings.getPartOver();
         if (partOver != null) {
             // Shown like a finished over, so the batter still in is not out and the bowler's figures include it
@@ -171,7 +186,7 @@ public record Scorecard(String battingTeamName, String bowlingTeamName, int runs
             }
             figures[2] += overRuns;
             // A part-over can't be a maiden, but byes and leg-byes don't spoil one, as they aren't charged to the bowler
-            if (overRuns == 0 && over.legalBalls() == BALLS_PER_OVER) figures[1]++;
+            if (overRuns == 0 && over.legalBalls() == ballsPerOver) figures[1]++;
         }
 
         // Batters still in at the end of the innings (not out)
@@ -215,12 +230,12 @@ public record Scorecard(String battingTeamName, String bowlingTeamName, int runs
         }
         List<Bowler> bowlers = new ArrayList<>();
         Set<String> injured = innings.getUnfit().stream().map(Player::name).collect(Collectors.toSet());
-        bowling.forEach((name, f) -> bowlers.add(new Bowler(name, formatOvers(f[0]), f[1], f[2], f[3],
+        bowling.forEach((name, f) -> bowlers.add(new Bowler(name, formatOvers(f[0], ballsPerOver), f[1], f[2], f[3],
                 injured.contains(name))));
 
         return new Scorecard(innings.getBattingTeam().name(), innings.getBowlingTeam().name(),
-                innings.getRuns(), innings.getWickets(), formatOvers(totalBalls),
-                formatRunsPerOver(innings.getRuns(), totalBalls), batters, didNotBat,
+                innings.getRuns(), innings.getWickets(), formatOvers(totalBalls, ballsPerOver),
+                formatRunsPerOver(innings.getRuns(), totalBalls, ballsPerOver), batters, didNotBat,
                 Extras.of(extras.getOrDefault(Extra.BYE, 0), extras.getOrDefault(Extra.LEG_BYE, 0),
                         extras.getOrDefault(Extra.WIDE, 0), extras.getOrDefault(Extra.NO_BALL, 0)),
                 bowlers, innings.isDeclared(), "");

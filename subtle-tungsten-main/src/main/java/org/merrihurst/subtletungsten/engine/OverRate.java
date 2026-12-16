@@ -75,7 +75,8 @@ public final class OverRate {
      * @return the minutes the over took that count against the fielding side
      */
     public static double minutes(Over over, MatchType type) {
-        double minutes = minutesFor(over.bowler(), type);
+        // An over of fewer balls takes that much less
+        double minutes = minutesFor(over.bowler(), type) * (type.ballsPerOver() / 6.0);
         List<BallResult> balls = over.ballResults();
         for (int i = 0; i < balls.size(); i++) {
             BallResult ball = balls.get(i);
@@ -103,10 +104,10 @@ public final class OverRate {
      * As {@link #behind(Innings)}, for an innings of {@code maxOvers} whose finished overs are {@code overs}.
      */
     public static boolean behind(MatchType type, int maxOvers, List<Over> overs) {
-        if (type != MatchType.TWENTY_OVER) {
+        if (type.tempo() != MatchType.Tempo.TWENTY20) {
             return false;
         }
-        double scheduled = maxOvers * T20_MINUTES_PER_OVER;
+        double scheduled = maxOvers * T20_MINUTES_PER_OVER * (type.ballsPerOver() / 6.0);
         double taken = 0;
         for (int i = 0; i < overs.size(); i++) {
             taken += minutes(overs.get(i), type);

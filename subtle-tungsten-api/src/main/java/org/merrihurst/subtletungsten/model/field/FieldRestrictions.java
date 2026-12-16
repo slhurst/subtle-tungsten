@@ -28,7 +28,7 @@ public final class FieldRestrictions {
         }
         return switch (phase) {
             case POWERPLAY -> 2;
-            case MIDDLE_OVERS -> type == MatchType.FIFTY_OVER ? 4 : 5;
+            case MIDDLE_OVERS -> type.tempo() == MatchType.Tempo.ONE_DAY ? 4 : 5;
             case DEATH_OVERS -> 5;
             case NONE -> Field.SIZE;
         };

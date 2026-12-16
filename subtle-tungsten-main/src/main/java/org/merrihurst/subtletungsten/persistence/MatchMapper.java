@@ -7,6 +7,7 @@ import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.Fumble;
 import org.merrihurst.subtletungsten.model.Match;
+import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.MatchFitness;
 import org.merrihurst.subtletungsten.model.MatchWeather;
 import org.merrihurst.subtletungsten.model.MissedChance;
@@ -71,7 +72,14 @@ import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedTrajectory;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedWeather;
 import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.JsonNode;
+import tools.jackson.core.JsonGenerator;
+import tools.jackson.core.JsonParser;
+import tools.jackson.databind.DeserializationContext;
+import tools.jackson.databind.SerializationContext;
+import tools.jackson.databind.ValueDeserializer;
+import tools.jackson.databind.ValueSerializer;
 import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.module.SimpleModule;
 import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 
@@ -161,7 +169,33 @@ public final class MatchMapper {
     private static final JsonMapper JSON = JsonMapper.builder()
             .enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES,
                     DeserializationFeature.FAIL_ON_MISSING_CREATOR_PROPERTIES)
+            .addModule(new SimpleModule()
+                    .addSerializer(MatchType.class, new MatchTypeSerializer())
+                    .addDeserializer(MatchType.class, new MatchTypeDeserializer()))
             .build();
+
+    /**
+     * A format is saved as its name alone, as it was when it was an enum, so what it says about the format can change
+     * without stopping old matches loading.
+     */
+    private static final class MatchTypeSerializer extends ValueSerializer<MatchType> {
+        @Override
+        public void serialize(MatchType type, JsonGenerator json, SerializationContext context) {
+            json.writeString(type.name());
+        }
+    }
+
+    private static final class MatchTypeDeserializer extends ValueDeserializer<MatchType> {
+        @Override
+        public MatchType deserialize(JsonParser json, DeserializationContext context) {
+            String name = json.getString();
+            try {
+                return MatchType.valueOf(name);
+            } catch (IllegalArgumentException e) {
+                return (MatchType) context.handleWeirdStringValue(MatchType.class, name, "no such format");
+            }
+        }
+    }
 
     private MatchMapper() {
     }

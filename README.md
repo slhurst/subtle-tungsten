@@ -466,7 +466,8 @@ The umpire draws from a generator of their own, like fielding, and is perfect if
 ### Powerplays and phases
 
 A limited-overs innings has three phases (`InningsPhase`). The powerplay is the first 10 overs of a 50-over innings and
-the first 6 of a T20, with only two fielders allowed outside the circle: 30% more of the scoring shots go for 4 or 6,
+the first 6 of a T20 (3 overs of a T10, the first 25 balls of the
+hundred; see [match formats](docs/match-formats.md) for those and for setting the overs), with only two fielders allowed outside the circle: 30% more of the scoring shots go for 4 or 6,
 a few more balls are scored off, and 10% more batters get out, all of the extra ones caught in the ring. In the middle
 overs the field spreads, so boundaries are harder to find and scoring slows a little. The death overs, the last fifth,
 keep the middle overs' field; the batters attack (see [Batting aggression](#batting-aggression)). A shortened innings

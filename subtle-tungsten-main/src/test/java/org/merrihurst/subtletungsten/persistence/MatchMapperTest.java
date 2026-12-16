@@ -152,6 +152,19 @@ class MatchMapperTest {
         assertEquals("You2", loaded.playerTeam().wicketkeeper().name());
     }
 
+    /**
+     * A format is saved by its name, as it was when it was an enum, so those that are only data load too.
+     */
+    @Test
+    void everyKindOfFormatRoundTrips() {
+        for (MatchType type : new MatchType[]{MatchType.T10, MatchType.HUNDRED, MatchType.limitedOvers(15)}) {
+            Match match = new Match(3, ImmutableList.of(), you, them, type);
+            assertTrue(MatchMapper.encode("client", null, match, Progress.NOTHING).json()
+                    .contains("\"type\":\"" + type.name() + "\""));
+            assertEquals(type, roundTrip(match).type());
+        }
+    }
+
     @Test
     void tossTheUserHasYetToActOnRoundTrips() {
         Match loaded = roundTrip(new Match(3, ImmutableList.of(), you, them, MatchType.TEST,

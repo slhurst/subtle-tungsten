@@ -45,7 +45,14 @@
                         {{#matchTypes}}
                         <option value="{{name}}">{{label}}</option>
                         {{/matchTypes}}
+                        <option value="OVERS">Set the overs</option>
                     </select>
+                </div>
+                <div class="mb-3">
+                    <label for="overs" class="form-label">Overs an innings</label>
+                    <input type="number" name="overs" id="overs" class="form-control" value="15"
+                           min="{{fewestOvers}}" max="{{mostOvers}}" aria-describedby="oversHelp">
+                    <div id="oversHelp" class="form-text">Only used if the format is "Set the overs".</div>
                 </div>
                 <div class="mb-4">
                     <label for="ground" class="form-label">Ground</label>

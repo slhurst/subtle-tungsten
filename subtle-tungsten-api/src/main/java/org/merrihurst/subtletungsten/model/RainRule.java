@@ -43,12 +43,19 @@ public final class RainRule {
             new double[]{0.0640, 0.0573, 0.0659, 0.0819, 0.0993, 0.1294, 0.1425, 0.2129, 0.2881, 0.4565});
 
     private final int overs;
+    /** How much of a six-ball over each of the format's overs is. */
+    private final double overSize;
     private final double averageScore;
     private final double[] z0;
     private final double[] b;
 
     private RainRule(int overs, double averageScore, double[] z0, double[] b) {
+        this(overs, 1, averageScore, z0, b);
+    }
+
+    private RainRule(int overs, double overSize, double averageScore, double[] z0, double[] b) {
         this.overs = overs;
+        this.overSize = overSize;
         this.averageScore = averageScore;
         this.z0 = z0;
         this.b = b;
@@ -68,11 +75,25 @@ public final class RainRule {
      */
     public static RainRule of(MatchType type, Category category) {
         boolean women = category == Category.WOMEN;
-        return switch (type) {
-            case FIFTY_OVER -> women ? WOMENS_FIFTY_OVER : FIFTY_OVER;
-            case TWENTY_OVER -> women ? WOMENS_TWENTY_OVER : TWENTY_OVER;
-            case TEST, FOUR_DAY -> throw new IllegalArgumentException(type.getLabel() + " matches have no rain rule");
+        RainRule fitted = switch (type.tempo()) {
+            case ONE_DAY -> women ? WOMENS_FIFTY_OVER : FIFTY_OVER;
+            case TWENTY20 -> women ? WOMENS_TWENTY_OVER : TWENTY_OVER;
+            case LONG -> throw new IllegalArgumentException(type.getLabel() + " matches have no rain rule");
         };
+        return fitted.forInningsOf(type.maxOvers(), type.ballsPerOver());
+    }
+
+    /**
+     * The same curves for an innings of another length. An over of fewer than six balls is that much less of an over,
+     * and an average score is what these curves give for the innings' length.
+     */
+    private RainRule forInningsOf(int inningsOvers, int ballsPerOver) {
+        double size = ballsPerOver / 6.0;
+        if (inningsOvers == overs && ballsPerOver == 6) {
+            return this;
+        }
+        double average = averageScore * runsToCome(inningsOvers * size, 0) / runsToCome(overs, 0);
+        return new RainRule(inningsOvers, size, average, z0, b);
     }
 
     /**
@@ -91,8 +112,8 @@ public final class RainRule {
         return wicketsLost == WICKETS ? 0 : runsToCome(oversLeft, wicketsLost) / runsToCome(overs, 0);
     }
 
-    private double runsToCome(int oversLeft, int wicketsLost) {
-        return z0[wicketsLost] * -Math.expm1(-b[wicketsLost] * oversLeft);
+    private double runsToCome(double oversLeft, int wicketsLost) {
+        return z0[wicketsLost] * -Math.expm1(-b[wicketsLost] * oversLeft * overSize);
     }
 
     /**

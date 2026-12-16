@@ -309,10 +309,10 @@ public record MatchMinds(SideMinds batting, SideMinds bowling) {
      * match, where a point does least.
      */
     public static double homeEdge(MatchType type) {
-        return switch (type) {
-            case TEST, FOUR_DAY -> 0.6;
-            case FIFTY_OVER -> 1.2;
-            case TWENTY_OVER -> 1.0;
+        return switch (type.tempo()) {
+            case LONG -> 0.6;
+            case ONE_DAY -> 1.2;
+            case TWENTY20 -> 1.0;
         };
     }
 

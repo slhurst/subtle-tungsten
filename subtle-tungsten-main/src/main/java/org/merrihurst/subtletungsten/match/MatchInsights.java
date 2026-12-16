@@ -60,7 +60,8 @@ final class MatchInsights {
                 stand.add(ball);
                 if (ball.wicket()) {
                     fallen.add(new MatchInsight.FallOfWicket(fallen.size() + 1, runs, ball.dismissed().name(),
-                            Scorecard.formatOvers(legalBalls), runs(stand)));
+                            Scorecard.formatOvers(legalBalls, innings.getMatchType().ballsPerOver()),
+                            runs(stand)));
                     stand.clear();
                 }
             }
@@ -93,7 +94,8 @@ final class MatchInsights {
         GroundCondition ground = GroundCondition.of(match.ground(), End.of(innings.getOvers().size()).opposite(),
                 striker == null ? BattingHand.RIGHT : striker.battingAttributes().hand());
         return new MatchInsight(partnership(innings, stand), List.copyOf(fallen), List.copyOf(recent),
-                List.copyOf(progress), match.type().isMultiDay() ? 0 : innings.getMaxOvers(), innings.getRunsToWin(),
+                List.copyOf(progress), match.type().isMultiDay() ? 0 : innings.getMaxOvers(),
+                innings.getMatchType().ballsPerOver(), innings.getRunsToWin(),
                 new MatchInsight.Conditions(pitch.name(), pitch.detail(), ball.name(), ball.detail(), weather.name(),
                         weather.detail() + timeLost(match), phase.label(), phase.detail(), ground.name(),
                         ground.detail()));

@@ -502,10 +502,10 @@ final class BallOdds {
      * @return the men's odds for the format, as every match had before women's cricket was played
      */
     static BallOdds of(MatchType matchType) {
-        return switch (matchType) {
-            case TEST, FOUR_DAY -> TEST;
-            case FIFTY_OVER -> FIFTY_OVER;
-            case TWENTY_OVER -> TWENTY_OVER;
+        return switch (matchType.tempo()) {
+            case LONG -> TEST;
+            case ONE_DAY -> FIFTY_OVER;
+            case TWENTY20 -> TWENTY_OVER;
         };
     }
 
@@ -516,10 +516,10 @@ final class BallOdds {
     static BallOdds of(MatchType matchType, Category category) {
         return switch (category) {
             case MEN -> of(matchType);
-            case WOMEN -> switch (matchType) {
-                case TEST, FOUR_DAY -> WOMEN_FOUR_DAY;
-                case FIFTY_OVER -> WOMEN_FIFTY_OVER;
-                case TWENTY_OVER -> WOMEN_TWENTY_OVER;
+            case WOMEN -> switch (matchType.tempo()) {
+                case LONG -> WOMEN_FOUR_DAY;
+                case ONE_DAY -> WOMEN_FIFTY_OVER;
+                case TWENTY20 -> WOMEN_TWENTY_OVER;
             };
         };
     }

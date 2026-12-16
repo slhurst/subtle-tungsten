@@ -66,7 +66,6 @@ public final class Captaincy {
      */
     static final int RUNS_A_BALL_IN_DOUBT = 2;
 
-    private static final int BALLS_PER_OVER = 6;
 
     /**
      * The fewest wickets down at which a close chase in a multi-day match is critical, with the tail to come.
@@ -162,7 +161,7 @@ public final class Captaincy {
             return innings.getWickets() >= TAIL_EXPOSED;
         }
         int oversLeft = innings.getMaxOvers() - innings.getOvers().size();
-        return oversLeft <= CLOSING_OVERS && needed <= RUNS_A_BALL_IN_DOUBT * BALLS_PER_OVER * oversLeft;
+        return oversLeft <= CLOSING_OVERS && needed <= RUNS_A_BALL_IN_DOUBT * innings.getMatchType().ballsPerOver() * oversLeft;
     }
 
     /**

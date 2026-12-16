@@ -84,7 +84,7 @@ public final class BattingOrderCaptain {
         }
         int elapsed = workload.elapsedAfter(innings.getOvers().size());
         int leftToday = oversPerDay - elapsed % oversPerDay;
-        boolean lastBallOfDay = leftToday == 1 && stopped.legalBalls() == 6;
+        boolean lastBallOfDay = leftToday == 1 && stopped.legalBalls() == type.ballsPerOver();
         return elapsed / oversPerDay < type.getDays() - 1 && leftToday <= NIGHTWATCH_OVERS && !lastBallOfDay;
     }
 
@@ -123,7 +123,7 @@ public final class BattingOrderCaptain {
         innings.getOvers().forEach(o -> balls.addAll(o.ballResults()));
         balls.addAll(stopped.balls());
         int runs = balls.stream().mapToInt(BallResult::runs).sum();
-        long ballsLeft = ((long) innings.getMaxOvers() - innings.getOvers().size()) * 6 - stopped.legalBalls();
+        long ballsLeft = ((long) innings.getMaxOvers() - innings.getOvers().size()) * type.ballsPerOver() - stopped.legalBalls();
         double share = (runsToWin - runs) * 6.0 / Math.max(1, ballsLeft)
                 / SituationalBattingApproachChooser.parRate(type);
         if (share <= SituationalBattingApproachChooser.BEHIND) {

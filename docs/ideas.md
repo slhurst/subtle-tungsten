@@ -53,9 +53,6 @@ after each, so totals stay realistic.
 - **B6. Commentary with memory.** `Commentator` describes each ball alone. Let it refer back: "that's the third
   time he's played and missed this over", "his first boundary in 40 balls", "same bowler who had him in the first
   innings".
-- **B7. Format variety.** `MatchType` is a four-value enum. A hundred-ball format, a T10, or user-set overs would
-  need the format to be data (overs, powerplay, bowler limit) rather than enum constants: a worthwhile refactor on
-  its own, as several rules switch on the enum.
 
 ## C. Engineering
 

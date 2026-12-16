@@ -17,10 +17,9 @@ import org.merrihurst.subtletungsten.model.scorekeeping.Scorecard;
  * @param leadBefore  how far the batting side was ahead of the other before the innings began, negative if behind, or
  *                    {@code null} if the other side hadn't batted yet, when there's nothing to compare
  * @param ballsInIt   the legal balls the innings could last, or {@code null} if it's limited by time, not overs
+ * @param ballsPerOver the legal balls in one of the format's overs
  */
-record Scorelines(String team, Integer runsToWin, Integer leadBefore, Integer ballsInIt) {
-
-    private static final int BALLS_PER_OVER = 6;
+record Scorelines(String team, Integer runsToWin, Integer leadBefore, Integer ballsInIt, int ballsPerOver) {
 
     /**
      * Call it while holding the innings' lock. The innings before it are only read for their totals, which no longer
@@ -40,9 +39,10 @@ record Scorelines(String team, Integer runsToWin, Integer leadBefore, Integer ba
         }
         // A Test's innings has no limit but the match's time, which is told in days, not balls
         int overs = innings.getMaxOvers();
-        Integer balls = match.type().isMultiDay() || overs > Integer.MAX_VALUE / BALLS_PER_OVER ? null
-                : overs * BALLS_PER_OVER;
-        return new Scorelines(batting.name(), innings.getRunsToWin(), otherBatted ? difference : null, balls);
+        Integer balls = match.type().isMultiDay() || overs > Integer.MAX_VALUE / match.type().ballsPerOver() ? null
+                : overs * match.type().ballsPerOver();
+        return new Scorelines(batting.name(), innings.getRunsToWin(), otherBatted ? difference : null, balls,
+                match.type().ballsPerOver());
     }
 
     /**
@@ -61,7 +61,7 @@ record Scorelines(String team, Integer runsToWin, Integer leadBefore, Integer ba
      * that isn't a chase once the other side has batted
      */
     String line(int runs, int wickets, int legalBalls) {
-        String score = team + " " + runs + "/" + wickets + " (" + Scorecard.formatOvers(legalBalls) + " ov)";
+        String score = team + " " + runs + "/" + wickets + " (" + Scorecard.formatOvers(legalBalls, ballsPerOver) + " ov)";
         String standing = standing(runs, legalBalls);
         return standing.isEmpty() ? score : score + ", " + standing;
     }

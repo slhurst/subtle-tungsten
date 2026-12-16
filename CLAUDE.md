@@ -15,6 +15,9 @@ ball calculator profiles.
   `Conditions.of` and change what they need with the `with` methods.
 - The pitch is a surface with places that play differently, and each ball a `Trajectory` that lands
   somewhere (`model.pitch`, `Delivery.landing`). `docs/pitch-model.md` has the design and what's still open.
+- A match format is data (`model.MatchType`, a record), not an enum: rules with tables go by its `tempo()`, and
+  anything counting an over's balls asks `ballsPerOver()`, which is five in the hundred. `docs/match-formats.md`
+  has the design.
 - A bowling side's field is nine `model.field.Position`s, relative to the batter (`Field`, `FieldPreset`,
   `FieldRestrictions`). `model.field.Position` isn't `api.dto.Position`. `docs/field-settings.md` has the design.
 - `model.RainRule` revises a rain-hit limited-overs target, DLS-style, with constants fitted to this engine by

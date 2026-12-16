@@ -63,7 +63,6 @@ public final class MomentRule {
     /** With its last wickets in hand, a chase is close if it needs no more than this. */
     static final int CLOSE_RUNS = 30;
 
-    private static final int BALLS_PER_OVER = 6;
 
     private MomentRule() {
     }
@@ -82,10 +81,10 @@ public final class MomentRule {
      */
     static int setBatterRuns(MatchType type, Category category) {
         boolean women = category == Category.WOMEN;
-        return switch (type) {
-            case TEST, FOUR_DAY -> women ? 40 : 50;
-            case FIFTY_OVER -> women ? 25 : 30;
-            case TWENTY_OVER -> women ? 15 : 20;
+        return switch (type.tempo()) {
+            case LONG -> women ? 40 : 50;
+            case ONE_DAY -> women ? 25 : 30;
+            case TWENTY20 -> women ? 15 : 20;
         };
     }
 
@@ -333,7 +332,7 @@ public final class MomentRule {
             }
             int needed = target - runs;
             // A multi-day innings has no limit to speak of, which must not overflow
-            long ballsLeft = (long) innings.getMaxOvers() * BALLS_PER_OVER - legalBalls;
+            long ballsLeft = (long) innings.getMaxOvers() * innings.getMatchType().ballsPerOver() - legalBalls;
             if (needed <= 0 || needed > 2 * ballsLeft) {
                 return false;
             }

@@ -40,10 +40,10 @@ public final class WeatherForecast {
      * than a 50-over match, which is often a day game, and a multi-day match isn't played under lights at all.
      */
     static double dewChance(MatchType type) {
-        return switch (type) {
-            case TWENTY_OVER -> 0.4;
-            case FIFTY_OVER -> 0.3;
-            case TEST, FOUR_DAY -> 0;
+        return switch (type.tempo()) {
+            case TWENTY20 -> 0.4;
+            case ONE_DAY -> 0.3;
+            case LONG -> 0;
         };
     }
 

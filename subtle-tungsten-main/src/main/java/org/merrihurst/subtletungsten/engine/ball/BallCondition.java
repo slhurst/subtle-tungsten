@@ -72,7 +72,7 @@ public record BallCondition(String name, String detail) {
             effect = "Full reverse swing for the quicker bowlers.";
         }
         StringBuilder detail = new StringBuilder(age == 0 ? "Brand new" : overs(age) + " old");
-        if (type == MatchType.FIFTY_OVER) {
+        if (type.tempo() == MatchType.Tempo.ONE_DAY) {
             detail.append(", with one in use from each end");
         }
         if (ageInPlay != age) {

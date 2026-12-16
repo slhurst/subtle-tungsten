@@ -57,10 +57,10 @@ final class FallibleUmpiring implements Umpiring {
      * balls per wicket that {@code InningsSimulatorRunner} reports with those for a perfect umpire.
      */
     static double wrongOut(MatchType matchType) {
-        return switch (matchType) {
-            case TEST, FOUR_DAY -> 0.0007;
-            case FIFTY_OVER -> 0.0015;
-            case TWENTY_OVER -> 0.0035;
+        return switch (matchType.tempo()) {
+            case LONG -> 0.0007;
+            case ONE_DAY -> 0.0015;
+            case TWENTY20 -> 0.0035;
         };
     }
 

@@ -122,12 +122,12 @@ public final class BallChanges {
     private static int ageInPlay(MatchType type, int bowled, int age, IntFunction<Change> changes) {
         // The overs bowled with the ball now in use: since it was taken in a multi-day match, every other one in a
         // 50-over innings, which has a ball at each end, and all of them in a T20
-        int first = switch (type) {
-            case TEST, FOUR_DAY -> Math.max(0, bowled - age);
-            case FIFTY_OVER -> bowled % 2;
-            case TWENTY_OVER -> 0;
+        int first = switch (type.tempo()) {
+            case LONG -> Math.max(0, bowled - age);
+            case ONE_DAY -> bowled % 2;
+            case TWENTY20 -> 0;
         };
-        int step = type == MatchType.FIFTY_OVER ? 2 : 1;
+        int step = type.tempo() == MatchType.Tempo.ONE_DAY ? 2 : 1;
         int change = 0;
         for (int i = first; i < bowled; i += step) {
             Change after = changes.apply(i);
