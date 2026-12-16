@@ -51,9 +51,9 @@ ball calculator profiles.
 - `static/moments3d.js` is the 3D stage those moments are shown on (`docs/3d-moments.md`): the page's one ES
   module, imported with `import()` when a moment is played, which finds three.js (a webjar) through
   the import map in `partials/head.mustache`. It only draws a `MomentScript`; anything that decides where something
-  goes belongs in the script. The browser tests (`e2e/`) check that each kind of scene draws without errors, and in CI
-  that it draws as before. Whether that looks right is checked by eye on the development page, `/dev/moments` (`DevMomentsController`,
-  `dev/moments.js`, only under the `dev` profile; the README has its
+  goes belongs in the script. The browser tests (`e2e/`) check that each kind of scene draws without errors, and in
+  CI that it draws as before. Whether that looks right is checked by eye on the development page, `/dev/moments`
+  (`DevMomentsController`, `dev/moments.js`, only under the `dev` profile; the README has its
   parameters). Its simpler kinds are written out in `dev/moments.js`; the rest are the director's own scripts of
   made-up balls (`DevMomentBalls`), so a new kind of scene is added there.
 - A finished match's end page plays its moments again as a reel (`match.Highlights`, `HighlightsController`,
