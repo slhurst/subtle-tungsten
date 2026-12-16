@@ -6,6 +6,7 @@ import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript;
 import org.merrihurst.subtletungsten.engine.moment.SeasonScene;
 import org.merrihurst.subtletungsten.league.board.SeasonTargets;
 import org.merrihurst.subtletungsten.league.board.Vacancy;
+import org.merrihurst.subtletungsten.league.career.Press;
 import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.CareerService;
 import org.merrihurst.subtletungsten.league.career.Clubs;
@@ -174,7 +175,7 @@ public class CareerHubController {
                 String saveWarning, boolean employed, ClubStanding standing, ClubPages.Business business, Jobs jobs,
                 OwnFixtureView ownFixture, Awaiting awaiting, MoneyAlerts.Section moneyAlerts,
                 Celebrations celebrate, LatestResults latest, boolean othersPending, HubDashboard.Glance glance,
-                String playedOn, boolean firstSteps) {
+                String playedOn, boolean firstSteps, Press.Preview preview) {
     }
 
     @GetMapping("/career")
@@ -210,7 +211,8 @@ public class CareerHubController {
                 club.isPresent() ? latest(career, names, club.getAsInt()) : null, othersPending,
                 club.isPresent() ? HubDashboard.glance(career, names, club.getAsInt(), squad.squad(career)) : null,
                 club.isPresent() ? playedOn(career, club.getAsInt(), from) : null,
-                club.isPresent() && firstSteps(career)));
+                club.isPresent() && firstSteps(career),
+                club.isPresent() ? Press.preview(career, names, club.getAsInt()).orElse(null) : null));
     }
 
     /**

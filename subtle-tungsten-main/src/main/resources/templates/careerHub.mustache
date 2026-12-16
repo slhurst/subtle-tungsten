@@ -162,6 +162,16 @@
         </section>
         {{/employed}}
 
+        {{#preview}}
+        <section class="card" aria-labelledby="previewTitle" id="pressPreview">
+            <div class="card-body p-4">
+                <p class="small text-body-secondary mb-1">From the press, week {{week}}</p>
+                <h2 id="previewTitle" class="h5">{{headline}}</h2>
+                <p class="mb-0">{{text}}</p>
+            </div>
+        </section>
+        {{/preview}}
+
         <section class="card" aria-labelledby="newsTitle">
             <div class="card-body p-4">
                 <h2 id="newsTitle" class="h5">News</h2>

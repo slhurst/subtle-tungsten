@@ -9,8 +9,10 @@ import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
 
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 /**
@@ -37,6 +39,9 @@ final class FixtureStakes {
     /** How many go up from a division of the League, and how many go down. */
     private static final int PLACES = 2;
 
+    /** What a club can still win, or has still to avoid, the most pressing first. */
+    enum Fight { TITLE, RELEGATION, PROMOTION }
+
     private FixtureStakes() {
     }
 
@@ -48,39 +53,68 @@ final class FixtureStakes {
                 default -> CUP_TIE;
             };
         }
-        Division division = fixture.division();
-        Competition competition = career.competition();
-        Set<Long> played = competition.results().stream().map(FixtureResult::fixtureId).collect(Collectors.toSet());
-        List<Fixture> left = competition.fixtures().stream()
-                .filter(f -> f.division() == division && !played.contains(f.id())).toList();
-        LeagueTable table = null;
         Stakes stakes = Stakes.NONE;
         for (int club : List.of(fixture.homeClubId(), fixture.awayClubId())) {
-            List<Fixture> own = left.stream().filter(f -> f.involves(club)).toList();
-            if (own.size() > RUN_IN) {
-                continue;
-            }
-            // Only worked out for a fixture in somebody's run-in, as it reads every result of the season
-            table = table == null ? Tables.of(career, division) : table;
-            int toPlayFor = own.stream().mapToInt(f -> PointsSystem.STANDARD.of(f.format()).win()).sum();
-            Stakes clubs = of(table, club, toPlayFor);
+            Stakes clubs = of(fights(career, fixture, club));
             stakes = clubs.lift() > stakes.lift() ? clubs : stakes;
         }
         return stakes;
     }
 
-    private static Stakes of(LeagueTable table, int club, int toPlayFor) {
+    /**
+     * What a league fixture can still decide for one of its clubs, as the table stands in the career: nothing before
+     * the club's run-in, and nothing for a cup tie.
+     */
+    static Set<Fight> fights(Career career, Fixture fixture, int club) {
+        return fights(career, fixture, club, () -> Tables.of(career, fixture.division()));
+    }
+
+    /**
+     * As {@link #fights(Career, Fixture, int)}, for a caller that has the division's table already.
+     *
+     * @param standings the table of the fixture's division, asked for only in the club's run-in
+     */
+    static Set<Fight> fights(Career career, Fixture fixture, int club, Supplier<LeagueTable> standings) {
+        if (fixture.isCup()) {
+            return Set.of();
+        }
+        Division division = fixture.division();
+        Competition competition = career.competition();
+        Set<Long> played = competition.results().stream().map(FixtureResult::fixtureId).collect(Collectors.toSet());
+        List<Fixture> own = competition.fixtures().stream()
+                .filter(f -> f.division() == division && f.involves(club) && !played.contains(f.id())).toList();
+        if (own.size() > RUN_IN) {
+            return Set.of();
+        }
+        // Only worked out for a fixture in somebody's run-in, as it reads every result of the season
+        LeagueTable table = standings.get();
+        int toPlayFor = own.stream().mapToInt(f -> PointsSystem.STANDARD.of(f.format()).win()).sum();
+        return fights(table, club, toPlayFor);
+    }
+
+    private static Stakes of(Set<Fight> fights) {
+        if (fights.contains(Fight.TITLE)) {
+            return TITLE;
+        }
+        return fights.isEmpty() ? Stakes.NONE : PROMOTION_OR_RELEGATION;
+    }
+
+    private static Set<Fight> fights(LeagueTable table, int club, int toPlayFor) {
         Division division = table.division();
         int size = table.standings().size();
         // The County Championship's leaders play for the title; every other division's for promotion, the National
         // League's regions sending up only their champions
         if (division == Division.ONE && inReach(table, club, 1, toPlayFor)) {
-            return TITLE;
+            return Set.of(Fight.TITLE);
         }
-        boolean up = division != Division.ONE
-                && inReach(table, club, division.professional() ? PLACES : 1, toPlayFor);
-        boolean down = division.professional() && inReach(table, club, size - PLACES, toPlayFor);
-        return up || down ? PROMOTION_OR_RELEGATION : Stakes.NONE;
+        Set<Fight> fights = EnumSet.noneOf(Fight.class);
+        if (division != Division.ONE && inReach(table, club, division.professional() ? PLACES : 1, toPlayFor)) {
+            fights.add(Fight.PROMOTION);
+        }
+        if (division.professional() && inReach(table, club, size - PLACES, toPlayFor)) {
+            fights.add(Fight.RELEGATION);
+        }
+        return fights;
     }
 
     /**

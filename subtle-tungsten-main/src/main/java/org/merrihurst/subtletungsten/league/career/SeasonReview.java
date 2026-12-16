@@ -60,6 +60,10 @@ public record SeasonReview(Map<Division, List<Row>> tables, List<Award> awards, 
      */
     public static final int LEADERS = 5;
 
+    /** The titles of the awards that the press's review of the season looks for. */
+    static final String TOP_RUN_SCORER = "Top run-scorer";
+    static final String TOP_WICKET_TAKER = "Top wicket-taker";
+
     /**
      * @param position from 1
      */
@@ -200,8 +204,8 @@ public record SeasonReview(Map<Division, List<Row>> tables, List<Award> awards, 
         List<Tally> tallies = season.entrySet().stream().map(e -> Tally.of(e.getKey(), e.getValue())).toList();
         List<Award> awards = new ArrayList<>();
         best(tallies, RUNS, CareerLine::runs).ifPresent(t -> awards.add(
-                new Award("Top run-scorer", name(t.playerId(), names), t.clubId(), t.line().runs() + " runs")));
-        best(tallies, WICKETS, CareerLine::wickets).ifPresent(t -> awards.add(new Award("Top wicket-taker",
+                new Award(TOP_RUN_SCORER, name(t.playerId(), names), t.clubId(), t.line().runs() + " runs")));
+        best(tallies, WICKETS, CareerLine::wickets).ifPresent(t -> awards.add(new Award(TOP_WICKET_TAKER,
                 name(t.playerId(), names), t.clubId(), t.line().wickets() + " wickets")));
         // The innings is in one entry, so it's that entry's club that it was made for
         int bestScore = 0;
