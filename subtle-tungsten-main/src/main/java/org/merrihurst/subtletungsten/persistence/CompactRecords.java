@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.persistence;
 
 import org.merrihurst.subtletungsten.league.squad.CareerLine;
 import org.merrihurst.subtletungsten.league.squad.CareerRecord;
+import org.merrihurst.subtletungsten.model.Dismissals;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Division;
 import tools.jackson.core.JsonGenerator;
@@ -33,10 +34,31 @@ final class CompactRecords {
     static SimpleModule module() {
         return new SimpleModule("CompactRecords")
                 .addSerializer(CareerRecord.Entry.class, new EntryWriter())
-                .addDeserializer(CareerRecord.Entry.class, new EntryReader());
+                .addDeserializer(CareerRecord.Entry.class, new EntryReader())
+                .addSerializer(Dismissals.class, new DismissalsWriter())
+                .addDeserializer(Dismissals.class, new DismissalsReader());
     }
 
     private CompactRecords() {
+    }
+
+    /** A pair's dismissals as {@code [times, atStumps]}, as a long career has thousands of pairs. */
+    private static final class DismissalsWriter extends ValueSerializer<Dismissals> {
+        @Override
+        public void serialize(Dismissals dismissals, JsonGenerator out, SerializationContext context) {
+            out.writeStartArray();
+            out.writeNumber(dismissals.times());
+            out.writeNumber(dismissals.atStumps());
+            out.writeEndArray();
+        }
+    }
+
+    private static final class DismissalsReader extends ValueDeserializer<Dismissals> {
+        @Override
+        public Dismissals deserialize(JsonParser in, DeserializationContext context) {
+            JsonNode pair = context.readTree(in);
+            return new Dismissals(pair.get(0).asInt(), pair.get(1).asInt());
+        }
     }
 
     private static final class EntryWriter extends ValueSerializer<CareerRecord.Entry> {

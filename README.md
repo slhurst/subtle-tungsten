@@ -220,7 +220,8 @@ season, back through the pre-history), Records (the career's best scores, figure
 club's all-time run-scorers and wicket-takers; see `docs/record-books.md`), and Clubs (each club's honours, records, past greats and ground).
 
 The Squad page lists your players with their contracts, form, tiredness, injury-risk rating and whether a part-timer
-can get the day off, with each player's career figures, season by season, and the means to renew, release (paying half the wages left on
+can get the day off, with each player's career figures, season by season, who has got them out and whom they've got out (see
+`docs/head-to-head.md`), and the means to renew, release (paying half the wages left on
 the contract in severance, shown before you confirm), lend and recall. Before a
 fixture, Pick your side lets you choose the XI in batting order, the wicketkeeper and the reserves from those fit and
 free (at most two overseas players), starting from the selectors' choice, and with the pitch report and forecast for the match; the side you pick is the one your match is

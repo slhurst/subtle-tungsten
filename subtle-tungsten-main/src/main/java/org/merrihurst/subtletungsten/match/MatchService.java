@@ -766,7 +766,8 @@ public class MatchService {
      */
     private InningsCalculator calculator(Match match) {
         return inningsCalculator.on(PitchInPlay.of(match)).settingFields(MatchStage.of(match)).at(match.ground())
-                .feeling(match.fitness().nerves()).confident(match.fitness().confidence()).playing(match.category())
+                .feeling(match.fitness().nerves()).confident(match.fitness().confidence()).remembering(match.fitness().history())
+                .playing(match.category())
                 .knocking(match.fitness().knockRisk()).replacingFrom(match.reservesLeft());
     }
 

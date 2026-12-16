@@ -7,6 +7,7 @@ import org.merrihurst.subtletungsten.engine.ball.BatterState;
 import org.merrihurst.subtletungsten.engine.ball.Pressure;
 import org.merrihurst.subtletungsten.model.Appeal;
 import org.merrihurst.subtletungsten.model.BallResult;
+import org.merrihurst.subtletungsten.model.HeadToHead;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
@@ -119,6 +120,20 @@ public record MatchMinds(SideMinds batting, SideMinds bowling) {
     public static MatchMinds of(Innings innings, PartOver current, Workload workload, Captain battingCaptain,
                                 Captain bowlingCaptain, OptionalLong homeTeamId, Map<String, Double> nerves,
                                 Map<String, Double> confidence, Following following) {
+        return of(innings, current, workload, battingCaptain, bowlingCaptain, homeTeamId, nerves, confidence,
+                HeadToHead.NONE, following);
+    }
+
+    /**
+     * As {@link #of(Innings, PartOver, Workload, Captain, Captain, OptionalLong, Map, Map, Following)}, for bowlers
+     * who remember whom they've got out before.
+     *
+     * @param history who has got whom out in matches before this one (see {@code MatchFitness.history})
+     */
+    public static MatchMinds of(Innings innings, PartOver current, Workload workload, Captain battingCaptain,
+                                Captain bowlingCaptain, OptionalLong homeTeamId, Map<String, Double> nerves,
+                                Map<String, Double> confidence, HeadToHead history, Following following) {
+        Objects.requireNonNull(history, "history");
         Objects.requireNonNull(nerves, "nerves");
         Objects.requireNonNull(confidence, "confidence");
         List<Over> overs = innings.getOvers();
@@ -137,7 +152,7 @@ public record MatchMinds(SideMinds batting, SideMinds bowling) {
                 }
             }
             return following.mindsFor(innings, overs, workload, battingCaptain, bowlingCaptain, homeTeamId, nerves,
-                    confidence, batters, pressure);
+                    confidence, history, batters, pressure);
         }
         List<List<BallResult>> balls = new ArrayList<>();
         overs.forEach(o -> balls.add(o.ballResults()));
@@ -158,8 +173,8 @@ public record MatchMinds(SideMinds batting, SideMinds bowling) {
             }
         }
 
-        return of(innings, overs, workload, battingCaptain, bowlingCaptain, homeTeamId, nerves, confidence, batters,
-                pressure, new Workload.Following());
+        return of(innings, overs, workload, battingCaptain, bowlingCaptain, homeTeamId, nerves, confidence, history,
+                batters, pressure, new Workload.Following());
     }
 
     /**
@@ -189,6 +204,7 @@ public record MatchMinds(SideMinds batting, SideMinds bowling) {
         private OptionalLong homeTeamId;
         private Map<String, Double> nerves;
         private Map<String, Double> confidence;
+        private HeadToHead history;
         /**
          * The changes of ball after the same overs. Not a mind's, but the one thing kept from over to over that
          * {@link org.merrihurst.subtletungsten.engine.InningsCalculator} is given, so it follows the innings here.
@@ -209,8 +225,8 @@ public record MatchMinds(SideMinds batting, SideMinds bowling) {
          */
         private MatchMinds mindsFor(Innings innings, List<Over> overs, Workload workload, Captain battingCaptain,
                                     Captain bowlingCaptain, OptionalLong homeTeamId, Map<String, Double> nerves,
-                                    Map<String, Double> confidence, Map<Player, BatterState> batters,
-                                    Pressure pressure) {
+                                    Map<String, Double> confidence, HeadToHead history,
+                                    Map<Player, BatterState> batters, Pressure pressure) {
             // Asked only once catchUp has seen the innings, which drops the minds of any other, so only the captains,
             // the ground, the nerves, the confidence and the batting side are left to compare. A captain is compared
             // by identity: another one is another captain, however alike. An innings' sides are the same eleven
@@ -218,12 +234,14 @@ public record MatchMinds(SideMinds batting, SideMinds bowling) {
             if (minds == null || minds.batting().captain() != battingCaptain
                     || minds.bowling().captain() != bowlingCaptain || !homeTeamId.equals(this.homeTeamId)
                     || !nerves.equals(this.nerves) || !confidence.equals(this.confidence)
+                    || !history.equals(this.history)
                     || !sameEleven(minds.batting().team(), innings.getBattingTeam())) {
                 this.homeTeamId = homeTeamId;
                 this.nerves = nerves;
                 this.confidence = confidence;
+                this.history = history;
                 minds = of(innings, overs, workload, battingCaptain, bowlingCaptain, homeTeamId, nerves, confidence,
-                        batters, pressure, bowlersTiredness);
+                        history, batters, pressure, bowlersTiredness);
                 return minds;
             }
             for (PlayerMind mind : minds.batting().minds()) {
@@ -278,8 +296,8 @@ public record MatchMinds(SideMinds batting, SideMinds bowling) {
 
     private static MatchMinds of(Innings innings, List<Over> overs, Workload workload, Captain battingCaptain,
                                  Captain bowlingCaptain, OptionalLong homeTeamId, Map<String, Double> nerves,
-                                 Map<String, Double> confidence, Map<Player, BatterState> batters, Pressure pressure,
-                                 Workload.Following tired) {
+                                 Map<String, Double> confidence, HeadToHead history,
+                                 Map<Player, BatterState> batters, Pressure pressure, Workload.Following tired) {
         Pressure sharedPressure = pressure;
         double groundEdge = groundEdge(innings, homeTeamId);
         // Only the side bowling in this innings can tire from it, and Workload only counts that side's overs
@@ -297,7 +315,8 @@ public record MatchMinds(SideMinds batting, SideMinds bowling) {
         SideMinds bowling = new SideMinds(bowlingTeam, bowlingCaptain,
                 p -> new PlayerMind(p, innings.getAggression(p), Workload.ratingCost(tiredness.get(p).total()),
                         groundEdge, nerves.getOrDefault(p.name(), 0.0), confidence.getOrDefault(p.name(), 0.0),
-                        Captaincy.lift(bowlingTeam, p), batters.getOrDefault(p, BatterState.NEW), sharedPressure));
+                        Captaincy.lift(bowlingTeam, p), batters.getOrDefault(p, BatterState.NEW), sharedPressure,
+                        history.against(p.name())));
         return new MatchMinds(batting, bowling);
     }
 

@@ -13,15 +13,26 @@ import java.util.List;
  * @param bowlers its leading wicket takers, best first
  * @param partnerships every partnership that scored, in the order they were made; kept, like the figures, only with the
  *                     full result, and none for a fixture saved before they were
+ * @param dismissals   every wicket the bowler was credited with, for the head-to-head record; kept only until the week
+ *                     is played
  */
 public record InningsScore(int clubId, int runs, int wickets, int balls, boolean declared, List<Batting> batters,
-                           List<Bowling> bowlers, List<Partnership> partnerships) {
+                           List<Bowling> bowlers, List<Partnership> partnerships, List<Dismissal> dismissals) {
 
     public InningsScore {
         // An older save, or a snapshot's copy, may have no figures
         batters = batters == null ? List.of() : List.copyOf(batters);
         bowlers = bowlers == null ? List.of() : List.copyOf(bowlers);
         partnerships = partnerships == null ? List.of() : List.copyOf(partnerships);
+        dismissals = dismissals == null ? List.of() : List.copyOf(dismissals);
+    }
+
+    /**
+     * An innings summed up without its dismissals.
+     */
+    public InningsScore(int clubId, int runs, int wickets, int balls, boolean declared, List<Batting> batters,
+                        List<Bowling> bowlers, List<Partnership> partnerships) {
+        this(clubId, runs, wickets, balls, declared, batters, bowlers, partnerships, List.of());
     }
 
     /**
@@ -57,14 +68,25 @@ public record InningsScore(int clubId, int runs, int wickets, int balls, boolean
     public record Bowling(int playerId, String name, int balls, int runs, int wickets) {
     }
 
-    public InningsScore withoutPartnerships() {
-        return new InningsScore(clubId, runs, wickets, balls, declared, batters, bowlers, List.of());
+    /**
+     * One wicket the bowler was credited with.
+     *
+     * @param atStumps whether it was bowled or lbw
+     */
+    public record Dismissal(int batterId, int bowlerId, boolean atStumps) {
+    }
+
+    /**
+     * @return the innings without what's only for the records to see when the week is played
+     */
+    public InningsScore forHistory() {
+        return new InningsScore(clubId, runs, wickets, balls, declared, batters, bowlers, List.of(), List.of());
     }
 
     /**
      * @return the innings without its batting and bowling
      */
     public InningsScore totalOnly() {
-        return new InningsScore(clubId, runs, wickets, balls, declared, List.of(), List.of(), List.of());
+        return new InningsScore(clubId, runs, wickets, balls, declared, List.of(), List.of(), List.of(), List.of());
     }
 }

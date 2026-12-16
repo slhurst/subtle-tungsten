@@ -45,6 +45,9 @@ import java.util.function.ToDoubleFunction;
  * It prefers a spinner, too, when they'd be bowling at rough outside the off stump of a batter at the crease. Which
  * end the over is bowled from decides which rough that is.
  * <p>
+ * It remembers who has got the batters at the crease out before (see {@link MatchStage#history()}), and brings on
+ * the bowler who has done it more than once. That too only counts when a new bowler comes on.
+ * <p>
  * It also plays to its bowlers' strengths (see {@link BowlerStrengths}): the weather, the new or old ball, the pitch
  * it expects, and a need to build pressure. Like the matchup, these only count when a new bowler comes on.
  * <p>
@@ -144,6 +147,15 @@ public final class BasedOnPreviousSpellBowlerChooser {
     static final int OPENING_OVERS = 2;
 
     /**
+     * Rating points the chooser credits a bowler with for each time after the first that they've got a batter at the
+     * crease out before, as once proves nothing.
+     */
+    static final double HISTORY_PREFERENCE = 3;
+
+    /** The most times after the first that count, so that a long history doesn't outweigh everything else. */
+    static final int HISTORY_COUNTED = 3;
+
+    /**
      * The share of an over's balls each batter at the crease is expected to face, so how much of a weakness of theirs
      * the chooser counts.
      */
@@ -240,7 +252,8 @@ public final class BasedOnPreviousSpellBowlerChooser {
         ToDoubleFunction<Player> conditions = BowlerStrengths.preference(stage, previousOvers, ballAge);
         ToDoubleFunction<Player> strengths = p -> conditions.applyAsDouble(p)
                 + newBallPreference(p.bowlingAttributes(), stage, ballAge)
-                + deathPreference(p.bowlingAttributes(), stage, size);
+                + deathPreference(p.bowlingAttributes(), stage, size)
+                + historyPreference(p, stage, batters);
         double rough = roughPreference(stage, End.of(size).opposite(), batters);
         List<Player> available = sortByBowling(eligible, stage, batters, tiredness,
                 p -> strengths.applyAsDouble(p)
@@ -268,6 +281,19 @@ public final class BasedOnPreviousSpellBowlerChooser {
             throw new IllegalStateException("Nobody in " + team.name() + " can bowl the next over");
         }
         return available.getFirst();
+    }
+
+    /**
+     * @return what the bowler is credited with for having got these batters out before
+     */
+    static double historyPreference(Player bowler, MatchStage stage, List<Player> batters) {
+        if (stage.history().nothingKnown()) {
+            return 0;
+        }
+        return batters.stream()
+                .mapToInt(batter -> stage.history().of(batter.name(), bowler.name()).times())
+                .mapToDouble(times -> Math.clamp(times - 1, 0, HISTORY_COUNTED) * HISTORY_PREFERENCE)
+                .sum();
     }
 
     /**

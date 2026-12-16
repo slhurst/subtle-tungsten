@@ -1,5 +1,7 @@
 package org.merrihurst.subtletungsten.web.controller;
 
+import org.merrihurst.subtletungsten.model.HeadToHead;
+import org.merrihurst.subtletungsten.model.Dismissals;
 import com.google.common.collect.ImmutableList;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.engine.mind.RulebookCaptain;
@@ -154,5 +156,15 @@ class InningsPageTest {
         assertEquals("-2", card.form());
         assertEquals(player.bowlingAttributes().bowlingType(), card.bowlingType());
         assertFalse(card.keeper());
+    }
+
+    @Test
+    void aCardSaysWhoHasGotThePlayerOutAndWhomTheyHaveGotOut() {
+        Player player = Players.named("JM Anderson").build();
+        HeadToHead history = new HeadToHead(Map.of("JM Anderson", Map.of("B Bowler", new Dismissals(1, 0)),
+                "A Batter", Map.of("JM Anderson", new Dismissals(4, 2))));
+
+        assertEquals(List.of("Out to B Bowler once", "Has got A Batter out 4 times"),
+                PlayerCard.of(player, them, Map.of(), history).history());
     }
 }

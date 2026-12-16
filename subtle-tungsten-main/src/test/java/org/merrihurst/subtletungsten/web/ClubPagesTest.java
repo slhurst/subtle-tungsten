@@ -75,6 +75,7 @@ class ClubPagesTest {
         assertTrue(Pattern.compile("id=\"confidence\">(Confident|Steady|Out of touch)<").matcher(page).find(),
                 "the player's confidence is shown in words");
         assertTrue(page.contains("in severance"), "the cost of a release is shown before it's made");
+        assertTrue(page.contains("id=\"headToHead\""), "who has got them out, and whom they've got out");
         assertEquals(404, send(request("/career/squad/player?id=999999")).statusCode());
         String id = first(player, "id=(\\d+)");
         assertTrue(post("/career/squad/lend", "id=" + id + "&club=18&wageShare=100&until=24").body()

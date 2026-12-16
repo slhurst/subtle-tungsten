@@ -19,11 +19,20 @@ import java.util.Map;
  * @param confidence how sure of themselves each player is from the matches before this one, from -1 to 1, as
  *                   {@code PlayerMind.confidence} has it: a run of scores or wickets lifts it, and a run of failures
  *                   lowers it. Anyone not listed has nothing to be sure or unsure of
+ * @param history    who has got whom out in matches before this one
  */
 public record MatchFitness(Map<String, Double> carried, Map<String, Double> overRisk, Map<String, Double> nerves,
-                           double knockRisk, Map<String, Double> confidence) {
+                           double knockRisk, Map<String, Double> confidence, HeadToHead history) {
 
     public static final MatchFitness NONE = new MatchFitness(Map.of(), Map.of(), Map.of());
+
+    /**
+     * What players bring into a match with no history between any of them.
+     */
+    public MatchFitness(Map<String, Double> carried, Map<String, Double> overRisk, Map<String, Double> nerves,
+                        double knockRisk, Map<String, Double> confidence) {
+        this(carried, overRisk, nerves, knockRisk, confidence, HeadToHead.NONE);
+    }
 
     /**
      * What players bring into a match in which no batter retires hurt, with no confidence either way from the
@@ -49,6 +58,7 @@ public record MatchFitness(Map<String, Double> carried, Map<String, Double> over
         overRisk = Map.copyOf(overRisk);
         nerves = Map.copyOf(nerves);
         confidence = Map.copyOf(confidence);
+        history = history == null ? HeadToHead.NONE : history;
     }
 
     /**

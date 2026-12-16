@@ -1,5 +1,7 @@
 package org.merrihurst.subtletungsten.persistence;
 
+import org.merrihurst.subtletungsten.model.HeadToHead;
+import org.merrihurst.subtletungsten.model.Dismissals;
 import com.google.common.collect.ImmutableList;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -581,6 +583,23 @@ class MatchMapperTest {
         assertEquals(match.fitness(), MatchMapper.decode(again).fitness());
     }
 
+    @Test
+    void theHistoryBetweenThePlayersIsRead() throws IOException {
+        Match match = MatchMapper.decode(sampleOfVersion(MatchMapper.FORMAT_VERSION));
+        assertEquals(new Dismissals(2, 1), match.fitness().history().of("You1", "Them2"));
+    }
+
+    /**
+     * Matches saved before the history between the players was are still read, as ones with none. Don't edit the sample
+     * to make this pass.
+     */
+    @Test
+    void aMatchSavedBeforeHistoryWasHasNone() throws IOException {
+        Match match = MatchMapper.decode(sampleOfVersion(MatchMapper.WITHOUT_HISTORY));
+        assertEquals(HeadToHead.NONE, match.fitness().history());
+        assertEquals(Map.of("Them2", -0.6), match.fitness().confidence());
+    }
+
     /**
      * Matches saved before confidence was are still read, as ones nobody brings any to. Don't edit the sample to make
      * this pass.
@@ -1064,5 +1083,4 @@ class MatchMapperTest {
         }
         return fail("Nothing in the sample was changed");
     }
-
 }

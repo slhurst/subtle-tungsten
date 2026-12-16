@@ -5,6 +5,7 @@ import org.merrihurst.subtletungsten.league.board.ManagementState;
 import org.merrihurst.subtletungsten.league.coaches.Coaches;
 import org.merrihurst.subtletungsten.league.groundspeople.Groundstaff;
 import org.merrihurst.subtletungsten.league.market.MarketState;
+import org.merrihurst.subtletungsten.league.records.Matchups;
 import org.merrihurst.subtletungsten.league.records.RecordBook;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.model.Category;
@@ -37,11 +38,14 @@ import java.util.UUID;
  *                    as none until {@link WomensSides#found} gives it its own
  * @param recordBook  the best that has been done in the career's cricket. A career saved before there was one has it
  *                    started from the players' figures when it's read
+ * @param matchups    who has got whom out in the matches of the user's side. A career saved before they were kept
+ *                    reads as none
  */
 public record Career(long seed, int season, int week, String userName, World world, MarketState market,
                      Squads squads, Competition competition, Money money, ManagementState management,
                      List<NewsItem> news, List<OwnFixture> own, UUID id, List<DecidedFixture> decided,
-                     Groundstaff groundstaff, Coaches coaches, Women women, RecordBook recordBook) {
+                     Groundstaff groundstaff, Coaches coaches, Women women, RecordBook recordBook,
+                     Matchups matchups) {
 
     /**
      * How many items of news a career keeps.
@@ -56,6 +60,7 @@ public record Career(long seed, int season, int week, String userName, World wor
         coaches = coaches == null ? Coaches.NONE : coaches;
         women = women == null ? Women.NONE : women;
         recordBook = recordBook == null ? RecordBook.EMPTY : recordBook;
+        matchups = matchups == null ? Matchups.EMPTY : matchups;
     }
 
     /**
@@ -66,7 +71,7 @@ public record Career(long seed, int season, int week, String userName, World wor
                   List<OwnFixture> own, UUID id, List<DecidedFixture> decided, Groundstaff groundstaff,
                   Coaches coaches, Women women) {
         this(seed, season, week, userName, world, market, squads, competition, money, management, news, own, id,
-                decided, groundstaff, coaches, women, RecordBook.EMPTY);
+                decided, groundstaff, coaches, women, RecordBook.EMPTY, Matchups.EMPTY);
     }
 
     /**
@@ -121,7 +126,7 @@ public record Career(long seed, int season, int week, String userName, World wor
 
     public Career withId(UUID newId) {
         return new Career(seed, season, week, userName, world, market, squads, competition, money, management, news,
-                own, newId, decided, groundstaff, coaches, women, recordBook);
+                own, newId, decided, groundstaff, coaches, women, recordBook, matchups);
     }
 
     /**
@@ -166,27 +171,27 @@ public record Career(long seed, int season, int week, String userName, World wor
 
     public Career at(int newSeason, int newWeek) {
         return new Career(seed, newSeason, newWeek, userName, world, market, squads, competition, money, management,
-                news, own, id, decided, groundstaff, coaches, women, recordBook);
+                news, own, id, decided, groundstaff, coaches, women, recordBook, matchups);
     }
 
     public Career withMarket(MarketState newMarket) {
         return new Career(seed, season, week, userName, world, newMarket, squads, competition, money, management,
-                news, own, id, decided, groundstaff, coaches, women, recordBook);
+                news, own, id, decided, groundstaff, coaches, women, recordBook, matchups);
     }
 
     public Career withSquads(Squads newSquads) {
         return new Career(seed, season, week, userName, world, market, newSquads, competition, money, management,
-                news, own, id, decided, groundstaff, coaches, women, recordBook);
+                news, own, id, decided, groundstaff, coaches, women, recordBook, matchups);
     }
 
     public Career withCompetition(Competition newCompetition) {
         return new Career(seed, season, week, userName, world, market, squads, newCompetition, money, management,
-                news, own, id, decided, groundstaff, coaches, women, recordBook);
+                news, own, id, decided, groundstaff, coaches, women, recordBook, matchups);
     }
 
     public Career withMoney(Money newMoney) {
         return new Career(seed, season, week, userName, world, market, squads, competition, newMoney, management,
-                news, own, id, decided, groundstaff, coaches, women, recordBook);
+                news, own, id, decided, groundstaff, coaches, women, recordBook, matchups);
     }
 
     /**
@@ -201,12 +206,12 @@ public record Career(long seed, int season, int week, String userName, World wor
             kept = squads.withDesk(squads.desk().forNewClub());
         }
         return new Career(seed, season, week, userName, world, market, kept, competition, money, newManagement,
-                news, own, id, decided, groundstaff, coaches, women, recordBook);
+                news, own, id, decided, groundstaff, coaches, women, recordBook, matchups);
     }
 
     public Career withOwn(List<OwnFixture> newOwn) {
         return new Career(seed, season, week, userName, world, market, squads, competition, money, management,
-                news, newOwn, id, decided, groundstaff, coaches, women, recordBook);
+                news, newOwn, id, decided, groundstaff, coaches, women, recordBook, matchups);
     }
 
     /**
@@ -229,32 +234,37 @@ public record Career(long seed, int season, int week, String userName, World wor
 
     public Career withDecided(List<DecidedFixture> newDecided) {
         return new Career(seed, season, week, userName, world, market, squads, competition, money, management,
-                news, own, id, newDecided, groundstaff, coaches, women, recordBook);
+                news, own, id, newDecided, groundstaff, coaches, women, recordBook, matchups);
     }
 
     public Career withGroundstaff(Groundstaff newGroundstaff) {
         return new Career(seed, season, week, userName, world, market, squads, competition, money, management,
-                news, own, id, decided, newGroundstaff, coaches, women, recordBook);
+                news, own, id, decided, newGroundstaff, coaches, women, recordBook, matchups);
     }
 
     public Career withWorld(World newWorld) {
         return new Career(seed, season, week, userName, newWorld, market, squads, competition, money, management, news,
-                own, id, decided, groundstaff, coaches, women, recordBook);
+                own, id, decided, groundstaff, coaches, women, recordBook, matchups);
     }
 
     public Career withRecordBook(RecordBook newRecordBook) {
         return new Career(seed, season, week, userName, world, market, squads, competition, money, management,
-                news, own, id, decided, groundstaff, coaches, women, newRecordBook);
+                news, own, id, decided, groundstaff, coaches, women, newRecordBook, matchups);
+    }
+
+    public Career withMatchups(Matchups newMatchups) {
+        return new Career(seed, season, week, userName, world, market, squads, competition, money, management,
+                news, own, id, decided, groundstaff, coaches, women, recordBook, newMatchups);
     }
 
     public Career withWomen(Women newWomen) {
         return new Career(seed, season, week, userName, world, market, squads, competition, money, management, news,
-                own, id, decided, groundstaff, coaches, newWomen, recordBook);
+                own, id, decided, groundstaff, coaches, newWomen, recordBook, matchups);
     }
 
     public Career withCoaches(Coaches newCoaches) {
         return new Career(seed, season, week, userName, world, market, squads, competition, money, management,
-                news, own, id, decided, groundstaff, newCoaches, women, recordBook);
+                news, own, id, decided, groundstaff, newCoaches, women, recordBook, matchups);
     }
 
     /**
@@ -267,6 +277,6 @@ public record Career(long seed, int season, int week, String userName, World wor
         List<NewsItem> all = new java.util.ArrayList<>(added.reversed());
         all.addAll(news);
         return new Career(seed, season, week, userName, world, market, squads, competition, money, management,
-                all.stream().limit(NEWS_KEPT).toList(), own, id, decided, groundstaff, coaches, women, recordBook);
+                all.stream().limit(NEWS_KEPT).toList(), own, id, decided, groundstaff, coaches, women, recordBook, matchups);
     }
 }

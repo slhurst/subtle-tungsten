@@ -1,5 +1,8 @@
 package org.merrihurst.subtletungsten.engine;
 
+import java.util.Map;
+import org.merrihurst.subtletungsten.model.HeadToHead;
+import org.merrihurst.subtletungsten.model.Dismissals;
 import org.merrihurst.subtletungsten.model.pitch.PitchSpot;
 import org.merrihurst.subtletungsten.model.pitch.Footmarks;
 import org.merrihurst.subtletungsten.model.pitch.End;
@@ -503,5 +506,32 @@ class BasedOnPreviousSpellBowlerChooserTest {
                     "after " + over + " overs");
             overs = append(overs, over(players.indexOf(chosen), over % 7 == 0));
         }
+    }
+
+    @Test
+    void theBowlerWhoKeepsGettingABatterOutIsBroughtOn() {
+        Team side = seamerAndSpinner(70, 65);
+        MatchStage fresh = afterLunch(0.5);
+        assertEquals("Seamer", objUnderTest.choose(side, oldBall(side), 100, fresh, List.of(batter)).name());
+
+        MatchStage remembering = fresh.withHistory(new HeadToHead(
+                Map.of(batter.name(), Map.of("Spinner", new Dismissals(4, 0)))));
+
+        assertEquals("Spinner", objUnderTest.choose(side, oldBall(side), 100, remembering, List.of(batter)).name());
+    }
+
+    @Test
+    void onceProvesNothingAndALongHistoryCountsOnlySoFar() {
+        Player spinner = seamerAndSpinner(70, 65).players().get(1);
+
+        assertEquals(0, history(spinner, 1));
+        assertEquals(BasedOnPreviousSpellBowlerChooser.HISTORY_PREFERENCE, history(spinner, 2));
+        assertEquals(history(spinner, 4), history(spinner, 12));
+    }
+
+    private double history(Player bowler, int times) {
+        MatchStage stage = afterLunch(0.5).withHistory(new HeadToHead(
+                Map.of(batter.name(), Map.of(bowler.name(), new Dismissals(times, 0)))));
+        return BasedOnPreviousSpellBowlerChooser.historyPreference(bowler, stage, List.of(batter));
     }
 }

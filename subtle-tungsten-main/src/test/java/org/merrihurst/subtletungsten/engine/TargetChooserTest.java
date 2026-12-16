@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.engine;
 
+import org.merrihurst.subtletungsten.model.Dismissals;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.engine.ball.FieldEffect;
 import org.merrihurst.subtletungsten.engine.ball.SetUp;
@@ -325,5 +326,18 @@ class TargetChooserTest {
         PitchSpot spot = TargetChooser.choose(situation).target().plus(0.2, 0);
 
         assertEquals(spot, TargetChooser.choose(situation.withPatches(List.of(new PitchArea(spot, 1, 20)))).target());
+    }
+
+    @Test
+    void aBatterGotOutAtTheStumpsBeforeIsBowledAtThemAgain() {
+        BowlingSituation situation = BowlingSituation.of(SEAMER, BATTER);
+
+        assertAim(Length.GOOD, Line.STUMPS, situation.withHistory(new Dismissals(3, 2)));
+        // Once proves nothing, and a batter mostly caught is bowled to as anyone is
+        assertAim(Length.GOOD, Line.OFF_CHANNEL, situation.withHistory(new Dismissals(1, 1)));
+        assertAim(Length.GOOD, Line.OFF_CHANNEL, situation.withHistory(new Dismissals(3, 1)));
+        Player offSpinner = bowler(BowlingArm.RIGHT, BowlingStyle.FINGER_SPIN);
+        assertAim(Length.GOOD, Line.STUMPS,
+                BowlingSituation.of(offSpinner, BATTER).withHistory(new Dismissals(2, 2)));
     }
 }

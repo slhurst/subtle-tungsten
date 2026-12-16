@@ -37,4 +37,10 @@
         <dt class="col-6">Tactics</dt><dd class="col-6 mb-1">{{tactics}}</dd>
     </dl>
     {{/captain}}
+    {{#history}}
+    {{#-first}}<h3 class="h6 mt-3">Head to head</h3>
+    <ul class="list-unstyled small mb-0 head-to-head">{{/-first}}
+        <li>{{.}}</li>
+    {{#-last}}</ul>{{/-last}}
+    {{/history}}
 </section>

@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.engine;
 import org.merrihurst.subtletungsten.engine.ball.AttributeBasedBallCalculator;
 import org.merrihurst.subtletungsten.engine.ball.FieldEffect;
 import org.merrihurst.subtletungsten.model.Category;
+import org.merrihurst.subtletungsten.model.Dismissals;
 import org.merrihurst.subtletungsten.model.InningsPhase;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.Weather;
@@ -37,11 +38,13 @@ import java.util.Objects;
  *                  the other batter last faced: the balls that can set up the next (see {@link SetUps})
  * @param bouncersLeft the bouncers the bowler may still bowl in the over before the umpire calls one a no-ball (see
  *                  {@code Bouncer})
+ * @param history   how often the bowler has got this batter out in matches before, as they remember it
  */
 public record BowlingSituation(Player bowler, Player batter, InningsPhase phase, int ballAge, double fatigue,
                                Weather weather, List<Footmarks.Rough> rough, List<PitchArea> cracks,
                                List<PitchArea> patches, FieldEffect field, WideLines wideLines,
-                               Category category, List<PitchSpot> aimedAt, int bouncersLeft) {
+                               Category category, List<PitchSpot> aimedAt, int bouncersLeft,
+                               Dismissals history) {
 
     public BowlingSituation {
         Objects.requireNonNull(bowler, "bowler");
@@ -51,6 +54,7 @@ public record BowlingSituation(Player bowler, Player batter, InningsPhase phase,
         Objects.requireNonNull(field, "field");
         Objects.requireNonNull(wideLines, "wideLines");
         Objects.requireNonNull(category, "category");
+        Objects.requireNonNull(history, "history");
         rough = List.copyOf(rough);
         cracks = List.copyOf(cracks);
         patches = List.copyOf(patches);
@@ -71,66 +75,72 @@ public record BowlingSituation(Player bowler, Player batter, InningsPhase phase,
     public static BowlingSituation of(Player bowler, Player batter) {
         return new BowlingSituation(bowler, batter, InningsPhase.NONE, AttributeBasedBallCalculator.NEW_BALL_OVERS, 0,
                 Weather.NEUTRAL, List.of(), List.of(), List.of(), FieldEffect.STANDARD, WideLines.TEST,
-                Category.MEN, List.of(), MatchType.TEST.getBouncersPerOver());
+                Category.MEN, List.of(), MatchType.TEST.getBouncersPerOver(),
+                Dismissals.NONE);
+    }
+
+    public BowlingSituation withHistory(Dismissals history) {
+        return new BowlingSituation(bowler, batter, phase, ballAge, fatigue, weather, rough, cracks, patches,
+                field, wideLines, category, aimedAt, bouncersLeft, history);
     }
 
     public BowlingSituation withPhase(InningsPhase phase) {
         return new BowlingSituation(bowler, batter, phase, ballAge, fatigue, weather, rough, cracks, patches,
-                field, wideLines, category, aimedAt, bouncersLeft);
+                field, wideLines, category, aimedAt, bouncersLeft, history);
     }
 
     public BowlingSituation withBallAge(int ballAge) {
         return new BowlingSituation(bowler, batter, phase, ballAge, fatigue, weather, rough, cracks, patches,
-                field, wideLines, category, aimedAt, bouncersLeft);
+                field, wideLines, category, aimedAt, bouncersLeft, history);
     }
 
     public BowlingSituation withFatigue(double fatigue) {
         return new BowlingSituation(bowler, batter, phase, ballAge, fatigue, weather, rough, cracks, patches,
-                field, wideLines, category, aimedAt, bouncersLeft);
+                field, wideLines, category, aimedAt, bouncersLeft, history);
     }
 
     public BowlingSituation withWeather(Weather weather) {
         return new BowlingSituation(bowler, batter, phase, ballAge, fatigue, weather, rough, cracks, patches,
-                field, wideLines, category, aimedAt, bouncersLeft);
+                field, wideLines, category, aimedAt, bouncersLeft, history);
     }
 
     public BowlingSituation withRough(List<Footmarks.Rough> rough) {
         return new BowlingSituation(bowler, batter, phase, ballAge, fatigue, weather, rough, cracks, patches,
-                field, wideLines, category, aimedAt, bouncersLeft);
+                field, wideLines, category, aimedAt, bouncersLeft, history);
     }
 
     public BowlingSituation withCracks(List<PitchArea> cracks) {
         return new BowlingSituation(bowler, batter, phase, ballAge, fatigue, weather, rough, cracks, patches,
-                field, wideLines, category, aimedAt, bouncersLeft);
+                field, wideLines, category, aimedAt, bouncersLeft, history);
     }
 
     public BowlingSituation withPatches(List<PitchArea> patches) {
         return new BowlingSituation(bowler, batter, phase, ballAge, fatigue, weather, rough, cracks, patches,
-                field, wideLines, category, aimedAt, bouncersLeft);
+                field, wideLines, category, aimedAt, bouncersLeft, history);
     }
 
     public BowlingSituation withField(FieldEffect field) {
         return new BowlingSituation(bowler, batter, phase, ballAge, fatigue, weather, rough, cracks, patches,
-                field, wideLines, category, aimedAt, bouncersLeft);
+                field, wideLines, category, aimedAt, bouncersLeft, history);
     }
 
     public BowlingSituation withWideLines(WideLines wideLines) {
         return new BowlingSituation(bowler, batter, phase, ballAge, fatigue, weather, rough, cracks, patches,
-                field, wideLines, category, aimedAt, bouncersLeft);
+                field, wideLines, category, aimedAt, bouncersLeft, history);
     }
 
     public BowlingSituation withCategory(Category category) {
         return new BowlingSituation(bowler, batter, phase, ballAge, fatigue, weather, rough, cracks, patches,
-                field, wideLines, category, aimedAt, bouncersLeft);
+                field, wideLines, category, aimedAt, bouncersLeft, history);
     }
 
     public BowlingSituation withAimedAt(List<PitchSpot> aimedAt) {
         return new BowlingSituation(bowler, batter, phase, ballAge, fatigue, weather, rough, cracks, patches,
-                field, wideLines, category, aimedAt, bouncersLeft);
+                field, wideLines, category, aimedAt, bouncersLeft, history);
     }
 
     public BowlingSituation withBouncersLeft(int bouncersLeft) {
         return new BowlingSituation(bowler, batter, phase, ballAge, fatigue, weather, rough, cracks, patches,
-                field, wideLines, category, aimedAt, bouncersLeft);
+                field, wideLines, category, aimedAt, bouncersLeft, history);
     }
 }
