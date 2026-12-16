@@ -199,6 +199,7 @@ ball calculator profiles.
 ## CI and pull requests
 
 - The Java CI workflow runs on pull requests into `master` and on pushes to `master`.
+- The balance report workflow (`docs/balance-report.md`) sets the engine against its targets each week.
 - The Claude review action fetches the PR's base branch. With stacked PRs, point the next PR at `master` before
   pushing to it and before deleting the merged base branch, or the review run fails and CI doesn't run.
 - Changing a PR's base doesn't trigger CI; a new push does.

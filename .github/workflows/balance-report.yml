@@ -1,0 +1,104 @@
+name: Balance report
+
+# Plays enough cricket to set the engine against its targets, and records what's off (docs/balance-report.md).
+on:
+  schedule:
+    # Mondays. Off the hour, when GitHub's scheduler is least crowded.
+    - cron: '23 3 * * 1'
+  workflow_dispatch:
+    inputs:
+      seasons:
+        description: Seasons in each career of the economy report
+        default: '20'
+      careers:
+        description: Careers in the economy report
+        default: '4'
+
+permissions:
+  contents: read
+
+# Two runs at once could both open an issue
+concurrency:
+  group: balance-report
+
+jobs:
+  # The heaps and timeouts below are for a public repository's runners, which have 4 cores and 16 GB
+  cricket:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+    - name: Set up JDK 25
+      uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+      with:
+        java-version: '25'
+        distribution: 'temurin'
+        cache: maven
+    - name: Build the app
+      run: ./mvnw -B package -DskipTests
+    - name: Play and report
+      run: |
+        java -Xmx8g -Dloader.main=org.merrihurst.subtletungsten.simulate.BalanceReportRunner \
+          -cp subtle-tungsten-main/target/subtle-tungsten-main.jar \
+          org.springframework.boot.loader.launch.PropertiesLauncher cricket balance
+        cat balance/cricket.md >> "$GITHUB_STEP_SUMMARY"
+    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: balance-cricket
+        path: balance/
+
+  economy:
+    runs-on: ubuntu-latest
+    # The default 20 seasons of 4 careers is about an hour of CPU, a career to a core, on a fast machine
+    timeout-minutes: 90
+
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+    - name: Set up JDK 25
+      uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+      with:
+        java-version: '25'
+        distribution: 'temurin'
+        cache: maven
+    - name: Build the app
+      run: ./mvnw -B package -DskipTests
+    - name: Play and report
+      env:
+        SEASONS: ${{ inputs.seasons || '20' }}
+        CAREERS: ${{ inputs.careers || '4' }}
+      run: |
+        java -Xmx8g -Dloader.main=org.merrihurst.subtletungsten.simulate.BalanceReportRunner \
+          -cp subtle-tungsten-main/target/subtle-tungsten-main.jar \
+          org.springframework.boot.loader.launch.PropertiesLauncher economy balance "$SEASONS" "$CAREERS"
+        cat balance/economy.md >> "$GITHUB_STEP_SUMMARY"
+    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: balance-economy
+        path: balance/
+
+  # Apart from the simulations, so that only a job that runs no build can write to the repository's issues
+  issue:
+    needs: [cricket, economy]
+    # Only a whole report of master says anything about the issue: a shorter economy run fails checks for want of seasons
+    if: >-
+      github.ref == 'refs/heads/master' &&
+      (github.event_name == 'schedule' || (inputs.seasons == '20' && inputs.careers == '4'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      with:
+        pattern: balance-*
+        merge-multiple: true
+        path: balance
+    - name: Open, update or close the drift issue
+      env:
+        GH_TOKEN: ${{ github.token }}
+        RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      run: .github/scripts/balance-issue.sh balance

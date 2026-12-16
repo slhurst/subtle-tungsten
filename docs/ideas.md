@@ -56,9 +56,6 @@ after each, so totals stay realistic.
 - **C6. Old-save tests.** Saves change shape often ("a save from before this reads..."). Check in a few real saved
   matches and careers from earlier versions as test resources and assert they still load, so a mapper change that
   breaks old saves fails the build.
-- **C7. A balance report for the cricket in CI.** `CalibrationReport` and `EconomyReport` are run by hand. A
-  scheduled workflow that runs them weekly and posts the drift against targets would catch an engine change that
-  passes the pinned tests but shifts totals.
 - **C9. Split the largest classes.** `Match` (1,017 lines), `BallOdds` (992), `Rollover` (880) and `MarketBook`
   (808) each hold several jobs. `Rollover` already has `Weekly*` steps as a model for its split.
 

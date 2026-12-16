@@ -55,8 +55,8 @@ import java.util.stream.IntStream;
  */
 public final class EconomyRunner {
 
-    private static final int DEFAULT_SEASONS = 20;
-    private static final int DEFAULT_CAREERS = 4;
+    static final int DEFAULT_SEASONS = 20;
+    static final int DEFAULT_CAREERS = 4;
     private static final long FIRST_SEED = 1000;
     /** The club a headless career is founded at, by its id in {@code clubs.sql}, which never changes. */
     static final int KENT = 18;
@@ -85,10 +85,13 @@ public final class EconomyRunner {
     public static void main(String[] args) {
         int seasons = args.length > 0 ? Integer.parseInt(args[0]) : DEFAULT_SEASONS;
         int careers = args.length > 1 ? Integer.parseInt(args[1]) : DEFAULT_CAREERS;
+        System.out.print(run(seasons, careers).render());
+    }
+
+    static EconomyReport run(int seasons, int careers) {
         CareerEngine engine = engine();
-        List<EconomyReport.Career> played = IntStream.range(0, careers).parallel()
-                .mapToObj(i -> play(engine, FIRST_SEED + i, seasons)).toList();
-        System.out.print(new EconomyReport(played).render());
+        return new EconomyReport(IntStream.range(0, careers).parallel()
+                .mapToObj(i -> play(engine, FIRST_SEED + i, seasons)).toList());
     }
 
     static CareerEngine engine() {
