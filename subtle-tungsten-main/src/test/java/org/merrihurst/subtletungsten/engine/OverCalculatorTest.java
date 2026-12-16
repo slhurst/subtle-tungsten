@@ -600,14 +600,41 @@ class OverCalculatorTest {
         Assertions.assertNull(over.nextOverStriker());
     }
 
+    /** The match is won as soon as the run is completed, so the ball is dead before the wicket is broken. */
     @Test
-    void stoppingAtWicketsDoesntStopWhenTheWicketBallWinsTheMatch() {
+    void nobodyIsRunOutAfterTheWinningRunIsCompleted() {
         expect(ballCalculator.calculateBall(to(player1)))
-                .andReturn(new BallResult(1, true, player1, WicketType.RUN_OUT));
+                .andReturn(BallResult.runOut(2, player1, false));
         mocksControl.replay();
         Over over = Assertions.assertInstanceOf(OverCalculator.Result.Finished.class,
                 bowlStoppingAtWickets(player1, player2, List.of(player3), 1)).over();
         Assertions.assertEquals(1, over.ballResults().size(), "the over stops on the winning ball");
+        BallResult winner = over.ballResults().getFirst();
+        Assertions.assertFalse(winner.wicket());
+        Assertions.assertEquals(1, winner.runs(), "only the run that won it counts");
+    }
+
+    @Test
+    void extrasThatWinTheMatchBeforeARunOutStayExtras() {
+        expect(ballCalculator.calculateBall(to(player1)))
+                .andReturn(new BallResult(3, true, player1, WicketType.RUN_OUT, null, Extra.NO_BALL));
+        mocksControl.replay();
+        BallResult winner = bowlOver(null, nobody("Bowler 1").build(), player1, player2, 2).ballResults().getFirst();
+        Assertions.assertFalse(winner.wicket());
+        Assertions.assertEquals(Extra.NO_BALL, winner.extra());
+        Assertions.assertEquals(2, winner.runs());
+        Assertions.assertEquals(1, winner.batterRuns(), "the penalty is still not the batter's");
+    }
+
+    @Test
+    void aBatterRunOutGoingForTheWinningRunIsOut() {
+        expect(ballCalculator.calculateBall(to(player1)))
+                .andReturn(BallResult.runOut(1, player1, false));
+        expect(ballCalculator.calculateBall(anyBall()))
+                .andStubReturn(new BallResult(1, false, player3, null));
+        mocksControl.replay();
+        Over over = bowlOver(null, nobody("Bowler 1").build(), player1, player2, 2);
+        Assertions.assertTrue(over.ballResults().getFirst().wicket());
     }
 
     @Test

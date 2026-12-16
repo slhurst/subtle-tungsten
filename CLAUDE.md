@@ -184,7 +184,8 @@ ball calculator profiles.
 - **Tests.** A whole season of real matches takes minutes, so a test of what a season does to the world (tables,
   promotion, money, contracts) uses `Worlds.QUICK`, whose `QuickFixtures` stands in for the cricket. Only tests of
   the cricket itself play real fixtures, and a few weeks of them. Build innings with `InningsFixtures` (api module test-jar), which bowls real overs. `Innings` has no
-  setters for runs, wickets or status.
+  setters for runs, wickets or status. `RandomMatch` plays random matches for property tests of the scorebook and
+  saves (`docs/property-tests.md`); it starts innings as `MatchSetup` does.
 - **Moments on the page.** `app.js`'s `showBalls` may hand a ball to `moments.js`, which plays it in 3D and only
   then shows its result (`revealBalls`), while `replay.js` holds the over. So anything that must follow a ball
   being shown belongs in `revealBalls` or on the `ballsShown` event, and anything that follows an over in

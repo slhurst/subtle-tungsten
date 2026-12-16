@@ -137,6 +137,19 @@ public record BallResult(int runs, boolean wicket, Player batter, WicketType wic
         return new BallResult(0, false, batter, null, null, null, null, false, missed);
     }
 
+    /**
+     * @param runs the runs that stand, which are still the same kind of extra if they were one
+     * @return the ball as it is if its run out didn't happen
+     */
+    public BallResult notRunOut(int runs) {
+        if (wicketType != WicketType.RUN_OUT) {
+            throw new IllegalStateException("Nobody was run out");
+        }
+        // With no dismissal there's no fielder in it, and a ball with a wicket had no missed chance, appeal or fumble
+        return new BallResult(runs, false, batter, null, null, extra, nonStriker, false, null, null, trajectory, shot,
+                retired, null);
+    }
+
     public BallResult withFielder(Player fielder) {
         return new BallResult(runs, wicket, batter, wicketType, fielder, extra, nonStriker, nonStrikerOut, missed,
                 appeal, trajectory, shot, retired, fumble);
