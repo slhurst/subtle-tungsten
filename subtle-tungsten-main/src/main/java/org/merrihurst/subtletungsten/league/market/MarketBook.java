@@ -7,13 +7,8 @@ import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.Comparator;
-import java.util.EnumMap;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -24,12 +19,13 @@ import java.util.Optional;
  * out, never drop below the minimum through business, and its own players plus those it has borrowed never exceed the
  * maximum.
  *
+ * <p>The book is the way in and makes the deals. {@code Registrations} holds who is contracted and lent to whom, and
+ * {@code Negotiations} works out what players and computer sellers want.
+ *
  * <p>A book belongs to whoever opened it: it changes as deals are made and remembers what it is asked, so it mustn't be
  * shared between threads, even to read.
  */
 public final class MarketBook {
-    private static final double[] DEFAULT_TYPICAL = {75, 68, 62, 57, 45};
-
     /**
      * The {@linkplain #willingness willingness} of anyone to join the top division, which nobody turns down.
      */
@@ -38,53 +34,17 @@ public final class MarketBook {
     /** The answer to an offer too low to talk about, which callers tell from the other refusals. */
     public static final String WAGE_TOO_LOW = "The wage is far too low";
 
-    /** Below this share of what they ask, players don't answer with a figure of their own. */
-    private static final double WORTH_ANSWERING = 0.75;
-    /** The least of what they ask that the hardest and the easiest players to deal with will take. */
-    private static final double EASIEST_FLOOR = 0.88;
-    private static final double HARDEST_FLOOR = 0.98;
-    /** However long or short a contract makes it, nobody takes less than this. */
-    private static final double LOWEST_FLOOR = 0.85;
-    /** What a player who won't take an offer says they'd talk about, as a share of what they ask. */
-    private static final double COUNTER_SHARE = 0.95;
-    private static final long HAGGLING_SALT = 0xC2B2AE3D27D4EB4FL;
-
     private final int season;
     private final int week;
-    private final Map<Integer, LeaguePlayer> players = new LinkedHashMap<>();
-    private final Map<Integer, MarketClub> clubs = new LinkedHashMap<>();
-    private final Map<Integer, Contract> contracts = new LinkedHashMap<>();
-    private final Map<Integer, PlayerLoan> loans = new LinkedHashMap<>();
-    private final Map<Integer, Map<Integer, Contract>> byClub = new LinkedHashMap<>();
-    private final Map<Integer, Double> typical = new LinkedHashMap<>();
+    private final Registrations register;
+    private final Negotiations negotiations;
     private final List<Deal> deals = new ArrayList<>();
-    /**
-     * Each club's own players and the loans it has taken, as last worked out. A computer club's shopping asks for them
-     * of every club for every player it considers, between deals that change them only now and then, so they are kept
-     * until a contract or a loan changes.
-     */
-    private final Map<Integer, List<LeaguePlayer>> ownPlayers = new HashMap<>();
-    private final Map<Integer, List<PlayerLoan>> loansIn = new HashMap<>();
 
     private MarketBook(MarketState state, int week) {
         this.season = state.season();
         this.week = week;
-        state.players().forEach(p -> players.put(p.id(), p));
-        state.clubs().forEach(c -> clubs.put(c.clubId(), c));
-        state.contracts().forEach(this::put);
-        // Those whose loans ran out before this week have gone home
-        state.loans().stream().filter(l -> l.untilWeek() >= week).forEach(l -> loans.put(l.playerId(), l));
-        Map<Division, List<Integer>> abilities = new EnumMap<>(Division.class);
-        for (Contract contract : state.contracts()) {
-            abilities.computeIfAbsent(club(contract.clubId()).division(), _ -> new ArrayList<>())
-                    .add(PlayerValuation.ability(player(contract.playerId()).player()));
-        }
-        for (int tier = 1; tier <= DEFAULT_TYPICAL.length; tier++) {
-            int t = tier;
-            typical.put(t, abilities.entrySet().stream().filter(e -> e.getKey().tier() == t)
-                    .flatMap(e -> e.getValue().stream()).mapToInt(Integer::intValue).average()
-                    .orElse(DEFAULT_TYPICAL[t - 1]));
-        }
+        this.register = new Registrations(state, week);
+        this.negotiations = new Negotiations(register, state.contracts(), season);
     }
 
     /**
@@ -95,8 +55,7 @@ public final class MarketBook {
     }
 
     public MarketState state() {
-        return new MarketState(season, List.copyOf(players.values()), List.copyOf(clubs.values()),
-                List.copyOf(contracts.values()), List.copyOf(loans.values()));
+        return register.state(season);
     }
 
     /**
@@ -115,101 +74,73 @@ public final class MarketBook {
     }
 
     public MarketClub club(int clubId) {
-        MarketClub club = clubs.get(clubId);
-        if (club == null) {
-            throw new IllegalArgumentException("No club " + clubId);
-        }
-        return club;
+        return register.club(clubId);
     }
 
     public List<MarketClub> clubs() {
-        return List.copyOf(clubs.values());
+        return register.clubs();
     }
 
     Collection<LeaguePlayer> players() {
-        return players.values();
+        return register.players();
     }
 
     public LeaguePlayer player(int playerId) {
-        LeaguePlayer player = players.get(playerId);
-        if (player == null) {
-            throw new IllegalArgumentException("No player " + playerId);
-        }
-        return player;
+        return register.player(playerId);
     }
 
     public Optional<Contract> contract(int playerId) {
-        return Optional.ofNullable(contracts.get(playerId));
+        return Optional.ofNullable(register.contractOf(playerId));
     }
 
     public Optional<PlayerLoan> loanOf(int playerId) {
-        return Optional.ofNullable(loans.get(playerId));
+        return Optional.ofNullable(register.loanFor(playerId));
     }
 
     /**
      * @return the typical ability of a division's players, as the book was opened
      */
     public double typicalAbility(Division division) {
-        return typical.get(division.tier());
+        return negotiations.typicalAbility(division);
     }
 
     /**
      * @return the players registered with a club: its own, less those lent out, plus those borrowed
      */
     public List<LeaguePlayer> roster(int clubId) {
-        List<LeaguePlayer> roster = new ArrayList<>(ownPlayers(clubId));
-        loansIn(clubId).forEach(l -> roster.add(player(l.playerId())));
-        return roster;
+        return register.roster(clubId);
     }
 
     /**
      * @return the club's contracted players who aren't out on loan
      */
     public List<LeaguePlayer> ownPlayers(int clubId) {
-        return ownPlayers.computeIfAbsent(clubId, _ -> byClub.getOrDefault(clubId, Map.of()).keySet().stream()
-                .filter(id -> !loans.containsKey(id)).map(this::player).toList());
+        return register.ownPlayers(clubId);
     }
 
     /**
      * @return the registered players who may play against the opponent, which borrowed ones may not against their parent
      */
     public List<LeaguePlayer> eligible(int clubId, int opponentClubId) {
-        return roster(clubId).stream().filter(p -> {
-            PlayerLoan loan = loans.get(p.id());
-            return loan == null || loan.parentClubId() != opponentClubId;
-        }).toList();
+        return register.eligible(clubId, opponentClubId);
     }
 
     public List<LeaguePlayer> freeAgents() {
-        return players.values().stream().filter(p -> !contracts.containsKey(p.id())).toList();
+        return register.freeAgents();
     }
 
     /**
      * @return the club's wages a year, with loaned players' wages split between the two clubs
      */
     public long wageBill(int clubId) {
-        long bill = 0;
-        for (Contract contract : byClub.getOrDefault(clubId, Map.of()).values()) {
-            PlayerLoan loan = loans.get(contract.playerId());
-            bill += contract.annualWage() - (loan == null ? 0 : share(contract, loan.wageShare()));
-        }
-        for (PlayerLoan loan : loansIn(clubId)) {
-            bill += share(contracts.get(loan.playerId()), loan.wageShare());
-        }
-        return bill;
+        return register.wageBill(clubId);
     }
 
     /**
      * @return what a player under contract is worth, or 0 for a free agent
      */
     public long value(int playerId) {
-        Contract contract = contracts.get(playerId);
-        if (contract == null) {
-            return 0;
-        }
-        Division division = club(contract.clubId()).division();
-        return PlayerValuation.value(player(playerId), division, typicalAbility(division),
-                contract.expirySeason() - season);
+        return negotiations.value(playerId);
     }
 
     /**
@@ -223,31 +154,18 @@ public final class MarketBook {
     }
 
     long fullTimers(int clubId) {
-        return byClub.getOrDefault(clubId, Map.of()).values().stream().filter(Contract::fullTime).count();
+        return register.fullTimers(clubId);
     }
 
     /**
      * @return whether the club can lose one of its own players and still keep a legal roster that can field a side
      */
     public boolean canSpare(int clubId, int playerId) {
-        int left = 0;
-        int keepers = 0;
-        int home = 0;
-        for (LeaguePlayer player : ownPlayers(clubId)) {
-            if (player.id() != playerId) {
-                left++;
-                keepers += player.player().wicketkeeper() ? 1 : 0;
-                home += player.overseas() ? 0 : 1;
-            }
-        }
-        LeaguePlayer leaving = player(playerId);
-        return left >= MarketRules.MIN_ROSTER
-                && (!leaving.player().wicketkeeper() || keepers > 0)
-                && (leaving.overseas() || home >= MarketRules.MIN_HOME_PLAYERS);
+        return register.canSpare(clubId, playerId);
     }
 
     public boolean hasRoom(int clubId) {
-        return byClub.getOrDefault(clubId, Map.of()).size() + loansIn(clubId).size() < MarketRules.MAX_ROSTER;
+        return register.hasRoom(clubId);
     }
 
     // Transfers
@@ -274,17 +192,7 @@ public final class MarketBook {
      * @return what a computer club wants for its player: more for one of its best, less for one it hardly uses
      */
     public long askingPrice(int playerId) {
-        Contract contract = contracts.get(playerId);
-        if (contract == null) {
-            return 0;
-        }
-        int ability = PlayerValuation.ability(player(playerId).player());
-        int better = 0;
-        for (LeaguePlayer player : ownPlayers(contract.clubId())) {
-            better += PlayerValuation.ability(player.player()) > ability ? 1 : 0;
-        }
-        double premium = better < 5 ? 1.5 : better < 14 ? 1.15 : 0.85;
-        return PlayerValuation.roundToHundred(value(playerId) * premium);
+        return negotiations.askingPrice(playerId);
     }
 
     /**
@@ -296,14 +204,14 @@ public final class MarketBook {
 
     /** What stands in a sale's way even when an administrator is making it, who needn't wait for a window. */
     Optional<String> saleBlock(Bid bid) {
-        Contract contract = contracts.get(bid.playerId());
+        Contract contract = register.contractOf(bid.playerId());
         if (contract == null) {
             return Optional.of("They're a free agent");
         }
         if (contract.clubId() == bid.buyerClubId()) {
             return Optional.of("They already play for you");
         }
-        if (loans.containsKey(bid.playerId())) {
+        if (register.loanFor(bid.playerId()) != null) {
             return Optional.of("They're out on loan");
         }
         if (!canSpare(contract.clubId(), bid.playerId())) {
@@ -320,50 +228,14 @@ public final class MarketBook {
      * @return what the player asks of a club, which is at least what he's paid now if he'd stay in his division or go up
      */
     public PersonalTerms demand(int playerId, int clubId) {
-        PersonalTerms going = goingRate(playerId, clubId);
-        Contract contract = contracts.get(playerId);
-        if (contract == null || contract.clubId() == clubId
-                || club(clubId).division().tier() > club(contract.clubId()).division().tier()) {
-            return going;
-        }
-        // Nobody moves within a division, or up, for less than he's paid: a club that pays above the going rate
-        // keeps its players from those that don't
-        return new PersonalTerms(Math.max(going.annualWage(), contract.annualWage()), going.seasons(), going.fullTime());
+        return negotiations.demand(playerId, clubId);
     }
 
     /**
      * @return what the player would ask of a club if he weren't paid more where he is
      */
     PersonalTerms goingRate(int playerId, int clubId) {
-        LeaguePlayer player = player(playerId);
-        Division destination = club(clubId).division();
-        long wage = PlayerValuation.wage(player, destination, typicalAbility(destination));
-        // A player good enough for a higher division asks no more than it would pay him. A wage rises steeply for the
-        // best, measured against a division's typical player, so a lower division's best would otherwise ask more of
-        // his club than a division where he's only ordinary pays
-        int ability = PlayerValuation.ability(player.player());
-        for (Division above = above(destination); above != null && ability >= typicalAbility(above);
-             above = above(above)) {
-            wage = Math.min(wage, PlayerValuation.wage(player, above, typicalAbility(above)));
-        }
-        Contract contract = contracts.get(playerId);
-        if (contract != null && destination.tier() > club(contract.clubId()).division().tier()) {
-            wage = PlayerValuation.roundToHundred(wage * 1.15);
-        }
-        int seasons = player.age() >= 33 ? 1 : player.age() >= 30 ? 2 : 3;
-        return new PersonalTerms(wage, seasons, destination.professional());
-    }
-
-    /**
-     * @return a division of the next tier up, of the same category, or null for the top
-     */
-    private static Division above(Division division) {
-        for (Division other : Division.of(division.category())) {
-            if (other.tier() == division.tier() - 1) {
-                return other;
-            }
-        }
-        return null;
+        return negotiations.goingRate(playerId, clubId);
     }
 
     /**
@@ -375,15 +247,7 @@ public final class MarketBook {
      * @return the wage a year, which is never more than they ask
      */
     public long leastWage(int playerId, int clubId, int seasons) {
-        LeaguePlayer player = player(playerId);
-        PersonalTerms asked = demand(playerId, clubId);
-        int extra = seasons - asked.seasons();
-        double length = player.age() >= 30 ? -0.03 * extra
-                : player.age() <= 23 ? 0.02 * Math.max(0, extra) : -0.01 * extra;
-        double share = EASIEST_FLOOR
-                + (HARDEST_FLOOR - EASIEST_FLOOR) * PlayerValuation.temperament(player, HAGGLING_SALT) + length;
-        return Math.min(asked.annualWage(),
-                PlayerValuation.roundToHundred(asked.annualWage() * Math.max(LOWEST_FLOOR, share)));
+        return negotiations.leastWage(playerId, clubId, seasons);
     }
 
     /**
@@ -391,30 +255,7 @@ public final class MarketBook {
      * may take less than they ask, and one who won't take what's offered comes a little of the way.
      */
     public TermsResponse respondToTerms(int playerId, int clubId, PersonalTerms offer) {
-        Division destination = club(clubId).division();
-        Optional<String> refusal = unwilling(playerId, clubId);
-        if (refusal.isEmpty() && (offer.seasons() < 1 || offer.seasons() > MarketRules.MAX_CONTRACT_SEASONS)) {
-            refusal = Optional.of("A contract runs for 1 to " + MarketRules.MAX_CONTRACT_SEASONS + " seasons");
-        }
-        if (refusal.isEmpty() && destination.professional() && !offer.fullTime()) {
-            refusal = Optional.of("Clubs in the League give full-time contracts");
-        }
-        if (refusal.isPresent()) {
-            return new TermsResponse(Verdict.REJECT, null, refusal.get());
-        }
-        PersonalTerms asked = demand(playerId, clubId);
-        long least = leastWage(playerId, clubId, offer.seasons());
-        if (offer.annualWage() >= least) {
-            return new TermsResponse(Verdict.ACCEPT, offer, "Terms are agreed");
-        }
-        if (offer.annualWage() >= asked.annualWage() * WORTH_ANSWERING) {
-            // Worked from what they ask alone, so that the answer doesn't give away how low they'd go, unless that's
-            // hardly lower at all
-            long counter = PlayerValuation.roundToHundred(asked.annualWage() * COUNTER_SHARE);
-            return new TermsResponse(Verdict.COUNTER,
-                    new PersonalTerms(Math.max(least, counter), offer.seasons(), offer.fullTime()), "They want more");
-        }
-        return new TermsResponse(Verdict.REJECT, null, WAGE_TOO_LOW);
+        return negotiations.respondToTerms(playerId, clubId, offer);
     }
 
     /**
@@ -422,16 +263,7 @@ public final class MarketBook {
      * where they are. It depends only on the facts, so asking again gets the same answer.
      */
     public Optional<String> unwilling(int playerId, int clubId) {
-        if (willingness(playerId, clubId) >= 0) {
-            return Optional.empty();
-        }
-        Contract contract = contracts.get(playerId);
-        Division current = contract == null ? null : club(contract.clubId()).division();
-        if (!dropping(current, club(clubId).division())) {
-            return Optional.of("They want to play at a higher level");
-        }
-        return Optional.of(current.professional() && !club(clubId).division().professional()
-                ? "They won't go part-time" : "They won't drop a division");
+        return negotiations.unwilling(playerId, clubId);
     }
 
     /**
@@ -440,23 +272,7 @@ public final class MarketBook {
      * which is what a scout's impression of him can be wrong about.
      */
     public double willingness(int playerId, int clubId) {
-        Division destination = club(clubId).division();
-        if (destination.tier() == 1) {
-            return ANY_WILLINGNESS;
-        }
-        LeaguePlayer player = player(playerId);
-        Contract contract = contracts.get(playerId);
-        Division current = contract == null ? null : club(contract.clubId()).division();
-        // Older players settle for less, and those without a club, or staying put, are easier to please
-        int margin = player.age() >= 33 ? 16 : player.age() >= 30 ? 12 : 8;
-        if (!dropping(current, destination)) {
-            margin += 6;
-        }
-        return margin - (PlayerValuation.ability(player.player()) - typicalAbility(destination));
-    }
-
-    private static boolean dropping(Division current, Division destination) {
-        return current != null && destination.tier() > current.tier();
+        return negotiations.willingness(playerId, clubId);
     }
 
     /**
@@ -472,8 +288,8 @@ public final class MarketBook {
     Deal complete(Bid agreed, PersonalTerms terms) {
         saleBlock(agreed).ifPresent(MarketBook::refuse);
         requireAcceptable(agreed.playerId(), agreed.buyerClubId(), terms, 0, terms.annualWage());
-        int seller = contracts.get(agreed.playerId()).clubId();
-        pay(agreed.buyerClubId(), seller, agreed.fee());
+        int seller = register.contractOf(agreed.playerId()).clubId();
+        register.pay(agreed.buyerClubId(), seller, agreed.fee());
         sign(agreed.playerId(), agreed.buyerClubId(), terms);
         return record(new Deal(DealType.TRANSFER, agreed.playerId(), seller, agreed.buyerClubId(), agreed.fee(),
                 terms.annualWage()));
@@ -485,7 +301,7 @@ public final class MarketBook {
      * Signs a free agent, which can be done in any week.
      */
     public Deal signFreeAgent(int playerId, int clubId, PersonalTerms terms) {
-        if (contracts.containsKey(playerId)) {
+        if (register.contractOf(playerId) != null) {
             refuse("They're under contract");
         }
         arrivalBlock(club(clubId)).ifPresent(MarketBook::refuse);
@@ -499,10 +315,10 @@ public final class MarketBook {
      */
     public Deal renew(int playerId, PersonalTerms terms) {
         Contract contract = requireContract(playerId);
-        PlayerLoan loan = loans.get(playerId);
+        PlayerLoan loan = register.loanFor(playerId);
         // A borrower goes on paying its share of a loaned player's new wage
         int parentShare = loan == null ? 100 : 100 - loan.wageShare();
-        requireAcceptable(playerId, contract.clubId(), terms, share(contract, parentShare),
+        requireAcceptable(playerId, contract.clubId(), terms, Registrations.share(contract, parentShare),
                 terms.annualWage() * parentShare / 100);
         return extend(contract, terms);
     }
@@ -512,7 +328,7 @@ public final class MarketBook {
         int playerId = contract.playerId();
         // At the season's end the new contract starts with the next season
         int first = week >= MarketRules.SEASON_WEEKS ? season + 1 : season;
-        put(new Contract(playerId, contract.clubId(), terms.annualWage(), first + terms.seasons() - 1,
+        register.put(new Contract(playerId, contract.clubId(), terms.annualWage(), first + terms.seasons() - 1,
                 terms.fullTime()));
         return record(new Deal(DealType.RENEWAL, playerId, contract.clubId(), contract.clubId(), 0,
                 terms.annualWage()));
@@ -554,7 +370,7 @@ public final class MarketBook {
 
     private Contract requireReleasable(int playerId) {
         Contract contract = requireContract(playerId);
-        if (loans.containsKey(playerId)) {
+        if (register.loanFor(playerId) != null) {
             refuse("They're out on loan");
         }
         if (!canSpare(contract.clubId(), playerId)) {
@@ -565,8 +381,8 @@ public final class MarketBook {
     }
 
     private Deal letGo(Contract contract, long severance) {
-        remove(contract.playerId());
-        clubs.put(contract.clubId(), club(contract.clubId()).spend(severance));
+        register.remove(contract.playerId());
+        register.spend(contract.clubId(), severance);
         return record(new Deal(DealType.RELEASE, contract.playerId(), contract.clubId(), 0, severance, 0));
     }
 
@@ -586,7 +402,7 @@ public final class MarketBook {
      * budget nor an embargo stops it, as the club already has him; only a full roster does.
      */
     public Deal promote(LeaguePlayer player, int clubId) {
-        if (players.containsKey(player.id())) {
+        if (register.knows(player.id())) {
             throw new IllegalArgumentException("Player " + player.id() + " is already in the market");
         }
         if (!hasRoom(clubId)) {
@@ -594,7 +410,7 @@ public final class MarketBook {
         }
         Division division = club(clubId).division();
         long wage = PlayerValuation.youthWage(division);
-        players.put(player.id(), player);
+        register.add(player);
         sign(player.id(), clubId, new PersonalTerms(wage, MarketRules.YOUTH_CONTRACT_SEASONS,
                 division.professional()));
         return record(new Deal(DealType.PROMOTION, player.id(), 0, clubId, 0, wage));
@@ -604,10 +420,10 @@ public final class MarketBook {
      * Brings a player new to the market into it and signs him in an emergency, as {@link #signInEmergency}.
      */
     Deal signStopgap(LeaguePlayer player, int clubId) {
-        if (players.containsKey(player.id())) {
+        if (register.knows(player.id())) {
             throw new IllegalArgumentException("Player " + player.id() + " is already in the market");
         }
-        players.put(player.id(), player);
+        register.add(player);
         return signInEmergency(player.id(), clubId);
     }
 
@@ -617,7 +433,7 @@ public final class MarketBook {
      * @return why the loan can't happen, if it can't
      */
     public Optional<String> loanBlock(PlayerLoan loan) {
-        Contract contract = contracts.get(loan.playerId());
+        Contract contract = register.contractOf(loan.playerId());
         if (contract == null || contract.clubId() != loan.parentClubId()) {
             return Optional.of("They aren't that club's player");
         }
@@ -627,14 +443,14 @@ public final class MarketBook {
         if (loan.fromWeek() != Math.max(0, week)) {
             return Optional.of("A loan starts when it's made");
         }
-        if (loans.containsKey(loan.playerId())) {
+        if (register.loanFor(loan.playerId()) != null) {
             return Optional.of("They're already on loan");
         }
         if (!canSpare(loan.parentClubId(), loan.playerId())) {
             return Optional.of("Their club can't spare them");
         }
         MarketClub borrower = club(loan.borrowingClubId());
-        if (loansIn(loan.borrowingClubId()).size() >= MarketRules.MAX_LOANS_IN) {
+        if (register.loansIn(loan.borrowingClubId()).size() >= MarketRules.MAX_LOANS_IN) {
             return Optional.of("The club has all the loan players it's allowed");
         }
         if (loan.fee() > borrower.cash()) {
@@ -644,7 +460,7 @@ public final class MarketBook {
         if (arrival.isPresent()) {
             return arrival;
         }
-        if (wageBill(borrower.clubId()) + share(contract, loan.wageShare()) > borrower.wageBudget()) {
+        if (wageBill(borrower.clubId()) + Registrations.share(contract, loan.wageShare()) > borrower.wageBudget()) {
             return Optional.of("It would break the wage budget");
         }
         // The young go where they're sent to get a game; established players choose
@@ -674,32 +490,29 @@ public final class MarketBook {
      */
     public Deal loan(PlayerLoan loan) {
         loanBlock(loan).ifPresent(MarketBook::refuse);
-        pay(loan.borrowingClubId(), loan.parentClubId(), loan.fee());
-        loans.put(loan.playerId(), loan);
-        rostersChanged();
+        register.pay(loan.borrowingClubId(), loan.parentClubId(), loan.fee());
+        register.lend(loan);
         return record(new Deal(DealType.LOAN, loan.playerId(), loan.parentClubId(), loan.borrowingClubId(), loan.fee(),
-                contracts.get(loan.playerId()).annualWage()));
+                register.contractOf(loan.playerId()).annualWage()));
     }
 
     /**
      * Brings a loaned player back early, which the loan must allow, from the week after it was made.
      */
     public Deal recall(int playerId) {
-        PlayerLoan loan = loans.get(playerId);
+        PlayerLoan loan = register.loanFor(playerId);
         if (loan == null || !loan.recallable() || week <= loan.fromWeek()) {
             refuse("They can't be recalled");
         }
-        loans.remove(playerId);
-        rostersChanged();
+        register.endLoan(playerId);
         return record(new Deal(DealType.RECALL, playerId, loan.borrowingClubId(), loan.parentClubId(), 0,
-                contracts.get(playerId).annualWage()));
+                register.contractOf(playerId).annualWage()));
     }
 
     // The season's end
 
     void endLoans() {
-        loans.clear();
-        rostersChanged();
+        register.endLoans();
     }
 
     /**
@@ -707,12 +520,11 @@ public final class MarketBook {
      * {@link #nextSeason()}.
      */
     public List<Deal> expireContracts() {
-        loans.clear();
-        rostersChanged();
-        List<Deal> expired = contracts.values().stream().filter(c -> c.expirySeason() <= season)
+        register.endLoans();
+        List<Deal> expired = register.contracts().stream().filter(c -> c.expirySeason() <= season)
                 .map(c -> new Deal(DealType.EXPIRY, c.playerId(), c.clubId(), 0, 0, 0)).toList();
         expired.forEach(d -> {
-            remove(d.playerId());
+            register.remove(d.playerId());
             record(d);
         });
         return expired;
@@ -750,7 +562,7 @@ public final class MarketBook {
     }
 
     private Contract requireContract(int playerId) {
-        Contract contract = contracts.get(playerId);
+        Contract contract = register.contractOf(playerId);
         if (contract == null) {
             refuse("They aren't under contract");
         }
@@ -762,47 +574,11 @@ public final class MarketBook {
     }
 
     private void sign(int playerId, int clubId, PersonalTerms terms) {
-        put(new Contract(playerId, clubId, terms.annualWage(), season + terms.seasons() - 1, terms.fullTime()));
-    }
-
-    private void put(Contract contract) {
-        remove(contract.playerId());
-        contracts.put(contract.playerId(), contract);
-        byClub.computeIfAbsent(contract.clubId(), _ -> new LinkedHashMap<>()).put(contract.playerId(), contract);
-        rostersChanged();
-    }
-
-    private void remove(int playerId) {
-        Contract old = contracts.remove(playerId);
-        if (old != null) {
-            byClub.get(old.clubId()).remove(playerId);
-            rostersChanged();
-        }
-    }
-
-    /** Forgets what was worked out from the contracts and loans. Every change to either must call it. */
-    private void rostersChanged() {
-        ownPlayers.clear();
-        loansIn.clear();
-    }
-
-    private void pay(int payerId, int payeeId, long amount) {
-        clubs.put(payerId, club(payerId).spend(amount));
-        clubs.put(payeeId, club(payeeId).spend(-amount));
-    }
-
-    private List<PlayerLoan> loansIn(int clubId) {
-        return loansIn.computeIfAbsent(clubId, _ -> loans.values().stream()
-                .filter(l -> l.borrowingClubId() == clubId).sorted(Comparator.comparingInt(PlayerLoan::playerId))
-                .toList());
+        register.put(new Contract(playerId, clubId, terms.annualWage(), season + terms.seasons() - 1, terms.fullTime()));
     }
 
     private Deal record(Deal deal) {
         deals.add(deal);
         return deal;
-    }
-
-    private static long share(Contract contract, int percent) {
-        return contract.annualWage() * percent / 100;
     }
 }
