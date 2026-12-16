@@ -24,8 +24,8 @@ import java.util.stream.Stream;
 /**
  * A season's awards, one set for each division of both pyramids: its player, its young player and its team of the
  * season, judged on what was done in the division's matches. They're worked out from the players' figures, so nothing
- * is drawn. What they do for a winner is a matter of {@link LeaguePlayer#acclaim}, which raises what he's worth and
- * asks and halves each winter after.
+ * is drawn. What they do for a winner is a matter of {@link LeaguePlayer#acclaim}, which raises what they're worth and
+ * ask and halves each winter after.
  */
 final class SeasonAwards {
 
@@ -48,7 +48,7 @@ final class SeasonAwards {
     }
 
     /**
-     * A player with his figures in a division.
+     * A player with their figures in a division.
      */
     private record Entrant(LeaguePlayer player, int clubId, CareerLine line, int matchAwards) {
         int overall() {
@@ -102,7 +102,7 @@ final class SeasonAwards {
             played.forEach((division, entries) -> {
                 CareerLine line = entries.stream().map(CareerRecord.Entry::line)
                         .reduce(CareerLine.NONE, CareerLine::plus);
-                // The club he played most of the division's matches for
+                // The club they played most of the division's matches for
                 Map<Integer, Integer> matches = new TreeMap<>();
                 entries.forEach(e -> matches.merge(e.clubId(), e.line().matches(), Integer::sum));
                 int club = matches.entrySet().stream().max(Map.Entry.comparingByValue()).orElseThrow().getKey();
@@ -189,13 +189,13 @@ final class SeasonAwards {
         }
         return career.withSquads(career.squads().withAccolades(accolades))
                 .withMarket(acclaimed(career.market(), earned))
-                .withWomen(new Women(women.competition().withHonours(honours), acclaimed(women.market(), earned), women.outside()));
+                .withWomen(new Women(women.competition().withHonours(honours),
+                        acclaimed(women.market(), earned), women.outside()));
     }
 
     private static MarketState acclaimed(MarketState market, Map<Integer, Integer> earned) {
-        return new MarketState(market.season(), market.players().stream()
-                .map(p -> p.withAcclaim(p.acclaim() / 2 + earned.getOrDefault(p.id(), 0))).toList(),
-                market.clubs(), market.contracts(), market.loans());
+        return market.withPlayers(market.players().stream()
+                .map(p -> p.withAcclaim(p.acclaim() / 2 + earned.getOrDefault(p.id(), 0))).toList());
     }
 
     private static Stream<LeaguePlayer> players(Career career) {
