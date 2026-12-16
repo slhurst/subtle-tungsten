@@ -259,8 +259,10 @@ class MatchFlowIntegrationTest {
         assertNull(firstOver.error());
         assertEquals(1, firstOver.overs());
         assertEquals(1, firstOver.insight().recentOvers().size(), "the page is told how the innings is going");
-        assertEquals("1 over old. Helping the seamers, a little less as it ages.",
-                firstOver.insight().conditions().ballDetail());
+        // Now and then the first over's ball is knocked out of shape or lost, and its replacement plays differently
+        String ball = firstOver.insight().conditions().ballDetail();
+        assertTrue(ball.equals("1 over old. Helping the seamers, a little less as it ages.")
+                || ball.startsWith("1 over old, but a replacement that plays as if "), ball);
         assertNotNull(firstOver.strikerHand(), "batting hands should be sent with each over");
         assertNotNull(firstOver.nonStrikerHand());
         assertFalse(firstOver.inningsComplete());
