@@ -43,9 +43,6 @@ after each, so totals stay realistic.
 
 ## C. Engineering
 
-- **C4. Property-based tests for the scorebook.** `Innings` and `Match` are 1,800 lines of rules with example
-  tests. jqwik-generated sequences of balls would check invariants: runs equal the sum of balls, wickets never pass
-  ten, an over has six legal balls, save-then-load gives the same match (`MatchMapper`, `CareerMapper`).
 - **C6. Old-save tests.** Saves change shape often ("a save from before this reads..."). Check in a few real saved
   matches and careers from earlier versions as test resources and assert they still load, so a mapper change that
   breaks old saves fails the build.

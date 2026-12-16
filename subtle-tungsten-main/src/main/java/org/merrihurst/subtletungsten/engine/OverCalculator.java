@@ -22,6 +22,7 @@ import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.PitchAttributes;
 import org.merrihurst.subtletungsten.model.RetiredHurt;
 import org.merrihurst.subtletungsten.model.Weather;
+import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.field.Field;
 import org.merrihurst.subtletungsten.model.field.FieldPreset;
 import org.merrihurst.subtletungsten.model.field.FieldReading;
@@ -222,6 +223,10 @@ public class OverCalculator {
                 ballResult = fumbling.fumble(ballResult, conditions.bowlingTeam(), bowler, placement,
                         inTheField.errors());
             }
+            // Once everything has been drawn for it, so that a seeded match draws as it always has
+            if (runsNeeded.isPresent()) {
+                ballResult = noRunOutOnceWon(ballResult, runsNeeded.getAsInt() - runsInOver);
+            }
             if (ballResult.awaitingReview()) {
                 ballResult = review(ballResult, conditions, balls.subList(start.balls().size(), balls.size()),
                         waiting.isEmpty());
@@ -293,6 +298,19 @@ public class OverCalculator {
             return ball;
         }
         return new BallResult(0, false, ball.batter(), null);
+    }
+
+    /**
+     * @param needed the runs still needed to win as the ball is bowled
+     * @return the ball as it stands in a chase. The match is won as soon as the winning run is completed, so a batter
+     * run out after it isn't out, and the runs they ran on for don't count
+     */
+    static BallResult noRunOutOnceWon(BallResult ball, int needed) {
+        if (ball.wicketType() != WicketType.RUN_OUT || ball.runs() < needed) {
+            return ball;
+        }
+        return new BallResult(needed, false, ball.batter(), null, null, null, ball.nonStriker(), false, null, null,
+                ball.trajectory(), ball.shot());
     }
 
     /**
