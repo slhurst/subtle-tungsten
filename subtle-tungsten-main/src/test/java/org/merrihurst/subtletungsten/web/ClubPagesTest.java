@@ -129,9 +129,13 @@ class ClubPagesTest {
         assertTrue(market.contains("Transfer market") && market.contains("Free agents"), market);
         assertTrue(market.contains("Batting, best first") && market.contains("Potential, best first"),
                 "every ability is listed, not only the overall one");
+        assertTrue(market.contains("title=\"Management/tactics\">Captain</th>") && market.contains("Management "),
+                "each player's captaincy is listed, since it adds to their worth");
         String keeper = get(first(get("/career/market?role=KEEPER&search=1"),
                 "href=\"(/career/market/player\\?id=\\d+)\""));
         assertTrue(keeper.matches("(?s).*, keeping \\d+\\).*"), "a keeper's page shows his keeping");
+        assertTrue(keeper.matches("(?s).*id=\"captaincy\">Management \\d+, tactics \\d+; .*"),
+                "a player's page shows how they'd captain");
         String keepers = get("/career/market?minKeeping=60&sort=KEEPING");
         assertTrue(keepers.contains("Players found") && keepers.contains("value=\"KEEPING\" selected"), keepers);
         assertTrue(keepers.contains("sort=BATTING") && keepers.contains("minKeeping=60"),

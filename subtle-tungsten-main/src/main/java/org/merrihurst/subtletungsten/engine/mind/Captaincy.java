@@ -38,7 +38,7 @@ public final class Captaincy {
      * worst lowers them by: about 4% on the odds, less than a typical day's form (see {@code Form}), as it's spread
      * over ten players and the whole match.
      */
-    static final double MANAGEMENT_POINTS = 3;
+    public static final double MANAGEMENT_POINTS = 3;
 
     /**
      * The rating points a captain whose composure is {@link #COMPOSURE_POINTS} above their batting plays above

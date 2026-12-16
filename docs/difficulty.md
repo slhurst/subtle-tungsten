@@ -23,9 +23,10 @@ In a career it applies to the fixtures the user plays or has simulated; the othe
 `league.market.MarketJudgement` sets the order a computer club wants players in, when buying, renewing and trimming.
 Prices, budgets and who is willing to sign don't change.
 
-- **Easy:** a club is wrong about a player's ability by up to 8 either way, the same way each time it looks.
+- **Easy:** a club is wrong about a player's ability by up to 8 either way, the same way each time it looks, and
+  about their captaincy by as much on each of management and tactics.
 - **Hard:** a club also weighs youth (a quarter of what's left to reach a player's potential, at 25 or under) and
-  marks down players of 33 and over.
+  marks down players of 33 and over. Captaincy holds no promise of what's to come, so it judges that as it is.
 
 ## Where it's kept
 

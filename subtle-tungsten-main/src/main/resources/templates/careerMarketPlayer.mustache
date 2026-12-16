@@ -21,6 +21,7 @@
                     <dt class="col-6 col-sm-3">Potential</dt><dd class="col-6 col-sm-9">{{potential}}</dd>
                     <dt class="col-6 col-sm-3">Career stage</dt><dd class="col-6 col-sm-9">{{stage}}</dd>
                     {{#found}}
+                    <dt class="col-6 col-sm-3">Captaincy</dt><dd class="col-6 col-sm-9" id="captaincy">{{captaincyInFull}}</dd>
                     <dt class="col-6 col-sm-3">Club</dt><dd class="col-6 col-sm-9">{{#freeAgent}}Free agent{{/freeAgent}}{{^freeAgent}}{{club}}{{/freeAgent}}</dd>
                     <dt class="col-6 col-sm-3">Contract</dt><dd class="col-6 col-sm-9">{{contract}}</dd>
                     {{^freeAgent}}<dt class="col-6 col-sm-3">Worth</dt><dd class="col-6 col-sm-9">{{value}}, and their club wants {{asking}}</dd>{{/freeAgent}}

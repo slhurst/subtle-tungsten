@@ -69,11 +69,14 @@ public class MarketController {
      * @param interest what the user's scouts make of his interest in joining, which may be wrong
      * @param finer    the finer rating the results are in order of, or {@code null} if they're in order of something
      *                 the row already shows
+     * @param captaincy       their management and tactics, as the team sheet shows them, since a captain adds to what a
+     *                        player is worth
+     * @param captaincyInFull the same in words, with how they handle pressure
      */
     public record Found(int id, String name, String role, int age, String nationality, boolean overseas, int ability,
                         int batting, int bowling, String bowlingType, Integer keeping, int potential, String club,
                         boolean freeAgent, String contract, String value, String asking, String wage,
-                        String interest, Integer finer) {
+                        String interest, Integer finer, String captaincy, String captaincyInFull) {
     }
 
     /**
@@ -403,7 +406,9 @@ public class MarketController {
                 l.club() == null ? "" : l.club(),
                 c == null, contract, c == null ? "" : CareerPages.pounds(l.value()),
                 c == null ? "" : CareerPages.pounds(l.asking()), CareerPages.pounds(l.wage()),
-                l.interest().label(), order.finer() ? order.rank(l.player()) : null);
+                l.interest().label(), order.finer() ? order.rank(l.player()) : null,
+                player.captaincy().management() + "/" + player.captaincy().tactics(),
+                SquadPickController.captaincyInFull(player));
     }
 
     private List<Approach> approaches(Career career) {

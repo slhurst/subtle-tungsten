@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.league.market;
 
 import org.merrihurst.subtletungsten.model.Difficulty;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
+import org.merrihurst.subtletungsten.model.players.Team;
 
 import java.util.Comparator;
 
@@ -24,6 +25,9 @@ final class MarketJudgement {
     static final int FADING_MARK = 4;
 
     private static final long SALT = 0xBB67AE8584CAA73BL;
+
+    /** Sets an easy game's club's mistake about a player's captaincy apart from its mistake about their ability. */
+    private static final long CAPTAINCY_SALT = 0x3C6EF372FE94F82BL;
 
     private MarketJudgement() {
     }
@@ -49,8 +53,32 @@ final class MarketJudgement {
         };
     }
 
+    /**
+     * @return what the club takes the player's captaincy to be, on {@link Team#captaincyScore}'s measure: as it is at
+     * normal difficulty, and on a hard one, since captaincy is no promise of what's to come; and on an easy game one it
+     * has wrong, by as much as {@link #MISJUDGEMENT} on each of management and tactics, the same each time it looks.
+     * Nobody misjudges a player whose captaincy nobody has rated, so such a player stays worth only their ability
+     */
+    static int judgedCaptaincy(LeaguePlayer player, int clubId, Difficulty difficulty) {
+        int score = Team.captaincyScore(player.player());
+        if (difficulty != Difficulty.EASY || !Team.captaincyRated(player.player())) {
+            return score;
+        }
+        double error = 2 * PlayerValuation.temperament(player, CAPTAINCY_SALT * (2L * clubId + 1)) - 1;
+        return score + (int) Math.round(error * 2 * MISJUDGEMENT);
+    }
+
+    /**
+     * @return what the club takes the player to be worth to its side, in points of ability: their ability and their
+     * captaincy as it judges them (see {@link PlayerValuation#worth})
+     */
+    static double judgedWorth(LeaguePlayer player, int clubId, Difficulty difficulty) {
+        return judged(player, clubId, difficulty)
+                + PlayerValuation.captaincyPoints(judgedCaptaincy(player, clubId, difficulty));
+    }
+
     static Comparator<LeaguePlayer> bestFirst(int clubId, Difficulty difficulty) {
-        return Comparator.<LeaguePlayer>comparingInt(p -> judged(p, clubId, difficulty)).reversed()
+        return Comparator.<LeaguePlayer>comparingDouble(p -> judgedWorth(p, clubId, difficulty)).reversed()
                 .thenComparingInt(LeaguePlayer::id);
     }
 }

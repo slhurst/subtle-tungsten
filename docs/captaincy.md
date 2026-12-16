@@ -137,6 +137,33 @@ suggests a bowler and the next over asks again), and nothing is drawn from any m
   sheet says whether the club captain leads the side shown.
 - A match's sides mark the captain "(c)", and the captain's card shows their management and tactics.
 
+## The market
+
+A good captain is worth more, and a computer club without one looks for one (`league.market`).
+
+- **Value.** `PlayerValuation.worth` is a player's ability plus the points their captaincy adds, and a player's
+  transfer value and wage are reckoned from it as they were from ability. Captaincy adds nothing up to an average
+  captain's `Team.captaincyScore` (`Team.AVERAGE_CAPTAINCY`, 100), since nobody makes a worse captain captain, and
+  rises evenly to `PlayerValuation.CAPTAINCY_POINTS` for a score of 200. That's `Captaincy.MANAGEMENT_POINTS` (3): a
+  captain is worth to themselves as many points as the best captain lifts each of the others by. It's modest, about 7%
+  on a wage and 9% on a fee for each point, because only one player in a side captains, and what they bring is spread over ten players
+  and no more than a day's form. A player whose captaincy nobody has rated, or who'd be no better than an average
+  captain, is valued exactly as before. Who a club picks, and which division a player is good enough for, still go by
+  ability alone.
+- **Search.** A computer club whose likely eleven (its best by ability) has nobody it judges a good captain
+  (`ComputerMarket.GOOD_CAPTAIN`, 20 above an average captain's score, about one spread, so most sides have one)
+  tries once each round, after its other business, to sign one (`ComputerMarket.seekCaptain`): the best of the good
+  captains good enough to be one of its regulars, since a captain must play, that it can afford, by its usual rules. A
+  free agent is wanted only as the club would take one for a place in its side, mid-season, so the user still has the
+  first look at those whose contracts have just run out. It's a rule, not a chance, so it draws nothing from the
+  market's generator. A club with a good captain, or whose players nobody has rated, does exactly as it did.
+- **Judgement.** A club wants players in the order of their worth as it judges it (`MarketJudgement.judgedWorth`):
+  at normal difficulty, ability and captaincy as they are. On an easy game a club misjudges captaincy as it does
+  ability, by up to 8 on each of management and tactics; a hard game's club sees captaincy as it is
+  (`docs/difficulty.md`).
+- **Pages.** The market's results and a player's page there show their management/tactics and how they handle
+  pressure, as the team sheet does.
+
 ## Still open
 
 - **A captain for the season.** The captain is chosen fixture by fixture, as the keeper is. A club captain, appointed
