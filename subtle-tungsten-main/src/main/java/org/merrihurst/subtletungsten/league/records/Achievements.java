@@ -14,6 +14,7 @@ import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Pattern;
 
@@ -27,6 +28,9 @@ public final class Achievements {
     private static final int DEFENDED = 120;
     private static final int T20_BALLS = 120;
     private static final int CHASED = 300;
+    private static final int DOUBLE_HUNDRED = 200;
+    private static final int HUNDRED = 100;
+    private static final int HAUL = 7;
 
     private static final Pattern FEW_RUNS = Pattern.compile(" by [1-4] runs?\\b");
     private static final Pattern ONE_WICKET = Pattern.compile(" by 1 wicket\\b");
@@ -85,7 +89,7 @@ public final class Achievements {
         return earned;
     }
 
-    private static java.util.Optional<UserSeason> ago(List<UserSeason> before, UserSeason now, int years) {
+    private static Optional<UserSeason> ago(List<UserSeason> before, UserSeason now, int years) {
         return before.stream().filter(b -> b.season() == now.season() - years).findFirst();
     }
 
@@ -108,14 +112,14 @@ public final class Achievements {
         for (InningsScore i : innings) {
             if (i.clubId() == side) {
                 i.batters().forEach(b -> {
-                    if (b.runs() >= 200) {
+                    if (b.runs() >= DOUBLE_HUNDRED) {
                         earned.add(Achievement.DOUBLE_HUNDRED);
                     }
-                    if (b.runs() >= 100 && fixture.format() == CompetitionFormat.T20) {
+                    if (b.runs() >= HUNDRED && fixture.format() == CompetitionFormat.T20) {
                         earned.add(Achievement.T20_HUNDRED);
                     }
                 });
-            } else if (i.bowlers().stream().anyMatch(b -> b.wickets() >= 7)) {
+            } else if (i.bowlers().stream().anyMatch(b -> b.wickets() >= HAUL)) {
                 earned.add(Achievement.SEVEN_WICKETS);
             }
         }

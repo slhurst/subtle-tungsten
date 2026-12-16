@@ -1,7 +1,16 @@
 package org.merrihurst.subtletungsten.league.records;
 
+import com.google.common.collect.ImmutableList;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.board.UserSeason;
+import org.merrihurst.subtletungsten.model.Match;
+import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.players.BattingAttributes;
+import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
+import org.merrihurst.subtletungsten.model.players.Player;
+import org.merrihurst.subtletungsten.model.players.Team;
+import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
+import org.merrihurst.subtletungsten.model.scorekeeping.InningsFixtures;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
@@ -15,6 +24,7 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -92,6 +102,33 @@ class AchievementsTest {
                 List.of(new InningsScore.Bowling(3, "C", 24, 30, 7)));
         assertEquals(EnumSet.of(Achievement.DOUBLE_HUNDRED, Achievement.T20_HUNDRED, Achievement.SEVEN_WICKETS),
                 earned(CompetitionFormat.T20, Outcome.AWAY_WIN, "Them won by 3 wickets", ours, theirs));
+    }
+
+    private static Team team(String name, long id) {
+        return new Team(IntStream.rangeClosed(1, 11).mapToObj(i -> new Player(name + i, new BattingAttributes(50),
+                new BowlingAttributes(50))).collect(ImmutableList.toImmutableList()), name, id);
+    }
+
+    /** Which margins a real match's summary earns the side that won it. */
+    private static Set<Achievement> wonBy(MatchType type, int[]... scores) {
+        Team a = team("A", 1);
+        Team b = team("B", 2);
+        // Each score is the side (0 or 1), its runs and its wickets
+        ImmutableList<Innings> innings = Arrays.stream(scores).map(s -> InningsFixtures
+                .innings(s[0] == 0 ? a : b, s[0] == 0 ? b : a, type).runs(s[1]).wickets(s[2]).build())
+                .collect(ImmutableList.toImmutableList());
+        String summary = new Match(1, innings, a, b, type).result().summary();
+        return earned(CompetitionFormat.FOUR_DAY, Outcome.HOME_WIN, summary);
+    }
+
+    @Test
+    void theMarginsAreReadFromTheSummariesMatchesGive() {
+        MatchType t20 = MatchType.TWENTY_OVER;
+        assertEquals(EnumSet.of(Achievement.INNINGS_VICTORY), wonBy(MatchType.TEST, new int[]{0, 400, 10},
+                new int[]{1, 100, 10}, new int[]{1, 150, 10}));
+        assertEquals(EnumSet.of(Achievement.BY_A_WHISKER), wonBy(t20, new int[]{0, 100, 6}, new int[]{1, 99, 10}));
+        assertEquals(EnumSet.of(Achievement.LAST_WICKET), wonBy(t20, new int[]{0, 100, 6}, new int[]{1, 101, 9}));
+        assertEquals(EnumSet.of(Achievement.TEN_WICKETS), wonBy(t20, new int[]{0, 100, 6}, new int[]{1, 101, 0}));
     }
 
     private static UserSeason season(int year, Division division, int position, int target, boolean... did) {

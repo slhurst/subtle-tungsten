@@ -195,7 +195,7 @@ final class Rollover {
         career = career.withManagement(CareerCv.afterSeason(start.withWomen(ended.women()), career.management(),
                 outcomes));
         news.addAll(Records.achievementNews(Achievements.fromSeasons(start.management().seasons()),
-                Achievements.fromSeasons(career.management().seasons()), season, 24));
+                Achievements.fromSeasons(career.management().seasons()), season, Weekly.SEASON_WEEKS));
 
         SeasonReview review = SeasonReview.of(start, tables);
         // From here on the clubs are in the divisions they'll play in next season
