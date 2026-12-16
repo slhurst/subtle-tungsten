@@ -46,9 +46,10 @@ public final class CareerMapper {
     /**
      * Version 10 added the user's club captain ({@code Desk.clubCaptain}). An older save has none, which reads as
      * {@code null} and plays as the captain chosen fixture by fixture, so it needs no step; the version is bumped so
-     * that an older app refuses the newer save rather than quietly dropping the appointment.
+     * that an older app refuses the newer save rather than quietly dropping the appointment. Version 11 added the
+     * fixtures each player has captained (see the note in {@link #decode}), which needs no step either.
      */
-    public static final int FORMAT_VERSION = 10;
+    public static final int FORMAT_VERSION = 11;
 
     private static final JsonMapper JSON = JsonMapper.builder()
             .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
@@ -95,6 +96,10 @@ public final class CareerMapper {
             // A career from before the record book has its best scores and figures from its players' figures, so
             // that nothing short of them is taken for a record
             career = json.has("recordBook") ? career : Records.found(career);
+            // Version 11 added the fixtures each player has captained this season, to their condition and to each
+            // performance, which need no step: a count missing from an older save reads as none, as it should, since
+            // nobody's captaincy grew before it was kept. The version is bumped all the same so that an older app
+            // refuses a newer save rather than reading it and dropping what its captains have learnt
             // Version 3 added head groundspeople, and version 6 coaches, whom an older career is given now as a new one
             // is when founded. Version 7 added the women's sides, which an older career is given at the end of its
             // season (by WomensSides, which needs the static data), and its players read as men

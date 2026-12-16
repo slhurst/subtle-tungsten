@@ -94,12 +94,14 @@ final class RolloverWinter {
             Contract contract = contracts.get(player.id());
             PlayerCondition condition = career.squads().conditions().get(player.id());
             int appearances = condition == null ? 0 : condition.appearances();
+            int captained = condition == null ? 0 : condition.captained();
             int facilities = contract == null ? 1 : clubs.ground(contract.clubId()).pavilion();
             boolean fullTime = contract != null && contract.fullTime();
             boolean yours = contract != null && user.isPresent() && contract.clubId() == user.getAsInt();
             Coaching coached = contract == null ? Coaching.STANDARD
                     : coaching.getOrDefault(contract.clubId(), Coaching.STANDARD);
-            LeaguePlayer older = Development.winter(player, appearances, facilities, fullTime, coached, random);
+            LeaguePlayer older = Development.winter(player, appearances, captained, facilities, fullTime, coached,
+                    random);
             // Contracts haven't run out yet, so this is whether they had a club when the season ended
             int seasonsUnsigned = contract != null ? 0
                     : career.squads().unsigned().getOrDefault(player.id(), 0) + 1;

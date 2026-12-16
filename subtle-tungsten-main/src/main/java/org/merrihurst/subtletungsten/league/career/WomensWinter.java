@@ -106,11 +106,13 @@ final class WomensWinter {
             Contract contract = contracts.get(player.id());
             PlayerCondition condition = career.squads().conditions().get(player.id());
             int appearances = condition == null ? 0 : condition.appearances();
+            int captained = condition == null ? 0 : condition.captained();
             int facilities = contract == null ? 1 : clubs.ground(contract.clubId()).pavilion();
             boolean fullTime = contract != null && contract.fullTime();
             Coaching coached = contract == null ? Coaching.STANDARD
                     : coaching.getOrDefault(contract.clubId(), Coaching.STANDARD);
-            LeaguePlayer older = Development.winter(player, appearances, facilities, fullTime, coached, random);
+            LeaguePlayer older = Development.winter(player, appearances, captained, facilities, fullTime, coached,
+                    random);
             int seasonsUnsigned = contract != null ? 0 : unsigned.getOrDefault(player.id(), 0) + 1;
             unsigned.remove(player.id());
             if (Development.retires(older, seasonsUnsigned, random)) {

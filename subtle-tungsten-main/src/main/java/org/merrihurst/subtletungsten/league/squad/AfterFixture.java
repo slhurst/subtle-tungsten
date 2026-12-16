@@ -11,7 +11,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Carries a played fixture into everyone's condition: their form, tiredness and appearances.
+ * Carries a played fixture into everyone's condition: their form, tiredness and appearances, and who captained.
  */
 public final class AfterFixture {
     /**
@@ -62,7 +62,8 @@ public final class AfterFixture {
             double load = before.load() + performance.ballsBowled() / 6.0 * Workload.effort(style)
                     * loadKept(medicalShares.getOrDefault(performance.clubId(), 1.0));
             updated.put(performance.playerId(), new PlayerCondition(form, load, Math.max(before.asOfDay(), end),
-                    before.fitFromDay(), before.appearances() + 1));
+                    before.fitFromDay(), before.appearances() + 1,
+                    before.captained() + (performance.captain() ? 1 : 0)));
         }
         return ById.copyOf(updated);
     }

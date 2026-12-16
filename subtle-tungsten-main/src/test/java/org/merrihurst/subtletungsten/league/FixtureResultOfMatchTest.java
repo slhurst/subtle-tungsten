@@ -78,6 +78,23 @@ class FixtureResultOfMatchTest {
     }
 
     @Test
+    void theCaptainIsRecordedAsHavingCaptainedAndASideWithoutOneRecordsNobody() {
+        FixtureSide home = oneDay.home();
+        int captainId = home.xi().get(2).id();
+        FixtureSetup captained = FixtureSetup.of(oneDay.fixture(),
+                new FixtureSide(home.clubId(), home.name(), home.xi(), null, List.of(), captainId), oneDay.away(),
+                PitchType.BALANCED, oneDay.seed());
+        Match match = match(MatchType.FIFTY_OVER, innings(kent, MatchType.FIFTY_OVER, 200, 10, 40),
+                innings(essex, MatchType.FIFTY_OVER, 150, 3, 50));
+
+        FixtureResult result = simulator.resultOf(captained, match);
+
+        // Essex's players have no captaincy rated, so the selectors name nobody
+        assertEquals(List.of(captainId), result.performances().stream().filter(PlayerPerformance::captain)
+                .map(PlayerPerformance::playerId).toList());
+    }
+
+    @Test
     void battersWhoChangeEndsEveryBallEachKeepTheirOwnFigures() {
         Player first = kent.players().get(0);
         Player second = kent.players().get(1);
