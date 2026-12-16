@@ -42,7 +42,6 @@ final class MatchSituation {
         return leader.name() + " lead " + trailer.name() + " by " + Math.abs(difference);
     }
 
-
     static String requiredRunRate(Match match) {
         MatchType type = match.type();
         ImmutableList<Innings> inningses = match.inningses();
