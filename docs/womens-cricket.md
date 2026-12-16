@@ -100,7 +100,7 @@ a T20 (target 0.88 to 1.08), and spinners take 25.2% and 20.7% of the wickets (t
 ### The odds
 
 - **`BallOdds.of(matchType, category)`** gives the women's tables (four-day, 50 overs and T20), each with a
-  `DismissalShift` for the women's mix; `BallOdds.of(matchType)` gives the men's. The six threshold is the main lever.
+  `DismissalMix.Shift` for the women's mix; `BallOdds.of(matchType)` gives the men's. The six threshold is the main lever.
   The table is picked before the ball's first draw, so a women's ball draws the same numbers in the same order as a
   men's; only the thresholds differ. `POWERPLAY` and `MIDDLE_OVERS` are shared.
 - **Pace against her own game.** `BowlingStyle.typicalSpeedInMph(category)` and `BowlingAttributes.speedAsMensInMph`

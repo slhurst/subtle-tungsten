@@ -177,7 +177,7 @@ than it takes wickets, unless they've been told to attack. No preset packs a sid
 fielders in is read that way.
 
 "Set" is as `FieldChooser` counts it (60 balls in a multi-day match, 20 otherwise). Each reading trades something
-for what it gains (`BallOdds.Approach.of(FieldReading, ...)`), more so for a batter good at what it asks of them:
+for what it gains (`Approach.of(FieldReading, ...)`), more so for a batter good at what it asks of them:
 working the singles (running) scores off more balls but finds the rope less; taking on (aggression) finds more
 boundaries and is caught more; soft hands (defence) get out less and score less; hooking (short-ball ability) finds more boundaries and is caught
 more, the more so the worse the batter is at it; ducking (short-ball ability) gets out less and scores much less; and

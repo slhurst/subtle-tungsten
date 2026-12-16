@@ -146,7 +146,7 @@ record DismissalMix(double bowled, double lbw, double stumped, double runOut) {
 
     /**
      * @param runOutBy how many times as likely as usual this batter is to be run out (see
-     *                 {@link BallOdds#runOutRisk})
+     *                 {@link Running#runOutRisk})
      * @return how many times as many wickets fall in the common ways with the run outs scaled by that, as the other
      * dismissals stay as likely as they were
      */
@@ -205,7 +205,7 @@ record DismissalMix(double bowled, double lbw, double stumped, double runOut) {
      * @return this mix with each way of getting out but caught scaled by the shift, then scaled back together if that
      * would leave fewer than {@link #LEAST_CAUGHT_ROLLS} for catches
      */
-    DismissalMix shifted(BallOdds.DismissalShift shift) {
+    DismissalMix shifted(Shift shift) {
         DismissalMix moved = scaled(shift.bowled(), shift.lbw(), shift.stumped(), shift.runOut());
         double claimed = moved.bowled + moved.lbw + moved.stumped + moved.runOut;
         double most = COMMON_ROLLS - LEAST_CAUGHT_ROLLS;
@@ -243,5 +243,13 @@ record DismissalMix(double bowled, double lbw, double stumped, double runOut) {
 
     private DismissalMix scaled(double bowledBy, double lbwBy, double stumpedBy, double runOutBy) {
         return new DismissalMix(bowled * bowledBy, lbw * lbwBy, stumped * stumpedBy, runOut * runOutBy);
+    }
+
+    /**
+     * How a category's dismissals differ from the men's mix for the same ball (see {@link #shifted}): each
+     * multiplies that way of getting out, and caught takes up the difference.
+     */
+    record Shift(double bowled, double lbw, double stumped, double runOut) {
+        static final Shift NONE = new Shift(1, 1, 1, 1);
     }
 }

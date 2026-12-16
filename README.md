@@ -349,7 +349,7 @@ played when the system asks for reduced motion, or in a browser without WebGL, w
 When your side is batting, each batter at the crease can be told to attack, play neutral or defend (and a new batter
 can be sent in with a choice). Attacking scores more, with a bigger share of 4s and 6s, but gets out more; defending
 the reverse. The batter's aggressive ability (when attacking) or defensive ability (when defending) decides how much
-they gain and how little it costs; `BallOdds.Approach` has the numbers. The probability-based calculator uses the
+they gain and how little it costs; `Approach` has the numbers. The probability-based calculator uses the
 overall rating instead.
 
 The computer's side, and both sides in the batch simulator, choose their approach before each over from the match
@@ -379,7 +379,7 @@ The batch simulator uses the same captain.
 A new batter is more likely to get out and less likely to score: on their first ball, about twice as likely to get out
 and four-fifths as likely to score as once set. The effect fades over their first 30 balls, most of it in the first 15.
 A set batter is a little better than the format's average odds, so innings totals stay about where they were before
-getting set counted. `BallOdds` has the numbers.
+getting set counted. `Temperament` has the numbers.
 
 ### Concentration and nerves
 
@@ -410,7 +410,7 @@ T20. Settled partnerships are commoner than long runs of dots, so the wicket odd
 keeps innings totals where they were before pressure counted.
 
 The pressure is worked out from the balls bowled so far, not drawn, so it doesn't change how many random numbers a ball
-uses. Both the attribute-based and probability-based calculators apply it; `BallOdds` has the numbers. The commentary
+uses. Both the attribute-based and probability-based calculators apply it; `PressureOdds` has the numbers. The commentary
 says when the pressure starts to build.
 
 ### The ball
@@ -491,7 +491,7 @@ hundred; see [match formats](docs/match-formats.md) for those and for setting th
 a few more balls are scored off, and 10% more batters get out, all of the extra ones caught in the ring. In the middle
 overs the field spreads, so boundaries are harder to find and scoring slows a little. The death overs, the last fifth,
 keep the middle overs' field; the batters attack (see [Batting aggression](#batting-aggression)). A shortened innings
-has a powerplay in proportion. A Test has no phases. `BallOdds` has the numbers; only the attribute-based calculator
+has a powerplay in proportion. A Test has no phases. `Approach` has the numbers; only the attribute-based calculator
 uses them. To make up for the powerplay's extra wickets, a T20's base odds give a wicket 1 ball in 17 rather than 16,
 which the probability-based calculator shares.
 

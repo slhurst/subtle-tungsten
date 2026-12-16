@@ -29,7 +29,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class FieldOddsTest {
 
     /** How the preset's odds compare with the standard field's, wherever it's on offer in one of these phases. */
-    private static void compare(FieldPreset preset, Consumer<BallOdds.Approach> check, InningsPhase... phases) {
+    private static void compare(FieldPreset preset, Consumer<Approach> check, InningsPhase... phases) {
         int compared = 0;
         for (MatchType type : MatchType.values()) {
             for (InningsPhase phase : phases) {
@@ -37,9 +37,9 @@ class FieldOddsTest {
                     if ((phase == InningsPhase.NONE) != type.isMultiDay() || !preset.suits(type, phase, style)) {
                         continue;
                     }
-                    BallOdds.Approach set = FieldOdds.of(FieldEffect.of(preset.field(phase, style)), phase, style);
-                    BallOdds.Approach standard = FieldOdds.of(FieldEffect.STANDARD, phase, style);
-                    check.accept(new BallOdds.Approach(set.wicketFactor() / standard.wicketFactor(),
+                    Approach set = FieldOdds.of(FieldEffect.of(preset.field(phase, style)), phase, style);
+                    Approach standard = FieldOdds.of(FieldEffect.STANDARD, phase, style);
+                    check.accept(new Approach(set.wicketFactor() / standard.wicketFactor(),
                             set.scoringFactor() / standard.scoringFactor(),
                             set.boundaryFactor() / standard.boundaryFactor()));
                     compared++;
@@ -53,8 +53,8 @@ class FieldOddsTest {
     void theStandardFieldGivesExactlyThePhasesOdds() {
         for (InningsPhase phase : InningsPhase.values()) {
             for (BowlingStyle style : BowlingStyle.values()) {
-                assertEquals(BallOdds.inPhase(phase), FieldOdds.of(FieldEffect.STANDARD, phase, style));
-                assertEquals(BallOdds.inPhase(phase), FieldOdds.of(
+                assertEquals(Approach.inPhase(phase), FieldOdds.of(FieldEffect.STANDARD, phase, style));
+                assertEquals(Approach.inPhase(phase), FieldOdds.of(
                         FieldEffect.of(FieldPreset.STANDARD.field(phase, style)), phase, style));
             }
         }
@@ -67,8 +67,8 @@ class FieldOddsTest {
                 Player bowler = Players.named("Bowler").batting(10).bowling(70, BowlingArm.RIGHT, style).build();
                 Delivery delivery = Delivery.of(bowler, Players.named("Batter").bowling(5)
                         .build(), MatchType.TEST).withPhase(phase);
-                assertEquals(BallOdds.Approach.NEUTRAL, FieldOdds.relative(delivery));
-                assertEquals(BallOdds.Approach.NEUTRAL, FieldOdds.relative(
+                assertEquals(Approach.NEUTRAL, FieldOdds.relative(delivery));
+                assertEquals(Approach.NEUTRAL, FieldOdds.relative(
                         delivery.withField(FieldEffect.of(FieldPreset.STANDARD.field(phase, style)))));
             }
         }
@@ -78,10 +78,10 @@ class FieldOddsTest {
     void theFieldOnItsOwnLeavesOutThePhaseAndTheLanding() {
         InningsPhase phase = InningsPhase.POWERPLAY;
         FieldEffect attacking = FieldEffect.of(FieldPreset.ATTACKING.field(phase, BowlingStyle.FAST));
-        BallOdds.Approach relative = FieldOdds.relative(
+        Approach relative = FieldOdds.relative(
                 landed(FieldPreset.SHORT_BALL_TRAP, 11, -20).withPhase(phase).withField(attacking));
-        BallOdds.Approach inPhase = BallOdds.inPhase(phase);
-        BallOdds.Approach unlanded = FieldOdds.of(attacking, phase, BowlingStyle.FAST);
+        Approach inPhase = Approach.inPhase(phase);
+        Approach unlanded = FieldOdds.of(attacking, phase, BowlingStyle.FAST);
         assertEquals(unlanded.wicketFactor(), inPhase.wicketFactor() * relative.wicketFactor());
         assertEquals(unlanded.scoringFactor(), inPhase.scoringFactor() * relative.scoringFactor());
         assertEquals(unlanded.boundaryFactor(), inPhase.boundaryFactor() * relative.boundaryFactor());
@@ -102,7 +102,7 @@ class FieldOddsTest {
 
     @Test
     void sweepersSaveBoundariesButTakeFewerWickets() {
-        Consumer<BallOdds.Approach> defends = odds -> {
+        Consumer<Approach> defends = odds -> {
             assertTrue(odds.wicketFactor() < 1, odds.toString());
             assertTrue(odds.boundaryFactor() < 1, odds.toString());
             assertTrue(odds.scoringFactor() > 1, odds.toString());
@@ -149,8 +149,8 @@ class FieldOddsTest {
 
     @Test
     void theStandardFieldStaysNeutralWhereverTheBallLands() {
-        assertEquals(BallOdds.inPhase(InningsPhase.NONE), FieldOdds.of(landed(FieldPreset.STANDARD, 11, -30)));
-        assertEquals(BallOdds.inPhase(InningsPhase.NONE), FieldOdds.of(landed(FieldPreset.STANDARD, 2, 60)));
+        assertEquals(Approach.inPhase(InningsPhase.NONE), FieldOdds.of(landed(FieldPreset.STANDARD, 11, -30)));
+        assertEquals(Approach.inPhase(InningsPhase.NONE), FieldOdds.of(landed(FieldPreset.STANDARD, 2, 60)));
     }
 
     @Test
@@ -179,13 +179,13 @@ class FieldOddsTest {
             double scoring = 0;
             double boundaries = 0;
             for (Zone zone : Zone.values()) {
-                BallOdds.Approach aimed = FieldOdds.of(delivery.withTowards(zone));
+                Approach aimed = FieldOdds.of(delivery.withTowards(zone));
                 double share = shots[zone.ordinal()] / total;
                 wickets += share * aimed.wicketFactor();
                 scoring += share * aimed.scoringFactor();
                 boundaries += share * aimed.boundaryFactor();
             }
-            BallOdds.Approach unaimed = FieldOdds.of(delivery);
+            Approach unaimed = FieldOdds.of(delivery);
             assertEquals(unaimed.wicketFactor(), wickets, 1e-9, preset.name());
             assertEquals(unaimed.scoringFactor(), scoring, 1e-9, preset.name());
             assertEquals(unaimed.boundaryFactor(), boundaries, 1e-9, preset.name());
@@ -202,7 +202,7 @@ class FieldOddsTest {
 
     @Test
     void theStandardFieldWithoutAnAimIsStillNeutral() {
-        assertEquals(BallOdds.inPhase(InningsPhase.NONE),
+        assertEquals(Approach.inPhase(InningsPhase.NONE),
                 FieldOdds.of(landed(FieldPreset.STANDARD, 7, 20).withField(FieldEffect.STANDARD)
                         .withTowards(Zone.COVER)));
     }

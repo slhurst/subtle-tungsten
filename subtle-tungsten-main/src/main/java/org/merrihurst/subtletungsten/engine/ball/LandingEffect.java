@@ -33,7 +33,7 @@ import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
  *                       for the over (see {@link Bouncer})
  */
 record LandingEffect(PitchAttributes surface, double survivalEdge, double scoringEdge, double boundaryFactor,
-                     BallOdds.Wide wide, double bowledFactor, double lbwFactor, double stumpedFactor,
+                     ExtraOdds.Wide wide, double bowledFactor, double lbwFactor, double stumpedFactor,
                      boolean noBall) {
 
     /**
@@ -109,7 +109,7 @@ record LandingEffect(PitchAttributes surface, double survivalEdge, double scorin
      */
     static LandingEffect of(Delivery delivery) {
         return switch (delivery.landing()) {
-            case Landing.Neutral _ -> new LandingEffect(delivery.pitch(), 0, 0, 1, BallOdds.Wide.DRAWN, 1, 1, 1,
+            case Landing.Neutral _ -> new LandingEffect(delivery.pitch(), 0, 0, 1, ExtraOdds.Wide.DRAWN, 1, 1, 1,
                     false);
             case Landing.Pitched pitched -> of(pitched, delivery.pitch(), delivery.bowler().bowlingAttributes(),
                     delivery.batter().battingAttributes(), delivery.category(), WideLines.of(delivery.matchType()),
@@ -154,7 +154,7 @@ record LandingEffect(PitchAttributes surface, double survivalEdge, double scorin
         // Judged where the ball reaches the batter, so after it has moved off the pitch, if it bounced at all. Nothing
         // more is drawn: the bowler's accuracy has already decided how far the line strays, so it counts only once
         PitchSpot passing = bounced ? trajectory.landed().plus(0, trajectory.deviationCm()) : trajectory.landed();
-        BallOdds.Wide wide = wideLines.isWide(passing, hand) ? BallOdds.Wide.CALLED : BallOdds.Wide.NOT_CALLED;
+        ExtraOdds.Wide wide = wideLines.isWide(passing, hand) ? ExtraOdds.Wide.CALLED : ExtraOdds.Wide.NOT_CALLED;
 
         double typical = spin ? TYPICAL_SPIN_DEVIATION_CM : TYPICAL_SEAM_DEVIATION_CM;
         double deviation = bounced ? Math.clamp(Math.abs(trajectory.deviationCm()) / typical - 1, -1, 2) : 0;

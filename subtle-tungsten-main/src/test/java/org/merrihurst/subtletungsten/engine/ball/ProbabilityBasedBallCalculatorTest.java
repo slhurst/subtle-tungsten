@@ -24,7 +24,7 @@ class ProbabilityBasedBallCalculatorTest {
     }
 
     private static Totals bowl(Player bowler, Player batter) {
-        return bowl(bowler, batter, BallOdds.BALLS_TO_GET_SET);
+        return bowl(bowler, batter, Temperament.BALLS_TO_GET_SET);
     }
 
     private static Totals bowl(Player bowler, Player batter, int ballsFaced) {
@@ -84,7 +84,7 @@ class ProbabilityBasedBallCalculatorTest {
         int pressed = 0;
         ProbabilityBasedBallCalculator calmCalculator = new ProbabilityBasedBallCalculator(42);
         ProbabilityBasedBallCalculator pressedCalculator = new ProbabilityBasedBallCalculator(42);
-        Delivery set = Delivery.of(bowler, batter, MatchType.TWENTY_OVER).withBallsFaced(BallOdds.BALLS_TO_GET_SET);
+        Delivery set = Delivery.of(bowler, batter, MatchType.TWENTY_OVER).withBallsFaced(Temperament.BALLS_TO_GET_SET);
         for (int i = 0; i < BALLS; i++) {
             if (calmCalculator.calculateBall(set).wicket()) calm++;
             if (pressedCalculator.calculateBall(set.withPressure(new Pressure(10, 0))).wicket()) pressed++;
@@ -100,7 +100,7 @@ class ProbabilityBasedBallCalculatorTest {
         Player bowler = player("Bowler", 10, 60);
         ProbabilityBasedBallCalculator calculator = new ProbabilityBasedBallCalculator(42);
         Delivery delivery = Delivery.of(bowler, player("Batter", 70, 5), MatchType.TEST)
-                .withBallsFaced(BallOdds.BALLS_TO_GET_SET).withField(field);
+                .withBallsFaced(Temperament.BALLS_TO_GET_SET).withField(field);
         int wickets = 0;
         int caught = 0;
         int runs = 0;

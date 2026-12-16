@@ -40,7 +40,7 @@ class BallOddsTest {
             RandomGenerator random = RandomGeneratorFactory.getDefault().create(5);
             int[] counts = new int[7];
             for (int i = 0; i < 100_000; i++) {
-                counts[BallOdds.of(matchType).runs(random, 0)]++;
+                counts[BallOdds.of(matchType).runOdds().runs(random, 0)]++;
             }
             for (int runs : new int[]{0, 1, 2, 3, 4, 6}) {
                 assertTrue(counts[runs] > 0, matchType + " never gave " + runs);
@@ -62,7 +62,7 @@ class BallOddsTest {
         int[] counts = new int[7];
         int scoring = 0;
         for (int i = 0; i < 400_000; i++) {
-            int runs = BallOdds.of(matchType).runs(random, 0);
+            int runs = BallOdds.of(matchType).runOdds().runs(random, 0);
             if (runs > 0) {
                 counts[runs]++;
                 scoring++;
@@ -89,23 +89,23 @@ class BallOddsTest {
         BallOdds odds = BallOdds.of(matchType);
         StringBuilder balls = new StringBuilder();
         for (int i = 0; i < 10_000; i++) {
-            balls.append(odds.wicket(random, edge) ? 'W' : (char) ('0' + odds.runs(random, edge)));
+            balls.append(odds.wicket(random, edge) ? 'W' : (char) ('0' + odds.runOdds().runs(random, edge)));
         }
         return balls.toString();
     }
 
     @Test
     void aTestHasNoPhaseSoNeitherDoesAnInningsOutsideOne() {
-        assertEquals(BallOdds.Approach.NEUTRAL, BallOdds.inPhase(InningsPhase.NONE));
-        assertEquals(BallOdds.Approach.NEUTRAL, BallOdds.inPhase(InningsPhase.DEATH_OVERS),
+        assertEquals(Approach.NEUTRAL, Approach.inPhase(InningsPhase.NONE));
+        assertEquals(Approach.NEUTRAL, Approach.inPhase(InningsPhase.DEATH_OVERS),
                 "the death overs' field is the middle overs', and it's the batters who change");
     }
 
     @Test
     void thePowerplayGivesMoreBoundariesAndMoreWicketsAndTheMiddleOversFewerRuns() {
-        BallOdds.Approach powerplay = BallOdds.inPhase(InningsPhase.POWERPLAY);
+        Approach powerplay = Approach.inPhase(InningsPhase.POWERPLAY);
         assertTrue(powerplay.boundaryFactor() > 1 && powerplay.wicketFactor() > 1 && powerplay.scoringFactor() >= 1);
-        BallOdds.Approach middle = BallOdds.inPhase(InningsPhase.MIDDLE_OVERS);
+        Approach middle = Approach.inPhase(InningsPhase.MIDDLE_OVERS);
         assertTrue(middle.boundaryFactor() < 1 && middle.scoringFactor() < 1);
         assertEquals(1, middle.wicketFactor());
     }
@@ -117,7 +117,7 @@ class BallOddsTest {
     @Test
     void noPhaseMakesWicketsLessLikely() {
         for (InningsPhase phase : InningsPhase.values()) {
-            assertTrue(BallOdds.inPhase(phase).wicketFactor() >= 1, phase.toString());
+            assertTrue(Approach.inPhase(phase).wicketFactor() >= 1, phase.toString());
         }
     }
 
@@ -128,10 +128,10 @@ class BallOddsTest {
             RandomGenerator before = RandomGeneratorFactory.getDefault().create(19);
             RandomGenerator withPhase = RandomGeneratorFactory.getDefault().create(19);
             for (int i = 0; i < 10_000; i++) {
-                boolean out = odds.wicket(before, 0, BallOdds.Approach.NEUTRAL);
+                boolean out = odds.wicket(before, 0, Approach.NEUTRAL);
                 assertEquals(out ? BallOdds.Wicket.OUT : BallOdds.Wicket.NOT_OUT,
-                        odds.wicket(withPhase, 0, BallOdds.Approach.NEUTRAL,
-                                BallOdds.inPhase(phase).wicketFactor()), phase.toString());
+                        odds.wicket(withPhase, 0, Approach.NEUTRAL,
+                                Approach.inPhase(phase).wicketFactor()), phase.toString());
             }
         }
     }
@@ -145,9 +145,9 @@ class BallOddsTest {
         int caught = 0;
         int out = 0;
         for (int i = 0; i < 100_000; i++) {
-            boolean usual = odds.wicket(before, 0, BallOdds.Approach.NEUTRAL);
-            BallOdds.Wicket wicket = odds.wicket(withPhase, 0, BallOdds.Approach.NEUTRAL,
-                    BallOdds.inPhase(InningsPhase.POWERPLAY).wicketFactor());
+            boolean usual = odds.wicket(before, 0, Approach.NEUTRAL);
+            BallOdds.Wicket wicket = odds.wicket(withPhase, 0, Approach.NEUTRAL,
+                    Approach.inPhase(InningsPhase.POWERPLAY).wicketFactor());
             assertEquals(usual, wicket == BallOdds.Wicket.OUT);
             if (wicket == BallOdds.Wicket.CAUGHT_BY_THE_FIELD) {
                 caught++;
@@ -155,7 +155,7 @@ class BallOddsTest {
                 out++;
             }
         }
-        double extra = BallOdds.inPhase(InningsPhase.POWERPLAY).wicketFactor() - 1;
+        double extra = Approach.inPhase(InningsPhase.POWERPLAY).wicketFactor() - 1;
         assertEquals(extra, (double) caught / out, 0.03);
     }
 
@@ -168,8 +168,8 @@ class BallOddsTest {
         int usual = 0;
         int out = 0;
         for (int i = 0; i < 100_000; i++) {
-            boolean would = odds.wicket(before, 0, BallOdds.Approach.NEUTRAL);
-            BallOdds.Wicket wicket = odds.wicket(withField, 0, BallOdds.Approach.NEUTRAL, 0.8);
+            boolean would = odds.wicket(before, 0, Approach.NEUTRAL);
+            BallOdds.Wicket wicket = odds.wicket(withField, 0, Approach.NEUTRAL, 0.8);
             assertTrue(wicket == BallOdds.Wicket.NOT_OUT || would && wicket == BallOdds.Wicket.OUT);
             usual += would ? 1 : 0;
             out += wicket == BallOdds.Wicket.OUT ? 1 : 0;
@@ -180,68 +180,68 @@ class BallOddsTest {
 
     @Test
     void aFieldScalesTheScoringAndBoundariesButNotTheWickets() {
-        BallOdds.Approach attack = new BallOdds.Approach(1.5, 1.2, 1.6);
-        assertEquals(new BallOdds.Approach(1.5, 0.6, 3.2), attack.withField(new BallOdds.Approach(3, 0.5, 2)));
-        assertEquals(attack, attack.withField(BallOdds.Approach.NEUTRAL));
+        Approach attack = new Approach(1.5, 1.2, 1.6);
+        assertEquals(new Approach(1.5, 0.6, 3.2), attack.withField(new Approach(3, 0.5, 2)));
+        assertEquals(attack, attack.withField(Approach.NEUTRAL));
     }
 
     @Test
     void neutralApproachChangesNothing() {
-        assertEquals(BallOdds.Approach.NEUTRAL, BallOdds.Approach.of(BattingAggression.NEUTRAL, 0));
-        assertEquals(BallOdds.Approach.NEUTRAL, BallOdds.Approach.of(BattingAggression.NEUTRAL, 100));
+        assertEquals(Approach.NEUTRAL, Approach.of(BattingAggression.NEUTRAL, 0));
+        assertEquals(Approach.NEUTRAL, Approach.of(BattingAggression.NEUTRAL, 100));
     }
 
     @Test
     void abilityDecidesHowMuchAnApproachHelpsOrCosts() {
-        BallOdds.Approach poorAttack = BallOdds.Approach.of(BattingAggression.ATTACK, 0);
-        BallOdds.Approach goodAttack = BallOdds.Approach.of(BattingAggression.ATTACK, 100);
+        Approach poorAttack = Approach.of(BattingAggression.ATTACK, 0);
+        Approach goodAttack = Approach.of(BattingAggression.ATTACK, 100);
         assertTrue(goodAttack.wicketFactor() < poorAttack.wicketFactor() && poorAttack.wicketFactor() > 1);
         assertTrue(goodAttack.wicketFactor() > 1, "even the best attackers get out more");
         assertTrue(goodAttack.scoringFactor() > poorAttack.scoringFactor() && poorAttack.scoringFactor() > 1);
         assertTrue(goodAttack.boundaryFactor() > poorAttack.boundaryFactor() && poorAttack.boundaryFactor() > 1);
 
-        BallOdds.Approach poorDefence = BallOdds.Approach.of(BattingAggression.DEFEND, 0);
-        BallOdds.Approach goodDefence = BallOdds.Approach.of(BattingAggression.DEFEND, 100);
+        Approach poorDefence = Approach.of(BattingAggression.DEFEND, 0);
+        Approach goodDefence = Approach.of(BattingAggression.DEFEND, 100);
         assertTrue(goodDefence.wicketFactor() < poorDefence.wicketFactor() && poorDefence.wicketFactor() < 1);
         assertTrue(goodDefence.scoringFactor() > poorDefence.scoringFactor() && goodDefence.scoringFactor() < 1);
         assertTrue(goodDefence.boundaryFactor() > poorDefence.boundaryFactor() && goodDefence.boundaryFactor() < 1);
 
-        assertEquals(BallOdds.Approach.of(BattingAggression.ATTACK, 100), BallOdds.Approach.of(BattingAggression.ATTACK, 150),
+        assertEquals(Approach.of(BattingAggression.ATTACK, 100), Approach.of(BattingAggression.ATTACK, 150),
                 "abilities outside 0-100 are clamped");
     }
 
     @Test
     void eachApproachUsesTheAbilityThatSuitsIt() {
         BattingAttributes batting = new BattingAttributes(50, 50, 50, 90, 10, BattingHand.RIGHT);
-        assertEquals(BallOdds.Approach.of(BattingAggression.ATTACK, 90), BallOdds.Approach.of(BattingAggression.ATTACK, batting));
-        assertEquals(BallOdds.Approach.of(BattingAggression.DEFEND, 10), BallOdds.Approach.of(BattingAggression.DEFEND, batting));
-        assertEquals(BallOdds.Approach.NEUTRAL, BallOdds.Approach.of(BattingAggression.NEUTRAL, batting));
+        assertEquals(Approach.of(BattingAggression.ATTACK, 90), Approach.of(BattingAggression.ATTACK, batting));
+        assertEquals(Approach.of(BattingAggression.DEFEND, 10), Approach.of(BattingAggression.DEFEND, batting));
+        assertEquals(Approach.NEUTRAL, Approach.of(BattingAggression.NEUTRAL, batting));
     }
 
     @Test
     void readingNothingInTheFieldChangesNothing() {
-        assertEquals(BallOdds.Approach.NEUTRAL, BallOdds.Approach.of(FieldReading.NONE, 0));
-        assertEquals(BallOdds.Approach.NEUTRAL, BallOdds.Approach.of(FieldReading.NONE, 100));
-        BallOdds.Approach attack = BallOdds.Approach.of(BattingAggression.ATTACK, 70);
-        assertEquals(attack, attack.times(BallOdds.Approach.of(FieldReading.NONE, 70)));
+        assertEquals(Approach.NEUTRAL, Approach.of(FieldReading.NONE, 0));
+        assertEquals(Approach.NEUTRAL, Approach.of(FieldReading.NONE, 100));
+        Approach attack = Approach.of(BattingAggression.ATTACK, 70);
+        assertEquals(attack, attack.times(Approach.of(FieldReading.NONE, 70)));
     }
 
     @Test
     void eachReadingOfTheFieldGivesSomethingUpForWhatItGains() {
         for (int ability : new int[]{0, 100}) {
-            BallOdds.Approach singles = BallOdds.Approach.of(FieldReading.WORK_SINGLES, ability);
+            Approach singles = Approach.of(FieldReading.WORK_SINGLES, ability);
             assertTrue(singles.scoringFactor() > 1 && singles.boundaryFactor() < 1 && singles.wicketFactor() <= 1);
-            BallOdds.Approach overTheTop = BallOdds.Approach.of(FieldReading.TAKE_ON, ability);
+            Approach overTheTop = Approach.of(FieldReading.TAKE_ON, ability);
             assertTrue(overTheTop.boundaryFactor() > 1 && overTheTop.wicketFactor() > 1);
-            BallOdds.Approach softHands = BallOdds.Approach.of(FieldReading.SOFT_HANDS, ability);
+            Approach softHands = Approach.of(FieldReading.SOFT_HANDS, ability);
             assertTrue(softHands.wicketFactor() < 1 && softHands.scoringFactor() < 1 && softHands.boundaryFactor() < 1);
-            BallOdds.Approach hook = BallOdds.Approach.of(FieldReading.HOOK, ability);
+            Approach hook = Approach.of(FieldReading.HOOK, ability);
             assertTrue(hook.boundaryFactor() > 1 && hook.wicketFactor() > 1);
-            BallOdds.Approach duck = BallOdds.Approach.of(FieldReading.DUCK, ability);
+            Approach duck = Approach.of(FieldReading.DUCK, ability);
             assertTrue(duck.wicketFactor() < 1 && duck.scoringFactor() < 1 && duck.boundaryFactor() < 1);
             for (FieldReading openSide : new FieldReading[]{FieldReading.INTO_THE_OFF_SIDE,
                     FieldReading.INTO_THE_LEG_SIDE}) {
-                BallOdds.Approach against = BallOdds.Approach.of(openSide, ability);
+                Approach against = Approach.of(openSide, ability);
                 assertTrue(against.scoringFactor() > 1 && against.wicketFactor() > 1);
             }
         }
@@ -249,43 +249,43 @@ class BallOddsTest {
 
     @Test
     void betterBattersReadTheFieldToMoreEffect() {
-        assertTrue(BallOdds.Approach.of(FieldReading.WORK_SINGLES, 100).scoringFactor()
-                > BallOdds.Approach.of(FieldReading.WORK_SINGLES, 0).scoringFactor());
-        assertTrue(BallOdds.Approach.of(FieldReading.TAKE_ON, 100).wicketFactor()
-                < BallOdds.Approach.of(FieldReading.TAKE_ON, 0).wicketFactor());
-        assertTrue(BallOdds.Approach.of(FieldReading.TAKE_ON, 100).boundaryFactor()
-                > BallOdds.Approach.of(FieldReading.TAKE_ON, 0).boundaryFactor());
-        assertTrue(BallOdds.Approach.of(FieldReading.SOFT_HANDS, 100).wicketFactor()
-                < BallOdds.Approach.of(FieldReading.SOFT_HANDS, 0).wicketFactor());
-        assertEquals(BallOdds.Approach.of(FieldReading.TAKE_ON, 100), BallOdds.Approach.of(FieldReading.TAKE_ON, 150),
+        assertTrue(Approach.of(FieldReading.WORK_SINGLES, 100).scoringFactor()
+                > Approach.of(FieldReading.WORK_SINGLES, 0).scoringFactor());
+        assertTrue(Approach.of(FieldReading.TAKE_ON, 100).wicketFactor()
+                < Approach.of(FieldReading.TAKE_ON, 0).wicketFactor());
+        assertTrue(Approach.of(FieldReading.TAKE_ON, 100).boundaryFactor()
+                > Approach.of(FieldReading.TAKE_ON, 0).boundaryFactor());
+        assertTrue(Approach.of(FieldReading.SOFT_HANDS, 100).wicketFactor()
+                < Approach.of(FieldReading.SOFT_HANDS, 0).wicketFactor());
+        assertEquals(Approach.of(FieldReading.TAKE_ON, 100), Approach.of(FieldReading.TAKE_ON, 150),
                 "abilities outside 0-100 are clamped");
     }
 
     @Test
     void eachReadingUsesTheAbilityItAsksFor() {
         BattingAttributes batting = new BattingAttributes(50, 50, 50, 90, 10, BattingHand.RIGHT, 70, 50, 50);
-        assertEquals(BallOdds.Approach.of(FieldReading.WORK_SINGLES, 70),
-                BallOdds.Approach.of(FieldReading.WORK_SINGLES, batting));
-        assertEquals(BallOdds.Approach.of(FieldReading.TAKE_ON, 90), BallOdds.Approach.of(FieldReading.TAKE_ON, batting));
-        assertEquals(BallOdds.Approach.of(FieldReading.SOFT_HANDS, 10),
-                BallOdds.Approach.of(FieldReading.SOFT_HANDS, batting));
-        assertEquals(BallOdds.Approach.NEUTRAL, BallOdds.Approach.of(FieldReading.NONE, batting));
+        assertEquals(Approach.of(FieldReading.WORK_SINGLES, 70),
+                Approach.of(FieldReading.WORK_SINGLES, batting));
+        assertEquals(Approach.of(FieldReading.TAKE_ON, 90), Approach.of(FieldReading.TAKE_ON, batting));
+        assertEquals(Approach.of(FieldReading.SOFT_HANDS, 10),
+                Approach.of(FieldReading.SOFT_HANDS, batting));
+        assertEquals(Approach.NEUTRAL, Approach.of(FieldReading.NONE, batting));
         BattingAttributes shortBall = new BattingAttributes(50, 50, 50, 90, 10, BattingHand.RIGHT, 70, 50, 30);
-        assertEquals(BallOdds.Approach.of(FieldReading.HOOK, 30), BallOdds.Approach.of(FieldReading.HOOK, shortBall));
-        assertEquals(BallOdds.Approach.of(FieldReading.DUCK, 30), BallOdds.Approach.of(FieldReading.DUCK, shortBall));
-        assertEquals(BallOdds.Approach.of(FieldReading.INTO_THE_OFF_SIDE, 90),
-                BallOdds.Approach.of(FieldReading.INTO_THE_OFF_SIDE, batting));
+        assertEquals(Approach.of(FieldReading.HOOK, 30), Approach.of(FieldReading.HOOK, shortBall));
+        assertEquals(Approach.of(FieldReading.DUCK, 30), Approach.of(FieldReading.DUCK, shortBall));
+        assertEquals(Approach.of(FieldReading.INTO_THE_OFF_SIDE, 90),
+                Approach.of(FieldReading.INTO_THE_OFF_SIDE, batting));
     }
 
     /** Scaling the boundaries' share leaves the other outcomes in the same proportions to each other */
     @Test
     void boundaryFactorScalesOnlyFoursAndSixes() {
-        BallOdds.Approach doubleBoundaries = new BallOdds.Approach(1, 1, 2);
+        Approach doubleBoundaries = new Approach(1, 1, 2);
         RandomGenerator random = RandomGeneratorFactory.getDefault().create(17);
         int[] counts = new int[7];
         int scoring = 0;
         for (int i = 0; i < 400_000; i++) {
-            int runs = BallOdds.of(MatchType.TEST).runs(random, 0, doubleBoundaries);
+            int runs = BallOdds.of(MatchType.TEST).runOdds().runs(random, 0, doubleBoundaries);
             if (runs > 0) {
                 counts[runs]++;
                 scoring++;
@@ -301,12 +301,12 @@ class BallOddsTest {
     /** A six factor only moves the line between the sixes and the fours, so the boundaries keep their share */
     @Test
     void sixFactorMovesOnlyTheSplitBetweenFoursAndSixes() {
-        BallOdds.Approach doubleSixes = new BallOdds.Approach(1, 1, 1, 2);
+        Approach doubleSixes = new Approach(1, 1, 1, 2);
         RandomGenerator random = RandomGeneratorFactory.getDefault().create(17);
         int[] counts = new int[7];
         int scoring = 0;
         for (int i = 0; i < 400_000; i++) {
-            int runs = BallOdds.of(MatchType.TEST).runs(random, 0, doubleSixes);
+            int runs = BallOdds.of(MatchType.TEST).runOdds().runs(random, 0, doubleSixes);
             if (runs > 0) {
                 counts[runs]++;
                 scoring++;
@@ -321,23 +321,23 @@ class BallOddsTest {
 
     @Test
     void someBoundariesAreAlwaysFours() {
-        BallOdds.Approach allSixes = new BallOdds.Approach(1, 1, 1, 100);
+        Approach allSixes = new Approach(1, 1, 1, 100);
         RandomGenerator random = RandomGeneratorFactory.getDefault().create(17);
         int fours = 0;
         int sixes = 0;
         for (int i = 0; i < 100_000; i++) {
-            int runs = BallOdds.of(MatchType.TWENTY_OVER).runs(random, 0, allSixes);
+            int runs = BallOdds.of(MatchType.TWENTY_OVER).runOdds().runs(random, 0, allSixes);
             fours += runs == 4 ? 1 : 0;
             sixes += runs == 6 ? 1 : 0;
         }
-        assertEquals(BallOdds.MOST_SIX_SHARE, (double) sixes / (sixes + fours), 0.01);
+        assertEquals(RunOdds.MOST_SIX_SHARE, (double) sixes / (sixes + fours), 0.01);
     }
 
     @Test
     void aFieldScalesTheSixesWithTheRest() {
-        BallOdds.Approach ground = new BallOdds.Approach(1, 1, 1.1, 1.2);
-        BallOdds.Approach scaled = new BallOdds.Approach(2, 1, 1.5, 1.5).withField(ground);
-        assertEquals(new BallOdds.Approach(2, 1, 1.5 * 1.1, 1.5 * 1.2), scaled);
+        Approach ground = new Approach(1, 1, 1.1, 1.2);
+        Approach scaled = new Approach(2, 1, 1.5, 1.5).withField(ground);
+        assertEquals(new Approach(2, 1, 1.5 * 1.1, 1.5 * 1.2), scaled);
         assertEquals(scaled.sixFactor(), scaled.withWickets(2).sixFactor());
     }
 
@@ -345,16 +345,16 @@ class BallOddsTest {
     void gettingSetFadesOverTheFirstThirtyBalls() {
         for (MatchType matchType : MatchType.values()) {
             BallOdds odds = BallOdds.of(matchType);
-            BallOdds.Approach firstBall = odds.whenFaced(BallOdds.Approach.NEUTRAL, 0);
-            BallOdds.Approach fifteenthBall = odds.whenFaced(BallOdds.Approach.NEUTRAL, 14);
-            BallOdds.Approach set = odds.whenFaced(BallOdds.Approach.NEUTRAL, BallOdds.BALLS_TO_GET_SET);
-            assertEquals(BallOdds.NEW_BATTER_WICKET_RISK, firstBall.wicketFactor() / set.wicketFactor(), 1e-9);
-            assertEquals(BallOdds.NEW_BATTER_SCORING, firstBall.scoringFactor() / set.scoringFactor(), 1e-9);
+            Approach firstBall = odds.temperament().whenFaced(Approach.NEUTRAL, 0);
+            Approach fifteenthBall = odds.temperament().whenFaced(Approach.NEUTRAL, 14);
+            Approach set = odds.temperament().whenFaced(Approach.NEUTRAL, Temperament.BALLS_TO_GET_SET);
+            assertEquals(Temperament.NEW_BATTER_WICKET_RISK, firstBall.wicketFactor() / set.wicketFactor(), 1e-9);
+            assertEquals(Temperament.NEW_BATTER_SCORING, firstBall.scoringFactor() / set.scoringFactor(), 1e-9);
             assertTrue(firstBall.wicketFactor() > fifteenthBall.wicketFactor()
                     && fifteenthBall.wicketFactor() > set.wicketFactor(), matchType.toString());
             assertTrue(firstBall.scoringFactor() < fifteenthBall.scoringFactor()
                     && fifteenthBall.scoringFactor() < set.scoringFactor(), matchType.toString());
-            assertEquals(set, odds.whenFaced(BallOdds.Approach.NEUTRAL, BallOdds.CONCENTRATION_LASTS));
+            assertEquals(set, odds.temperament().whenFaced(Approach.NEUTRAL, Temperament.CONCENTRATION_LASTS));
             assertEquals(1, firstBall.boundaryFactor());
         }
     }
@@ -363,8 +363,8 @@ class BallOddsTest {
     void setBattersAreBetterThanAverageAndNewOnesWorse() {
         for (MatchType matchType : MatchType.values()) {
             BallOdds odds = BallOdds.of(matchType);
-            BallOdds.Approach firstBall = odds.whenFaced(BallOdds.Approach.NEUTRAL, 0);
-            BallOdds.Approach set = odds.whenFaced(BallOdds.Approach.NEUTRAL, BallOdds.BALLS_TO_GET_SET);
+            Approach firstBall = odds.temperament().whenFaced(Approach.NEUTRAL, 0);
+            Approach set = odds.temperament().whenFaced(Approach.NEUTRAL, Temperament.BALLS_TO_GET_SET);
             assertTrue(set.wicketFactor() < 1 && firstBall.wicketFactor() > 1, matchType + ": " + firstBall + ", " + set);
             assertTrue(set.scoringFactor() > 1 && firstBall.scoringFactor() < 1, matchType + ": " + firstBall + ", " + set);
         }
@@ -373,105 +373,105 @@ class BallOddsTest {
     @Test
     void aBreakUnsettlesASetBatterForAFewBalls() {
         BallOdds odds = BallOdds.of(MatchType.TEST);
-        BallOdds.Approach set = odds.whenFaced(BallOdds.Approach.NEUTRAL, new BatterState(100, 100, 0));
-        BallOdds.Approach afterBreak = odds.whenFaced(BallOdds.Approach.NEUTRAL, new BatterState(100, 0, 0));
-        assertEquals(odds.whenFaced(BallOdds.Approach.NEUTRAL, BallOdds.BALLS_SET_AFTER_A_BREAK), afterBreak);
+        Approach set = odds.temperament().whenFaced(Approach.NEUTRAL, new BatterState(100, 100, 0));
+        Approach afterBreak = odds.temperament().whenFaced(Approach.NEUTRAL, new BatterState(100, 0, 0));
+        assertEquals(odds.temperament().whenFaced(Approach.NEUTRAL, Temperament.BALLS_SET_AFTER_A_BREAK), afterBreak);
         assertTrue(afterBreak.wicketFactor() > set.wicketFactor() && afterBreak.scoringFactor() < set.scoringFactor());
-        BallOdds.Approach newBatter = odds.whenFaced(BallOdds.Approach.NEUTRAL, 0);
+        Approach newBatter = odds.temperament().whenFaced(Approach.NEUTRAL, 0);
         assertTrue(afterBreak.wicketFactor() < newBatter.wicketFactor(), "a set batter needn't start again");
-        int reset = BallOdds.BALLS_TO_GET_SET - BallOdds.BALLS_SET_AFTER_A_BREAK;
-        assertEquals(set, odds.whenFaced(BallOdds.Approach.NEUTRAL, new BatterState(100, reset, 0)));
+        int reset = Temperament.BALLS_TO_GET_SET - Temperament.BALLS_SET_AFTER_A_BREAK;
+        assertEquals(set, odds.temperament().whenFaced(Approach.NEUTRAL, new BatterState(100, reset, 0)));
     }
 
     @Test
     void aBreakDoesntHelpABatterStillGettingSet() {
         BallOdds odds = BallOdds.of(MatchType.TEST);
-        assertEquals(odds.whenFaced(BallOdds.Approach.NEUTRAL, 5),
-                odds.whenFaced(BallOdds.Approach.NEUTRAL, new BatterState(5, 0, 0)));
+        assertEquals(odds.temperament().whenFaced(Approach.NEUTRAL, 5),
+                odds.temperament().whenFaced(Approach.NEUTRAL, new BatterState(5, 0, 0)));
     }
 
     @Test
     void concentrationSlowlySlipsInALongInnings() {
-        assertEquals(1, BallOdds.concentration(BallOdds.CONCENTRATION_LASTS));
-        assertEquals(1.1, BallOdds.concentration(BallOdds.CONCENTRATION_LASTS + 100), 1e-9);
-        assertEquals(1 + BallOdds.MOST_CONCENTRATION_LAPSE, BallOdds.concentration(1000), 1e-9);
+        assertEquals(1, Temperament.concentration(Temperament.CONCENTRATION_LASTS));
+        assertEquals(1.1, Temperament.concentration(Temperament.CONCENTRATION_LASTS + 100), 1e-9);
+        assertEquals(1 + Temperament.MOST_CONCENTRATION_LAPSE, Temperament.concentration(1000), 1e-9);
 
         BallOdds odds = BallOdds.of(MatchType.TEST);
-        BallOdds.Approach fresh = odds.whenFaced(BallOdds.Approach.NEUTRAL, BallOdds.CONCENTRATION_LASTS);
-        BallOdds.Approach tired = odds.whenFaced(BallOdds.Approach.NEUTRAL, BallOdds.CONCENTRATION_LASTS + 100);
+        Approach fresh = odds.temperament().whenFaced(Approach.NEUTRAL, Temperament.CONCENTRATION_LASTS);
+        Approach tired = odds.temperament().whenFaced(Approach.NEUTRAL, Temperament.CONCENTRATION_LASTS + 100);
         assertEquals(1.1, tired.wicketFactor() / fresh.wicketFactor(), 1e-9);
         assertEquals(fresh.scoringFactor(), tired.scoringFactor(), "only getting out changes");
     }
 
     @Test
     void battersAreNervousInTheNinetiesAndLessSoInTheForties() {
-        assertEquals(0, BallOdds.nerves(0));
-        assertEquals(0, BallOdds.nerves(44));
-        assertEquals(0.5, BallOdds.nerves(45));
-        assertEquals(0.5, BallOdds.nerves(49));
-        assertEquals(0, BallOdds.nerves(50));
-        assertEquals(0, BallOdds.nerves(89));
-        assertEquals(1, BallOdds.nerves(90));
-        assertEquals(1, BallOdds.nerves(99));
-        assertEquals(0, BallOdds.nerves(100));
-        assertEquals(0.5, BallOdds.nerves(147));
-        assertEquals(0, BallOdds.nerves(189));
-        assertEquals(1, BallOdds.nerves(190), "the nervous one-nineties");
+        assertEquals(0, Temperament.nerves(0));
+        assertEquals(0, Temperament.nerves(44));
+        assertEquals(0.5, Temperament.nerves(45));
+        assertEquals(0.5, Temperament.nerves(49));
+        assertEquals(0, Temperament.nerves(50));
+        assertEquals(0, Temperament.nerves(89));
+        assertEquals(1, Temperament.nerves(90));
+        assertEquals(1, Temperament.nerves(99));
+        assertEquals(0, Temperament.nerves(100));
+        assertEquals(0.5, Temperament.nerves(147));
+        assertEquals(0, Temperament.nerves(189));
+        assertEquals(1, Temperament.nerves(190), "the nervous one-nineties");
     }
 
     @Test
     void nervesRaiseTheRiskAndSlowTheScoring() {
         BallOdds odds = BallOdds.of(MatchType.FIFTY_OVER);
-        BallOdds.Approach attack = BallOdds.Approach.of(BattingAggression.ATTACK, 50);
-        BallOdds.Approach calm = odds.whenFaced(attack, new BatterState(80, 80, 80));
-        BallOdds.Approach nervous = odds.whenFaced(attack, new BatterState(80, 80, 95));
-        assertEquals(BallOdds.NERVES_WICKET_RISK, nervous.wicketFactor() / calm.wicketFactor(), 1e-9);
-        assertEquals(BallOdds.NERVES_SCORING, nervous.scoringFactor() / calm.scoringFactor(), 1e-9);
+        Approach attack = Approach.of(BattingAggression.ATTACK, 50);
+        Approach calm = odds.temperament().whenFaced(attack, new BatterState(80, 80, 80));
+        Approach nervous = odds.temperament().whenFaced(attack, new BatterState(80, 80, 95));
+        assertEquals(Temperament.NERVES_WICKET_RISK, nervous.wicketFactor() / calm.wicketFactor(), 1e-9);
+        assertEquals(Temperament.NERVES_SCORING, nervous.scoringFactor() / calm.scoringFactor(), 1e-9);
         assertEquals(calm.boundaryFactor(), nervous.boundaryFactor());
     }
 
     @Test
     void aBatterAsComposedAsTheirRatingFeelsPressureAsBefore() {
-        assertEquals(1, BallOdds.calm(new BattingAttributes(60)));
+        assertEquals(1, Temperament.calm(new BattingAttributes(60)));
         BallOdds odds = BallOdds.of(MatchType.TWENTY_OVER);
-        BallOdds.Approach attack = BallOdds.Approach.of(BattingAggression.ATTACK, 50);
+        Approach attack = Approach.of(BattingAggression.ATTACK, 50);
         BatterState nineties = new BatterState(80, 80, 95);
-        assertEquals(odds.whenFaced(attack, nineties), odds.whenFaced(attack, nineties, 1));
+        assertEquals(odds.temperament().whenFaced(attack, nineties), odds.temperament().whenFaced(attack, nineties, 1));
         Pressure pressure = new Pressure(9, 4, 0.1);
-        assertEquals(odds.underPressure(attack, pressure), odds.underPressure(attack, pressure, 1));
+        assertEquals(odds.pressureOdds().underPressure(attack, pressure), odds.pressureOdds().underPressure(attack, pressure, 1));
     }
 
     @Test
     void composureScalesWhatPressureAndTheNinetiesAdd() {
-        assertEquals(0.5, BallOdds.calm(new BattingAttributes(60).withComposure(70)), 1e-9);
-        assertEquals(1.5, BallOdds.calm(new BattingAttributes(60).withComposure(50)), 1e-9);
-        assertEquals(0, BallOdds.calm(new BattingAttributes(60).withComposure(95)), "no less than none");
-        assertEquals(2, BallOdds.calm(new BattingAttributes(60).withComposure(10)), "no more than twice");
+        assertEquals(0.5, Temperament.calm(new BattingAttributes(60).withComposure(70)), 1e-9);
+        assertEquals(1.5, Temperament.calm(new BattingAttributes(60).withComposure(50)), 1e-9);
+        assertEquals(0, Temperament.calm(new BattingAttributes(60).withComposure(95)), "no less than none");
+        assertEquals(2, Temperament.calm(new BattingAttributes(60).withComposure(10)), "no more than twice");
 
         BallOdds odds = BallOdds.of(MatchType.FIFTY_OVER);
-        BallOdds.Approach set = odds.whenFaced(BallOdds.Approach.NEUTRAL, new BatterState(80, 80, 80));
-        BallOdds.Approach steady = odds.whenFaced(BallOdds.Approach.NEUTRAL, new BatterState(80, 80, 95), 0);
-        BallOdds.Approach jittery = odds.whenFaced(BallOdds.Approach.NEUTRAL, new BatterState(80, 80, 95), 2);
+        Approach set = odds.temperament().whenFaced(Approach.NEUTRAL, new BatterState(80, 80, 80));
+        Approach steady = odds.temperament().whenFaced(Approach.NEUTRAL, new BatterState(80, 80, 95), 0);
+        Approach jittery = odds.temperament().whenFaced(Approach.NEUTRAL, new BatterState(80, 80, 95), 2);
         assertEquals(set, steady, "the nineties mean nothing to the steadiest");
-        assertEquals(1 + 2 * (BallOdds.NERVES_WICKET_RISK - 1), jittery.wicketFactor() / set.wicketFactor(), 1e-9);
+        assertEquals(1 + 2 * (Temperament.NERVES_WICKET_RISK - 1), jittery.wicketFactor() / set.wicketFactor(), 1e-9);
 
         // Dot balls and nerves tell on them, and the settled partnership's relief doesn't change
         Pressure dots = new Pressure(20, 0, 0.1);
-        BallOdds.Approach unpressed = odds.underPressure(BallOdds.Approach.NEUTRAL, dots, 0);
-        assertEquals(odds.underPressure(BallOdds.Approach.NEUTRAL, Pressure.NONE), unpressed);
-        assertTrue(odds.underPressure(BallOdds.Approach.NEUTRAL, dots, 2).wicketFactor()
-                > odds.underPressure(BallOdds.Approach.NEUTRAL, dots).wicketFactor());
+        Approach unpressed = odds.pressureOdds().underPressure(Approach.NEUTRAL, dots, 0);
+        assertEquals(odds.pressureOdds().underPressure(Approach.NEUTRAL, Pressure.NONE), unpressed);
+        assertTrue(odds.pressureOdds().underPressure(Approach.NEUTRAL, dots, 2).wicketFactor()
+                > odds.pressureOdds().underPressure(Approach.NEUTRAL, dots).wicketFactor());
         Pressure settled = new Pressure(0, 200);
-        assertEquals(odds.underPressure(BallOdds.Approach.NEUTRAL, settled),
-                odds.underPressure(BallOdds.Approach.NEUTRAL, settled, 0));
+        assertEquals(odds.pressureOdds().underPressure(Approach.NEUTRAL, settled),
+                odds.pressureOdds().underPressure(Approach.NEUTRAL, settled, 0));
     }
 
     @Test
     void gettingSetScalesTheChosenApproach() {
         BallOdds odds = BallOdds.of(MatchType.TEST);
-        BallOdds.Approach attack = BallOdds.Approach.of(BattingAggression.ATTACK, 50);
-        BallOdds.Approach newNeutral = odds.whenFaced(BallOdds.Approach.NEUTRAL, 0);
-        BallOdds.Approach newAttacker = odds.whenFaced(attack, 0);
+        Approach attack = Approach.of(BattingAggression.ATTACK, 50);
+        Approach newNeutral = odds.temperament().whenFaced(Approach.NEUTRAL, 0);
+        Approach newAttacker = odds.temperament().whenFaced(attack, 0);
         assertEquals(attack.wicketFactor() * newNeutral.wicketFactor(), newAttacker.wicketFactor(), 1e-9);
         assertEquals(attack.scoringFactor() * newNeutral.scoringFactor(), newAttacker.scoringFactor(), 1e-9);
         assertEquals(attack.boundaryFactor(), newAttacker.boundaryFactor());
@@ -492,8 +492,8 @@ class BallOddsTest {
                 }
                 last = factor;
             }
-            assertEquals(BallOdds.MOST_PRESSING_DOT_BALLS, risingDots, matchType.toString());
-            assertEquals(1 + BallOdds.PRESSURE_PER_DOT_BALL * BallOdds.MOST_PRESSING_DOT_BALLS, last / none, 1e-9);
+            assertEquals(PressureOdds.MOST_PRESSING_DOT_BALLS, risingDots, matchType.toString());
+            assertEquals(1 + PressureOdds.PRESSURE_PER_DOT_BALL * PressureOdds.MOST_PRESSING_DOT_BALLS, last / none, 1e-9);
         }
     }
 
@@ -514,7 +514,7 @@ class BallOddsTest {
             double settling = wicketFactor(odds, new Pressure(0, 10));
             double settled = wicketFactor(odds, new Pressure(0, 60));
             assertTrue(fresh > settling && settling > settled, matchType.toString());
-            assertEquals(1 - BallOdds.SETTLED_PARTNERSHIP_RELIEF, settled / fresh, 1e-9);
+            assertEquals(1 - PressureOdds.SETTLED_PARTNERSHIP_RELIEF, settled / fresh, 1e-9);
             assertEquals(settled, wicketFactor(odds, new Pressure(0, 500)), 1e-9);
         }
     }
@@ -522,8 +522,8 @@ class BallOddsTest {
     @Test
     void pressureOnlyChangesTheWicketRisk() {
         BallOdds odds = BallOdds.of(MatchType.FIFTY_OVER);
-        BallOdds.Approach attack = BallOdds.Approach.of(BattingAggression.ATTACK, 50);
-        BallOdds.Approach pressed = odds.underPressure(attack, new Pressure(9, 4));
+        Approach attack = Approach.of(BattingAggression.ATTACK, 50);
+        Approach pressed = odds.pressureOdds().underPressure(attack, new Pressure(9, 4));
         assertEquals(attack.scoringFactor(), pressed.scoringFactor());
         assertEquals(attack.boundaryFactor(), pressed.boundaryFactor());
         assertEquals(attack.wicketFactor() * wicketFactor(odds, new Pressure(9, 4)), pressed.wicketFactor(), 1e-9);
@@ -535,14 +535,14 @@ class BallOddsTest {
         RandomGenerator calm = RandomGeneratorFactory.getDefault().create(23);
         RandomGenerator pressed = RandomGeneratorFactory.getDefault().create(23);
         for (int i = 0; i < 1000; i++) {
-            odds.wicket(calm, 0, odds.underPressure(BallOdds.Approach.NEUTRAL, Pressure.NONE));
-            odds.wicket(pressed, 0, odds.underPressure(BallOdds.Approach.NEUTRAL, new Pressure(12, 0)));
+            odds.wicket(calm, 0, odds.pressureOdds().underPressure(Approach.NEUTRAL, Pressure.NONE));
+            odds.wicket(pressed, 0, odds.pressureOdds().underPressure(Approach.NEUTRAL, new Pressure(12, 0)));
         }
         assertEquals(calm.nextLong(), pressed.nextLong());
     }
 
     private static double wicketFactor(BallOdds odds, Pressure pressure) {
-        return odds.underPressure(BallOdds.Approach.NEUTRAL, pressure).wicketFactor();
+        return odds.pressureOdds().underPressure(Approach.NEUTRAL, pressure).wicketFactor();
     }
 
     private static Map<Extra, Integer> extras(MatchType matchType, BowlingStyle style, int deliveries) {
@@ -553,7 +553,7 @@ class BallOddsTest {
         RandomGenerator random = RandomGeneratorFactory.getDefault().create(19);
         Map<Extra, Integer> counts = new EnumMap<>(Extra.class);
         for (int i = 0; i < deliveries; i++) {
-            Extra extra = BallOdds.of(matchType).extra(random, style, keeping);
+            Extra extra = BallOdds.of(matchType).extraOdds().extra(random, style, keeping);
             if (extra != null) {
                 counts.merge(extra, 1, Integer::sum);
             }
@@ -579,9 +579,9 @@ class BallOddsTest {
 
     @Test
     void fastBowlersBowlMoreWidesAndNoBalls() {
-        assertTrue(BallOdds.wayward(BowlingStyle.FAST) > BallOdds.wayward(BowlingStyle.FAST_MEDIUM));
-        assertTrue(BallOdds.wayward(BowlingStyle.FAST_MEDIUM) > BallOdds.wayward(BowlingStyle.MEDIUM));
-        assertEquals(BallOdds.wayward(BowlingStyle.MEDIUM), BallOdds.wayward(BowlingStyle.FINGER_SPIN));
+        assertTrue(ExtraOdds.wayward(BowlingStyle.FAST) > ExtraOdds.wayward(BowlingStyle.FAST_MEDIUM));
+        assertTrue(ExtraOdds.wayward(BowlingStyle.FAST_MEDIUM) > ExtraOdds.wayward(BowlingStyle.MEDIUM));
+        assertEquals(ExtraOdds.wayward(BowlingStyle.MEDIUM), ExtraOdds.wayward(BowlingStyle.FINGER_SPIN));
 
         Map<Extra, Integer> fast = extras(MatchType.FIFTY_OVER, BowlingStyle.FAST, 100_000);
         Map<Extra, Integer> spin = extras(MatchType.FIFTY_OVER, BowlingStyle.FINGER_SPIN, 100_000);
@@ -595,21 +595,21 @@ class BallOddsTest {
 
     @Test
     void accuracyAboveTheOverallRatingMeansFewerWidesAndNoBalls() {
-        assertEquals(1, BallOdds.inaccuracy(accuracy(70)));
-        assertEquals(0.8, BallOdds.inaccuracy(accuracy(80)), 1e-9);
-        assertEquals(1.2, BallOdds.inaccuracy(accuracy(60)), 1e-9);
-        assertEquals(0.4, BallOdds.inaccuracy(accuracy(100)), 1e-9);
-        assertEquals(0.25, BallOdds.inaccuracy(new BowlingAttributes(20, BowlingArm.LEFT, BowlingStyle.MEDIUM, 75, 100,
+        assertEquals(1, ExtraOdds.inaccuracy(accuracy(70)));
+        assertEquals(0.8, ExtraOdds.inaccuracy(accuracy(80)), 1e-9);
+        assertEquals(1.2, ExtraOdds.inaccuracy(accuracy(60)), 1e-9);
+        assertEquals(0.4, ExtraOdds.inaccuracy(accuracy(100)), 1e-9);
+        assertEquals(0.25, ExtraOdds.inaccuracy(new BowlingAttributes(20, BowlingArm.LEFT, BowlingStyle.MEDIUM, 75, 100,
                 20)), 1e-9, "never fewer than a quarter");
-        assertEquals(2, BallOdds.inaccuracy(accuracy(0)), 1e-9, "never more than twice as many");
+        assertEquals(2, ExtraOdds.inaccuracy(accuracy(0)), 1e-9, "never more than twice as many");
 
         Map<Extra, Integer> accurate = new EnumMap<>(Extra.class);
         Map<Extra, Integer> wayward = new EnumMap<>(Extra.class);
         RandomGenerator first = RandomGeneratorFactory.getDefault().create(19);
         RandomGenerator second = RandomGeneratorFactory.getDefault().create(19);
         for (int i = 0; i < 100_000; i++) {
-            Extra one = BallOdds.of(MatchType.FIFTY_OVER).extra(first, accuracy(90), FieldingAttributes.AVERAGE_RATING);
-            Extra other = BallOdds.of(MatchType.FIFTY_OVER).extra(second, accuracy(50),
+            Extra one = BallOdds.of(MatchType.FIFTY_OVER).extraOdds().extra(first, accuracy(90), FieldingAttributes.AVERAGE_RATING);
+            Extra other = BallOdds.of(MatchType.FIFTY_OVER).extraOdds().extra(second, accuracy(50),
                     FieldingAttributes.AVERAGE_RATING);
             if (one != null) accurate.merge(one, 1, Integer::sum);
             if (other != null) wayward.merge(other, 1, Integer::sum);
@@ -623,8 +623,8 @@ class BallOddsTest {
         RandomGenerator byStyle = RandomGeneratorFactory.getDefault().create(29);
         RandomGenerator byBowler = RandomGeneratorFactory.getDefault().create(29);
         for (int i = 0; i < 10_000; i++) {
-            assertEquals(BallOdds.of(MatchType.TWENTY_OVER).extra(byStyle, BowlingStyle.FAST, i % 101),
-                    BallOdds.of(MatchType.TWENTY_OVER).extra(byBowler, accuracy(70), i % 101));
+            assertEquals(BallOdds.of(MatchType.TWENTY_OVER).extraOdds().extra(byStyle, BowlingStyle.FAST, i % 101),
+                    BallOdds.of(MatchType.TWENTY_OVER).extraOdds().extra(byBowler, accuracy(70), i % 101));
         }
     }
 
@@ -634,7 +634,7 @@ class BallOddsTest {
         RandomGenerator random = RandomGeneratorFactory.getDefault().create(23);
         RandomGenerator copy = RandomGeneratorFactory.getDefault().create(23);
         for (int i = 0; i < 1_000; i++) {
-            BallOdds.of(MatchType.TWENTY_OVER).extra(random, BowlingStyle.FAST, i % 101);
+            BallOdds.of(MatchType.TWENTY_OVER).extraOdds().extra(random, BowlingStyle.FAST, i % 101);
             copy.nextDouble();
             assertEquals(copy.nextLong(), random.nextLong());
         }
@@ -647,10 +647,10 @@ class BallOddsTest {
         RandomGenerator copy = RandomGeneratorFactory.getDefault().create(31);
         Map<Extra, Integer> notCalled = new EnumMap<>(Extra.class);
         for (int i = 0; i < 20_000; i++) {
-            assertEquals(Extra.WIDE, odds.extra(random, accuracy(70), FieldingAttributes.AVERAGE_RATING,
-                    BallOdds.Wide.CALLED));
-            Extra extra = odds.extra(random, accuracy(70), FieldingAttributes.AVERAGE_RATING,
-                    BallOdds.Wide.NOT_CALLED);
+            assertEquals(Extra.WIDE, odds.extraOdds().extra(random, accuracy(70), FieldingAttributes.AVERAGE_RATING,
+                    ExtraOdds.Wide.CALLED));
+            Extra extra = odds.extraOdds().extra(random, accuracy(70), FieldingAttributes.AVERAGE_RATING,
+                    ExtraOdds.Wide.NOT_CALLED);
             if (extra != null) notCalled.merge(extra, 1, Integer::sum);
             copy.nextDouble();
             copy.nextDouble();
@@ -666,10 +666,10 @@ class BallOddsTest {
         RandomGenerator random = RandomGeneratorFactory.getDefault().create(41);
         RandomGenerator copy = RandomGeneratorFactory.getDefault().create(41);
         for (int i = 0; i < 1_000; i++) {
-            assertEquals(Extra.NO_BALL, odds.extra(random, accuracy(70), FieldingAttributes.AVERAGE_RATING,
-                    BallOdds.Wide.NOT_CALLED, true));
-            assertEquals(Extra.WIDE, odds.extra(random, accuracy(70), FieldingAttributes.AVERAGE_RATING,
-                    BallOdds.Wide.CALLED, true));
+            assertEquals(Extra.NO_BALL, odds.extraOdds().extra(random, accuracy(70), FieldingAttributes.AVERAGE_RATING,
+                    ExtraOdds.Wide.NOT_CALLED, true));
+            assertEquals(Extra.WIDE, odds.extraOdds().extra(random, accuracy(70), FieldingAttributes.AVERAGE_RATING,
+                    ExtraOdds.Wide.CALLED, true));
             copy.nextDouble();
             copy.nextDouble();
             assertEquals(copy.nextLong(), random.nextLong());
@@ -681,8 +681,8 @@ class BallOddsTest {
         RandomGenerator usual = RandomGeneratorFactory.getDefault().create(37);
         RandomGenerator drawn = RandomGeneratorFactory.getDefault().create(37);
         for (int i = 0; i < 10_000; i++) {
-            assertEquals(BallOdds.of(MatchType.TWENTY_OVER).extra(usual, accuracy(60), i % 101),
-                    BallOdds.of(MatchType.TWENTY_OVER).extra(drawn, accuracy(60), i % 101, BallOdds.Wide.DRAWN));
+            assertEquals(BallOdds.of(MatchType.TWENTY_OVER).extraOdds().extra(usual, accuracy(60), i % 101),
+                    BallOdds.of(MatchType.TWENTY_OVER).extraOdds().extra(drawn, accuracy(60), i % 101, ExtraOdds.Wide.DRAWN));
         }
     }
 
@@ -698,9 +698,9 @@ class BallOddsTest {
 
     @Test
     void anAverageKeeperLetsThroughTheFormatsByes() {
-        assertEquals(1, BallOdds.byeFactor(FieldingAttributes.AVERAGE_RATING));
-        assertEquals(2, BallOdds.byeFactor(40), 1e-9);
-        assertEquals(0, BallOdds.byeFactor(100));
+        assertEquals(1, ExtraOdds.byeFactor(FieldingAttributes.AVERAGE_RATING));
+        assertEquals(2, ExtraOdds.byeFactor(40), 1e-9);
+        assertEquals(0, ExtraOdds.byeFactor(100));
     }
 
     @Test
@@ -719,7 +719,7 @@ class BallOddsTest {
         Map<Extra, Set<Integer>> runs = new EnumMap<>(Extra.class);
         for (int i = 0; i < 10_000; i++) {
             for (Extra extra : Extra.values()) {
-                BallResult ball = odds.extraBall(random, extra, batter, 0, BallOdds.Approach.NEUTRAL);
+                BallResult ball = odds.extraBall(random, extra, batter, 0, Approach.NEUTRAL);
                 assertEquals(extra, ball.extra());
                 assertFalse(ball.wicket());
                 assertEquals(batter, ball.batter());
@@ -738,55 +738,55 @@ class BallOddsTest {
 
     @Test
     void battersWithTraitsEqualToTheirOverallRatingGetTheUsualOdds() {
-        assertEquals(1, BallOdds.running(traits(70, 70), traits(70, 70)));
-        assertEquals(1, BallOdds.runOutRisk(traits(70, 70), traits(70, 70)));
-        assertEquals(BallOdds.Approach.NEUTRAL, BallOdds.power(traits(70, 70)));
+        assertEquals(1, Running.running(traits(70, 70), traits(70, 70)));
+        assertEquals(1, Running.runOutRisk(traits(70, 70), traits(70, 70)));
+        assertEquals(Approach.NEUTRAL, Approach.power(traits(70, 70)));
     }
 
     @Test
     void runningScalesRunOutsAndTwosWithinLimits() {
-        assertEquals(0.8, BallOdds.runOutRisk(traits(80, 70), traits(80, 70)), 1e-9);
-        assertEquals(1.2, BallOdds.running(traits(80, 70), traits(80, 70)), 1e-9);
-        assertEquals(0.25, BallOdds.runOutRisk(traits(200, 70), traits(200, 70)));
-        assertEquals(2, BallOdds.running(traits(200, 70), traits(200, 70)));
-        assertEquals(2, BallOdds.runOutRisk(traits(0, 70), traits(0, 70)));
-        assertEquals(0.25, BallOdds.running(traits(0, 70), traits(0, 70)));
+        assertEquals(0.8, Running.runOutRisk(traits(80, 70), traits(80, 70)), 1e-9);
+        assertEquals(1.2, Running.running(traits(80, 70), traits(80, 70)), 1e-9);
+        assertEquals(0.25, Running.runOutRisk(traits(200, 70), traits(200, 70)));
+        assertEquals(2, Running.running(traits(200, 70), traits(200, 70)));
+        assertEquals(2, Running.runOutRisk(traits(0, 70), traits(0, 70)));
+        assertEquals(0.25, Running.running(traits(0, 70), traits(0, 70)));
     }
 
     @Test
     void aStrongArmCountsAgainstThePairsRunning() {
-        assertEquals(BallOdds.running(traits(80, 70), traits(80, 70)),
-                BallOdds.running(traits(80, 70), traits(80, 70), 0));
-        assertEquals(BallOdds.runOutRisk(traits(80, 70), traits(80, 70)),
-                BallOdds.runOutRisk(traits(80, 70), traits(80, 70), 0));
+        assertEquals(Running.running(traits(80, 70), traits(80, 70)),
+                Running.running(traits(80, 70), traits(80, 70), 0));
+        assertEquals(Running.runOutRisk(traits(80, 70), traits(80, 70)),
+                Running.runOutRisk(traits(80, 70), traits(80, 70), 0));
         // Ten points of arm undo ten points of running
-        assertEquals(1, BallOdds.running(traits(80, 70), traits(80, 70), 10), 1e-9);
-        assertEquals(1, BallOdds.runOutRisk(traits(80, 70), traits(80, 70), 10), 1e-9);
-        assertEquals(0.8, BallOdds.running(traits(70, 70), traits(70, 70), 10), 1e-9);
-        assertEquals(1.2, BallOdds.runOutRisk(traits(70, 70), traits(70, 70), 10), 1e-9);
+        assertEquals(1, Running.running(traits(80, 70), traits(80, 70), 10), 1e-9);
+        assertEquals(1, Running.runOutRisk(traits(80, 70), traits(80, 70), 10), 1e-9);
+        assertEquals(0.8, Running.running(traits(70, 70), traits(70, 70), 10), 1e-9);
+        assertEquals(1.2, Running.runOutRisk(traits(70, 70), traits(70, 70), 10), 1e-9);
         // Within the same limits as the running itself
-        assertEquals(0.25, BallOdds.running(traits(40, 70), traits(40, 70), 60));
-        assertEquals(2, BallOdds.runOutRisk(traits(40, 70), traits(40, 70), 60));
+        assertEquals(0.25, Running.running(traits(40, 70), traits(40, 70), 60));
+        assertEquals(2, Running.runOutRisk(traits(40, 70), traits(40, 70), 60));
     }
 
     @Test
     void thePairsRunningIsTheAverageOfTheTwoBatters() {
         BattingAttributes usual = traits(70, 70);
         BattingAttributes quick = traits(90, 70);
-        assertEquals(1.2, BallOdds.running(usual, quick), 1e-9, "a quick partner counts for half");
-        assertEquals(1.2, BallOdds.running(quick, usual), 1e-9, "whichever end they're at");
-        assertEquals(0.8, BallOdds.runOutRisk(usual, quick), 1e-9);
-        assertEquals(1, BallOdds.running(quick, traits(50, 70)), "a slow partner cancels out a quick one");
-        assertEquals(1, BallOdds.runOutRisk(quick, traits(50, 70)));
+        assertEquals(1.2, Running.running(usual, quick), 1e-9, "a quick partner counts for half");
+        assertEquals(1.2, Running.running(quick, usual), 1e-9, "whichever end they're at");
+        assertEquals(0.8, Running.runOutRisk(usual, quick), 1e-9);
+        assertEquals(1, Running.running(quick, traits(50, 70)), "a slow partner cancels out a quick one");
+        assertEquals(1, Running.runOutRisk(quick, traits(50, 70)));
     }
 
     @Test
     void powerTradesScoringBallsForBoundariesUpToALimit() {
-        BallOdds.Approach hitter = BallOdds.power(traits(70, 90));
+        Approach hitter = Approach.power(traits(70, 90));
         assertEquals(1.2, hitter.boundaryFactor(), 1e-9);
         assertEquals(0.94, hitter.scoringFactor(), 1e-9);
         assertEquals(1, hitter.wicketFactor());
-        assertEquals(BallOdds.power(traits(70, 30)), BallOdds.power(traits(70, 0)));
+        assertEquals(Approach.power(traits(70, 30)), Approach.power(traits(70, 0)));
     }
 
     @Test
@@ -804,7 +804,7 @@ class BallOddsTest {
         RandomGenerator random = RandomGeneratorFactory.getDefault().create(3);
         int[] counts = new int[7];
         for (int i = 0; i < 100_000; i++) {
-            counts[BallOdds.of(matchType).runs(random, 0, BallOdds.Approach.NEUTRAL, running)]++;
+            counts[BallOdds.of(matchType).runOdds().runs(random, 0, Approach.NEUTRAL, running)]++;
         }
         return counts;
     }
@@ -813,10 +813,10 @@ class BallOddsTest {
     void nervesMakeAWicketLikelierAndNoneChangeNothing() {
         BallOdds odds = BallOdds.of(MatchType.TWENTY_OVER);
         Pressure calm = new Pressure(2, 10);
-        assertEquals(odds.underPressure(BallOdds.Approach.NEUTRAL, calm),
-                odds.underPressure(BallOdds.Approach.NEUTRAL, calm.feeling(0)));
-        double usual = odds.underPressure(BallOdds.Approach.NEUTRAL, calm).wicketFactor();
-        double nervous = odds.underPressure(BallOdds.Approach.NEUTRAL, calm.feeling(0.1)).wicketFactor();
+        assertEquals(odds.pressureOdds().underPressure(Approach.NEUTRAL, calm),
+                odds.pressureOdds().underPressure(Approach.NEUTRAL, calm.feeling(0)));
+        double usual = odds.pressureOdds().underPressure(Approach.NEUTRAL, calm).wicketFactor();
+        double nervous = odds.pressureOdds().underPressure(Approach.NEUTRAL, calm.feeling(0.1)).wicketFactor();
         assertEquals(usual * 1.1, nervous, 1e-12);
     }
 
@@ -825,68 +825,66 @@ class BallOddsTest {
     @Test
     void aCollapseMakesAWicketLikelierForEachQuickWicketBeyondTheFirst() {
         BallOdds odds = BallOdds.of(MatchType.FIFTY_OVER);
-        BallOdds.Approach attack = BallOdds.Approach.of(BattingAggression.ATTACK, 50);
-        assertSame(attack, odds.inACollapse(attack, new Pressure(0, 3, 0, 1), RATED), "one wicket is no collapse");
-        BallOdds.Approach two = odds.inACollapse(attack, new Pressure(0, 3, 0, 2), RATED);
-        assertEquals(1 + BallOdds.COLLAPSE_WICKET_RISK, two.wicketFactor() / attack.wicketFactor(), 1e-9);
+        Approach attack = Approach.of(BattingAggression.ATTACK, 50);
+        assertSame(attack, PressureOdds.inACollapse(attack, new Pressure(0, 3, 0, 1), RATED), "one wicket is no collapse");
+        Approach two = PressureOdds.inACollapse(attack, new Pressure(0, 3, 0, 2), RATED);
+        assertEquals(1 + PressureOdds.COLLAPSE_WICKET_RISK, two.wicketFactor() / attack.wicketFactor(), 1e-9);
         assertEquals(attack.scoringFactor(), two.scoringFactor());
-        BallOdds.Approach many = odds.inACollapse(attack, new Pressure(0, 3, 0, 6), RATED);
-        assertEquals(1 + BallOdds.COLLAPSE_WICKET_RISK * BallOdds.MOST_COLLAPSE_WICKETS,
+        Approach many = PressureOdds.inACollapse(attack, new Pressure(0, 3, 0, 6), RATED);
+        assertEquals(1 + PressureOdds.COLLAPSE_WICKET_RISK * PressureOdds.MOST_COLLAPSE_WICKETS,
                 many.wicketFactor() / attack.wicketFactor(), 1e-9, "capped");
-        BallOdds.Approach steady = odds.inACollapse(attack, new Pressure(0, 3, 0, 2), RATED.withComposure(95));
+        Approach steady = PressureOdds.inACollapse(attack, new Pressure(0, 3, 0, 2), RATED.withComposure(95));
         assertEquals(attack, steady, "the steadiest don't feel it");
     }
 
     @Test
     void aBatterNobodyHasRatedPlaysThroughACollapseAsBefore() {
-        BallOdds.Approach attack = BallOdds.Approach.of(BattingAggression.ATTACK, 50);
-        assertSame(attack, BallOdds.of(MatchType.TEST).inACollapse(attack, new Pressure(0, 3, 0, 3),
+        Approach attack = Approach.of(BattingAggression.ATTACK, 50);
+        assertSame(attack, PressureOdds.inACollapse(attack, new Pressure(0, 3, 0, 3),
                 new BattingAttributes(70)));
     }
 
     @Test
     void aBatterFarmsTheStrikeOnceSetAsTheOddsCountIt() {
-        assertEquals(BallOdds.BALLS_TO_GET_SET, StrikeFarming.SET_BALLS);
+        assertEquals(Temperament.BALLS_TO_GET_SET, StrikeFarming.SET_BALLS);
     }
 
     @Test
     void noConfidenceEitherWayLeavesTheApproachAsItWas() {
-        BallOdds.Approach attack = BallOdds.Approach.of(BattingAggression.ATTACK, 50);
-        assertSame(attack, BallOdds.of(MatchType.TEST).withConfidence(attack, Confidence.NONE, BatterState.NEW));
+        Approach attack = Approach.of(BattingAggression.ATTACK, 50);
+        assertSame(attack, Confidence.NONE.apply(attack, BatterState.NEW));
     }
 
     @Test
     void aBatterInFormStartsMoreSurelyAndOneOutOfItLessSo() {
         BallOdds odds = BallOdds.of(MatchType.FIFTY_OVER);
-        BallOdds.Approach usual = BallOdds.Approach.NEUTRAL;
-        BallOdds.Approach inForm = odds.withConfidence(usual, new Confidence(1, 0), BatterState.NEW);
-        assertEquals(1 - BallOdds.CONFIDENT_START, inForm.wicketFactor(), 1e-12);
-        assertEquals(1 + BallOdds.CONFIDENT_SCORING, inForm.scoringFactor(), 1e-12);
-        BallOdds.Approach outOfForm = odds.withConfidence(usual, new Confidence(-0.5, 0), BatterState.NEW);
-        assertEquals(1 + BallOdds.CONFIDENT_START / 2, outOfForm.wicketFactor(), 1e-12);
-        assertEquals(1 - BallOdds.CONFIDENT_SCORING / 2, outOfForm.scoringFactor(), 1e-12);
+        Approach usual = Approach.NEUTRAL;
+        Approach inForm = new Confidence(1, 0).apply(usual, BatterState.NEW);
+        assertEquals(1 - Confidence.CONFIDENT_START, inForm.wicketFactor(), 1e-12);
+        assertEquals(1 + Confidence.CONFIDENT_SCORING, inForm.scoringFactor(), 1e-12);
+        Approach outOfForm = new Confidence(-0.5, 0).apply(usual, BatterState.NEW);
+        assertEquals(1 + Confidence.CONFIDENT_START / 2, outOfForm.wicketFactor(), 1e-12);
+        assertEquals(1 - Confidence.CONFIDENT_SCORING / 2, outOfForm.scoringFactor(), 1e-12);
     }
 
     @Test
     void aBattersConfidenceCountsOnlyUntilTheyAreSet() {
         BallOdds odds = BallOdds.of(MatchType.FIFTY_OVER);
-        BallOdds.Approach set = odds.withConfidence(BallOdds.Approach.NEUTRAL, new Confidence(-1, 0),
-                BatterState.faced(BallOdds.BALLS_TO_GET_SET));
+        Approach set = new Confidence(-1, 0).apply(Approach.NEUTRAL, BatterState.faced(Temperament.BALLS_TO_GET_SET));
         assertEquals(1, set.wicketFactor(), 1e-12);
         assertEquals(1, set.scoringFactor(), 1e-12);
-        BallOdds.Approach halfway = odds.withConfidence(BallOdds.Approach.NEUTRAL, new Confidence(-1, 0),
-                BatterState.faced(BallOdds.BALLS_TO_GET_SET / 2));
-        assertEquals(1 + BallOdds.CONFIDENT_START / 4, halfway.wicketFactor(), 1e-12);
+        Approach halfway = new Confidence(-1, 0).apply(Approach.NEUTRAL, BatterState.faced(Temperament.BALLS_TO_GET_SET / 2));
+        assertEquals(1 + Confidence.CONFIDENT_START / 4, halfway.wicketFactor(), 1e-12);
     }
 
     @Test
     void aBowlerAmongTheWicketsTakesMoreOnEveryBall() {
         BallOdds odds = BallOdds.of(MatchType.TEST);
-        BatterState set = BatterState.faced(BallOdds.BALLS_TO_GET_SET);
-        assertEquals(1 + BallOdds.CONFIDENT_BOWLING,
-                odds.withConfidence(BallOdds.Approach.NEUTRAL, new Confidence(0, 1), set).wicketFactor(), 1e-12);
-        assertEquals(1 - BallOdds.CONFIDENT_BOWLING,
-                odds.withConfidence(BallOdds.Approach.NEUTRAL, new Confidence(0.5, -1), set).wicketFactor(), 1e-12);
+        BatterState set = BatterState.faced(Temperament.BALLS_TO_GET_SET);
+        assertEquals(1 + Confidence.CONFIDENT_BOWLING,
+                new Confidence(0, 1).apply(Approach.NEUTRAL, set).wicketFactor(), 1e-12);
+        assertEquals(1 - Confidence.CONFIDENT_BOWLING,
+                new Confidence(0.5, -1).apply(Approach.NEUTRAL, set).wicketFactor(), 1e-12);
     }
 
     @Test

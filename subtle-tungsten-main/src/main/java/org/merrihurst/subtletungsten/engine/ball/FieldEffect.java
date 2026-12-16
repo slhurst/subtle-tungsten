@@ -11,7 +11,7 @@ import java.util.Objects;
  * stands for the standard field of whatever phase and bowler the ball turns out to have.
  * <p>
  * A field is only ever measured against the standard one, so that the standard field leaves the odds exactly as the
- * phase's calibration has them (see {@code BallOdds.inPhase}).
+ * phase's calibration has them (see {@code Approach.inPhase}).
  */
 public sealed interface FieldEffect {
 

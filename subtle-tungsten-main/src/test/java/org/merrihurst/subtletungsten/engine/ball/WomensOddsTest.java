@@ -100,7 +100,7 @@ class WomensOddsTest {
 
     @Test
     void aShiftNeverLeavesTooFewCatches() {
-        DismissalMix shifted = new DismissalMix(40, 30, 10, 5).shifted(new BallOdds.DismissalShift(2, 2, 2, 2));
+        DismissalMix shifted = new DismissalMix(40, 30, 10, 5).shifted(new DismissalMix.Shift(2, 2, 2, 2));
         assertEquals(DismissalMix.LEAST_CAUGHT_ROLLS, shifted.caught(), 1e-9);
     }
 

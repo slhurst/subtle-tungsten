@@ -15,7 +15,7 @@ running ability.
   all equal their headlines plays by their headlines alone, and the shorter constructors give such a player. So the attributes are opt-in
   per player, and `InningsSimulatorDeterminismTest`, whose teams are written out unrated, guards the neutral path.
   Generated players, men's and women's, get gaps, close catching and throwing for everyone. Where a gap of zero would
-  still put a multiplication on the path, the code leaves it out, as `BallOdds` does for nerves, so the floating-point
+  still put a multiplication on the path, the code leaves it out, as `PressureOdds` does for nerves, so the floating-point
   sums stay the same.
 - **Nothing is drawn from a match's streams, nor from the world's.** A generated player's finer attributes are
   derived from their id and their existing ratings by a generator seeded from the id, as `Temperament` and
@@ -44,9 +44,9 @@ their finer ratings at their headline.
 
 `composure` is a batter's temperament: how much the pressure of a match tells on them. It scales the parts of the
 wicket chance that pressure adds: the dot balls beyond the format's usual run and a big occasion's nerves
-(`BallOdds.underPressure`), and the extra risk in the nineties (`BallOdds.whenFaced`). Each is multiplied by
+(`PressureOdds.underPressure`), and the extra risk in the nineties (`Temperament.whenFaced`). Each is multiplied by
 `clamp(1 - gap / COMPOSURE_POINTS, 0, 2)`: linear in the gap, so a batter `COMPOSURE_POINTS` above their overall
-rating feels none of it, and as far below feels it twice over (`BallOdds.calm`). The settled partnership's relief and the neutral factor
+rating feels none of it, and as far below feels it twice over (`Temperament.calm`). The settled partnership's relief and the neutral factor
 are left alone, so a composed batter isn't simply a better one. `COMPOSURE_POINTS` is 20, beyond the widest gap a
 career's batters are given (12), so none is at either end. Both calculators that use `BallOdds` apply it, the
 probability-based one included, as it's the only batting trait that doesn't need the attribute-based edge.
@@ -85,7 +85,7 @@ is placed by catching alone. Without a field set, nobody is known to be close, s
 `throwing` is a fielder's arm. Its gap from their speed, averaged over the fielders who aren't the keeper or the
 bowler, is the side's arm for an over (`OverCalculator.arm`): a new component on `Delivery`, worked out from the
 conditions' bowling side as the keeper's keeping is, and zero for a side whose throwing all equals its speed. The
-attribute-based calculator takes it, point for point, off the batters' running gap (`BallOdds.running` and
+attribute-based calculator takes it, point for point, off the batters' running gap (`Running.running` and
 `runOutRisk`), so a strong-armed side turns fewer singles into twos and runs more batters out. Who makes a run out is
 still chosen by speed.
 

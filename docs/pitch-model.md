@@ -137,7 +137,7 @@ preference per progress together set spin's share by innings.
   edge, which is kept only for a neutral one, as accuracy has already decided where the ball landed. A landed ball is a
   wide only if it passes the batter, after moving off the pitch, beyond the format's `WideLines` (stricter in
   limited-overs cricket, and on the leg side there), so wides come from how far a bowler's line strays rather than from
-  the format's rate scaled by `BallOdds`' accuracy and style terms, and no ball the pitch map shows near the stumps is a
+  the format's rate scaled by `ExtraOdds`' accuracy and style terms, and no ball the pitch map shows near the stumps is a
   wide. The extras draw is still made, so as many numbers are drawn; it only decides the other extras. The other
   calculators ignore the landing.
 
