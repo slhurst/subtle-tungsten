@@ -1,6 +1,5 @@
 package org.merrihurst.subtletungsten.league.career;
 
-import org.merrihurst.subtletungsten.model.Difficulty;
 import org.merrihurst.subtletungsten.league.board.Appointment;
 import org.merrihurst.subtletungsten.league.board.ManagementState;
 import org.merrihurst.subtletungsten.league.coaches.Coaches;
@@ -10,6 +9,7 @@ import org.merrihurst.subtletungsten.league.records.Matchups;
 import org.merrihurst.subtletungsten.league.records.RecordBook;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.model.Category;
+import org.merrihurst.subtletungsten.model.Difficulty;
 
 import java.util.List;
 import java.util.OptionalInt;
@@ -297,6 +297,7 @@ public record Career(long seed, int season, int week, String userName, World wor
         List<NewsItem> all = new java.util.ArrayList<>(added.reversed());
         all.addAll(news);
         return new Career(seed, season, week, userName, world, market, squads, competition, money, management,
-                all.stream().limit(NEWS_KEPT).toList(), own, id, decided, groundstaff, coaches, women, recordBook, matchups, difficulty);
+                all.stream().limit(NEWS_KEPT).toList(), own, id, decided, groundstaff, coaches, women, recordBook,
+                matchups, difficulty);
     }
 }

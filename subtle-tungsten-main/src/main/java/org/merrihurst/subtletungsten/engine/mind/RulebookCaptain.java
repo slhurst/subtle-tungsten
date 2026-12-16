@@ -29,7 +29,9 @@ import org.springframework.stereotype.Component;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.BooleanSupplier;
 import java.util.function.Function;
+import java.util.function.LongSupplier;
 
 /**
  * A captain who goes by the engine's rules of thumb, so decides exactly as the computer did before it had a captain,
@@ -88,15 +90,21 @@ public class RulebookCaptain implements Captain {
         return new RulebookCaptain(bowlerChooser, newBall, levels);
     }
 
-    /**
-     * @return whether the side's captain misses the call: by the captain's own tactics and nerve at normal difficulty,
-     * more often on an easy game, and never on a hard one
-     */
     private boolean misses(Team side, Captaincy.Call call, Innings innings, PartOver current) {
+        return misses(side, call, () -> Captaincy.lapses(side, call, innings, current),
+                () -> Captaincy.situation(innings, current));
+    }
+
+    /**
+     * @param ordinarily whether the captain misses the call by their own tactics and nerve
+     * @param situation  what the call is made on, which seeds an easy game's lapses
+     * @return whether the side's captain misses the call: as they would ordinarily at normal difficulty, more often
+     * on an easy game, and never on a hard one
+     */
+    private boolean misses(Team side, Captaincy.Call call, BooleanSupplier ordinarily, LongSupplier situation) {
         return switch (difficulty.apply(side)) {
-            case NORMAL -> Captaincy.lapses(side, call, innings, current);
-            case EASY -> Captaincy.lapses(side, call, innings, current)
-                    || Captaincy.easedOff(side, call, Captaincy.situation(innings, current));
+            case NORMAL -> ordinarily.getAsBoolean();
+            case EASY -> ordinarily.getAsBoolean() || Captaincy.easedOff(side, call, situation.getAsLong());
             case HARD -> false;
         };
     }
@@ -180,12 +188,8 @@ public class RulebookCaptain implements Captain {
         boolean batFirst = TossChooser.batsFirst(match.type(),
                 TossChooser.pitchAsRead(match.surface().type(), match.ground(), side), match.weather());
         // The toss is never a critical moment: nothing has happened yet
-        boolean missed = switch (difficulty.apply(side)) {
-            case NORMAL -> Captaincy.lapses(side, Captaincy.Call.TOSS, false, match.id());
-            case EASY -> Captaincy.lapses(side, Captaincy.Call.TOSS, false, match.id())
-                    || Captaincy.easedOff(side, Captaincy.Call.TOSS, match.id());
-            case HARD -> false;
-        };
+        boolean missed = misses(side, Captaincy.Call.TOSS,
+                () -> Captaincy.lapses(side, Captaincy.Call.TOSS, false, match.id()), match::id);
         return batFirst != missed;
     }
 

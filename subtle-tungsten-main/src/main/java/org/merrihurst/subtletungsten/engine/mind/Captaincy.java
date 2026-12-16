@@ -24,6 +24,9 @@ import java.util.SplittableRandom;
  *     which a captain of the best tactics always makes, and anyone else now and then misses (see
  *     {@link #lapses}).</li>
  * </ul>
+ * The computer's captain misses more on an easy game, and on a hard one none at all, whatever their tactics (see
+ * {@code Difficulty} and {@link RulebookCaptain#at}).
+ * <p>
  * Nothing here draws from any match's generators. Whether a captain misses a call comes from a generator seeded from
  * the innings as it stands and the call, so asking again about the same innings gives the same answer, as a
  * {@link Captain} must.

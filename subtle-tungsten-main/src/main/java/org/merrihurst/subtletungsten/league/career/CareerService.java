@@ -1,10 +1,10 @@
 package org.merrihurst.subtletungsten.league.career;
 
-import org.merrihurst.subtletungsten.model.Difficulty;
 import org.merrihurst.subtletungsten.engine.moment.Stakes;
 import org.merrihurst.subtletungsten.league.competition.CupRound;
 import org.merrihurst.subtletungsten.match.MatchService;
 import org.merrihurst.subtletungsten.match.MatchSetup;
+import org.merrihurst.subtletungsten.model.Difficulty;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
@@ -227,6 +227,8 @@ public class CareerService {
             Match match = setup.createLeagueMatch(clientId, token, prepared.playerTeam(), prepared.opposition(),
                     prepared.type(), prepared.weather(), prepared.surface(), prepared.coin(), prepared.fitness(),
                     prepared.ground(), identified.userCategory(), prepared.reserves());
+            // Before anyone can toss for it: the client isn't told of the match until this call, under the career's
+            // lock, returns
             setup.setDifficulty(clientId, match.id(), identified.difficulty());
             return Change.of(engine.linked(identified, prepared, match.id()), match.id());
         });
