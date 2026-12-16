@@ -224,8 +224,9 @@ function createMoments(options) {
     // The scoreline is the server's, so the page does no sums of its own (MatchState.Scoreline)
     function describe(ball) {
         var scoreline = ball.moment && ball.moment.scoreline;
+        var chance = ball.moment && ball.moment.chance;
         return { before: (ball.over - 1) + "." + ball.ball + " " + ball.bowler + " to " + ball.batter,
-            after: describeBall(ball), scoreBefore: scoreline && scoreline.before,
+            after: describeBall(ball) + (chance ? ". " + chance : ""), scoreBefore: scoreline && scoreline.before,
             scoreAfter: scoreline && scoreline.after };
     }
 

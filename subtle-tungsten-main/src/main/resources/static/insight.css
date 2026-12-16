@@ -140,6 +140,7 @@
 
 .chart-line.series-you { stroke: var(--st-series-you); }
 .chart-line.series-them { stroke: var(--st-series-them); }
+.chart-line.series-draw { stroke: var(--bs-secondary-color); stroke-dasharray: 3 3; }
 .chart-line.series-second { stroke-dasharray: 6 3; }
 
 .chart-dot {

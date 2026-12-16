@@ -50,11 +50,17 @@ test("plays a T20 over, and the highlights of the finished match", async ({ page
         await expect(page.locator("#thisOver .ball").first()).toBeVisible();
     });
 
+    await test.step("chart the chances", async () => {
+        await page.locator("#wormTab").click();
+        await expect(page.locator("#winChance polyline").first()).toBeVisible({ timeout: 60000 });
+    });
+
     await test.step("simulate the rest", async () => {
         // A moment still being played has the button under its picture if it fills the window, which it doesn't here
         await page.locator("#playOut").click();
         await page.locator("#playOutConfirm").click();
         await expect(page.getByRole("heading", { name: "Match end" })).toBeVisible({ timeout: 60000 });
+        await expect(page.locator("#winChance polyline").first()).toBeVisible({ timeout: 60000 });
     });
 
     await test.step("watch a highlight", async () => {

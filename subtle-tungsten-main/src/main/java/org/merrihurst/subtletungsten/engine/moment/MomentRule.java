@@ -49,6 +49,14 @@ public final class MomentRule {
     static final int HAT_TRICK = 95;
     static final int RECORD = 95;
     static final int RESULT = Moment.MAX_WEIGHT;
+    /** A ball that swung the chances (see {@link Swings}): as much as a review, so a big moment. */
+    static final int SWING = 75;
+    /** Only a ball in a chase's last overs, or near its last runs or wickets, is worth asking about a swing. */
+    static final int CRUNCH_BALLS = 60;
+    static final int CRUNCH_RUNS = 60;
+    static final int CRUNCH_WICKETS = 3;
+    /** In the last two overs of a limited-overs chase even a dot ball can swing it. */
+    static final int EVERY_BALL_COUNTS = 12;
 
     /**
      * What a moment gains while the match could go either way: enough to take a four past
@@ -63,6 +71,21 @@ public final class MomentRule {
     /** With its last wickets in hand, a chase is close if it needs no more than this. */
     static final int CLOSE_RUNS = 30;
 
+
+    /**
+     * Says whether a ball swung the chances of the result far enough to be a moment, which takes playing the match on
+     * many times. It's only asked about the few balls that could have: see {@link #CRUNCH_BALLS}.
+     */
+    @FunctionalInterface
+    public interface Swings {
+        Swings NONE = (_, _) -> false;
+
+        /**
+         * @param over which over of the innings, counting from 0
+         * @param ball which of the over's deliveries, counting from 0
+         */
+        boolean swung(int over, int ball);
+    }
 
     private MomentRule() {
     }
@@ -122,11 +145,27 @@ public final class MomentRule {
     }
 
     /**
+     * As {@link #of(Match, Innings, Stakes)}, with the balls that swung the result counted as moments too.
+     */
+    public static List<List<Optional<Moment>>> of(Match match, Innings innings, Stakes stakes, Swings swings) {
+        return of(match, innings, stakes, RecordBars.NONE, swings);
+    }
+
+    /**
      * As {@link #of(Match, Innings, Stakes)}, for a match in which records can be broken.
      *
      * @param records what stood before the match, which the match's earlier inningses may already have gone past
      */
     public static List<List<Optional<Moment>>> of(Match match, Innings innings, Stakes stakes, RecordBars records) {
+        return of(match, innings, stakes, records, Swings.NONE);
+    }
+
+    /**
+     * As {@link #of(Match, Innings, Stakes, RecordBars)}, with the balls that swung the result counted too.
+     */
+    public static List<List<Optional<Moment>>> of(Match match, Innings innings, Stakes stakes, RecordBars records,
+                                                  Swings swings) {
+        boolean chasing = match.inningses().indexOf(innings) == match.type().getMaxInningsesPerTeam() * 2 - 1;
         RecordBars bars = records;
         for (Innings earlier : match.inningses()) {
             if (earlier == innings || records.equals(RecordBars.NONE)) {
@@ -146,13 +185,19 @@ public final class MomentRule {
             List<Optional<Moment>> inOver = new ArrayList<>();
             for (int b = 0; b < balls.size(); b++) {
                 boolean last = o == overs.size() - 1 && b == balls.size() - 1;
-                inOver.add(tally.next(over.bowler(), balls.get(b), last ? ended : Optional.empty()));
+                boolean swung = chasing && tally.crunch(balls.get(b)) && swings.swung(o, b);
+                inOver.add(tally.next(over.bowler(), balls.get(b), last ? ended : Optional.empty(), swung));
             }
             moments.add(List.copyOf(inOver));
         }
         if (partOver != null) {
-            moments.add(partOver.balls().stream().map(b -> tally.next(partOver.bowler(), b, Optional.empty()))
-                    .toList());
+            List<Optional<Moment>> inOver = new ArrayList<>();
+            for (int b = 0; b < partOver.balls().size(); b++) {
+                BallResult ball = partOver.balls().get(b);
+                boolean swung = chasing && tally.crunch(ball) && swings.swung(overs.size(), b);
+                inOver.add(tally.next(partOver.bowler(), ball, Optional.empty(), swung));
+            }
+            moments.add(List.copyOf(inOver));
         }
         return List.copyOf(moments);
     }
@@ -165,14 +210,14 @@ public final class MomentRule {
         RecordBars raised = bars;
         for (Over over : innings.getOvers()) {
             for (BallResult ball : over.ballResults()) {
-                tally.next(over.bowler(), ball, Optional.empty());
+                tally.next(over.bowler(), ball, Optional.empty(), false);
                 raised = tally.raise(raised, over.bowler(), ball);
             }
         }
         PartOver partOver = innings.getPartOver();
         if (partOver != null) {
             for (BallResult ball : partOver.balls()) {
-                tally.next(partOver.bowler(), ball, Optional.empty());
+                tally.next(partOver.bowler(), ball, Optional.empty(), false);
                 raised = tally.raise(raised, partOver.bowler(), ball);
             }
         }
@@ -229,7 +274,8 @@ public final class MomentRule {
         /**
          * @param endedMatch who won the match on this ball, if it's the one the match ended on
          */
-        Optional<Moment> next(Player bowler, BallResult ball, Optional<Moment.Celebration> endedMatch) {
+        Optional<Moment> next(Player bowler, BallResult ball, Optional<Moment.Celebration> endedMatch,
+                              boolean swung) {
             // How things stood as the ball was bowled is what made it matter
             boolean onTheLine = onTheLine();
             int scoreBefore = scores.getOrDefault(ball.batter(), 0);
@@ -295,6 +341,9 @@ public final class MomentRule {
             if (ball.missed() != null) {
                 pick.offer(Moment.Kind.DROPPED, DROPPED);
             }
+            if (swung) {
+                pick.offer(Moment.Kind.SWING, SWING);
+            }
             return pick.moment((onTheLine ? ON_THE_LINE : 0) + stakes.lift());
         }
 
@@ -304,6 +353,23 @@ public final class MomentRule {
         RecordBars raise(RecordBars before, Player bowler, BallResult ball) {
             return before.raisedBy(scores.getOrDefault(ball.batter(), 0), wicketsBy.getOrDefault(bowler, 0),
                     concededBy.getOrDefault(bowler, 0), stand.wicket(), stand.runs(), runs);
+        }
+
+        /**
+         * @return whether the ball, about to be counted, could swing a chase: see {@link Swings}
+         */
+        boolean crunch(BallResult ball) {
+            Integer target = innings.getRunsToWin();
+            if (target == null || runs >= target) {
+                return false;
+            }
+            boolean big = ball.wicket() || ball.batterRuns() >= 4;
+            if (innings.getMatchType().isMultiDay()) {
+                int inHand = innings.getBattingTeam().players().size() - 1 - wickets;
+                return big && (target - runs <= CRUNCH_RUNS || inHand <= CRUNCH_WICKETS);
+            }
+            long ballsLeft = (long) innings.getMaxOvers() * innings.getMatchType().ballsPerOver() - legalBalls;
+            return ballsLeft <= EVERY_BALL_COUNTS || big && ballsLeft <= CRUNCH_BALLS;
         }
 
         /**

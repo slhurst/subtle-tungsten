@@ -165,35 +165,41 @@ public record MatchState(long matchId, String error, boolean inningsComplete,
      * What makes a ball worth stopping for.
      *
      * @param kind   {@code "RESULT"}, {@code "MILESTONE"}, {@code "REVIEW"}, {@code "WICKET"}, {@code "SIX"},
-     *               {@code "FOUR"} or {@code "DROPPED"}. A ball that is several of them has the first
+     *               {@code "FOUR"}, {@code "DROPPED"} or {@code "SWING"}. A ball that is several of them has the first
      * @param weight from 0 to 100, how much it matters
      * @param script    how to play it in 3D, or {@code null} if it has none and keeps the flourish: because it can't
      *                  be scripted, or because the page wouldn't play it
      * @param scoreline how the batting side stood before the ball and after it, which the picture shows while it plays,
      *                  as a scoreboard would be out of sight. {@code null} for a moment told without one
+     * @param chance    how the ball moved the chances of the result, e.g. {@code "Surrey's win chance 32% to 61%"},
+     *                  or {@code null} if it wasn't worked out
      */
-    public record Moment(String kind, int weight, MomentScript script, Scoreline scoreline) {
+    public record Moment(String kind, int weight, MomentScript script, Scoreline scoreline, String chance) {
 
         /**
          * A moment with no script.
          */
         public Moment(String kind, int weight) {
-            this(kind, weight, null, null);
+            this(kind, weight, null, null, null);
         }
 
         /**
          * A moment told without its scoreline.
          */
         public Moment(String kind, int weight, MomentScript script) {
-            this(kind, weight, script, null);
+            this(kind, weight, script, null, null);
         }
 
         public Moment withScript(MomentScript script) {
-            return new Moment(kind, weight, script, scoreline);
+            return new Moment(kind, weight, script, scoreline, chance);
+        }
+
+        public Moment withChance(String chance) {
+            return new Moment(kind, weight, script, scoreline, chance);
         }
 
         public Moment withScoreline(Scoreline scoreline) {
-            return new Moment(kind, weight, script, scoreline);
+            return new Moment(kind, weight, script, scoreline, chance);
         }
     }
 

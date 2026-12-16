@@ -641,4 +641,30 @@ class MomentRuleTest {
         assertEquals(momentsOf(MatchType.TWENTY_OVER, runs(6), bowled(striker)),
                 momentsAgainst(RecordBars.NONE, runs(6), bowled(striker)));
     }
+
+    @Test
+    void aBallThatSwungAChaseIsAMomentEvenIfItWasADot() {
+        Innings first = innings(MatchType.TWENTY_OVER);
+        first.setRunsToWin(null);
+        Innings chase = innings(MatchType.TWENTY_OVER);
+        chase.setRunsToWin(100);
+        chase.setMaxOvers(2);
+        over(chase, bowler, dot(), dot(), dot(), dot(), dot(), dot());
+
+        List<List<Optional<Moment>>> moments = MomentRule.of(match(MatchType.TWENTY_OVER, first, chase), chase,
+                Stakes.NONE, (over, ball) -> ball == 2);
+
+        assertEquals(moment(Moment.Kind.SWING, MomentRule.SWING), moments.getFirst().get(2));
+        assertEquals(Optional.empty(), moments.getFirst().get(1));
+    }
+
+    @Test
+    void aSwingIsOnlyAskedAboutInAChase() {
+        Innings innings = innings(MatchType.TWENTY_OVER);
+        over(innings, bowler, runs(6), bowled(striker), dot(), dot(), dot(), dot());
+
+        MomentRule.of(match(MatchType.TWENTY_OVER, innings), innings, Stakes.NONE, (over, ball) -> {
+            throw new AssertionError("asked about a first innings");
+        });
+    }
 }

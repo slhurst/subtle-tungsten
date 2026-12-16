@@ -524,6 +524,22 @@ public class InningsCalculator {
     }
 
     /**
+     * Bowls the rest of an over stopped part way through, whatever it's waiting for, with {@code standIn} making any
+     * decision it needs first. It's for playing on from a position in the middle of an over.
+     */
+    public OverOutcome playOn(Innings innings, Captain standIn, PitchAttributes pitch, Workload workload,
+                              Weather weather) {
+        PartOver partOver = innings.getPartOver();
+        if (partOver == null) {
+            throw new IllegalStateException("No over is part way through");
+        }
+        Captains both = Captains.both(standIn);
+        return partOver.awaitingReview() || partOver.needsBatter() || !bench(innings, partOver).isEmpty()
+                ? captainDecides(innings, both, standIn, pitch, workload, weather)
+                : bowl(innings, partOver, both, pitch, workload, weather);
+    }
+
+    /**
      * Ends the innings by declaring.
      */
     public OverOutcome declare(Innings innings) {

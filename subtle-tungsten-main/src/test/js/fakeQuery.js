@@ -181,7 +181,7 @@ function fakePage() {
             // An element removed from the page, as the "nothing yet" line is, is no longer found
             return new Query(ids.map((m) => element(m[1])).filter((e) => !e.removed));
         }
-        if (target === ".chart") {
+        if (target === ".chart[data-chart]") {
             return new Query([]);
         }
         throw new Error("Unsupported selector: " + target);

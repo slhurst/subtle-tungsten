@@ -54,6 +54,9 @@ ball calculator profiles.
   What a match is beyond its cricket (ground, crowd, kits, stakes) is an `Occasion`, which `MatchService` gets from
   `Occasions` before it takes any lock: `CareerOccasions` reads the career for it, and the career's lock comes before
   a match's. It reaches the page once a reply (`MatchState.setting`), not in every script.
+- `engine.chance.WinSimulator` finds the chances of each result from any ball by playing the rest of the match out on
+  copies, with generators of its own; `match.WinChances` keeps them, and tells `MomentRule` which balls swung the
+  match. `docs/win-probability.md` has the design.
 - `static/moments3d.js` is the 3D stage those moments are shown on (`docs/3d-moments.md`): the page's one ES
   module, imported with `import()` when a moment is played, which finds three.js (a webjar) through
   the import map in `partials/head.mustache`. It only draws a `MomentScript`; anything that decides where something

@@ -10,17 +10,10 @@ after each, so totals stay realistic.
 
 ## Where to start
 
-1. **Win probability (A1)**: the highest value for the least new machinery, since the fast simulator exists.
-2. **Scenarios (A2)**: a new way to play that needs no career, built from the same pieces.
+1. **Scenarios (A2)**: a new way to play that needs no career, built from the same pieces.
 
 ## A. New ways to play
 
-- **A1. Win probability and "what the sim thinks".** From any ball, play the rest of the match a few hundred times
-  with the carried-forward simulator (`InningsCalculator.following`, `MatchMinds.Following`, as `FixtureSimulator`
-  does) on a copy of the match, and show the win/draw/loss split. Uses: a line on the insight worm
-  (`MatchInsights`, `insight.js`), a new input to `MomentRule` (a ball that swings the chance by 20 points is a
-  moment), and "turning point" in the end-of-match page. Must draw from its own generator and never touch the
-  match's streams.
 - **A2. Scenarios.** Start a match from a set position: "defend 9 off the last over", "bat out 40 overs on day five
   with four wickets left", "chase 280 from 30 for 3". A scenario is a small record (format, sides, score, overs,
   pitch, target) that `MatchSetup` plays up to with a seeded simulator, then hands over. A fixed seed gives everyone

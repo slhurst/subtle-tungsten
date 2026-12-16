@@ -42,12 +42,20 @@ public class Highlights {
 
     private final MatchService matches;
     private final Occasions occasions;
+    private final WinChances chances;
 
     /**
      * Highlights of matches that are all played for themselves at a plain ground.
      */
     public Highlights(MatchService matches) {
-        this(matches, Occasions.NONE);
+        this(matches, Occasions.NONE, WinChances.NONE);
+    }
+
+    /**
+     * Highlights that say nothing of the chances of the result.
+     */
+    public Highlights(MatchService matches, Occasions occasions) {
+        this(matches, occasions, WinChances.NONE);
     }
 
     /**
@@ -55,7 +63,8 @@ public class Highlights {
      *                  did as it was bowled and is scripted for the same rope
      */
     @Autowired
-    public Highlights(MatchService matches, Occasions occasions) {
+    public Highlights(MatchService matches, Occasions occasions, WinChances chances) {
+        this.chances = chances;
         this.matches = matches;
         this.occasions = occasions;
     }
@@ -168,9 +177,9 @@ public class Highlights {
      * @return the moment each ball of the match is, if it's one, by innings, over and delivery. Each innings is read
      * under its own lock, one at a time, though nothing changes in a match that's over
      */
-    private static List<List<List<Optional<Moment>>>> moments(Match match, Occasion occasion) {
+    private List<List<List<Optional<Moment>>>> moments(Match match, Occasion occasion) {
         return match.inningses().stream()
-                .map(innings -> MatchService.locked(innings, () -> InningsView.moments(match, innings, occasion)))
+                .map(innings -> MatchService.locked(innings, () -> InningsView.moments(match, innings, occasion, chances)))
                 .toList();
     }
 
@@ -226,10 +235,10 @@ public class Highlights {
      * @param inOver  the moment each of the over's deliveries is
      * @return the over's balls as the innings page was sent them, each moment with its script if it has one
      */
-    private static List<MatchState.Ball> over(Match match, int innings, int over, List<Optional<Moment>> inOver,
+    private List<MatchState.Ball> over(Match match, int innings, int over, List<Optional<Moment>> inOver,
                                               Occasion occasion) {
         return MatchService.locked(match.inningses().get(innings),
-                () -> InningsView.overBalls(match, innings + 1, over, inOver, occasion));
+                () -> InningsView.overBalls(match, innings + 1, over, inOver, occasion, chances));
     }
 
     /**
@@ -267,6 +276,7 @@ public class Highlights {
             case SIX -> "Six";
             case FOUR -> "Four";
             case DROPPED -> "Dropped";
+            case SWING -> "Turning point";
         };
     }
 
