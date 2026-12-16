@@ -154,7 +154,7 @@ class ReviewServiceTest {
         assertFalse(decided.batterChoices().isEmpty());
         assertEquals(1, decided.reviews().battingReviews());
         assertTrue(decided.reviews().verdict().startsWith("Review by You: the decision stands. You1 is out, lbw b "));
-        assertTrue(line(decided, 1).text().endsWith("Reviewed, and the decision stands"));
+        assertTrue(line(decided, 1).text().endsWith("Reviewed, and the decision stands. A golden duck for You1"));
 
         // The rest of the over can stop for another
         appeals.add(lbw(true, false, 10));
@@ -318,7 +318,7 @@ class ReviewServiceTest {
 
         InningsView bowled = view(service.handle(client, id, at(id), new MatchCommand.NextOver()));
 
-        assertTrue(line(bowled, 1).text().endsWith("Given not out, but overturned on review"));
+        assertTrue(line(bowled, 1).text().endsWith("Given not out, but overturned on review. A golden duck for You1"));
         assertEquals(List.of(CommentaryLine.Kind.WICKET, CommentaryLine.Kind.REVIEW),
                 line(bowled, 1).callouts().stream().map(CommentaryLine.Callout::kind).toList());
     }

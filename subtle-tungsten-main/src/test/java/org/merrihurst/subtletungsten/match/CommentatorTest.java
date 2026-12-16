@@ -113,6 +113,18 @@ class CommentatorTest {
     }
 
     @Test
+    void theLineRecallsTheBowlerWhoHadTheBatterInTheFirstInnings() {
+        Innings first = innings();
+        bowl(first, runs(1), out(WicketType.BOWLED, null));
+        Innings third = innings();
+        third.setPartOver(new PartOver(anderson, ImmutableList.of(runs(1)), amla, cook));
+        Innings second = new Innings(england, africa, _ -> false, MatchType.TEST);
+        Match match = new Match(1, ImmutableList.of(first, second, third), england, africa, MatchType.TEST);
+        String line = Commentator.commentary(match).getFirst().text();
+        assertTrue(line.endsWith(". Anderson had Amla in the first innings"), line);
+    }
+
+    @Test
     void theDotBallThatBuildsPressureSaysSoOncePerRunOfDots() {
         Innings innings = innings();
         bowl(innings, runs(0), runs(0), runs(0), runs(0), runs(0), runs(0));

@@ -62,6 +62,9 @@ ball calculator profiles.
   (`DevMomentsController`, `dev/moments.js`, only under the `dev` profile; the README has its
   parameters). Its simpler kinds are written out in `dev/moments.js`; the rest are the director's own scripts of
   made-up balls (`DevMomentBalls`), so a new kind of scene is added there.
+- The commentary (`match.Commentator`) is rebuilt from the scorecard on each request and draws nothing at random.
+  What a ball recalls of earlier ones is `CommentaryMemory`'s, told every ball of every innings in order, so a new
+  callback is added there and must look only backwards. `docs/commentary.md` has the design.
 - A finished match's end page plays its moments again as a reel (`match.Highlights`, `HighlightsController`,
   `static/highlights.js`). A highlight is rebuilt by `InningsView.overBalls`, which also describes the over being
   played, so whatever changes how a ball or its moment is described changes both alike.
