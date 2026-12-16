@@ -47,9 +47,6 @@ after each, so totals stay realistic.
   `captaincy.md`). It gives squad rotation and contracts a cost beyond money.
 - **B5. The press.** `NewsItem`s report results. Add previews and reaction written from the stakes
   (`FixtureStakes`), form and rivalries, and a season-end written review. Pure text from existing facts.
-- **B6. Commentary with memory.** `Commentator` describes each ball alone. Let it refer back: "that's the third
-  time he's played and missed this over", "his first boundary in 40 balls", "same bowler who had him in the first
-  innings".
 
 ## C. Engineering
 

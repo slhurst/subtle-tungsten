@@ -54,7 +54,8 @@ import java.util.stream.Stream;
  * Writes the commentary on the latest innings of a match. The wording of each ball is picked by the match, innings,
  * over and delivery numbers alone, so a ball always reads the same however often it's asked for, and commentating
  * never draws from a random generator that decides play. A line depends only on its ball and those before it, so it
- * gives nothing away about what comes next.
+ * gives nothing away about what comes next. What a ball calls to mind from earlier in the match is
+ * {@link CommentaryMemory}'s to say.
  * <p>
  * Where a ball is said to have gone is where {@link ShotDirection} draws it, and a change of field is called out on the
  * first ball bowled to it.
@@ -136,6 +137,7 @@ final class Commentator {
     private final Set<Player> resting = new HashSet<>();
     private int partnership;
     private Pressure pressure = Pressure.NONE;
+    private final CommentaryMemory memory;
 
     private final Function<BallResult, Trajectory> trajectories;
     private final Innings innings;
@@ -153,6 +155,30 @@ final class Commentator {
         this.inningsNumber = match.inningses().size();
         this.matchType = match.type();
         this.shortNames = shortNames(match.playerTeam(), match.opposingTeam());
+        this.memory = new CommentaryMemory(matchType, this::shortName);
+    }
+
+    /**
+     * Goes back over the earlier innings of the match, so the latest can be set against them.
+     */
+    private void recallEarlierInnings() {
+        for (Innings earlier : match.inningses().subList(0, inningsNumber - 1)) {
+            memory.startInnings();
+            earlier.getOvers().forEach(o -> recall(o.bowler(), o.ballResults()));
+            PartOver unfinished = earlier.getPartOver();
+            if (unfinished != null) {
+                recall(unfinished.bowler(), unfinished.balls());
+            }
+        }
+        memory.startInnings();
+    }
+
+    private void recall(Player bowler, List<BallResult> balls) {
+        memory.startOver();
+        for (int i = 0; i < balls.size(); i++) {
+            memory.remember(balls.get(i), bowler, i == 0);
+        }
+        memory.endOver(bowler);
     }
 
     /**
@@ -169,6 +195,7 @@ final class Commentator {
     static List<CommentaryLine> commentary(Match match, Function<BallResult, Trajectory> trajectories) {
         Innings innings = match.getLatestInnings();
         Commentator commentator = new Commentator(match, trajectories);
+        commentator.recallEarlierInnings();
         List<CommentaryLine> lines = new ArrayList<>();
         List<Over> overs = innings.getOvers();
         // A bowler who broke down did so in the last over they bowled, as they bowled no more after it
@@ -231,6 +258,7 @@ final class Commentator {
         int legalBalls = 0;
         int conceded = 0;
         boolean wicket = false;
+        memory.startOver();
         for (int i = 0; i < balls.size(); i++) {
             BallResult ball = balls.get(i);
             String label = (number - 1) + "." + (legalBalls + 1);
@@ -249,6 +277,7 @@ final class Commentator {
                     + (freeHit ? "free hit, " : "") + pitched(ball, bowler, number)
                     + (ball.appeal() == null ? outcome(ball, bowler, wording(number, i + 1), shot)
                     : appealed(ball, bowler, wording(number, i + 1), shot)) + struck(ball) + pressure(ball);
+            text = recalled(text, memory.remember(ball, bowler, i == 0));
             List<Callout> callouts = callouts(ball, bowler);
             if (fieldChange != null) {
                 callouts.addFirst(new Callout(Kind.FIELD, fieldChange));
@@ -279,6 +308,18 @@ final class Commentator {
             }
             lines.add(new CommentaryLine(number, i + 1, label, text, List.copyOf(callouts)));
         }
+        memory.endOver(bowler);
+    }
+
+    /**
+     * @return the line with what the ball brought to mind as a sentence after it, if anything
+     */
+    private static String recalled(String text, String remark) {
+        if (remark == null) {
+            return text;
+        }
+        boolean ended = text.endsWith("!") || text.endsWith(".");
+        return text + (ended ? " " : ". ") + remark;
     }
 
     /**
