@@ -59,13 +59,16 @@ public final class PlayerValuation {
      * {@link #CAPTAINCY_POINTS} for the best
      */
     public static double captaincyPoints(Player player) {
-        return captaincyPoints(Team.captaincyScore(player));
+        return pointsForCaptaincyScore(Team.captaincyScore(player));
     }
 
     /**
-     * @param score how well a player would captain, as {@link Team#captaincyScore} measures it, or as a club judges it
+     * @param score how well a player would captain on {@link Team#captaincyScore}'s scale (management plus tactics plus
+     *              the composure gap, {@link Team#AVERAGE_CAPTAINCY} for an average captain), as it is or as a club
+     *              judges it
+     * @return the points of ability that captaincy adds to the player's worth, as {@link #captaincyPoints(Player)}
      */
-    static double captaincyPoints(int score) {
+    static double pointsForCaptaincyScore(int score) {
         int average = Team.AVERAGE_CAPTAINCY;
         return Math.clamp((score - average) / (double) average, 0, 1) * CAPTAINCY_POINTS;
     }

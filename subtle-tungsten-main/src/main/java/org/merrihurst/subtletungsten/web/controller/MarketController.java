@@ -15,6 +15,7 @@ import org.merrihurst.subtletungsten.league.market.Role;
 import org.merrihurst.subtletungsten.league.market.Verdict;
 import org.merrihurst.subtletungsten.model.league.Contract;
 import org.merrihurst.subtletungsten.model.players.Player;
+import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.repository.ClubRepository;
 import org.merrihurst.subtletungsten.web.ClientSession;
 import org.springframework.http.HttpStatus;
@@ -407,8 +408,26 @@ public class MarketController {
                 c == null, contract, c == null ? "" : CareerPages.pounds(l.value()),
                 c == null ? "" : CareerPages.pounds(l.asking()), CareerPages.pounds(l.wage()),
                 l.interest().label(), order.finer() ? order.rank(l.player()) : null,
-                player.captaincy().management() + "/" + player.captaincy().tactics(),
-                SquadPickController.captaincyInFull(player));
+                captaincy(player), captaincyInFull(player));
+    }
+
+    /** What the market shows for a player whose captaincy nobody has rated, rather than an average captain's ratings. */
+    static final String UNRATED_CAPTAINCY = "\u2013";
+
+    /**
+     * @return the player's management and tactics, as the team sheet shows them, or a dash if nobody has rated their
+     * captaincy, whose ratings would only be an average captain's stood in for theirs
+     */
+    static String captaincy(Player player) {
+        return Team.captaincyRated(player)
+                ? player.captaincy().management() + "/" + player.captaincy().tactics() : UNRATED_CAPTAINCY;
+    }
+
+    /**
+     * @return how well the player would captain, in words, as the team sheet has it, or that nobody has rated it
+     */
+    static String captaincyInFull(Player player) {
+        return Team.captaincyRated(player) ? SquadPickController.captaincyInFull(player) : "Not rated";
     }
 
     private List<Approach> approaches(Career career) {

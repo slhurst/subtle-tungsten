@@ -92,10 +92,16 @@ class CaptaincyMarketTest {
         return world;
     }
 
+    /** Club 2 looks for a captain, at normal difficulty, as {@link ComputerMarket#trade} has it do. */
+    private static void seek(MarketBook book, Set<Integer> userClubs, int week) {
+        ComputerMarket.seekCaptain(book, 2, userClubs, week, Difficulty.NORMAL,
+                MarketJudgement.bestFirst(2, Difficulty.NORMAL));
+    }
+
     @Test
     void aClubWithoutAGoodCaptainSignsOne() {
         MarketBook book = world(false).open(0);
-        ComputerMarket.seekCaptain(book, 2, Set.of(1), 0, Difficulty.NORMAL);
+        seek(book, Set.of(1), 0);
         assertEquals(1, book.deals().size(), book.deals().toString());
         assertEquals(23, book.deals().getFirst().playerId());
         assertEquals(2, book.contract(23).orElseThrow().clubId());
@@ -104,7 +110,7 @@ class CaptaincyMarketTest {
     @Test
     void aClubWithAGoodCaptainLooksForNone() {
         MarketBook book = world(true).open(0);
-        ComputerMarket.seekCaptain(book, 2, Set.of(1), 0, Difficulty.NORMAL);
+        seek(book, Set.of(1), 0);
         assertTrue(book.deals().isEmpty());
     }
 
@@ -113,7 +119,7 @@ class CaptaincyMarketTest {
         MarketWorld world = world(false);
         world.players.replaceAll(p -> p.id() <= 20 ? captaining(p, CaptaincyAttributes.AVERAGE) : p);
         MarketBook book = world.open(0);
-        ComputerMarket.seekCaptain(book, 2, Set.of(1), 0, Difficulty.NORMAL);
+        seek(book, Set.of(1), 0);
         assertTrue(book.deals().isEmpty());
     }
 
@@ -123,7 +129,7 @@ class CaptaincyMarketTest {
         world.players.replaceAll(p -> p.id() == 23 ? captaining(MarketWorld.player(23, Role.BATTER, 40, 27, false),
                 GOOD) : p);
         MarketBook book = world.open(0);
-        ComputerMarket.seekCaptain(book, 2, Set.of(1), 0, Difficulty.NORMAL);
+        seek(book, Set.of(1), 0);
         assertTrue(book.deals().isEmpty());
     }
 
@@ -131,5 +137,26 @@ class CaptaincyMarketTest {
     void anOrdinaryClubJudgesAnUnratedPlayerByAbilityAlone() {
         assertEquals(MarketJudgement.judged(unrated, 3, Difficulty.NORMAL),
                 MarketJudgement.judgedWorth(unrated, 3, Difficulty.NORMAL));
+    }
+
+    @Test
+    void aClubNeverLooksForACaptainAmongTheUsersPlayers() {
+        MarketBook book = world(false).open(0);
+        seek(book, Set.of(1, 3), 0);
+        assertTrue(book.deals().isEmpty(), book.deals().toString());
+    }
+
+    @Test
+    void theUserHasTheFirstLookAtACaptainOutOfContract() {
+        MarketWorld world = world(false);
+        world.contracts.removeIf(c -> c.playerId() == 23);
+        MarketBook preSeason = world.open(0);
+        seek(preSeason, Set.of(1), 0);
+        assertTrue(preSeason.deals().isEmpty(), preSeason.deals().toString());
+
+        MarketBook midSeason = world.open(12);
+        seek(midSeason, Set.of(1), 12);
+        assertEquals(23, midSeason.deals().getFirst().playerId());
+        assertEquals(DealType.FREE_SIGNING, midSeason.deals().getFirst().type());
     }
 }

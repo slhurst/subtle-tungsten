@@ -14,6 +14,9 @@ import java.util.function.UnaryOperator;
  *                     as every side did before captains were, its decisions all by the engine's rules of thumb
  */
 public record Team(List<Player> players, String name, long id, Player wicketkeeper, Player captain) {
+    /** What {@link #captaincyScore} gives an average captain, whose composure is their batting. */
+    public static final int AVERAGE_CAPTAINCY = 2 * CaptaincyAttributes.AVERAGE_RATING;
+
     public Team {
         Preconditions.checkArgument(players.size() == 11, "Teams have 11 players");
         if (wicketkeeper != null) {
@@ -114,9 +117,6 @@ public record Team(List<Player> players, String name, long id, Player wicketkeep
         return player.captaincy().management() + player.captaincy().tactics()
                 + batting.composure() - batting.overallRating();
     }
-
-    /** What {@link #captaincyScore} gives an average captain, whose composure is their batting. */
-    public static final int AVERAGE_CAPTAINCY = 2 * CaptaincyAttributes.AVERAGE_RATING;
 
     /**
      * @return whether anybody has rated how the player would captain: not for the static sides' players, nor the tail

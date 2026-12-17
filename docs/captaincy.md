@@ -158,8 +158,13 @@ A good captain is worth more, and a computer club without one looks for one (`le
   first look at those whose contracts have just run out. It's a rule, not a chance, so it draws nothing from the
   market's generator. A club with a good captain, or whose players nobody has rated, does exactly as it did.
 - **Judgement.** A club wants players in the order of their worth as it judges it (`MarketJudgement.judgedWorth`):
-  at normal difficulty, ability and captaincy as they are. On an easy game a club misjudges captaincy as it does
-  ability, by up to 8 on each of management and tactics; a hard game's club sees captaincy as it is
+  at normal difficulty, ability and captaincy as they are. So at normal difficulty a better captain than average comes
+  a little ahead of a player of the same ability who isn't, where before the order went by ability alone: that's the
+  point of valuing captaincy, and it changes the market, never a ball's odds. On an easy game, where a club's mistake is
+  a hash of who the player is, it works out each player's worth once for its turn in a round, not at every comparison
+  of a sort. On an easy game a club misjudges captaincy as it does
+  ability, by up to 16 either way on the whole score (twice ability's 8, as the score is two ratings and a gap), any
+  amount within that as likely as another and the same each time it looks; a hard game's club sees captaincy as it is
   (`docs/difficulty.md`).
 - **Pages.** The market's results and a player's page there show their management/tactics and how they handle
   pressure, as the team sheet does.

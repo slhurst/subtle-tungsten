@@ -5,6 +5,9 @@ import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.model.players.Team;
 
 import java.util.Comparator;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.function.ToDoubleFunction;
 
 /**
  * How well a computer club judges which players are the better ones, which the game's {@link Difficulty} varies. It
@@ -56,8 +59,10 @@ final class MarketJudgement {
     /**
      * @return what the club takes the player's captaincy to be, on {@link Team#captaincyScore}'s measure: as it is at
      * normal difficulty, and on a hard one, since captaincy is no promise of what's to come; and on an easy game one it
-     * has wrong, by as much as {@link #MISJUDGEMENT} on each of management and tactics, the same each time it looks.
-     * Nobody misjudges a player whose captaincy nobody has rated, so such a player stays worth only their ability
+     * has wrong, the same way each time it looks, by up to twice {@link #MISJUDGEMENT} either way on the whole score,
+     * any amount within that as likely as another. Twice, because the score is two ratings out of 100 (and a gap), so
+     * that it's as far out as on ability for each of them at worst. Nobody misjudges a player whose captaincy nobody
+     * has rated, so such a player stays worth only their ability
      */
     static int judgedCaptaincy(LeaguePlayer player, int clubId, Difficulty difficulty) {
         int score = Team.captaincyScore(player.player());
@@ -74,11 +79,25 @@ final class MarketJudgement {
      */
     static double judgedWorth(LeaguePlayer player, int clubId, Difficulty difficulty) {
         return judged(player, clubId, difficulty)
-                + PlayerValuation.captaincyPoints(judgedCaptaincy(player, clubId, difficulty));
+                + PlayerValuation.pointsForCaptaincyScore(judgedCaptaincy(player, clubId, difficulty));
     }
 
+    /**
+     * @return the order the club wants players in, the one it judges worth most first. On an easy game each player's
+     * worth is worked out once, the first time the order meets them, and kept for as long as the order is: a club's
+     * mistake is a hash of who the player is, which a sort would otherwise work out again at every comparison. At the
+     * other difficulties worth is a sum of ratings, cheaper to work out again than to look up. A player's ratings and
+     * age don't change in the middle of the market's business, so an order must not be kept beyond the round it was
+     * made for
+     */
     static Comparator<LeaguePlayer> bestFirst(int clubId, Difficulty difficulty) {
-        return Comparator.<LeaguePlayer>comparingDouble(p -> judgedWorth(p, clubId, difficulty)).reversed()
+        ToDoubleFunction<LeaguePlayer> judged = p -> judgedWorth(p, clubId, difficulty);
+        if (difficulty == Difficulty.EASY) {
+            Map<Integer, Double> worth = new HashMap<>();
+            judged = p -> worth.computeIfAbsent(p.id(), _ -> judgedWorth(p, clubId, difficulty));
+        }
+        return Comparator.comparingDouble(judged)
+                .reversed()
                 .thenComparingInt(LeaguePlayer::id);
     }
 }
