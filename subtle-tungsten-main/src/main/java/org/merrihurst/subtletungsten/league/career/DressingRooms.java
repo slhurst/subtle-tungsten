@@ -57,7 +57,7 @@ final class DressingRooms {
         // them: only ending the appointment does (see DressingRoom#appointed). It's worked out once, as the squad is:
         // the week's business is done before its fixtures, so nobody joins or leaves between them
         Integer clubCaptain = career.squads().desk().clubCaptain();
-        boolean appointed = clubCaptain != null && squad.stream().anyMatch(m -> m.id() == clubCaptain);
+        boolean appointed = clubCaptain != null && squad.stream().anyMatch(m -> m.id() == clubCaptain.intValue());
         for (Fixture fixture : mine.stream().sorted(Comparator.comparingInt(SeasonDays::start)).toList()) {
             int opponent = fixture.homeClubId() == me ? fixture.awayClubId() : fixture.homeClubId();
             Set<Integer> played = results.get(fixture.id()).performances().stream()
@@ -96,6 +96,7 @@ final class DressingRooms {
                         : " (" + grievance.label().toLowerCase(Locale.ROOT) + ")")));
             }
         }
+        // One of forgetLeavers' three callers, with ClubService.act and Rollover.begin
         return forgetLeavers(career.withSquads(career.squads().withDressingRoom(after)), seen);
     }
 
@@ -104,6 +105,10 @@ final class DressingRooms {
      * club captaincy ends with them, and so does being the one the user last named. Otherwise a player who came back
      * would be club captain again without anyone appointing them, and would mind losing a captaincy they'd already
      * given up by leaving. It changes nothing while the captain is still at the club, lent out included.
+     * <p>
+     * It runs wherever players leave the user's club: after the user's own business ({@code ClubService.act}), after
+     * each week, whose business is done before its fixtures ({@link #afterWeek}), and at the start of a season, after
+     * the winter and the pre-season window ({@code Rollover.begin}). A new way for players to leave needs it too.
      *
      * @param career the whole career
      * @param seen   the career as the user's side sees it ({@link WomensSeason#forUser}), whose contracts say who's at

@@ -45,12 +45,14 @@ doesn't, as clubs usually keep their captain.
 
 - **They captain every fixture they're in the XI**, the selectors' side or the user's, even one saved naming another
   before the appointment (`Selection.captainedBy`, applied by `UserClubChoices.selection`). Naming another over them on
-  the team sheet is refused, rather than saved and ignored.
+  the team sheet is refused, rather than saved and ignored. That holds whenever the side is finally played: a pick
+  saved while they were out (injured, say) names a stand-in, but if it lapses and the selectors' side plays with the
+  club captain back in it, or a pick with them in it plays, the club captain leads, as intended.
 - **When they aren't picked**, the fixture's captain is chosen as before: by the selectors, or by the user for that
   match. The team sheet says which.
 - **Only one of the club's own players at the club** can be appointed: not a borrowed one, who is another club's,
   nor one out on loan, who can't lead it. A club captain lent out afterwards stays club captain, as they're still the
-  club's.
+  club's: the squad page still offers them, marked as out on loan, and they lead again once they're back.
 - **A club captain who leaves**, sold, released, retired or out of contract, takes the appointment with them
   (`DressingRooms.forgetLeavers`, after the user's business, each week and at the start of a season), so one who
   comes back isn't club captain again unless the user appoints them.
@@ -60,7 +62,9 @@ doesn't, as clubs usually keep their captain.
   there were club captains reads (`CareerMapper`, format 10, which needs no step).
 
 Taking the captaincy away (`docs/dressing-room.md`) is clearer with a club captain: appointing another, or ending the
-appointment, costs whoever led before at once, the club captain or whoever the user last named for a fixture. While a
+appointment, costs whoever led before at once, the club captain or whoever the user last named for a fixture. Ending
+an appointment when there's none changes nothing, so it takes nothing from a captain last named for a fixture: only
+naming someone else, for a fixture or as club captain, does that. While a
 club captain is at the club, a stand-in named for a match they miss takes nothing from them.
 
 ## What a captain does

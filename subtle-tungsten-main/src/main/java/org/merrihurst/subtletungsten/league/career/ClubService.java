@@ -133,8 +133,9 @@ public class ClubService {
             // The user's side's business is done on the career as their side sees it, and put back
             Career seen = WomensSeason.forUser(career);
             UserMarket.Outcome outcome = action.apply(seen);
-            // An offer turned down can still change the career: the player remembers how hard they were pushed
-            // A captain the business has taken from the club is forgotten there and then (see DressingRooms)
+            // An offer turned down can still change the career: the player remembers how hard they were pushed. A
+            // captain the business has taken from the club is forgotten there and then: this is one of
+            // DressingRooms.forgetLeavers' three callers, with DressingRooms.afterWeek and Rollover.begin
             return outcome.career() != seen ? Change.of(DressingRooms.forgetLeavers(
                     WomensSeason.fromUser(career, outcome.career()), outcome.career()), outcome)
                     : Change.unchanged(outcome);

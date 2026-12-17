@@ -185,7 +185,8 @@ final class Rollover {
         for (PreSeasonStep step : preSeason) {
             career = step.apply(career, news);
         }
-        // The winter's retirements and expired contracts, and the window's sales, take captains with them
+        // The winter's retirements and expired contracts, and the window's sales, take captains with them. One of
+        // DressingRooms.forgetLeavers' three callers, with ClubService.act and DressingRooms.afterWeek
         career = DressingRooms.forgetLeavers(career, WomensSeason.forUser(career));
         career = career.withNews(List.of(new NewsItem(start.season(), 0, "The " + start.season()
                         + " season is about to start")))

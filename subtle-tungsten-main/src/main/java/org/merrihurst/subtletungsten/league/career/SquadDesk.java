@@ -284,7 +284,7 @@ public final class SquadDesk {
         // A club captain captains whenever they play, so naming another over them would be ignored: say so instead
         Integer clubCaptain = career.squads().desk().clubCaptain();
         if (captain != null && clubCaptain != null && batting.contains(clubCaptain) && !captain.equals(clubCaptain)) {
-            String name = roster.stream().filter(c -> c.player().id() == clubCaptain).findFirst()
+            String name = roster.stream().filter(c -> c.player().id() == clubCaptain.intValue()).findFirst()
                     .map(c -> c.player().player().name()).orElse("The club captain");
             throw new IllegalArgumentException(name + " is club captain, and captains whenever they play");
         }
@@ -309,16 +309,18 @@ public final class SquadDesk {
      *                                  ones it can make captain
      */
     public Career appoint(Career career, Integer playerId) {
+        // The appointment as it stands changes nothing: in particular, ending one when there's none takes nothing from
+        // whoever was last named for a fixture, and the club captain is kept while they're out on loan
+        if (Objects.equals(playerId, career.squads().desk().clubCaptain())) {
+            return career;
+        }
         SquadView view = squad(career);
         // Appointed from those at the club now, as the squad page offers them: one out on loan can't lead it
-        if (playerId != null && view.rows().stream().noneMatch(r -> !r.borrowed() && r.player().id() == playerId)) {
+        if (playerId != null && view.rows().stream().noneMatch(r -> !r.borrowed() && r.player().id() == playerId.intValue())) {
             throw new IllegalArgumentException("Only one of the club's own players, not out on loan, can be club"
                     + " captain");
         }
         List<Integer> own = ownPlayers(view).stream().map(LeaguePlayer::id).toList();
-        if (Objects.equals(playerId, career.squads().desk().clubCaptain())) {
-            return career;
-        }
         return career.withSquads(career.squads()
                 .withDesk(career.squads().desk().withClubCaptain(playerId))
                 .withDressingRoom(career.squads().dressingRoom().appointed(playerId, own)));
@@ -328,11 +330,16 @@ public final class SquadDesk {
      * @return the club captain, if the user has appointed one who is still one of the club's players
      */
     public Optional<LeaguePlayer> clubCaptain(Career career) {
+        return career.squads().desk().clubCaptain() == null ? Optional.empty() : clubCaptain(career, squad(career));
+    }
+
+    /**
+     * As {@link #clubCaptain(Career)}, from the squad as {@link #squad} has already found it.
+     */
+    public Optional<LeaguePlayer> clubCaptain(Career career, SquadView view) {
         Integer id = career.squads().desk().clubCaptain();
-        if (id == null) {
-            return Optional.empty();
-        }
-        return ownPlayers(squad(career)).stream().filter(p -> p.id() == id).findFirst();
+        return id == null ? Optional.empty()
+                : ownPlayers(view).stream().filter(p -> p.id() == id.intValue()).findFirst();
     }
 
     /**

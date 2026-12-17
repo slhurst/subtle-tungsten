@@ -304,7 +304,52 @@ class SquadDeskTest {
         var loan = new UserMarket(Worlds.CLUBS).lendOut(appointed, lent, other, 100, 0, 10, true);
         assertTrue(loan.done(), loan.message());
         assertEquals(lent, DESK.clubCaptain(loan.career()).orElseThrow().id(), "still the club's");
+        assertSame(loan.career(), DESK.appoint(loan.career(), lent), "keeping them while they're away is no change");
         Career ended = DESK.appoint(loan.career(), null);
         assertThrows(IllegalArgumentException.class, () -> DESK.appoint(ended, lent));
+
+        // Back from the loan, they lead the side they play in
+        // A loan can be ended from the week after it was made
+        Career later = loan.career().at(loan.career().season(), loan.career().week() + 1);
+        var back = new UserMarket(Worlds.CLUBS).recall(later, lent);
+        assertTrue(back.done(), back.message());
+        Fixture next = DESK.nextFixture(back.career()).orElseThrow();
+        Selection suggested = DESK.suggest(back.career(), next);
+        List<Integer> xi = new java.util.ArrayList<>(suggested.xi());
+        if (!xi.contains(lent)) {
+            xi.set(xi.indexOf(xi.stream().filter(id -> id != suggested.keeperId()).toList().getLast()), lent);
+        }
+        Career picked = DESK.pick(back.career(), next.id(), xi, Set.of(), suggested.keeperId());
+        Selection played = new UserClubChoices(new ComputerChoices(Worlds.CLUBS)).selection(picked, 18, next,
+                DESK.candidates(picked, next));
+        assertEquals(lent, played.captainId());
+    }
+
+    @Test
+    void endingAnAppointmentWhenThereIsNoneTakesNothingFromTheLastNamed() {
+        int named = DESK.squad(career).rows().getFirst().player().id();
+        Career withNamed = career.withSquads(career.squads().withDressingRoom(
+                new org.merrihurst.subtletungsten.league.squad.DressingRoom(Map.of(), named)));
+        assertSame(withNamed, DESK.appoint(withNamed, null));
+        assertEquals(0, withNamed.squads().dressingRoom().mood(named).value());
+    }
+
+    @Test
+    void aClubCaptainWhoseContractRunsOutIsForgottenAsTheSeasonBegins() {
+        Career held = Worlds.endOfFirstSeason();
+        int me = held.userClub().orElseThrow();
+        int leaving = held.market().contracts().stream()
+                .filter(c -> c.clubId() == me && c.expirySeason() <= held.season())
+                .filter(c -> held.market().loans().stream().noneMatch(l -> l.playerId() == c.playerId()))
+                .findFirst().orElseThrow().playerId();
+        Career appointed = DESK.appoint(held, leaving);
+        Advance rolled = Worlds.QUICK.advance(appointed, _ -> Optional.empty());
+        Career next = rolled.career();
+        assertEquals(held.season() + 1, next.season());
+        assertEquals(0, next.week(), "stopped in the pre-season, before any week's turn");
+        assertTrue(next.market().contracts().stream().noneMatch(c -> c.playerId() == leaving && c.clubId() == me),
+                "they've gone");
+        assertNull(next.squads().desk().clubCaptain());
+        assertNull(next.squads().dressingRoom().captain());
     }
 }

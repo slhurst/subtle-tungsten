@@ -162,6 +162,7 @@ public class SquadController {
         }
         Career career = WomensSeason.forUser(visit.career().orElseThrow());
         SquadDesk.SquadView view = squad.squad(career);
+        Optional<LeaguePlayer> clubCaptain = squad.clubCaptain(career, view);
         Clubs names = new Clubs(clubs, career);
         return PageModel.view("careerSquad", new SquadPage(CareerPages.menu(CareerPages.Page.SQUAD, career),
                 names.club(view.clubId()).name(), view.rows().stream().map(r -> row(career, r, false))
@@ -172,21 +173,28 @@ public class SquadController {
                 view.next().map(f -> new Next(names.describe(f), f.id(), f.week())).orElse(null),
                 career.squads().academy().of(view.clubId()).size(),
                 "Players " + SquadOrder.of(sort).label,
-                squad.clubCaptain(career).map(p -> p.player().name()).orElse(null), captains(career, view)));
+                clubCaptain.map(p -> p.player().name()).orElse(null), captains(view, clubCaptain.orElse(null))));
     }
 
     /**
-     * @return the club's own players, as a club captain must be one of them, best captains first as the selectors judge
-     * them (see {@link Team#bestCaptain}), so the first is whom they'd choose from the whole squad
+     * @param appointed the club captain, or {@code null} if there's none
+     * @return whom the user can appoint: the club's own players at the club, as one out on loan can't lead it, best
+     * captains first as the selectors judge them (see {@link Team#bestCaptain}), so the first is whom they'd choose
+     * from the whole squad. A club captain out on loan is offered too, at the end, so that the form keeps them rather
+     * than ending their appointment unasked
      */
-    private List<CaptainChoice> captains(Career career, SquadDesk.SquadView view) {
-        Integer appointed = squad.clubCaptain(career).map(LeaguePlayer::id).orElse(null);
-        return view.rows().stream().filter(r -> !r.borrowed()).map(SquadDesk.Row::player)
+    static List<CaptainChoice> captains(SquadDesk.SquadView view, LeaguePlayer appointed) {
+        List<CaptainChoice> choices = new ArrayList<>(view.rows().stream().filter(r -> !r.borrowed())
+                .map(SquadDesk.Row::player)
                 .sorted(Comparator.comparingInt((LeaguePlayer p) -> -Team.captaincyScore(p.player()))
                         .thenComparing(p -> p.player().name()))
                 .map(p -> new CaptainChoice(p.id(), p.player().name() + " (" + p.player().captaincy().management()
-                        + "/" + p.player().captaincy().tactics() + ")", Integer.valueOf(p.id()).equals(appointed)))
-                .toList();
+                        + "/" + p.player().captaincy().tactics() + ")", appointed != null && p.id() == appointed.id()))
+                .toList());
+        if (appointed != null && choices.stream().noneMatch(CaptainChoice::selected)) {
+            choices.add(new CaptainChoice(appointed.id(), appointed.player().name() + " (out on loan)", true));
+        }
+        return choices;
     }
 
     @PostMapping("/career/squad/captain")
