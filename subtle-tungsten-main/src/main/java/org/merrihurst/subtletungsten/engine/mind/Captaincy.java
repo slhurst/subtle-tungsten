@@ -188,6 +188,12 @@ public final class Captaincy {
     }
 
     /**
+     * Gives the same juncture however much of the over the innings has been told of: an over bowled in one go, one
+     * resumed after a wicket or a retirement, and one stopped for the user to review, whose part-over the innings
+     * holds. So it goes by the finished overs, which are the same in each, and adds the balls of {@code current}, as
+     * {@link Juncture#after} adds the balls bowled since; {@link #situation(Innings, PartOver)} goes by the innings'
+     * score, which counts any part-over it holds.
+     *
      * @param current the over about to be bowled or in progress, which the innings needn't know of yet
      * @return where the innings stands for the calls of the over. {@link Juncture#NONE} if neither side has a
      * captain, so that a match without captains works out nothing more
@@ -196,7 +202,20 @@ public final class Captaincy {
         if (innings.getBattingTeam().captain() == null && innings.getBowlingTeam().captain() == null) {
             return Juncture.NONE;
         }
-        return new Juncture(critical(innings), situation(innings, current));
+        List<Over> overs = innings.getOvers();
+        int runs = innings.getRunsInFinishedOvers();
+        int wickets = innings.getWickets();
+        PartOver held = innings.getPartOver();
+        if (held != null) {
+            for (BallResult ball : held.balls()) {
+                wickets -= ball.wicket() ? 1 : 0;
+            }
+        }
+        boolean critical = critical(innings.getMatchType(), overs, runs, wickets, innings.getRunsToWin(),
+                innings.getMaxOvers());
+        Juncture between = new Juncture(critical,
+                situation(innings.getBattingTeam(), innings.getBowlingTeam(), overs.size(), runs, wickets));
+        return current == null ? between : between.after(current.balls());
     }
 
     /**

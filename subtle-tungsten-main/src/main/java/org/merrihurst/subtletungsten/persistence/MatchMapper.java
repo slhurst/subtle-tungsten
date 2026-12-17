@@ -103,6 +103,13 @@ import java.util.stream.Stream;
 public final class MatchMapper {
 
     /**
+     * Whose declarations a restored innings of the computer's side is given, as MatchService's captain makes them. It
+     * keeps nothing between decisions, so one serves every match.
+     */
+    private static final RulebookCaptain COMPUTER = new RulebookCaptain();
+
+
+    /**
      * The version of the format that's written, to be stored alongside the JSON. It, {@link #WITHOUT_HISTORY}, {@link #WITHOUT_CAPTAINS},
      * {@link #WITHOUT_CONFIDENCE},
      * {@link #WITHOUT_FUMBLES}, {@link #WITHOUT_RETIREMENTS}, {@link #WITHOUT_FINER}, {@link #WITHOUT_CATEGORY},
@@ -719,7 +726,7 @@ public final class MatchMapper {
         Team declaring = before.asItStands(batting.team());
         return Innings.restore(before.asItStands(bowling.team()), declaring,
                 declaring.equals(before.playerTeam()) ? _ -> false
-                        : new RulebookCaptain().at(before.difficulty()).declare(before, declaring),
+                        : COMPUTER.at(before.difficulty()).declare(before, declaring),
                 before.type(), new Innings.State(overs, partOver, saved.status(), saved.declared(), saved.runsToWin(),
                         saved.maxOvers(), aggression,
                         saved.fieldChanges().stream()

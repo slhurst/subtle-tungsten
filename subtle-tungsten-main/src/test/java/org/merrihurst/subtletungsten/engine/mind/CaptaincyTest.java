@@ -4,12 +4,14 @@ import com.google.common.collect.ImmutableList;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Players;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.players.Teams;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
+import org.merrihurst.subtletungsten.model.scorekeeping.PartOver;
 
 import java.util.List;
 import java.util.stream.LongStream;
@@ -179,5 +181,41 @@ class CaptaincyTest {
                 .count();
 
         assertEquals(Captaincy.EASY_LAPSES, missed / 10_000.0, 0.02);
+    }
+
+    @Test
+    void anAppealIsJudgedAtTheSameJunctureHoweverTheOverReachedIt() {
+        Team side = captainedBy(captain(50, 0, 0));
+        Player bowler = bowling.players().get(5);
+        Player striker = side.players().get(3);
+        Player next = side.players().get(4);
+        Player nonStriker = side.players().get(5);
+        BallResult single = new BallResult(1, false, striker, null);
+        BallResult bowled = new BallResult(0, true, nonStriker, WicketType.BOWLED);
+        BallResult four = new BallResult(4, false, next, null);
+        BallResult appealed = new BallResult(0, true, next, WicketType.LBW);
+
+        // Bowled in one go, as OverCalculator judges an appeal: the over from its start, with the balls since added
+        Innings oneGo = innings(side, bowling, MatchType.TEST).overs(40).runs(150).wickets(3).inProgress().build();
+        Captaincy.Juncture inOneGo = Captaincy.juncture(oneGo, PartOver.start(bowler, striker, nonStriker))
+                .after(List.of(single, bowled, four, appealed));
+
+        // Resumed after the wicket, with the innings holding the over as it stopped
+        Innings resumed = innings(side, bowling, MatchType.TEST).overs(40).runs(150).wickets(3).inProgress().build();
+        resumed.setPartOver(new PartOver(bowler, ImmutableList.of(single, bowled), null, striker));
+        Captaincy.Juncture afterTheWicket = Captaincy.juncture(resumed,
+                        new PartOver(bowler, ImmutableList.of(single, bowled), next, striker))
+                .after(List.of(four, appealed));
+
+        // Stopped for the review, as InningsCalculator.captainDecides judges it for auto-play's stand-in
+        Innings stopped = innings(side, bowling, MatchType.TEST).overs(40).runs(150).wickets(3).inProgress().build();
+        PartOver awaiting = new PartOver(bowler, ImmutableList.of(single, bowled, four, appealed), null, striker);
+        stopped.setPartOver(awaiting);
+        Captaincy.Juncture forTheStandIn = Captaincy.juncture(stopped, awaiting);
+
+        assertEquals(inOneGo, afterTheWicket);
+        assertEquals(inOneGo, forTheStandIn);
+        assertEquals(Captaincy.Juncture.NONE, Captaincy.juncture(innings(batting, bowling, MatchType.TEST).overs(40)
+                .inProgress().build(), awaiting), "nothing is worked out without a captain");
     }
 }

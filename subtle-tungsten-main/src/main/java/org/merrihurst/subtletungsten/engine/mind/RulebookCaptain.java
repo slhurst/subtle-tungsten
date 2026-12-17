@@ -265,6 +265,8 @@ public class RulebookCaptain implements Captain {
             LongSupplier situation = () -> Captaincy.situation(batting, side, overs.size(), runs, wickets);
             return RulebookCaptain.misses(level, side, Captaincy.Call.NEW_BALL,
                     () -> captain != null && Captaincy.lapses(side, Captaincy.Call.NEW_BALL,
+                            // No overs limit, as a multi-day chase is judged by the wickets down before the
+                            // overs left would be: only a limited-overs one goes by them, and it has no new ball
                             Captaincy.critical(type, overs, runs, wickets, runsToWin, 0),
                             situation.getAsLong()),
                     situation);
