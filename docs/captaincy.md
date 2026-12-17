@@ -243,7 +243,7 @@ A good captain is worth more, and a computer club without one looks for one (`le
 
 - **Calibration.** The `@Slow` calibrations pass with captaincy in place, but the weekly balance report
   (`docs/balance-report.md`) hasn't been run since these changes. Captains in a career grow from the second season on,
-  and total career wages in `SeasonRolloverDeterminismTest` rose about 3% with captaincy valued in the market, so the
-  report should confirm later-season totals and results are still realistic.
-- **Unrated captains on the team sheet.** The team sheet (`careerPick`) still shows an unrated player's captaincy as
-  50/50, where the market page shows a dash and "Not rated".
+  and total career wages in `SeasonRolloverDeterminismTest` rose about 3% (from 219.3m to 225.7m, in #405) with
+  captaincy valued in the market, so the report should confirm later-season totals and results are still realistic.
+- **Unrated captains on the team sheet.** The team sheet (`careerPick`, in `SquadPickController`) still shows an
+  unrated player's captaincy as 50/50, where the market page shows a dash and "Not rated".
