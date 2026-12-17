@@ -322,10 +322,11 @@ final class Scoring {
      *                hands over after a concussion still led the side, so it's their experience of the job
      */
     private static PlayerPerformance performance(LeaguePlayer player, int clubId, Player captain, Tally t) {
+        // Players are equal by name, which is unique across a fixture's two XIs (see innings)
+        boolean captained = player.player().equals(captain);
         return new PlayerPerformance(player.id(), clubId, t.innings, t.dismissals, t.runs, t.ballsFaced, t.highScore,
                 t.ballsBowled, t.runsConceded, t.wickets, t.bestWickets, t.catches, t.stumpings,
-                // Players are equal by name, which is unique across a fixture's two XIs (see innings)
-                t.bestWickets == 0 ? null : t.bestRuns, player.player().equals(captain));
+                t.bestWickets == 0 ? null : t.bestRuns, captained);
     }
 
     private static final class Tally {

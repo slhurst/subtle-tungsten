@@ -88,7 +88,7 @@ final class WomensWinter {
      * her club's coaching and pavilion, and some retire or, long without a side, drift out of the game. The sides
      * outside the pyramid stand still, as the men's amateurs do.
      */
-    private static Career develop(Career career, Map<Integer, Coaching> coaching, ClubRepository repository,
+    static Career develop(Career career, Map<Integer, Coaching> coaching, ClubRepository repository,
                                   List<NewsItem> news) {
         Clubs clubs = new Clubs(repository, WomensSeason.view(career));
         RandomGenerator random = Streams.of(career.seed(), Purpose.WOMEN, career.season(), DEVELOPMENT);
