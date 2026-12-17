@@ -24,7 +24,19 @@ import org.merrihurst.subtletungsten.model.scorekeeping.InningsFixtures;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 import org.merrihurst.subtletungsten.model.ground.MatchGround;
 
+import org.merrihurst.subtletungsten.league.coaches.Coaching;
+import org.merrihurst.subtletungsten.league.squad.AfterFixture;
+import org.merrihurst.subtletungsten.league.squad.Development;
+import org.merrihurst.subtletungsten.league.squad.PlayerCondition;
+import org.merrihurst.subtletungsten.model.players.BattingHand;
+import org.merrihurst.subtletungsten.model.players.CaptaincyAttributes;
+import org.merrihurst.subtletungsten.model.players.Players;
+
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Random;
+import java.util.stream.Stream;
 import java.util.List;
 import java.util.Set;
 import java.util.SplittableRandom;
@@ -75,6 +87,54 @@ class FixtureResultOfMatchTest {
         assertEquals(200, result.performances().stream().limit(11).mapToInt(PlayerPerformance::runs).sum());
         assertEquals(10, result.performances().stream().skip(11).mapToInt(PlayerPerformance::wickets).sum());
         assertEquals(240, result.performances().stream().skip(11).mapToInt(PlayerPerformance::ballsBowled).sum());
+    }
+
+    @Test
+    void theCaptainIsRecordedAsHavingCaptainedAndASideWithoutOneRecordsNobody() {
+        FixtureSide home = oneDay.home();
+        int captainId = home.xi().get(2).id();
+        FixtureSetup captained = FixtureSetup.of(oneDay.fixture(),
+                new FixtureSide(home.clubId(), home.name(), home.xi(), null, List.of(), captainId), oneDay.away(),
+                PitchType.BALANCED, oneDay.seed());
+        Match match = match(MatchType.FIFTY_OVER, innings(kent, MatchType.FIFTY_OVER, 200, 10, 40),
+                innings(essex, MatchType.FIFTY_OVER, 150, 3, 50));
+
+        FixtureResult result = simulator.resultOf(captained, match);
+
+        // Essex's players have no captaincy rated, so the selectors name nobody
+        assertEquals(List.of(captainId), result.performances().stream().filter(PlayerPerformance::captain)
+                .map(PlayerPerformance::playerId).toList());
+    }
+
+    @Test
+    void aCaptainWhoHandsOverAfterAConcussionStillGrowsIntoTheJob() {
+        FixtureSide home = oneDay.home();
+        LeaguePlayer captain = home.xi().get(2);
+        Player reserve = Players.named("Kent 12").batting(50, BattingHand.RIGHT).build();
+        FixtureSetup captained = FixtureSetup.of(oneDay.fixture(),
+                new FixtureSide(home.clubId(), home.name(), home.xi(), null, List.of(), captain.id()), oneDay.away(),
+                PitchType.BALANCED, oneDay.seed());
+        // Concussed before Kent bat, so the reserve bats in their place and someone else leads the side
+        Team concussed = captained.home().team().withReplacement(captain.player(), reserve);
+        Innings kentBat = InningsFixtures.innings(concussed, essex, MatchType.FIFTY_OVER)
+                .runs(200).wickets(10).overs(40).build();
+        Match match = match(MatchType.FIFTY_OVER, kentBat, innings(essex, MatchType.FIFTY_OVER, 150, 3, 50));
+
+        FixtureResult result = simulator.resultOf(captained, match);
+        assertEquals(List.of(captain.id()), result.performances().stream().filter(PlayerPerformance::captain)
+                .map(PlayerPerformance::playerId).toList());
+
+        // A season of such fixtures, then the winter
+        Map<Integer, LeaguePlayer> everyone = new HashMap<>();
+        Stream.concat(home.xi().stream(), oneDay.away().xi().stream()).forEach(p -> everyone.put(p.id(), p));
+        Map<Integer, PlayerCondition> conditions = Map.of();
+        for (int i = 0; i < 24; i++) {
+            conditions = AfterFixture.conditions(conditions, everyone, oneDay.fixture(), result);
+        }
+        assertEquals(24, conditions.get(captain.id()).captained());
+        LeaguePlayer after = Development.winter(captain, 24, conditions.get(captain.id()).captained(), 3, true,
+                Coaching.STANDARD, new Random(1));
+        assertEquals(new CaptaincyAttributes(54, 54), after.player().captaincy());
     }
 
     @Test

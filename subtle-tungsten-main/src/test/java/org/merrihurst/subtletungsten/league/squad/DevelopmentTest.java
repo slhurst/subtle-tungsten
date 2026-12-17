@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.coaches.Coaching;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.model.players.BowlingStyle;
+import org.merrihurst.subtletungsten.model.players.CaptaincyAttributes;
 import org.merrihurst.subtletungsten.model.players.FieldingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
 
@@ -12,6 +13,7 @@ import java.util.Random;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class DevelopmentTest {
@@ -226,5 +228,64 @@ class DevelopmentTest {
         double youngest = byAge.get(16).stream().mapToInt(Integer::intValue).average().orElseThrow();
         double oldest = byAge.get(19).stream().mapToInt(Integer::intValue).average().orElseThrow();
         assertTrue(oldest > youngest + 8, youngest + " at 16 against " + oldest + " at 19");
+    }
+
+    @Test
+    void aSeasonAsCaptainBringsOnTheirCaptaincy() {
+        assertEquals(new CaptaincyAttributes(54, 47),
+                Development.captaincy(new CaptaincyAttributes(50, 43), Development.FULL_SEASON));
+        // Half a season, half as much
+        assertEquals(new CaptaincyAttributes(52, 48),
+                Development.captaincy(new CaptaincyAttributes(50, 46), Development.FULL_SEASON / 2));
+        // More than a season's fixtures teach no more than a season's
+        assertEquals(Development.captaincy(new CaptaincyAttributes(50, 50), Development.FULL_SEASON),
+                Development.captaincy(new CaptaincyAttributes(50, 50), Development.FULL_SEASON * 2));
+    }
+
+    @Test
+    void captaincyIsLearntOverYearsAndNeverPastTheCeiling() {
+        CaptaincyAttributes captaincy = new CaptaincyAttributes(50, 20);
+        int lastGain = Integer.MAX_VALUE;
+        for (int season = 0; season < 40; season++) {
+            CaptaincyAttributes next = Development.captaincy(captaincy, Development.FULL_SEASON);
+            int gain = next.management() - captaincy.management();
+            assertTrue(gain >= 0 && gain <= lastGain, "season " + season + ": " + gain);
+            assertTrue(next.tactics() >= captaincy.tactics());
+            lastGain = gain;
+            captaincy = next;
+        }
+        assertTrue(captaincy.management() <= Development.CAPTAINCY_CEILING);
+        assertTrue(captaincy.tactics() <= Development.CAPTAINCY_CEILING);
+        assertTrue(captaincy.management() >= Development.CAPTAINCY_CEILING - 5, captaincy.toString());
+    }
+
+    @Test
+    void aNaturalLeaderAboveTheCeilingStaysWhereTheyAre() {
+        assertEquals(new CaptaincyAttributes(92, 85),
+                Development.captaincy(new CaptaincyAttributes(92, 85), Development.FULL_SEASON));
+    }
+
+    @Test
+    void captaincyIsLeftAloneByThoseWhoDidNotCaptain() {
+        CaptaincyAttributes captaincy = new CaptaincyAttributes(30, 70);
+        assertSame(captaincy, Development.captaincy(captaincy, 0));
+        // Nor does a stand-in's game or two show
+        assertEquals(captaincy, Development.captaincy(captaincy, 1));
+    }
+
+    @Test
+    void captainingDrawsNothingMoreInTheWinter() {
+        LeaguePlayer player = SquadFixtures.batter(1, 55);
+        player = new LeaguePlayer(1, player.player().withCaptaincy(new CaptaincyAttributes(50, 50)), 33, "English",
+                false, 70);
+        LeaguePlayer uncaptained = Development.winter(player, 24, 0, 3, true, Coaching.STANDARD, new Random(8));
+        LeaguePlayer captained = Development.winter(player, 24, 24, 3, true, Coaching.STANDARD, new Random(8));
+
+        assertEquals(new CaptaincyAttributes(50, 50), uncaptained.player().captaincy());
+        assertEquals(new CaptaincyAttributes(54, 54), captained.player().captaincy());
+        assertEquals(uncaptained.player().battingAttributes(), captained.player().battingAttributes());
+        assertEquals(uncaptained.player().bowlingAttributes(), captained.player().bowlingAttributes());
+        assertEquals(uncaptained.player().fielding(), captained.player().fielding());
+        assertEquals(uncaptained.age(), captained.age());
     }
 }

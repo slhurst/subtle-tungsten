@@ -13,8 +13,11 @@ import java.util.random.RandomGenerator;
  * @param asOfDay     the day of the season (see {@link SeasonDays}) that form and load are as of
  * @param fitFromDay  the first day the player is fit again; no later than {@code asOfDay} if they aren't injured
  * @param appearances the fixtures played this season, which the winter's development counts
+ * @param captained   the fixtures of those in which they captained their side, which the winter counts as experience
+ *                    of the job (see {@code Development.captaincy}). A career saved before it was kept reads as none
  */
-public record PlayerCondition(double form, double load, int asOfDay, int fitFromDay, int appearances) {
+public record PlayerCondition(double form, double load, int asOfDay, int fitFromDay, int appearances,
+                              int captained) {
     /** The share of carried tiredness still felt after a day: half is gone in a little over five days. */
     static final double LOAD_KEPT_PER_DAY = 0.88;
 
@@ -26,6 +29,13 @@ public record PlayerCondition(double form, double load, int asOfDay, int fitFrom
 
     /** The furthest form can go either way, which matches {@code Form}'s own limit. */
     static final int FORM_LIMIT = 15;
+
+    /**
+     * A condition with no fixtures captained.
+     */
+    public PlayerCondition(double form, double load, int asOfDay, int fitFromDay, int appearances) {
+        this(form, load, asOfDay, fitFromDay, appearances, 0);
+    }
 
     /**
      * A player starting a season rested and fit, in whatever form chance gives them.
@@ -43,11 +53,12 @@ public record PlayerCondition(double form, double load, int asOfDay, int fitFrom
             return this;
         }
         return new PlayerCondition(form * Math.pow(FORM_KEPT_PER_DAY, days), load * Math.pow(LOAD_KEPT_PER_DAY, days),
-                day, fitFromDay, appearances);
+                day, fitFromDay, appearances, captained);
     }
 
     public PlayerCondition injuredFor(int weeks) {
-        return new PlayerCondition(form, load, asOfDay, Math.max(fitFromDay, asOfDay + weeks * 7), appearances);
+        return new PlayerCondition(form, load, asOfDay, Math.max(fitFromDay, asOfDay + weeks * 7), appearances,
+                captained);
     }
 
     public boolean fitOn(int day) {

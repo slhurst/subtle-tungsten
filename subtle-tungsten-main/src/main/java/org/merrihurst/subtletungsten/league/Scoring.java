@@ -132,8 +132,10 @@ final class Scoring {
         for (Innings innings : match.inningses()) {
             count(innings, tallies);
         }
-        home.xi().forEach(p -> performances.add(performance(p, home.clubId(), tallies.get(p.player()))));
-        away.xi().forEach(p -> performances.add(performance(p, away.clubId(), tallies.get(p.player()))));
+        Player homeCaptain = home.team().captain();
+        Player awayCaptain = away.team().captain();
+        home.xi().forEach(p -> performances.add(performance(p, home.clubId(), homeCaptain, tallies.get(p.player()))));
+        away.xi().forEach(p -> performances.add(performance(p, away.clubId(), awayCaptain, tallies.get(p.player()))));
         return performances;
     }
 
@@ -146,7 +148,8 @@ final class Scoring {
         for (Innings innings : match.inningses()) {
             count(innings, tallies);
         }
-        return side.xi().stream().map(p -> performance(p, side.clubId(), tallies.get(p.player()))).toList();
+        Player captain = side.team().captain();
+        return side.xi().stream().map(p -> performance(p, side.clubId(), captain, tallies.get(p.player()))).toList();
     }
 
     /**
@@ -314,10 +317,16 @@ final class Scoring {
         });
     }
 
-    private static PlayerPerformance performance(LeaguePlayer player, int clubId, Tally t) {
+    /**
+     * @param captain who captained the player's side as the match began, or {@code null} for nobody. A captain who
+     *                hands over after a concussion still led the side, so it's their experience of the job
+     */
+    private static PlayerPerformance performance(LeaguePlayer player, int clubId, Player captain, Tally t) {
+        // Players are equal by name, which is unique across a fixture's two XIs (see innings)
+        boolean captained = player.player().equals(captain);
         return new PlayerPerformance(player.id(), clubId, t.innings, t.dismissals, t.runs, t.ballsFaced, t.highScore,
                 t.ballsBowled, t.runsConceded, t.wickets, t.bestWickets, t.catches, t.stumpings,
-                t.bestWickets == 0 ? null : t.bestRuns);
+                t.bestWickets == 0 ? null : t.bestRuns, captained);
     }
 
     private static final class Tally {

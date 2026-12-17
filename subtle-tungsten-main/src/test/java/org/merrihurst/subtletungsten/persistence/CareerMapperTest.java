@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.persistence;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
 import org.merrihurst.subtletungsten.league.squad.DressingRoom;
+import org.merrihurst.subtletungsten.league.squad.PlayerCondition;
 import org.merrihurst.subtletungsten.model.Dismissals;
 import org.merrihurst.subtletungsten.league.records.Achievement;
 import org.merrihurst.subtletungsten.league.records.Feat;
@@ -387,6 +388,48 @@ class CareerMapperTest {
         PlayerPerformance read = CareerMapper.decode(new StoredResult(9, 2027, 3, 1, old)).performances().getFirst();
         assertEquals(3, read.bestWickets());
         assertNull(read.bestRuns());
+        // Nor who captained
+        assertFalse(read.captain());
+    }
+
+    @Test
+    void whoCaptainedAFixtureReadsBackWithIt() {
+        FixtureResult result = new FixtureResult(9, Outcome.HOME_WIN, new SideScore(200, 4, 120),
+                new SideScore(150, 10, 120), List.of(new PlayerPerformance(1, 2, 1, 1, 50, 40, 50, 0, 0, 0, 0, 1, 0,
+                null, true)), "Kent won by 50 runs", 1);
+        assertTrue(CareerMapper.decode(CareerMapper.encode(2027, 3, result)).performances().getFirst().captain());
+    }
+
+    private static Career withCaptains() {
+        Career career = Worlds.founded();
+        int captain = career.market().players().getFirst().id();
+        int other = career.market().players().get(1).id();
+        return career.withSquads(career.squads().withConditions(Map.of(
+                captain, new PlayerCondition(3.5, 2, 40, 40, 12, 9),
+                other, new PlayerCondition(-1, 0, 40, 40, 12, 0))));
+    }
+
+    @Test
+    void theFixturesEachPlayerHasCaptainedReadBackAsTheyWere() {
+        Career career = withCaptains();
+        assertEquals(career.squads().conditions(),
+                CareerMapper.decode(CareerMapper.encode(career)).squads().conditions());
+    }
+
+    @Test
+    void aCareerSavedBeforeCaptaincyGrewReadsAsNobodyHavingCaptained() throws Exception {
+        Career career = withCaptains();
+        String json = json(CareerMapper.encode(career));
+        String old = json.replaceAll(",\"captained\":\\d+", "");
+        assertNotEquals(json, old);
+        Career read = CareerMapper.decode(new StoredSnapshot(career.season(), 0, true, 10, gzip(old)));
+
+        read.squads().conditions().values().forEach(c -> assertEquals(0, c.captained()));
+        Map<Integer, PlayerCondition> uncaptained = new java.util.HashMap<>();
+        career.squads().conditions().forEach((id, c) -> uncaptained.put(id, new PlayerCondition(c.form(), c.load(),
+                c.asOfDay(), c.fitFromDay(), c.appearances())));
+        assertEquals(uncaptained, read.squads().conditions());
+        assertEquals(career.withSquads(career.squads().withConditions(uncaptained)), read);
     }
 
     @Test

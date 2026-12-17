@@ -5,6 +5,7 @@ import org.merrihurst.subtletungsten.model.league.CoachRole;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
+import org.merrihurst.subtletungsten.model.players.CaptaincyAttributes;
 import org.merrihurst.subtletungsten.model.players.FieldingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
 
@@ -12,6 +13,7 @@ import java.util.random.RandomGenerator;
 
 /**
  * What a winter does to a player: they grow towards their potential, or away from it with age, and in the end retire.
+ * A captain also grows into the job (see {@link #captaincy}).
  */
 public final class Development {
     /** The share of the gap to their potential that a young, well coached regular closes in a winter. */
@@ -52,6 +54,23 @@ public final class Development {
     /** The least chance of drifting out, however good the player, once they may. */
     static final double LEAST_DRIFT = 0.1;
 
+    /**
+     * The captaincy rating that experience of the job brings a captain towards and never past. Captaincy is drawn
+     * about 50 with a spread of 15, so this is a natural leader in a hundred: a seasoned captain comes close to running
+     * a side as the gifted do from the start, but experience alone doesn't make the best there are. Growth is
+     * rounded each winter (see {@link #captaincy}), so it stops where a season's share of the gap rounds to nothing:
+     * at 81 for a captain of full seasons, which takes eighteen of them, and lower for one who captains less, 76 for
+     * half seasons. Carrying the fraction from one winter to the next would reach nearer, but would need a
+     * fraction saved for every player, for points no captain gets until their second decade in the job.
+     */
+    static final int CAPTAINCY_CEILING = 85;
+
+    /**
+     * The share of the gap to {@link #CAPTAINCY_CEILING} that a full season as captain closes: about four points for
+     * an average captain in their first, fewer each season after, so the job is learnt over years, not at once.
+     */
+    static final double CAPTAINCY_GROWTH = 0.1;
+
     private Development() {
     }
 
@@ -72,6 +91,15 @@ public final class Development {
      */
     public static LeaguePlayer winter(LeaguePlayer player, int appearances, int facilities, boolean fullTime,
                                       Coaching coached, RandomGenerator random) {
+        return winter(player, appearances, 0, facilities, fullTime, coached, random);
+    }
+
+    /**
+     * @param captained the fixtures of the season just gone in which they captained their side, which bring on their
+     *                  captaincy (see {@link #captaincy}) and draw nothing, so the winter draws as it would without
+     */
+    public static LeaguePlayer winter(LeaguePlayer player, int appearances, int captained, int facilities,
+                                      boolean fullTime, Coaching coached, RandomGenerator random) {
         Player before = player.player();
         PlayerType type = PlayerType.of(before);
         int age = player.age() + 1;
@@ -119,11 +147,37 @@ public final class Development {
                 rating(fielding.keeping(), keepingChange), rating(fielding.speed(), Math.min(0, fieldingChange)),
                 rating(fielding.closeCatching(), fieldingChange), rating(fielding.throwing(), Math.min(0, fieldingChange)));
         // Form is carried in PlayerCondition, so a player comes out of the winter with none. Captaincy isn't a physical
-        // skill, so neither growth nor age moves it
+        // skill, so age doesn't move it, and only doing the job does
         Player after = new Player(before.name(), battingAfter, bowlingAfter, before.wicketkeeper(), 0,
-                fieldingAfter, before.captaincy());
+                fieldingAfter, captaincy(before.captaincy(), captained));
         return new LeaguePlayer(player.id(), after, age, player.nationality(), player.overseas(), player.potential(),
                 player.category(), player.acclaim());
+    }
+
+    /**
+     * A captain's management and tactics after a season in which they captained {@code captained} fixtures: each closes
+     * {@link #CAPTAINCY_GROWTH} of its gap to {@link #CAPTAINCY_CEILING} for a full season's captaincy, and a share of
+     * that for less. Nothing is drawn, so it's the same however the season was played and adds nothing to the
+     * winter's generator. A rating at or above the ceiling, which only a natural leader has, stays where it is, and
+     * none falls, as what a captain has learnt isn't forgotten for a season out of the job. The rounding is to the
+     * nearest point, so a few fixtures as stand-in captain teach nothing that shows, and growth stops a few points
+     * short of the ceiling.
+     *
+     * @param captained fixtures captained in the season; 0 leaves captaincy as it is
+     */
+    public static CaptaincyAttributes captaincy(CaptaincyAttributes before, int captained) {
+        if (captained <= 0) {
+            return before;
+        }
+        double season = Math.min(1, (double) captained / FULL_SEASON);
+        return new CaptaincyAttributes(learnt(before.management(), season), learnt(before.tactics(), season));
+    }
+
+    private static int learnt(int rating, double season) {
+        if (rating >= CAPTAINCY_CEILING) {
+            return rating;
+        }
+        return rating + (int) Math.round((CAPTAINCY_CEILING - rating) * CAPTAINCY_GROWTH * season);
     }
 
     private static int change(int rating, int potential, int age, Ageing ageing, double coaching, double growth,
