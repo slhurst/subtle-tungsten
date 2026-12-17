@@ -55,9 +55,13 @@ public final class Development {
     static final double LEAST_DRIFT = 0.1;
 
     /**
-     * The captaincy rating that experience of the job brings a captain towards, and never past. Captaincy is drawn
-     * about 50 with a spread of 15, so this is a natural leader in a hundred: a seasoned captain comes to run a side
-     * as the gifted do from the start, but experience alone doesn't make the best there are.
+     * The captaincy rating that experience of the job brings a captain towards and never past. Captaincy is drawn
+     * about 50 with a spread of 15, so this is a natural leader in a hundred: a seasoned captain comes close to running
+     * a side as the gifted do from the start, but experience alone doesn't make the best there are. Growth is
+     * rounded each winter (see {@link #captaincy}), so it stops where a season's share of the gap rounds to nothing:
+     * at 81 for a captain of full seasons, which takes eighteen of them, and lower for one who captains less, 76 for
+     * half seasons. Carrying the fraction from one winter to the next would reach nearer, but would need a
+     * fraction saved for every player, for points no captain gets until their second decade in the job.
      */
     static final int CAPTAINCY_CEILING = 85;
 
@@ -156,7 +160,8 @@ public final class Development {
      * that for less. Nothing is drawn, so it's the same however the season was played and adds nothing to the
      * winter's generator. A rating at or above the ceiling, which only a natural leader has, stays where it is, and
      * none falls, as what a captain has learnt isn't forgotten for a season out of the job. The rounding is to the
-     * nearest point, so a few fixtures as stand-in captain teach nothing that shows.
+     * nearest point, so a few fixtures as stand-in captain teach nothing that shows, and growth stops a few points
+     * short of the ceiling.
      *
      * @param captained fixtures captained in the season; 0 leaves captaincy as it is
      */

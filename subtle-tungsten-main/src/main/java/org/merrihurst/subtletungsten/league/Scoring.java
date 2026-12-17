@@ -324,6 +324,7 @@ final class Scoring {
     private static PlayerPerformance performance(LeaguePlayer player, int clubId, Player captain, Tally t) {
         return new PlayerPerformance(player.id(), clubId, t.innings, t.dismissals, t.runs, t.ballsFaced, t.highScore,
                 t.ballsBowled, t.runsConceded, t.wickets, t.bestWickets, t.catches, t.stumpings,
+                // Players are equal by name, which is unique across a fixture's two XIs (see innings)
                 t.bestWickets == 0 ? null : t.bestRuns, player.player().equals(captain));
     }
 

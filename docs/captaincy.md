@@ -131,16 +131,23 @@ them for the season in the player's condition (`PlayerCondition.captained`), bes
   growth), and that share of it for fewer. An average captain gains about four points in their first season, three in
   their second, and is near 65 after five. Rounding is to the nearest point, so a few games as a stand-in teach
   nothing that shows.
-- The ceiling is a natural leader in a hundred (2.3 spreads above the average of 50): experience brings a captain to
-  run a side as the gifted do from the start, but not to be better than the best there are. A rating already at or
-  above it stays where it is.
+- The ceiling is a natural leader in a hundred (2.3 spreads above the average of 50): experience brings a captain
+  close to running a side as the gifted do from the start, but not to be better than the best there are. A rating
+  already at or above it stays where it is.
+- Growth stops short of the ceiling, where a season's share of the gap rounds to nothing: at 81 for a captain of full
+  seasons, after eighteen of them, and at 76 for one who captains half of each season. Carrying the fraction over
+  from one winter to the next would reach nearer, but would need a fraction saved for every player, for points no
+  captain gets until their second decade in the job.
 - Captaincy never falls, from age or from a season out of the job, as what a captain has learnt isn't forgotten.
 - Composure isn't captaincy: it's a batting attribute, and grows with the rest of their batting.
 
 It's counted when each fixture is ended and applied when the season is, so it's the same however the season was
 played, and it draws nothing, so it changes nothing the winter or any other generator draws. Every career side has a
-captain, so every club's captain grows, the computer's as well as the user's, and a club's selectors, who choose
-the best captain, come to keep the one they've had. A side with no captain, as every one outside a career, records
+captain: the user's chooses one or leaves it to the selectors, and a computer club's selection names none, so its
+side is captained by `Team.bestCaptain` of its XI, whose captaincy is rated. So every club's captain grows, the
+computer's as well as the user's, and a club's selectors, who choose the best captain, come to keep the one they've
+had. The tests' quick fixtures (`QuickFixtures`), which stand in for the cricket, record nobody as captain, so nobody's
+captaincy grows in a quick world. A side with no captain, as every one outside a career, records
 nobody as captain, so nobody's captaincy grows.
 
 ## Generation and saves
