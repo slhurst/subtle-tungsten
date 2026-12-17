@@ -1,8 +1,8 @@
 package org.merrihurst.subtletungsten.league.market;
 
-import org.merrihurst.subtletungsten.engine.mind.Captaincy;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
+import org.merrihurst.subtletungsten.model.players.CaptaincyAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 
@@ -34,7 +34,7 @@ public final class PlayerValuation {
      * lifts each of the rest of their side by. It's modest, about 7% on a wage and 9% on a fee for each point, because only one
      * player in a side captains, and a captain lifts the others by no more than a day's form.
      */
-    static final double CAPTAINCY_POINTS = Captaincy.MANAGEMENT_POINTS;
+    static final double CAPTAINCY_POINTS = CaptaincyAttributes.MANAGEMENT_POINTS;
 
     private PlayerValuation() {
     }
@@ -130,6 +130,8 @@ public final class PlayerValuation {
      * @return the player's transfer value in pounds
      */
     public static long value(LeaguePlayer player, Division seller, double typical, int seasonsLeft) {
+        // Ability, not worth, for promise: potential is the ability a player may reach, so their room to grow is measured
+        // from their ability, and a captain's worth mustn't shrink it. Only quality counts their captaincy
         int ability = ability(player.player());
         double quality = Math.min(32, Math.pow(2, (worth(player.player()) - typical) / 8));
         int age = player.age();

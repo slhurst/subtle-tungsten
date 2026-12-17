@@ -93,6 +93,7 @@ final class MarketJudgement {
     static Comparator<LeaguePlayer> bestFirst(int clubId, Difficulty difficulty) {
         ToDoubleFunction<LeaguePlayer> judged = p -> judgedWorth(p, clubId, difficulty);
         if (difficulty == Difficulty.EASY) {
+            // Not thread-safe, and stale once ratings change: one club's turn on one thread, never beyond the round
             Map<Integer, Double> worth = new HashMap<>();
             judged = p -> worth.computeIfAbsent(p.id(), _ -> judgedWorth(p, clubId, difficulty));
         }

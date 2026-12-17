@@ -144,7 +144,7 @@ A good captain is worth more, and a computer club without one looks for one (`le
 - **Value.** `PlayerValuation.worth` is a player's ability plus the points their captaincy adds, and a player's
   transfer value and wage are reckoned from it as they were from ability. Captaincy adds nothing up to an average
   captain's `Team.captaincyScore` (`Team.AVERAGE_CAPTAINCY`, 100), since nobody makes a worse captain captain, and
-  rises evenly to `PlayerValuation.CAPTAINCY_POINTS` for a score of 200. That's `Captaincy.MANAGEMENT_POINTS` (3): a
+  rises evenly to `PlayerValuation.CAPTAINCY_POINTS` for a score of 200. That's `CaptaincyAttributes.MANAGEMENT_POINTS` (3): a
   captain is worth to themselves as many points as the best captain lifts each of the others by. It's modest, about 7%
   on a wage and 9% on a fee for each point, because only one player in a side captains, and what they bring is spread over ten players
   and no more than a day's form. A player whose captaincy nobody has rated, or who'd be no better than an average

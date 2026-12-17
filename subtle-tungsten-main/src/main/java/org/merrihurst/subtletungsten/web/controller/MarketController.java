@@ -47,6 +47,9 @@ public class MarketController {
      */
     private static final int LONGEST_SEARCHED_NAME = 100;
 
+    /** What the market shows for a player whose captaincy nobody has rated, rather than an average captain's ratings. */
+    static final String UNRATED_CAPTAINCY = "\u2013";
+
     private final ClientSession clientSession;
     private final CareerService careers;
     private final ClubService club;
@@ -66,12 +69,12 @@ public class MarketController {
      * A player in a search's results, with each of his abilities as his own page has them, so that players can be
      * compared without opening each.
      *
-     * @param keeping  how well he keeps wicket, or {@code null} if he isn't a wicketkeeper
-     * @param interest what the user's scouts make of his interest in joining, which may be wrong
-     * @param finer    the finer rating the results are in order of, or {@code null} if they're in order of something
-     *                 the row already shows
+     * @param keeping         how well he keeps wicket, or {@code null} if he isn't a wicketkeeper
+     * @param interest        what the user's scouts make of his interest in joining, which may be wrong
+     * @param finer           the finer rating the results are in order of, or {@code null} if they're in order of
+     *                        something the row already shows
      * @param captaincy       their management and tactics, as the team sheet shows them, since a captain adds to what a
-     *                        player is worth
+     *                        player is worth, or a dash if nobody has rated their captaincy
      * @param captaincyInFull the same in words, with how they handle pressure
      */
     public record Found(int id, String name, String role, int age, String nationality, boolean overseas, int ability,
@@ -410,9 +413,6 @@ public class MarketController {
                 l.interest().label(), order.finer() ? order.rank(l.player()) : null,
                 captaincy(player), captaincyInFull(player));
     }
-
-    /** What the market shows for a player whose captaincy nobody has rated, rather than an average captain's ratings. */
-    static final String UNRATED_CAPTAINCY = "\u2013";
 
     /**
      * @return the player's management and tactics, as the team sheet shows them, or a dash if nobody has rated their

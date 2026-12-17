@@ -21,6 +21,14 @@ public record CaptaincyAttributes(int management, int tactics) {
      */
     public static final CaptaincyAttributes AVERAGE = new CaptaincyAttributes(AVERAGE_RATING, AVERAGE_RATING);
 
+    /**
+     * The rating points a captain of the best management lifts each of the rest of their side by, and one of the
+     * worst lowers them by: about 4% on the odds, less than a typical day's form, as it's spread over ten players and
+     * the whole match. It's here, with the ratings, because both the match ({@code Captaincy.lift}) and the market
+     * (what a captain is worth) go by it.
+     */
+    public static final double MANAGEMENT_POINTS = 3;
+
     public CaptaincyAttributes {
         if (management < 0 || management > 100 || tactics < 0 || tactics > 100) {
             throw new IllegalArgumentException("Captaincy ratings must be between 0 and 100: " + management + ", "
