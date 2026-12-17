@@ -362,13 +362,6 @@ public record MatchMinds(SideMinds batting, SideMinds bowling) {
     }
 
     /**
-     * @return the captain of the side batting or bowling, for example to ask the side that could review an appeal
-     */
-    public Captain captainOf(Appeal.Side side) {
-        return sideOf(side).captain();
-    }
-
-    /**
      * @return the minds of the side batting or bowling, for example to ask the side that could review an appeal,
      * whose captain makes the call for the side as it now stands
      */

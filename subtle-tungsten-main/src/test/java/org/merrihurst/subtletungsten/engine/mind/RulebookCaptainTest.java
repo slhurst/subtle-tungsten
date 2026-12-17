@@ -490,4 +490,26 @@ class RulebookCaptainTest {
                     innings.getOvers().size() + " overs");
         }
     }
+
+    @Test
+    void aCaptainFollowingTheInningsStartsAgainWhenSomeoneElseCaptains() {
+        // As when a concussed captain hands over: the same side and the same overs, but another captain's calls
+        Team poor = captained("Bowl", 2, 0, 30);
+        Team handedOver = poor.captainedBy(poor.players().get(4));
+        Captain following = RulebookCaptain.followingTheInnings();
+        Innings whole = innings(batting, poor, MatchType.TEST).overs(200).runs(600).wickets(5).inProgress().build();
+        Innings before = new Innings(poor, batting, _ -> false, MatchType.TEST);
+        Innings after = new Innings(handedOver, batting, _ -> false, MatchType.TEST);
+        int differ = 0;
+        for (Over over : whole.getOvers()) {
+            before.addOver(over);
+            after.addOver(over);
+            NewBallRule.BallInUse first = following.takeNewBall(before);
+            assertEquals(new RulebookCaptain().takeNewBall(before), first);
+            NewBallRule.BallInUse second = following.takeNewBall(after);
+            assertEquals(new RulebookCaptain().takeNewBall(after), second, after.getOvers().size() + " overs");
+            differ += first.equals(second) ? 0 : 1;
+        }
+        assertTrue(differ > 0, "the two captains judge the new ball differently");
+    }
 }

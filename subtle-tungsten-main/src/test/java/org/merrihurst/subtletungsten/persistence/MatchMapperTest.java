@@ -14,6 +14,7 @@ import org.merrihurst.subtletungsten.model.field.FieldChange;
 import org.merrihurst.subtletungsten.model.field.Shot;
 import org.merrihurst.subtletungsten.model.InningsPhase;
 import org.merrihurst.subtletungsten.engine.DeclarationRule;
+import org.merrihurst.subtletungsten.engine.mind.RulebookCaptain;
 import org.merrihurst.subtletungsten.model.pitch.Angle;
 import org.merrihurst.subtletungsten.model.pitch.Bounce;
 import org.merrihurst.subtletungsten.model.pitch.End;
@@ -344,6 +345,62 @@ class MatchMapperTest {
         }
         assertTrue(loaded.isDeclared());
         assertTrue(overs > 1, "It shouldn't declare straight away");
+    }
+
+    @Test
+    void anEasyCaptainsDeclarationIsRestoredAsTheLiveInningsHasIt() {
+        // Captained by a poor tactician, who misses calls of their own as well as the easy game's
+        Player poor = them.players().get(3).withCaptaincy(new CaptaincyAttributes(50, 0));
+        Team captained = new Team(them.players().stream().map(p -> p.equals(poor) ? poor : p).toList(),
+                them.name(), them.id(), them.wicketkeeper()).captainedBy(poor);
+        int battedOn = 0;
+        // Leads that see the rule declare at different points, each a fresh chance for the captain to miss it
+        for (int firstInnings = 300; firstInnings < 400; firstInnings += 5) {
+            battedOn += replayed(captained, firstInnings) ? 1 : 0;
+        }
+        assertTrue(battedOn > 0, "an easy captain sometimes bats on past the rule's declaration");
+    }
+
+    /**
+     * Plays the third innings of a Test at Easy, live and restored from a save after its first over, and checks the
+     * two declare together.
+     *
+     * @return whether the live innings batted on past where the rule itself would have declared
+     */
+    private boolean replayed(Team captained, int firstInnings) {
+        Match before = new Match(7, ImmutableList.of(
+                InningsFixtures.innings(captained, you, MatchType.TEST).runs(firstInnings).wickets(10).overs(100)
+                        .build(),
+                InningsFixtures.innings(you, captained, MatchType.TEST).runs(150).wickets(10).overs(60).build()),
+                you, captained, MatchType.TEST, new Toss(Toss.Coin.TAILS, captained, captained))
+                .withDifficulty(Difficulty.EASY);
+        // As MatchSetup has it for the computer's side, from MatchService's captain at the match's difficulty
+        Innings live = new Innings(you, captained,
+                new RulebookCaptain().at(Difficulty.EASY).declare(before, captained), MatchType.TEST);
+        Innings ruled = new Innings(you, captained, DeclarationRule.forNextInnings(before, captained),
+                MatchType.TEST);
+        for (Innings innings : List.of(live, ruled)) {
+            innings.setMaxOvers(before.maxOversForNextInnings());
+            innings.addOver(sixes(captained, you));
+        }
+
+        Innings loaded = roundTrip(before.withInnings(live)).getLatestInnings();
+
+        int overs = 0;
+        int ruledAfter = 0;
+        while (live.getStatus() != InningsStatus.COMPLETE) {
+            live.addOver(sixes(captained, you));
+            loaded.addOver(sixes(captained, you));
+            overs++;
+            assertEquals(live.getStatus(), loaded.getStatus(), firstInnings + " after " + overs);
+            if (ruled.getStatus() != InningsStatus.COMPLETE) {
+                ruled.addOver(sixes(captained, you));
+                ruledAfter = overs;
+            }
+        }
+        assertTrue(loaded.isDeclared());
+        assertTrue(overs >= ruledAfter, "never before the rule");
+        return overs > ruledAfter;
     }
 
     @Test

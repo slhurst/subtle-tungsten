@@ -10,7 +10,7 @@ has a `Captain` that makes the side's. Who decides what:
 | How to bat this over                | `SituationalBattingApproachChooser`                       | Captain instructs, batter acts |
 | Who bowls                           | `BasedOnPreviousSpellBowlerChooser` (+ `BowlerStrengths`) | Bowling captain               |
 | Who goes in next                    | `BattingOrderCaptain`, through `Captain.nextBatter`       | Batting captain               |
-| Whether to review                   | `ReviewRule`, through `Captain.review`                    | The captain of the side the decision went against |
+| Whether to review                   | `ReviewRule`, through `Captain.review`                    | Captain of the side given against |
 | Whether to declare                  | `DeclarationRule`, through `Captain.declare`              | Batting captain               |
 | Bat or bowl first                   | `TossChooser`                                             | Toss winner's captain         |
 | When to take the new ball           | `NewBallRule`, through `Captain.takeNewBall`              | Bowling captain               |

@@ -20,7 +20,6 @@ import org.merrihurst.subtletungsten.engine.Umpiring;
 import org.merrihurst.subtletungsten.engine.WeatherForecast;
 import org.merrihurst.subtletungsten.engine.Workload;
 import org.merrihurst.subtletungsten.engine.ball.AttributeBasedBallCalculator;
-import org.merrihurst.subtletungsten.engine.mind.Captain;
 import org.merrihurst.subtletungsten.engine.mind.MatchMinds;
 import org.merrihurst.subtletungsten.engine.mind.RulebookCaptain;
 import org.merrihurst.subtletungsten.league.squad.Injuries;
@@ -441,7 +440,11 @@ public class FixtureSimulator {
         private final SplittableRandom tieRandom;
         /** The chance of a knock (see {@code MatchFitness.knockRisk}), which only a fixture with injuries has. */
         private final double knockRisk;
-        private final Captain captain;
+        /**
+         * The computer's captain for both sides, never the user's, who would never declare: neither side is the
+         * user's here, and a {@code UserCaptain} would leave them batting on.
+         */
+        private final RulebookCaptain captain;
         /**
          * Chooses when someone is unfit, which the captain doesn't allow for. It follows the bowlers' tiredness by
          * itself, apart from the captain's chooser: each is asked only some of the time, and a follower is for one

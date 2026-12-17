@@ -199,7 +199,7 @@ public class RulebookCaptain implements Captain {
         Function<ImmutableList<Over>, Boolean> rule = DeclarationRule.forNextInnings(match, battingTeam);
         Difficulty level = difficulty.apply(battingTeam);
         // Nothing is worked out for a side that never misses, so it declares exactly as the rule does
-        if (battingTeam.captain() == null && level == Difficulty.NORMAL || level == Difficulty.HARD) {
+        if ((battingTeam.captain() == null && level == Difficulty.NORMAL) || level == Difficulty.HARD) {
             return rule;
         }
         Team bowlingTeam = battingTeam.equals(match.playerTeam()) ? match.opposingTeam() : match.playerTeam();
@@ -237,12 +237,14 @@ public class RulebookCaptain implements Captain {
     private NewBallRule.Judgement judgingTheNewBall(Innings innings) {
         Team side = innings.getBowlingTeam();
         Difficulty level = difficulty.apply(side);
-        if (side.captain() == null && level == Difficulty.NORMAL || level == Difficulty.HARD
+        // Only a multi-day match has a new ball to take: in any other the ball's age is fixed by the overs bowled
+        // (MatchType.ballAge), and NewBallRule never asks a judgement, so there's no need to make one
+        if ((side.captain() == null && level == Difficulty.NORMAL) || level == Difficulty.HARD
                 || !innings.getMatchType().isMultiDay()) {
             return NewBallRule.Judgement.RULEBOOK;
         }
         return new NewBallJudgement(side, side.captain(), innings.getBattingTeam(), level, innings.getMatchType(),
-                innings.getRunsToWin(), innings.getMaxOvers());
+                innings.getRunsToWin());
     }
 
     /**
@@ -251,16 +253,19 @@ public class RulebookCaptain implements Captain {
      * named apart from the side, as a side is equal to itself whoever captains it, and a concussed captain hands
      * over to another who would have judged it differently.
      *
-     * @param runsToWin what the side batting needs, or {@code null} if it isn't chasing
+     * @param runsToWin what the side batting needs, or {@code null} if it isn't chasing. It's set as the innings is
+     *                  made, before a ball is bowled, so it's the same for every over of it. The overs the innings may
+     *                  last aren't kept, as only a limited-overs chase goes by them, and that has no new ball to take,
+     *                  so a rain-shortened innings carries on rather than starting its calls again
      */
     private record NewBallJudgement(Team side, Player captain, Team batting, Difficulty level, MatchType type,
-                                    Integer runsToWin, int maxOvers) implements NewBallRule.Judgement {
+                                    Integer runsToWin) implements NewBallRule.Judgement {
         @Override
         public boolean misses(List<Over> overs, int runs, int wickets) {
             LongSupplier situation = () -> Captaincy.situation(batting, side, overs.size(), runs, wickets);
             return RulebookCaptain.misses(level, side, Captaincy.Call.NEW_BALL,
                     () -> captain != null && Captaincy.lapses(side, Captaincy.Call.NEW_BALL,
-                            Captaincy.critical(type, overs, runs, wickets, runsToWin, maxOvers),
+                            Captaincy.critical(type, overs, runs, wickets, runsToWin, 0),
                             situation.getAsLong()),
                     situation);
         }

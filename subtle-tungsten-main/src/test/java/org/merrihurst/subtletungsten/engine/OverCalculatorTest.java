@@ -830,6 +830,12 @@ class OverCalculatorTest {
             Assertions.assertEquals(start.after(List.of(new BallResult(0, givenOut, player1,
                     givenOut ? WicketType.LBW : null))).situation(), when.getFirst().situation());
             Assertions.assertTrue(when.getFirst().critical());
+            if (!givenOut) {
+                // Every ball is appealed and the batter stays in, so the over brings one appeal after another
+                Assertions.assertEquals(MATCH_TYPE.ballsPerOver(), when.size());
+                Assertions.assertEquals(when.size(), when.stream().mapToLong(Captaincy.Juncture::situation)
+                        .distinct().count(), "two appeals in an over are judged apart");
+            }
         }
     }
 

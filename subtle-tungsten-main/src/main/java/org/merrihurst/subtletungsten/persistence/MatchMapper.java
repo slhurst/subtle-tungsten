@@ -276,8 +276,8 @@ public final class MatchMapper {
         }
         return fromSaved(new SavedMatch(match.id(), match.type(), match.toss(), match.playerTeam(),
                 match.opposingTeam(), inningses), weather(match.weather()), surface(match.pitch()),
-                fitness(match.fitness()), ground(match.ground()), match.category(), match.reserves())
-                .withDifficulty(match.difficulty());
+                fitness(match.fitness()), ground(match.ground()), match.category(), match.reserves(),
+                match.difficulty());
     }
 
     /**
@@ -408,7 +408,8 @@ public final class MatchMapper {
      *                                  isn't checked that the inningses could have been played in that order
      */
     private static Match fromSaved(SavedMatch saved, MatchWeather weather, PitchSurface surface, MatchFitness fitness,
-                                   MatchGround ground, Category category, List<SavedReserves> savedReserves) {
+                                   MatchGround ground, Category category, List<SavedReserves> savedReserves,
+                                   Difficulty difficulty) {
         Map<Long, List<SavedPlayer>> reserved = new HashMap<>();
         savedReserves.forEach(r -> reserved.put(r.teamId(), r.players()));
         Side player = Side.of(saved.playerTeam(), reserved.getOrDefault(saved.playerTeam().id(), List.of()));
@@ -428,7 +429,9 @@ public final class MatchMapper {
         Match match = new Match(saved.id(), ImmutableList.of(), player.team(), opposition.team(), saved.type(), toss,
                 weather, surface, fitness, ground, category,
                 new Reserves(Map.of(player.team().id(), player.reserves(), opposition.team().id(),
-                        opposition.reserves())));
+                        opposition.reserves())))
+                // Before the inningses, whose declarations are the computer's captain's at this difficulty
+                .withDifficulty(difficulty);
         for (SavedInnings innings : saved.inningses()) {
             // The match so far is as it was when this innings started, which is what the declaration rule is made from
             match = match.withInnings(innings(match, innings, sides.apply(innings.battingTeamId()),
