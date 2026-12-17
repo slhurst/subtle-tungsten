@@ -533,4 +533,39 @@ class RulebookCaptainTest {
         assertEquals(NewBallRule.Judgement.RULEBOOK, captain.judgingTheNewBall(
                 innings(batting, poor, MatchType.FIFTY_OVER).overs(30).inProgress().build()), "no new ball to take");
     }
+
+    @Test
+    void anEasyGameMisjudgesSomeReviewsOfASideWithNoCaptainButNotAll() {
+        // Two sides with nobody captaining, so only the easy game's lapses can miss a call
+        Captain easy = new RulebookCaptain().at(Difficulty.EASY);
+        Player bowler = bowling.players().get(5);
+        int missed = 0;
+        int appeals = 0;
+        for (int overs = 10; overs < 60; overs++) {
+            Innings innings = innings(batting, bowling, MatchType.TEST).overs(overs).runs(overs * 3).wickets(overs / 10)
+                    .inProgress().build();
+            // The same appeal, on the first ball of an over each time, as an appeal's ball alone doesn't vary it
+            PartOver appealed = new PartOver(bowler, ImmutableList.of(new BallResult(0, true,
+                    innings.nextStriker(), WicketType.LBW)), null, innings.nextNonStriker());
+            Captaincy.Juncture juncture = Captaincy.juncture(innings, appealed);
+            missed += reviews(easy, batting, juncture.critical(), juncture.situation()) ? 0 : 1;
+            appeals++;
+        }
+        assertTrue(missed > 0 && missed < appeals, missed + " of " + appeals);
+    }
+
+    @Test
+    void theNewBallIsJudgedWithoutAnOversLimitAsAMultiDayChaseNeverGoesByOne() {
+        // Wickets down decide a multi-day chase's critical moment, whatever its overs limit, so none is kept
+        Team poor = captained("Bowl", 2, 0, 30);
+        Innings chasing = innings(batting, poor, MatchType.TEST).overs(85).runs(150).wickets(8).inProgress().build();
+        chasing.setRunsToWin(300);
+        Innings shortened = innings(batting, poor, MatchType.TEST).overs(85).runs(150).wickets(8).inProgress().build();
+        shortened.setRunsToWin(300);
+        shortened.setMaxOvers(90);
+
+        assertEquals(new RulebookCaptain().judgingTheNewBall(chasing),
+                new RulebookCaptain().judgingTheNewBall(shortened));
+        assertTrue(Captaincy.critical(MatchType.TEST, chasing.getOvers(), 150, 8, 300, 0));
+    }
 }

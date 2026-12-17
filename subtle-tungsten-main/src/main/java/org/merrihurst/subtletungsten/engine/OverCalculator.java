@@ -612,7 +612,9 @@ public class OverCalculator {
         public static final Reviews NONE = new Reviews(0, 0);
 
         /**
-         * The reviews to be had in an innings where neither side has a captain, who could miss the call.
+         * The reviews to be had, for a test of an over bowled with no innings to say where it stands, so with no
+         * captain to miss a call, and no easy game whose lapses need seeding. {@code InningsCalculator} always gives
+         * the juncture.
          */
         public Reviews(int batting, int bowling) {
             this(batting, bowling, Captaincy.Juncture.NONE);

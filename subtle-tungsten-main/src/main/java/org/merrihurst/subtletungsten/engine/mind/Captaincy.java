@@ -103,7 +103,7 @@ public final class Captaincy {
      */
     public record Juncture(boolean critical, long situation) {
         /**
-         * For an innings in which neither side has a captain, so that nothing is worked out for it.
+         * For a test that bowls an over with no innings to seed it from, and no captain to miss a call.
          */
         public static final Juncture NONE = new Juncture(false, 0);
 
@@ -194,14 +194,16 @@ public final class Captaincy {
      * {@link Juncture#after} adds the balls bowled since; {@link #situation(Innings, PartOver)} goes by the innings'
      * score, which counts any part-over it holds.
      *
+     * The situation is worked out whether or not either side has a captain, as an easy game's lapses are seeded from
+     * it for a side without one too, and a constant seed would have such a side miss every review or none. It's only
+     * arithmetic on the score, which draws nothing. Whether the moment is critical counts only for a captain's nerve,
+     * so it isn't looked for when nobody captains.
+     *
      * @param current the over about to be bowled or in progress, which the innings needn't know of yet
-     * @return where the innings stands for the calls of the over. {@link Juncture#NONE} if neither side has a
-     * captain, so that a match without captains works out nothing more
+     * @return where the innings stands for the calls of the over
      */
     public static Juncture juncture(Innings innings, PartOver current) {
-        if (innings.getBattingTeam().captain() == null && innings.getBowlingTeam().captain() == null) {
-            return Juncture.NONE;
-        }
+        boolean captained = innings.getBattingTeam().captain() != null || innings.getBowlingTeam().captain() != null;
         List<Over> overs = innings.getOvers();
         int runs = innings.getRunsInFinishedOvers();
         int wickets = innings.getWickets();
@@ -211,8 +213,8 @@ public final class Captaincy {
                 wickets -= ball.wicket() ? 1 : 0;
             }
         }
-        boolean critical = critical(innings.getMatchType(), overs, runs, wickets, innings.getRunsToWin(),
-                innings.getMaxOvers());
+        boolean critical = captained && critical(innings.getMatchType(), overs, runs, wickets,
+                innings.getRunsToWin(), innings.getMaxOvers());
         Juncture between = new Juncture(critical,
                 situation(innings.getBattingTeam(), innings.getBowlingTeam(), overs.size(), runs, wickets));
         return current == null ? between : between.after(current.balls());

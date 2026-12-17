@@ -215,7 +215,10 @@ class CaptaincyTest {
 
         assertEquals(inOneGo, afterTheWicket);
         assertEquals(inOneGo, forTheStandIn);
-        assertEquals(Captaincy.Juncture.NONE, Captaincy.juncture(innings(batting, bowling, MatchType.TEST).overs(40)
-                .inProgress().build(), awaiting), "nothing is worked out without a captain");
+        // Without a captain it's never critical, but still has a situation, which an easy game's lapses are seeded from
+        Captaincy.Juncture uncaptained = Captaincy.juncture(innings(batting, bowling, MatchType.TEST).overs(40)
+                .wickets(9).inProgress().build(), awaiting);
+        assertFalse(uncaptained.critical());
+        assertTrue(uncaptained.situation() != Captaincy.Juncture.NONE.after(awaiting.balls()).situation());
     }
 }
