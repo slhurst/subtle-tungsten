@@ -48,7 +48,9 @@ doesn't, as clubs usually keep their captain.
   the team sheet is refused, rather than saved and ignored.
 - **When they aren't picked**, the fixture's captain is chosen as before: by the selectors, or by the user for that
   match. The team sheet says which.
-- **Only one of the club's own players** can be appointed: not a borrowed one, who is another club's.
+- **Only one of the club's own players at the club** can be appointed: not a borrowed one, who is another club's,
+  nor one out on loan, who can't lead it. A club captain lent out afterwards stays club captain, as they're still the
+  club's.
 - **A club captain who leaves**, sold, released, retired or out of contract, takes the appointment with them
   (`DressingRooms.forgetLeavers`, after the user's business, each week and at the start of a season), so one who
   comes back isn't club captain again unless the user appoints them.

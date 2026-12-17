@@ -45,7 +45,7 @@ public class ClubService {
 
     /**
      * @param playerId the club captain to appoint, or {@code null} to choose the captain fixture by fixture again
-     * @throws IllegalArgumentException if they aren't one of the club's own players
+     * @throws IllegalArgumentException if they aren't one of the club's own players at the club, not out on loan
      */
     public void appointCaptain(UUID clientId, Integer playerId) {
         change(clientId, career -> squad.appoint(career, playerId));

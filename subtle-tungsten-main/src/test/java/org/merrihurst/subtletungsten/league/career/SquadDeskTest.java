@@ -291,5 +291,20 @@ class SquadDeskTest {
         assertNotEquals(org.merrihurst.subtletungsten.league.squad.DressingRoom.Grievance.CAPTAINCY,
                 played.squads().dressingRoom().mood(outside).grievance());
         assertEquals(outside, played.squads().desk().clubCaptain());
+        assertEquals(outside, played.squads().dressingRoom().captain(), "the stand-in isn't taken as named");
+    }
+
+    @Test
+    void aPlayerOutOnLoanCantBeAppointedButAClubCaptainLentOutStays() {
+        List<SquadDesk.Row> rows = DESK.squad(career).rows();
+        int lent = rows.get(rows.size() - 1).player().id();
+        int other = career.market().contracts().stream().filter(c -> c.clubId() != 18).findFirst().orElseThrow()
+                .clubId();
+        Career appointed = DESK.appoint(career, lent);
+        var loan = new UserMarket(Worlds.CLUBS).lendOut(appointed, lent, other, 100, 0, 10, true);
+        assertTrue(loan.done(), loan.message());
+        assertEquals(lent, DESK.clubCaptain(loan.career()).orElseThrow().id(), "still the club's");
+        Career ended = DESK.appoint(loan.career(), null);
+        assertThrows(IllegalArgumentException.class, () -> DESK.appoint(ended, lent));
     }
 }
