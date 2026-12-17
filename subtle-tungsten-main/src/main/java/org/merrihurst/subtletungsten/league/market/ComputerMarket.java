@@ -3,6 +3,8 @@ package org.merrihurst.subtletungsten.league.market;
 import org.merrihurst.subtletungsten.model.Difficulty;
 import org.merrihurst.subtletungsten.model.league.Contract;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
+import org.merrihurst.subtletungsten.model.players.Player;
+import org.merrihurst.subtletungsten.model.players.Team;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -51,6 +53,12 @@ public final class ComputerMarket {
     static final int PLAIN_UPGRADE = 6;
     /** How much better a club with the most to spend wants a signing to be. */
     static final int RICHEST_UPGRADE = 3;
+    /**
+     * The captaincy, on {@link Team#captaincyScore}'s measure, that a club wants of the best captain in its side, or it
+     * looks for one. It's about one spread above an average captain's (management and tactics are each about 50 with a
+     * spread of 15), so most sides already have one and only a few go looking.
+     */
+    static final int GOOD_CAPTAIN = Team.AVERAGE_CAPTAINCY + 20;
     private static final Comparator<LeaguePlayer> BEST_FIRST = Comparator
             .<LeaguePlayer>comparingInt(p -> PlayerValuation.ability(p.player())).reversed()
             .thenComparingInt(LeaguePlayer::id);
@@ -91,8 +99,11 @@ public final class ComputerMarket {
         Collections.shuffle(computers, random);
         for (int clubId : computers) {
             professionalise(book, clubId);
-            trim(book, clubId, computers, MarketJudgement.bestFirst(clubId, difficulty));
-            shop(book, clubId, userClubs, week, MarketJudgement.bestFirst(clubId, difficulty));
+            // One order for the club's whole turn, so that each player's worth is judged once
+            Comparator<LeaguePlayer> judged = MarketJudgement.bestFirst(clubId, difficulty);
+            trim(book, clubId, computers, judged);
+            shop(book, clubId, userClubs, week, judged);
+            seekCaptain(book, clubId, userClubs, week, difficulty, judged);
         }
         for (int clubId : computers) {
             lendYoungsters(book, clubId, computers, random);
@@ -356,6 +367,43 @@ public final class ComputerMarket {
             }
             freeAgentSigned |= signing.get() == DealType.FREE_SIGNING;
         }
+    }
+
+    /**
+     * Signs a captain for a club whose side has no good one (see {@link #GOOD_CAPTAIN}), as it judges captaincy: the
+     * best of those it judges a good captain and good enough to play in its side, since a captain must, if it can
+     * afford them. It tries once a round, after its other business, and needs no chance to decide it, so a club that
+     * has a good captain, or none of whose players anybody has rated as one, trades exactly as it would without it.
+     * A free agent is wanted only as {@link #wantsFreeAgent} would take one for a place in the side, so the user sees
+     * those out of contract first.
+     */
+    static void seekCaptain(MarketBook book, int clubId, Set<Integer> userClubs, int week, Difficulty difficulty,
+                            Comparator<LeaguePlayer> judged) {
+        if (book.club(clubId).embargoed() || !book.hasRoom(clubId)) {
+            return;
+        }
+        List<LeaguePlayer> own = book.ownPlayers(clubId);
+        List<LeaguePlayer> side = own.stream().sorted(BEST_FIRST).limit(11).toList();
+        if (side.stream().noneMatch(p -> Team.captaincyRated(p.player())) || side.stream()
+                .anyMatch(p -> MarketJudgement.judgedCaptaincy(p, clubId, difficulty) >= GOOD_CAPTAIN)) {
+            return;
+        }
+        int regular = side.size() < 11 ? 0 : PlayerValuation.ability(side.getLast().player());
+        boolean shortHanded = own.size() < TARGET_ROSTER;
+        double premium = premium(book, clubId);
+        // The cheap tests first, so that only the few good captains who could play are put in order and priced
+        book.players().stream()
+                .filter(p -> PlayerValuation.ability(p.player()) >= regular)
+                .filter(p -> book.contract(p.id())
+                        .map(c -> c.clubId() != clubId && !userClubs.contains(c.clubId()))
+                        .orElseGet(() -> wantsFreeAgent(p, false, shortHanded, regular, week)))
+                .filter(p -> MarketJudgement.judgedCaptaincy(p, clubId, difficulty) >= GOOD_CAPTAIN)
+                .sorted(judged)
+                .filter(p -> available(book, p, clubId, userClubs, premium))
+                .limit(CANDIDATES_TRIED)
+                .map(p -> acquire(book, p.id(), clubId, premium))
+                .flatMap(Optional::stream)
+                .findFirst();
     }
 
     /**

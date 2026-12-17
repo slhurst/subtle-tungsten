@@ -1,0 +1,162 @@
+package org.merrihurst.subtletungsten.league.market;
+
+import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.model.Difficulty;
+import org.merrihurst.subtletungsten.model.league.Division;
+import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
+import org.merrihurst.subtletungsten.model.players.CaptaincyAttributes;
+import org.merrihurst.subtletungsten.model.players.Team;
+
+import java.util.Set;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class CaptaincyMarketTest {
+
+    private static final CaptaincyAttributes ORDINARY = new CaptaincyAttributes(52, 53);
+    private static final CaptaincyAttributes GOOD = new CaptaincyAttributes(85, 80);
+    private static final CaptaincyAttributes POOR = new CaptaincyAttributes(30, 40);
+
+    private static LeaguePlayer captaining(LeaguePlayer player, CaptaincyAttributes captaincy) {
+        return new LeaguePlayer(player.id(), player.player().withCaptaincy(captaincy), player.age(),
+                player.nationality(), player.overseas(), player.potential());
+    }
+
+    private final LeaguePlayer unrated = MarketWorld.player(1, Role.BATTER, 60, 27, false);
+
+    @Test
+    void aGoodCaptainIsWorthMore() {
+        LeaguePlayer captain = captaining(unrated, GOOD);
+        assertTrue(PlayerValuation.value(captain, Division.TWO, 60, 2)
+                > PlayerValuation.value(unrated, Division.TWO, 60, 2));
+        assertTrue(PlayerValuation.wage(captain, Division.TWO, 60) > PlayerValuation.wage(unrated, Division.TWO, 60));
+    }
+
+    @Test
+    void aCaptainIsWorthNoMoreThanAFewPoints() {
+        LeaguePlayer best = captaining(unrated, new CaptaincyAttributes(100, 100));
+        assertEquals(PlayerValuation.CAPTAINCY_POINTS,
+                PlayerValuation.worth(best.player()) - PlayerValuation.ability(best.player()));
+    }
+
+    @Test
+    void captaincyNobodyWouldPickIsWorthNothing() {
+        LeaguePlayer poor = captaining(unrated, POOR);
+        assertEquals(PlayerValuation.value(unrated, Division.TWO, 60, 2), PlayerValuation.value(poor, Division.TWO, 60, 2));
+        assertEquals(PlayerValuation.wage(unrated, Division.TWO, 60), PlayerValuation.wage(poor, Division.TWO, 60));
+    }
+
+    @Test
+    void anUnratedPlayerIsWorthTheirAbility() {
+        assertEquals(PlayerValuation.ability(unrated.player()), PlayerValuation.worth(unrated.player()));
+        assertEquals(0, PlayerValuation.captaincyPoints(unrated.player()));
+    }
+
+    @Test
+    void anOrdinaryClubJudgesCaptaincyAsItIs() {
+        LeaguePlayer captain = captaining(unrated, GOOD);
+        assertEquals(Team.captaincyScore(captain.player()),
+                MarketJudgement.judgedCaptaincy(captain, 3, Difficulty.NORMAL));
+        assertEquals(PlayerValuation.worth(captain.player()),
+                MarketJudgement.judgedWorth(captain, 3, Difficulty.NORMAL));
+        assertEquals(Team.captaincyScore(captain.player()),
+                MarketJudgement.judgedCaptaincy(captain, 3, Difficulty.HARD));
+    }
+
+    @Test
+    void anEasyClubMisjudgesCaptaincyByALimitedAmountThatStaysPut() {
+        LeaguePlayer captain = captaining(unrated, GOOD);
+        int score = Team.captaincyScore(captain.player());
+        boolean wrong = false;
+        for (int club = 1; club <= 40; club++) {
+            int judged = MarketJudgement.judgedCaptaincy(captain, club, Difficulty.EASY);
+            assertEquals(judged, MarketJudgement.judgedCaptaincy(captain, club, Difficulty.EASY));
+            assertTrue(Math.abs(judged - score) <= 2 * MarketJudgement.MISJUDGEMENT);
+            wrong |= judged != score;
+        }
+        assertTrue(wrong);
+        assertEquals(Team.captaincyScore(unrated.player()),
+                MarketJudgement.judgedCaptaincy(unrated, 5, Difficulty.EASY), "nobody misjudges what isn't rated");
+    }
+
+    /**
+     * Club 2 has a side of ordinary captains, or one good one, and club 3 holds a good captain as good a player as
+     * club 2's, so club 2 has no other reason to want him.
+     */
+    private static MarketWorld world(boolean captained) {
+        MarketWorld world = new MarketWorld().club(1, Division.TWO).club(2, Division.TWO).club(3, Division.TWO);
+        world.squad(2, 62).squad(3, 62);
+        world.players.replaceAll(p -> captaining(p, ORDINARY));
+        world.players.replaceAll(p -> p.id() == 3 && captained || p.id() == 23 ? captaining(p, GOOD) : p);
+        return world;
+    }
+
+    /** Club 2 looks for a captain, at normal difficulty, as {@link ComputerMarket#trade} has it do. */
+    private static void seek(MarketBook book, Set<Integer> userClubs, int week) {
+        ComputerMarket.seekCaptain(book, 2, userClubs, week, Difficulty.NORMAL,
+                MarketJudgement.bestFirst(2, Difficulty.NORMAL));
+    }
+
+    @Test
+    void aClubWithoutAGoodCaptainSignsOne() {
+        MarketBook book = world(false).open(0);
+        seek(book, Set.of(1), 0);
+        assertEquals(1, book.deals().size(), book.deals().toString());
+        assertEquals(23, book.deals().getFirst().playerId());
+        assertEquals(2, book.contract(23).orElseThrow().clubId());
+    }
+
+    @Test
+    void aClubWithAGoodCaptainLooksForNone() {
+        MarketBook book = world(true).open(0);
+        seek(book, Set.of(1), 0);
+        assertTrue(book.deals().isEmpty());
+    }
+
+    @Test
+    void aClubWhoseCaptaincyNobodyHasRatedLooksForNone() {
+        MarketWorld world = world(false);
+        world.players.replaceAll(p -> p.id() <= 20 ? captaining(p, CaptaincyAttributes.AVERAGE) : p);
+        MarketBook book = world.open(0);
+        seek(book, Set.of(1), 0);
+        assertTrue(book.deals().isEmpty());
+    }
+
+    @Test
+    void aClubGoesForNoCaptainTooPoorToPlay() {
+        MarketWorld world = world(false);
+        world.players.replaceAll(p -> p.id() == 23 ? captaining(MarketWorld.player(23, Role.BATTER, 40, 27, false),
+                GOOD) : p);
+        MarketBook book = world.open(0);
+        seek(book, Set.of(1), 0);
+        assertTrue(book.deals().isEmpty());
+    }
+
+    @Test
+    void anOrdinaryClubJudgesAnUnratedPlayerByAbilityAlone() {
+        assertEquals(MarketJudgement.judged(unrated, 3, Difficulty.NORMAL),
+                MarketJudgement.judgedWorth(unrated, 3, Difficulty.NORMAL));
+    }
+
+    @Test
+    void aClubNeverLooksForACaptainAmongTheUsersPlayers() {
+        MarketBook book = world(false).open(0);
+        seek(book, Set.of(1, 3), 0);
+        assertTrue(book.deals().isEmpty(), book.deals().toString());
+    }
+
+    @Test
+    void theUserHasTheFirstLookAtACaptainOutOfContract() {
+        MarketWorld world = world(false);
+        world.contracts.removeIf(c -> c.playerId() == 23);
+        MarketBook preSeason = world.open(0);
+        seek(preSeason, Set.of(1), 0);
+        assertTrue(preSeason.deals().isEmpty(), preSeason.deals().toString());
+
+        MarketBook midSeason = world.open(12);
+        seek(midSeason, Set.of(1), 12);
+        assertEquals(23, midSeason.deals().getFirst().playerId());
+        assertEquals(DealType.FREE_SIGNING, midSeason.deals().getFirst().type());
+    }
+}

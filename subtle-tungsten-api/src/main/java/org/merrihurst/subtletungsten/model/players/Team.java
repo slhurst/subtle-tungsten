@@ -14,6 +14,9 @@ import java.util.function.UnaryOperator;
  *                     as every side did before captains were, its decisions all by the engine's rules of thumb
  */
 public record Team(List<Player> players, String name, long id, Player wicketkeeper, Player captain) {
+    /** What {@link #captaincyScore} gives an average captain, whose composure is their batting. */
+    public static final int AVERAGE_CAPTAINCY = 2 * CaptaincyAttributes.AVERAGE_RATING;
+
     public Team {
         Preconditions.checkArgument(players.size() == 11, "Teams have 11 players");
         if (wicketkeeper != null) {
@@ -91,9 +94,7 @@ public record Team(List<Player> players, String name, long id, Player wicketkeep
         Player best = null;
         int bestScore = Integer.MIN_VALUE;
         for (Player player : players) {
-            BattingAttributes batting = player.battingAttributes();
-            if (player.captaincy().equals(CaptaincyAttributes.AVERAGE)
-                    && batting.composure() == batting.overallRating()) {
+            if (!captaincyRated(player)) {
                 continue;
             }
             int score = captaincyScore(player);
@@ -107,12 +108,24 @@ public record Team(List<Player> players, String name, long id, Player wicketkeep
 
     /**
      * @return how well the player would captain, as the selectors weigh it (see {@link #bestCaptain}): their
-     * management and tactics, and how much steadier than their batting they are under pressure. Higher is better
+     * management plus their tactics plus how far their composure is above their batting, how much steadier they are
+     * under pressure. Higher is better. An average captain, and anyone whose captaincy nobody has rated, scores
+     * {@link #AVERAGE_CAPTAINCY}
      */
     public static int captaincyScore(Player player) {
         BattingAttributes batting = player.battingAttributes();
         return player.captaincy().management() + player.captaincy().tactics()
                 + batting.composure() - batting.overallRating();
+    }
+
+    /**
+     * @return whether anybody has rated how the player would captain: not for the static sides' players, nor the tail
+     * and part-time batters among them, whose composure is their batting
+     */
+    public static boolean captaincyRated(Player player) {
+        BattingAttributes batting = player.battingAttributes();
+        return !player.captaincy().equals(CaptaincyAttributes.AVERAGE)
+                || batting.composure() != batting.overallRating();
     }
 
     @Override

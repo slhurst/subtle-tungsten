@@ -749,6 +749,7 @@ towards a project, after the season's ground grading has been judged.
 **Valuation.** A player's value comes from:
 
 - ability and potential;
+- captaincy, for a better captain than average (`docs/captaincy.md`, "The market");
 - age;
 - the time left on their contract;
 - the selling club's tier, since a County Championship club sells dear.
@@ -833,6 +834,8 @@ A promoted club needs 15 full-time contracts.
   so before the season a computer club signs free agents only for a gap, and the user has the first look at the
   players whose contracts have just run out;
 - sell when they're over budget or are offered well above value;
+- sign a captain good enough to play when their side has no good one (`ComputerMarket.seekCaptain`,
+  `docs/captaincy.md`);
 - loan out their surplus young players.
 
 ## The manager's career

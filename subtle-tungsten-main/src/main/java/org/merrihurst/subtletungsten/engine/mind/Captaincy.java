@@ -34,12 +34,8 @@ import java.util.SplittableRandom;
  */
 public final class Captaincy {
 
-    /**
-     * The rating points a captain of the best management lifts each of the rest of their side by, and one of the
-     * worst lowers them by: about 4% on the odds, less than a typical day's form (see {@code Form}), as it's spread
-     * over ten players and the whole match.
-     */
-    static final double MANAGEMENT_POINTS = 3;
+    /** See {@link CaptaincyAttributes#MANAGEMENT_POINTS}, which the market also values captaincy by. */
+    static final double MANAGEMENT_POINTS = CaptaincyAttributes.MANAGEMENT_POINTS;
 
     /**
      * The rating points a captain whose composure is {@link #COMPOSURE_POINTS} above their batting plays above

@@ -15,6 +15,7 @@ import org.merrihurst.subtletungsten.league.market.Role;
 import org.merrihurst.subtletungsten.league.market.Verdict;
 import org.merrihurst.subtletungsten.model.league.Contract;
 import org.merrihurst.subtletungsten.model.players.Player;
+import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.repository.ClubRepository;
 import org.merrihurst.subtletungsten.web.ClientSession;
 import org.springframework.http.HttpStatus;
@@ -46,6 +47,9 @@ public class MarketController {
      */
     private static final int LONGEST_SEARCHED_NAME = 100;
 
+    /** What the market shows for a player whose captaincy nobody has rated, rather than an average captain's ratings. */
+    static final String UNRATED_CAPTAINCY = "\u2013";
+
     private final ClientSession clientSession;
     private final CareerService careers;
     private final ClubService club;
@@ -65,15 +69,18 @@ public class MarketController {
      * A player in a search's results, with each of his abilities as his own page has them, so that players can be
      * compared without opening each.
      *
-     * @param keeping  how well he keeps wicket, or {@code null} if he isn't a wicketkeeper
-     * @param interest what the user's scouts make of his interest in joining, which may be wrong
-     * @param finer    the finer rating the results are in order of, or {@code null} if they're in order of something
-     *                 the row already shows
+     * @param keeping         how well he keeps wicket, or {@code null} if he isn't a wicketkeeper
+     * @param interest        what the user's scouts make of his interest in joining, which may be wrong
+     * @param finer           the finer rating the results are in order of, or {@code null} if they're in order of
+     *                        something the row already shows
+     * @param captaincy       their management and tactics, as the team sheet shows them, since a captain adds to what a
+     *                        player is worth, or a dash if nobody has rated their captaincy
+     * @param captaincyInFull the same in words, with how they handle pressure
      */
     public record Found(int id, String name, String role, int age, String nationality, boolean overseas, int ability,
                         int batting, int bowling, String bowlingType, Integer keeping, int potential, String club,
                         boolean freeAgent, String contract, String value, String asking, String wage,
-                        String interest, Integer finer) {
+                        String interest, Integer finer, String captaincy, String captaincyInFull) {
     }
 
     /**
@@ -403,7 +410,24 @@ public class MarketController {
                 l.club() == null ? "" : l.club(),
                 c == null, contract, c == null ? "" : CareerPages.pounds(l.value()),
                 c == null ? "" : CareerPages.pounds(l.asking()), CareerPages.pounds(l.wage()),
-                l.interest().label(), order.finer() ? order.rank(l.player()) : null);
+                l.interest().label(), order.finer() ? order.rank(l.player()) : null,
+                captaincy(player), captaincyInFull(player));
+    }
+
+    /**
+     * @return the player's management and tactics, as the team sheet shows them, or a dash if nobody has rated their
+     * captaincy, whose ratings would only be an average captain's stood in for theirs
+     */
+    static String captaincy(Player player) {
+        return Team.captaincyRated(player)
+                ? player.captaincy().management() + "/" + player.captaincy().tactics() : UNRATED_CAPTAINCY;
+    }
+
+    /**
+     * @return how well the player would captain, in words, as the team sheet has it, or that nobody has rated it
+     */
+    static String captaincyInFull(Player player) {
+        return Team.captaincyRated(player) ? SquadPickController.captaincyInFull(player) : "Not rated";
     }
 
     private List<Approach> approaches(Career career) {
