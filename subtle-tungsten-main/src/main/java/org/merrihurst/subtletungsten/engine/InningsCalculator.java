@@ -4,6 +4,7 @@ import com.google.common.collect.ImmutableList;
 import org.merrihurst.subtletungsten.engine.ball.FieldEffect;
 import org.merrihurst.subtletungsten.engine.ball.GroundEffect;
 import org.merrihurst.subtletungsten.engine.mind.Captain;
+import org.merrihurst.subtletungsten.engine.mind.Captaincy;
 import org.merrihurst.subtletungsten.engine.mind.Decision;
 import org.merrihurst.subtletungsten.engine.mind.MatchMinds;
 import org.merrihurst.subtletungsten.engine.mind.RulebookCaptain;
@@ -25,6 +26,7 @@ import org.merrihurst.subtletungsten.model.ground.MatchGround;
 import org.merrihurst.subtletungsten.model.pitch.End;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.Player;
+import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.InningsStatus;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
@@ -480,7 +482,12 @@ public class InningsCalculator {
             // As OverCalculator judges it while bowling: the appeal's ball hasn't cost a review yet, and with nobody
             // left to come in, a wicket would end the innings
             boolean lastWicket = appealed.wicket() && innings.yetToBat(partOver).isEmpty();
-            return switch (standIn.review(appeal, innings.reviewsLeft(appeal.reviewer(), partOver), lastWicket)) {
+            // The side as MatchMinds gives it to OverCalculator for the same appeal: the innings holds the over, so
+            // the side batting is as it now stands, with anyone concussed replaced, and the side bowling never changes
+            Team side = appeal.reviewer() == Appeal.Side.BATTING ? innings.getBattingTeam()
+                    : innings.getBowlingTeam();
+            return switch (standIn.review(side, appeal, innings.reviewsLeft(appeal.reviewer(), partOver), lastWicket,
+                    Captaincy.juncture(innings, partOver))) {
                 case Decision.Made(Boolean review) -> decideReview(innings, review, captains, pitch, workload,
                         weather);
                 case Decision.AskUser() -> new OverOutcome.NeedsReview(partOver);
@@ -625,7 +632,8 @@ public class InningsCalculator {
                     OverCalculator.OnWicket.STOP, pitch, minds, ballAge, weather,
                     innings.phase(),
                     new OverCalculator.Reviews(innings.reviewsLeft(Appeal.Side.BATTING, current),
-                            innings.reviewsLeft(Appeal.Side.BOWLING, current)),
+                            innings.reviewsLeft(Appeal.Side.BOWLING, current),
+                            Captaincy.juncture(innings, current)),
                     // Overs alternate ends, and balls land at the end they're bowled towards
                     landing, End.of(innings.getOvers().size()).opposite(),
                     // Until a field is set, the side has the standard one for the phase and bowler

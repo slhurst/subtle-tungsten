@@ -17,6 +17,8 @@ import org.merrihurst.subtletungsten.model.InningsPhase;
 import org.merrihurst.subtletungsten.engine.ball.Pressure;
 import org.merrihurst.subtletungsten.engine.ball.ProbabilityBasedBallCalculator;
 import org.merrihurst.subtletungsten.engine.mind.Captain;
+import org.merrihurst.subtletungsten.engine.mind.Captaincy;
+import org.merrihurst.subtletungsten.engine.mind.Decision;
 import org.merrihurst.subtletungsten.engine.mind.MatchMinds;
 import org.merrihurst.subtletungsten.engine.mind.PlayerMind;
 import org.merrihurst.subtletungsten.engine.mind.RulebookCaptain;
@@ -792,6 +794,49 @@ class OverCalculatorTest {
         Assertions.assertInstanceOf(OverCalculator.Result.UnderReview.class, result);
         Assertions.assertEquals(BatterState.NEW, minds.mind(player1).batterState());
         Assertions.assertEquals(Pressure.NONE, minds.mind(player1).pressure());
+    }
+
+    @Test
+    void theSideTheDecisionWentAgainstIsAskedWhetherToReview() {
+        Player bowler = nobody("Bowler 1").build();
+        Team bowlers = minds(null).bowling().team();
+        for (boolean givenOut : new boolean[]{true, false}) {
+            List<Team> asked = new ArrayList<>();
+            List<Captaincy.Juncture> when = new ArrayList<>();
+            Captain recording = new RulebookCaptain() {
+                @Override
+                public Decision<Boolean> review(Team side, Appeal appeal, int left, boolean lastWicket,
+                                                Captaincy.Juncture juncture) {
+                    asked.add(side);
+                    when.add(juncture);
+                    return Decision.made(false);
+                }
+            };
+            OverCalculator umpired = new OverCalculator(d -> new BallResult(1, false, d.batter(), null),
+                    Fielding.unseeded(), (ball, _, _) -> ball.withAppeal(Appeal.pending(WicketType.LBW, null,
+                    givenOut, false, 50)));
+            MatchMinds minds = new MatchMinds(
+                    new SideMinds(team, recording, p -> new PlayerMind(p, BattingAggression.NEUTRAL, 0)),
+                    new SideMinds(bowlers, recording, p -> new PlayerMind(p, BattingAggression.NEUTRAL, 0)));
+            Captaincy.Juncture start = new Captaincy.Juncture(true, 17);
+
+            umpired.bowl(PartOver.start(bowler, player1, player2),
+                    OverCalculator.Conditions.of(MATCH_TYPE, List.of(player3), null, OptionalInt.empty(),
+                            OverCalculator.OnWicket.STOP, PitchAttributes.MIDWAY, minds)
+                            .withReviews(new OverCalculator.Reviews(1, 1, start)));
+
+            Assertions.assertEquals(givenOut ? team : bowlers, asked.getFirst(), "given out " + givenOut);
+            // Each appeal is judged where the innings stands with its ball bowled, so no two alike
+            Assertions.assertEquals(start.after(List.of(new BallResult(0, givenOut, player1,
+                    givenOut ? WicketType.LBW : null))).situation(), when.getFirst().situation());
+            Assertions.assertTrue(when.getFirst().critical());
+            if (!givenOut) {
+                // Every ball is appealed and the batter stays in, so the over brings one appeal after another
+                Assertions.assertEquals(MATCH_TYPE.ballsPerOver(), when.size());
+                Assertions.assertEquals(when.size(), when.stream().mapToLong(Captaincy.Juncture::situation)
+                        .distinct().count(), "two appeals in an over are judged apart");
+            }
+        }
     }
 
     @Test

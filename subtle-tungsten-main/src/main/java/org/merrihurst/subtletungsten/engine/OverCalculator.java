@@ -10,9 +10,11 @@ import org.merrihurst.subtletungsten.engine.ball.KeeperStance;
 import org.merrihurst.subtletungsten.model.InningsPhase;
 import org.merrihurst.subtletungsten.engine.ball.Landing;
 import org.merrihurst.subtletungsten.engine.ball.SetUp;
+import org.merrihurst.subtletungsten.engine.mind.Captaincy;
 import org.merrihurst.subtletungsten.engine.mind.Decision;
 import org.merrihurst.subtletungsten.engine.mind.MatchMinds;
 import org.merrihurst.subtletungsten.engine.mind.PlayerMind;
+import org.merrihurst.subtletungsten.engine.mind.SideMinds;
 import org.merrihurst.subtletungsten.model.Appeal;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Dismissals;
@@ -50,6 +52,7 @@ import java.util.Deque;
 import java.util.List;
 import java.util.Objects;
 import java.util.OptionalInt;
+import java.util.stream.Stream;
 
 @Component
 public class OverCalculator {
@@ -397,7 +400,12 @@ public class OverCalculator {
         if (left <= 0) {
             return ball.decideReview(false);
         }
-        return switch (conditions.minds().captainOf(side).review(appeal, left, ball.wicket() && nobodyWaiting)) {
+        SideMinds reviewing = conditions.minds().sideOf(side);
+        // Where the innings stands with the appeal's ball bowled, as it would if it were read from the innings
+        Captaincy.Juncture juncture = conditions.reviews().juncture().after(
+                Stream.concat(bowledSinceStart.stream(), Stream.of(ball)).toList());
+        return switch (reviewing.captain().review(reviewing.team(), appeal, left, ball.wicket() && nobodyWaiting,
+                juncture)) {
             case Decision.Made(Boolean review) -> ball.decideReview(review);
             case Decision.AskUser() -> ball;
         };
@@ -594,11 +602,27 @@ public class OverCalculator {
     /**
      * The reviews to be had.
      *
-     * @param batting how many the batting side has left
-     * @param bowling how many the bowling side has left
+     * @param batting  how many the batting side has left
+     * @param bowling  how many the bowling side has left
+     * @param juncture where the innings stood when the over, or the rest of it, began, for whether a captain misses
+     *                 the call on a review (see {@link Captaincy}). It comes with the reviews, rather than being
+     *                 worked out when an appeal is made, as an over is bowled without the innings to hand
      */
-    public record Reviews(int batting, int bowling) {
+    public record Reviews(int batting, int bowling, Captaincy.Juncture juncture) {
         public static final Reviews NONE = new Reviews(0, 0);
+
+        /**
+         * The reviews to be had, for a test of an over bowled with no innings to say where it stands, so with no
+         * captain to miss a call, and no easy game whose lapses need seeding. {@code InningsCalculator} always gives
+         * the juncture.
+         */
+        public Reviews(int batting, int bowling) {
+            this(batting, bowling, Captaincy.Juncture.NONE);
+        }
+
+        public Reviews {
+            Objects.requireNonNull(juncture, "juncture");
+        }
 
         int left(Appeal.Side side) {
             return side == Appeal.Side.BATTING ? batting : bowling;

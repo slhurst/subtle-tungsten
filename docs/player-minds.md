@@ -10,10 +10,10 @@ has a `Captain` that makes the side's. Who decides what:
 | How to bat this over                | `SituationalBattingApproachChooser`                       | Captain instructs, batter acts |
 | Who bowls                           | `BasedOnPreviousSpellBowlerChooser` (+ `BowlerStrengths`) | Bowling captain               |
 | Who goes in next                    | `BattingOrderCaptain`, through `Captain.nextBatter`       | Batting captain               |
-| Whether to review                   | `ReviewRule`, through `Captain.review`                    | The appealing side's captain  |
-| Whether to declare                  | `DeclarationRule`                                         | Batting captain               |
+| Whether to review                   | `ReviewRule`, through `Captain.review`                    | Captain of the side given against |
+| Whether to declare                  | `DeclarationRule`, through `Captain.declare`              | Batting captain               |
 | Bat or bowl first                   | `TossChooser`                                             | Toss winner's captain         |
-| When to take the new ball           | `NewBallRule`                                             | Bowling captain               |
+| When to take the new ball           | `NewBallRule`, through `Captain.takeNewBall`              | Bowling captain               |
 | How set, tired, nervous a batter is | `BatterState`, counted from the scorecard                 | The batter's own perception   |
 | How to play the field               | `FieldReader`                                             | The batter, `PlayerMind.read` |
 | Whether to farm the strike          | `StrikeFarming`                                           | The batter, `PlayerMind.farm` |
@@ -44,7 +44,7 @@ The package is `org.merrihurst.subtletungsten.engine.mind`.
   a `RulebookCaptain` for the rest. One captain type per side makes auto-mode (`captainDecides`) a matter of swapping
   in a stand-in captain for the one decision play is waiting on.
 - **`SideMinds`** (the dressing room): a side's minds plus its captain. **`MatchMinds`**: both sides.
-  `MatchMinds.captainOf(Appeal.Side)` finds the captain who can review.
+  `MatchMinds.sideOf(Appeal.Side)` finds the side that can review, whose captain is told which side it is.
 
 `MatchService.play`'s `InningsCalculator` builds the minds once per call, from the over being bowled, and they follow
 the over through any wickets after that. A settled ball is passed to `observe`; a ball left waiting for a review isn't
@@ -61,8 +61,9 @@ until it's decided.
 - **Locking.** Building or consulting minds happens under the innings' lock, inside `MatchService.play`. Minds hold no reference to the `Innings` afterwards.
 - **Captain identity.** The captain is a role (`engine.mind.Captain`), and a side may name a player to it
   (`Team.captain`), whose captaincy then changes how the role decides and how the side plays. See `captaincy.md`.
-  `MatchMapper` restores a saved innings' declaration rule from `DeclarationRule` directly, since it's static and has
-  no captain; `BowlerStrengths` reads `NewBallRule` inside the bowler chooser.
+  `MatchMapper` restores a saved innings' declaration rule from a `RulebookCaptain` at the match's difficulty, as
+  the declaration is a function of the overs alone, so a restored innings declares as the one saved would have.
+  `BowlerStrengths` reads `NewBallRule` inside the bowler chooser, which goes by the rule's ball, not the captain's.
 
 ## Features built on minds
 

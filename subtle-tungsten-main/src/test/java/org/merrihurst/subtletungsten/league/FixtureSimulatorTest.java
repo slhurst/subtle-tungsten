@@ -209,6 +209,18 @@ class FixtureSimulatorTest {
     }
 
     @Test
+    void eitherSideOfAFixtureCanDeclare() {
+        // The computer's captain declares for both sides, whichever the match calls its player team, as a captain who
+        // never declared would leave one side batting on in every fixture
+        for (int clubId : new int[]{LeagueFixtures.KENT, LeagueFixtures.ESSEX}) {
+            FixtureSimulator.Simulation declared = first(CompetitionFormat.FOUR_DAY, 0,
+                    s -> s.match().inningses().stream()
+                            .anyMatch(i -> i.isDeclared() && i.getBattingTeam().id() == clubId));
+            assertNotNull(declared, "club " + clubId);
+        }
+    }
+
+    @Test
     void eachInningsIsKeptWithItsBestBattingAndBowling() {
         FixtureSetup setup = LeagueFixtures.setup(3, CompetitionFormat.FOUR_DAY, PitchType.ROAD, 0);
 

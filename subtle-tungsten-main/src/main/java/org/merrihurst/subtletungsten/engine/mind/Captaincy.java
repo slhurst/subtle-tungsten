@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.engine.mind;
 
 import org.merrihurst.subtletungsten.engine.ball.Pressure;
 import org.merrihurst.subtletungsten.model.BallResult;
+import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.CaptaincyAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
@@ -88,7 +89,36 @@ public final class Captaincy {
      * The calls a captain makes, each of which they can miss on its own.
      */
     public enum Call {
-        BOWLER, BATTING, FIELD, TOSS
+        // New calls go on the end, as each one's place seeds whether it's missed
+        BOWLER, BATTING, FIELD, TOSS, REVIEW, DECLARATION, NEW_BALL
+    }
+
+    /**
+     * Where an innings stood when an over, or the rest of one, began: enough for a call made part way through it,
+     * where the innings itself isn't to hand, as whether to review isn't (see {@code OverCalculator}).
+     *
+     * @param critical  whether it was a critical moment (see {@link #critical})
+     * @param situation what the calls are made on (see {@link #situation}), counting the balls of the over bowled by
+     *                  then
+     */
+    public record Juncture(boolean critical, long situation) {
+        /**
+         * For a test that bowls an over with no innings to seed it from, and no captain to miss a call.
+         */
+        public static final Juncture NONE = new Juncture(false, 0);
+
+        /**
+         * @return where the innings stands once the balls have been bowled as well, as {@link #situation} would have
+         * it with them in the over in progress. It stays as critical as it was, as a captain's nerve is judged
+         * between overs
+         */
+        public Juncture after(List<BallResult> balls) {
+            long seed = situation;
+            for (BallResult ball : balls) {
+                seed = withBall(seed, ball);
+            }
+            return new Juncture(critical, seed);
+        }
     }
 
     private Captaincy() {
@@ -158,6 +188,39 @@ public final class Captaincy {
     }
 
     /**
+     * Gives the same juncture however much of the over the innings has been told of: an over bowled in one go, one
+     * resumed after a wicket or a retirement, and one stopped for the user to review, whose part-over the innings
+     * holds. So it goes by the finished overs, which are the same in each, and adds the balls of {@code current}, as
+     * {@link Juncture#after} adds the balls bowled since; {@link #situation(Innings, PartOver)} goes by the innings'
+     * score, which counts any part-over it holds.
+     *
+     * The situation is worked out whether or not either side has a captain, as an easy game's lapses are seeded from
+     * it for a side without one too, and a constant seed would have such a side miss every review or none. It's only
+     * arithmetic on the score, which draws nothing. Whether the moment is critical counts only for a captain's nerve,
+     * so it isn't looked for when nobody captains.
+     *
+     * @param current the over about to be bowled or in progress, which the innings needn't know of yet
+     * @return where the innings stands for the calls of the over
+     */
+    public static Juncture juncture(Innings innings, PartOver current) {
+        boolean captained = innings.getBattingTeam().captain() != null || innings.getBowlingTeam().captain() != null;
+        List<Over> overs = innings.getOvers();
+        int runs = innings.getRunsInFinishedOvers();
+        int wickets = innings.getWickets();
+        PartOver held = innings.getPartOver();
+        if (held != null) {
+            for (BallResult ball : held.balls()) {
+                wickets -= ball.wicket() ? 1 : 0;
+            }
+        }
+        boolean critical = captained && critical(innings.getMatchType(), overs, runs, wickets,
+                innings.getRunsToWin(), innings.getMaxOvers());
+        Juncture between = new Juncture(critical,
+                situation(innings.getBattingTeam(), innings.getBowlingTeam(), overs.size(), runs, wickets));
+        return current == null ? between : between.after(current.balls());
+    }
+
+    /**
      * @return whether the innings is at a critical moment, when a captain's nerve tells on their calls: the side
      * batting is in a collapse, or is chasing and the end is close with the result still in doubt. In a limited-overs
      * match, that's from the start of the last {@value #CLOSING_OVERS} overs with no more than
@@ -166,23 +229,40 @@ public final class Captaincy {
      * a wrong call then, so both captains feel it alike
      */
     public static boolean critical(Innings innings) {
-        List<Over> overs = innings.getOvers();
-        if (Pressure.quickWicketsAfter(overs) >= 2) {
+        return critical(innings.getMatchType(), innings.getOvers(), innings.getRuns(), innings.getWickets(),
+                innings.getRunsToWin(), innings.getMaxOvers());
+    }
+
+    /**
+     * As {@link #critical(Innings)}, for a call made on the overs of an innings rather than the innings itself, as the
+     * new ball is (see {@code NewBallRule}).
+     *
+     * @param runsToWin the runs the side batting needs to win, or {@code null} if it isn't chasing
+     */
+    static boolean critical(MatchType type, List<Over> overs, int runs, int wickets, Integer runsToWin, int maxOvers) {
+        if (collapsing(overs)) {
             return true;
         }
-        Integer runsToWin = innings.getRunsToWin();
         if (runsToWin == null) {
             return false;
         }
-        int needed = runsToWin - innings.getRuns();
+        int needed = runsToWin - runs;
         if (needed <= 0) {
             return false;
         }
-        if (innings.getMatchType().isMultiDay()) {
-            return innings.getWickets() >= TAIL_EXPOSED;
+        if (type.isMultiDay()) {
+            return wickets >= TAIL_EXPOSED;
         }
-        int oversLeft = innings.getMaxOvers() - innings.getOvers().size();
-        return oversLeft <= CLOSING_OVERS && needed <= RUNS_A_BALL_IN_DOUBT * innings.getMatchType().ballsPerOver() * oversLeft;
+        int oversLeft = maxOvers - overs.size();
+        return oversLeft <= CLOSING_OVERS && needed <= RUNS_A_BALL_IN_DOUBT * type.ballsPerOver() * oversLeft;
+    }
+
+    /**
+     * @return whether the side batting is in a collapse, with two or more quick wickets, as {@code Pressure} counts
+     * them: the only critical moment for a side that isn't chasing, such as one deciding whether to declare
+     */
+    static boolean collapsing(List<Over> overs) {
+        return Pressure.quickWicketsAfter(overs) >= 2;
     }
 
     /**
@@ -194,18 +274,48 @@ public final class Captaincy {
      *                {@code null} for the innings' own
      */
     static long situation(Innings innings, PartOver current) {
-        long seed = innings.getBattingTeam().id();
-        seed = seed * 31 + innings.getBowlingTeam().id();
-        seed = seed * 31 + innings.getOvers().size();
-        seed = seed * 31 + innings.getRuns();
-        seed = seed * 31 + innings.getWickets();
+        long seed = situation(innings.getBattingTeam(), innings.getBowlingTeam(), innings.getOvers().size(),
+                innings.getRuns(), innings.getWickets());
         PartOver over = current == null ? innings.getPartOver() : current;
         if (over != null) {
             for (BallResult ball : over.balls()) {
-                seed = seed * 31 + ball.runs() + (ball.wicket() ? 1000 : 0);
+                seed = withBall(seed, ball);
             }
         }
         return seed;
+    }
+
+    /**
+     * As {@link #situation(Innings, PartOver)}, between overs, for a call made on the overs of an innings rather than
+     * the innings itself, as a declaration and the new ball are.
+     *
+     * @param overs how many overs have been bowled
+     */
+    static long situation(Team batting, Team bowling, int overs, int runs, int wickets) {
+        long seed = batting.id();
+        seed = seed * 31 + bowling.id();
+        seed = seed * 31 + overs;
+        seed = seed * 31 + runs;
+        return seed * 31 + wickets;
+    }
+
+    /**
+     * As {@link #situation(Team, Team, int, int, int)}, worked out from the overs themselves.
+     */
+    static long situation(Team batting, Team bowling, List<Over> overs) {
+        int runs = 0;
+        int wickets = 0;
+        for (Over over : overs) {
+            for (BallResult ball : over.ballResults()) {
+                runs += ball.runs();
+                wickets += ball.wicket() ? 1 : 0;
+            }
+        }
+        return situation(batting, bowling, overs.size(), runs, wickets);
+    }
+
+    private static long withBall(long seed, BallResult ball) {
+        return seed * 31 + ball.runs() + (ball.wicket() ? 1000 : 0);
     }
 
     /**

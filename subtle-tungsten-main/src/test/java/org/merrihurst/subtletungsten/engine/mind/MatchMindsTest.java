@@ -82,8 +82,8 @@ class MatchMindsTest {
         assertSame(bowling, minds.bowling().team());
         assertSame(battingCaptain, minds.batting().captain());
         assertSame(bowlingCaptain, minds.bowling().captain());
-        assertSame(battingCaptain, minds.captainOf(Appeal.Side.BATTING));
-        assertSame(bowlingCaptain, minds.captainOf(Appeal.Side.BOWLING));
+        assertSame(battingCaptain, minds.sideOf(Appeal.Side.BATTING).captain());
+        assertSame(bowlingCaptain, minds.sideOf(Appeal.Side.BOWLING).captain());
     }
 
     @Test

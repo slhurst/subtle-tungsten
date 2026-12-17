@@ -130,7 +130,8 @@ public final class UserCaptain implements Captain {
     }
 
     @Override
-    public Decision<Boolean> review(Appeal appeal, int left, boolean lastWicket) {
+    public Decision<Boolean> review(Team side, Appeal appeal, int left, boolean lastWicket,
+                                    Captaincy.Juncture juncture) {
         return left > 0 ? Decision.askUser() : Decision.made(false);
     }
 
@@ -153,7 +154,8 @@ public final class UserCaptain implements Captain {
     }
 
     /**
-     * The new ball is taken by the same rule whichever side is bowling, as the user isn't asked.
+     * The new ball is taken by the same rule whichever side is bowling, as the user isn't asked, so their captain's
+     * tactics count, as the adviser's own would.
      */
     @Override
     public NewBallRule.BallInUse takeNewBall(Innings innings) {

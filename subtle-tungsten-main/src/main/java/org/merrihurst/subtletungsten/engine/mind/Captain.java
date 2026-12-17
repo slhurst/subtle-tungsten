@@ -88,16 +88,21 @@ public interface Captain {
     /**
      * Decides whether to review the umpire's decision on an appeal, for the side that could review it.
      *
+     * @param side       the side that could review it, the one the decision went against, whose captain makes the
+     *                   call
      * @param appeal     the appeal, as the umpire gave it
      * @param left       the reviews the side has left, not counting any the appeal itself might cost
      * @param lastWicket whether the decision ends the side's innings, so there's nothing to save a review for
+     * @param juncture   where the innings stands, with the appeal's ball bowled, for whether the captain misses the
+     *                   call (see {@link Captaincy})
      * @return whether to review. A side with no reviews left never does, so isn't asked
      */
-    Decision<Boolean> review(Appeal appeal, int left, boolean lastWicket);
+    Decision<Boolean> review(Team side, Appeal appeal, int left, boolean lastWicket, Captaincy.Juncture juncture);
 
     /**
      * Decides when the side batting in the next innings of a match will declare. The innings keeps the answer and
-     * consults it after each over, as it's saved and restored without the captain.
+     * consults it after each over, as it's saved and restored without the captain. So the answer must be the same
+     * function of the overs whenever it's made, for a restored innings to declare as the one saved would have.
      *
      * @param match       the match as it stands before that innings starts
      * @param battingTeam the side about to bat

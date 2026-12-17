@@ -148,6 +148,10 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
         boolean playerBatting = innings.getBattingTeam().equals(match.playerTeam());
         PartOver partOver = innings.getPartOver();
 
+        // The computer's side plays as well as the match's difficulty says, and its captain takes the new ball; the
+        // user's side is advised, and has its new ball taken, as at normal
+        Captain bowlingCaptain = playerBatting && match.difficulty() != Difficulty.NORMAL
+                ? captain.at(match.difficulty()) : captain;
         Player nextBowler = null;
         Player defaultBowler = null;
         Player suggestedBowler = null;
@@ -155,8 +159,7 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
         Scorecard scorecard = Scorecard.of(innings);
         if (playerBatting) {
             nextBowler = partOver != null ? partOver.bowler()
-                    : (match.difficulty() == Difficulty.NORMAL ? captain : captain.at(match.difficulty()))
-                    .chooseBowler(innings, MatchStage.of(match));
+                    : bowlingCaptain.chooseBowler(innings, MatchStage.of(match));
         } else {
             // Offering a bowler who has bowled out would only get the user's choice refused
             Player lastFromThisEnd = innings.bowlerTwoOversAgo();
@@ -212,7 +215,7 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
                 Commentator.annotate(replayBalls(match, occasion, chances), commentary),
                 batterChoices, wicket,
                 innings.canDeclare() ? declareWarning(match) : null, breakInPlay, Commentator.recent(commentary),
-                MatchInsights.of(match, captain),
+                MatchInsights.of(match, bowlingCaptain),
                 new PlayControls(options, suggestedBowler == null ? null : suggestedBowler.name(),
                         Milestones.reached(innings),
                         PlayAlerts.bowlingChange(innings, playerBatting ? nextBowler : suggestedBowler),

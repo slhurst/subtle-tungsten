@@ -6,7 +6,6 @@ import org.merrihurst.subtletungsten.api.dto.Position;
 import org.merrihurst.subtletungsten.api.dto.toclient.MatchState;
 import org.merrihurst.subtletungsten.engine.moment.MomentThreshold;
 import org.merrihurst.subtletungsten.engine.moment.Occasion;
-import org.merrihurst.subtletungsten.engine.DeclarationRule;
 import org.merrihurst.subtletungsten.engine.InningsCalculator;
 import org.merrihurst.subtletungsten.engine.OverRate;
 import org.merrihurst.subtletungsten.engine.MatchStage;
@@ -697,11 +696,12 @@ public class MatchService {
     }
 
     /**
-     * @return when the computer's captain would have had the side declare in the latest innings, had it been theirs.
-     * The rule is worked out from the match as it stood before that innings began, as it is for the computer's side
+     * @return when the computer's captain would have had the side declare in the latest innings, had it been theirs,
+     * with the side's own captain making the call, as they do whenever the computer decides for the user. It's worked
+     * out from the match as it stood before that innings began, as it is for the computer's side
      */
-    private static Function<ImmutableList<Over>, Boolean> declarationFor(Match match, Team battingTeam) {
-        return DeclarationRule.forNextInnings(match.beforeLatestInnings(), battingTeam);
+    private Function<ImmutableList<Over>, Boolean> declarationFor(Match match, Team battingTeam) {
+        return captain.declare(match.beforeLatestInnings(), battingTeam);
     }
 
     /**

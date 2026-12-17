@@ -1,7 +1,7 @@
 package org.merrihurst.subtletungsten.persistence;
 
 import com.google.common.collect.ImmutableList;
-import org.merrihurst.subtletungsten.engine.DeclarationRule;
+import org.merrihurst.subtletungsten.engine.mind.RulebookCaptain;
 import org.merrihurst.subtletungsten.model.Appeal;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Category;
@@ -101,6 +101,13 @@ import java.util.stream.Stream;
  * latest innings' lock while it's copied or encoded.
  */
 public final class MatchMapper {
+
+    /**
+     * Whose declarations a restored innings of the computer's side is given, as MatchService's captain makes them. It
+     * keeps nothing between decisions, so one serves every match.
+     */
+    private static final RulebookCaptain COMPUTER = new RulebookCaptain();
+
 
     /**
      * The version of the format that's written, to be stored alongside the JSON. It, {@link #WITHOUT_HISTORY}, {@link #WITHOUT_CAPTAINS},
@@ -276,8 +283,8 @@ public final class MatchMapper {
         }
         return fromSaved(new SavedMatch(match.id(), match.type(), match.toss(), match.playerTeam(),
                 match.opposingTeam(), inningses), weather(match.weather()), surface(match.pitch()),
-                fitness(match.fitness()), ground(match.ground()), match.category(), match.reserves())
-                .withDifficulty(match.difficulty());
+                fitness(match.fitness()), ground(match.ground()), match.category(), match.reserves(),
+                match.difficulty());
     }
 
     /**
@@ -408,7 +415,8 @@ public final class MatchMapper {
      *                                  isn't checked that the inningses could have been played in that order
      */
     private static Match fromSaved(SavedMatch saved, MatchWeather weather, PitchSurface surface, MatchFitness fitness,
-                                   MatchGround ground, Category category, List<SavedReserves> savedReserves) {
+                                   MatchGround ground, Category category, List<SavedReserves> savedReserves,
+                                   Difficulty difficulty) {
         Map<Long, List<SavedPlayer>> reserved = new HashMap<>();
         savedReserves.forEach(r -> reserved.put(r.teamId(), r.players()));
         Side player = Side.of(saved.playerTeam(), reserved.getOrDefault(saved.playerTeam().id(), List.of()));
@@ -428,7 +436,9 @@ public final class MatchMapper {
         Match match = new Match(saved.id(), ImmutableList.of(), player.team(), opposition.team(), saved.type(), toss,
                 weather, surface, fitness, ground, category,
                 new Reserves(Map.of(player.team().id(), player.reserves(), opposition.team().id(),
-                        opposition.reserves())));
+                        opposition.reserves())))
+                // Before the inningses, whose declarations are the computer's captain's at this difficulty
+                .withDifficulty(difficulty);
         for (SavedInnings innings : saved.inningses()) {
             // The match so far is as it was when this innings started, which is what the declaration rule is made from
             match = match.withInnings(innings(match, innings, sides.apply(innings.battingTeamId()),
@@ -710,11 +720,13 @@ public final class MatchMapper {
                 batting.player(savedPartOver.nonStriker()));
         Map<Player, BattingAggression> aggression = saved.aggression().entrySet().stream()
                 .collect(Collectors.toMap(e -> batting.player(e.getKey()), Map.Entry::getValue));
-        // The rule isn't saved, and the mapper has no captain, so a restored innings declares by the rulebook. A captain
-        // whose declarations differ from RulebookCaptain's would need the rule (or the captain) restored here. The
-        // sides are as they stood when it started, with anyone concussed before then replaced
-        return Innings.restore(before.asItStands(bowling.team()), before.asItStands(batting.team()),
-                DeclarationRule.forCaptainOf(before, batting.team()),
+        // The rule isn't saved, so a restored innings declares as the computer's captain would have had it, at the
+        // match's difficulty, which is a function of the overs alone, or never for the user's side, who declares
+        // when they choose. The sides are as they stood when it started, with anyone concussed before then replaced
+        Team declaring = before.asItStands(batting.team());
+        return Innings.restore(before.asItStands(bowling.team()), declaring,
+                declaring.equals(before.playerTeam()) ? _ -> false
+                        : COMPUTER.at(before.difficulty()).declare(before, declaring),
                 before.type(), new Innings.State(overs, partOver, saved.status(), saved.declared(), saved.runsToWin(),
                         saved.maxOvers(), aggression,
                         saved.fieldChanges().stream()
