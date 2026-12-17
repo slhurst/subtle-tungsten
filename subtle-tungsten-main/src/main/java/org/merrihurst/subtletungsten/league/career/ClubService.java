@@ -43,6 +43,14 @@ public class ClubService {
         change(clientId, career -> squad.pick(career, fixtureId, batting, reserves, keeper, captain));
     }
 
+    /**
+     * @param playerId the club captain to appoint, or {@code null} to choose the captain fixture by fixture again
+     * @throws IllegalArgumentException if they aren't one of the club's own players at the club, not out on loan
+     */
+    public void appointCaptain(UUID clientId, Integer playerId) {
+        change(clientId, career -> squad.appoint(career, playerId));
+    }
+
     public void useSuggestion(UUID clientId, long fixtureId) {
         change(clientId, career -> squad.useSuggestion(career, fixtureId));
     }
@@ -125,8 +133,11 @@ public class ClubService {
             // The user's side's business is done on the career as their side sees it, and put back
             Career seen = WomensSeason.forUser(career);
             UserMarket.Outcome outcome = action.apply(seen);
-            // An offer turned down can still change the career: the player remembers how hard they were pushed
-            return outcome.career() != seen ? Change.of(WomensSeason.fromUser(career, outcome.career()), outcome)
+            // An offer turned down can still change the career: the player remembers how hard they were pushed. A
+            // captain the business has taken from the club is forgotten there and then: this is one of
+            // DressingRooms.forgetLeavers' three callers, with DressingRooms.afterWeek and Rollover.begin
+            return outcome.career() != seen ? Change.of(DressingRooms.forgetLeavers(
+                    WomensSeason.fromUser(career, outcome.career()), outcome.career()), outcome)
                     : Change.unchanged(outcome);
         });
     }

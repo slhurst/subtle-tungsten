@@ -19,6 +19,18 @@
                     <dt class="col-6 col-sm-3">Wage bill</dt><dd class="col-6 col-sm-9">{{wageBill}} a year, against a budget of {{wageBudget}}{{#overBudget}} <span class="text-danger">(over)</span>{{/overBudget}}</dd>
                     {{#nextFixture}}<dt class="col-6 col-sm-3">Next</dt><dd class="col-6 col-sm-9">Week {{nextWeek}}: {{nextFixture}}. <a href="/career/squad/pick?fixtureId={{nextFixtureId}}" id="pickSide">Pick your side</a></dd>{{/nextFixture}}
                 </dl>
+                <form action="/career/squad/captain" method="post" class="border rounded p-3 mb-3" id="clubCaptainForm">
+                    <h2 class="h6" id="clubCaptainTitle">Club captain</h2>
+                    <p class="small mb-2" id="clubCaptainNote">{{#clubCaptain}}{{clubCaptain}} is club captain, and captains every match they play. When they don't, the match's own captain leads.{{/clubCaptain}}{{^clubCaptain}}There's no club captain: the captain is chosen for each match, by the selectors or on the team sheet.{{/clubCaptain}} Taking the captaincy from a player who has it unsettles them.</p>
+                    <div class="d-flex gap-2 flex-wrap align-items-center">
+                        <select class="form-select form-select-sm w-auto" name="id" aria-labelledby="clubCaptainTitle" id="clubCaptainChoice">
+                            <option value=""{{^clubCaptain}} selected{{/clubCaptain}}>No club captain</option>
+                            {{#captains}}<option value="{{id}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/captains}}
+                        </select>
+                        <button type="submit" class="btn btn-sm btn-outline-primary" id="appointCaptain">Appoint</button>
+                    </div>
+                    <p class="small text-body-secondary mt-2 mb-0">Each player's management/tactics.</p>
+                </form>
                 <div class="table-responsive">
                     <table class="table table-sm align-middle" id="squad">
                         <caption class="small">{{ordered}}. The column headings change the order.</caption>

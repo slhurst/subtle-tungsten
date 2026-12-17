@@ -197,4 +197,159 @@ class SquadDeskTest {
         assertThrows(IllegalArgumentException.class, () -> DESK.pick(career, fixture.id(), suggested.xi(), Set.of(),
                 suggested.keeperId(), reserve), "The captain must be in the XI");
     }
+
+    /** The XI's member who would captain it least well, so that appointing them is seen to change who leads. */
+    private static int worstCaptain(Selection side, List<Candidate> roster) {
+        Map<Integer, Player> players = roster.stream().collect(Collectors.toMap(c -> c.player().id(),
+                c -> c.player().player()));
+        return side.xi().stream().min(java.util.Comparator.comparingInt((Integer id) ->
+                players.get(id).captaincy().management() + players.get(id).captaincy().tactics())).orElseThrow();
+    }
+
+    @Test
+    void theClubCaptainCaptainsEveryMatchTheyPlay() {
+        Career week1 = Worlds.ENGINE.advance(career, _ -> Optional.empty()).career();
+        Fixture first = DESK.nextFixture(week1).orElseThrow();
+        Selection suggested = DESK.suggest(week1, first);
+        List<Candidate> roster = DESK.candidates(week1, first);
+        int captain = worstCaptain(suggested, roster);
+        assertNotEquals(captain, suggested.captainIn(roster));
+        Career appointed = DESK.appoint(week1, captain);
+        assertEquals(captain, appointed.squads().desk().clubCaptain());
+        assertEquals(captain, DESK.clubCaptain(appointed).orElseThrow().id());
+
+        Map<Integer, String> names = career.market().players().stream()
+                .collect(Collectors.toMap(p -> p.id(), p -> p.player().name()));
+        // The selectors' side...
+        assertEquals(names.get(captain), Worlds.ENGINE.prepareOwn(appointed, first.id()).playerTeam().captain().name());
+        // ...and the user's, even one saved naming another before the appointment
+        int other = suggested.xi().stream().filter(id -> id != captain).findFirst().orElseThrow();
+        Career pickedEarlier = DESK.appoint(DESK.pick(week1, first.id(), suggested.xi(), Set.of(),
+                suggested.keeperId(), other), captain);
+        assertEquals(names.get(captain), Worlds.ENGINE.prepareOwn(pickedEarlier, first.id()).playerTeam().captain()
+                .name());
+        // Naming another over them now is refused, as it would be ignored
+        IllegalArgumentException refused = assertThrows(IllegalArgumentException.class, () -> DESK.pick(appointed,
+                first.id(), suggested.xi(), Set.of(), suggested.keeperId(), other));
+        assertTrue(refused.getMessage().contains("club captain"), refused.getMessage());
+    }
+
+    @Test
+    void aClubCaptainLeftOutLeavesTheMatchItsOwnCaptain() {
+        Career week1 = Worlds.ENGINE.advance(career, _ -> Optional.empty()).career();
+        Fixture first = DESK.nextFixture(week1).orElseThrow();
+        Selection suggested = DESK.suggest(week1, first);
+        List<Candidate> roster = DESK.candidates(week1, first);
+        int outside = roster.stream().map(c -> c.player().id()).filter(id -> !suggested.xi().contains(id))
+                .findFirst().orElseThrow();
+        Career appointed = DESK.appoint(week1, outside);
+        CareerEngine.OwnMatch selectors = Worlds.ENGINE.prepareOwn(appointed, first.id());
+        assertEquals(Team.bestCaptain(selectors.playerTeam().players()), selectors.playerTeam().captain());
+        // A stand-in the user names for the match leads it
+        int standIn = suggested.xi().get(6);
+        Career picked = DESK.pick(appointed, first.id(), suggested.xi(), Set.of(), suggested.keeperId(), standIn);
+        Map<Integer, String> names = career.market().players().stream()
+                .collect(Collectors.toMap(p -> p.id(), p -> p.player().name()));
+        assertEquals(names.get(standIn), Worlds.ENGINE.prepareOwn(picked, first.id()).playerTeam().captain().name());
+    }
+
+    @Test
+    void aClubCaptainIsOneOfTheClubsOwnAndTheirLossIsFelt() {
+        int mine = DESK.squad(career).rows().getFirst().player().id();
+        int theirs = career.market().contracts().stream().filter(c -> c.clubId() != 18).findFirst().orElseThrow()
+                .playerId();
+        assertThrows(IllegalArgumentException.class, () -> DESK.appoint(career, theirs));
+        Career appointed = DESK.appoint(career, mine);
+        assertSame(appointed, DESK.appoint(appointed, mine), "appointing them again changes nothing");
+        Career ended = DESK.appoint(appointed, null);
+        assertNull(ended.squads().desk().clubCaptain());
+        assertTrue(DESK.clubCaptain(ended).isEmpty());
+        assertEquals(org.merrihurst.subtletungsten.league.squad.DressingRoom.Grievance.CAPTAINCY,
+                ended.squads().dressingRoom().mood(mine).grievance());
+        // The appointment goes no further than the club
+        assertNull(appointed.squads().desk().forNewClub().clubCaptain());
+    }
+
+    @Test
+    void aStandInForAnAbsentClubCaptainTakesNothingFromThem() {
+        Career week1 = Worlds.ENGINE.advance(career, _ -> Optional.empty()).career();
+        Fixture first = DESK.nextFixture(week1).orElseThrow();
+        Selection suggested = DESK.suggest(week1, first);
+        List<Candidate> roster = DESK.candidates(week1, first);
+        int outside = roster.stream().filter(Candidate::available).map(c -> c.player().id())
+                .filter(id -> !suggested.xi().contains(id)).findFirst().orElseThrow();
+        Career appointed = DESK.appoint(week1, outside);
+        Career picked = DESK.pick(appointed, first.id(), suggested.xi(), Set.of(), suggested.keeperId(),
+                suggested.xi().get(6));
+        Career played = picked;
+        for (int stop = 0; stop < 10 && played.squads().desk().picks().containsKey(first.id()); stop++) {
+            Advance advance = Worlds.ENGINE.advance(played, _ -> Optional.empty());
+            played = advance.decision() instanceof Decision.OwnFixture own
+                    ? Worlds.ENGINE.simulateOwn(advance.career(), own.fixture().id()) : advance.career();
+        }
+        assertFalse(played.squads().desk().picks().containsKey(first.id()), "the fixture has been played");
+        assertNotEquals(org.merrihurst.subtletungsten.league.squad.DressingRoom.Grievance.CAPTAINCY,
+                played.squads().dressingRoom().mood(outside).grievance());
+        assertEquals(outside, played.squads().desk().clubCaptain());
+        assertEquals(outside, played.squads().dressingRoom().captain(), "the stand-in isn't taken as named");
+    }
+
+    @Test
+    void aPlayerOutOnLoanCantBeAppointedButAClubCaptainLentOutStays() {
+        List<SquadDesk.Row> rows = DESK.squad(career).rows();
+        int lent = rows.get(rows.size() - 1).player().id();
+        int other = career.market().contracts().stream().filter(c -> c.clubId() != 18).findFirst().orElseThrow()
+                .clubId();
+        Career appointed = DESK.appoint(career, lent);
+        var loan = new UserMarket(Worlds.CLUBS).lendOut(appointed, lent, other, 100, 0, 10, true);
+        assertTrue(loan.done(), loan.message());
+        assertEquals(lent, DESK.clubCaptain(loan.career()).orElseThrow().id(), "still the club's");
+        assertSame(loan.career(), DESK.appoint(loan.career(), lent), "keeping them while they're away is no change");
+        Career ended = DESK.appoint(loan.career(), null);
+        assertThrows(IllegalArgumentException.class, () -> DESK.appoint(ended, lent));
+
+        // Back from the loan, they lead the side they play in
+        // A loan can be ended from the week after it was made
+        Career later = loan.career().at(loan.career().season(), loan.career().week() + 1);
+        var back = new UserMarket(Worlds.CLUBS).recall(later, lent);
+        assertTrue(back.done(), back.message());
+        Fixture next = DESK.nextFixture(back.career()).orElseThrow();
+        Selection suggested = DESK.suggest(back.career(), next);
+        List<Integer> xi = new java.util.ArrayList<>(suggested.xi());
+        if (!xi.contains(lent)) {
+            xi.set(xi.indexOf(xi.stream().filter(id -> id != suggested.keeperId()).toList().getLast()), lent);
+        }
+        Career picked = DESK.pick(back.career(), next.id(), xi, Set.of(), suggested.keeperId());
+        Selection played = new UserClubChoices(new ComputerChoices(Worlds.CLUBS)).selection(picked, 18, next,
+                DESK.candidates(picked, next));
+        assertEquals(lent, played.captainId());
+    }
+
+    @Test
+    void endingAnAppointmentWhenThereIsNoneTakesNothingFromTheLastNamed() {
+        int named = DESK.squad(career).rows().getFirst().player().id();
+        Career withNamed = career.withSquads(career.squads().withDressingRoom(
+                new org.merrihurst.subtletungsten.league.squad.DressingRoom(Map.of(), named)));
+        assertSame(withNamed, DESK.appoint(withNamed, null));
+        assertEquals(0, withNamed.squads().dressingRoom().mood(named).value());
+    }
+
+    @Test
+    void aClubCaptainWhoseContractRunsOutIsForgottenAsTheSeasonBegins() {
+        Career held = Worlds.endOfFirstSeason();
+        int me = held.userClub().orElseThrow();
+        int leaving = held.market().contracts().stream()
+                .filter(c -> c.clubId() == me && c.expirySeason() <= held.season())
+                .filter(c -> held.market().loans().stream().noneMatch(l -> l.playerId() == c.playerId()))
+                .findFirst().orElseThrow().playerId();
+        Career appointed = DESK.appoint(held, leaving);
+        Advance rolled = Worlds.QUICK.advance(appointed, _ -> Optional.empty());
+        Career next = rolled.career();
+        assertEquals(held.season() + 1, next.season());
+        assertEquals(0, next.week(), "stopped in the pre-season, before any week's turn");
+        assertTrue(next.market().contracts().stream().noneMatch(c -> c.playerId() == leaving && c.clubId() == me),
+                "they've gone");
+        assertNull(next.squads().desk().clubCaptain());
+        assertNull(next.squads().dressingRoom().captain());
+    }
 }

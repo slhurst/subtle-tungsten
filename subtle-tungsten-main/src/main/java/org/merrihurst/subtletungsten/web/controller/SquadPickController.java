@@ -22,6 +22,7 @@ import org.merrihurst.subtletungsten.league.squad.SquadSelector;
 import org.merrihurst.subtletungsten.league.squad.Temperament;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Fixture;
+import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
 import org.merrihurst.subtletungsten.model.players.BowlingArm;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
@@ -119,10 +120,21 @@ public class SquadPickController {
      * @param outlook the pitch and weather the fixture will start in
      * @param message why the user's last pick was refused, if it was
      * @param derby   what the fixture means if it's a derby, and who will feel it most, otherwise {@code null}
+     * @param clubCaptain what the club captain means for this side, or {@code null} if there isn't one
      */
     record PickPage(CareerPages.Menu menu, long fixtureId, String fixture, int week, String format,
                     List<Candidacy> candidates, boolean picked, String lapsed, int maxOverseas, Outlook outlook, String message,
-                    String derby) {
+                    String derby, String clubCaptain) {
+    }
+
+    /**
+     * @return whether the club captain leads the side shown, or why the captain is chosen for this match
+     */
+    static String clubCaptainNote(LeaguePlayer captain, Selection shown) {
+        String name = captain.player().name();
+        return shown.xi().contains(captain.id())
+                ? name + " is club captain and captains this side."
+                : name + ", the club captain, isn't in this side, so another captains it.";
     }
 
     /** How many of the players who'll feel a derby most the team sheet names. */
@@ -166,7 +178,10 @@ public class SquadPickController {
         Fixture fixture = SquadController.upcoming(squad, career, fixtureId);
         List<Candidate> roster = squad.candidates(career, fixture);
         Optional<Selection> picked = squad.picked(career, fixture);
-        Selection shown = picked.orElseGet(() -> squad.suggest(career, fixture));
+        // The club captain leads whichever side plays, as the match will have it
+        Optional<LeaguePlayer> clubCaptain = squad.clubCaptain(career);
+        Selection shown = picked.orElseGet(() -> squad.suggest(career, fixture))
+                .captainedBy(clubCaptain.map(LeaguePlayer::id).orElse(null));
         int day = SeasonDays.start(fixture);
         CareerEngine.Conditions conditions = engine.conditionsOf(career, fixture);
         Map<Integer, CareerRecord> records = career.squads().records();
@@ -180,7 +195,8 @@ public class SquadPickController {
                 new Clubs(clubs, career).describe(fixture), fixture.week(), SquadController.format(fixture.format()),
                 candidates, picked.isPresent(), squad.lapsed(career, fixture, roster).orElse(null),
                 SquadSelector.MAX_OVERSEAS, Outlook.of(conditions.type(), conditions.weather(), conditions.surface()),
-                message, derby(career, new Clubs(clubs, career), fixture, roster)));
+                message, derby(career, new Clubs(clubs, career), fixture, roster),
+                clubCaptain.map(p -> clubCaptainNote(p, shown)).orElse(null)));
     }
 
     /**

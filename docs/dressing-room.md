@@ -16,6 +16,7 @@ A mood runs from -1 to 1, starting at 0 (content).
 | Left out when fit and free, among the best eleven at the club | -0.1 (half for 12th and 13th, and half again at 21 or under) |
 | Paid under 70% of the median wage of team-mates within 4 points of ability (ages 22 to 33, at least 3 peers) | -0.08 a week |
 | Captain last named by the user, who then names another | -0.5, once |
+| Club captain replaced or the appointment ended | -0.5, at once |
 | A week passing | keeps 95% |
 | A winter | keeps half |
 
@@ -23,8 +24,13 @@ Being underpaid outweighs playing, on purpose: left as it is, such a player asks
 Team-mates out on loan count as peers, as the club pays them.
 
 A captain left to the selectors takes nothing from anyone. Losing it is felt hard, on purpose: enough on its own to
-make a player unhappy though not to ask to leave, and giving it back doesn't undo it. Those injured, at work or out on loan don't mind missing a
-match.
+make a player unhappy though not to ask to leave, and giving it back doesn't undo it. Those injured, at work or out on
+loan don't mind missing a match.
+
+A club captain (`docs/captaincy.md`) counts as named by the user: appointing another or ending the appointment takes it
+from whoever led before, there and then, as the whole club hears of it. While they're at the club, a stand-in for a
+match they miss takes nothing from them. A captain who leaves the club is forgotten, so a player who comes back is
+neither club captain again nor owed anything for losing it.
 
 ## What it does
 

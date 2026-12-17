@@ -5,6 +5,7 @@ import org.merrihurst.subtletungsten.league.market.PlayerValuation;
 import org.merrihurst.subtletungsten.league.market.Role;
 import org.merrihurst.subtletungsten.league.squad.Candidate;
 import org.merrihurst.subtletungsten.league.squad.CareerRecord;
+import org.merrihurst.subtletungsten.league.squad.DressingRoom;
 import org.merrihurst.subtletungsten.league.squad.Injuries;
 import org.merrihurst.subtletungsten.league.squad.InjuryRisk;
 import org.merrihurst.subtletungsten.league.squad.PlayerCondition;
@@ -23,10 +24,12 @@ import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * The user's squad: who is in it and how they are, and picking the side for a fixture. Like the engine it holds no
@@ -113,7 +116,9 @@ public final class SquadDesk {
         int day = next.map(SeasonDays::start).orElse(Math.max(0, career.week() - 1) * 7);
         Map<Integer, Boolean> free = next.map(f -> availability(career, book, clubId, f)).orElse(Map.of());
         List<Row> rows = book.roster(clubId).stream().map(p -> row(career, book, p, clubId, day, free)).toList();
-        List<Row> lentOut = book.ownPlayers(clubId).stream().filter(p -> book.loanOf(p.id()).isPresent())
+        // From the contracts, as the club's own players (MarketBook.ownPlayers) leave out those it has lent
+        List<Row> lentOut = book.state().contracts().stream().filter(c -> c.clubId() == clubId)
+                .map(c -> book.player(c.playerId())).filter(p -> book.loanOf(p.id()).isPresent())
                 .map(p -> row(career, book, p, clubId, day, free)).toList();
         long fullTime = book.state().contracts().stream().filter(c -> c.clubId() == clubId && c.fullTime()).count();
         return new SquadView(clubId, rows, lentOut, next, fullTime, book.wageBill(clubId),
@@ -276,6 +281,13 @@ public final class SquadDesk {
         if (captain != null && !batting.contains(captain)) {
             throw new IllegalArgumentException("The captain must be in the XI");
         }
+        // A club captain captains whenever they play, so naming another over them would be ignored: say so instead
+        Integer clubCaptain = career.squads().desk().clubCaptain();
+        if (captain != null && clubCaptain != null && batting.contains(clubCaptain) && !captain.equals(clubCaptain)) {
+            String name = roster.stream().filter(c -> c.player().id() == clubCaptain.intValue()).findFirst()
+                    .map(c -> c.player().player().name()).orElse("The club captain");
+            throw new IllegalArgumentException(name + " is club captain, and captains whenever they play");
+        }
         Selection selection;
         try {
             selection = new Selection(squad.stream().limit(Squad.MAX_PLAYERS).toList(), batting, keeper, captain);
@@ -286,6 +298,57 @@ public final class SquadDesk {
             throw new IllegalArgumentException(why);
         });
         return career.withSquads(career.squads().withDesk(career.squads().desk().withPick(fixtureId, selection)));
+    }
+
+    /**
+     * Appoints a club captain, who captains every fixture they play in until the user says otherwise, or ends the
+     * appointment. Whoever led before minds losing it (see {@link DressingRoom#appointed}).
+     *
+     * @param playerId the new club captain, or {@code null} to go back to choosing a captain fixture by fixture
+     * @throws IllegalArgumentException if they aren't one of the club's own players at the club, who are the only
+     *                                  ones it can make captain
+     */
+    public Career appoint(Career career, Integer playerId) {
+        // The appointment as it stands changes nothing: in particular, ending one when there's none takes nothing from
+        // whoever was last named for a fixture, and the club captain is kept while they're out on loan
+        if (Objects.equals(playerId, career.squads().desk().clubCaptain())) {
+            return career;
+        }
+        SquadView view = squad(career);
+        // Appointed from those at the club now, as the squad page offers them: one out on loan can't lead it
+        if (playerId != null && view.rows().stream().noneMatch(r -> !r.borrowed() && r.player().id() == playerId.intValue())) {
+            throw new IllegalArgumentException("Only one of the club's own players, not out on loan, can be club"
+                    + " captain");
+        }
+        List<Integer> own = ownPlayers(view).stream().map(LeaguePlayer::id).toList();
+        return career.withSquads(career.squads()
+                .withDesk(career.squads().desk().withClubCaptain(playerId))
+                .withDressingRoom(career.squads().dressingRoom().appointed(playerId, own)));
+    }
+
+    /**
+     * @return the club captain, if the user has appointed one who is still one of the club's players
+     */
+    public Optional<LeaguePlayer> clubCaptain(Career career) {
+        return career.squads().desk().clubCaptain() == null ? Optional.empty() : clubCaptain(career, squad(career));
+    }
+
+    /**
+     * As {@link #clubCaptain(Career)}, from the squad as {@link #squad} has already found it.
+     */
+    public Optional<LeaguePlayer> clubCaptain(Career career, SquadView view) {
+        Integer id = career.squads().desk().clubCaptain();
+        return id == null ? Optional.empty()
+                : ownPlayers(view).stream().filter(p -> p.id() == id.intValue()).findFirst();
+    }
+
+    /**
+     * @return the club's own players, those it has lent out included, as they're still its players, and those it has
+     * borrowed left out, as they're another club's
+     */
+    private static List<LeaguePlayer> ownPlayers(SquadView view) {
+        return Stream.concat(view.rows().stream(), view.lentOut().stream()).filter(r -> !r.borrowed())
+                .map(Row::player).toList();
     }
 
     /**

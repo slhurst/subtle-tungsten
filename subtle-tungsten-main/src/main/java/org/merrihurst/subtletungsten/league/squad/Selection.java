@@ -41,6 +41,18 @@ public record Selection(List<Integer> squad, List<Integer> xi, int keeperId, Int
     }
 
     /**
+     * The side as the club captain, if they play, leads it. A club captain captains whenever they're in the XI, so
+     * they take the place of whoever was chosen for the fixture; one who isn't picked leaves the fixture's choice as
+     * it was.
+     *
+     * @param clubCaptain the id of the club's appointed captain, or {@code null} if it has none
+     */
+    public Selection captainedBy(Integer clubCaptain) {
+        return clubCaptain == null || !xi.contains(clubCaptain) || clubCaptain.equals(captainId) ? this
+                : new Selection(squad, xi, keeperId, clubCaptain);
+    }
+
+    /**
      * @return the id of who captains: the one chosen, or whoever of the XI would best captain it, or {@code null} if
      * nobody would (see {@link Team#bestCaptain})
      */

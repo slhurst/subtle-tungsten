@@ -447,4 +447,18 @@ class CareerMapperTest {
 
         assertEquals(Matchups.EMPTY, CareerMapper.decode(old).matchups());
     }
+
+    @Test
+    void theClubCaptainReadsBackAndAnOlderCareerHasNone() throws Exception {
+        Career career = Worlds.founded();
+        Career appointed = career.withSquads(career.squads().withDesk(career.squads().desk().withClubCaptain(42)));
+        StoredSnapshot saved = CareerMapper.encode(appointed);
+        assertEquals(42, CareerMapper.decode(saved).squads().desk().clubCaptain());
+
+        ObjectNode json = (ObjectNode) JsonMapper.builder().build().readTree(json(saved));
+        ((ObjectNode) json.get("squads").get("desk")).remove("clubCaptain");
+        StoredSnapshot old = new StoredSnapshot(saved.season(), saved.week(), saved.week() == 0, 9,
+                gzip(json.toString()));
+        assertNull(CareerMapper.decode(old).squads().desk().clubCaptain());
+    }
 }

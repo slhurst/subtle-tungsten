@@ -43,7 +43,12 @@ import java.util.zip.GZIPOutputStream;
  */
 public final class CareerMapper {
 
-    public static final int FORMAT_VERSION = 9;
+    /**
+     * Version 10 added the user's club captain ({@code Desk.clubCaptain}). An older save has none, which reads as
+     * {@code null} and plays as the captain chosen fixture by fixture, so it needs no step; the version is bumped so
+     * that an older app refuses the newer save rather than quietly dropping the appointment.
+     */
+    public static final int FORMAT_VERSION = 10;
 
     private static final JsonMapper JSON = JsonMapper.builder()
             .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
