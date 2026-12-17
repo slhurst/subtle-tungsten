@@ -241,12 +241,9 @@ A good captain is worth more, and a computer club without one looks for one (`le
 
 ## Still open
 
-- **A captain for the season.** The captain is chosen fixture by fixture, as the keeper is. A club captain, appointed
-  for the season, would save the user choosing each week, and would make the dressing room's cost of
-  taking it away (`docs/dressing-room.md`) clearer than it is now.
-- **Reviews, declarations and the new ball.** `Captain.review` isn't told which side reviews, and declarations and the
-  new ball are rules the innings keeps, so a captain's tactics don't reach them yet.
-- **Growth.** Captaincy could grow with experience of the job.
-- **Calibration.** Every career side misses some calls, and management averages out at nothing. The career
-  calibrations should be rerun to check totals and results are still realistic.
-- **The market.** Captaincy isn't valued or searched for yet.
+- **Calibration.** The `@Slow` calibrations pass with captaincy in place, but the weekly balance report
+  (`docs/balance-report.md`) hasn't been run since these changes. Captains in a career grow from the second season on,
+  and total career wages in `SeasonRolloverDeterminismTest` rose about 3% with captaincy valued in the market, so the
+  report should confirm later-season totals and results are still realistic.
+- **Unrated captains on the team sheet.** The team sheet (`careerPick`) still shows an unrated player's captaincy as
+  50/50, where the market page shows a dash and "Not rated".
