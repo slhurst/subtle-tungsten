@@ -482,8 +482,9 @@ public class InningsCalculator {
             // As OverCalculator judges it while bowling: the appeal's ball hasn't cost a review yet, and with nobody
             // left to come in, a wicket would end the innings
             boolean lastWicket = appealed.wicket() && innings.yetToBat(partOver).isEmpty();
-            // The side as it now stands, as it is while bowling, with anyone concussed replaced
-            Team side = appeal.reviewer() == Appeal.Side.BATTING ? innings.battingSide(partOver)
+            // The side as MatchMinds gives it to OverCalculator for the same appeal: the innings holds the over, so
+            // the side batting is as it now stands, with anyone concussed replaced, and the side bowling never changes
+            Team side = appeal.reviewer() == Appeal.Side.BATTING ? innings.getBattingTeam()
                     : innings.getBowlingTeam();
             return switch (standIn.review(side, appeal, innings.reviewsLeft(appeal.reviewer(), partOver), lastWicket,
                     Captaincy.juncture(innings, partOver))) {

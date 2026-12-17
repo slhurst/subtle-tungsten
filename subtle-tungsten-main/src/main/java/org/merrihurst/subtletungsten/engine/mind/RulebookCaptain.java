@@ -234,7 +234,11 @@ public class RulebookCaptain implements Captain {
         return newBall == null ? NewBallRule.ballFor(innings, judgement) : newBall.ballFor(innings, judgement);
     }
 
-    private NewBallRule.Judgement judgingTheNewBall(Innings innings) {
+    /**
+     * @return how the captain of the side bowling judges the new ball in the innings: the rule's own judgement for a
+     * side that never misses, so that nothing is worked out for it
+     */
+    NewBallRule.Judgement judgingTheNewBall(Innings innings) {
         Team side = innings.getBowlingTeam();
         Difficulty level = difficulty.apply(side);
         // Only a multi-day match has a new ball to take: in any other the ball's age is fixed by the overs bowled
@@ -258,7 +262,7 @@ public class RulebookCaptain implements Captain {
      *                  last aren't kept, as only a limited-overs chase goes by them, and that has no new ball to take,
      *                  so a rain-shortened innings carries on rather than starting its calls again
      */
-    private record NewBallJudgement(Team side, Player captain, Team batting, Difficulty level, MatchType type,
+    record NewBallJudgement(Team side, Player captain, Team batting, Difficulty level, MatchType type,
                                     Integer runsToWin) implements NewBallRule.Judgement {
         @Override
         public boolean misses(List<Over> overs, int runs, int wickets) {

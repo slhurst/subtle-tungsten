@@ -512,4 +512,25 @@ class RulebookCaptainTest {
         }
         assertTrue(differ > 0, "the two captains judge the new ball differently");
     }
+
+    @Test
+    void theNewBallIsJudgedAlikeOverAfterOverUntilSomeoneElseCaptains() {
+        Team poor = captained("Bowl", 2, 0, 30);
+        RulebookCaptain captain = new RulebookCaptain();
+        Innings innings = innings(batting, poor, MatchType.TEST).overs(85).runs(250).wickets(4).inProgress().build();
+        NewBallRule.Judgement judgement = captain.judgingTheNewBall(innings);
+
+        // Made afresh before each over, it must equal the last, or a captain following the innings starts again
+        assertEquals(judgement, captain.judgingTheNewBall(innings));
+        assertEquals(judgement, captain.judgingTheNewBall(innings(batting, poor, MatchType.TEST).overs(90).runs(270)
+                .wickets(5).inProgress().build()));
+        Innings handedOver = innings(batting, poor.captainedBy(poor.players().get(4)), MatchType.TEST).overs(85)
+                .runs(250).wickets(4).inProgress().build();
+        assertNotEquals(judgement, captain.judgingTheNewBall(handedOver), "a new captain judges it afresh");
+        assertNotEquals(judgement, captain.at(Difficulty.EASY).judgingTheNewBall(innings), "as does another level");
+        assertEquals(NewBallRule.Judgement.RULEBOOK, captain.judgingTheNewBall(
+                innings(batting, bowling, MatchType.TEST).overs(85).inProgress().build()), "nobody captains");
+        assertEquals(NewBallRule.Judgement.RULEBOOK, captain.judgingTheNewBall(
+                innings(batting, poor, MatchType.FIFTY_OVER).overs(30).inProgress().build()), "no new ball to take");
+    }
 }
