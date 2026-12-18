@@ -4,12 +4,12 @@ import org.merrihurst.subtletungsten.league.FixtureSetup;
 import org.merrihurst.subtletungsten.league.FixtureSimulator;
 import org.merrihurst.subtletungsten.league.PlayedFixture;
 import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
+import org.merrihurst.subtletungsten.league.cricket.CricketConditioning;
 import org.merrihurst.subtletungsten.league.event.EventPlayer;
 import org.merrihurst.subtletungsten.league.market.MarketBook;
-import org.merrihurst.subtletungsten.league.squad.AfterFixture;
 import org.merrihurst.subtletungsten.league.squad.Accolade;
 import org.merrihurst.subtletungsten.league.squad.CareerRecord;
-import org.merrihurst.subtletungsten.league.squad.Injuries;
+import org.merrihurst.subtletungsten.league.cricket.Injuries;
 import org.merrihurst.subtletungsten.league.squad.PlayerCondition;
 import org.merrihurst.subtletungsten.league.squad.SeasonDays;
 import org.merrihurst.subtletungsten.model.league.Division;
@@ -145,8 +145,8 @@ final class Weekly {
                 Set<Integer> hurt = playedFixture == null ? preparedHurt.getOrDefault(fixture.id(), Set.of())
                         : playedFixture.injured();
                 full.put(fixture.id(), result);
-                Map<Integer, PlayerCondition> after = AfterFixture.conditions(conditions, everyone, fixture, result,
-                        medicalShares);
+                Map<Integer, PlayerCondition> after = CricketConditioning.INSTANCE.afterFixture(conditions, everyone,
+                        fixture, result, medicalShares);
                 conditions.clear();
                 conditions.putAll(after);
                 injure(conditions, everyone, result, hurt, medical, injuries(career, fixture));
@@ -236,8 +236,8 @@ final class Weekly {
                 }
                 decided.add(new DecidedFixture(playedFixture.result(), playedFixture.injured()));
                 FixtureResult result = playedFixture.result();
-                Map<Integer, PlayerCondition> after = AfterFixture.conditions(conditions, everyone, fixture, result,
-                        medicalShares);
+                Map<Integer, PlayerCondition> after = CricketConditioning.INSTANCE.afterFixture(conditions, everyone,
+                        fixture, result, medicalShares);
                 conditions.clear();
                 conditions.putAll(after);
                 injure(conditions, everyone, result, playedFixture.injured(), medical, injuries(career, fixture));
@@ -309,7 +309,8 @@ final class Weekly {
     private static void injure(Map<Integer, PlayerCondition> conditions, Map<Integer, LeaguePlayer> everyone,
                                FixtureResult result, Set<Integer> hurt, Map<Integer, Long> medical,
                                RandomGenerator random) {
-        Map<Integer, PlayerCondition> after = Injuries.ON.afterFixture(conditions, everyone, result, hurt, medical, random);
+        Map<Integer, PlayerCondition> after = CricketConditioning.INSTANCE.injuries(conditions, everyone, result, hurt,
+                medical, random);
         conditions.clear();
         conditions.putAll(after);
     }

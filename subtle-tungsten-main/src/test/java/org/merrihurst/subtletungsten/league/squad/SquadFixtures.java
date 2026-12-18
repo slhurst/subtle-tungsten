@@ -73,13 +73,13 @@ public final class SquadFixtures {
         return new Fixture(2, 2030, week, CompetitionFormat.ONE_DAY, null, 1, 1, 2, false);
     }
 
-    static PlayerPerformance performance(int id, int innings, int dismissals, int runs, int ballsBowled,
+    public static PlayerPerformance performance(int id, int innings, int dismissals, int runs, int ballsBowled,
                                          int conceded, int wickets) {
         return new PlayerPerformance(id, 1, innings, dismissals, runs, runs * 2, runs, ballsBowled, conceded, wickets,
                 wickets, 1, 0);
     }
 
-    static FixtureResult result(int days, PlayerPerformance... performances) {
+    public static FixtureResult result(int days, PlayerPerformance... performances) {
         return new FixtureResult(1, Outcome.DRAW, SideScore.NONE, SideScore.NONE, List.of(performances), "Drawn",
                 days);
     }

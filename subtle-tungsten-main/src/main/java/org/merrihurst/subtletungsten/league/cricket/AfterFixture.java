@@ -1,7 +1,10 @@
-package org.merrihurst.subtletungsten.league.squad;
+package org.merrihurst.subtletungsten.league.cricket;
 
 import org.merrihurst.subtletungsten.engine.Workload;
-import org.merrihurst.subtletungsten.league.cricket.Cricketer;
+import org.merrihurst.subtletungsten.league.squad.ById;
+import org.merrihurst.subtletungsten.league.squad.Medical;
+import org.merrihurst.subtletungsten.league.squad.PlayerCondition;
+import org.merrihurst.subtletungsten.league.squad.SeasonDays;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
@@ -12,19 +15,11 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Carries a played fixture into everyone's condition: their form, tiredness and appearances, and who captained.
+ * Carries a played cricket fixture into everyone's condition: their form, tiredness and appearances, and who
+ * captained. A bowler's tiredness is their overs' effort, less what the club's medical staff help them shake off
+ * ({@link Medical#loadKept}).
  */
 public final class AfterFixture {
-    /**
-     * How much less of a match's effort a bowler carries into the next for each standard's worth a club spends on
-     * its medical staff above the standard, and how much more below it. Physios and fitness staff can't make a spell
-     * any less tiring on the day, which is the engine's, but they can help a bowler shake it off.
-     */
-    static final double LOAD_PER_MEDICAL_SHARE = 0.2;
-
-    /** Medical spending beyond twice the standard buys nothing more. */
-    static final double MOST_MEDICAL_SHARE = 2;
-
     private AfterFixture() {
     }
 
@@ -61,20 +56,11 @@ public final class AfterFixture {
             double form = RollingForm.after(before.form(), Cricketer.player(player), fixture.format(), performance);
             BowlingStyle style = Cricketer.player(player).bowlingAttributes().style();
             double load = before.load() + performance.ballsBowled() / 6.0 * Workload.effort(style)
-                    * loadKept(medicalShares.getOrDefault(performance.clubId(), 1.0));
+                    * Medical.loadKept(medicalShares.getOrDefault(performance.clubId(), 1.0));
             updated.put(performance.playerId(), new PlayerCondition(form, load, Math.max(before.asOfDay(), end),
                     before.fitFromDay(), before.appearances() + 1,
                     before.captained() + (performance.captain() ? 1 : 0)));
         }
         return ById.copyOf(updated);
-    }
-
-    /**
-     * @param medicalShare a club's medical spending against its division's standard
-     * @return the share of a match's effort its bowlers carry into the next: exactly 1 at the standard, so that a club
-     * spending it carries tiredness as clubs did before medical spending counted
-     */
-    public static double loadKept(double medicalShare) {
-        return 1 - LOAD_PER_MEDICAL_SHARE * (Math.clamp(medicalShare, 0, MOST_MEDICAL_SHARE) - 1);
     }
 }

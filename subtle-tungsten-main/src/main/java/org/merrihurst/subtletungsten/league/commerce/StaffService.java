@@ -3,8 +3,7 @@ package org.merrihurst.subtletungsten.league.commerce;
 import org.merrihurst.subtletungsten.engine.Groundkeeping;
 import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.finance.StaffBudget;
-import org.merrihurst.subtletungsten.league.squad.AfterFixture;
-import org.merrihurst.subtletungsten.league.squad.Injuries;
+import org.merrihurst.subtletungsten.league.squad.Medical;
 import org.merrihurst.subtletungsten.league.squad.YouthIntake;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.repository.CareerRepository;
@@ -100,10 +99,10 @@ public class StaffService {
         return switch (kind) {
             case COACHING -> List.of("Pays the head, batting and bowling coaches, so it follows whom the club hires."
                     + " Better coaches bring players on faster and keep them in better form.");
-            case MEDICAL -> List.of("An injury keeps a player out " + percent(Injuries.layOffSaving(spending))
+            case MEDICAL -> List.of("An injury keeps a player out " + percent(Medical.layOffSaving(spending))
                     + "% less long than it would with no medical staff ("
-                    + percent(Injuries.layOffSaving(standard)) + "% at the standard).",
-                    tiredness(AfterFixture.loadKept((double) spending / standard)));
+                    + percent(Medical.layOffSaving(standard)) + "% at the standard).",
+                    tiredness(Medical.loadKept((double) spending / standard)));
             case YOUTH -> {
                 int places = YouthIntake.places(spending) - YouthIntake.places(standard);
                 long gain = Math.round(YouthIntake.potentialGain(standard, spending));
