@@ -41,7 +41,7 @@ class RivalriesTest {
     private static LeagueTable table(int... order) {
         List<Standing> standings = new ArrayList<>();
         for (int i = 0; i < order.length; i++) {
-            standings.add(new Standing(i + 1, order[i], 0, 0, 0, 0, 0, 0, 0, 0, 0, null));
+            standings.add(new Standing(i + 1, order[i], 0, 0, 0, 0, 0, 0, 0, 0, null));
         }
         return new LeagueTable(Division.TWO, standings);
     }
