@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.squad;
 
+import org.merrihurst.subtletungsten.league.cricket.CricketFigures;
 import org.merrihurst.subtletungsten.model.league.PlayerPerformance;
 
 /**
@@ -19,7 +20,8 @@ public record CareerLine(int matches, int innings, int dismissals, int runs, int
                 bestWickets, catches, stumpings, null);
     }
 
-    public static CareerLine of(PlayerPerformance p) {
+    public static CareerLine of(PlayerPerformance performance) {
+        CricketFigures p = CricketFigures.of(performance);
         return new CareerLine(1, p.innings(), p.dismissals(), p.runs(), p.ballsFaced(), p.highScore(), p.ballsBowled(),
                 p.runsConceded(), p.wickets(), p.bestWickets(), p.catches(), p.stumpings(),
                 p.bestRuns());

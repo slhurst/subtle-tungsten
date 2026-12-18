@@ -30,6 +30,7 @@ league -> engine.ball.AttributeBasedBallCalculator
 league -> engine.mind.Captain
 league -> engine.mind.MatchMinds
 league -> engine.mind.RulebookCaptain
+league -> league.cricket.CricketFigures
 league -> league.cricket.Cricketer
 league -> league.cricket.InningsScore
 league -> league.cricket.ScoreSummary
@@ -135,6 +136,7 @@ league.history -> org.springframework.stereotype.Component
 league.market -> model.Difficulty
 
 league.records -> engine.moment.RecordBars
+league.records -> league.cricket.CricketFigures
 league.records -> league.cricket.InningsScore
 league.records -> league.cricket.ScoreSummary
 league.records -> model.BallResult
@@ -154,6 +156,7 @@ league.records -> model.scorekeeping.PartOver
 league.squad -> engine.Form
 league.squad -> engine.Knocks
 league.squad -> engine.Workload
+league.squad -> league.cricket.CricketFigures
 league.squad -> league.cricket.Cricketer
 league.squad -> model.players.BowlingAttributes
 league.squad -> model.players.BowlingStyle

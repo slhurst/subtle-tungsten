@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.squad;
 
+import org.merrihurst.subtletungsten.league.cricket.CricketFigures;
 import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.league.cricket.ScoreSummary;
 import org.merrihurst.subtletungsten.league.versus.Outcome;
@@ -76,8 +77,8 @@ public final class SquadFixtures {
 
     static PlayerPerformance performance(int id, int innings, int dismissals, int runs, int ballsBowled,
                                          int conceded, int wickets) {
-        return new PlayerPerformance(id, 1, innings, dismissals, runs, runs * 2, runs, ballsBowled, conceded, wickets,
-                wickets, 1, 0);
+        return new PlayerPerformance(id, 1, new CricketFigures(innings, dismissals, runs, runs * 2, runs, ballsBowled,
+                conceded, wickets, wickets, 1, 0));
     }
 
     static FixtureResult result(int days, PlayerPerformance... performances) {

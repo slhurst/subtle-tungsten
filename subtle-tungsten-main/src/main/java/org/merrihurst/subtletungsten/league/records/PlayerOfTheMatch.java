@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.records;
 
+import org.merrihurst.subtletungsten.league.cricket.CricketFigures;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchResult;
@@ -44,8 +45,9 @@ public final class PlayerOfTheMatch {
     private record Figures(int runs, int ballsFaced, int ballsBowled, int runsConceded, int wickets, int catches,
                            int stumpings) {
         static Figures of(PlayerPerformance p) {
-            return new Figures(p.runs(), p.ballsFaced(), p.ballsBowled(), p.runsConceded(), p.wickets(), p.catches(),
-                    p.stumpings());
+            CricketFigures c = CricketFigures.of(p);
+            return new Figures(c.runs(), c.ballsFaced(), c.ballsBowled(), c.runsConceded(), c.wickets(), c.catches(),
+                    c.stumpings());
         }
 
         double score(CompetitionFormat format, boolean won) {

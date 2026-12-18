@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league;
 
+import org.merrihurst.subtletungsten.league.cricket.CricketFigures;
 import org.merrihurst.subtletungsten.league.cricket.ScoreSummary;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.Slow;
@@ -202,10 +203,13 @@ class FixtureSimulatorTest {
                     .flatMap(o -> o.ballResults().stream())
                     .mapToInt(b -> b.extraRuns())
                     .sum();
-            assertEquals(score.runs(), side.stream().mapToInt(PlayerPerformance::runs).sum() + extras);
-            assertEquals(score.wickets(), side.stream().mapToInt(PlayerPerformance::dismissals).sum());
-            assertTrue(others.stream().mapToInt(PlayerPerformance::wickets).sum() <= score.wickets());
-            assertTrue(side.stream().allMatch(p -> p.highScore() <= p.runs() && p.innings() <= 2
+            assertEquals(score.runs(),
+                    side.stream().map(CricketFigures::of).mapToInt(CricketFigures::runs).sum() + extras);
+            assertEquals(score.wickets(),
+                    side.stream().map(CricketFigures::of).mapToInt(CricketFigures::dismissals).sum());
+            assertTrue(others.stream().map(CricketFigures::of).mapToInt(CricketFigures::wickets).sum()
+                    <= score.wickets());
+            assertTrue(side.stream().map(CricketFigures::of).allMatch(p -> p.highScore() <= p.runs() && p.innings() <= 2
                     && p.dismissals() <= p.innings() && p.bestWickets() <= p.wickets()));
         }
         assertTrue(result.daysPlayed() >= 1 && result.daysPlayed() <= 4);
@@ -322,7 +326,7 @@ class FixtureSimulatorTest {
         assertEquals(8, played.injured().size());
         assertTrue(played.result().performances().stream()
                 .filter(p -> played.injured().contains(p.playerId()))
-                .allMatch(p -> p.ballsBowled() > 0 && p.ballsBowled() <= 6));
+                .map(CricketFigures::of).allMatch(p -> p.ballsBowled() > 0 && p.ballsBowled() <= 6));
     }
 
     @Test
@@ -397,9 +401,11 @@ class FixtureSimulatorTest {
         FixtureSide home = setup.home();
         FixtureSide away = setup.away();
         List<LeaguePlayer> homeReserves = List.of(
-                new LeaguePlayer(home.clubId() * 100 + 20, new Cricketer(Players.named("Kent 12").batting(80).bowling(10).build()),
+                new LeaguePlayer(home.clubId() * 100 + 20,
+                        new Cricketer(Players.named("Kent 12").batting(80).bowling(10).build()),
                         25, "English", false, 90),
-                new LeaguePlayer(home.clubId() * 100 + 21, new Cricketer(Players.named("Essex 1").build()), 25, "English", false,
+                new LeaguePlayer(home.clubId() * 100 + 21, new Cricketer(Players.named("Essex 1").build()), 25,
+                        "English", false,
                         90));
         List<LeaguePlayer> awayReserves = List.of(new LeaguePlayer(away.clubId() * 100 + 20,
                 new Cricketer(Players.named("Essex 12").batting(80).bowling(10).build()), 25, "English", false, 90));
@@ -601,8 +607,9 @@ class FixtureSimulatorTest {
 
         List<InningsScore.Dismissal> dismissals = ScoreSummary.of(result).innings().stream()
                 .flatMap(i -> i.dismissals().stream()).toList();
-        assertEquals(result.performances().stream().mapToInt(PlayerPerformance::wickets).sum(), dismissals.size());
-        result.performances().forEach(p -> assertEquals(p.wickets(),
+        assertEquals(result.performances().stream().map(CricketFigures::of).mapToInt(CricketFigures::wickets).sum(),
+                dismissals.size());
+        result.performances().forEach(p -> assertEquals(CricketFigures.of(p).wickets(),
                 dismissals.stream().filter(d -> d.bowlerId() == p.playerId()).count()));
     }
 }

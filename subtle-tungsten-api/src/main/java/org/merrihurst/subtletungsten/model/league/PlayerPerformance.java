@@ -1,36 +1,30 @@
 package org.merrihurst.subtletungsten.model.league;
 
+import java.util.Objects;
+
 /**
- * What one player did in one fixture. Everyone picked has one, even if they neither batted nor bowled.
+ * What one player did in one event. Everyone picked has one, even if they did nothing the sport counts.
  *
- * @param innings     how many innings they batted in
- * @param dismissals  how many of those ended with them out
- * @param highScore   the most runs they made in one innings
- * @param ballsBowled legal balls
- * @param bestWickets the most wickets they took in one innings
- * @param bestRuns    the runs they conceded in the innings of those best figures, or {@code null} if they took no
- *                    wicket, or the result was saved before it was kept
- * @param captain     whether they captained their side, which the winter counts as experience of the job; false
- *                    for everyone in a result saved before it was kept
+ * @param captain whether they captained their side, which the winter counts as experience of the job
+ * @param figures what the sport counts of what they did, which only the sport reads
  */
-public record PlayerPerformance(int playerId, int clubId, int innings, int dismissals, int runs, int ballsFaced,
-                                int highScore, int ballsBowled, int runsConceded, int wickets, int bestWickets,
-                                int catches, int stumpings, Integer bestRuns, boolean captain) {
+public record PlayerPerformance(int playerId, int clubId, boolean captain, Figures figures) {
+
+    /**
+     * A sport's own account of a performance. The career keeps it with the result and hands it back to the sport,
+     * which is the only one that looks inside.
+     */
+    public interface Figures {
+    }
+
+    public PlayerPerformance {
+        Objects.requireNonNull(figures, "figures");
+    }
 
     /**
      * A performance by someone who didn't captain.
      */
-    public PlayerPerformance(int playerId, int clubId, int innings, int dismissals, int runs, int ballsFaced,
-                             int highScore, int ballsBowled, int runsConceded, int wickets, int bestWickets,
-                             int catches, int stumpings, Integer bestRuns) {
-        this(playerId, clubId, innings, dismissals, runs, ballsFaced, highScore, ballsBowled, runsConceded, wickets,
-                bestWickets, catches, stumpings, bestRuns, false);
-    }
-
-    public PlayerPerformance(int playerId, int clubId, int innings, int dismissals, int runs, int ballsFaced,
-                             int highScore, int ballsBowled, int runsConceded, int wickets, int bestWickets,
-                             int catches, int stumpings) {
-        this(playerId, clubId, innings, dismissals, runs, ballsFaced, highScore, ballsBowled, runsConceded, wickets,
-                bestWickets, catches, stumpings, null);
+    public PlayerPerformance(int playerId, int clubId, Figures figures) {
+        this(playerId, clubId, false, figures);
     }
 }

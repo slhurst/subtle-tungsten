@@ -85,7 +85,8 @@ class LeagueTypesTest {
         Club club = new Club(1, "Kent", "Kent", ClubKind.COUNTY, Region.SOUTH, 1_800_000, 1870, "#800000", "#ffffff");
         assertEquals("Kent", club.name());
         FixtureResult result = new FixtureResult(1, Classification.level(Classification.Status.UNFINISHED, 1, 2),
-                List.of(new PlayerPerformance(1, 1, 1, 0, 4, 6, 4, 0, 0, 0, 0, 0, 0)), "Drawn", 4,
+                List.of(new PlayerPerformance(1, 1, new PlayerPerformance.Figures() {
+                })), "Drawn", 4,
                 new FixtureResult.Detail() {
                 });
         assertEquals(1, result.performances().size());

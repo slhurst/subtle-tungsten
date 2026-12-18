@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.career;
 
+import org.merrihurst.subtletungsten.league.cricket.CricketFigures;
 import org.merrihurst.subtletungsten.league.cricket.ScoreSummary;
 import org.merrihurst.subtletungsten.league.FixtureSetup;
 import org.merrihurst.subtletungsten.league.FixtureSide;
@@ -53,8 +54,8 @@ final class QuickFixtures implements EventPlayer {
         for (LeaguePlayer player : side.xi()) {
             int runs = random.nextInt(60);
             int balls = random.nextInt(2) * 6 * random.nextInt(8);
-            list.add(new PlayerPerformance(player.id(), side.clubId(), 1, random.nextInt(2), runs, runs + 5, runs,
-                    balls, balls, random.nextInt(3), random.nextInt(3), random.nextInt(2), 0));
+            list.add(new PlayerPerformance(player.id(), side.clubId(), new CricketFigures(1, random.nextInt(2), runs,
+                    runs + 5, runs, balls, balls, random.nextInt(3), random.nextInt(3), random.nextInt(2), 0)));
         }
         return list;
     }

@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league;
 
+import org.merrihurst.subtletungsten.league.cricket.CricketFigures;
 import org.merrihurst.subtletungsten.engine.PartnershipTally;
 import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.model.BallResult;
@@ -325,9 +326,9 @@ final class Scoring {
     private static PlayerPerformance performance(LeaguePlayer player, int clubId, Player captain, Tally t) {
         // Players are equal by name, which is unique across a fixture's two XIs (see innings)
         boolean captained = Cricketer.player(player).equals(captain);
-        return new PlayerPerformance(player.id(), clubId, t.innings, t.dismissals, t.runs, t.ballsFaced, t.highScore,
-                t.ballsBowled, t.runsConceded, t.wickets, t.bestWickets, t.catches, t.stumpings,
-                t.bestWickets == 0 ? null : t.bestRuns, captained);
+        return new PlayerPerformance(player.id(), clubId, captained, new CricketFigures(t.innings, t.dismissals,
+                t.runs, t.ballsFaced, t.highScore, t.ballsBowled, t.runsConceded, t.wickets, t.bestWickets, t.catches,
+                t.stumpings, t.bestWickets == 0 ? null : t.bestRuns));
     }
 
     private static final class Tally {

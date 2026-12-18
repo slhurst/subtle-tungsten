@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league;
 
+import org.merrihurst.subtletungsten.league.cricket.CricketFigures;
 import org.merrihurst.subtletungsten.league.cricket.ScoreSummary;
 import com.google.common.collect.ImmutableList;
 import org.junit.jupiter.api.Test;
@@ -85,10 +86,13 @@ class FixtureResultOfMatchTest {
         assertEquals(1, result.daysPlayed());
         PlayerPerformance opener = result.performances().getFirst();
         assertEquals(100, opener.playerId());
-        assertEquals(1, opener.innings());
-        assertEquals(200, result.performances().stream().limit(11).mapToInt(PlayerPerformance::runs).sum());
-        assertEquals(10, result.performances().stream().skip(11).mapToInt(PlayerPerformance::wickets).sum());
-        assertEquals(240, result.performances().stream().skip(11).mapToInt(PlayerPerformance::ballsBowled).sum());
+        assertEquals(1, CricketFigures.of(opener).innings());
+        assertEquals(200,
+                result.performances().stream().limit(11).map(CricketFigures::of).mapToInt(CricketFigures::runs).sum());
+        assertEquals(10, result.performances().stream().skip(11).map(CricketFigures::of)
+                .mapToInt(CricketFigures::wickets).sum());
+        assertEquals(240, result.performances().stream().skip(11).map(CricketFigures::of)
+                .mapToInt(CricketFigures::ballsBowled).sum());
     }
 
     @Test
@@ -159,11 +163,15 @@ class FixtureResultOfMatchTest {
         Match match = match(MatchType.FIFTY_OVER, innings);
 
         List<PlayerPerformance> batting = Scoring.performances(match, oneDay.home());
-        assertEquals(List.of(9, 1, 0), batting.stream().limit(3).map(PlayerPerformance::runs).toList());
-        assertEquals(List.of(4, 2, 0), batting.stream().limit(3).map(PlayerPerformance::ballsFaced).toList());
-        assertEquals(List.of(1, 1, 1, 0), batting.stream().limit(4).map(PlayerPerformance::innings).toList());
-        assertEquals(List.of(0, 1, 0), batting.stream().limit(3).map(PlayerPerformance::dismissals).toList());
-        PlayerPerformance bowling = Scoring.performances(match, oneDay.away()).get(10);
+        assertEquals(List.of(9, 1, 0),
+                batting.stream().limit(3).map(CricketFigures::of).map(CricketFigures::runs).toList());
+        assertEquals(List.of(4, 2, 0),
+                batting.stream().limit(3).map(CricketFigures::of).map(CricketFigures::ballsFaced).toList());
+        assertEquals(List.of(1, 1, 1, 0),
+                batting.stream().limit(4).map(CricketFigures::of).map(CricketFigures::innings).toList());
+        assertEquals(List.of(0, 1, 0),
+                batting.stream().limit(3).map(CricketFigures::of).map(CricketFigures::dismissals).toList());
+        CricketFigures bowling = CricketFigures.of(Scoring.performances(match, oneDay.away()).get(10));
         assertEquals(List.of(6, 10, 1, 10), List.of(bowling.ballsBowled(), bowling.runsConceded(), bowling.wickets(),
                 bowling.bestRuns()));
         InningsScore card = Scoring.innings(match, oneDay.home(), oneDay.away()).getFirst();
@@ -197,7 +205,8 @@ class FixtureResultOfMatchTest {
         Match match = match(MatchType.FIFTY_OVER, innings(kent, MatchType.FIFTY_OVER, 200, 10, 40),
                 innings(essex, MatchType.FIFTY_OVER, 150, 3, 50));
 
-        for (PlayerPerformance bowler : simulator.resultOf(oneDay, match).performances()) {
+        for (PlayerPerformance performance : simulator.resultOf(oneDay, match).performances()) {
+            CricketFigures bowler = CricketFigures.of(performance);
             // Each side bowls once, so a bowler's best figures are all they conceded
             assertEquals(bowler.wickets() == 0 ? null : bowler.runsConceded(), bowler.bestRuns());
         }

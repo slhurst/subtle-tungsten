@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.persistence;
 
+import org.merrihurst.subtletungsten.league.cricket.CricketFigures;
 import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.league.cricket.ScoreSummary;
 import org.merrihurst.subtletungsten.league.records.Feats;
@@ -154,7 +155,8 @@ class CareerMapperTest {
     @Test
     void aFixtureReadsBackAsItWas() {
         FixtureResult result = new FixtureResult(9, Outcome.HOME_WIN.between(1, 2),
-                List.of(new PlayerPerformance(1, 2, 1, 1, 50, 40, 50, 0, 0, 0, 0, 1, 0)), "Kent won by 50 runs", 1,
+                List.of(new PlayerPerformance(1, 2, new CricketFigures(1, 1, 50, 40, 50, 0, 0, 0, 0, 1, 0))),
+                        "Kent won by 50 runs", 1,
                 new ScoreSummary(new SideScore(200, 4, 120), new SideScore(150, 10, 120)));
         StoredResult stored = CareerMapper.encode(2027, 3, result);
         assertEquals(9, stored.fixtureId());
@@ -175,7 +177,7 @@ class CareerMapperTest {
     @Test
     void whoCaptainedAFixtureReadsBackWithIt() {
         FixtureResult result = new FixtureResult(9, Outcome.HOME_WIN.between(1, 2),
-                List.of(new PlayerPerformance(1, 2, 1, 1, 50, 40, 50, 0, 0, 0, 0, 1, 0, null, true)),
+                List.of(new PlayerPerformance(1, 2, true, new CricketFigures(1, 1, 50, 40, 50, 0, 0, 0, 0, 1, 0))),
                 "Kent won by 50 runs", 1, new ScoreSummary(new SideScore(200, 4, 120), new SideScore(150, 10, 120)));
         assertTrue(CareerMapper.decode(CareerMapper.encode(2027, 3, result)).performances().getFirst().captain());
     }
@@ -234,7 +236,8 @@ class CareerMapperTest {
     @Test
     void aDamagedCareerIsRefused() {
         assertThrows(CareerStoreException.class,
-                () -> CareerMapper.decode(new StoredSnapshot(2027, 1, false, CareerMapper.FORMAT_VERSION, "not base64!")));
+                () -> CareerMapper.decode(new StoredSnapshot(2027, 1, false, CareerMapper.FORMAT_VERSION,
+                        "not base64!")));
         assertThrows(CareerStoreException.class,
                 () -> CareerMapper.decode(new StoredSnapshot(2027, 1, false, CareerMapper.FORMAT_VERSION,
                         "bm90IGd6aXA=")));

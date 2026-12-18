@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.league.squad;
 
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.league.cricket.CricketFigures;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
@@ -13,7 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class AfterFixtureTest {
 
     private static PlayerPerformance captaining(int id) {
-        return new PlayerPerformance(id, 1, 1, 1, 20, 40, 20, 0, 0, 0, 0, 0, 0, null, true);
+        return new PlayerPerformance(id, 1, true, new CricketFigures(1, 1, 20, 40, 20, 0, 0, 0, 0, 0, 0));
     }
 
     @Test

@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.records;
 
+import org.merrihurst.subtletungsten.league.cricket.CricketFigures;
 import org.merrihurst.subtletungsten.league.cricket.ScoreSummary;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.versus.Outcome;
@@ -19,7 +20,8 @@ class PlayerOfTheMatchTest {
 
     private static PlayerPerformance performance(int player, int club, int runs, int balls, int wickets,
                                                  int bowled, int conceded) {
-        return new PlayerPerformance(player, club, 1, 0, runs, balls, runs, bowled, conceded, wickets, wickets, 0, 0);
+        return new PlayerPerformance(player, club, new CricketFigures(1, 0, runs, balls, runs, bowled, conceded,
+                wickets, wickets, 0, 0));
     }
 
     private static Optional<PlayerPerformance> chosen(CompetitionFormat format, Outcome outcome,

@@ -1,5 +1,7 @@
 package org.merrihurst.subtletungsten.persistence;
 
+import org.merrihurst.subtletungsten.model.league.PlayerPerformance;
+import org.merrihurst.subtletungsten.league.cricket.CricketFigures;
 import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.CricketExtensions;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
@@ -44,9 +46,10 @@ public final class CareerMapper {
      * <p>
      * Version 16 kept a result's classification in place of its outcome.
      * <p>
-     * Version 17 put cricket's scores and innings in a result's detail.
+     * Version 17 put cricket's scores and innings in a result's detail, and 18 a player's runs and wickets in their
+     * performance's figures.
      */
-    public static final int FORMAT_VERSION = 17;
+    public static final int FORMAT_VERSION = 18;
 
     /**
      * What the user is told of a career saved by an older version of the app.
@@ -62,9 +65,11 @@ public final class CareerMapper {
             .addModule(CompactRecords.module())
             .addModule(AthleteCodec.cricket())
             .addModule(ExtensionStates.module(CricketExtensions.ALL))
-            // A result's detail is the sport's own, which the career's core can't name; this app's sport is cricket
-            .addModule(new SimpleModule("Cricket").addAbstractTypeMapping(FixtureResult.Detail.class,
-                    ScoreSummary.class))
+            // A result's detail and a player's figures are the sport's own, which the career's core can't name; this
+            // app's sport is cricket
+            .addModule(new SimpleModule("Cricket")
+                    .addAbstractTypeMapping(FixtureResult.Detail.class, ScoreSummary.class)
+                    .addAbstractTypeMapping(PlayerPerformance.Figures.class, CricketFigures.class))
             .build();
 
     private CareerMapper() {
