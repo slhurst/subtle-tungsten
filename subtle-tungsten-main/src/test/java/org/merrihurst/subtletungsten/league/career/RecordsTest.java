@@ -60,7 +60,7 @@ class RecordsTest {
 
         assertEquals(2, news.size());
         assertTrue(news.get(0).text().startsWith("New record: A Batter's 101 not out"), news.get(0).text());
-        assertTrue(news.get(1).text().startsWith(squad.get(1).player().name()), news.get(1).text());
+        assertTrue(news.get(1).text().startsWith(squad.get(1).name()), news.get(1).text());
     }
 
     @Test
@@ -87,7 +87,7 @@ class RecordsTest {
         Career after = before.withWorld(new World(before.world().amateurClubs(), before.world().amateurGrounds(),
                 List.of(), before.world().history()));
 
-        assertEquals(player.player().name(), Records.remembering(before, after).extension(RecordBook.EXTENSION).former()
+        assertEquals(player.name(), Records.remembering(before, after).extension(RecordBook.EXTENSION).former()
                 .get(player.id()));
     }
 
@@ -155,7 +155,7 @@ class RecordsTest {
 
         assertTrue(plain.history().nothingKnown());
         assertEquals(new Dismissals(3, 2),
-                setup(career, fixture).history().of(batter.player().name(), bowler.player().name()));
+                setup(career, fixture).history().of(batter.name(), bowler.name()));
         assertEquals(setup(career, fixture).history(),
                 FixtureSimulator.fitnessOf(setup(career, fixture)).history());
     }

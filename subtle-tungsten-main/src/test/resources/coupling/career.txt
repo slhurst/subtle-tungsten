@@ -164,4 +164,3 @@ league.world -> org.springframework.stereotype.Component
 model.league -> model.Category
 model.league -> model.ground.Boundary
 model.league -> model.pitch.PitchType
-model.league -> model.players.Player

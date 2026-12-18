@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.career;
 
+import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.league.squad.Accolade;
 import org.merrihurst.subtletungsten.league.squad.CareerLine;
 import org.merrihurst.subtletungsten.league.squad.CareerRecord;
@@ -76,10 +77,10 @@ final class SeasonAwards {
             if (line.wickets() > 0) {
                 parts.add(line.wickets() + " wickets");
             }
-            if (player.player().wicketkeeper() && line.catches() + line.stumpings() > 0) {
+            if (Cricketer.player(player).wicketkeeper() && line.catches() + line.stumpings() > 0) {
                 parts.add(line.catches() + line.stumpings() + " dismissals");
             }
-            return new SeasonReview.Winner(player.id(), player.player().name(), clubId, String.join(", ", parts));
+            return new SeasonReview.Winner(player.id(), player.name(), clubId, String.join(", ", parts));
         }
     }
 
@@ -127,7 +128,7 @@ final class SeasonAwards {
         List<Entrant> young = best(entrants.stream().filter(e -> e.player().age() <= YOUNG).toList(),
                 Entrant::overall, 1, Set.of());
         Set<Integer> picked = new HashSet<>();
-        List<Entrant> keeper = best(entrants.stream().filter(e -> e.player().player().wicketkeeper()).toList(),
+        List<Entrant> keeper = best(entrants.stream().filter(e -> Cricketer.player(e.player()).wicketkeeper()).toList(),
                 Entrant::keeping, 1, picked);
         keeper.forEach(e -> picked.add(e.player().id()));
         List<Entrant> batters = best(entrants, Entrant::batting, BATTERS, picked);

@@ -415,7 +415,7 @@ public class CareerHistoryController {
                 history.map(h -> h.records().stream().filter(r -> r.clubId() == id)
                         .map(r -> new RecordView(r.name(), r.value(), r.season())).toList()).orElse(List.of()),
                 history.map(h -> h.greats().stream().filter(g -> g.clubId() == id)
-                        .map(g -> new GreatView(g.player().player().name(), g.firstSeason() + " to " + g.lastSeason(),
+                        .map(g -> new GreatView(g.player().name(), g.firstSeason() + " to " + g.lastSeason(),
                                 g.born())).toList()).orElse(List.of()),
                 ground.name(), String.format(java.util.Locale.UK, "%,d", names.capacity(id)), ground.pavilion(),
                 ground.floodlights(), ground.boundaryMetres(),

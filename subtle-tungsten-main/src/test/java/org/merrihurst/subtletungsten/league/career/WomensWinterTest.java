@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.league.career;
 
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.league.market.MarketRules;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.model.Category;
@@ -31,10 +32,10 @@ class WomensWinterTest {
         assertTrue(retired > 0, "some retire");
         assertTrue(retired < pyramid.size() / 5, retired + " retired");
         pyramid.stream().filter(p -> now.containsKey(p.id()))
-                .forEach(p -> assertEquals(p.age() + 1, now.get(p.id()).age(), p.player().name()));
+                .forEach(p -> assertEquals(p.age() + 1, now.get(p.id()).age(), p.name()));
         // A player is equal to another by name, so it's her ratings that show she's changed
         assertTrue(pyramid.stream().filter(p -> now.containsKey(p.id()))
-                .anyMatch(p -> !p.player().battingAttributes().equals(now.get(p.id()).player().battingAttributes())),
+                .anyMatch(p -> !Cricketer.player(p).battingAttributes().equals(Cricketer.player(now.get(p.id())).battingAttributes())),
                 "some develop");
         // The sides outside the pyramid stand still, as the men's amateurs do
         assertEquals(before.women().outside(), after.women().outside());
@@ -73,7 +74,7 @@ class WomensWinterTest {
         List<LeaguePlayer> everyone = Stream.of(after.market().players().stream(), women.stream(),
                 after.squads().academy().players().filter(p -> p.category() == Category.MEN)).flatMap(s -> s).toList();
         assertEquals(everyone.size(), everyone.stream().map(LeaguePlayer::id).distinct().count());
-        assertEquals(everyone.size(), everyone.stream().map(p -> p.player().name()).distinct().count());
+        assertEquals(everyone.size(), everyone.stream().map(p -> p.name()).distinct().count());
         // The men's newcomers are numbered as they would be without the women
         assertTrue(after.market().players().stream().allMatch(p -> p.id() < Women.FIRST_PLAYER_ID));
     }

@@ -5,6 +5,7 @@ import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.SquadDesk;
 import org.merrihurst.subtletungsten.league.career.UserMarket;
 import org.merrihurst.subtletungsten.league.career.Worlds;
+import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.model.players.Team;
 
@@ -24,9 +25,9 @@ class SquadCaptainsTest {
         assertEquals(view.rows().size(), choices.size());
         assertTrue(choices.stream().noneMatch(SquadController.CaptainChoice::selected));
         List<LeaguePlayer> players = view.rows().stream().map(SquadDesk.Row::player).toList();
-        int best = players.stream().mapToInt(p -> Team.captaincyScore(p.player())).max().orElseThrow();
+        int best = players.stream().mapToInt(p -> Team.captaincyScore(Cricketer.player(p))).max().orElseThrow();
         LeaguePlayer first = players.stream().filter(p -> p.id() == choices.getFirst().id()).findFirst().orElseThrow();
-        assertEquals(best, Team.captaincyScore(first.player()));
+        assertEquals(best, Team.captaincyScore(Cricketer.player(first)));
     }
 
     @Test

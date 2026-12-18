@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.league.squad;
 
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 
 import java.util.List;
@@ -12,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class AcademyTest {
 
     private static LeaguePlayer aged(LeaguePlayer player, int age, int potential) {
-        return new LeaguePlayer(player.id(), player.player(), age, player.nationality(), player.overseas(), potential);
+        return new LeaguePlayer(player.id(), player.athlete(), age, player.nationality(), player.overseas(), potential);
     }
 
     @Test

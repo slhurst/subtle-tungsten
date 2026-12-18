@@ -9,6 +9,7 @@ import org.merrihurst.subtletungsten.league.career.Clubs;
 import org.merrihurst.subtletungsten.league.career.SquadDesk;
 import org.merrihurst.subtletungsten.league.career.UserMarket;
 import org.merrihurst.subtletungsten.league.career.WomensSeason;
+import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.league.market.PersonalTerms;
 import org.merrihurst.subtletungsten.league.market.PlayerLoan;
 import org.merrihurst.subtletungsten.league.squad.CareerLine;
@@ -173,7 +174,7 @@ public class SquadController {
                 view.next().map(f -> new Next(names.describe(f), f.id(), f.week())).orElse(null),
                 career.squads().academy().of(view.clubId()).size(),
                 "Players " + SquadOrder.of(sort).label,
-                clubCaptain.map(p -> p.player().name()).orElse(null), captains(view, clubCaptain.orElse(null))));
+                clubCaptain.map(p -> p.name()).orElse(null), captains(view, clubCaptain.orElse(null))));
     }
 
     /**
@@ -186,13 +187,13 @@ public class SquadController {
     static List<CaptainChoice> captains(SquadDesk.SquadView view, LeaguePlayer appointed) {
         List<CaptainChoice> choices = new ArrayList<>(view.rows().stream().filter(r -> !r.borrowed())
                 .map(SquadDesk.Row::player)
-                .sorted(Comparator.comparingInt((LeaguePlayer p) -> -Team.captaincyScore(p.player()))
-                        .thenComparing(p -> p.player().name()))
-                .map(p -> new CaptainChoice(p.id(), p.player().name() + " (" + p.player().captaincy().management()
-                        + "/" + p.player().captaincy().tactics() + ")", appointed != null && p.id() == appointed.id()))
+                .sorted(Comparator.comparingInt((LeaguePlayer p) -> -Team.captaincyScore(Cricketer.player(p)))
+                        .thenComparing(p -> p.name()))
+                .map(p -> new CaptainChoice(p.id(), p.name() + " (" + Cricketer.player(p).captaincy().management()
+                        + "/" + Cricketer.player(p).captaincy().tactics() + ")", appointed != null && p.id() == appointed.id()))
                 .toList());
         if (appointed != null && choices.stream().noneMatch(CaptainChoice::selected)) {
-            choices.add(new CaptainChoice(appointed.id(), appointed.player().name() + " (out on loan)", true));
+            choices.add(new CaptainChoice(appointed.id(), appointed.name() + " (out on loan)", true));
         }
         return choices;
     }
@@ -217,9 +218,9 @@ public class SquadController {
                 : !r.available() ? "At work" : "Fit";
         String contract = (r.contract().fullTime() ? "Full-time" : "Part-time") + " to " + r.contract().expirySeason()
                 + ", " + CareerPages.pounds(r.contract().annualWage()) + " a year";
-        return new PlayerRow(p.id(), p.player().name(), MarketController.roleLabel(r.role()), p.age(), p.nationality(),
-                p.overseas(), r.ability(), p.player().battingAttributes().overallRating(),
-                p.player().bowlingAttributes().overallRating(),
+        return new PlayerRow(p.id(), p.name(), MarketController.roleLabel(r.role()), p.age(), p.nationality(),
+                p.overseas(), r.ability(), Cricketer.player(p).battingAttributes().overallRating(),
+                Cricketer.player(p).bowlingAttributes().overallRating(),
                 contract, r.contract().fullTime(), r.expiring(), r.borrowed(), lentOut,
                 String.format("%+d", r.form()), r.confidence(), morale(career, p.id()), r.tiredness(), r.risk().label(), status, !r.pickable(),
                 String.valueOf(total.matches()), String.valueOf(total.runs()),

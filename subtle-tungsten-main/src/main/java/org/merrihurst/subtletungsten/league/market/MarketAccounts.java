@@ -51,7 +51,7 @@ public final class MarketAccounts {
             if (deal.type() != DealType.TRANSFER && deal.type() != DealType.LOAN && deal.type() != DealType.RELEASE) {
                 continue;
             }
-            String name = book.player(deal.playerId()).player().name();
+            String name = book.player(deal.playerId()).name();
             switch (deal.type()) {
                 case TRANSFER -> cash.add(new Cash(
                         buying ? LedgerCategory.TRANSFER_FEE_OUT : LedgerCategory.TRANSFER_FEE_IN, deal.fee(), name));
@@ -81,7 +81,7 @@ public final class MarketAccounts {
             }
             long share = book.contract(loan.playerId()).orElseThrow().annualWage() * loan.wageShare() / 100;
             long weekly = Ledger.weeklyShare(share, week);
-            String name = book.player(loan.playerId()).player().name();
+            String name = book.player(loan.playerId()).name();
             cash.add(new Cash(loan.borrowingClubId() == clubId
                     ? LedgerCategory.LOAN_WAGE_OUT : LedgerCategory.LOAN_WAGE_IN, weekly, name));
         }

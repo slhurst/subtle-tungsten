@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.league.squad;
 
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.coaches.Coaching;
+import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.model.players.BowlingStyle;
 import org.merrihurst.subtletungsten.model.players.CaptaincyAttributes;
@@ -32,8 +33,8 @@ class DevelopmentTest {
         double total = 0;
         for (int i = 0; i < 300; i++) {
             LeaguePlayer grown = after(player, winters, appearances, facilities, fullTime, random);
-            total += Math.max(grown.player().battingAttributes().overallRating(),
-                    grown.player().bowlingAttributes().overallRating());
+            total += Math.max(Cricketer.player(grown).battingAttributes().overallRating(),
+                    Cricketer.player(grown).bowlingAttributes().overallRating());
         }
         return total / 300;
     }
@@ -41,16 +42,16 @@ class DevelopmentTest {
     @Test
     void finerAttributesKeepTheirGapFromTheirHeadlines() {
         LeaguePlayer player = SquadFixtures.player(1, 50, 60, BowlingStyle.FAST_MEDIUM, false, 21, false);
-        Player rated = player.player();
+        Player rated = Cricketer.player(player);
         rated = new Player(rated.name(), rated.battingAttributes().withComposure(55),
                 rated.bowlingAttributes().withStaminaAndDeath(64, 52), false, 0,
                 new FieldingAttributes(60, 0, 70, 66, 61));
-        LeaguePlayer grown = Development.winter(new LeaguePlayer(1, rated, 21, "English", false, 75), 24, 3, true,
+        LeaguePlayer grown = Development.winter(new LeaguePlayer(1, new Cricketer(rated), 21, "English", false, 75), 24, 3, true,
                 new Random(4));
 
-        var batting = grown.player().battingAttributes();
-        var bowling = grown.player().bowlingAttributes();
-        var fielding = grown.player().fielding();
+        var batting = Cricketer.player(grown).battingAttributes();
+        var bowling = Cricketer.player(grown).bowlingAttributes();
+        var fielding = Cricketer.player(grown).fielding();
         assertEquals(5, batting.composure() - batting.overallRating());
         assertEquals(4, bowling.stamina() - bowling.overallRating());
         assertEquals(-8, bowling.death() - bowling.overallRating());
@@ -64,9 +65,9 @@ class DevelopmentTest {
         Random random = new Random(1);
         LeaguePlayer grown = after(youngster, 8, 30, 5, true, random);
         assertEquals(26, grown.age());
-        assertTrue(grown.player().battingAttributes().overallRating() > 60);
-        assertTrue(grown.player().battingAttributes().overallRating() <= 80);
-        assertTrue(grown.player().bowlingAttributes().overallRating() < 45);
+        assertTrue(Cricketer.player(grown).battingAttributes().overallRating() > 60);
+        assertTrue(Cricketer.player(grown).battingAttributes().overallRating() <= 80);
+        assertTrue(Cricketer.player(grown).bowlingAttributes().overallRating() < 45);
         assertEquals(youngster.id(), grown.id());
     }
 
@@ -96,13 +97,13 @@ class DevelopmentTest {
         double usualBowler = 0;
         double coachedBowler = 0;
         for (int seed = 0; seed < 200; seed++) {
-            usualBatter += Development.winter(batter, 24, 3, true, new Random(seed)).player().battingAttributes()
+            usualBatter += Cricketer.player(Development.winter(batter, 24, 3, true, new Random(seed))).battingAttributes()
                     .overallRating();
-            coachedBatter += Development.winter(batter, 24, 3, true, batting, new Random(seed)).player()
+            coachedBatter += Cricketer.player(Development.winter(batter, 24, 3, true, batting, new Random(seed)))
                     .battingAttributes().overallRating();
-            usualBowler += Development.winter(bowler, 24, 3, true, new Random(seed)).player().bowlingAttributes()
+            usualBowler += Cricketer.player(Development.winter(bowler, 24, 3, true, new Random(seed))).bowlingAttributes()
                     .overallRating();
-            coachedBowler += Development.winter(bowler, 24, 3, true, batting, new Random(seed)).player()
+            coachedBowler += Cricketer.player(Development.winter(bowler, 24, 3, true, batting, new Random(seed)))
                     .bowlingAttributes().overallRating();
         }
         assertTrue(coachedBatter > usualBatter + 200, coachedBatter + " " + usualBatter);
@@ -115,7 +116,7 @@ class DevelopmentTest {
         LeaguePlayer spinner = SquadFixtures.player(2, 20, 70, BowlingStyle.FINGER_SPIN, false, 30, false);
         assertTrue(average(quick, 4, 20, 3, true) + 3 < average(spinner, 4, 20, 3, true));
         LeaguePlayer old = after(quick, 5, 20, 3, true, new Random(1));
-        assertTrue(old.player().speedInMph() < quick.player().speedInMph());
+        assertTrue(Cricketer.player(old).speedInMph() < Cricketer.player(quick).speedInMph());
     }
 
     @Test
@@ -173,28 +174,28 @@ class DevelopmentTest {
     @Test
     void anAllRounderAgesByTheBowlingTheyDo() {
         assertEquals(Ageing.QUICK, Ageing.of(
-                SquadFixtures.player(1, 60, 55, BowlingStyle.FAST_MEDIUM, false, 30, false).player()));
+                Cricketer.player(SquadFixtures.player(1, 60, 55, BowlingStyle.FAST_MEDIUM, false, 30, false))));
         assertEquals(Ageing.BATTER, Ageing.of(
-                SquadFixtures.player(2, 60, 20, BowlingStyle.FAST_MEDIUM, false, 30, false).player()));
-        assertEquals(Ageing.KEEPER, Ageing.of(SquadFixtures.keeper(3, 50).player()));
+                Cricketer.player(SquadFixtures.player(2, 60, 20, BowlingStyle.FAST_MEDIUM, false, 30, false))));
+        assertEquals(Ageing.KEEPER, Ageing.of(Cricketer.player(SquadFixtures.keeper(3, 50))));
     }
 
     @Test
     void bowlingCountsForTheBodyUpToTenPointsBehindTheBatting() {
         assertEquals(Ageing.SPINNER, Ageing.of(
-                SquadFixtures.player(1, 60, 50, BowlingStyle.WRIST_SPIN, false, 30, false).player()));
+                Cricketer.player(SquadFixtures.player(1, 60, 50, BowlingStyle.WRIST_SPIN, false, 30, false))));
         assertEquals(Ageing.BATTER, Ageing.of(
-                SquadFixtures.player(2, 60, 49, BowlingStyle.WRIST_SPIN, false, 30, false).player()));
+                Cricketer.player(SquadFixtures.player(2, 60, 49, BowlingStyle.WRIST_SPIN, false, 30, false))));
     }
 
     @Test
     void keepersFadeMoreSlowlyThanBatters() {
         LeaguePlayer keeper = SquadFixtures.keeper(1, 70);
-        LeaguePlayer old = new LeaguePlayer(1, keeper.player(), 33, keeper.nationality(), false, 70);
+        LeaguePlayer old = new LeaguePlayer(1, keeper.athlete(), 33, keeper.nationality(), false, 70);
         LeaguePlayer batter = SquadFixtures.player(2, 70, 10, BowlingStyle.MEDIUM, false, 33, false);
         Random random = new Random(1);
-        assertTrue(after(old, 4, 20, 3, true, random).player().battingAttributes().overallRating()
-                > after(batter, 4, 20, 3, true, random).player().battingAttributes().overallRating());
+        assertTrue(Cricketer.player(after(old, 4, 20, 3, true, random)).battingAttributes().overallRating()
+                > Cricketer.player(after(batter, 4, 20, 3, true, random)).battingAttributes().overallRating());
     }
 
     @Test
@@ -276,16 +277,16 @@ class DevelopmentTest {
     @Test
     void captainingDrawsNothingMoreInTheWinter() {
         LeaguePlayer player = SquadFixtures.batter(1, 55);
-        player = new LeaguePlayer(1, player.player().withCaptaincy(new CaptaincyAttributes(50, 50)), 33, "English",
+        player = new LeaguePlayer(1, new Cricketer(Cricketer.player(player).withCaptaincy(new CaptaincyAttributes(50, 50))), 33, "English",
                 false, 70);
         LeaguePlayer uncaptained = Development.winter(player, 24, 0, 3, true, Coaching.STANDARD, new Random(8));
         LeaguePlayer captained = Development.winter(player, 24, 24, 3, true, Coaching.STANDARD, new Random(8));
 
-        assertEquals(new CaptaincyAttributes(50, 50), uncaptained.player().captaincy());
-        assertEquals(new CaptaincyAttributes(54, 54), captained.player().captaincy());
-        assertEquals(uncaptained.player().battingAttributes(), captained.player().battingAttributes());
-        assertEquals(uncaptained.player().bowlingAttributes(), captained.player().bowlingAttributes());
-        assertEquals(uncaptained.player().fielding(), captained.player().fielding());
+        assertEquals(new CaptaincyAttributes(50, 50), Cricketer.player(uncaptained).captaincy());
+        assertEquals(new CaptaincyAttributes(54, 54), Cricketer.player(captained).captaincy());
+        assertEquals(Cricketer.player(uncaptained).battingAttributes(), Cricketer.player(captained).battingAttributes());
+        assertEquals(Cricketer.player(uncaptained).bowlingAttributes(), Cricketer.player(captained).bowlingAttributes());
+        assertEquals(Cricketer.player(uncaptained).fielding(), Cricketer.player(captained).fielding());
         assertEquals(uncaptained.age(), captained.age());
     }
 }

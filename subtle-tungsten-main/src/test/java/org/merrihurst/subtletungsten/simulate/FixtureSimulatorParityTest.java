@@ -8,6 +8,7 @@ import org.merrihurst.subtletungsten.league.FixtureSide;
 import org.merrihurst.subtletungsten.league.FixtureSimulator;
 import org.merrihurst.subtletungsten.league.Influences;
 import org.merrihurst.subtletungsten.league.LeagueFixtures;
+import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.model.pitch.PitchType;
@@ -43,6 +44,6 @@ class FixtureSimulatorParityTest {
     }
 
     private static Team team(FixtureSide side) {
-        return new Team(side.xi().stream().map(LeaguePlayer::player).toList(), side.name(), side.clubId());
+        return new Team(side.xi().stream().map(Cricketer::player).toList(), side.name(), side.clubId());
     }
 }

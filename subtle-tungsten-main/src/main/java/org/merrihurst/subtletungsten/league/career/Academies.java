@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.career;
 
+import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.league.finance.StaffBudget;
 import org.merrihurst.subtletungsten.league.market.MarketBook;
 import org.merrihurst.subtletungsten.league.market.MarketState;
@@ -34,7 +35,7 @@ final class Academies {
 
     /** The most able first, then the oldest, then by id, so that the order never depends on how they were stored. */
     private static final Comparator<LeaguePlayer> BEST_FIRST = Comparator
-            .<LeaguePlayer>comparingInt(p -> PlayerValuation.ability(p.player())).reversed()
+            .<LeaguePlayer>comparingInt(p -> PlayerValuation.ability(Cricketer.player(p))).reversed()
             .thenComparing(Comparator.comparingInt(LeaguePlayer::age).reversed())
             .thenComparingInt(LeaguePlayer::id);
 
@@ -154,20 +155,20 @@ final class Academies {
                 .sorted().toList()) {
             boolean computer = !career.userClubs().contains(clubId);
             double typical = book.typicalAbility(book.club(clubId).division());
-            int regular = book.ownPlayers(clubId).stream().map(p -> PlayerValuation.ability(p.player()))
+            int regular = book.ownPlayers(clubId).stream().map(p -> PlayerValuation.ability(Cricketer.player(p)))
                     .sorted(Comparator.reverseOrder()).skip(10).findFirst().orElse(0);
             List<LeaguePlayer> staying = new ArrayList<>();
             for (LeaguePlayer player : academy.of(clubId).stream().sorted(BEST_FIRST).toList()) {
                 boolean leaving = Academy.leaving(player);
                 boolean wanted = computer && (leaving && Academy.worthKeeping(player, typical)
-                        || PlayerValuation.ability(player.player()) > regular);
+                        || PlayerValuation.ability(Cricketer.player(player)) > regular);
                 if (wanted && book.hasRoom(clubId)) {
                     book.promote(player, clubId);
                     academy = academy.promoted(player.id(), clubId);
                 } else if (leaving) {
                     released.add(player);
                     if (user.isPresent() && user.getAsInt() == clubId) {
-                        yoursReleased.add(player.player().name());
+                        yoursReleased.add(player.name());
                     }
                 } else {
                     staying.add(player);

@@ -10,6 +10,7 @@ import org.merrihurst.subtletungsten.league.career.SavedFilter;
 import org.merrihurst.subtletungsten.league.career.Scouting;
 import org.merrihurst.subtletungsten.league.career.UserMarket;
 import org.merrihurst.subtletungsten.league.career.WomensSeason;
+import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.league.market.PersonalTerms;
 import org.merrihurst.subtletungsten.league.market.Role;
 import org.merrihurst.subtletungsten.league.market.Verdict;
@@ -402,7 +403,7 @@ public class MarketController {
         Contract c = l.contract();
         String contract = c == null ? "Free agent" : (c.fullTime() ? "Full-time" : "Part-time") + " to "
                 + c.expirySeason() + ", " + CareerPages.pounds(c.annualWage());
-        Player player = l.player().player();
+        Player player = Cricketer.player(l.player());
         return new Found(l.player().id(), player.name(), roleLabel(l.role()), l.player().age(),
                 l.player().nationality(), l.player().overseas(), l.ability(),
                 player.battingAttributes().overallRating(), player.bowlingAttributes().overallRating(),

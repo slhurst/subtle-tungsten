@@ -193,7 +193,7 @@ public final class Records {
      */
     public static Map<Integer, String> names(Career career) {
         Map<Integer, String> names = new HashMap<>(career.extension(RecordBook.EXTENSION).former());
-        players(career).forEach(p -> names.put(p.id(), p.player().name()));
+        players(career).forEach(p -> names.put(p.id(), p.name()));
         return names;
     }
 
@@ -224,7 +224,7 @@ public final class Records {
     static Career remembering(Career before, Career after) {
         Map<Integer, String> gone = players(before)
                 .filter(p -> after.squads().records().containsKey(p.id()))
-                .collect(Collectors.toMap(LeaguePlayer::id, p -> p.player().name(), (a, _) -> a, HashMap::new));
+                .collect(Collectors.toMap(LeaguePlayer::id, p -> p.name(), (a, _) -> a, HashMap::new));
         players(after).forEach(p -> gone.remove(p.id()));
         // Nobody who has gone meets anyone again, so their part in the matchups goes too
         return after.withExtension(RecordBook.EXTENSION, after.extension(RecordBook.EXTENSION).remembering(gone))

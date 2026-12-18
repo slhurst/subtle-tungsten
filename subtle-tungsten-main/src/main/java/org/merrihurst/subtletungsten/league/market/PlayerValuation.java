@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.market;
 
+import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.model.players.CaptaincyAttributes;
@@ -101,7 +102,7 @@ public final class PlayerValuation {
      * good would ask
      */
     public static long wage(LeaguePlayer player, Division division, double typical) {
-        double above = worth(player.player()) - typical;
+        double above = worth(Cricketer.player(player)) - typical;
         double beyond = Math.max(0, above - STAR_FROM);
         double quality = tapered(Math.max(0.4, Math.pow(2, above / 10 + beyond * beyond / (20 * STAR_STEEPENING))));
         double age = player.age() <= 20 ? 0.6 : player.age() >= 34 ? 0.8 : 1;
@@ -119,7 +120,7 @@ public final class PlayerValuation {
      * It draws from a generator of its own, seeded by who the player is, and {@code salt} says which trait is wanted.
      */
     static double temperament(LeaguePlayer player, long salt) {
-        return new SplittableRandom((player.id() * 31L + player.player().name().hashCode()) * 0x2545F4914F6CDD1DL ^ salt)
+        return new SplittableRandom((player.id() * 31L + player.name().hashCode()) * 0x2545F4914F6CDD1DL ^ salt)
                 .nextDouble();
     }
 
@@ -132,8 +133,8 @@ public final class PlayerValuation {
     public static long value(LeaguePlayer player, Division seller, double typical, int seasonsLeft) {
         // Ability, not worth, for promise: potential is the ability a player may reach, so their room to grow is measured
         // from their ability, and a captain's worth mustn't shrink it. Only quality counts their captaincy
-        int ability = ability(player.player());
-        double quality = Math.min(32, Math.pow(2, (worth(player.player()) - typical) / 8));
+        int ability = ability(Cricketer.player(player));
+        double quality = Math.min(32, Math.pow(2, (worth(Cricketer.player(player)) - typical) / 8));
         int age = player.age();
         double ageFactor = age <= 21 ? 1.3 : age <= 24 ? 1.2 : age <= 29 ? 1 : age <= 31 ? 0.75 : age <= 33 ? 0.5 : 0.3;
         double promise = age <= 25 ? 1 + Math.max(0, player.potential() - ability) / 50.0 : 1;

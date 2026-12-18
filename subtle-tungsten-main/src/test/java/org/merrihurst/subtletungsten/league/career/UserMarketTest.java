@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.league.career;
 
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.board.SeasonTargets;
+import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.league.finance.LedgerCategory;
 import org.merrihurst.subtletungsten.league.market.Bid;
 import org.merrihurst.subtletungsten.league.market.MarketBook;
@@ -77,9 +78,9 @@ class UserMarketTest {
         assertTrue(all.stream().noneMatch(l -> l.contract() != null && l.contract().clubId() == KENT),
                 "your own players aren't for sale");
         assertTrue(all.get(0).ability() >= all.get(1).ability(), "the best first");
-        String name = all.get(5).player().player().name();
+        String name = all.get(5).player().name();
         assertTrue(MARKET.search(career, new UserMarket.Search(name.substring(1, 5).toUpperCase(), null, 0, false))
-                .stream().anyMatch(l -> l.player().player().name().equals(name)));
+                .stream().anyMatch(l -> l.player().name().equals(name)));
         assertTrue(MARKET.search(career, new UserMarket.Search(null, Role.KEEPER, 25, false)).stream()
                 .allMatch(l -> l.role() == Role.KEEPER && l.player().age() <= 25));
         List<UserMarket.Listing> free = MARKET.search(career, new UserMarket.Search(null, null, 0, true));
@@ -92,17 +93,17 @@ class UserMarketTest {
         List<UserMarket.Listing> batters = MARKET.search(career, new UserMarket.Search(null, null, 0, false, 70, 0, 0,
                 UserMarket.Order.BATTING, null));
         assertFalse(batters.isEmpty());
-        assertTrue(batters.stream().allMatch(l -> l.player().player().battingAttributes().overallRating() >= 70));
+        assertTrue(batters.stream().allMatch(l -> Cricketer.player(l.player()).battingAttributes().overallRating() >= 70));
         for (int i = 1; i < batters.size(); i++) {
-            assertTrue(batters.get(i - 1).player().player().battingAttributes().overallRating()
-                    >= batters.get(i).player().player().battingAttributes().overallRating(), "the best batter first");
+            assertTrue(Cricketer.player(batters.get(i - 1).player()).battingAttributes().overallRating()
+                    >= Cricketer.player(batters.get(i).player()).battingAttributes().overallRating(), "the best batter first");
         }
         assertTrue(MARKET.search(career, new UserMarket.Search(null, null, 0, false, 0, 60, 0, null, null)).stream()
-                .allMatch(l -> l.player().player().bowlingAttributes().overallRating() >= 60));
+                .allMatch(l -> Cricketer.player(l.player()).bowlingAttributes().overallRating() >= 60));
         List<UserMarket.Listing> keepers = MARKET.search(career, new UserMarket.Search(null, null, 0, false, 0, 0, 1,
                 UserMarket.Order.KEEPING, null));
         assertFalse(keepers.isEmpty());
-        assertTrue(keepers.stream().allMatch(l -> l.player().player().wicketkeeper()),
+        assertTrue(keepers.stream().allMatch(l -> Cricketer.player(l.player()).wicketkeeper()),
                 "only a keeper's keeping counts");
         List<UserMarket.Listing> young = MARKET.search(career, new UserMarket.Search(null, null, 0, false, 0, 0, 0,
                 UserMarket.Order.AGE, null));
@@ -128,7 +129,7 @@ class UserMarketTest {
         }
         Player player = Players.named("Specialist").batting(60).bowling(60).composure(75).stamina(40).death(80).build()
                 .withFielding(new FieldingAttributes(60, 0, 60, 85, 30));
-        LeaguePlayer specialist = new LeaguePlayer(1, player, 25, "England", false, 70);
+        LeaguePlayer specialist = new LeaguePlayer(1, new Cricketer(player), 25, "England", false, 70);
         assertEquals(75, UserMarket.Order.COMPOSURE.rank(specialist));
         assertEquals(40, UserMarket.Order.STAMINA.rank(specialist));
         assertEquals(80, UserMarket.Order.DEATH.rank(specialist));

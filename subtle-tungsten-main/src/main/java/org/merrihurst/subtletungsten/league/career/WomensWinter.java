@@ -118,7 +118,7 @@ final class WomensWinter {
             if (Development.retires(older, seasonsUnsigned, random)) {
                 retired.add(player.id());
                 if (contract != null && userSides.contains(contract.clubId())) {
-                    news.add(new NewsItem(career.season(), Weekly.SEASON_WEEKS, older.player().name()
+                    news.add(new NewsItem(career.season(), Weekly.SEASON_WEEKS, older.name()
                             + " has retired, aged " + older.age()));
                 }
             } else {

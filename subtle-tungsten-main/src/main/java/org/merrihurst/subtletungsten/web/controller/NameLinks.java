@@ -44,7 +44,7 @@ final class NameLinks {
         // telling which it is
         Map<String, List<Integer>> named = new HashMap<>();
         career.market().players().forEach(p -> named
-                .computeIfAbsent(p.player().name(), _ -> new ArrayList<>()).add(p.id()));
+                .computeIfAbsent(p.name(), _ -> new ArrayList<>()).add(p.id()));
         named.forEach((name, ids) -> {
             List<Integer> own = ids.stream().filter(players::own).toList();
             List<Integer> meant = own.isEmpty() ? ids : own;
@@ -52,7 +52,7 @@ final class NameLinks {
         });
         // The amateurs have no pages, but their names are recognised so that a club's name within one isn't linked
         career.world().amateurRosters().forEach(r -> r.players()
-                .forEach(p -> found.putIfAbsent(p.player().name(), null)));
+                .forEach(p -> found.putIfAbsent(p.name(), null)));
         career.world().amateurClubs().forEach(a -> found.put(a.name(), null));
         WomensSeason.everySide(career).keySet().forEach(id ->
                 found.put(names.club(id).name(), ClubPages.href(names, id, from)));

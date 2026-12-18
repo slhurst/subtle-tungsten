@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.league.career;
 
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.league.finance.Popularity;
 import org.merrihurst.subtletungsten.league.market.MarketBook;
 import org.merrihurst.subtletungsten.league.market.MarketState;
@@ -44,16 +45,16 @@ class NewcomersTest {
         Career career = Worlds.founded();
         Stopgaps stopgaps = new Newcomers(career, Worlds.CLUBS, PLAYERS).stopgaps(3, 0);
         Set<String> names = new HashSet<>();
-        career.market().players().forEach(p -> names.add(p.player().name()));
+        career.market().players().forEach(p -> names.add(p.name()));
         int next = PlayerIds.nextMan(career);
         LeaguePlayer keeper = stopgaps.find(KENT, true, 60).orElseThrow();
         LeaguePlayer other = stopgaps.find(KENT, false, 60).orElseThrow();
         assertEquals(next, keeper.id());
         assertEquals(next + 1, other.id());
-        assertTrue(keeper.player().wicketkeeper());
-        assertFalse(names.contains(keeper.player().name()));
-        assertFalse(names.contains(other.player().name()));
-        assertNotEquals(keeper.player().name(), other.player().name());
+        assertTrue(Cricketer.player(keeper).wicketkeeper());
+        assertFalse(names.contains(keeper.name()));
+        assertFalse(names.contains(other.name()));
+        assertNotEquals(keeper.name(), other.name());
     }
 
     @Test
@@ -65,7 +66,7 @@ class NewcomersTest {
         double floor = before.typicalAbility(before.club(KENT).division()) - 8;
         MarketState empty = new MarketState(market.season(), market.players().stream()
                 .filter(p -> before.contract(p.id()).map(c -> c.clubId() != KENT).orElse(
-                        PlayerValuation.ability(p.player()) < floor - 15))
+                        PlayerValuation.ability(Cricketer.player(p)) < floor - 15))
                 .toList(), market.clubs(), market.contracts().stream().filter(c -> c.clubId() != KENT).toList(),
                 market.loans());
         // With nobody in its academy either, so that it's down to the market
@@ -77,8 +78,8 @@ class NewcomersTest {
         MarketBook book = MarketBook.open(after.market(), 1);
         List<LeaguePlayer> squad = book.ownPlayers(KENT);
         assertEquals(18, squad.size());
-        assertTrue(squad.stream().anyMatch(p -> p.player().wicketkeeper()));
-        double mean = squad.stream().mapToInt(p -> PlayerValuation.ability(p.player())).average().orElseThrow();
+        assertTrue(squad.stream().anyMatch(p -> Cricketer.player(p).wicketkeeper()));
+        double mean = squad.stream().mapToInt(p -> PlayerValuation.ability(Cricketer.player(p))).average().orElseThrow();
         assertTrue(mean > floor - 4, "a mean ability of " + mean + " against a floor of " + floor);
         assertTrue(news.stream().filter(n -> n.text().endsWith("has signed as a free agent"))
                 .noneMatch(n -> n.text().startsWith("A player")), news.toString());
@@ -94,7 +95,7 @@ class NewcomersTest {
         LeaguePlayer otherRound = new Newcomers(career, Worlds.CLUBS, PLAYERS).stopgaps(3, 1).find(KENT, false, 60)
                 .orElseThrow();
         assertEquals(first, again);
-        assertNotEquals(first.player().name(), otherRound.player().name());
+        assertNotEquals(first.name(), otherRound.name());
     }
 
     @Test
@@ -110,7 +111,7 @@ class NewcomersTest {
         MarketState market = founded.market();
         // Two short of a roster, its keepers kept
         MarketBook before = MarketBook.open(market, 1);
-        List<LeaguePlayer> others = before.ownPlayers(KENT).stream().filter(p -> !p.player().wicketkeeper())
+        List<LeaguePlayer> others = before.ownPlayers(KENT).stream().filter(p -> !Cricketer.player(p).wicketkeeper())
                 .toList();
         Set<Integer> gone = new HashSet<>(others.stream().limit(before.ownPlayers(KENT).size() - 16)
                 .map(LeaguePlayer::id).toList());
