@@ -1,6 +1,9 @@
 package org.merrihurst.subtletungsten.league.finance;
 
+import java.util.Collections;
 import java.util.Map;
+import java.util.Objects;
+import java.util.TreeMap;
 
 /**
  * A financial year's money, the season's weeks and the winter after them, added up by category.
@@ -8,9 +11,12 @@ import java.util.Map;
  * @param totals         negative for a cost, as ledger entries are
  * @param closingBalance the balance after the year's last entry
  */
-public record SeasonSummary(int season, Map<LedgerCategory, Long> totals, long closingBalance) {
+public record SeasonSummary(int season, Map<LedgerLine, Long> totals, long closingBalance) {
     public SeasonSummary {
-        totals = Map.copyOf(totals);
+        // Kept in the order the accounts list the lines in, so that whatever goes through them reads them alike
+        Map<LedgerLine, Long> ordered = new TreeMap<>(LedgerLine.ORDER);
+        totals.forEach((line, amount) -> ordered.put(line, Objects.requireNonNull(amount, "amount")));
+        totals = Collections.unmodifiableMap(ordered);
     }
 
     /**

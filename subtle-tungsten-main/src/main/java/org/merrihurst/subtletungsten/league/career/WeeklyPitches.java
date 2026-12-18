@@ -1,7 +1,7 @@
 package org.merrihurst.subtletungsten.league.career;
 
-import org.merrihurst.subtletungsten.league.FixtureSimulator;
 import org.merrihurst.subtletungsten.league.competition.PointsDeduction;
+import org.merrihurst.subtletungsten.league.cricket.FixtureSimulator;
 import org.merrihurst.subtletungsten.league.groundspeople.Groundstaff;
 import org.merrihurst.subtletungsten.league.groundspeople.PitchInspector;
 import org.merrihurst.subtletungsten.league.versus.Sides;

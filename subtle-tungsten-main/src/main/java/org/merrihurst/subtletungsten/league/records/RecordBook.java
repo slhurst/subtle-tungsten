@@ -1,7 +1,7 @@
 package org.merrihurst.subtletungsten.league.records;
 
 import org.merrihurst.subtletungsten.engine.moment.RecordBars;
-import org.merrihurst.subtletungsten.league.FixtureSimulator;
+import org.merrihurst.subtletungsten.league.cricket.FixtureSimulator;
 import org.merrihurst.subtletungsten.league.cricket.InningsScore;
 import org.merrihurst.subtletungsten.league.cricket.ScoreSummary;
 import org.merrihurst.subtletungsten.league.extension.Extension;

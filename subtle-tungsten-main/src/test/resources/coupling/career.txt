@@ -7,62 +7,6 @@
 # coupling goes; add one only when the coupling belongs, and say why in the PR. A fully qualified name counts wherever
 # it is, even in a comment or a string, so name a type in prose without its package.
 
-league -> engine.BasedOnPreviousSpellBowlerChooser
-league -> engine.Delivering
-league -> engine.Fielding
-league -> engine.Form
-league -> engine.Fumbling
-league -> engine.Groundkeeping
-league -> engine.InningsCalculator
-league -> engine.Knocks
-league -> engine.MatchStage
-league -> engine.OverCalculator
-league -> engine.OverRate
-league -> engine.PartnershipTally
-league -> engine.PitchInPlay
-league -> engine.PitchPreparation
-league -> engine.RainForecast
-league -> engine.Strokeplay
-league -> engine.Umpiring
-league -> engine.WeatherForecast
-league -> engine.Workload
-league -> engine.ball.AttributeBasedBallCalculator
-league -> engine.mind.Captain
-league -> engine.mind.MatchMinds
-league -> engine.mind.RulebookCaptain
-league -> league.cricket.CricketFigures
-league -> league.cricket.Cricketer
-league -> league.cricket.Injuries
-league -> league.cricket.InningsScore
-league -> league.cricket.ScoreSummary
-league -> league.cricket.SideScore
-league -> model.BallResult
-league -> model.Difficulty
-league -> model.HeadToHead
-league -> model.Match
-league -> model.MatchFitness
-league -> model.MatchResult
-league -> model.MatchType
-league -> model.MatchWeather
-league -> model.PitchAttributes
-league -> model.Reserves
-league -> model.Stoppage
-league -> model.Toss
-league -> model.Weather
-league -> model.WicketType
-league -> model.ground.MatchGround
-league -> model.pitch.PitchRequest
-league -> model.pitch.PitchSurface
-league -> model.pitch.PitchType
-league -> model.pitch.PitchWear
-league -> model.players.Player
-league -> model.players.Team
-league -> model.scorekeeping.Innings
-league -> model.scorekeeping.InningsStatus
-league -> model.scorekeeping.Over
-league -> model.scorekeeping.PartOver
-league -> org.springframework.stereotype.Component
-
 league.career -> api.dto.toclient.MomentScript
 league.career -> engine.Groundkeeping
 league.career -> engine.moment.Occasion
@@ -74,6 +18,9 @@ league.career -> league.cricket.CricketConditioning
 league.career -> league.cricket.CricketLineUp
 league.career -> league.cricket.CricketTable
 league.career -> league.cricket.Cricketer
+league.career -> league.cricket.FixtureSetup
+league.career -> league.cricket.FixtureSide
+league.career -> league.cricket.FixtureSimulator
 league.career -> league.cricket.Injuries
 league.career -> league.cricket.Role
 league.career -> league.cricket.ScoreSummary
@@ -110,6 +57,7 @@ league.career -> persistence.MatchMapper
 league.career -> persistence.MatchStore
 league.career -> repository.CareerRepository
 league.career -> repository.ClubRepository
+league.event -> league.cricket.FixtureSetup
 
 league.commerce -> engine.Groundkeeping
 league.commerce -> model.pitch.PitchType
@@ -141,6 +89,7 @@ league.market -> model.Difficulty
 
 league.records -> engine.moment.RecordBars
 league.records -> league.cricket.CricketFigures
+league.records -> league.cricket.FixtureSimulator
 league.records -> league.cricket.InningsScore
 league.records -> league.cricket.ScoreSummary
 league.records -> model.BallResult

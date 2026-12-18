@@ -1,4 +1,4 @@
-package org.merrihurst.subtletungsten.league;
+package org.merrihurst.subtletungsten.league.event;
 
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
 

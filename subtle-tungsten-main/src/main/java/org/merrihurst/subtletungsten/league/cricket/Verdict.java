@@ -1,4 +1,4 @@
-package org.merrihurst.subtletungsten.league;
+package org.merrihurst.subtletungsten.league.cricket;
 
 import org.merrihurst.subtletungsten.league.versus.Outcome;
 import org.merrihurst.subtletungsten.model.Match;

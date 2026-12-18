@@ -4,6 +4,7 @@ import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.CricketExtensions;
 import org.merrihurst.subtletungsten.league.cricket.CricketFigures;
 import org.merrihurst.subtletungsten.league.cricket.ScoreSummary;
+import org.merrihurst.subtletungsten.league.finance.LedgerCategory;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
 import org.merrihurst.subtletungsten.model.league.PlayerPerformance;
 import org.merrihurst.subtletungsten.persistence.CareerStore.CareerStoreException;
@@ -19,6 +20,7 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
+import java.util.List;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
 
@@ -67,6 +69,8 @@ public final class CareerMapper {
             .addModule(CompactRecords.module())
             .addModule(AthleteCodec.cricket())
             .addModule(ExtensionStates.module(CricketExtensions.ALL))
+            // Cricket brings no ledger lines of its own yet, so the career's are all there are
+            .addModule(LedgerLines.module(List.of(LedgerCategory.values())))
             // A result's detail and a player's figures are the sport's own, which the career's core can't name; this
             // app's sport is cricket
             .addModule(new SimpleModule("Cricket")

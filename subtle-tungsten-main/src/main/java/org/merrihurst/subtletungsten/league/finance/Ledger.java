@@ -1,7 +1,6 @@
 package org.merrihurst.subtletungsten.league.finance;
 
 import java.util.ArrayList;
-import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -52,9 +51,9 @@ public record Ledger(long balance, List<LedgerEntry> entries, List<SeasonSummary
     /**
      * @return the sum of a season's entries in a category, negative for a cost
      */
-    public long total(int season, LedgerCategory category) {
+    public long total(int season, LedgerLine category) {
         return entries.stream()
-                .filter(e -> e.season() == season && e.category() == category)
+                .filter(e -> e.season() == season && e.category().equals(category))
                 .mapToLong(LedgerEntry::amount)
                 .sum()
                 + history.stream().filter(s -> s.season() == season)
@@ -69,7 +68,7 @@ public record Ledger(long balance, List<LedgerEntry> entries, List<SeasonSummary
      * @return every season anything is known of, oldest first, whether its entries are still held or not
      */
     public List<SeasonSummary> seasons() {
-        Map<Integer, Map<LedgerCategory, Long>> totals = new TreeMap<>();
+        Map<Integer, Map<LedgerLine, Long>> totals = new TreeMap<>();
         history.forEach(s -> add(totals, s.season(), s.totals()));
         entries.forEach(e -> add(totals, e.season(), Map.of(e.category(), e.amount())));
         List<SeasonSummary> seasons = new ArrayList<>();
@@ -82,9 +81,9 @@ public record Ledger(long balance, List<LedgerEntry> entries, List<SeasonSummary
         return seasons.reversed();
     }
 
-    private static void add(Map<Integer, Map<LedgerCategory, Long>> totals, int season,
-                            Map<LedgerCategory, Long> more) {
-        Map<LedgerCategory, Long> held = totals.computeIfAbsent(season, _ -> new EnumMap<>(LedgerCategory.class));
+    private static void add(Map<Integer, Map<LedgerLine, Long>> totals, int season,
+                            Map<LedgerLine, Long> more) {
+        Map<LedgerLine, Long> held = totals.computeIfAbsent(season, _ -> new TreeMap<>(LedgerLine.ORDER));
         more.forEach((category, amount) -> held.merge(category, amount, Long::sum));
     }
 

@@ -68,6 +68,7 @@ class ClubPagesTest {
         assertTrue(squad.contains("Injury risk") && squad.contains("Wage bill"), squad);
         assertTrue(squad.contains("title=\"Batting rating, best first\"") && squad.contains("title=\"Bowling rating, best first\""),
                 "the two disciplines are shown apart");
+        assertTrue(get("/career/squad?sort=BOWLING").contains("Players best bowling first"), "a rating orders the squad");
         String player = first(squad, "href=\"(/career/squad/player\\?id=\\d+)\"");
         String page = get(player);
         assertTrue(page.contains("Career figures") && page.contains("Offer a new contract"), page);
@@ -305,6 +306,8 @@ class ClubPagesTest {
         assertTrue(get("/career/squad").contains("href=\"/career/academy\""));
         String academy = get("/career/academy");
         assertTrue(academy.contains("Potential") && academy.contains("Promote"), academy);
+        assertTrue(academy.contains("<th class=\"text-end\" title=\"Batting rating\">Bat</th>")
+                && academy.contains("<th class=\"text-end\" title=\"Bowling rating\">Bowl</th>"), academy);
         String first = first(academy, "name=\"id\" value=\"(\\d+)\"");
         HttpResponse<String> promoted = post("/career/academy/promote", "id=" + first);
         assertEquals(200, promoted.statusCode());

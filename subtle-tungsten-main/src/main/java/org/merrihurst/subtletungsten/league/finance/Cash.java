@@ -12,7 +12,7 @@ import java.util.Objects;
  * @param side   whose side of the club it's for, since a club with a women's side keeps both sides' money in one
  *               ledger and it's still worth telling apart
  */
-public record Cash(LedgerCategory category, long amount, String note, Category side) {
+public record Cash(LedgerLine category, long amount, String note, Category side) {
     public Cash {
         Objects.requireNonNull(category, "category");
         Objects.requireNonNull(note, "note");
@@ -25,7 +25,7 @@ public record Cash(LedgerCategory category, long amount, String note, Category s
     /**
      * Money for the men's side, or for the club as a whole, which is what all money was before the women were paid.
      */
-    public Cash(LedgerCategory category, long amount, String note) {
+    public Cash(LedgerLine category, long amount, String note) {
         this(category, amount, note, Category.MEN);
     }
 
