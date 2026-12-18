@@ -1,8 +1,8 @@
 package org.merrihurst.subtletungsten.league.squad;
 
-import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.engine.Knocks;
 import org.merrihurst.subtletungsten.engine.Workload;
+import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.model.league.PlayerPerformance;

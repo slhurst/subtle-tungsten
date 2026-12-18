@@ -1,8 +1,8 @@
 package org.merrihurst.subtletungsten.league.market;
 
 import org.junit.jupiter.api.Test;
-import org.merrihurst.subtletungsten.persistence.AthleteCodec;
 import org.merrihurst.subtletungsten.league.cricket.Cricketer;
+import org.merrihurst.subtletungsten.persistence.AthleteCodec;
 import org.merrihurst.subtletungsten.model.league.Contract;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;

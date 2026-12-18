@@ -1,7 +1,6 @@
 package org.merrihurst.subtletungsten.league;
 
 import com.google.common.collect.ImmutableList;
-import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.engine.BasedOnPreviousSpellBowlerChooser;
 import org.merrihurst.subtletungsten.engine.Delivering;
 import org.merrihurst.subtletungsten.engine.Fielding;
@@ -23,6 +22,7 @@ import org.merrihurst.subtletungsten.engine.Workload;
 import org.merrihurst.subtletungsten.engine.ball.AttributeBasedBallCalculator;
 import org.merrihurst.subtletungsten.engine.mind.MatchMinds;
 import org.merrihurst.subtletungsten.engine.mind.RulebookCaptain;
+import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.league.event.EventPlayer;
 import org.merrihurst.subtletungsten.league.squad.Injuries;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
@@ -335,7 +335,7 @@ public class FixtureSimulator implements EventPlayer {
      */
     public static Reserves reservesOf(FixtureSetup setup) {
         Set<String> names = Stream.concat(setup.home().xi().stream(), setup.away().xi().stream())
-                .map(p -> p.name()).collect(Collectors.toSet());
+                .map(LeaguePlayer::name).collect(Collectors.toSet());
         Map<Long, List<Player>> sides = new HashMap<>();
         for (FixtureSide side : List.of(setup.home(), setup.away())) {
             sides.put((long) side.clubId(), side.reservePlayers().stream().filter(p -> !names.contains(p.name()))
@@ -375,7 +375,7 @@ public class FixtureSimulator implements EventPlayer {
     }
 
     private static Team teamOf(Match match, FixtureSide side) {
-        Set<String> names = side.xi().stream().map(p -> p.name()).collect(Collectors.toSet());
+        Set<String> names = side.xi().stream().map(LeaguePlayer::name).collect(Collectors.toSet());
         return Stream.of(match.playerTeam(), match.opposingTeam())
                 .filter(team -> team.players().size() == names.size()
                         && team.players().stream().allMatch(p -> names.contains(p.name())))
