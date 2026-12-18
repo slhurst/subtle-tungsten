@@ -29,6 +29,13 @@ public interface Conditioning {
     int matchForm(PlayerCondition condition, RandomGenerator random, double lift);
 
     /**
+     * @return the form to play a fixture in with the usual head coach, who lifts nothing
+     */
+    default int matchForm(PlayerCondition condition, RandomGenerator random) {
+        return matchForm(condition, random, 0);
+    }
+
+    /**
      * Carries a played fixture into the form, tiredness and appearances of those who took part. Injuries aren't drawn
      * here; see {@link #injuries}, which comes next.
      *

@@ -17,6 +17,7 @@ import org.merrihurst.subtletungsten.league.competition.LeagueTable;
 import org.merrihurst.subtletungsten.league.competition.PointsSystem;
 import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
 import org.merrihurst.subtletungsten.league.competition.Standing;
+import org.merrihurst.subtletungsten.league.cricket.CricketAthletes;
 import org.merrihurst.subtletungsten.league.cricket.CricketLineUp;
 import org.merrihurst.subtletungsten.league.finance.Administration;
 import org.merrihurst.subtletungsten.league.finance.LedgerCategory;
@@ -100,7 +101,7 @@ public final class EconomyRunner {
         try (CloseableDSLContext create = DSL.using("jdbc:sqlite::resource:db/static-data.db?open_mode=1")) {
             clubs = new ClubRepository(create);
         }
-        PlayerGenerator players = new PlayerGenerator();
+        PlayerGenerator players = new PlayerGenerator(CricketAthletes.INSTANCE);
         ComputerChoices computer = new ComputerChoices(clubs, CricketLineUp.INSTANCE);
         FixtureSimulator simulator = new FixtureSimulator(new RainForecast());
         return new CareerEngine(clubs, new YoungPlayers(players), new CricketPlayerModel(),

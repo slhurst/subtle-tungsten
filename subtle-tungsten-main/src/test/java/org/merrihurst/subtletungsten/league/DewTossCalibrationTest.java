@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.league;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.Slow;
 import org.merrihurst.subtletungsten.engine.RainForecast;
+import org.merrihurst.subtletungsten.league.cricket.CricketAthletes;
 import org.merrihurst.subtletungsten.league.world.Nationality;
 import org.merrihurst.subtletungsten.league.world.PlayerBrief;
 import org.merrihurst.subtletungsten.league.world.PlayerGenerator;
@@ -40,7 +41,7 @@ class DewTossCalibrationTest {
             PlayerRole.PACE_BOWLER, PlayerRole.PACE_BOWLER, PlayerRole.SPINNER, PlayerRole.SPINNER};
 
     private final FixtureSimulator simulator = new FixtureSimulator(new RainForecast());
-    private final PlayerGenerator generator = new PlayerGenerator();
+    private final PlayerGenerator generator = new PlayerGenerator(CricketAthletes.INSTANCE);
 
     @Test
     void theTossDoesNotSettleMatchesWithDew() {

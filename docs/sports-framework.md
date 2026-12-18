@@ -22,7 +22,7 @@ These were decided by Sam on 2026-12-18 and shouldn't be reopened without asking
 | 1. Guard rails | Done | #409 |
 | 2. Drop save compatibility | Done | #410 |
 | 3. Generalise the event | In progress | #412, #417, #421, #422 |
-| 4. Player and line-up seams | In progress | #408, #414, #418, #419 |
+| 4. Player and line-up seams | Seams done; `Pyramid` and the move of `Category` and `Difficulty` left | #408, #414, #418, #419, #420, #423 |
 | 5. Separate the versus layer | Not started | |
 | 6. Extensions | Done | #413, #416 |
 | 7. Module split | Not started | |
@@ -283,3 +283,32 @@ Add what later phases need to know here: where a seam ended up different from th
 - **What's left on `Career`.** `coaches` and `difficulty` aren't cricket's. `women` is the open question of several
   competitions in one career, and `Groundspeople.found` and `CoachingStaff.found` still run when a career is founded,
   which the core's founding will need to take from the sport.
+
+### Player and line-up seams (phase 4)
+
+- **The seams are interfaces with cricket's answers in `league.cricket`.** `Athlete` (`model.league`) is what the
+  career asks of a player; `PlayerModel` (development and ageing), `LineUp` (whom a side fields), `Conditioning` (form,
+  tiredness and injuries) and `AthleteGenerator` (a new player's attributes) are a sport's rules. Cricket's are
+  `Cricketer`, `CricketPlayerModel`, `CricketLineUp`, `CricketConditioning` and `CricketAthletes`, each a stateless
+  component with an `INSTANCE` for code outside Spring. `market`, `squad` and `world` import none of cricket's
+  attribute types.
+- **The career package still names cricket's answers.** `CareerEngine` takes the `EventPlayer` and the `PlayerModel`,
+  but `Weekly`, `WomensSeason`, `Matchmaking`, `SquadDesk` and the rest call `CricketConditioning.INSTANCE` and
+  `CricketLineUp` directly, as threading each seam separately through every step would touch most of the career for
+  no gain while there's one sport. The next step is one `Sport` value a career is founded with, holding its seams, the
+  athlete codec and its extension slots, threaded once; until then `league.career`'s allowances name them.
+- **Shared neutral rules stayed.** `PlayerCondition` keeps how a condition carries and fades, and `Medical` what
+  medical spending saves, whatever the sport. A selection's ids (`Selection`) are the career's.
+- **Still cricket-shaped**, to change when a second sport needs it:
+  - `Selection.keeperId`, which is saved. It wants to become a list of essential places (`Athlete.essential`) or the
+    sport's own payload.
+  - `PlayerRole`, `PlayerBrief.role` and the roster's make-up in `RosterGenerator`. A roster of drivers would have one
+    role, so the roles and their mix belong to the `AthleteGenerator`.
+  - `Athlete`'s captaincy, which is cricket's measure. A sport without captains answers it as unrated.
+  - `PlayerModel.Season.captained` and `fullSeason`.
+  - One `PlayerModel` bean, and likewise for the others: with a second sport they go with the `Sport`.
+  - `CricketConditioning.tiredness`, which turns a condition's load into the engine's tiredness, stays outside the
+    seam: only cricket's own match reads it, so a sport's event player is where its equivalent belongs.
+- **Not done in phase 4:** `Pyramid` (Division and CompetitionFormat as data), because phase 3 was reshaping the
+  competition, tables and `CompetitionFormat` at the same time; and moving `Category` and `Difficulty` to the core,
+  left for phase 7 when the core has a root of its own.

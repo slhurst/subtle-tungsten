@@ -4,6 +4,7 @@ import org.merrihurst.subtletungsten.engine.RainForecast;
 import org.merrihurst.subtletungsten.league.FixtureSetup;
 import org.merrihurst.subtletungsten.league.FixtureSide;
 import org.merrihurst.subtletungsten.league.FixtureSimulator;
+import org.merrihurst.subtletungsten.league.cricket.CricketAthletes;
 import org.merrihurst.subtletungsten.league.world.Nationality;
 import org.merrihurst.subtletungsten.league.world.PlayerBrief;
 import org.merrihurst.subtletungsten.league.world.PlayerGenerator;
@@ -59,7 +60,7 @@ public final class FixtureBenchmark {
                 ? Arrays.stream(args[2].split(",")).map(CompetitionFormat::valueOf).toList()
                 : List.of(CompetitionFormat.values());
         FixtureSimulator simulator = new FixtureSimulator(new RainForecast());
-        PlayerGenerator players = new PlayerGenerator();
+        PlayerGenerator players = new PlayerGenerator(CricketAthletes.INSTANCE);
         SplittableRandom random = new SplittableRandom(42);
         Set<String> taken = new HashSet<>();
         FixtureSide home = side(HOME, "Home", players, taken, random);

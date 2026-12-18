@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.league.world;
 
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.league.cricket.CricketAthletes;
 import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.league.squad.YoungPlayerGenerator;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
@@ -15,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class YoungPlayersTest {
 
-    private final YoungPlayers young = new YoungPlayers(new PlayerGenerator());
+    private final YoungPlayers young = new YoungPlayers(new PlayerGenerator(CricketAthletes.INSTANCE));
 
     @Test
     void youngstersAreUniqueAndAbilityAndPotentialFollowTheProspect() {
@@ -30,7 +31,7 @@ class YoungPlayersTest {
             assertEquals(500 + i, player.id());
             assertEquals(18, player.age());
             assertEquals(70, player.potential());
-            total += PlayerGenerator.ability(Cricketer.player(player));
+            total += CricketAthletes.mainAbility(Cricketer.player(player));
         }
         assertEquals(100, taken.size());
         assertEquals(40, total / 100, 5);
@@ -43,7 +44,7 @@ class YoungPlayersTest {
         Random random = new Random(4);
         double total = 0;
         for (int i = 0; i < 100; i++) {
-            total += PlayerGenerator.ability(
+            total += CricketAthletes.mainAbility(
                     Cricketer.player(generator.youngPlayer(new YoungPlayerGenerator.Prospect(7, 28, 55, 55), random)));
         }
         assertEquals(55, total / 100, 5);
@@ -64,7 +65,7 @@ class YoungPlayersTest {
         Random random = new Random(9);
         for (int i = 0; i < 200; i++) {
             LeaguePlayer player = generator.youngPlayer(new YoungPlayerGenerator.Prospect(1, 19, 60, 60), random);
-            assertTrue(player.potential() >= PlayerGenerator.ability(Cricketer.player(player)));
+            assertTrue(player.potential() >= CricketAthletes.mainAbility(Cricketer.player(player)));
         }
     }
 
@@ -79,8 +80,8 @@ class YoungPlayersTest {
             assertEquals(i, player.id());
             assertTrue(player.age() >= 26 && player.age() <= 32, "aged " + player.age());
             assertFalse(player.overseas());
-            assertEquals(PlayerGenerator.ability(Cricketer.player(player)), player.potential());
-            total += PlayerGenerator.ability(Cricketer.player(player));
+            assertEquals(CricketAthletes.mainAbility(Cricketer.player(player)), player.potential());
+            total += CricketAthletes.mainAbility(Cricketer.player(player));
         }
         assertEquals(100, taken.size());
         assertEquals(62, total / 100, 3);
