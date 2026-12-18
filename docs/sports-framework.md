@@ -266,8 +266,8 @@ Add what later phases need to know here: where a seam ended up different from th
 - **Not done yet.** These still read
   cricket's payload or a home and away club outside `league.cricket` and `league.versus` (`career.txt` lists the
   payload's readers): `LeagueTable` (net run rate, four-day wins), `SeasonAwards`, `SeasonStats`, `SeasonReview`,
-  `Press`, `WeeklyMoney`, `WeeklyOverRates`, `Matchmaking`, `CareerLine` . Most are cricket's and want moving to `league.cricket`; the money and match-day ones
-  are phase 5's.
+  `Press`, `WeeklyMoney`, `WeeklyOverRates`, `Matchmaking` and `CareerLine`. Most are cricket's and want moving to
+  `league.cricket`; the money and match-day ones are phase 5's.
 
 ### Extensions (phase 6)
 
