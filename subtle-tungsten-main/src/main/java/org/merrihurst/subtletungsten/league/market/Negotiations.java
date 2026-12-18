@@ -1,6 +1,5 @@
 package org.merrihurst.subtletungsten.league.market;
 
-import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.model.league.Contract;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
@@ -43,7 +42,7 @@ final class Negotiations {
         Map<Division, List<Integer>> abilities = new EnumMap<>(Division.class);
         for (Contract contract : asOpened) {
             abilities.computeIfAbsent(register.club(contract.clubId()).division(), _ -> new ArrayList<>())
-                    .add(PlayerValuation.ability(Cricketer.player(register.player(contract.playerId()))));
+                    .add(PlayerValuation.ability(register.player(contract.playerId())));
         }
         for (int tier = 1; tier <= DEFAULT_TYPICAL.length; tier++) {
             int t = tier;
@@ -72,10 +71,10 @@ final class Negotiations {
         if (contract == null) {
             return 0;
         }
-        int ability = PlayerValuation.ability(Cricketer.player(register.player(playerId)));
+        int ability = PlayerValuation.ability(register.player(playerId));
         int better = 0;
         for (LeaguePlayer player : register.ownPlayers(contract.clubId())) {
-            better += PlayerValuation.ability(Cricketer.player(player)) > ability ? 1 : 0;
+            better += PlayerValuation.ability(player) > ability ? 1 : 0;
         }
         double premium = better < 5 ? 1.5 : better < 14 ? 1.15 : 0.85;
         return PlayerValuation.roundToHundred(value(playerId) * premium);
@@ -100,7 +99,7 @@ final class Negotiations {
         // A player good enough for a higher division asks no more than it would pay him. A wage rises steeply for the
         // best, measured against a division's typical player, so a lower division's best would otherwise ask more of
         // his club than a division where he's only ordinary pays
-        int ability = PlayerValuation.ability(Cricketer.player(player));
+        int ability = PlayerValuation.ability(player);
         for (Division above = above(destination); above != null && ability >= typicalAbility(above);
              above = above(above)) {
             wage = Math.min(wage, PlayerValuation.wage(player, above, typicalAbility(above)));
@@ -190,7 +189,7 @@ final class Negotiations {
         if (!dropping(current, destination)) {
             margin += 6;
         }
-        return margin - (PlayerValuation.ability(Cricketer.player(player)) - typicalAbility(destination));
+        return margin - (PlayerValuation.ability(player) - typicalAbility(destination));
     }
 
     private static boolean dropping(Division current, Division destination) {

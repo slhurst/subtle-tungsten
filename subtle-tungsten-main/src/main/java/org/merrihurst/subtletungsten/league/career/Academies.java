@@ -35,7 +35,7 @@ final class Academies {
 
     /** The most able first, then the oldest, then by id, so that the order never depends on how they were stored. */
     private static final Comparator<LeaguePlayer> BEST_FIRST = Comparator
-            .<LeaguePlayer>comparingInt(p -> PlayerValuation.ability(Cricketer.player(p))).reversed()
+            .<LeaguePlayer>comparingInt(p -> PlayerValuation.ability(p)).reversed()
             .thenComparing(Comparator.comparingInt(LeaguePlayer::age).reversed())
             .thenComparingInt(LeaguePlayer::id);
 
@@ -155,13 +155,13 @@ final class Academies {
                 .sorted().toList()) {
             boolean computer = !career.userClubs().contains(clubId);
             double typical = book.typicalAbility(book.club(clubId).division());
-            int regular = book.ownPlayers(clubId).stream().map(p -> PlayerValuation.ability(Cricketer.player(p)))
+            int regular = book.ownPlayers(clubId).stream().map(p -> PlayerValuation.ability(p))
                     .sorted(Comparator.reverseOrder()).skip(10).findFirst().orElse(0);
             List<LeaguePlayer> staying = new ArrayList<>();
             for (LeaguePlayer player : academy.of(clubId).stream().sorted(BEST_FIRST).toList()) {
                 boolean leaving = Academy.leaving(player);
                 boolean wanted = computer && (leaving && Academy.worthKeeping(player, typical)
-                        || PlayerValuation.ability(Cricketer.player(player)) > regular);
+                        || PlayerValuation.ability(player) > regular);
                 if (wanted && book.hasRoom(clubId)) {
                     book.promote(player, clubId);
                     academy = academy.promoted(player.id(), clubId);

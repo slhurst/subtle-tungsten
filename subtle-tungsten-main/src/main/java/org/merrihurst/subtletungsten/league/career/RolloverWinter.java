@@ -118,8 +118,8 @@ final class RolloverWinter {
                 if (seasonsUnsigned > 0) {
                     unsigned.put(player.id(), seasonsUnsigned);
                 }
-                int was = PlayerValuation.ability(Cricketer.player(player));
-                int is = PlayerValuation.ability(Cricketer.player(older));
+                int was = PlayerValuation.ability(player);
+                int is = PlayerValuation.ability(older);
                 if (yours && older.age() > Ageing.of(Cricketer.player(older)).peak() && was - is >= NOTICEABLE_DECLINE) {
                     faded.add(older.name() + " (" + older.age() + ", ability " + was + " to " + is + ")");
                 }

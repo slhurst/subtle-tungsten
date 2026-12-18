@@ -315,7 +315,7 @@ public final class EconomyRunner {
          */
         private static int atLeast(MarketBook book, Division division) {
             double typical = book.typicalAbility(division);
-            return (int) book.freeAgents().stream().filter(p -> PlayerValuation.ability(Cricketer.player(p)) >= typical).count();
+            return (int) book.freeAgents().stream().filter(p -> PlayerValuation.ability(p) >= typical).count();
         }
 
         void signed(org.merrihurst.subtletungsten.league.career.Career before,

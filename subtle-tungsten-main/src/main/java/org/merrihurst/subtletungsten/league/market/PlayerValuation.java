@@ -1,11 +1,8 @@
 package org.merrihurst.subtletungsten.league.market;
 
-import org.merrihurst.subtletungsten.league.cricket.Cricketer;
+import org.merrihurst.subtletungsten.model.league.Athlete;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
-import org.merrihurst.subtletungsten.model.players.CaptaincyAttributes;
-import org.merrihurst.subtletungsten.model.players.Player;
-import org.merrihurst.subtletungsten.model.players.Team;
 
 import java.util.SplittableRandom;
 
@@ -30,56 +27,21 @@ public final class PlayerValuation {
     /** How far either side of the going rate a player's own idea of their worth can be. */
     private static final double WAGE_SPREAD = 0.15;
     private static final long WAGE_SALT = 0x9E3779B97F4A7C15L;
-    /**
-     * The most points of ability a captain is worth over their own game: as many as the best captain's management
-     * lifts each of the rest of their side by. It's modest, about 7% on a wage and 9% on a fee for each point, because only one
-     * player in a side captains, and a captain lifts the others by no more than a day's form.
-     */
-    static final double CAPTAINCY_POINTS = CaptaincyAttributes.MANAGEMENT_POINTS;
-
     private PlayerValuation() {
     }
 
     /**
-     * @return the player's overall ability out of 100: their stronger discipline, with something for the other
+     * @return the player's ability out of 100, as their sport rates it (see {@link Athlete#ability})
      */
-    public static int ability(Player player) {
-        int batting = player.battingAttributes().overallRating();
-        int bowling = player.bowlingAttributes().overallRating();
-        int ability = Math.max(batting, bowling) + Math.max(0, Math.min(batting, bowling) - 40) / 4;
-        if (player.wicketkeeper()) {
-            ability = Math.max(ability, (batting + player.fielding().keeping()) / 2);
-        }
-        return Math.min(100, ability);
+    public static int ability(LeaguePlayer player) {
+        return player.athlete().ability();
     }
 
     /**
-     * @return the points of ability the player's captaincy adds to their worth, from their
-     * {@linkplain Team#captaincyScore captaincy as the selectors measure it}: none for an average captain or a worse
-     * one, whom nobody would make captain, nor for anyone whose captaincy nobody has rated, and rising evenly to
-     * {@link #CAPTAINCY_POINTS} for the best
+     * @return what the player is worth to a side, in points of ability (see {@link Athlete#worth})
      */
-    public static double captaincyPoints(Player player) {
-        return pointsForCaptaincyScore(Team.captaincyScore(player));
-    }
-
-    /**
-     * @param score how well a player would captain on {@link Team#captaincyScore}'s scale (management plus tactics plus
-     *              the composure gap, {@link Team#AVERAGE_CAPTAINCY} for an average captain), as it is or as a club
-     *              judges it
-     * @return the points of ability that captaincy adds to the player's worth, as {@link #captaincyPoints(Player)}
-     */
-    static double pointsForCaptaincyScore(int score) {
-        int average = Team.AVERAGE_CAPTAINCY;
-        return Math.clamp((score - average) / (double) average, 0, 1) * CAPTAINCY_POINTS;
-    }
-
-    /**
-     * @return what the player is worth to a side, in points of ability: their ability and their captaincy. A player
-     * who's no better than an average captain is worth their ability, exactly
-     */
-    public static double worth(Player player) {
-        return ability(player) + captaincyPoints(player);
+    public static double worth(LeaguePlayer player) {
+        return player.athlete().worth();
     }
 
     /**
@@ -102,7 +64,7 @@ public final class PlayerValuation {
      * good would ask
      */
     public static long wage(LeaguePlayer player, Division division, double typical) {
-        double above = worth(Cricketer.player(player)) - typical;
+        double above = worth(player) - typical;
         double beyond = Math.max(0, above - STAR_FROM);
         double quality = tapered(Math.max(0.4, Math.pow(2, above / 10 + beyond * beyond / (20 * STAR_STEEPENING))));
         double age = player.age() <= 20 ? 0.6 : player.age() >= 34 ? 0.8 : 1;
@@ -133,8 +95,8 @@ public final class PlayerValuation {
     public static long value(LeaguePlayer player, Division seller, double typical, int seasonsLeft) {
         // Ability, not worth, for promise: potential is the ability a player may reach, so their room to grow is measured
         // from their ability, and a captain's worth mustn't shrink it. Only quality counts their captaincy
-        int ability = ability(Cricketer.player(player));
-        double quality = Math.min(32, Math.pow(2, (worth(Cricketer.player(player)) - typical) / 8));
+        int ability = ability(player);
+        double quality = Math.min(32, Math.pow(2, (worth(player) - typical) / 8));
         int age = player.age();
         double ageFactor = age <= 21 ? 1.3 : age <= 24 ? 1.2 : age <= 29 ? 1 : age <= 31 ? 0.75 : age <= 33 ? 0.5 : 0.3;
         double promise = age <= 25 ? 1 + Math.max(0, player.potential() - ability) / 50.0 : 1;

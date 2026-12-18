@@ -132,7 +132,7 @@ class AcademiesTest {
                 .findFirst().orElseThrow();
         MarketBook book = MarketBook.open(founded.market(), 0);
         LeaguePlayer best = book.ownPlayers(computer).stream()
-                .max(java.util.Comparator.comparingInt(p -> PlayerValuation.ability(Cricketer.player(p)))).orElseThrow();
+                .max(java.util.Comparator.comparingInt(p -> PlayerValuation.ability(p))).orElseThrow();
         LeaguePlayer prodigy = aged(best, PlayerIds.nextMan(founded), 18, 99);
         Set<Integer> dropped = new HashSet<>(book.ownPlayers(computer).stream().skip(20).map(LeaguePlayer::id)
                 .toList());

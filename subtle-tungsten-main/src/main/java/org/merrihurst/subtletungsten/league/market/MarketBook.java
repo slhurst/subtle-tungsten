@@ -1,6 +1,5 @@
 package org.merrihurst.subtletungsten.league.market;
 
-import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.league.finance.Ledger;
 import org.merrihurst.subtletungsten.model.league.Contract;
 import org.merrihurst.subtletungsten.model.league.Division;
@@ -479,9 +478,9 @@ public final class MarketBook {
         if (refusal.isPresent()) {
             return new BidResponse(Verdict.REJECT, 0, refusal.get());
         }
-        int ability = PlayerValuation.ability(Cricketer.player(player(request.playerId())));
+        int ability = PlayerValuation.ability(player(request.playerId()));
         long better = ownPlayers(request.parentClubId()).stream()
-                .filter(p -> PlayerValuation.ability(Cricketer.player(p)) > ability).count();
+                .filter(p -> PlayerValuation.ability(p) > ability).count();
         return better < 13 ? new BidResponse(Verdict.REJECT, 0, "They're needed in the first team")
                 : new BidResponse(Verdict.ACCEPT, request.fee(), "The loan is agreed");
     }

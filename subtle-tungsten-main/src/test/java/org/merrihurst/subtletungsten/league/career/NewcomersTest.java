@@ -66,7 +66,7 @@ class NewcomersTest {
         double floor = before.typicalAbility(before.club(KENT).division()) - 8;
         MarketState empty = new MarketState(market.season(), market.players().stream()
                 .filter(p -> before.contract(p.id()).map(c -> c.clubId() != KENT).orElse(
-                        PlayerValuation.ability(Cricketer.player(p)) < floor - 15))
+                        PlayerValuation.ability(p) < floor - 15))
                 .toList(), market.clubs(), market.contracts().stream().filter(c -> c.clubId() != KENT).toList(),
                 market.loans());
         // With nobody in its academy either, so that it's down to the market
@@ -79,7 +79,7 @@ class NewcomersTest {
         List<LeaguePlayer> squad = book.ownPlayers(KENT);
         assertEquals(18, squad.size());
         assertTrue(squad.stream().anyMatch(p -> Cricketer.player(p).wicketkeeper()));
-        double mean = squad.stream().mapToInt(p -> PlayerValuation.ability(Cricketer.player(p))).average().orElseThrow();
+        double mean = squad.stream().mapToInt(p -> PlayerValuation.ability(p)).average().orElseThrow();
         assertTrue(mean > floor - 4, "a mean ability of " + mean + " against a floor of " + floor);
         assertTrue(news.stream().filter(n -> n.text().endsWith("has signed as a free agent"))
                 .noneMatch(n -> n.text().startsWith("A player")), news.toString());
