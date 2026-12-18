@@ -1,5 +1,6 @@
-package org.merrihurst.subtletungsten.league.career;
+package org.merrihurst.subtletungsten.league.cricket;
 
+import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.squad.CareerLine;
 import org.merrihurst.subtletungsten.league.squad.CareerRecord;
 import org.merrihurst.subtletungsten.league.world.ClubIds;

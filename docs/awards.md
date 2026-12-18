@@ -9,7 +9,7 @@ scorecard, which come to the same choice. A career counts each player's awards a
 
 ## A season's awards
 
-As a season ends, `league.career.SeasonAwards` names for each division of both pyramids, from the figures in that
+As a season ends, `league.cricket.SeasonAwards` names for each division of both pyramids, from the figures in that
 division's matches:
 
 - the player of the season: runs, wickets, fielding and match awards together;

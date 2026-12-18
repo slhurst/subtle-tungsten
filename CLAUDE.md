@@ -80,7 +80,7 @@ ball calculator profiles.
   CV; those of a match are saved in `league.records.Feats` (a slot on the career) as a week is played, since a
   season's matches aren't kept.
 - `docs/awards.md` has the awards: a player of the match (`league.records.PlayerOfTheMatch`, worked out, never saved
-  for a match) and each division's season awards (`league.career.SeasonAwards`), which raise `LeaguePlayer.acclaim` and
+  for a match) and each division's season awards (`league.cricket.SeasonAwards`), which raise `LeaguePlayer.acclaim` and
   through it values and wages.
 - A career has moments that aren't balls: a title, a cup or promotion, celebrated on the hub in the pre-season that
   follows. `SeasonMoments` (`league.career`) finds them from the user's CV, so nothing is saved for them, and
@@ -104,7 +104,7 @@ ball calculator profiles.
   underpaying them or taking the captaincy away unsettles them, which `Matchmaking` turns into form for their side
   only, so a content side and every computer side play as if there were none. The user's club's choices go through `ClubChoices` (`UserClubChoices`, falling back to `ComputerChoices`), and `Career.userClubs()` is the set of clubs the computer's market and renewals
   leave alone because the user does their own business. Careers are saved by `CareerRepository` and `SqliteCareerStore`.
-- The press (`league.career.Press` and `SeasonWriteUp`, `docs/press.md`) previews the user's side's next fixture,
+- The press (`league.career.Press` and `league.cricket.SeasonWriteUp`, `docs/press.md`) previews the user's side's next fixture,
   reacts to its results in the news and reviews a finished season. It only words what the career already holds, draws
   nothing and saves nothing but the news.
 - A career is downloaded and uploaded as a signed file (`CareerFiles`, `persistence.CareerFile`,

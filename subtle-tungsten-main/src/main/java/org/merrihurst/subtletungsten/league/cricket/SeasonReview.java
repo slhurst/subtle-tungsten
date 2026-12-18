@@ -1,5 +1,6 @@
-package org.merrihurst.subtletungsten.league.career;
+package org.merrihurst.subtletungsten.league.cricket;
 
+import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.competition.LeagueTable;
 import org.merrihurst.subtletungsten.league.competition.Standing;
 import org.merrihurst.subtletungsten.league.squad.CareerLine;
@@ -137,11 +138,11 @@ public record SeasonReview(Map<Division, List<Row>> tables, List<Award> awards, 
         divisionAwards = divisionAwards == null ? List.of() : List.copyOf(divisionAwards);
     }
 
-    SeasonReview withRetirements(List<Retirement> retired) {
+    public SeasonReview withRetirements(List<Retirement> retired) {
         return new SeasonReview(tables, awards, leaders, retired, divisionAwards);
     }
 
-    SeasonReview withDivisionAwards(List<DivisionAwards> won) {
+    public SeasonReview withDivisionAwards(List<DivisionAwards> won) {
         return new SeasonReview(tables, awards, leaders, retirements, won);
     }
 
@@ -151,7 +152,7 @@ public record SeasonReview(Map<Division, List<Row>> tables, List<Award> awards, 
      * @param start   the career as the season ended, when those retiring still had their clubs
      * @param retired those retiring, at the ages they retired at
      */
-    static List<Retirement> retirements(Career start, List<LeaguePlayer> retired) {
+    public static List<Retirement> retirements(Career start, List<LeaguePlayer> retired) {
         Map<Integer, Integer> clubOf = new HashMap<>();
         start.market().contracts().forEach(c -> clubOf.put(c.playerId(), c.clubId()));
         OptionalInt yours = start.userClub();
