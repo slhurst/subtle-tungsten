@@ -11,7 +11,7 @@ import java.util.function.UnaryOperator;
 /**
  * How the money services change a client's career: one change under its lock, saved before it returns.
  */
-final class Edits {
+public final class Edits {
 
     private Edits() {
     }
@@ -20,21 +20,21 @@ final class Edits {
      * @return the club the user manages
      * @throws IllegalStateException if they're out of work
      */
-    static int club(Career career) {
+    public static int club(Career career) {
         return career.userBusiness().orElseThrow(() -> new IllegalStateException("You have no club to do that for"));
     }
 
-    static void edit(CareerRepository careers, UUID clientId, UnaryOperator<Career> change) {
+    public static void edit(CareerRepository careers, UUID clientId, UnaryOperator<Career> change) {
         read(careers, clientId, career -> new Result<>(change.apply(career), null));
     }
 
     /**
      * A career after a change, and what the change has to say.
      */
-    record Result<T>(Career career, T value) {
+    public record Result<T>(Career career, T value) {
     }
 
-    static <T> T read(CareerRepository careers, UUID clientId, Function<Career, Result<T>> change) {
+    public static <T> T read(CareerRepository careers, UUID clientId, Function<Career, Result<T>> change) {
         return careers.update(clientId, current -> {
             Career career = current.orElseThrow(() -> new IllegalStateException("There's no career"));
             Result<T> result = change.apply(career);

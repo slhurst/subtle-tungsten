@@ -371,7 +371,7 @@ public final class WomensSeason {
             return career;
         }
         CupRound round = CupRound.of(cup.nextRound());
-        if (SeasonCalendar.cupWeek(round) != career.week()) {
+        if (SeasonCalendar.cupWeek(round.number()) != career.week()) {
             return career;
         }
         List<Integer> entrants = new ArrayList<>(round == CupRound.FIRST_QUALIFYING

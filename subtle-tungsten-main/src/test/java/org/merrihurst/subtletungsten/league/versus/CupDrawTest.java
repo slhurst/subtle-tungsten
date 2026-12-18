@@ -39,7 +39,7 @@ class CupDrawTest {
                 assertEquals(nextId++, tie.id());
                 assertEquals(round.number(), tie.cupRound());
                 assertEquals(round, CupRound.of(tie.cupRound()));
-                assertEquals(SeasonCalendar.cupWeek(round), tie.week());
+                assertEquals(SeasonCalendar.cupWeek(round.number()), tie.week());
                 assertEquals(CompetitionFormat.ONE_DAY, tie.format());
                 assertEquals(round == CupRound.FINAL, tie.neutralVenue());
                 assertTrue(drawn.add(tie.homeClubId()));
