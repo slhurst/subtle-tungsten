@@ -113,7 +113,7 @@ public final class Worlds {
             }
         });
         marks.sort(Comparator.comparingInt(RecordBook.Mark::season));
-        return career.withRecordBook(RecordBook.EMPTY.with(marks));
+        return career.withExtension(RecordBook.EXTENSION, RecordBook.EMPTY.with(marks));
     }
 
     /**

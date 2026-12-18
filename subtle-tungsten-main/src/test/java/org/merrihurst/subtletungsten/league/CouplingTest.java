@@ -48,8 +48,8 @@ class CouplingTest {
      */
     static final Rule VERSUS = new Rule("versus",
             List.of("league.board", "league.career", "league.coaches", "league.commerce", "league.competition",
-                    "league.event", "league.extension", "league.finance", "league.history", "league.market", "league.squad",
-                    "league.world", "model.league"),
+                    "league.event", "league.extension", "league.finance", "league.history", "league.market",
+                    "league.squad", "league.world", "model.league"),
             List.of("league.versus"),
             List.of());
 

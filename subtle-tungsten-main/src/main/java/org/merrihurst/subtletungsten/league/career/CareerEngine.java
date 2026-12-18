@@ -199,8 +199,7 @@ public final class CareerEngine {
                 new Competition(beginning.divisions(), List.of(), List.of(), List.of(), CupState.start(), List.of(), 1,
                         beginning.honours()),
                 // Nulls for what a new career starts without, which Career fills in, and its id and staff come later
-                money, management, List.of(), List.of(), null, List.of(), null, null, null, null, null, List.of(),
-                null);
+                money, management, List.of(), List.of(), null, List.of(), null, null, null, null);
         career = Groundspeople.found(career);
         career = CoachingStaff.found(career);
         career = Academies.found(career, repository, players, model);
