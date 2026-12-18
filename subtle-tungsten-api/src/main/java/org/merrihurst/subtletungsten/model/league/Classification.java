@@ -25,8 +25,8 @@ public record Classification(Status status, List<List<Integer>> places) {
         /** Played to a finish, so its places were earned. */
         FINISHED,
         /**
-         * Started but not finished: a drawn multi-day match or a limited-overs match with no result, both with the
-         * sides level, or a race stopped early, whose order stands as it was when it stopped.
+         * Started but not finished, so no one won: the entrants are level, or, where a sport keeps an order for an
+         * event stopped early, in the order they were in when it stopped.
          */
         UNFINISHED,
         /** Abandoned before it started. */
@@ -36,6 +36,9 @@ public record Classification(Status status, List<List<Integer>> places) {
     public Classification {
         Objects.requireNonNull(status, "status");
         places = places.stream().map(List::copyOf).toList();
+        if (places.isEmpty()) {
+            throw new IllegalArgumentException("An event has entrants");
+        }
         Set<Integer> seen = new HashSet<>();
         for (List<Integer> place : places) {
             if (place.isEmpty()) {
@@ -113,10 +116,10 @@ public record Classification(Status status, List<List<Integer>> places) {
     }
 
     /**
-     * @return whether the event was finished and the entrant ended behind someone
+     * @return whether the event was finished and the entrant ended behind someone; false for one who wasn't in it
      */
     public boolean lost(int entrant) {
-        return status == Status.FINISHED && placeOf(entrant) > 1;
+        return status == Status.FINISHED && includes(entrant) && placeOf(entrant) > 1;
     }
 
     /**
