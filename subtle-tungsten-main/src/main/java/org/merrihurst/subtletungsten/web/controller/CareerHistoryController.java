@@ -2,7 +2,7 @@ package org.merrihurst.subtletungsten.web.controller;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import org.merrihurst.subtletungsten.league.competition.Rivalries;
+import org.merrihurst.subtletungsten.league.versus.Rivalries;
 import org.merrihurst.subtletungsten.league.commerce.Labels;
 import org.merrihurst.subtletungsten.league.finance.ClubFinances;
 import org.merrihurst.subtletungsten.league.finance.LedgerCategory;
@@ -17,7 +17,7 @@ import org.merrihurst.subtletungsten.league.career.Honour;
 import org.merrihurst.subtletungsten.league.career.SeasonReview;
 import org.merrihurst.subtletungsten.league.career.SeasonWriteUp;
 import org.merrihurst.subtletungsten.league.career.Titles;
-import org.merrihurst.subtletungsten.league.competition.ClubMove;
+import org.merrihurst.subtletungsten.league.versus.ClubMove;
 import org.merrihurst.subtletungsten.league.finance.Popularity;
 import org.merrihurst.subtletungsten.league.history.History;
 import org.merrihurst.subtletungsten.league.world.ClubIds;

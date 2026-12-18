@@ -1,9 +1,9 @@
 package org.merrihurst.subtletungsten.league.career;
 
 import org.junit.jupiter.api.Test;
-import org.merrihurst.subtletungsten.league.competition.CupRound;
+import org.merrihurst.subtletungsten.league.versus.CupRound;
 import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
-import org.merrihurst.subtletungsten.league.competition.SharedGrounds;
+import org.merrihurst.subtletungsten.league.versus.SharedGrounds;
 import org.merrihurst.subtletungsten.league.history.WomensPreHistory;
 import org.merrihurst.subtletungsten.league.squad.SeasonDays;
 import org.merrihurst.subtletungsten.league.world.ClubIds;

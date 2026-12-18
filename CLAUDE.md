@@ -94,9 +94,9 @@ ball calculator profiles.
   finances, transfers and a manager's career. Its shared records are in `model.league`. The clubs are static data
   (`clubs.sql`, `ClubRepository`), whose ids must never change, and `league.world` generates a career's players and
   amateur clubs. Under `org.merrihurst.subtletungsten.league`: `FixtureSimulator` plays a fixture, as the career's
-  `event.EventPlayer` for every fixture but the user's own; `competition` (scheduler, calendar, tables, promotion and
-  relegation, cup draw), `finance`, `squad`, `market` and `board` are pure rules over the shared records; `history` is
-  the pre-history a career starts from; `versus` is what only a sport of two sides at a home ground needs, which
+  `event.EventPlayer` for every fixture but the user's own; `competition` (calendar, tables and standings), `finance`, `squad`, `market` and `board` are pure rules over the shared records; `history` is
+  the pre-history a career starts from; `versus` is what only a sport of two sides at a home ground needs (scheduler, promotion and relegation,
+  cup draw, shared grounds, rivalries), which
   the core packages may use only as `CouplingTest` allows; and `career` joins them. A `Career` is an immutable
   aggregate (world, competition, money, squads, market, management), `CareerEngine.advance` moves it on a week at a
   time (`Weekly`, `Rollover`) until a `Decision` needs the user, and `CareerService` is what the web pages

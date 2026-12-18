@@ -113,7 +113,6 @@ league.commerce -> org.springframework.stereotype.Component
 league.commerce -> repository.CareerRepository
 league.commerce -> repository.ClubRepository
 
-league.competition -> league.cricket.InningsScore
 league.competition -> league.cricket.ScoreSummary
 league.competition -> league.cricket.SideScore
 league.competition -> model.Category
@@ -164,6 +163,10 @@ league.squad -> league.cricket.PlayerType
 league.squad -> model.players.BowlingStyle
 league.squad -> model.players.Player
 league.squad -> model.players.Team
+
+league.versus -> league.cricket.InningsScore
+league.versus -> league.cricket.ScoreSummary
+league.versus -> model.Category
 
 league.world -> league.cricket.Cricketer
 league.world -> model.Category

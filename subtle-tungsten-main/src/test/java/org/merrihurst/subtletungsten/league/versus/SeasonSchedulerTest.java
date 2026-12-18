@@ -1,6 +1,7 @@
-package org.merrihurst.subtletungsten.league.competition;
+package org.merrihurst.subtletungsten.league.versus;
 
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
 import org.merrihurst.subtletungsten.model.league.*;
 
 import java.time.DayOfWeek;

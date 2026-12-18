@@ -2,9 +2,9 @@ package org.merrihurst.subtletungsten.league.career;
 
 import org.merrihurst.subtletungsten.league.board.JobMarket;
 import org.merrihurst.subtletungsten.league.board.ManagementState;
-import org.merrihurst.subtletungsten.league.competition.CupDraw;
-import org.merrihurst.subtletungsten.league.competition.CupRound;
-import org.merrihurst.subtletungsten.league.competition.CupRoundDraw;
+import org.merrihurst.subtletungsten.league.versus.CupDraw;
+import org.merrihurst.subtletungsten.league.versus.CupRound;
+import org.merrihurst.subtletungsten.league.versus.CupRoundDraw;
 import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;

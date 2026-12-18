@@ -12,7 +12,7 @@ import org.merrihurst.subtletungsten.league.career.Honour;
 import org.merrihurst.subtletungsten.league.career.MoneyObserver;
 import org.merrihurst.subtletungsten.league.career.PreHistoryBeginnings;
 import org.merrihurst.subtletungsten.league.career.UserClubChoices;
-import org.merrihurst.subtletungsten.league.competition.ClubMove;
+import org.merrihurst.subtletungsten.league.versus.ClubMove;
 import org.merrihurst.subtletungsten.league.competition.LeagueTable;
 import org.merrihurst.subtletungsten.league.competition.PointsSystem;
 import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;

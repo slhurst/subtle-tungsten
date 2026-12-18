@@ -9,7 +9,7 @@ import org.merrihurst.subtletungsten.league.career.Tables;
 import org.merrihurst.subtletungsten.league.career.WomensSeason;
 import org.merrihurst.subtletungsten.league.competition.LeagueTable;
 import org.merrihurst.subtletungsten.league.competition.PointsSystem;
-import org.merrihurst.subtletungsten.league.competition.PromotionRelegation;
+import org.merrihurst.subtletungsten.league.versus.PromotionRelegation;
 import org.merrihurst.subtletungsten.league.competition.Standing;
 import org.merrihurst.subtletungsten.league.finance.Cash;
 import org.merrihurst.subtletungsten.league.finance.PrizeMoney;

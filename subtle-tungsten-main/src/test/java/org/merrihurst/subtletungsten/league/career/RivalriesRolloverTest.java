@@ -2,7 +2,7 @@ package org.merrihurst.subtletungsten.league.career;
 
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.competition.LeagueTable;
-import org.merrihurst.subtletungsten.league.competition.Rivalries;
+import org.merrihurst.subtletungsten.league.versus.Rivalries;
 import org.merrihurst.subtletungsten.model.league.Division;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;

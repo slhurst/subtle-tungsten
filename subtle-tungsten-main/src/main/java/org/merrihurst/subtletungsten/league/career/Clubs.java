@@ -1,7 +1,7 @@
 package org.merrihurst.subtletungsten.league.career;
 
 import org.merrihurst.subtletungsten.engine.Groundkeeping;
-import org.merrihurst.subtletungsten.league.competition.Rivalries;
+import org.merrihurst.subtletungsten.league.versus.Rivalries;
 import org.merrihurst.subtletungsten.league.finance.Catchments;
 import org.merrihurst.subtletungsten.league.finance.Popularity;
 import org.merrihurst.subtletungsten.league.finance.Stadium;
@@ -138,7 +138,7 @@ public final class Clubs {
      */
     public String describe(Fixture fixture) {
         String competition = fixture.isCup()
-                ? org.merrihurst.subtletungsten.league.competition.CupRound.of(fixture.cupRound()).label()
+                ? org.merrihurst.subtletungsten.league.versus.CupRound.of(fixture.cupRound()).label()
                 : fixture.division().label();
         return competition + ", " + club(fixture.homeClubId()).name() + " v " + club(fixture.awayClubId()).name();
     }

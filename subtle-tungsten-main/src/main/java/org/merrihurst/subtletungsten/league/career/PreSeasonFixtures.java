@@ -1,6 +1,6 @@
 package org.merrihurst.subtletungsten.league.career;
 
-import org.merrihurst.subtletungsten.league.competition.SeasonScheduler;
+import org.merrihurst.subtletungsten.league.versus.SeasonScheduler;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.repository.ClubRepository;
 
