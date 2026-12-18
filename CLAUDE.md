@@ -92,11 +92,12 @@ ball calculator profiles.
 - `docs/league.md` plans an alternate-history county pyramid: divisions, promotion and relegation, an open cup,
   finances, transfers and a manager's career. Its shared records are in `model.league`. The clubs are static data
   (`clubs.sql`, `ClubRepository`), whose ids must never change, and `league.world` generates a career's players and
-  amateur clubs. Under `org.merrihurst.subtletungsten.league`: `FixtureSimulator` plays a fixture; `competition`
-  (scheduler, calendar, tables, promotion and relegation, cup draw), `finance`, `squad`, `market` and `board` are pure
-  rules over the shared records; `history` is the pre-history a career starts from; and `career` joins them. A `Career`
-  is an immutable aggregate (world, competition, money, squads, market, management), `CareerEngine.advance` moves it on
-  a week at a time (`Weekly`, `Rollover`) until a `Decision` needs the user, and `CareerService` is what the web pages
+  amateur clubs. Under `org.merrihurst.subtletungsten.league`: `FixtureSimulator` plays a fixture, as the career's
+  `event.EventPlayer` for every fixture but the user's own; `competition` (scheduler, calendar, tables, promotion and
+  relegation, cup draw), `finance`, `squad`, `market` and `board` are pure rules over the shared records; `history` is
+  the pre-history a career starts from; and `career` joins them. A `Career` is an immutable aggregate (world,
+  competition, money, squads, market, management), `CareerEngine.advance` moves it on a week at a time (`Weekly`,
+  `Rollover`) until a `Decision` needs the user, and `CareerService` is what the web pages
   call. The user's side has a dressing room (`squad.DressingRoom`, `docs/dressing-room.md`): leaving players out,
   underpaying them or taking the captaincy away unsettles them, which `Matchmaking` turns into form for their side
   only, so a content side and every computer side play as if there were none. The user's club's choices go through `ClubChoices` (`UserClubChoices`, falling back to `ComputerChoices`), and `Career.userClubs()` is the set of clubs the computer's market and renewals
@@ -107,6 +108,8 @@ ball calculator profiles.
 - A career is downloaded and uploaded as a signed file (`CareerFiles`, `persistence.CareerFile`,
   `docs/career-download.md`), which holds what `CareerMapper` and `MatchMapper` write. An upload is untrusted: nothing
   is parsed before its signature is checked, and its matches get new ids.
+- `docs/sports-framework.md` plans making the career a framework another sport (motorsport first) can use, in
+  phases with a status table to keep up to date. Read it before reshaping `league.*` or `model.league`.
 - `docs/womens-cricket.md` plans women's cricket beside the men's: women's odds, a women's pyramid at shared clubs, and
   women in 3D. A match's `model.Category` (on `Match`, `Conditions` and `Delivery`) says whose game it is, and `MEN`
   must play exactly as every match did before.
@@ -200,9 +203,10 @@ ball calculator profiles.
   Minds aren't saved either: `MatchMinds.of` rebuilds them from the scorecard on each request, so don't keep them
   beyond one.
 - **Tests.** A whole season of real matches takes minutes, so a test of what a season does to the world (tables,
-  promotion, money, contracts) uses `Worlds.QUICK`, whose `QuickFixtures` stands in for the cricket. Only tests of
-  the cricket itself play real fixtures, and a few weeks of them. Build innings with `InningsFixtures` (api module test-jar), which bowls real overs. `Innings` has no
-  setters for runs, wickets or status. `RandomMatch` plays random matches for property tests of the scorebook and
+  promotion, money, contracts) uses `Worlds.QUICK`, whose `QuickFixtures` (an `EventPlayer`) stands in for the
+  cricket. Only tests of the cricket itself play real fixtures, and a few weeks of them. Build innings with
+  `InningsFixtures` (api module test-jar), which bowls real overs. `Innings` has no setters for runs, wickets or
+  status. `RandomMatch` plays random matches for property tests of the scorebook and
   saves (`docs/property-tests.md`); it starts innings as `MatchSetup` does.
 - **Moments on the page.** `app.js`'s `showBalls` may hand a ball to `moments.js`, which plays it in 3D and only
   then shows its result (`revealBalls`), while `replay.js` holds the over. So anything that must follow a ball

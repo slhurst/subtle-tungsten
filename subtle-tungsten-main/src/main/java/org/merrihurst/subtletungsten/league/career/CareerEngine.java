@@ -12,6 +12,7 @@ import org.merrihurst.subtletungsten.league.board.ManagementState;
 import org.merrihurst.subtletungsten.league.coaches.Coaches;
 import org.merrihurst.subtletungsten.league.commerce.UserFinance;
 import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
+import org.merrihurst.subtletungsten.league.event.EventPlayer;
 import org.merrihurst.subtletungsten.league.finance.ClubFinances;
 import org.merrihurst.subtletungsten.league.finance.Popularity;
 import org.merrihurst.subtletungsten.league.finance.Stadium;
@@ -86,7 +87,10 @@ public final class CareerEngine {
     private final ClubRepository repository;
     private final YoungPlayers players;
     private final WorldGenerator worlds;
+    // The user's own fixtures are cricket matches played in the app, which the simulator sums up and forecasts, while
+    // every other fixture is the event player's, so that a test can stand in a quicker sport for those alone.
     private final FixtureSimulator simulator;
+    private final EventPlayer events;
     private final Beginnings beginnings;
     private final ComputerChoices computer;
     private final UserClubChoices user;
@@ -94,18 +98,19 @@ public final class CareerEngine {
 
     @Autowired
     public CareerEngine(ClubRepository repository, YoungPlayers players, WorldGenerator worlds,
-                        FixtureSimulator simulator, Beginnings beginnings, ComputerChoices computer,
+                        FixtureSimulator simulator, EventPlayer events, Beginnings beginnings, ComputerChoices computer,
                         UserClubChoices user) {
-        this(repository, players, worlds, simulator, beginnings, computer, user, MoneyObserver.NONE);
+        this(repository, players, worlds, simulator, events, beginnings, computer, user, MoneyObserver.NONE);
     }
 
     private CareerEngine(ClubRepository repository, YoungPlayers players, WorldGenerator worlds,
-                         FixtureSimulator simulator, Beginnings beginnings, ComputerChoices computer,
+                         FixtureSimulator simulator, EventPlayer events, Beginnings beginnings, ComputerChoices computer,
                          UserClubChoices user, MoneyObserver observer) {
         this.repository = repository;
         this.players = players;
         this.worlds = worlds;
         this.simulator = simulator;
+        this.events = events;
         this.beginnings = beginnings;
         this.computer = computer;
         this.user = user;
@@ -117,7 +122,7 @@ public final class CareerEngine {
      * which is how the economy report sees what clubs earn and spend
      */
     public CareerEngine observing(MoneyObserver watcher) {
-        return new CareerEngine(repository, players, worlds, simulator, beginnings, computer, user, watcher);
+        return new CareerEngine(repository, players, worlds, simulator, events, beginnings, computer, user, watcher);
     }
 
     /**
@@ -203,7 +208,7 @@ public final class CareerEngine {
         career = career.withMarket(Treasury.sync(career));
         career = withStarsFollowing(career);
         Rollover rollover = new Rollover(repository, players,
-                new Weekly(repository, players, simulator, choicesFor(career), observer), choicesFor(career));
+                new Weekly(repository, players, events, simulator, choicesFor(career), observer), choicesFor(career));
         Career begun = UserFinance.withOffers(rollover.begin(career).career());
         return begun.withNews(List.of(new NewsItem(season, 0, "You are the new manager of "
                 + new Clubs(repository, begun).club(begun.userClub().orElseThrow()).name())));
@@ -333,7 +338,7 @@ public final class CareerEngine {
 
     private Ticked week(Career career, boolean holdSeasonEnd) {
         Matchmaking.ClubChoicesFor choices = choicesFor(career);
-        Weekly weekly = new Weekly(repository, players, simulator, choices, observer);
+        Weekly weekly = new Weekly(repository, players, events, simulator, choices, observer);
         if (career.week() == 0) {
             return new Ticked(weekly.drawCup(professionalised(career).at(career.season(), 1)), List.of(), List.of());
         }
@@ -485,7 +490,7 @@ public final class CareerEngine {
      */
     public List<DecidedFixture> decideAhead(Career career, BooleanSupplier cancelled) {
         Set<Long> waiting = own(career).stream().map(Fixture::id).collect(Collectors.toSet());
-        return new Weekly(repository, players, simulator, choicesFor(career), observer)
+        return new Weekly(repository, players, events, simulator, choicesFor(career), observer)
                 .decideAhead(career, waiting, cancelled);
     }
 

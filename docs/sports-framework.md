@@ -1,0 +1,235 @@
+# A career framework for more than cricket
+
+This is a plan of work, written for whoever picks up the next piece of it. The aim is to refactor the career
+(`league.*` and `model.league`) so that its framework can run another sport, without changing how the cricket plays.
+Nothing in it is built yet. Update the status table and the notes at the end as phases land, and correct anything here
+that the code turns out to contradict.
+
+## Decisions already made
+
+These were decided by Sam on 2026-12-18 and shouldn't be reopened without asking.
+
+- **The second sport is motorsport.** The seams are designed against it, not against "any sport". It was chosen
+  knowing it is structurally unlike cricket, which is the point.
+- **Existing career saves can be dropped.** No migration steps are needed for this work. Old saves and old downloaded
+  career files only have to be refused cleanly.
+- **One repository for now**, laid out so the core can be pulled out into a library later.
+
+## Status
+
+| Phase | State | PRs |
+|---|---|---|
+| 1. Guard rails | Not started | |
+| 2. Drop save compatibility | Not started | |
+| 3. Generalise the event | Not started | |
+| 4. Player and line-up seams | Not started | |
+| 5. Separate the versus layer | Not started | |
+| 6. Extensions | Not started | |
+| 7. Module split | Not started | |
+| 8. Web | Not started | |
+| 9. Proof: a minimal motorsport | Not started | |
+
+## Where the code stood when this was written
+
+Measured at `bfc9140a` from the import graph, not from reading every class, so treat the table as a map to check and
+not as a finding. The career code was about 28,000 lines.
+
+| State | Packages | What ties them to cricket |
+|---|---|---|
+| Nearly neutral | `board`, `competition`, `finance`, `commerce`, `coaches`, `history` | `Category`, `Weather`, `Groundkeeping`, and in `history` `MatchMinds` |
+| Neutral mechanics over a cricket player | `market`, `squad`, `world`, `career` | `Player` and its attribute records, `Workload`, `Knocks`, `Form`, `Squad` |
+| Cricket | `league` root (`FixtureSimulator`, `FixtureSetup`, `Scoring`, `TieBreaker`), `groundspeople`, `records` | The engine, scorecards, pitches |
+
+`board` imported no cricket type at all. Outside the career, 38 controllers and a handful of classes in `match`,
+`simulate`, `persistence`, `repository` and `engine` imported it.
+
+To measure it again, count each file's imports of cricket types (drop the `-c` to see them):
+
+```
+grep -rc "^import org.merrihurst.subtletungsten\.\(engine\|match\|simulate\|api\|model\.[A-Z]\|model\.players\|model\.pitch\|model\.ground\|model\.scorekeeping\|model\.field\)" \
+  subtle-tungsten-main/src/main/java/org/merrihurst/subtletungsten/league \
+  subtle-tungsten-api/src/main/java/org/merrihurst/subtletungsten/model/league | grep -v ':0$'
+```
+
+The blockers were these.
+
+- **The shared records embed cricket.** `LeaguePlayer.player` is a cricket `Player`. `FixtureResult` has innings and
+  overs short, `PlayerPerformance` has runs, wickets and stumpings, `SideScore` has `netRunRateBalls`, and `Ground`
+  has a pitch leaning and a boundary.
+- **A fixture is two clubs, one at home.** `Fixture(homeClubId, awayClubId)` and `Outcome` (`HOME_WIN`, `AWAY_WIN`,
+  `TIE`, `DRAW`) assume it, and so does everything that schedules, tabulates or pays for one.
+- **The competition structure is code.** `Division` and `CompetitionFormat` are enums naming the county pyramid and
+  the three formats.
+- **Playing a fixture has no interface.** The tests' `QuickFixtures` subclasses `FixtureSimulator` to stand in for
+  the cricket.
+- **`Career` holds cricket state.** `Groundstaff`, `Matchups`, `RecordBook` and `feats` are components of the
+  aggregate, and a save is the JSON of those records (`CareerMapper`, `FORMAT_VERSION` 11).
+
+## What motorsport breaks
+
+Use this list to test a seam: if a design only works for two sides at a home ground, it isn't the seam.
+
+- **The event.** A race has every team in it and ends in a finishing order, not a win, a draw or a tie.
+- **Standings.** Two are kept from the same results, the drivers' and the constructors'.
+- **Venues and gate money.** Circuits belong to the calendar, not to a team. Income is sponsors and prize money.
+- **Cups and promotion.** There are no knockouts, and in a ladder of series it is drivers who move up, not teams.
+- **The line-up.** Two drivers and a reserve, not an eleven chosen from a squad by role.
+- **The car.** Development spending that changes results has no cricket equivalent. It is the real test of the
+  extension mechanism.
+
+## Target shape
+
+Two framework layers, each under its own package root with no Spring, no jOOQ and no database access, then cricket's
+two modules and the app above them.
+
+- **`career-core`**: events with any number of entrants, standings, the ledger, wages, sponsors, the board, the
+  market, contracts, the dressing room, world generation, `CareerEngine` and the interface a save store implements.
+- **`career-versus`**: what only two-sided sports with home venues need: home and away scheduling, cup draws,
+  promotion and relegation of teams, grounds and gate money. Cricket uses it and motorsport doesn't.
+- **`cricket-engine`**: today's `model`, `engine`, `match` and `simulate`.
+- **`cricket-career`**: cricket's implementation of the seams, with `groundspeople`, `records` and the fixture
+  simulator.
+- **The app**: Spring, the web layer, SQLite and the static club data, which reach the core through interfaces.
+
+Dependencies only point downwards: the app on the cricket modules, those on `career-versus`, that on `career-core`.
+
+### The seams
+
+Small interfaces, not type parameters: a `Career<P, R>` would thread through some three hundred files. The names are
+suggestions.
+
+- **`Event` and `Classification`.** An event has entrants. Its result is an ordering with a sport's own payload, and
+  a cricket fixture is the two-entrant case.
+- **`Standings` with a `PointsRule`.** A competition can keep several, for teams or for players. This replaces
+  `Scoring` and `TieBreaker` for cricket.
+- **`EventPlayer`.** Takes an event's setup and returns what was played. `FixtureSimulator` implements it.
+- **`PlayerModel`.** Generating, developing, ageing, valuing and classifying a player, so that the core's player
+  holds a sport's attributes without knowing them.
+- **`LineUp`.** Who a sport fields from a squad.
+- **`Conditioning`.** Injuries, workload and form.
+- **`Pyramid`.** Divisions, formats and the calendar as data, as `MatchType` went from an enum to a record
+  (`docs/match-formats.md`). Promotion of teams is optional.
+- **`IncomeSource`.** The ledger takes lines from whatever a sport or layer supplies, so gate money is one source
+  among several.
+- **Extensions.** A sport-only feature has its own state on the career, weekly and pre-season steps (`WeeklyStep` and
+  `PreSeasonStep` exist already), decisions for the user, ledger lines and an influence on the event. Groundstaff and
+  a car's development must both fit.
+- **`Glossary` and `StatBook`.** The words and statistics that the press, awards, records and pages use.
+
+## Rules for every phase
+
+- **No change to how the cricket plays.** `InningsSimulatorDeterminismTest`, `SeasonRolloverDeterminismTest` and the
+  `FixtureBenchmark` checksum must hold. Only the save format is free to change. If a pin has to move, stop and say
+  why before moving it.
+- **Small pull requests**, each leaving the build green, squash-merged as usual. A phase is many of them.
+- **The dependency test only tightens.** Each PR that removes a coupling removes its allowance from the guard rail.
+- **Don't design ahead of the proof.** Where a seam's shape is unclear, sketch how the minimal motorsport of phase 9
+  would implement it before settling it.
+- **Keep the docs true.** `CLAUDE.md` and the design docs name classes this work moves.
+
+## Phases
+
+### 1. Guard rails
+
+Add a test that pins which career packages may import which cricket types, so that coupling can only shrink. ArchUnit
+is the obvious tool, and a plain test over the sources would do if a new dependency isn't wanted.
+
+Build it so that it can take more rules later: phase 5 needs the core packages kept from the versus ones, and phase 7
+keeps Spring and jOOQ out of the core.
+
+Done when the test passes on the code as it is and fails on a new import of a cricket type into a career package.
+
+### 2. Drop save compatibility
+
+Doing this first makes every later phase cheaper.
+
+- Remove `CareerMapper`'s steps that bring older versions up to date, and the test fixtures of old saves.
+- Remove the constructors on `Career` and the shared records that exist only so older saves and callers still
+  compile, where nothing else needs them.
+- Decide what the version number becomes, and keep refusing a version the app can't read. Later phases that change
+  the save bump it again, each with no migration, so the refusal has to keep working whatever the number.
+
+Check before starting: what a stored career of an old version does when a returning client loads it
+(`SqliteCareerStore`, `CareerRepository`), and what an old uploaded file does (`CareerFiles`). Both must be refused
+with something the user can read, not fail the request.
+
+Done when an old save and an old file are each refused cleanly, with a test of each.
+
+### 3. Generalise the event
+
+The riskiest phase: it touches scheduling, tables, history and the weekly loop.
+
+- Create the versus package, empty, with its guard-rail rule, so that what this phase finds is two-sided has a place
+  to go.
+- Introduce `Event`, `Classification` and `Standings` with a `PointsRule`.
+- Express cricket's fixture, result and tables through them. `Outcome` becomes something the two-sided case derives.
+- Split `FixtureResult` and `PlayerPerformance` into a neutral part and cricket's scorecard payload.
+
+Done when nothing outside the cricket packages and the code phase 5 will move to the versus layer (scheduling, cup
+draws, promotion, grounds and gate money) mentions a home or away club, runs or wickets.
+
+### 4. Player and line-up seams
+
+- Extract `EventPlayer`, with `FixtureSimulator` and the tests' `QuickFixtures` as implementations.
+- Extract `PlayerModel`, `LineUp` and `Conditioning`, and take the cricket `Player` out of `LeaguePlayer`.
+- Turn `Division` and `CompetitionFormat` into data behind `Pyramid`.
+- Move `Category` and `Difficulty` to the core, as neither is cricket's.
+
+Done when `market`, `squad` and `world` import no cricket attribute type.
+
+### 5. Separate the versus layer
+
+Start it as a package boundary that the guard rail enforces, so the line can move while phases 3 to 5 find where it
+is. It becomes a module in phase 7.
+
+- Move home and away scheduling, cup draws, promotion and relegation of teams, grounds and gate money out of the core
+  packages.
+- Put income behind `IncomeSource`.
+
+Done when the core packages import nothing from the versus ones.
+
+### 6. Extensions
+
+Move `groundstaff`, `matchups`, `recordBook` and `feats` out of `Career` into extension slots, with their steps and
+decisions.
+
+Done when `Career` has no component that only cricket uses.
+
+### 7. Module split
+
+- Create the Maven modules of the target shape, with the core's packages under a root of their own.
+- Make the save store an interface of the core, with SQLite in the app.
+- Supply the static clubs to the core through an interface, not `ClubRepository`.
+
+The coverage and SpotBugs gates apply to each module, so tests move with their code and a module can fall under a
+gate that the whole passed.
+
+Done when `career-core` builds with no dependency on a cricket module, Spring or jOOQ.
+
+### 8. Web
+
+- Career pages and controllers take their wording from the `Glossary`.
+- Pages only cricket has (the pitch, groundstaff, the scorecard, the 3D season moments) move to the cricket side.
+
+Done when a career page that isn't cricket's has no cricket word in its template.
+
+### 9. Proof: a minimal motorsport
+
+Build it in the core's test tree, not as a game: races decided by a driver's rating, the car's rating and chance; two
+championships; a ladder of series; and the car's development as an extension. It replaces `QuickFixtures` as the
+stand-in sport and becomes the library's test kit.
+
+Done when it plays whole seasons on `career-core` without `career-versus`, with the market, the board and the money
+all running.
+
+## Open questions
+
+- How a player's sport attributes are saved once the core doesn't know their type.
+- Whether men's and women's competitions (`Career.women`, `WomensSeason`) are a core idea, several competitions in
+  one career, or cricket's.
+- Whether `history`, which makes up the seasons before a career starts, belongs to the core or to the versus layer.
+- How much of the press (`Press`, `SeasonWriteUp`) is framework and how much is wording.
+
+## Notes from the work
+
+Add what later phases need to know here: where a seam ended up different from the plan, and why.

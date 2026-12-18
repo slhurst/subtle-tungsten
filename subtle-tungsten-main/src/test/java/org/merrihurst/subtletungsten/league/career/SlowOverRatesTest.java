@@ -1,10 +1,9 @@
 package org.merrihurst.subtletungsten.league.career;
 
 import org.junit.jupiter.api.Test;
-import org.merrihurst.subtletungsten.engine.RainForecast;
 import org.merrihurst.subtletungsten.league.FixtureSetup;
-import org.merrihurst.subtletungsten.league.FixtureSimulator;
 import org.merrihurst.subtletungsten.league.PlayedFixture;
+import org.merrihurst.subtletungsten.league.event.EventPlayer;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
 import org.merrihurst.subtletungsten.model.league.Outcome;
@@ -23,17 +22,8 @@ class SlowOverRatesTest {
     /**
      * Quick fixtures, in which every Championship home side is two overs short and every away side keeps up.
      */
-    private static final class SlowHosts extends FixtureSimulator {
+    private static final class SlowHosts implements EventPlayer {
         private final QuickFixtures quick = new QuickFixtures();
-
-        SlowHosts() {
-            super(new RainForecast());
-        }
-
-        @Override
-        public List<PlayedFixture> playAll(List<FixtureSetup> setups) {
-            return setups.stream().map(this::play).toList();
-        }
 
         @Override
         public PlayedFixture play(FixtureSetup setup) {

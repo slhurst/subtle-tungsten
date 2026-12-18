@@ -101,8 +101,9 @@ public final class EconomyRunner {
         }
         PlayerGenerator players = new PlayerGenerator();
         ComputerChoices computer = new ComputerChoices(clubs);
+        FixtureSimulator simulator = new FixtureSimulator(new RainForecast());
         return new CareerEngine(clubs, new YoungPlayers(players), new WorldGenerator(players),
-                new FixtureSimulator(new RainForecast()), new PreHistoryBeginnings(new PreHistory(players), clubs),
+                simulator, simulator, new PreHistoryBeginnings(new PreHistory(players), clubs),
                 computer, new UserClubChoices(computer));
     }
 

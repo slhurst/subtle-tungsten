@@ -1,0 +1,212 @@
+package org.merrihurst.subtletungsten.league;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+import java.util.SortedSet;
+import java.util.stream.Stream;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.FieldSource;
+import org.merrihurst.subtletungsten.league.Coupling.Dependency;
+import org.merrihurst.subtletungsten.league.Coupling.Rule;
+
+/**
+ * The guard rails of {@code docs/sports-framework.md}: each rule's packages may have the dependencies it forbids only
+ * as its list under {@code src/test/resources/coupling} allows, so that each step towards a framework can only take
+ * couplings away. A change that removes one must remove its line too, and a new one fails until someone decides it
+ * belongs. A new rule is a new entry in {@link #RULES} and a new list.
+ */
+class CouplingTest {
+
+    /**
+     * The career's packages, kept off cricket and the app, and off the Spring and jOOQ that the core is to be free of.
+     * Everything of the project's outside the career is named, so that a new package of the app's needs adding here.
+     */
+    static final Rule CAREER = new Rule("career",
+            List.of("league", "model.league"),
+            List.of("Application", "api", "engine", "match", "model", "persistence", "repository", "simulate", "web",
+                    "org.springframework", "org.jooq"),
+            List.of("league", "model.league"));
+
+    static final List<Rule> RULES = List.of(CAREER);
+
+    private static final List<Path> SOURCES = List.of(
+            Path.of("src/main/java"),
+            Path.of("../subtle-tungsten-api/src/main/java"));
+
+    private static SortedSet<Dependency> found;
+
+    private static synchronized SortedSet<Dependency> found() {
+        if (found == null) {
+            found = Coupling.of(SOURCES);
+        }
+        return found;
+    }
+
+    private static Path allowances(Rule rule) {
+        return Path.of("src/test/resources/coupling", rule.name() + ".txt");
+    }
+
+    @ParameterizedTest
+    @FieldSource("RULES")
+    void packagesDependOnlyAsAllowed(Rule rule) throws IOException {
+        Path list = allowances(rule);
+        List<String> problems = Coupling.problems(rule, found(),
+                Coupling.allowances(Files.readAllLines(list, StandardCharsets.UTF_8)));
+        assertTrue(problems.isEmpty(), () -> "Dependencies forbidden by the " + rule.name() + " rule differ from "
+                + list + ". Remove what's no longer used; add what's new only if it belongs there:\n"
+                + String.join("\n", problems));
+    }
+
+    @Test
+    void careerRuleNamesEveryTopLevelPackageOfTheProjects() throws IOException {
+        // The career rule names what it forbids rather than forbidding everything outside the career, so a new
+        // top-level package would otherwise escape it without anyone deciding it should.
+        List<String> unnamed = new ArrayList<>();
+        for (Path source : SOURCES) {
+            Path root = source.resolve(Coupling.ROOT.replace('.', '/'));
+            try (Stream<Path> children = Files.list(root)) {
+                children.map(child -> child.getFileName().toString().replace(".java", ""))
+                        .filter(name -> !CAREER.forbids(name) && !CAREER.watches(name))
+                        .forEach(unnamed::add);
+            }
+        }
+        assertEquals(List.of(), unnamed);
+    }
+
+    @ParameterizedTest
+    @FieldSource("RULES")
+    void eachRuleWatchesSomething(Rule rule) {
+        // Were the paths or a rule's packages wrong, nothing would be found, and an empty list would pass.
+        assertTrue(found().stream().anyMatch(d -> rule.watches(d.from())), rule.name());
+    }
+
+    @Test
+    void newCricketImportIntoACareerPackageFails() {
+        String source = """
+                package org.merrihurst.subtletungsten.league.board;
+
+                import org.merrihurst.subtletungsten.model.league.Club;
+                import org.merrihurst.subtletungsten.engine.mind.Captain;
+
+                class Chairman {
+                }
+                """;
+        assertEquals(List.of("not allowed:     league.board -> engine.mind.Captain"),
+                Coupling.problems(CAREER, Coupling.of(source), Set.of()));
+    }
+
+    @Test
+    void allowanceNoLongerUsedFails() {
+        Set<Dependency> allowed = Set.of(Dependency.parse("league.board -> model.Category"));
+        assertEquals(List.of("no longer used:  league.board -> model.Category"),
+                Coupling.problems(CAREER, Set.of(), allowed));
+    }
+
+    @Test
+    void careerTypesAreNotCoupling() {
+        String source = """
+                package org.merrihurst.subtletungsten.model.league;
+
+                import org.merrihurst.subtletungsten.league.competition.LeagueTable;
+                import org.merrihurst.subtletungsten.model.league.*;
+                import java.util.List;
+
+                record Fixture() {
+                }
+                """;
+        assertEquals(Set.of(), CAREER.breaches(Coupling.of(source)));
+    }
+
+    @Test
+    void packagesOutsideARuleAreNotChecked() {
+        String source = """
+                package org.merrihurst.subtletungsten.match;
+
+                import org.merrihurst.subtletungsten.engine.mind.Captain;
+                """;
+        assertEquals(Set.of(), CAREER.breaches(Coupling.of(source)));
+    }
+
+    @Test
+    void prefixesMatchWholeSegments() {
+        Rule rule = new Rule("versus", List.of("league.core"), List.of("league.versus"), List.of());
+        assertTrue(rule.forbids("league.versus.Gate"));
+        assertFalse(rule.forbids("league.versusless.Gate"));
+        assertTrue(rule.watches("league.core.board"));
+        assertFalse(rule.watches("league.corelike"));
+    }
+
+    @Test
+    void staticImportsNestedTypesAndQualifiedNamesCountAsTheirTopLevelType() {
+        String source = """
+                package org.merrihurst.subtletungsten.league;
+
+                import static org.merrihurst.subtletungsten.model.MatchType.T20;
+                import org.merrihurst.subtletungsten.engine.over.OverCalculator.Conditions;
+
+                class Something {
+                    org.merrihurst.subtletungsten.model.players.Player player;
+                }
+                """;
+        assertEquals(Set.of(
+                        Dependency.parse("league -> engine.over.OverCalculator"),
+                        Dependency.parse("league -> model.MatchType"),
+                        Dependency.parse("league -> model.players.Player")),
+                CAREER.breaches(Coupling.of(source)));
+    }
+
+    @Test
+    void wildcardsAndTheLibrariesTheCoreMustDoWithoutCount() {
+        String source = """
+                package org.merrihurst.subtletungsten.league.career;
+
+                import org.merrihurst.subtletungsten.engine.*;
+                import org.springframework.stereotype.Service;
+                import static org.jooq.impl.DSL.field;
+                import com.fasterxml.jackson.databind.ObjectMapper;
+                """;
+        assertEquals(Set.of(
+                        Dependency.parse("league.career -> engine.*"),
+                        Dependency.parse("league.career -> org.jooq.impl.DSL"),
+                        Dependency.parse("league.career -> org.springframework.stereotype.Service")),
+                CAREER.breaches(Coupling.of(source)));
+    }
+
+    @Test
+    void allowanceListsSkipCommentsAndBlankLines() {
+        assertEquals(Set.of(Dependency.parse("league -> engine.Form")),
+                Coupling.allowances(List.of("# why", "", "  league -> engine.Form  ")));
+    }
+
+    @Test
+    void malformedAllowanceIsRefused() {
+        assertThrows(IllegalArgumentException.class, () -> Dependency.parse("league engine.Form"));
+    }
+
+    @Test
+    void importItCannotReadFails() {
+        String source = """
+                package org.merrihurst.subtletungsten.league;
+
+                import org.merrihurst.subtletungsten.engine.lowercase.member;
+                """;
+        assertThrows(IllegalStateException.class, () -> Coupling.of(source));
+    }
+
+    @Test
+    void missingSourcesFail() {
+        assertThrows(IllegalStateException.class, () -> Coupling.of(List.of(Path.of("no/such/sources"))));
+    }
+}

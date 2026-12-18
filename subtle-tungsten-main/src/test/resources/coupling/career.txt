@@ -1,0 +1,167 @@
+# The career rule's allowances (CouplingTest.CAREER): what the career's packages (league.* and model.league) may depend
+# on outside the career, which is cricket's types, the app's, and Spring's or jOOQ's. CouplingTest fails on a
+# forbidden dependency missing from here and on a line here no longer used, so the list can only shrink as the career
+# becomes a framework (docs/sports-framework.md). A line is "package -> type", the project's named without
+# org.merrihurst.subtletungsten; a nested type or static member counts as its top-level type. Remove a line when its
+# coupling goes; add one only when the coupling belongs, and say why in the PR. A fully qualified name counts wherever
+# it is, even in a comment or a string, so name a type in prose without its package.
+
+league -> engine.BasedOnPreviousSpellBowlerChooser
+league -> engine.Delivering
+league -> engine.Fielding
+league -> engine.Form
+league -> engine.Fumbling
+league -> engine.Groundkeeping
+league -> engine.InningsCalculator
+league -> engine.Knocks
+league -> engine.MatchStage
+league -> engine.OverCalculator
+league -> engine.OverRate
+league -> engine.PartnershipTally
+league -> engine.PitchInPlay
+league -> engine.PitchPreparation
+league -> engine.RainForecast
+league -> engine.Strokeplay
+league -> engine.Umpiring
+league -> engine.WeatherForecast
+league -> engine.Workload
+league -> engine.ball.AttributeBasedBallCalculator
+league -> engine.mind.Captain
+league -> engine.mind.MatchMinds
+league -> engine.mind.RulebookCaptain
+league -> model.BallResult
+league -> model.Difficulty
+league -> model.HeadToHead
+league -> model.Match
+league -> model.MatchFitness
+league -> model.MatchResult
+league -> model.MatchType
+league -> model.MatchWeather
+league -> model.PitchAttributes
+league -> model.Reserves
+league -> model.Stoppage
+league -> model.Toss
+league -> model.Weather
+league -> model.WicketType
+league -> model.ground.MatchGround
+league -> model.pitch.PitchRequest
+league -> model.pitch.PitchSurface
+league -> model.pitch.PitchType
+league -> model.pitch.PitchWear
+league -> model.players.Player
+league -> model.players.Team
+league -> model.scorekeeping.Innings
+league -> model.scorekeeping.InningsStatus
+league -> model.scorekeeping.Over
+league -> model.scorekeeping.PartOver
+league -> org.springframework.stereotype.Component
+
+league.career -> api.dto.toclient.MomentScript
+league.career -> engine.Groundkeeping
+league.career -> engine.moment.Occasion
+league.career -> engine.moment.SeasonDirector
+league.career -> engine.moment.SeasonScene
+league.career -> engine.moment.Stakes
+league.career -> engine.moment.Stands
+league.career -> match.MatchService
+league.career -> match.MatchSetup
+league.career -> match.Occasions
+league.career -> match.StandaloneGrounds
+league.career -> model.Category
+league.career -> model.Difficulty
+league.career -> model.HeadToHead
+league.career -> model.Match
+league.career -> model.MatchFitness
+league.career -> model.MatchType
+league.career -> model.MatchWeather
+league.career -> model.Reserves
+league.career -> model.Stoppage
+league.career -> model.Toss
+league.career -> model.ground.MatchGround
+league.career -> model.pitch.PitchRequest
+league.career -> model.pitch.PitchSurface
+league.career -> model.pitch.PitchType
+league.career -> model.players.Player
+league.career -> model.players.Squad
+league.career -> model.players.Team
+league.career -> org.springframework.beans.factory.annotation.Autowired
+league.career -> org.springframework.beans.factory.annotation.Value
+league.career -> org.springframework.stereotype.Component
+league.career -> persistence.CareerFile
+league.career -> persistence.CareerFileKey
+league.career -> persistence.CareerMapper
+league.career -> persistence.CareerStore
+league.career -> persistence.MatchMapper
+league.career -> persistence.MatchStore
+league.career -> repository.CareerRepository
+league.career -> repository.ClubRepository
+
+league.commerce -> engine.Groundkeeping
+league.commerce -> model.pitch.PitchType
+league.commerce -> org.springframework.stereotype.Component
+league.commerce -> repository.CareerRepository
+league.commerce -> repository.ClubRepository
+
+league.competition -> model.Category
+
+league.finance -> engine.Groundkeeping
+league.finance -> model.Category
+league.finance -> model.Weather
+
+league.groundspeople -> model.pitch.PitchRequest
+league.groundspeople -> model.pitch.PitchType
+league.groundspeople -> model.players.BowlingAttributes
+league.groundspeople -> model.players.Player
+
+league.history -> engine.mind.MatchMinds
+league.history -> model.Category
+league.history -> org.springframework.stereotype.Component
+
+league.market -> model.Difficulty
+league.market -> model.players.CaptaincyAttributes
+league.market -> model.players.Player
+league.market -> model.players.Team
+
+league.records -> engine.moment.RecordBars
+league.records -> model.BallResult
+league.records -> model.Category
+league.records -> model.Dismissals
+league.records -> model.HeadToHead
+league.records -> model.Match
+league.records -> model.MatchResult
+league.records -> model.MatchType
+league.records -> model.WicketType
+league.records -> model.players.Player
+league.records -> model.players.Team
+league.records -> model.scorekeeping.Innings
+league.records -> model.scorekeeping.Over
+league.records -> model.scorekeeping.PartOver
+
+league.squad -> engine.Form
+league.squad -> engine.Knocks
+league.squad -> engine.Workload
+league.squad -> model.players.BattingAttributes
+league.squad -> model.players.BowlingAttributes
+league.squad -> model.players.BowlingStyle
+league.squad -> model.players.CaptaincyAttributes
+league.squad -> model.players.FieldingAttributes
+league.squad -> model.players.Player
+league.squad -> model.players.Squad
+league.squad -> model.players.Team
+
+league.world -> model.Category
+league.world -> model.pitch.PitchType
+league.world -> model.players.BattingAttributes
+league.world -> model.players.BattingHand
+league.world -> model.players.BowlingArm
+league.world -> model.players.BowlingAttributes
+league.world -> model.players.BowlingStyle
+league.world -> model.players.CaptaincyAttributes
+league.world -> model.players.FieldingAttributes
+league.world -> model.players.Player
+league.world -> org.springframework.stereotype.Component
+
+model.league -> model.Category
+model.league -> model.ground.Boundary
+model.league -> model.pitch.PitchType
+model.league -> model.players.Player

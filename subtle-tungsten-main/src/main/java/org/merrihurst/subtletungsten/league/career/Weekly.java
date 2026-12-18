@@ -4,6 +4,7 @@ import org.merrihurst.subtletungsten.league.FixtureSetup;
 import org.merrihurst.subtletungsten.league.FixtureSimulator;
 import org.merrihurst.subtletungsten.league.PlayedFixture;
 import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
+import org.merrihurst.subtletungsten.league.event.EventPlayer;
 import org.merrihurst.subtletungsten.league.market.MarketBook;
 import org.merrihurst.subtletungsten.league.squad.AfterFixture;
 import org.merrihurst.subtletungsten.league.squad.Accolade;
@@ -55,7 +56,8 @@ final class Weekly {
 
     private final ClubRepository repository;
     private final YoungPlayers players;
-    private final FixtureSimulator simulator;
+    // Plays the week's fixtures; the money step still forecasts their weather with the cricket simulator.
+    private final EventPlayer events;
     private final Matchmaking.ClubChoicesFor choices;
     // The same money and cup steps that run each week also serve forcedSale and drawCup, so there's one of each.
     private final WeeklyMoney money;
@@ -67,11 +69,11 @@ final class Weekly {
      */
     private final List<WeeklyStep> steps;
 
-    Weekly(ClubRepository repository, YoungPlayers players, FixtureSimulator simulator,
+    Weekly(ClubRepository repository, YoungPlayers players, EventPlayer events, FixtureSimulator simulator,
            Matchmaking.ClubChoicesFor choices, MoneyObserver observer) {
         this.repository = repository;
         this.players = players;
-        this.simulator = simulator;
+        this.events = events;
         this.choices = choices;
         this.money = new WeeklyMoney(repository, simulator, observer);
         this.steps = List.of(new WeeklyPitches(), new WeeklyOverRates(), new ResultsNews(), money, cup,
@@ -132,7 +134,7 @@ final class Weekly {
         for (Map.Entry<Integer, List<Fixture>> day : days.entrySet()) {
             List<Fixture> todo = day.getValue().stream().filter(f -> !prepared.containsKey(f.id())).toList();
             List<FixtureSetup> setups = todo.stream().map(f -> matchmaking.setup(f, conditions)).toList();
-            List<PlayedFixture> played = simulator.playAll(setups);
+            List<PlayedFixture> played = events.playAll(setups);
             Map<Long, PlayedFixture> byId = new HashMap<>();
             for (int i = 0; i < todo.size(); i++) {
                 byId.put(todo.get(i).id(), played.get(i));
@@ -169,7 +171,7 @@ final class Weekly {
         career = DressingRooms.afterFixtures(career, repository, fixtures, full, start.squads().desk().picks());
 
         // The women play before the steps, so that the week's money has their crowds
-        career = WomensSeason.play(career, repository, simulator, choices, womensDecided);
+        career = WomensSeason.play(career, repository, events, choices, womensDecided);
         // The user's own women's fixtures of the week are played now too
         career = career.withOwn(career.own().stream().filter(o -> !WomensSeason.isWomens(o.fixtureId())).toList());
         WeeklyStep.Week thisWeek = new WeeklyStep.Week(season, week, clubs, book, fixtures, full, news, arrivals,
@@ -219,7 +221,7 @@ final class Weekly {
             }
             List<Fixture> todo = day.getValue().stream().filter(f -> !waiting.contains(f.id())
                     && !unsettled.contains(f.homeClubId()) && !unsettled.contains(f.awayClubId())).toList();
-            List<PlayedFixture> played = simulator.playAll(todo.stream()
+            List<PlayedFixture> played = events.playAll(todo.stream()
                     .map(f -> matchmaking.setup(f, conditions)).toList());
             Map<Long, PlayedFixture> byId = new HashMap<>();
             for (int i = 0; i < todo.size(); i++) {
@@ -242,7 +244,7 @@ final class Weekly {
             }
         }
         // The women's players are none of the men's, so their week waits on none of the men's fixtures
-        List<DecidedFixture> women = WomensSeason.decideAhead(career, repository, simulator, choices, waiting,
+        List<DecidedFixture> women = WomensSeason.decideAhead(career, repository, events, choices, waiting,
                 cancelled);
         if (cancelled.getAsBoolean()) {
             return List.of();
