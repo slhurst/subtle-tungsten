@@ -58,7 +58,7 @@ public class CupDraw {
         Collections.shuffle(hat, random);
         List<Fixture> fixtures = new ArrayList<>(ties);
         for (int i = 0; i < ties; i++) {
-            fixtures.add(new Fixture(firstFixtureId + i, season, SeasonCalendar.cupWeek(round),
+            fixtures.add(new Fixture(firstFixtureId + i, season, SeasonCalendar.cupWeek(round.number()),
                     CompetitionFormat.ONE_DAY, null, round.number(), hat.get(2 * i), hat.get(2 * i + 1),
                     round == CupRound.FINAL));
         }

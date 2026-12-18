@@ -36,7 +36,7 @@ class PromotionRelegationTest {
     private static LeagueTable table(Division division, List<Integer> ids) {
         List<Standing> standings = new ArrayList<>();
         for (int id : ids) {
-            standings.add(new Standing(standings.size() + 1, id, 0, 0, 0, 0, 0, 0, 0, 0, 0, null));
+            standings.add(new Standing(standings.size() + 1, id, 0, 0, 0, 0, 0, 0, 0, 0, null));
         }
         return new LeagueTable(division, standings);
     }

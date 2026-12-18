@@ -47,12 +47,15 @@ class CareerWordsTest {
             + "|all-rounders?|spinners?|seamers?|centur(?:y|ies)|stumps|declar\\w*)\\b", Pattern.CASE_INSENSITIVE);
 
     /**
-     * The career's pages that only cricket has: what its line-up is picked on, its scorecard and record book, and the
-     * match's own partials. Nothing here is checked, and nothing it includes is checked on its account.
+     * The career's pages that only cricket has: what its line-up is picked on, its scorecard and record book, the
+     * match's own partials, and the parts of other pages that are cricket's own: what the groundspeople are asked for
+     * (an extension's) and a ground described by its pitches and boundary. Nothing here is checked, and nothing it
+     * includes is checked on its account.
      */
     static final Set<String> CRICKETS_OWN = Set.of("careerPick", "careerScorecard", "careerRecords",
             "partials/ground", "partials/outlook", "partials/headToHead", "partials/momentOverlay",
-            "partials/playerCard", "partials/playerCards");
+            "partials/playerCard", "partials/playerCards", "partials/pitchRequests", "partials/pitchAsk",
+            "partials/groundDescription", "partials/groundPlaying");
 
     private static final Pattern COMMENT = Pattern.compile("\\{\\{!.*?}}", Pattern.DOTALL);
 

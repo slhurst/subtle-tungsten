@@ -101,7 +101,7 @@ public final class UserFinance {
                         + pounds(offer.annualFee()) + " a year")));
     }
 
-    static String pounds(long amount) {
+    public static String pounds(long amount) {
         return "£" + String.format(Locale.UK, "%,d", amount);
     }
 

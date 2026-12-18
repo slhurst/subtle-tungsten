@@ -18,6 +18,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
 class SquadOrderTest {
@@ -86,6 +87,14 @@ class SquadOrderTest {
                 sorted("PACE", List.of(squad.get(0), squad.get(1), squad.get(2), listedTheOtherWay)));
         assertEquals(List.of("Dale", "Cole", "Bains", "Ames"),
                 sorted("CRAFT", List.of(squad.get(0), squad.get(1), squad.get(2), listedTheOtherWay)));
+    }
+
+    @Test
+    void noneOfTheSportsRatingsIsKeyedAsAnOrderEverySquadHas() {
+        // A rating keyed as a fixed order would be shadowed by it, so its column's link would order by something else
+        for (Rating rating : CareerPages.STAT_BOOK.ratings()) {
+            assertFalse(SquadController.SquadOrder.FIXED.containsKey(rating.key()), rating.key());
+        }
     }
 
     @Test
