@@ -21,7 +21,7 @@ These were decided by Sam on 2026-12-18 and shouldn't be reopened without asking
 |---|---|---|
 | 1. Guard rails | Done | #409 |
 | 2. Drop save compatibility | Done | #410 |
-| 3. Generalise the event | In progress | #412, #417, #421, #422 |
+| 3. Generalise the event | In progress | #412, #417, #421, #422, #424 |
 | 4. Player and line-up seams | Seams done; `Pyramid` and the move of `Category` and `Difficulty` left | #408, #414, #418, #419, #420, #423 |
 | 5. Separate the versus layer | Not started | |
 | 6. Extensions | Done | #413, #416 |
@@ -239,6 +239,29 @@ all running.
 ## Notes from the work
 
 Add what later phases need to know here: where a seam ended up different from the plan, and why.
+
+### The event (phase 3)
+
+- **`Outcome` is derived.** A result holds a `model.league.Classification`: a status (finished, unfinished, never
+  started) and the entrants' places, with shared places for a tie. `league.versus.Outcome` is what the two-sided
+  pages and the pre-history make of it with the fixture, and what's drawn as opposed to no result is the format's
+  (`CompetitionFormat.canBeDrawn`). The core reads `won`, `lost`, `tied` and `winner`, which mean the same in a race.
+- **The plan's `Scoring` and `TieBreaker` aren't table code.** They're the scorecard and the super over, which stay
+  cricket's. What `Standings` replaced is `LeagueTable`'s own ordering: points from a `PointsRule`, deductions, a
+  list of `TieBreak`s, then lots. `StandingsTest` keeps drivers' and constructors' standings from the same races,
+  which is the case it has to serve. `Standings.headToHead` is a two-sided rule.
+- **Payloads, not type parameters.** `FixtureResult.Detail` and `PlayerPerformance.Figures` are empty interfaces the
+  core keeps and never opens; cricket's are `league.cricket.ScoreSummary` and `CricketFigures`, which `CareerMapper`
+  maps them to. A race's detail would be the grid and laps, and its figures the points-scoring data.
+- **The two-sided rules are in `league.versus`.** The fixture list, the cup, promotion and relegation, ground
+  grading, shared grounds and rivalries moved there, and `versus.txt` lists where the core still calls them: the
+  weekly loop, the rollover and the pre-history, which phase 5 puts behind a layer.
+- **Not done yet.** A `Fixture` still has a home and an away club rather than entrants, and these still read
+  cricket's payload or a home and away club outside `league.cricket` and `league.versus` (`career.txt` lists the
+  payload's readers): `LeagueTable` (net run rate, four-day wins), `SeasonAwards`, `SeasonStats`, `SeasonReview`,
+  `Press`, `WeeklyMoney`, `WeeklyOverRates`, `Matchmaking`, `CareerLine` and the league root's `FixtureSimulator`,
+  `Scoring` and `FixtureSetup`. Most are cricket's and want moving to `league.cricket`; the money and match-day ones
+  are phase 5's.
 
 ### Extensions (phase 6)
 

@@ -1,7 +1,7 @@
 package org.merrihurst.subtletungsten.league.career;
 
 import org.merrihurst.subtletungsten.engine.moment.Stakes;
-import org.merrihurst.subtletungsten.league.competition.CupRound;
+import org.merrihurst.subtletungsten.league.versus.CupRound;
 import org.merrihurst.subtletungsten.match.MatchService;
 import org.merrihurst.subtletungsten.match.MatchSetup;
 import org.merrihurst.subtletungsten.model.Difficulty;

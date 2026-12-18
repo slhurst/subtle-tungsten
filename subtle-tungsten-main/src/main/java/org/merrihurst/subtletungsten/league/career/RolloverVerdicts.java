@@ -4,7 +4,7 @@ import org.merrihurst.subtletungsten.league.records.Achievements;
 import org.merrihurst.subtletungsten.league.board.JobMarket;
 import org.merrihurst.subtletungsten.league.board.JobUpdate;
 import org.merrihurst.subtletungsten.league.board.SeasonOutcome;
-import org.merrihurst.subtletungsten.league.competition.ClubMove;
+import org.merrihurst.subtletungsten.league.versus.ClubMove;
 import org.merrihurst.subtletungsten.league.competition.LeagueTable;
 import org.merrihurst.subtletungsten.league.competition.Standing;
 import org.merrihurst.subtletungsten.model.Category;

@@ -1,12 +1,12 @@
 package org.merrihurst.subtletungsten.league.career;
 
 import org.merrihurst.subtletungsten.league.board.SeasonOutcome;
-import org.merrihurst.subtletungsten.league.competition.ClubMove;
-import org.merrihurst.subtletungsten.league.competition.GroundGrading;
+import org.merrihurst.subtletungsten.league.versus.ClubMove;
+import org.merrihurst.subtletungsten.league.versus.GroundGrading;
 import org.merrihurst.subtletungsten.league.competition.LeagueTable;
-import org.merrihurst.subtletungsten.league.competition.PromotionRelegation;
-import org.merrihurst.subtletungsten.league.competition.Rivalries;
-import org.merrihurst.subtletungsten.league.competition.SeasonMovement;
+import org.merrihurst.subtletungsten.league.versus.PromotionRelegation;
+import org.merrihurst.subtletungsten.league.versus.Rivalries;
+import org.merrihurst.subtletungsten.league.versus.SeasonMovement;
 import org.merrihurst.subtletungsten.league.finance.Ledger;
 import org.merrihurst.subtletungsten.league.coaches.Coaching;
 import org.merrihurst.subtletungsten.league.squad.PlayerModel;

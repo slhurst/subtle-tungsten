@@ -5,3 +5,30 @@
 
 # The pre-history makes up two-sided results from odds of a home win, an away win and the rest
 league.history -> league.versus.Outcome
+
+# The weekly loop and the rollover still run the cup, promotion and relegation, the fixture list and the rivalries
+# themselves, rather than through a layer a sport plugs in
+league.career -> league.versus.ClubMove
+league.career -> league.versus.CupDraw
+league.career -> league.versus.CupRound
+league.career -> league.versus.CupRoundDraw
+league.career -> league.versus.GroundGrading
+league.career -> league.versus.PromotionRelegation
+league.career -> league.versus.Rivalries
+league.career -> league.versus.SeasonMovement
+league.career -> league.versus.SeasonScheduler
+league.career -> league.versus.SharedGrounds
+
+# A ground's grading decides whether a club may build, and the calendar and the prize money know the cup's rounds
+league.commerce -> league.versus.GroundGrading
+league.competition -> league.versus.CupRound
+league.finance -> league.versus.CupRound
+
+# The pre-history plays out seasons of the cup and the pyramid before the career starts
+league.history -> league.versus.ClubMove
+league.history -> league.versus.CupDraw
+league.history -> league.versus.CupRound
+league.history -> league.versus.CupRoundDraw
+league.history -> league.versus.GroundGrading
+league.history -> league.versus.PromotionRelegation
+league.history -> league.versus.SeasonMovement

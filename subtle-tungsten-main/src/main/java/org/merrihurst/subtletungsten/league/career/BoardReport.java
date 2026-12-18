@@ -2,7 +2,7 @@ package org.merrihurst.subtletungsten.league.career;
 
 import org.merrihurst.subtletungsten.league.board.Appointment;
 import org.merrihurst.subtletungsten.league.board.SeasonTargets;
-import org.merrihurst.subtletungsten.league.competition.CupRound;
+import org.merrihurst.subtletungsten.league.versus.CupRound;
 import org.merrihurst.subtletungsten.league.competition.Standing;
 import org.merrihurst.subtletungsten.league.market.MarketBook;
 import org.merrihurst.subtletungsten.league.world.ClubIds;

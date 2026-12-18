@@ -2,7 +2,7 @@ package org.merrihurst.subtletungsten.league.commerce;
 
 import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.NewsItem;
-import org.merrihurst.subtletungsten.league.competition.GroundGrading;
+import org.merrihurst.subtletungsten.league.versus.GroundGrading;
 import org.merrihurst.subtletungsten.league.finance.BuildingPlan;
 import org.merrihurst.subtletungsten.league.finance.BuildingProject;
 import org.merrihurst.subtletungsten.league.finance.BuildingWork;

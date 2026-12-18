@@ -1,6 +1,6 @@
 package org.merrihurst.subtletungsten.league.history;
 
-import org.merrihurst.subtletungsten.league.competition.GroundGrading;
+import org.merrihurst.subtletungsten.league.versus.GroundGrading;
 import org.merrihurst.subtletungsten.league.competition.PointsSystem;
 import org.merrihurst.subtletungsten.league.competition.PointsSystem.FormatPoints;
 import org.merrihurst.subtletungsten.league.finance.GroundRequirement;

@@ -1,6 +1,6 @@
 package org.merrihurst.subtletungsten.league.history;
 
-import org.merrihurst.subtletungsten.league.competition.ClubMove;
+import org.merrihurst.subtletungsten.league.versus.ClubMove;
 import org.merrihurst.subtletungsten.league.competition.PointsSystem;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Ground;

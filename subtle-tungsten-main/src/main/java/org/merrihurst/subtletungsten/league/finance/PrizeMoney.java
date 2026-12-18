@@ -9,7 +9,7 @@ import java.util.stream.Stream;
 /**
  * What the League pays at a season's end for what a club did in it: a merit payment for each place finished above
  * bottom (see {@link FinanceEngine#meritPayment}), and prizes for winning a division and for going up. The cup's prizes
- * are its rounds' ({@link org.merrihurst.subtletungsten.league.competition.CupRound}).
+ * are its rounds' ({@link org.merrihurst.subtletungsten.league.versus.CupRound}).
  */
 public final class PrizeMoney {
 

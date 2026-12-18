@@ -1,6 +1,10 @@
-package org.merrihurst.subtletungsten.league.competition;
+package org.merrihurst.subtletungsten.league.versus;
 
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.league.competition.LeagueTable;
+import org.merrihurst.subtletungsten.league.competition.Leagues;
+import org.merrihurst.subtletungsten.league.competition.PointsSystem;
+import org.merrihurst.subtletungsten.league.competition.Standing;
 import org.merrihurst.subtletungsten.league.finance.GroundRequirement;
 import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.*;

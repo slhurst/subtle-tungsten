@@ -1,7 +1,7 @@
 package org.merrihurst.subtletungsten.league.career;
 
-import org.merrihurst.subtletungsten.league.competition.CupRound;
-import org.merrihurst.subtletungsten.league.competition.CupRoundDraw;
+import org.merrihurst.subtletungsten.league.versus.CupRound;
+import org.merrihurst.subtletungsten.league.versus.CupRoundDraw;
 
 import java.util.List;
 import java.util.Map;

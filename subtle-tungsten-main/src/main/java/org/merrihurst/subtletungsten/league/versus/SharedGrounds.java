@@ -1,5 +1,6 @@
-package org.merrihurst.subtletungsten.league.competition;
+package org.merrihurst.subtletungsten.league.versus;
 
+import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Fixture;

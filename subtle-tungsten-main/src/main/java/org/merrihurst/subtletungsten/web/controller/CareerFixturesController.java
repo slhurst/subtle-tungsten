@@ -2,7 +2,7 @@ package org.merrihurst.subtletungsten.web.controller;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import org.merrihurst.subtletungsten.league.competition.Rivalries;
+import org.merrihurst.subtletungsten.league.versus.Rivalries;
 import org.merrihurst.subtletungsten.league.career.WomensSeason;
 import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.CareerService;
@@ -185,7 +185,7 @@ public class CareerFixturesController {
     static Line line(Fixture fixture, Clubs names, Map<Long, FixtureResult> results, OptionalInt mine) {
         FixtureResult result = results.get(fixture.id());
         String competition = fixture.isCup()
-                ? org.merrihurst.subtletungsten.league.competition.CupRound.of(fixture.cupRound()).label()
+                ? org.merrihurst.subtletungsten.league.versus.CupRound.of(fixture.cupRound()).label()
                 : fixture.division().label();
         return new Line(fixture.id(), fixture.week(), competition, fixture.format().name().replace('_', ' ').toLowerCase(),
                 names.club(fixture.homeClubId()).name(), names.club(fixture.awayClubId()).name(),

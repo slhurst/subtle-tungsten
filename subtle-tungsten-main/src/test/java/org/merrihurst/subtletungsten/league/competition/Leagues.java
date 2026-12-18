@@ -9,16 +9,16 @@ import java.util.stream.IntStream;
  * A pyramid of numbered clubs: 1-12 in the County Championship, 13-24 in Division One and so on, then 11 in each
  * National League.
  */
-final class Leagues {
+public final class Leagues {
 
     private Leagues() {
     }
 
-    static List<Integer> ids(int from, int to) {
+    public static List<Integer> ids(int from, int to) {
         return IntStream.rangeClosed(from, to).boxed().toList();
     }
 
-    static Map<Division, List<Integer>> pyramid() {
+    public static Map<Division, List<Integer>> pyramid() {
         Map<Division, List<Integer>> divisions = new EnumMap<>(Division.class);
         divisions.put(Division.ONE, ids(1, 12));
         divisions.put(Division.TWO, ids(13, 24));
