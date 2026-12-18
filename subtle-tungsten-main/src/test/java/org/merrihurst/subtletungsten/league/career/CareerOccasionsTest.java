@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.league.career;
 
 import com.google.common.collect.ImmutableList;
+import org.merrihurst.subtletungsten.league.cricket.MatchDayTakings;
 import org.merrihurst.subtletungsten.league.versus.Sides;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.junit.jupiter.api.Test;
@@ -261,7 +262,7 @@ class CareerOccasionsTest {
         Club away = clubs.club(Sides.away(fixture));
         int capacity = clubs.capacity(Sides.home(fixture));
         double expected = AttendanceModel.expectedDemand(
-                WeeklyMoney.matchDay(played.career(), clubs, fixture, played.match().weather(), 0, false));
+                MatchDayTakings.matchDay(played.career(), clubs, fixture, played.match().weather(), 0, false));
 
         MomentGround ground = occasions.of(played.career(), played.match()).orElseThrow().ground();
 

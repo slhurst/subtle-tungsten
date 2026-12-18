@@ -9,6 +9,7 @@ import org.merrihurst.subtletungsten.engine.moment.Occasion;
 import org.merrihurst.subtletungsten.engine.moment.Stakes;
 import org.merrihurst.subtletungsten.engine.moment.Stands;
 import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
+import org.merrihurst.subtletungsten.league.cricket.MatchDayTakings;
 import org.merrihurst.subtletungsten.league.finance.AttendanceModel;
 import org.merrihurst.subtletungsten.league.finance.BuildingProject;
 import org.merrihurst.subtletungsten.league.finance.BuildingWork;
@@ -172,9 +173,9 @@ public class CareerOccasions implements Occasions {
         boolean dayNight = ground.floodlights() && SeasonCalendar.matchDays(fixture, professional).evening();
 
         // The first day's crowd, as it's expected: the gate is drawn with a little chance once the fixture is over
-        int capacity = WeeklyMoney.capacity(names, fixture);
+        int capacity = MatchDayTakings.capacity(names, fixture);
         double wanting = AttendanceModel.expectedDemand(
-                WeeklyMoney.matchDay(career, names, fixture, match.weather(), 0, false));
+                MatchDayTakings.matchDay(career, names, fixture, match.weather(), 0, false));
         double fill = capacity == 0 ? 0 : Math.min(1, wanting / capacity);
 
         Club homeClub = names.club(home);

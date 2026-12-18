@@ -21,6 +21,7 @@ league.career -> league.cricket.FixtureSetup
 league.career -> league.cricket.FixtureSide
 league.career -> league.cricket.FixtureSimulator
 league.career -> league.cricket.Injuries
+league.career -> league.cricket.MatchDayTakings
 league.career -> league.cricket.Role
 league.career -> league.cricket.ScoreSummary
 league.career -> league.cricket.SquadSelector
@@ -36,7 +37,6 @@ league.career -> model.MatchFitness
 league.career -> model.MatchType
 league.career -> model.MatchWeather
 league.career -> model.Reserves
-league.career -> model.Stoppage
 league.career -> model.Toss
 league.career -> model.ground.MatchGround
 league.career -> model.pitch.PitchRequest

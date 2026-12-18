@@ -5,6 +5,7 @@ import org.merrihurst.subtletungsten.league.cricket.CricketConditioning;
 import org.merrihurst.subtletungsten.league.cricket.FixtureSetup;
 import org.merrihurst.subtletungsten.league.cricket.FixtureSimulator;
 import org.merrihurst.subtletungsten.league.cricket.Injuries;
+import org.merrihurst.subtletungsten.league.cricket.MatchDayTakings;
 import org.merrihurst.subtletungsten.league.event.EventPlayer;
 import org.merrihurst.subtletungsten.league.event.PlayedFixture;
 import org.merrihurst.subtletungsten.league.market.MarketBook;
@@ -75,7 +76,7 @@ final class Weekly {
         this.players = players;
         this.events = events;
         this.choices = choices;
-        this.money = new WeeklyMoney(repository, simulator, observer);
+        this.money = new WeeklyMoney(repository, new MatchDayTakings(repository, simulator), observer);
         this.steps = List.of(new WeeklyPitches(), new WeeklyOverRates(), new ResultsNews(), money, cup,
                 new WeeklyBoards(), new WeeklyStadiums(),
                 new WeeklyDressingRoom());
