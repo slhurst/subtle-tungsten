@@ -51,9 +51,17 @@ class ClassificationTest {
     }
 
     @Test
-    void anUnfinishedEventCantHaveAnOrder() {
+    void aRaceStoppedEarlyKeepsItsOrderButHasNoWinner() {
+        Classification stopped = new Classification(Status.UNFINISHED, List.of(List.of(1), List.of(2)));
+        assertEquals(2, stopped.placeOf(2));
+        assertFalse(stopped.decided());
+        assertFalse(stopped.lost(2));
+    }
+
+    @Test
+    void anEventThatNeverStartedCantHaveAnOrder() {
         assertThrows(IllegalArgumentException.class,
-                () -> new Classification(Status.UNFINISHED, List.of(List.of(1), List.of(2))));
+                () -> new Classification(Status.NOT_STARTED, List.of(List.of(1), List.of(2))));
     }
 
     @Test
