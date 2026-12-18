@@ -50,12 +50,18 @@ public final class CricketAthletes implements AthleteGenerator {
         Player player = new Player(name, battingAttributes(batting, bats, random),
                 bowlingAttributes(bowling, role, bowls, category, random), role == PlayerRole.WICKETKEEPER, 0,
                 fielding(level, brief.age(), role == PlayerRole.WICKETKEEPER, random));
+        // The finer attributes leave every overall rating and the keeping as they were, so the main ability the world
+        // reads for the potential is what it was before they existed
         return new Cricketer(FinerAttributes.of(id, player));
     }
 
     @Override
     public int mainAbility(Athlete athlete) {
-        return mainAbility(((Cricketer) athlete).player());
+        if (athlete instanceof Cricketer cricketer) {
+            return mainAbility(cricketer.player());
+        }
+        throw new IllegalArgumentException(athlete.name() + " isn't a cricketer but a "
+                + athlete.getClass().getSimpleName());
     }
 
     /**
