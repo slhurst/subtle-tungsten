@@ -1,5 +1,7 @@
 package org.merrihurst.subtletungsten.league.competition;
 
+import org.merrihurst.subtletungsten.league.cricket.ScoreSummary;
+import org.merrihurst.subtletungsten.league.cricket.SideScore;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.versus.Outcome;
 import org.merrihurst.subtletungsten.model.league.*;
@@ -14,7 +16,8 @@ class CupDrawTest {
     private final List<Integer> amateurs = Leagues.ids(101, 160);
 
     private static FixtureResult result(Fixture tie, Outcome outcome) {
-        return new FixtureResult(tie.id(), outcome.classify(tie), SideScore.NONE, SideScore.NONE, List.of(), "", 1);
+        return new FixtureResult(tie.id(), outcome.classify(tie), List.of(), "", 1,
+                new ScoreSummary(SideScore.NONE, SideScore.NONE));
     }
 
     @Test

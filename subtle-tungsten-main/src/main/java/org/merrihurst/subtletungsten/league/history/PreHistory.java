@@ -9,6 +9,8 @@ import org.merrihurst.subtletungsten.league.competition.LeagueTable;
 import org.merrihurst.subtletungsten.league.competition.PromotionRelegation;
 import org.merrihurst.subtletungsten.league.competition.SeasonMovement;
 import org.merrihurst.subtletungsten.league.competition.Standing;
+import org.merrihurst.subtletungsten.league.cricket.ScoreSummary;
+import org.merrihurst.subtletungsten.league.cricket.SideScore;
 import org.merrihurst.subtletungsten.league.finance.GroundRequirement;
 import org.merrihurst.subtletungsten.league.finance.Popularity;
 import org.merrihurst.subtletungsten.league.finance.TierEconomics;
@@ -29,7 +31,6 @@ import org.merrihurst.subtletungsten.model.league.Ground;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.model.league.Region;
 import org.merrihurst.subtletungsten.model.league.Rivalry;
-import org.merrihurst.subtletungsten.model.league.SideScore;
 import org.merrihurst.subtletungsten.model.league.Stand;
 import org.springframework.stereotype.Component;
 
@@ -366,8 +367,9 @@ public final class PreHistory {
             home.played++;
             away.played++;
             SideScore[] scores = scores(fixture, outcome, era, home, away);
-            return new FixtureResult(fixture.id(), outcome.classify(fixture), scores[0], scores[1], List.of(), "",
-                    fixture.format() == CompetitionFormat.FOUR_DAY ? (era.threeDay() ? 3 : 4) : 1);
+            int days = fixture.format() == CompetitionFormat.FOUR_DAY ? (era.threeDay() ? 3 : 4) : 1;
+            return new FixtureResult(fixture.id(), outcome.classify(fixture), List.of(), "", days,
+                    new ScoreSummary(scores[0], scores[1]));
         }
 
         private SideScore[] scores(Fixture fixture, Outcome outcome, Era era, Side home, Side away) {
@@ -444,7 +446,8 @@ public final class PreHistory {
                         tie.neutralVenue())
                         ? Outcome.HOME_WIN : Outcome.AWAY_WIN;
             }
-            return new FixtureResult(tie.id(), outcome.classify(tie), SideScore.NONE, SideScore.NONE, List.of(), "", 1);
+            return new FixtureResult(tie.id(), outcome.classify(tie), List.of(), "", 1,
+                    new ScoreSummary(SideScore.NONE, SideScore.NONE));
         }
 
         /**

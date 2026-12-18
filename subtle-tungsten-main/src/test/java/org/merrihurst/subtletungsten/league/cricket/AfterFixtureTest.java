@@ -15,7 +15,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class AfterFixtureTest {
 
     private static PlayerPerformance captaining(int id) {
-        return new PlayerPerformance(id, 1, 1, 1, 20, 40, 20, 0, 0, 0, 0, 0, 0, null, true);
+        return new PlayerPerformance(id, 1, true, new CricketFigures(1, 1, 20, 40, 20, 0, 0, 0, 0, 0, 0));
     }
 
     @Test

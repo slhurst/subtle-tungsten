@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.league.squad;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.cricket.AfterFixture;
 import org.merrihurst.subtletungsten.league.cricket.CricketConditioning;
+import org.merrihurst.subtletungsten.league.cricket.CricketFigures;
 import org.merrihurst.subtletungsten.league.cricket.SquadSelector;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Division;
@@ -190,8 +191,8 @@ class CarriedTest {
         careers = CareerRecord.after(careers, SquadFixtures.cupTie(1), result);
         careers = CareerRecord.after(careers, SquadFixtures.fixture(CompetitionFormat.T20), result);
         careers = CareerRecord.after(careers, nextSeason, result);
-        CareerRecord moved = careers.get(1).plus(nextSeason, new PlayerPerformance(1, 7, 1, 0, 10, 10, 10, 0, 0, 0,
-                0, 0, 0));
+        CareerRecord moved = careers.get(1).plus(nextSeason, new PlayerPerformance(1, 7, new CricketFigures(1, 0, 10,
+                10, 10, 0, 0, 0, 0, 0, 0)));
         CareerRecord old = new CareerRecord(List.of(new CareerRecord.Entry(0, 0, Division.ONE,
                 CompetitionFormat.FOUR_DAY, CareerLine.of(result.performances().getFirst()))));
         CareerRecord record = new CareerRecord(java.util.stream.Stream.concat(old.entries().stream(),

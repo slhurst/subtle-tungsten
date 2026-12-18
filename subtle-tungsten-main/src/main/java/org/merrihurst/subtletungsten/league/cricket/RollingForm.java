@@ -22,7 +22,8 @@ final class RollingForm {
     private RollingForm() {
     }
 
-    static double after(double form, Player player, CompetitionFormat format, PlayerPerformance performance) {
+    static double after(double form, Player player, CompetitionFormat format, PlayerPerformance played) {
+        CricketFigures performance = CricketFigures.of(played);
         boolean batted = performance.innings() > 0;
         boolean bowled = performance.ballsBowled() > 0;
         if (!batted && !bowled) {
@@ -41,7 +42,7 @@ final class RollingForm {
     /**
      * @return from -1 for nothing to 1 for twice what was expected or better, summed over the innings
      */
-    private static double batting(Player player, CompetitionFormat format, PlayerPerformance performance) {
+    private static double batting(Player player, CompetitionFormat format, CricketFigures performance) {
         double scale = switch (format) {
             case FOUR_DAY -> 1;
             case ONE_DAY -> 0.9;
@@ -57,7 +58,7 @@ final class RollingForm {
     /**
      * Wickets against what a bowler of this rating takes in that many balls, and runs against the format's rate.
      */
-    private static double bowling(Player player, CompetitionFormat format, PlayerPerformance performance) {
+    private static double bowling(Player player, CompetitionFormat format, CricketFigures performance) {
         double strikeRate;
         double runsPerBall;
         switch (format) {

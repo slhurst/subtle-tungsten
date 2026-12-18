@@ -55,7 +55,7 @@ public final class AfterFixture {
                     new PlayerCondition(0, 0, start, 0, 0)).restedTo(start);
             double form = RollingForm.after(before.form(), Cricketer.player(player), fixture.format(), performance);
             BowlingStyle style = Cricketer.player(player).bowlingAttributes().style();
-            double load = before.load() + performance.ballsBowled() / 6.0 * Workload.effort(style)
+            double load = before.load() + CricketFigures.of(performance).ballsBowled() / 6.0 * Workload.effort(style)
                     * Medical.loadKept(medicalShares.getOrDefault(performance.clubId(), 1.0));
             updated.put(performance.playerId(), new PlayerCondition(form, load, Math.max(before.asOfDay(), end),
                     before.fitFromDay(), before.appearances() + 1,

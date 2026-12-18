@@ -1,10 +1,11 @@
 package org.merrihurst.subtletungsten.league.groundspeople;
 
 import org.merrihurst.subtletungsten.league.competition.PointsDeduction;
+import org.merrihurst.subtletungsten.league.cricket.InningsScore;
+import org.merrihurst.subtletungsten.league.cricket.ScoreSummary;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
-import org.merrihurst.subtletungsten.model.league.InningsScore;
 import org.merrihurst.subtletungsten.model.pitch.PitchType;
 
 import java.util.Optional;
@@ -55,10 +56,10 @@ public final class PitchInspector {
             boolean won = result.classification().decided();
             return won && result.daysPlayed() <= SHORT_MATCH_DAYS;
         }
-        if (result.innings().isEmpty()) {
+        if (ScoreSummary.of(result).innings().isEmpty()) {
             return false;
         }
-        InningsScore first = result.innings().getFirst();
+        InningsScore first = ScoreSummary.of(result).innings().getFirst();
         int cheap = format == CompetitionFormat.T20 ? CHEAP_T20 : CHEAP_ONE_DAY;
         return first.wickets() >= ALL_OUT && first.runs() <= cheap;
     }

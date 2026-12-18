@@ -1,12 +1,13 @@
 package org.merrihurst.subtletungsten.repository;
 
+import org.merrihurst.subtletungsten.league.cricket.ScoreSummary;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.career.Advance;
 import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.Worlds;
 import org.merrihurst.subtletungsten.league.versus.Outcome;
+import org.merrihurst.subtletungsten.league.cricket.SideScore;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
-import org.merrihurst.subtletungsten.model.league.SideScore;
 import org.merrihurst.subtletungsten.persistence.CareerMapper;
 import org.merrihurst.subtletungsten.persistence.CareerStore;
 import org.merrihurst.subtletungsten.repository.CareerRepository.Change;
@@ -218,7 +219,8 @@ class CareerRepositoryTest {
     @Test
     void aChangeIsSavedWithTheFixturesPlayed() {
         repository.start(client, career);
-        FixtureResult played = new FixtureResult(5, Outcome.DRAW.between(1, 2), SideScore.NONE, SideScore.NONE, List.of(), "Drawn", 4);
+        FixtureResult played = new FixtureResult(5, Outcome.DRAW.between(1, 2), List.of(), "Drawn", 4,
+                new ScoreSummary(SideScore.NONE, SideScore.NONE));
         Career later = career.at(2027, 1);
         String answer = repository.update(client, current -> new Change<>(later,
                 List.of(new Advance.Result(2027, 1, played)), "changed " + current.isPresent()));
@@ -272,7 +274,8 @@ class CareerRepositoryTest {
     void aFixtureLostToAFailedSaveIsStoredWithTheNextOne() {
         repository.start(client, career);
         store.failing.set(true);
-        FixtureResult played = new FixtureResult(5, Outcome.DRAW.between(1, 2), SideScore.NONE, SideScore.NONE, List.of(), "Drawn", 4);
+        FixtureResult played = new FixtureResult(5, Outcome.DRAW.between(1, 2), List.of(), "Drawn", 4,
+                new ScoreSummary(SideScore.NONE, SideScore.NONE));
         repository.update(client, _ -> new Change<>(career.at(2027, 1),
                 List.of(new Advance.Result(2027, 1, played)), "x"));
         store.failing.set(false);
@@ -284,7 +287,8 @@ class CareerRepositoryTest {
     void aFixturesFullResultIsReadBackWhetherOrNotItsBeenStored() {
         repository.start(client, career);
         store.failing.set(true);
-        FixtureResult played = new FixtureResult(5, Outcome.DRAW.between(1, 2), SideScore.NONE, SideScore.NONE, List.of(), "Drawn", 4);
+        FixtureResult played = new FixtureResult(5, Outcome.DRAW.between(1, 2), List.of(), "Drawn", 4,
+                new ScoreSummary(SideScore.NONE, SideScore.NONE));
         repository.update(client, _ -> new Change<>(career.at(2027, 1),
                 List.of(new Advance.Result(2027, 1, played)), "x"));
         assertEquals(played, repository.result(client, 5).orElseThrow(), "from what's waiting to be saved");

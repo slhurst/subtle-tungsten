@@ -1,15 +1,16 @@
 package org.merrihurst.subtletungsten.league;
 
 import org.merrihurst.subtletungsten.engine.PartnershipTally;
+import org.merrihurst.subtletungsten.league.cricket.CricketFigures;
 import org.merrihurst.subtletungsten.league.cricket.Cricketer;
+import org.merrihurst.subtletungsten.league.cricket.InningsScore;
+import org.merrihurst.subtletungsten.league.cricket.SideScore;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.Stoppage;
 import org.merrihurst.subtletungsten.model.WicketType;
-import org.merrihurst.subtletungsten.model.league.InningsScore;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.model.league.PlayerPerformance;
-import org.merrihurst.subtletungsten.model.league.SideScore;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
@@ -325,9 +326,9 @@ final class Scoring {
     private static PlayerPerformance performance(LeaguePlayer player, int clubId, Player captain, Tally t) {
         // Players are equal by name, which is unique across a fixture's two XIs (see innings)
         boolean captained = Cricketer.player(player).equals(captain);
-        return new PlayerPerformance(player.id(), clubId, t.innings, t.dismissals, t.runs, t.ballsFaced, t.highScore,
-                t.ballsBowled, t.runsConceded, t.wickets, t.bestWickets, t.catches, t.stumpings,
-                t.bestWickets == 0 ? null : t.bestRuns, captained);
+        return new PlayerPerformance(player.id(), clubId, captained, new CricketFigures(t.innings, t.dismissals,
+                t.runs, t.ballsFaced, t.highScore, t.ballsBowled, t.runsConceded, t.wickets, t.bestWickets, t.catches,
+                t.stumpings, t.bestWickets == 0 ? null : t.bestRuns));
     }
 
     private static final class Tally {

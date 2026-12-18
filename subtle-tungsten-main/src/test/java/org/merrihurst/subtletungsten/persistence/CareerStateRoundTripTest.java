@@ -1,5 +1,7 @@
 package org.merrihurst.subtletungsten.persistence;
 
+import org.merrihurst.subtletungsten.league.cricket.CricketFigures;
+import org.merrihurst.subtletungsten.league.cricket.ScoreSummary;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.DecidedFixture;
@@ -21,7 +23,7 @@ import org.merrihurst.subtletungsten.league.squad.Selection;
 import org.merrihurst.subtletungsten.league.versus.Outcome;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
 import org.merrihurst.subtletungsten.model.league.PlayerPerformance;
-import org.merrihurst.subtletungsten.model.league.SideScore;
+import org.merrihurst.subtletungsten.league.cricket.SideScore;
 import org.merrihurst.subtletungsten.persistence.CareerStore.StoredSnapshot;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
@@ -65,11 +67,13 @@ class CareerStateRoundTripTest {
         SponsorOffer offer = new SponsorOffer(new SponsorSlot(SlotType.STAND_NAME, "Pavilion End"), "Acme", 3,
                 50_000, 5_000, 2_000, 10, true);
         Commerce commerce = new Commerce(Map.of(club, new TicketPrices(19, 25, 25)), List.of(
-                new Commerce.OpenOffer(club, season.season(), 3, offer, true)), List.of(new Commerce.Declined(club, season.season(), offer.slot())),
+                new Commerce.OpenOffer(club, season.season(), 3, offer, true)), List.of(new Commerce.Declined(club,
+                        season.season(), offer.slot())),
                 Map.of(9L, new Commerce.Crowd(800, 1_000, List.of(900, 700))));
-        FixtureResult ahead = new FixtureResult(9, Outcome.HOME_WIN.between(1, 2), new SideScore(200, 4, 120),
-                new SideScore(150, 10, 120), List.of(new PlayerPerformance(1, 2, 1, 1, 50, 40, 50, 0, 0, 0, 0, 1, 0)),
-                "Kent won by 50 runs", 1);
+        FixtureResult ahead = new FixtureResult(9, Outcome.HOME_WIN.between(1, 2),
+                List.of(new PlayerPerformance(1, 2, new CricketFigures(1, 1, 50, 40, 50, 0, 0, 0, 0, 1, 0))),
+                        "Kent won by 50 runs", 1,
+                new ScoreSummary(new SideScore(200, 4, 120), new SideScore(150, 10, 120)));
         return season.withSquads(season.squads().withDesk(desk).withUnsigned(Map.of(ids.getFirst(), 2)))
                 .withMoney(season.money().withFinances(finances).withCommerce(commerce))
                 .withDecided(List.of(new DecidedFixture(ahead, java.util.Set.of(1))));

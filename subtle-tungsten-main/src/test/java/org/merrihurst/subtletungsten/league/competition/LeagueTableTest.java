@@ -1,5 +1,7 @@
 package org.merrihurst.subtletungsten.league.competition;
 
+import org.merrihurst.subtletungsten.league.cricket.ScoreSummary;
+import org.merrihurst.subtletungsten.league.cricket.SideScore;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.versus.Outcome;
 import org.merrihurst.subtletungsten.model.league.*;
@@ -24,7 +26,8 @@ class LeagueTableTest {
                       SideScore awayScore) {
         long id = fixtures.size();
         fixtures.add(new Fixture(id, 2027, 1, format, Division.ONE, 0, home, away, false));
-        results.add(new FixtureResult(id, outcome.between(home, away), homeScore, awayScore, List.of(), "", 1));
+        results.add(new FixtureResult(id, outcome.between(home, away), List.of(), "", 1,
+                new ScoreSummary(homeScore, awayScore)));
     }
 
     private LeagueTable table(List<Integer> clubs, PointsDeduction... deductions) {
@@ -81,7 +84,8 @@ class LeagueTableTest {
         play(FOUR_DAY, 3, 1, HOME_WIN);
         fixtures.add(new Fixture(50, 2027, 1, T20, Division.ONE, 0, 2, 1, false));
         fixtures.add(new Fixture(51, 2027, 1, ONE_DAY, null, 1, 2, 1, false));
-        results.add(new FixtureResult(51, HOME_WIN.between(2, 1), SideScore.NONE, SideScore.NONE, List.of(), "", 1));
+        results.add(new FixtureResult(51, HOME_WIN.between(2, 1), List.of(), "", 1,
+                new ScoreSummary(SideScore.NONE, SideScore.NONE)));
         LeagueTable table = table(List.of(1, 2));
         assertEquals(1, table.standingOf(1).played());
         assertEquals(1, table.standingOf(2).played());
@@ -169,7 +173,8 @@ class LeagueTableTest {
     @Test
     void aResultThatIsntTheFixturesIsRefused() {
         fixtures.add(new Fixture(0, 2027, 1, T20, Division.ONE, 0, 1, 2, false));
-        results.add(new FixtureResult(0, HOME_WIN.between(3, 4), SideScore.NONE, SideScore.NONE, List.of(), "", 1));
+        results.add(new FixtureResult(0, HOME_WIN.between(3, 4), List.of(), "", 1,
+                new ScoreSummary(SideScore.NONE, SideScore.NONE)));
         assertThrows(IllegalArgumentException.class, () -> table(List.of(1, 2)));
     }
 

@@ -1,5 +1,7 @@
 package org.merrihurst.subtletungsten.league.career;
 
+import org.merrihurst.subtletungsten.league.cricket.CricketFigures;
+import org.merrihurst.subtletungsten.league.cricket.ScoreSummary;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.competition.LeagueTable;
 import org.merrihurst.subtletungsten.league.cricket.Cricketer;
@@ -11,7 +13,7 @@ import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.model.league.PlayerPerformance;
-import org.merrihurst.subtletungsten.model.league.SideScore;
+import org.merrihurst.subtletungsten.league.cricket.SideScore;
 
 import java.util.List;
 import java.util.Map;
@@ -24,12 +26,13 @@ class SeasonReviewTest {
 
     private static PlayerPerformance performance(int player, int club, int runs, int highScore, int wickets,
                                                  int conceded) {
-        return new PlayerPerformance(player, club, 1, 0, runs, runs, highScore, 0, conceded, wickets, wickets, 0, 0);
+        return new PlayerPerformance(player, club, new CricketFigures(1, 0, runs, runs, highScore, 0, conceded,
+                wickets, wickets, 0, 0));
     }
 
     private static FixtureResult result(long id, PlayerPerformance... performances) {
-        return new FixtureResult(id, Outcome.HOME_WIN.between(1, 2), new SideScore(100, 5, 120), new SideScore(90, 10, 120),
-                List.of(performances), "won", 1);
+        return new FixtureResult(id, Outcome.HOME_WIN.between(1, 2), List.of(performances), "won", 1,
+                new ScoreSummary(new SideScore(100, 5, 120), new SideScore(90, 10, 120)));
     }
 
     private static Fixture fixture(long id, Division division) {
@@ -152,7 +155,7 @@ class SeasonReviewTest {
         int a = player(0);
         int b = player(1);
         int c = player(2);
-        PlayerPerformance catcher = new PlayerPerformance(c, 3, 1, 1, 5, 10, 5, 0, 0, 0, 0, 4, 0);
+        PlayerPerformance catcher = new PlayerPerformance(c, 3, new CricketFigures(1, 1, 5, 10, 5, 0, 0, 0, 0, 4, 0));
         Map<Integer, CareerRecord> records = CareerRecord.after(Map.of(), fixture(1, Division.TWO),
                 result(1, performance(a, 1, 80, 80, 0, 0), performance(b, 2, 20, 20, 4, 30), catcher));
         records = CareerRecord.after(records, fixture(2, Division.ONE),

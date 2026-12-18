@@ -2,17 +2,18 @@ package org.merrihurst.subtletungsten.web.controller;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import org.merrihurst.subtletungsten.league.records.PlayerOfTheMatch;
-import org.merrihurst.subtletungsten.league.career.Records;
 import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.CareerService;
 import org.merrihurst.subtletungsten.league.career.Clubs;
+import org.merrihurst.subtletungsten.league.career.Records;
 import org.merrihurst.subtletungsten.league.career.WomensSeason;
 import org.merrihurst.subtletungsten.league.competition.CupRound;
+import org.merrihurst.subtletungsten.league.cricket.InningsScore;
+import org.merrihurst.subtletungsten.league.cricket.ScoreSummary;
+import org.merrihurst.subtletungsten.league.records.PlayerOfTheMatch;
+import org.merrihurst.subtletungsten.model.league.Classification;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
-import org.merrihurst.subtletungsten.model.league.InningsScore;
-import org.merrihurst.subtletungsten.model.league.Classification;
 import org.merrihurst.subtletungsten.model.scorekeeping.Scorecard;
 import org.merrihurst.subtletungsten.repository.ClubRepository;
 import org.merrihurst.subtletungsten.web.ClientSession;
@@ -89,7 +90,7 @@ public class CareerScorecardController {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Not played yet"));
         // The career keeps only the totals; the batting and bowling are with the full result
         FixtureResult result = careers.fullResult(visit.clientId(), fixtureId)
-                .filter(full -> !full.innings().isEmpty()).orElse(kept);
+                .filter(full -> !ScoreSummary.of(full).innings().isEmpty()).orElse(kept);
         Clubs names = new Clubs(clubs, career);
         return PageModel.view("careerScorecard", page(CareerPages.menu(CareerPages.Page.FIXTURES, career), fixture,
                 result, names, NameLinks.of(career, names, "scorecard-" + fixture.id()), Records.names(career)));
@@ -104,16 +105,16 @@ public class CareerScorecardController {
         String from = "scorecard-" + fixture.id();
         Map<Integer, Integer> battedBefore = new HashMap<>();
         List<InningsCard> cards = new ArrayList<>();
-        for (InningsScore innings : result.innings()) {
+        for (InningsScore innings : ScoreSummary.of(result).innings()) {
             // One more than the other side has scored beyond what the chasers already have
-            Integer target = cards.size() == 3 ? result.innings().subList(0, 3).stream()
+            Integer target = cards.size() == 3 ? ScoreSummary.of(result).innings().subList(0, 3).stream()
                     .mapToInt(i -> i.clubId() == innings.clubId() ? -i.runs() : i.runs()).sum() + 1 : null;
             int nth = battedBefore.merge(innings.clubId(), 1, Integer::sum);
             String name = names.club(innings.clubId()).name();
             cards.add(card(name, limited ? "" : ", " + (nth == 1 ? "first" : "second") + " innings",
                     ClubPages.href(names, innings.clubId(), from), innings, target, players));
         }
-        boolean noFigures = !cards.isEmpty() && result.innings().stream()
+        boolean noFigures = !cards.isEmpty() && ScoreSummary.of(result).innings().stream()
                 .allMatch(i -> i.batters().isEmpty() && i.bowlers().isEmpty());
         return new ScorecardPage(menu, names.club(fixture.homeClubId()).name(),
                 ClubPages.href(names, fixture.homeClubId(), from), names.club(fixture.awayClubId()).name(),

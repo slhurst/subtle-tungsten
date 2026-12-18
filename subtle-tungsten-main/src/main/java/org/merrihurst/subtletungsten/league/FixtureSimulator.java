@@ -1,13 +1,14 @@
 package org.merrihurst.subtletungsten.league;
 
+import org.merrihurst.subtletungsten.league.cricket.ScoreSummary;
 import com.google.common.collect.ImmutableList;
 import org.merrihurst.subtletungsten.engine.BasedOnPreviousSpellBowlerChooser;
 import org.merrihurst.subtletungsten.engine.Delivering;
 import org.merrihurst.subtletungsten.engine.Fielding;
 import org.merrihurst.subtletungsten.engine.Form;
+import org.merrihurst.subtletungsten.engine.Fumbling;
 import org.merrihurst.subtletungsten.engine.Groundkeeping;
 import org.merrihurst.subtletungsten.engine.InningsCalculator;
-import org.merrihurst.subtletungsten.engine.Fumbling;
 import org.merrihurst.subtletungsten.engine.Knocks;
 import org.merrihurst.subtletungsten.engine.MatchStage;
 import org.merrihurst.subtletungsten.engine.OverCalculator;
@@ -408,10 +409,11 @@ public class FixtureSimulator implements EventPlayer {
                                         int daysPlayed) {
         List<PlayerPerformance> performances = Scoring.performances(match, setup.home(), setup.away());
         boolean championship = setup.fixture().format() == CompetitionFormat.FOUR_DAY && !setup.fixture().isCup();
-        return new FixtureResult(setup.fixture().id(), verdict.outcome().classify(setup.fixture()),
-                Scoring.score(match, home), Scoring.score(match, away), performances, verdict.summary(), daysPlayed,
+        ScoreSummary card = new ScoreSummary(Scoring.score(match, home), Scoring.score(match, away),
                 Scoring.innings(match, setup.home(), setup.away()),
                 championship ? oversShort(match, home) : 0, championship ? oversShort(match, away) : 0);
+        return new FixtureResult(setup.fixture().id(), verdict.outcome().classify(setup.fixture()), performances,
+                verdict.summary(), daysPlayed, card);
     }
 
     /**

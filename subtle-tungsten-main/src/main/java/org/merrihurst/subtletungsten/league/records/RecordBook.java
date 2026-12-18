@@ -1,13 +1,14 @@
 package org.merrihurst.subtletungsten.league.records;
 
-import org.merrihurst.subtletungsten.league.extension.Extension;
 import org.merrihurst.subtletungsten.engine.moment.RecordBars;
 import org.merrihurst.subtletungsten.league.FixtureSimulator;
+import org.merrihurst.subtletungsten.league.cricket.InningsScore;
+import org.merrihurst.subtletungsten.league.cricket.ScoreSummary;
+import org.merrihurst.subtletungsten.league.extension.Extension;
 import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
-import org.merrihurst.subtletungsten.model.league.InningsScore;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -112,7 +113,7 @@ public record RecordBook(List<Mark> marks, Map<Integer, String> former) {
      */
     public RecordBook after(Fixture fixture, FixtureResult result, int ground, Category category) {
         List<Mark> offered = new ArrayList<>();
-        for (InningsScore innings : result.innings()) {
+        for (InningsScore innings : ScoreSummary.of(result).innings()) {
             int club = innings.clubId();
             int other = club == fixture.homeClubId() ? fixture.awayClubId() : fixture.homeClubId();
             // The card lists its batters and bowlers best first
@@ -142,13 +143,13 @@ public record RecordBook(List<Mark> marks, Map<Integer, String> former) {
      * @return the innings that won the match by batting last, if one did. A tie settled some other way isn't one
      */
     private static Optional<InningsScore> chaser(Fixture fixture, FixtureResult result) {
-        int innings = result.innings().size();
+        int innings = ScoreSummary.of(result).innings().size();
         boolean won = result.classification().decided();
         // A tie or draw settled by a super over says so first
         if (!won || result.summary().startsWith(FixtureSimulator.SETTLED_AFTERWARDS) || (innings != 2 && innings != 4)) {
             return Optional.empty();
         }
-        InningsScore last = result.innings().getLast();
+        InningsScore last = ScoreSummary.of(result).innings().getLast();
         int winner = result.classification().winner().getAsInt();
         return last.clubId() == winner ? Optional.of(last) : Optional.empty();
     }

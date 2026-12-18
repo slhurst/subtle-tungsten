@@ -1,10 +1,11 @@
 package org.merrihurst.subtletungsten.league.records;
 
+import org.merrihurst.subtletungsten.league.cricket.InningsScore;
+import org.merrihurst.subtletungsten.league.cricket.ScoreSummary;
 import org.merrihurst.subtletungsten.league.extension.Extension;
 import org.merrihurst.subtletungsten.model.Dismissals;
 import org.merrihurst.subtletungsten.model.HeadToHead;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
-import org.merrihurst.subtletungsten.model.league.InningsScore;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 
 import java.util.Collection;
@@ -63,7 +64,7 @@ public record Matchups(Map<Integer, Map<Integer, Dismissals>> byBatter) {
     public Matchups after(Collection<FixtureResult> results) {
         Map<Integer, Map<Integer, Dismissals>> updated = new HashMap<>(byBatter);
         for (FixtureResult result : results) {
-            for (InningsScore innings : result.innings()) {
+            for (InningsScore innings : ScoreSummary.of(result).innings()) {
                 for (InningsScore.Dismissal d : innings.dismissals()) {
                     Map<Integer, Dismissals> bowlers = new HashMap<>(updated.getOrDefault(d.batterId(), Map.of()));
                     bowlers.merge(d.bowlerId(), new Dismissals(1, d.atStumps() ? 1 : 0), Dismissals::plus);
