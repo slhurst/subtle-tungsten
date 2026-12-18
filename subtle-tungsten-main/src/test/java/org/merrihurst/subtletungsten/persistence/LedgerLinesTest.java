@@ -68,8 +68,42 @@ class LedgerLinesTest {
 
     @Test
     void twoLinesOfOneNameAreRefused() {
-        assertThrows(IllegalStateException.class,
+        Exception refused = assertThrows(IllegalArgumentException.class,
                 () -> LedgerLines.module(List.of(LedgerCategory.GATE, LedgerCategory.GATE)));
+
+        assertTrue(refused.getMessage().contains("GATE"), refused.getMessage());
+    }
+
+    @Test
+    void aLineSharingAPlaceIsListedByName() {
+        LedgerLine sharing = new LedgerLine() {
+            @Override
+            public String name() {
+                return "AWARDS";
+            }
+
+            @Override
+            public boolean income() {
+                return true;
+            }
+
+            @Override
+            public int place() {
+                return LedgerCategory.GATE.place();
+            }
+        };
+
+        assertEquals(List.of(sharing, LedgerCategory.GATE),
+                java.util.stream.Stream.of(LedgerCategory.GATE, sharing).sorted(LedgerLine.ORDER).toList());
+    }
+
+    @Test
+    void aSeasonsTotalsAreHeldInTheAccountsOrder() {
+        SeasonSummary season = new SeasonSummary(1, Map.of(Garage.CAR_DEVELOPMENT, -1L, LedgerCategory.WAGES, -2L,
+                LedgerCategory.GATE, 3L), 0);
+
+        assertEquals(List.of(LedgerCategory.GATE, LedgerCategory.WAGES, Garage.CAR_DEVELOPMENT),
+                List.copyOf(season.totals().keySet()));
     }
 
     @Test

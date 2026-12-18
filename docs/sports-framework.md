@@ -23,7 +23,7 @@ These were decided by Sam on 2026-12-18 and shouldn't be reopened without asking
 | 2. Drop save compatibility | Done | #410 |
 | 3. Generalise the event | In progress | #412, #417, #421, #422, #424 |
 | 4. Player and line-up seams | Seams done; `Pyramid` and the move of `Category` and `Difficulty` left | #408, #414, #418, #419, #420, #423 |
-| 5. Separate the versus layer | In progress | #412 (package), ledger lines |
+| 5. Separate the versus layer | In progress | #412 (package), #428 |
 | 6. Extensions | Done | #413, #416 |
 | 7. Module split | Not started | |
 | 8. Web | In progress | #425 |

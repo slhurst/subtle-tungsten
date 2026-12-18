@@ -27,7 +27,11 @@ public final class LedgerLines {
 
     public static SimpleModule module(List<LedgerLine> lines) {
         // Two lines of one name would be read back as whichever came first, so they're refused here
-        Map<String, LedgerLine> byName = lines.stream().collect(Collectors.toMap(LedgerLine::name, Function.identity()));
+        Map<String, LedgerLine> byName = lines.stream().collect(Collectors.toMap(LedgerLine::name, Function.identity(),
+                (one, other) -> {
+                    throw new IllegalArgumentException("Two of the game's ledger lines are both called " + one.name()
+                            + ": " + one.getClass().getName() + " and " + other.getClass().getName());
+                }));
         return new SimpleModule("LedgerLines")
                 .addSerializer(LedgerLine.class, new Writer())
                 .addKeySerializer(LedgerLine.class, new KeyWriter())
