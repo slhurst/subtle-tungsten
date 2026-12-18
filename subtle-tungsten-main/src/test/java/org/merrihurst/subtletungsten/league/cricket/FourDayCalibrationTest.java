@@ -1,4 +1,4 @@
-package org.merrihurst.subtletungsten.league;
+package org.merrihurst.subtletungsten.league.cricket;
 
 import org.jooq.CloseableDSLContext;
 import org.jooq.impl.DSL;
@@ -6,12 +6,9 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.Slow;
 import org.merrihurst.subtletungsten.engine.RainForecast;
-import org.merrihurst.subtletungsten.league.cricket.CricketAthletes;
-import org.merrihurst.subtletungsten.league.cricket.CricketConditioning;
 import org.merrihurst.subtletungsten.league.squad.Candidate;
 import org.merrihurst.subtletungsten.league.squad.PlayerCondition;
 import org.merrihurst.subtletungsten.league.squad.Selection;
-import org.merrihurst.subtletungsten.league.cricket.SquadSelector;
 import org.merrihurst.subtletungsten.league.versus.Outcome;
 import org.merrihurst.subtletungsten.league.world.ClubRoster;
 import org.merrihurst.subtletungsten.league.world.GeneratedWorld;
