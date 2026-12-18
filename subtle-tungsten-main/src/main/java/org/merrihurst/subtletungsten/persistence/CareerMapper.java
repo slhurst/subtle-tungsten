@@ -52,6 +52,7 @@ public final class CareerMapper {
      * performance's figures.
      * <p>
      * Version 19 saved a fixture's entrants in place of its home and away clubs.
+     * Version 20 saved a market search's lowest figures and order by the sport's rating keys.
      */
     public static final int FORMAT_VERSION = 20;
 

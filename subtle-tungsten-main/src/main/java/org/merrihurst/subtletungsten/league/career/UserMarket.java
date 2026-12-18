@@ -165,8 +165,11 @@ public final class UserMarket {
         boolean wants(LeaguePlayer player, StatBook book) {
             for (StatBook.Rating rating : book.searched()) {
                 int least = minimum(rating.key());
+                if (least <= 0) {
+                    continue;
+                }
                 OptionalInt figure = book.scout(player, rating);
-                if (least > 0 && (figure.isEmpty() || figure.getAsInt() < least)) {
+                if (figure.isEmpty() || figure.getAsInt() < least) {
                     return false;
                 }
             }
@@ -278,6 +281,8 @@ public final class UserMarket {
         record Candidate(LeaguePlayer player, int rank, int ability) {
         }
         List<Candidate> found = new ArrayList<>();
+        // A search is checked as it's asked, but one saved for a sport whose ratings have since changed falls back
+        String order = orders(search.order()) ? search.order() : "ABILITY";
         for (LeaguePlayer player : book.state().players()) {
             Optional<Contract> contract = book.contract(player.id());
             if (contract.isPresent() && contract.get().clubId() == me
@@ -291,7 +296,7 @@ public final class UserMarket {
                     .atLeast(search.interest())) {
                 continue;
             }
-            found.add(new Candidate(player, rank(search.order(), player), PlayerValuation.ability(player)));
+            found.add(new Candidate(player, rank(order, player), PlayerValuation.ability(player)));
         }
         // What a listing costs to work out (values, asking prices, terms) is spent on those shown only
         return found.stream().sorted(Comparator.comparingInt(Candidate::rank).reversed()

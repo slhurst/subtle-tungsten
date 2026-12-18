@@ -153,6 +153,7 @@ class ClubPagesTest {
                 && slips.contains("<th class=\"text-end\" id=\"finer-heading\">Close catching</th>"),
                 "a finer rating gets a column when the results are in its order");
         assertEquals(400, send(request("/career/market?sort=NOPE")).statusCode());
+        assertEquals(400, send(request("/career/market?minBatting=lots")).statusCode());
         String keen = get("/career/market?interest=KEEN");
         assertTrue(keen.contains("value=\"KEEN\" selected") && keen.contains("interest=KEEN"), keen);
         assertFalse(keen.contains("<td>Unlikely</td>") || keen.contains("<td>Might listen</td>"),

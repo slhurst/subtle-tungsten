@@ -144,6 +144,8 @@ class UserMarketTest {
         assertEquals(85, MARKET.rank("CLOSE_CATCHING", specialist));
         assertEquals(30, MARKET.rank("THROWING", specialist));
         assertFalse(MARKET.finer("BATTING"));
+        assertFalse(MARKET.search(career, new UserMarket.Search(null, null, 0, false, Map.of(), "NO_SUCH_RATING", null))
+                .isEmpty(), "a search in an order the sport no longer has falls back to ability");
         assertEquals(-1, MARKET.rank("KEEPING", specialist), "a rating that means nothing for them puts them last");
     }
 
