@@ -4,8 +4,8 @@ A career remembers who has got whom out, shows it on player cards, and the compu
 
 ## What's kept
 
-`league.records.Matchups`, a component of `Career`: for each batter and bowler by id, a `model.Dismissals` (how many
-times, and how many of those bowled or lbw). Only wickets the bowler is credited with count. A save writes each pair
+`league.records.Matchups`, in a slot on the career (`Matchups.EXTENSION`): for each batter and bowler by id, a
+`model.Dismissals` (how many times, and how many of those bowled or lbw). Only wickets the bowler is credited with count. A save writes each pair
 as two numbers.
 
 - It's kept of the matches of the side the user manages (men's or women's), both sides' wickets. Every fixture in the

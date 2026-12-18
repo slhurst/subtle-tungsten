@@ -95,7 +95,7 @@ public class CareerRecordsController {
         CompetitionFormat format = format(askedFormat);
         // The women's sides are named and ranked through the women's view
         Clubs names = new Clubs(repository, category == Category.WOMEN ? WomensSeason.view(career) : career);
-        RecordBook book = career.recordBook();
+        RecordBook book = career.extension(RecordBook.EXTENSION);
 
         List<Row> bests = List.of(
                 row("Highest score", book.find(RecordKind.HIGHEST_SCORE, category, format, 0, 0).orElse(null), names),

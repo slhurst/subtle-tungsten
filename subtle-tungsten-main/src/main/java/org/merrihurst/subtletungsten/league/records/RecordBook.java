@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.records;
 
+import org.merrihurst.subtletungsten.league.extension.Extension;
 import org.merrihurst.subtletungsten.engine.moment.RecordBars;
 import org.merrihurst.subtletungsten.league.FixtureSimulator;
 import org.merrihurst.subtletungsten.model.Category;
@@ -27,6 +28,11 @@ import java.util.stream.IntStream;
 public record RecordBook(List<Mark> marks, Map<Integer, String> former) {
 
     public static final RecordBook EMPTY = new RecordBook(List.of(), Map.of());
+
+    /**
+     * The record book' slot on a career, which only cricket's careers have.
+     */
+    public static final Extension<RecordBook> EXTENSION = new Extension<>("recordBook", RecordBook.class, EMPTY);
 
     private static final int WICKETS = 10;
 

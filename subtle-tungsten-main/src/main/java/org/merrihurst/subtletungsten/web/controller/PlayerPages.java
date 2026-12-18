@@ -4,6 +4,7 @@ import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.Records;
 import org.merrihurst.subtletungsten.league.market.MarketRules;
 import org.merrihurst.subtletungsten.league.market.Role;
+import org.merrihurst.subtletungsten.league.records.Matchups;
 import org.merrihurst.subtletungsten.league.squad.Accolade;
 import org.merrihurst.subtletungsten.league.squad.Ageing;
 import org.merrihurst.subtletungsten.model.Dismissals;
@@ -110,8 +111,8 @@ final class PlayerPages {
 
     static Rivals rivals(Career career, int id) {
         Map<Integer, String> names = Records.names(career);
-        return new Rivals(rivals(career.matchups().bowlersOf(id), names),
-                rivals(career.matchups().victimsOf(id), names));
+        return new Rivals(rivals(career.extension(Matchups.EXTENSION).bowlersOf(id), names),
+                rivals(career.extension(Matchups.EXTENSION).victimsOf(id), names));
     }
 
     private static List<Rival> rivals(Map<Integer, Dismissals> dismissals, Map<Integer, String> names) {
