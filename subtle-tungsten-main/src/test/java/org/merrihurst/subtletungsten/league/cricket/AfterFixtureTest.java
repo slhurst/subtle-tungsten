@@ -1,7 +1,8 @@
-package org.merrihurst.subtletungsten.league.squad;
+package org.merrihurst.subtletungsten.league.cricket;
 
 import org.junit.jupiter.api.Test;
-import org.merrihurst.subtletungsten.league.cricket.CricketFigures;
+import org.merrihurst.subtletungsten.league.squad.PlayerCondition;
+import org.merrihurst.subtletungsten.league.squad.SquadFixtures;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;

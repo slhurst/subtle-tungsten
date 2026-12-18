@@ -5,7 +5,7 @@ import org.merrihurst.subtletungsten.league.cricket.ScoreSummary;
 import com.google.common.collect.ImmutableList;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.cricket.Cricketer;
-import org.merrihurst.subtletungsten.league.squad.Injuries;
+import org.merrihurst.subtletungsten.league.cricket.Injuries;
 import org.merrihurst.subtletungsten.engine.RainForecast;
 import org.merrihurst.subtletungsten.league.versus.Outcome;
 import org.merrihurst.subtletungsten.model.BallResult;
@@ -28,7 +28,7 @@ import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 import org.merrihurst.subtletungsten.model.ground.MatchGround;
 
 import org.merrihurst.subtletungsten.league.coaches.Coaching;
-import org.merrihurst.subtletungsten.league.squad.AfterFixture;
+import org.merrihurst.subtletungsten.league.cricket.AfterFixture;
 import org.merrihurst.subtletungsten.league.cricket.Development;
 import org.merrihurst.subtletungsten.league.squad.PlayerCondition;
 import org.merrihurst.subtletungsten.model.players.BattingHand;

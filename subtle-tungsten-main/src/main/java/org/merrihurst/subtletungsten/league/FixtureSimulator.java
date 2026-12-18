@@ -25,7 +25,7 @@ import org.merrihurst.subtletungsten.engine.mind.MatchMinds;
 import org.merrihurst.subtletungsten.engine.mind.RulebookCaptain;
 import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.league.event.EventPlayer;
-import org.merrihurst.subtletungsten.league.squad.Injuries;
+import org.merrihurst.subtletungsten.league.cricket.Injuries;
 import org.merrihurst.subtletungsten.league.versus.Outcome;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.model.Match;

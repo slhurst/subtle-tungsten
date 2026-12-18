@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.career;
 
+import org.merrihurst.subtletungsten.league.cricket.CricketConditioning;
 import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.league.cricket.Role;
 import org.merrihurst.subtletungsten.league.market.MarketBook;
@@ -7,7 +8,6 @@ import org.merrihurst.subtletungsten.league.market.PlayerValuation;
 import org.merrihurst.subtletungsten.league.squad.Candidate;
 import org.merrihurst.subtletungsten.league.squad.CareerRecord;
 import org.merrihurst.subtletungsten.league.squad.DressingRoom;
-import org.merrihurst.subtletungsten.league.squad.Injuries;
 import org.merrihurst.subtletungsten.league.squad.InjuryRisk;
 import org.merrihurst.subtletungsten.league.squad.PlayerCondition;
 import org.merrihurst.subtletungsten.league.squad.SeasonDays;
@@ -134,7 +134,7 @@ public final class SquadDesk {
         boolean borrowed = contract.clubId() != clubId;
         return new Row(player, contract, Role.of(Cricketer.player(player)), PlayerValuation.ability(player), borrowed,
                 !borrowed && contract.expirySeason() <= career.season(), (int) Math.round(condition.form()),
-                tiredness(condition.load()), Injuries.ON.risk(player, condition.load()),
+                tiredness(condition.load()), CricketConditioning.INSTANCE.risk(player, condition.load()),
                 contract.fullTime() || free.getOrDefault(player.id(), true), condition.weeksOut(day),
                 confidence(condition.confidence()));
     }

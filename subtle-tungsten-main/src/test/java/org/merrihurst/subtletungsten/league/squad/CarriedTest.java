@@ -1,6 +1,8 @@
 package org.merrihurst.subtletungsten.league.squad;
 
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.league.cricket.AfterFixture;
+import org.merrihurst.subtletungsten.league.cricket.CricketConditioning;
 import org.merrihurst.subtletungsten.league.cricket.CricketFigures;
 import org.merrihurst.subtletungsten.league.cricket.SquadSelector;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
@@ -74,7 +76,7 @@ class CarriedTest {
         PlayerCondition tired = after(CompetitionFormat.FOUR_DAY, 10, 50, 2).get(2);
         assertEquals(20, tired.load(), 1e-9);
         assertEquals(3, tired.asOfDay());
-        assertEquals(20, tired.tiredness().workload(), 1e-9);
+        assertEquals(20, CricketConditioning.tiredness(tired).workload(), 1e-9);
         assertTrue(tired.restedTo(10).load() < tired.load() / 2);
         assertEquals(tired, tired.restedTo(0));
     }
@@ -96,7 +98,7 @@ class CarriedTest {
 
     @Test
     void theStandardMedicalSpendingKeepsEverything() {
-        assertEquals(1.0, AfterFixture.loadKept(1));
+        assertEquals(1.0, Medical.loadKept(1));
     }
 
     @Test
@@ -135,8 +137,8 @@ class CarriedTest {
     void aHeadCoachLiftsTheFormOfTheDay() {
         PlayerCondition condition = new PlayerCondition(2.4, 0, 0, 0, 0);
         for (int seed = 0; seed < 20; seed++) {
-            assertEquals(condition.matchForm(new Random(seed)), condition.matchForm(new Random(seed), 0));
-            assertTrue(condition.matchForm(new Random(seed), 1.5) >= condition.matchForm(new Random(seed)) + 1);
+            assertTrue(CricketConditioning.INSTANCE.matchForm(condition, new Random(seed), 1.5)
+                    >= CricketConditioning.INSTANCE.matchForm(condition, new Random(seed), 0) + 1);
         }
     }
 
@@ -145,10 +147,10 @@ class CarriedTest {
         Random random = new Random(1);
         PlayerCondition inForm = new PlayerCondition(15, 0, 0, 0, 0);
         for (int i = 0; i < 100; i++) {
-            int form = inForm.matchForm(random);
+            int form = CricketConditioning.INSTANCE.matchForm(inForm, random, 0);
             assertTrue(form > 5 && form <= 15, "form " + form);
         }
-        PlayerCondition fresh = PlayerCondition.atStartOfSeason(random);
+        PlayerCondition fresh = CricketConditioning.INSTANCE.atStartOfSeason(random);
         assertEquals(0, fresh.load());
         assertTrue(fresh.fitOn(0));
     }

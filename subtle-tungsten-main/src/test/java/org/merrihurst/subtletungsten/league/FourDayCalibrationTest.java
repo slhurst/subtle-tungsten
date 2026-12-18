@@ -6,6 +6,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.Slow;
 import org.merrihurst.subtletungsten.engine.RainForecast;
+import org.merrihurst.subtletungsten.league.cricket.CricketConditioning;
 import org.merrihurst.subtletungsten.league.squad.Candidate;
 import org.merrihurst.subtletungsten.league.squad.PlayerCondition;
 import org.merrihurst.subtletungsten.league.squad.Selection;
@@ -60,7 +61,7 @@ class FourDayCalibrationTest {
     private static FixtureSide side(int clubId, String name, Fixture fixture, Random random) {
         ClubRoster roster = world.roster(clubId);
         List<Candidate> candidates = roster.players().stream()
-                .map(p -> new Candidate(p, PlayerCondition.atStartOfSeason(random), true)).toList();
+                .map(p -> new Candidate(p, CricketConditioning.INSTANCE.atStartOfSeason(random), true)).toList();
         Selection selection = SquadSelector.select(candidates, fixture);
         List<LeaguePlayer> xi = selection.xi().stream()
                 .map(id -> roster.players().stream().filter(p -> p.id() == id).findFirst().orElseThrow()).toList();

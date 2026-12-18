@@ -1,30 +1,28 @@
 package org.merrihurst.subtletungsten.league.career;
 
-import org.merrihurst.subtletungsten.league.FixtureSetup;
 import org.merrihurst.subtletungsten.league.PlayedFixture;
-import org.merrihurst.subtletungsten.league.versus.CupDraw;
-import org.merrihurst.subtletungsten.league.versus.CupRound;
-import org.merrihurst.subtletungsten.league.versus.CupRoundDraw;
-import org.merrihurst.subtletungsten.league.versus.GroundGrading;
 import org.merrihurst.subtletungsten.league.competition.LeagueTable;
-import org.merrihurst.subtletungsten.league.versus.PromotionRelegation;
 import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
-import org.merrihurst.subtletungsten.league.versus.SeasonMovement;
-import org.merrihurst.subtletungsten.league.versus.SeasonScheduler;
-import org.merrihurst.subtletungsten.league.versus.SharedGrounds;
+import org.merrihurst.subtletungsten.league.cricket.CricketConditioning;
 import org.merrihurst.subtletungsten.league.event.EventPlayer;
-import org.merrihurst.subtletungsten.league.finance.TierEconomics;
 import org.merrihurst.subtletungsten.league.finance.ClubFinances;
+import org.merrihurst.subtletungsten.league.finance.TierEconomics;
 import org.merrihurst.subtletungsten.league.market.MarketBook;
 import org.merrihurst.subtletungsten.league.market.MarketClub;
 import org.merrihurst.subtletungsten.league.market.MarketState;
 import org.merrihurst.subtletungsten.league.market.PlayerValuation;
 import org.merrihurst.subtletungsten.league.squad.Accolade;
-import org.merrihurst.subtletungsten.league.squad.AfterFixture;
 import org.merrihurst.subtletungsten.league.squad.CareerRecord;
-import org.merrihurst.subtletungsten.league.squad.Injuries;
 import org.merrihurst.subtletungsten.league.squad.PlayerCondition;
 import org.merrihurst.subtletungsten.league.squad.SeasonDays;
+import org.merrihurst.subtletungsten.league.versus.CupDraw;
+import org.merrihurst.subtletungsten.league.versus.CupRound;
+import org.merrihurst.subtletungsten.league.versus.CupRoundDraw;
+import org.merrihurst.subtletungsten.league.versus.GroundGrading;
+import org.merrihurst.subtletungsten.league.versus.PromotionRelegation;
+import org.merrihurst.subtletungsten.league.versus.SeasonMovement;
+import org.merrihurst.subtletungsten.league.versus.SeasonScheduler;
+import org.merrihurst.subtletungsten.league.versus.SharedGrounds;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.league.world.ClubRoster;
 import org.merrihurst.subtletungsten.league.world.YoungPlayers;
@@ -179,7 +177,7 @@ public final class WomensSeason {
         RandomGenerator form = Streams.of(career.seed(), Purpose.WOMEN, career.season(), FORM);
         Map<Integer, PlayerCondition> conditions = new HashMap<>(career.squads().conditions());
         women.players().map(LeaguePlayer::id).sorted()
-                .forEach(id -> conditions.put(id, PlayerCondition.atStartOfSeason(form)));
+                .forEach(id -> conditions.put(id, CricketConditioning.INSTANCE.atStartOfSeason(form)));
         return career.withSquads(career.squads().withConditions(conditions))
                 .withWomen(new Women(competition.withFixtures(fixtures)
                         .withNextFixtureId(competition.nextFixtureId() + fixtures.size()), women.market(),
@@ -350,9 +348,9 @@ public final class WomensSeason {
          * its own so that they don't depend on which others have been played.
          */
         void after(Map<Integer, PlayerCondition> conditions, Fixture fixture, DecidedFixture played) {
-            Map<Integer, PlayerCondition> after = AfterFixture.conditions(conditions, everyone, fixture,
+            Map<Integer, PlayerCondition> after = CricketConditioning.INSTANCE.afterFixture(conditions, everyone, fixture,
                     played.result(), shares);
-            after = Injuries.ON.afterFixture(after, everyone, played.result(), played.injured(), medical,
+            after = CricketConditioning.INSTANCE.injuries(after, everyone, played.result(), played.injured(), medical,
                     Streams.of(career.seed(), Purpose.INJURIES, career.season(), fixture.week(), fixture.id()));
             conditions.clear();
             conditions.putAll(after);

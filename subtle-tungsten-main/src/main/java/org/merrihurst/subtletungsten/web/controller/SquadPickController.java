@@ -8,7 +8,7 @@ import org.merrihurst.subtletungsten.league.career.CareerService;
 import org.merrihurst.subtletungsten.league.career.ClubService;
 import org.merrihurst.subtletungsten.league.career.Clubs;
 import org.merrihurst.subtletungsten.league.career.SquadDesk;
-import org.merrihurst.subtletungsten.league.versus.Rivalries;
+import org.merrihurst.subtletungsten.league.cricket.CricketConditioning;
 import org.merrihurst.subtletungsten.league.cricket.CricketLineUp;
 import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.league.cricket.Role;
@@ -16,12 +16,11 @@ import org.merrihurst.subtletungsten.league.cricket.SquadSelector;
 import org.merrihurst.subtletungsten.league.squad.Candidate;
 import org.merrihurst.subtletungsten.league.squad.CareerLine;
 import org.merrihurst.subtletungsten.league.squad.CareerRecord;
-import org.merrihurst.subtletungsten.league.squad.Injuries;
 import org.merrihurst.subtletungsten.league.squad.PlayerCondition;
 import org.merrihurst.subtletungsten.league.squad.SeasonDays;
 import org.merrihurst.subtletungsten.league.squad.Selection;
 import org.merrihurst.subtletungsten.league.squad.Temperament;
-import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
+import org.merrihurst.subtletungsten.league.versus.Rivalries;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
@@ -237,7 +236,7 @@ public class SquadPickController {
                 c.player().age(),
                 c.player().overseas(), Cricketer.ability(player), player.battingAttributes().overallRating(),
                 player.bowlingAttributes().overallRating(), String.format("%+d", Math.round(condition.form())),
-                Injuries.ON.risk(c.player(), condition.load()).label(), SquadDesk.tiredness(condition.load()),
+                CricketConditioning.INSTANCE.risk(c.player(), condition.load()).label(), SquadDesk.tiredness(condition.load()),
                 condition.appearances(), runs(figures), wickets(figures), pickable, why, canKeep,
                 canKeep && shown.keeperId() == id, place(shown, id), slots, captainId != null && captainId == id,
                 player.captaincy().management() + "/" + player.captaincy().tactics(), captaincyInFull(player));

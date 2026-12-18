@@ -1,9 +1,11 @@
-package org.merrihurst.subtletungsten.league.squad;
+package org.merrihurst.subtletungsten.league.cricket;
 
 import org.merrihurst.subtletungsten.engine.Knocks;
 import org.merrihurst.subtletungsten.engine.Workload;
-import org.merrihurst.subtletungsten.league.cricket.Cricketer;
-import org.merrihurst.subtletungsten.league.cricket.PlayerType;
+import org.merrihurst.subtletungsten.league.squad.ById;
+import org.merrihurst.subtletungsten.league.squad.InjuryRisk;
+import org.merrihurst.subtletungsten.league.squad.Medical;
+import org.merrihurst.subtletungsten.league.squad.PlayerCondition;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.model.league.PlayerPerformance;
@@ -43,10 +45,6 @@ public final class Injuries {
     /** The mean weeks out beyond the first, and the longest lay-off. */
     static final double MEAN_EXTRA_WEEKS = 2.5;
     static final int MAX_WEEKS = 16;
-
-    /** Medical spending a season that does all it can, and the share of a lay-off it saves. */
-    static final long FULL_MEDICAL_SPENDING = 200_000;
-    static final double MEDICAL_SAVING = 0.4;
 
     /** The fewest fit bowlers, keeper aside, a side is left with by injuries. */
     public static final int FEWEST_FIT_BOWLERS = 6;
@@ -168,15 +166,7 @@ public final class Injuries {
             return 0;
         }
         double weeks = 1 - Math.log(1 - random.nextDouble()) * MEAN_EXTRA_WEEKS;
-        return Math.clamp(Math.round(Math.min(weeks, MAX_WEEKS) * (1 - layOffSaving(medicalSpending))), 1, MAX_WEEKS);
-    }
-
-    /**
-     * @param medicalSpending a club's spending on its medical staff in a season, in pounds
-     * @return the share of a lay-off it saves, from 0 to {@value #MEDICAL_SAVING}
-     */
-    public static double layOffSaving(long medicalSpending) {
-        return MEDICAL_SAVING * Math.clamp((double) medicalSpending / FULL_MEDICAL_SPENDING, 0, 1);
+        return Math.clamp(Math.round(Math.min(weeks, MAX_WEEKS) * (1 - Medical.layOffSaving(medicalSpending))), 1, MAX_WEEKS);
     }
 
     /**

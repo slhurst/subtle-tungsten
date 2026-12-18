@@ -399,7 +399,7 @@ skill above the usual are worth:
   with age isn't, and the winter's luck is drawn as before, so the same numbers are drawn whatever the coaching.
   A player is coached by the club he was with when the season ended, judged against the division it played in.
 - **Form.** The head coach adds 0.3 of a rating point to the form each player of the club brings to a match
-  (`PlayerCondition.matchForm`), up to 1.5 either way. The lift is added before the form is rounded, so with the usual
+  (`Conditioning.matchForm`), up to 1.5 either way. The lift is added before the form is rounded, so with the usual
   head coach nothing changes.
 
 A club without a coach in a role (only possible briefly, as vacancies are filled at once) counts as having one of
@@ -459,7 +459,7 @@ Injuries are rare. They are more likely for a tired quick bowler (the carried wo
 - **Carried tiredness.** After a fixture each bowler carries its effort into the next (`AfterFixture`), and it wears
   off day by day (`PlayerCondition.restedTo`). A club's medical spending, against its division's standard
   (`StaffBudget.medicalShare`), scales what a match leaves: 20% less at twice the standard, 20% more with nothing
-  (`AfterFixture.loadKept`). Physios and fitness staff can't make a spell less tiring on the day, which is the engine's
+  (`Medical.loadKept`). Physios and fitness staff can't make a spell less tiring on the day, which is the engine's
   (`Workload`), so nothing in a match changes and the simulator plays as before. At the standard the factor is exactly
   1; amateur clubs have no budget and count as the
   standard. Less carried tiredness means a fresher attack and a lower injury risk at the next fixture.
@@ -1096,7 +1096,7 @@ what a club can already buy. The user's club is left alone: it does its own busi
   the top, so popular clubs with full grounds earn more from it, as the user wants.
 - **Its staff.** Each winter its medical, youth and ground staff go from its division's standard towards twice it as
   its surplus grows, reaching twice it at five seasons' standard staff spending (£8.75m in the County Championship).
-  Twice the standard is where each is worth the most (`AfterFixture.MOST_MEDICAL_SHARE`, `Groundkeeping.MOST`, and an
+  Twice the standard is where each is worth the most (`Medical.MOST_MEDICAL_SHARE`, `Groundkeeping.MOST`, and an
   academy's growth), so nothing is spent that buys nothing. Coaching is what its coaches cost, which the coaches'
   market decides.
 - **Its players.** The premium a club pays over the going rate goes up to 2.5, so that a wage bill can reach the
