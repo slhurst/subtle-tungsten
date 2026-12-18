@@ -72,8 +72,8 @@ public record FixtureSetup(Fixture fixture, FixtureSide home, FixtureSide away, 
         Set<String> names = new HashSet<>();
         Set<Integer> ids = new HashSet<>();
         for (LeaguePlayer player : Stream.concat(home.xi().stream(), away.xi().stream()).toList()) {
-            if (!names.add(player.player().name()) || !ids.add(player.id())) {
-                throw new IllegalArgumentException(player.player().name() + " is picked twice, or shares a name or id");
+            if (!names.add(player.name()) || !ids.add(player.id())) {
+                throw new IllegalArgumentException(player.name() + " is picked twice, or shares a name or id");
             }
         }
     }

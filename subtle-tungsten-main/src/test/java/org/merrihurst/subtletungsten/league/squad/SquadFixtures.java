@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.squad;
 
+import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.model.result.ScoreSummary;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Division;
@@ -17,30 +18,30 @@ import org.merrihurst.subtletungsten.model.players.Players;
 import java.util.ArrayList;
 import java.util.List;
 
-final class SquadFixtures {
+public final class SquadFixtures {
     private SquadFixtures() {
     }
 
-    static LeaguePlayer player(int id, int batting, int bowling, BowlingStyle style, boolean keeper, int age,
+    public static LeaguePlayer player(int id, int batting, int bowling, BowlingStyle style, boolean keeper, int age,
                                boolean overseas) {
         Player player = Players.named("Player " + id).batting(batting).bowling(bowling, BowlingArm.RIGHT, style)
                 .keeper(keeper).build();
-        return new LeaguePlayer(id, player, age, "English", overseas, 80);
+        return new LeaguePlayer(id, new Cricketer(player), age, "English", overseas, 80);
     }
 
-    static LeaguePlayer batter(int id, int rating) {
+    public static LeaguePlayer batter(int id, int rating) {
         return player(id, rating, 10, BowlingStyle.MEDIUM, false, 25, false);
     }
 
-    static LeaguePlayer quick(int id, int rating) {
+    public static LeaguePlayer quick(int id, int rating) {
         return player(id, 20, rating, BowlingStyle.FAST, false, 25, false);
     }
 
-    static LeaguePlayer spinner(int id, int rating) {
+    public static LeaguePlayer spinner(int id, int rating) {
         return player(id, 20, rating, BowlingStyle.FINGER_SPIN, false, 25, false);
     }
 
-    static LeaguePlayer keeper(int id, int rating) {
+    public static LeaguePlayer keeper(int id, int rating) {
         return player(id, rating, 5, BowlingStyle.MEDIUM, true, 25, false);
     }
 

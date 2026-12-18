@@ -75,17 +75,26 @@ final class Coupling {
 
     /**
      * Which packages a rule watches, and which of their dependencies it forbids: those under a forbidden prefix and not
-     * under an excepted one. Prefixes match whole segments, so {@code league} covers {@code league.career} and not
-     * {@code leagues}.
+     * under a longer excepted one, so that an exception can be made within what's forbidden and a prohibition within
+     * what's excepted. Prefixes match whole segments, so {@code league} covers {@code league.career} and not
+     * {@code leagues}. A rule can leave some of the packages it watches out ({@code notFrom}), as the career's leaves
+     * out cricket's side of its seams.
      */
-    record Rule(String name, List<String> from, List<String> forbidden, List<String> except) {
+    record Rule(String name, List<String> from, List<String> notFrom, List<String> forbidden, List<String> except) {
+
+        /**
+         * A rule that watches every package under {@code from}.
+         */
+        Rule(String name, List<String> from, List<String> forbidden, List<String> except) {
+            this(name, from, List.of(), forbidden, except);
+        }
 
         boolean watches(String fromPackage) {
-            return under(fromPackage, from);
+            return under(fromPackage, from) && !under(fromPackage, notFrom);
         }
 
         boolean forbids(String target) {
-            return under(target, forbidden) && !under(target, except);
+            return longest(target, forbidden) > longest(target, except);
         }
 
         /** The forbidden dependencies among those found. */
@@ -97,6 +106,11 @@ final class Coupling {
                 }
             }
             return breaches;
+        }
+
+        /** The length of the longest of the prefixes the name is under, or -1 if it's under none. */
+        private static int longest(String name, List<String> prefixes) {
+            return prefixes.stream().filter(p -> under(name, List.of(p))).mapToInt(String::length).max().orElse(-1);
         }
 
         private static boolean under(String name, List<String> prefixes) {

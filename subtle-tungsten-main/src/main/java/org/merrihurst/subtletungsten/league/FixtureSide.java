@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league;
 
+import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.model.Difficulty;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.model.players.Player;
@@ -57,7 +58,7 @@ public record FixtureSide(int clubId, String name, List<LeaguePlayer> xi, Intege
         }
         if (wicketkeeperId != null) {
             int id = wicketkeeperId;
-            if (xi.stream().noneMatch(p -> p.id() == id && p.player().wicketkeeper())) {
+            if (xi.stream().noneMatch(p -> p.id() == id && Cricketer.player(p).wicketkeeper())) {
                 throw new IllegalArgumentException("Player " + id + " can't keep wicket for " + name);
             }
         }
@@ -80,14 +81,14 @@ public record FixtureSide(int clubId, String name, List<LeaguePlayer> xi, Intege
      * @return the reserves as the match engine sees them
      */
     List<Player> reservePlayers() {
-        return reserves.stream().map(LeaguePlayer::player).toList();
+        return reserves.stream().map(Cricketer::player).toList();
     }
 
     /**
      * @return the XI as the match engine sees it, with the club's id as the team's, and its captain
      */
     Team team() {
-        List<Player> players = xi.stream().map(LeaguePlayer::player).toList();
+        List<Player> players = xi.stream().map(Cricketer::player).toList();
         Team team;
         if (wicketkeeperId == null) {
             team = new Team(players, name, clubId);
@@ -98,6 +99,6 @@ public record FixtureSide(int clubId, String name, List<LeaguePlayer> xi, Intege
     }
 
     private Player player(int id) {
-        return xi.stream().filter(p -> p.id() == id).findFirst().orElseThrow().player();
+        return Cricketer.player(xi.stream().filter(p -> p.id() == id).findFirst().orElseThrow());
     }
 }

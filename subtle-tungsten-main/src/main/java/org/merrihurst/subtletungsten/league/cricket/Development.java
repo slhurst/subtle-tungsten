@@ -1,7 +1,8 @@
-package org.merrihurst.subtletungsten.league.squad;
+package org.merrihurst.subtletungsten.league.cricket;
 
 import org.merrihurst.subtletungsten.league.coaches.Coaching;
 import org.merrihurst.subtletungsten.model.league.CoachRole;
+import org.merrihurst.subtletungsten.league.squad.PlayerType;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
@@ -100,7 +101,7 @@ public final class Development {
      */
     public static LeaguePlayer winter(LeaguePlayer player, int appearances, int captained, int facilities,
                                       boolean fullTime, Coaching coached, RandomGenerator random) {
-        Player before = player.player();
+        Player before = Cricketer.player(player);
         PlayerType type = PlayerType.of(before);
         int age = player.age() + 1;
         double coaching = (0.6 + 0.4 * Math.min(1, (double) appearances / FULL_SEASON))
@@ -150,7 +151,7 @@ public final class Development {
         // skill, so age doesn't move it, and only doing the job does
         Player after = new Player(before.name(), battingAfter, bowlingAfter, before.wicketkeeper(), 0,
                 fieldingAfter, captaincy(before.captaincy(), captained));
-        return new LeaguePlayer(player.id(), after, age, player.nationality(), player.overseas(), player.potential(),
+        return new LeaguePlayer(player.id(), new Cricketer(after), age, player.nationality(), player.overseas(), player.potential(),
                 player.category(), player.acclaim());
     }
 
@@ -236,15 +237,15 @@ public final class Development {
     }
 
     private static int ability(LeaguePlayer player) {
-        return Math.max(player.player().battingAttributes().overallRating(),
-                player.player().bowlingAttributes().overallRating());
+        return Math.max(Cricketer.player(player).battingAttributes().overallRating(),
+                Cricketer.player(player).bowlingAttributes().overallRating());
     }
 
     /**
      * @return the chance that the player, at their age and ability, retires for their years
      */
     static double retirementChance(LeaguePlayer player, boolean attached) {
-        Ageing ageing = Ageing.of(player.player());
+        Ageing ageing = Ageing.of(Cricketer.player(player));
         if (player.age() >= ageing.retiredBy()) {
             return 1;
         }

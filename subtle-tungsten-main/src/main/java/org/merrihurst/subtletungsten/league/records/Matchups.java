@@ -92,7 +92,7 @@ public record Matchups(Map<Integer, Map<Integer, Dismissals>> byBatter) {
      */
     public HeadToHead between(List<LeaguePlayer> players) {
         Map<Integer, String> names = new HashMap<>();
-        players.forEach(p -> names.put(p.id(), p.player().name()));
+        players.forEach(p -> names.put(p.id(), p.name()));
         Map<String, Map<String, Dismissals>> known = new HashMap<>();
         names.forEach((batter, name) -> bowlersOf(batter).forEach((bowler, dismissals) -> {
             if (names.containsKey(bowler)) {

@@ -4,6 +4,7 @@ import org.jooq.CloseableDSLContext;
 import org.jooq.impl.DSL;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.persistence.AthleteCodec;
 import org.merrihurst.subtletungsten.league.competition.ClubMove;
 import org.merrihurst.subtletungsten.league.competition.GroundGrading;
 import org.merrihurst.subtletungsten.league.competition.PointsSystem;
@@ -30,7 +31,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class PreHistoryTest {
 
-    private static final JsonMapper JSON = JsonMapper.builder().build();
+    private static final JsonMapper JSON = JsonMapper.builder().addModule(AthleteCodec.cricket()).build();
     private static final PreHistory PRE_HISTORY = new PreHistory(new PlayerGenerator());
 
     private static ClubRepository repository;
@@ -224,7 +225,7 @@ class PreHistoryTest {
     @Test
     void pastGreatsAreGeneratedPlayersWithNewNames() {
         assertTrue(history.greats().size() > 50, "Only " + history.greats().size() + " past greats");
-        Set<String> names = history.greats().stream().map(great -> great.player().player().name())
+        Set<String> names = history.greats().stream().map(great -> great.player().name())
                 .collect(Collectors.toSet());
         assertEquals(history.greats().size(), names.size());
         assertTrue(history.greats().stream().allMatch(great -> great.player().id() < 0));
@@ -237,7 +238,7 @@ class PreHistoryTest {
         }
         // A career can have the history keep clear of the names of its own players
         History avoiding = PRE_HISTORY.play(repository.clubs(), repository.rivalries(), GROUNDS, 11, names);
-        assertTrue(avoiding.greats().stream().noneMatch(great -> names.contains(great.player().player().name())));
+        assertTrue(avoiding.greats().stream().noneMatch(great -> names.contains(great.player().name())));
         assertEquals(history.greats().size(), avoiding.greats().size());
     }
 

@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league;
 
+import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
@@ -39,7 +40,7 @@ public final class LeagueFixtures {
         for (int i = 0; i < 11; i++) {
             Player player = Players.named(name + " " + (i + 1)).batting(BATTING[i], BattingHand.RIGHT)
                     .bowling(BOWLING[i], BowlingArm.RIGHT, STYLES[i]).keeper(i == 6).build();
-            xi.add(new LeaguePlayer(clubId * 100 + i, player, 25, "English", false, 90));
+            xi.add(new LeaguePlayer(clubId * 100 + i, new Cricketer(player), 25, "English", false, 90));
         }
         return new FixtureSide(clubId, name, xi, null);
     }

@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.web.controller;
 
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.model.players.Players;
 
@@ -24,6 +25,6 @@ class PlayerPagesTest {
     }
 
     private static LeaguePlayer aged(int age) {
-        return new LeaguePlayer(1, Players.named("Batter").batting(60).bowling(10).build(), age, "English", false, 60);
+        return new LeaguePlayer(1, new Cricketer(Players.named("Batter").batting(60).bowling(10).build()), age, "English", false, 60);
     }
 }

@@ -4,6 +4,8 @@ import org.jooq.CloseableDSLContext;
 import org.jooq.impl.DSL;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.league.cricket.Cricketer;
+import org.merrihurst.subtletungsten.persistence.AthleteCodec;
 import org.merrihurst.subtletungsten.model.league.Club;
 import org.merrihurst.subtletungsten.model.league.ClubKind;
 import org.merrihurst.subtletungsten.model.league.Contract;
@@ -28,7 +30,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class WorldGeneratorTest {
 
-    private static final JsonMapper JSON = JsonMapper.builder().build();
+    private static final JsonMapper JSON = JsonMapper.builder().addModule(AthleteCodec.cricket()).build();
     private static final PlayerGenerator PLAYERS = new PlayerGenerator();
 
     private static ClubRepository clubs;
@@ -75,27 +77,27 @@ class WorldGeneratorTest {
         assertTrue(world.freeAgents().size() >= 36, "two squads' worth: " + world.freeAgents().size());
         Set<Integer> contracted = world.contracts().stream().map(Contract::playerId).collect(Collectors.toSet());
         assertTrue(world.freeAgents().stream().noneMatch(p -> contracted.contains(p.id())));
-        assertTrue(world.freeAgents().stream().anyMatch(p -> p.player().wicketkeeper()));
+        assertTrue(world.freeAgents().stream().anyMatch(p -> Cricketer.player(p).wicketkeeper()));
     }
 
     @Test
     void namesAreUniqueAndNotFamous() {
         assertEquals(world.players().size(), world.names().size());
         Set<String> famous = Names.famousNames();
-        assertTrue(world.players().stream().noneMatch(p -> famous.contains(p.player().name())));
+        assertTrue(world.players().stream().noneMatch(p -> famous.contains(p.name())));
     }
 
     @Test
     void aLegalSideCanAlwaysBePicked() {
         for (ClubRoster roster : world.rosters()) {
             List<LeaguePlayer> home = roster.players().stream().filter(p -> !p.overseas()).toList();
-            List<LeaguePlayer> keepers = home.stream().filter(p -> p.player().wicketkeeper()).toList();
+            List<LeaguePlayer> keepers = home.stream().filter(p -> Cricketer.player(p).wicketkeeper()).toList();
             assertTrue(keepers.size() >= 2);
-            assertTrue(home.stream().filter(p -> p.player().bowlingAttributes().overallRating()
-                    > p.player().battingAttributes().overallRating()).count() >= 4);
+            assertTrue(home.stream().filter(p -> Cricketer.player(p).bowlingAttributes().overallRating()
+                    > Cricketer.player(p).battingAttributes().overallRating()).count() >= 4);
             List<Player> squad = new ArrayList<>();
-            squad.add(keepers.getFirst().player());
-            home.stream().map(LeaguePlayer::player).filter(p -> !squad.contains(p)).limit(14).forEach(squad::add);
+            squad.add(Cricketer.player(keepers.getFirst()));
+            home.stream().map(Cricketer::player).filter(p -> !squad.contains(p)).limit(14).forEach(squad::add);
             Set<String> eleven = squad.stream().limit(11).map(Player::name).collect(Collectors.toSet());
             assertEquals(11, new Squad(squad, "A squad", 1, eleven).defaultTeam().players().size());
         }
@@ -111,7 +113,7 @@ class WorldGeneratorTest {
 
         double above = 100;
         for (Standard standard : Standard.values()) {
-            double ability = byStandard.get(standard).stream().mapToInt(p -> PlayerGenerator.ability(p.player()))
+            double ability = byStandard.get(standard).stream().mapToInt(p -> PlayerGenerator.ability(Cricketer.player(p)))
                     .average().orElseThrow();
             assertTrue(ability < above - 4, standard + " " + ability);
             above = ability;
@@ -121,9 +123,9 @@ class WorldGeneratorTest {
         }
 
         double topAverage = byStandard.get(Standard.DIVISION_ONE).stream()
-                .mapToInt(p -> PlayerGenerator.ability(p.player())).average().orElseThrow();
+                .mapToInt(p -> PlayerGenerator.ability(Cricketer.player(p))).average().orElseThrow();
         assertTrue(byStandard.get(Standard.DIVISION_FOUR).stream()
-                .anyMatch(p -> PlayerGenerator.ability(p.player()) > topAverage));
+                .anyMatch(p -> PlayerGenerator.ability(Cricketer.player(p)) > topAverage));
     }
 
     @Test
@@ -156,7 +158,7 @@ class WorldGeneratorTest {
     @Test
     void abilitiesAreWithinWhatTheirPotentialAllows() {
         for (LeaguePlayer player : world.players()) {
-            assertTrue(player.potential() >= PlayerGenerator.ability(player.player()));
+            assertTrue(player.potential() >= PlayerGenerator.ability(Cricketer.player(player)));
             assertTrue(player.potential() <= 100);
             assertTrue(player.age() >= 17 && player.age() <= 38);
         }
@@ -174,7 +176,7 @@ class WorldGeneratorTest {
         assertTrue(intake.stream().allMatch(p -> p.age() >= 16 && p.age() <= 19 && !p.overseas()));
         assertEquals(Set.of("English", "Welsh"),
                 intake.stream().map(LeaguePlayer::nationality).collect(Collectors.toSet()));
-        double ability = intake.stream().mapToInt(p -> PlayerGenerator.ability(p.player())).average().orElseThrow();
+        double ability = intake.stream().mapToInt(p -> PlayerGenerator.ability(Cricketer.player(p))).average().orElseThrow();
         double potential = intake.stream().mapToInt(LeaguePlayer::potential).average().orElseThrow();
         assertTrue(ability < 50, "ability " + ability);
         assertTrue(potential > ability + 12, "potential " + potential);

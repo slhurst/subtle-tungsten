@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.career;
 
+import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.league.market.MarketBook;
 import org.merrihurst.subtletungsten.league.market.PlayerValuation;
 import org.merrihurst.subtletungsten.league.squad.Candidate;
@@ -91,7 +92,7 @@ final class DressingRooms {
         for (DressingRoom.Member member : squad) {
             if (after.wantsAway(member.id()) && !before.wantsAway(member.id())) {
                 DressingRoom.Grievance grievance = after.mood(member.id()).grievance();
-                news.add(new NewsItem(career.season(), career.week(), member.player().player().name()
+                news.add(new NewsItem(career.season(), career.week(), member.player().name()
                         + " is unsettled and has asked to leave" + (grievance == null ? ""
                         : " (" + grievance.label().toLowerCase(Locale.ROOT) + ")")));
             }
@@ -144,7 +145,7 @@ final class DressingRooms {
     private static List<DressingRoom.Member> members(MarketBook book, int clubId) {
         return book.state().contracts().stream().filter(c -> c.clubId() == clubId)
                 .map(c -> new DressingRoom.Member(book.player(c.playerId()),
-                        PlayerValuation.ability(book.player(c.playerId()).player()), c.annualWage()))
+                        PlayerValuation.ability(book.player(c.playerId())), c.annualWage()))
                 .toList();
     }
 }

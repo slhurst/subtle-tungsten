@@ -9,8 +9,8 @@ import org.merrihurst.subtletungsten.league.career.ClubService;
 import org.merrihurst.subtletungsten.league.career.Clubs;
 import org.merrihurst.subtletungsten.league.career.SquadDesk;
 import org.merrihurst.subtletungsten.league.competition.Rivalries;
-import org.merrihurst.subtletungsten.league.market.PlayerValuation;
-import org.merrihurst.subtletungsten.league.market.Role;
+import org.merrihurst.subtletungsten.league.cricket.Cricketer;
+import org.merrihurst.subtletungsten.league.cricket.Role;
 import org.merrihurst.subtletungsten.league.squad.Candidate;
 import org.merrihurst.subtletungsten.league.squad.CareerLine;
 import org.merrihurst.subtletungsten.league.squad.CareerRecord;
@@ -131,7 +131,7 @@ public class SquadPickController {
      * @return whether the club captain leads the side shown, or why the captain is chosen for this match
      */
     static String clubCaptainNote(LeaguePlayer captain, Selection shown) {
-        String name = captain.player().name();
+        String name = captain.name();
         return shown.xi().contains(captain.id())
                 ? name + " is club captain and captains this side."
                 : name + ", the club captain, isn't in this side, so another captains it.";
@@ -157,8 +157,8 @@ public class SquadPickController {
                         Temperament.loyalty(Temperament.seasonsAt(
                                 records.getOrDefault(c.player().id(), CareerRecord.NONE), mine),
                                 career.squads().academy().homeGrown(c.player().id(), mine)),
-                        Temperament.susceptibility(c.player()))).thenComparing(c -> c.player().player().name()))
-                .limit(NERVOUS_NAMED).map(c -> c.player().player().name()).toList();
+                        Temperament.susceptibility(c.player()))).thenComparing(c -> c.player().name()))
+                .limit(NERVOUS_NAMED).map(c -> c.player().name()).toList();
         // As Temperament weighs a derby: by seasons at the club and coming through its academy, and by age as well as
         // nature
         String said = "A derby: " + clubs.club(other).name() + " are "
@@ -230,11 +230,11 @@ public class SquadPickController {
         for (int i = 1; i <= XI; i++) {
             slots.add(new Slot(String.valueOf(i), "Bats " + i, chosen.equals(String.valueOf(i))));
         }
-        Player player = c.player().player();
+        Player player = Cricketer.player(c.player());
         boolean canKeep = player.wicketkeeper();
         return new Candidacy(id, player.name(), MarketController.roleLabel(Role.of(player)), style(player), styleInFull(player),
                 c.player().age(),
-                c.player().overseas(), PlayerValuation.ability(player), player.battingAttributes().overallRating(),
+                c.player().overseas(), Cricketer.ability(player), player.battingAttributes().overallRating(),
                 player.bowlingAttributes().overallRating(), String.format("%+d", Math.round(condition.form())),
                 Injuries.ON.risk(c.player(), condition.load()).label(), SquadDesk.tiredness(condition.load()),
                 condition.appearances(), runs(figures), wickets(figures), pickable, why, canKeep,

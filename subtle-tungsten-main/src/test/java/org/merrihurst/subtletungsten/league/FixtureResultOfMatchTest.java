@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.league;
 import org.merrihurst.subtletungsten.model.result.ScoreSummary;
 import com.google.common.collect.ImmutableList;
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.league.squad.Injuries;
 import org.merrihurst.subtletungsten.engine.RainForecast;
 import org.merrihurst.subtletungsten.model.BallResult;
@@ -27,7 +28,7 @@ import org.merrihurst.subtletungsten.model.ground.MatchGround;
 
 import org.merrihurst.subtletungsten.league.coaches.Coaching;
 import org.merrihurst.subtletungsten.league.squad.AfterFixture;
-import org.merrihurst.subtletungsten.league.squad.Development;
+import org.merrihurst.subtletungsten.league.cricket.Development;
 import org.merrihurst.subtletungsten.league.squad.PlayerCondition;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
 import org.merrihurst.subtletungsten.model.players.CaptaincyAttributes;
@@ -116,7 +117,7 @@ class FixtureResultOfMatchTest {
                 new FixtureSide(home.clubId(), home.name(), home.xi(), null, List.of(), captain.id()), oneDay.away(),
                 PitchType.BALANCED, oneDay.seed());
         // Concussed before Kent bat, so the reserve bats in their place and someone else leads the side
-        Team concussed = captained.home().team().withReplacement(captain.player(), reserve);
+        Team concussed = captained.home().team().withReplacement(Cricketer.player(captain), reserve);
         Innings kentBat = InningsFixtures.innings(concussed, essex, MatchType.FIFTY_OVER)
                 .runs(200).wickets(10).overs(40).build();
         Match match = match(MatchType.FIFTY_OVER, kentBat, innings(essex, MatchType.FIFTY_OVER, 150, 3, 50));
@@ -135,7 +136,7 @@ class FixtureResultOfMatchTest {
         assertEquals(24, conditions.get(captain.id()).captained());
         LeaguePlayer after = Development.winter(captain, 24, conditions.get(captain.id()).captained(), 3, true,
                 Coaching.STANDARD, new Random(1));
-        assertEquals(new CaptaincyAttributes(54, 54), after.player().captaincy());
+        assertEquals(new CaptaincyAttributes(54, 54), Cricketer.player(after).captaincy());
     }
 
     @Test

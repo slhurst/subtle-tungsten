@@ -27,7 +27,7 @@ public record MarketState(int season, List<LeaguePlayer> players, List<MarketClu
      */
     public Map<Integer, String> names() {
         Map<Integer, String> names = new HashMap<>();
-        players.forEach(p -> names.put(p.id(), p.player().name()));
+        players.forEach(p -> names.put(p.id(), p.name()));
         return names;
     }
 

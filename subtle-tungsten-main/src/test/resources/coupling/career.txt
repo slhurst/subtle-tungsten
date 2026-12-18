@@ -1,5 +1,6 @@
-# The career rule's allowances (CouplingTest.CAREER): what the career's packages (league.* and model.league) may depend
-# on outside the career, which is cricket's types, the app's, and Spring's or jOOQ's. CouplingTest fails on a
+# The career rule's allowances (CouplingTest.CAREER): what the career's packages (league.* and model.league, but not
+# league.cricket) may depend on outside the career, which is cricket's types, cricket's side of the career's seams
+# (league.cricket), the app's, and Spring's or jOOQ's. CouplingTest fails on a
 # forbidden dependency missing from here and on a line here no longer used, so the list can only shrink as the career
 # becomes a framework (docs/sports-framework.md). A line is "package -> type", the project's named without
 # org.merrihurst.subtletungsten; a nested type or static member counts as its top-level type. Remove a line when its
@@ -29,6 +30,7 @@ league -> engine.ball.AttributeBasedBallCalculator
 league -> engine.mind.Captain
 league -> engine.mind.MatchMinds
 league -> engine.mind.RulebookCaptain
+league -> league.cricket.Cricketer
 league -> model.BallResult
 league -> model.Difficulty
 league -> model.HeadToHead
@@ -66,6 +68,8 @@ league.career -> engine.moment.SeasonDirector
 league.career -> engine.moment.SeasonScene
 league.career -> engine.moment.Stakes
 league.career -> engine.moment.Stands
+league.career -> league.cricket.Cricketer
+league.career -> league.cricket.Role
 league.career -> match.MatchService
 league.career -> match.MatchSetup
 league.career -> match.Occasions
@@ -129,9 +133,6 @@ league.history -> model.result.SideScore
 league.history -> org.springframework.stereotype.Component
 
 league.market -> model.Difficulty
-league.market -> model.players.CaptaincyAttributes
-league.market -> model.players.Player
-league.market -> model.players.Team
 
 league.records -> engine.moment.RecordBars
 league.records -> model.BallResult
@@ -153,15 +154,14 @@ league.records -> model.scorekeeping.PartOver
 league.squad -> engine.Form
 league.squad -> engine.Knocks
 league.squad -> engine.Workload
-league.squad -> model.players.BattingAttributes
+league.squad -> league.cricket.Cricketer
 league.squad -> model.players.BowlingAttributes
 league.squad -> model.players.BowlingStyle
-league.squad -> model.players.CaptaincyAttributes
-league.squad -> model.players.FieldingAttributes
 league.squad -> model.players.Player
 league.squad -> model.players.Squad
 league.squad -> model.players.Team
 
+league.world -> league.cricket.Cricketer
 league.world -> model.Category
 league.world -> model.pitch.PitchType
 league.world -> model.players.BattingAttributes
@@ -177,4 +177,3 @@ league.world -> org.springframework.stereotype.Component
 model.league -> model.Category
 model.league -> model.ground.Boundary
 model.league -> model.pitch.PitchType
-model.league -> model.players.Player

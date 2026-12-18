@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.career;
 
+import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.league.finance.Popularity;
 import org.merrihurst.subtletungsten.league.market.PlayerValuation;
 import org.merrihurst.subtletungsten.league.market.Stopgaps;
@@ -43,7 +44,7 @@ final class Newcomers {
 
     /** The most able first, and of those the oldest, as the nearest to ready. */
     private static final Comparator<LeaguePlayer> BEST = Comparator
-            .<LeaguePlayer>comparingInt(p -> PlayerValuation.ability(p.player()))
+            .<LeaguePlayer>comparingInt(p -> PlayerValuation.ability(p))
             .thenComparingInt(LeaguePlayer::age).thenComparingInt(p -> -p.id());
 
     private final Career career;
@@ -103,7 +104,7 @@ final class Newcomers {
             @Override
             public Optional<LeaguePlayer> academy(int clubId, boolean keeper) {
                 Optional<LeaguePlayer> best = academy.of(clubId).stream()
-                        .filter(p -> !keeper || p.player().wicketkeeper())
+                        .filter(p -> !keeper || Cricketer.player(p).wicketkeeper())
                         .max(BEST);
                 best.ifPresent(p -> academy = academy.promoted(p.id(), clubId));
                 return best;
@@ -140,10 +141,10 @@ final class Newcomers {
     private Set<String> taken() {
         if (names == null) {
             names = new HashSet<>();
-            career.market().players().forEach(p -> names.add(p.player().name()));
-            career.world().amateurRosters().forEach(r -> r.players().forEach(p -> names.add(p.player().name())));
-            career.squads().academy().players().forEach(p -> names.add(p.player().name()));
-            career.women().players().forEach(p -> names.add(p.player().name()));
+            career.market().players().forEach(p -> names.add(p.name()));
+            career.world().amateurRosters().forEach(r -> r.players().forEach(p -> names.add(p.name())));
+            career.squads().academy().players().forEach(p -> names.add(p.name()));
+            career.women().players().forEach(p -> names.add(p.name()));
             nextId = category == Category.MEN ? PlayerIds.nextMan(career) : PlayerIds.nextWoman(career);
         }
         return names;

@@ -1,5 +1,7 @@
 package org.merrihurst.subtletungsten.league.market;
 
+import org.merrihurst.subtletungsten.league.cricket.Cricketer;
+import org.merrihurst.subtletungsten.league.cricket.Role;
 import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.Contract;
 import org.merrihurst.subtletungsten.model.league.Division;
@@ -27,7 +29,7 @@ class MarketWorld {
         BowlingStyle style = role == Role.SPIN ? BowlingStyle.FINGER_SPIN : BowlingStyle.FAST_MEDIUM;
         Player player = Players.named("Player " + id).batting(batting).bowling(bowling, BowlingArm.RIGHT, style)
                 .keeper(role == Role.KEEPER).build();
-        return new LeaguePlayer(id, player, age, "English", overseas, Math.min(100, ability + 5));
+        return new LeaguePlayer(id, new Cricketer(player), age, "English", overseas, Math.min(100, ability + 5));
     }
 
     LeaguePlayer freeAgent(Role role, int ability, int age) {

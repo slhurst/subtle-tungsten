@@ -3,9 +3,9 @@ package org.merrihurst.subtletungsten.league.career;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.board.Board;
 import org.merrihurst.subtletungsten.league.board.Reputation;
+import org.merrihurst.subtletungsten.league.cricket.Role;
 import org.merrihurst.subtletungsten.league.history.History;
 import org.merrihurst.subtletungsten.league.market.Bid;
-import org.merrihurst.subtletungsten.league.market.Role;
 import org.merrihurst.subtletungsten.model.league.Division;
 
 import java.util.List;
@@ -85,7 +85,7 @@ class DeskAndTitlesTest {
         for (int i = 1; i < found.size(); i++) {
             assertTrue(found.get(i - 1).ability() >= found.get(i).ability());
         }
-        String name = found.getFirst().player().player().name().toLowerCase();
+        String name = found.getFirst().player().name().toLowerCase();
         assertTrue(market.search(CAREER, new UserMarket.Search(name, null, 0, false)).stream()
                 .anyMatch(l -> l.player().id() == found.getFirst().player().id()));
         assertTrue(market.search(CAREER, new UserMarket.Search("", Role.KEEPER, 0, false)).stream()
@@ -97,6 +97,6 @@ class DeskAndTitlesTest {
         var names = CAREER.market().names();
         assertEquals(CAREER.market().players().size(), names.size());
         var first = CAREER.market().players().getFirst();
-        assertEquals(first.player().name(), names.get(first.id()));
+        assertEquals(first.name(), names.get(first.id()));
     }
 }
