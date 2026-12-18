@@ -39,7 +39,24 @@ class CouplingTest {
                     "org.springframework", "org.jooq"),
             List.of("league", "model.league"));
 
-    static final List<Rule> RULES = List.of(CAREER);
+    /**
+     * The career's core packages, which a sport without two sides at a home ground uses, kept off the versus layer.
+     * Every package of the career is either here or named in {@link #NOT_CORE}.
+     */
+    static final Rule VERSUS = new Rule("versus",
+            List.of("league.board", "league.career", "league.coaches", "league.commerce", "league.competition",
+                    "league.event", "league.finance", "league.history", "league.market", "league.squad",
+                    "league.world", "model.league"),
+            List.of("league.versus"),
+            List.of());
+
+    /**
+     * The career's packages outside the core: cricket's own, and the versus layer itself, which the rule forbids the
+     * core and so mustn't watch. {@code history} is in the core until the plan's open question about it is settled.
+     */
+    private static final List<String> NOT_CORE = List.of("league.groundspeople", "league.records", "league.versus");
+
+    static final List<Rule> RULES = List.of(CAREER, VERSUS);
 
     private static final List<Path> SOURCES = List.of(
             Path.of("src/main/java"),
@@ -83,6 +100,37 @@ class CouplingTest {
             }
         }
         assertEquals(List.of(), unnamed);
+    }
+
+    @Test
+    void versusRuleSortsEveryPackageOfTheCareer() throws IOException {
+        // A new package of the career would otherwise be outside the core without anyone deciding it should be. Only
+        // the main module has league packages: the api module's part of the career is model.league, which is watched.
+        Path league = SOURCES.getFirst().resolve((Coupling.ROOT + "league").replace('.', '/'));
+        List<String> unsorted = new ArrayList<>();
+        try (Stream<Path> children = Files.list(league)) {
+            children.filter(Files::isDirectory)
+                    .map(child -> "league." + child.getFileName())
+                    .filter(name -> !VERSUS.watches(name) && !NOT_CORE.contains(name))
+                    .forEach(unsorted::add);
+        }
+        assertEquals(List.of(), unsorted);
+    }
+
+    @Test
+    void noPackageIsBothCoreAndNot() {
+        assertEquals(List.of(), NOT_CORE.stream().filter(VERSUS::watches).toList());
+    }
+
+    @Test
+    void coreUsingTheVersusLayerFails() {
+        String source = """
+                package org.merrihurst.subtletungsten.league.competition;
+
+                import org.merrihurst.subtletungsten.league.versus.HomeAndAway;
+                """;
+        assertEquals(List.of("not allowed:     league.competition -> league.versus.HomeAndAway"),
+                Coupling.problems(VERSUS, Coupling.of(source), Set.of()));
     }
 
     @ParameterizedTest

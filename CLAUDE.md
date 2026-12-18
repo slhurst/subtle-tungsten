@@ -96,9 +96,10 @@ ball calculator profiles.
   amateur clubs. Under `org.merrihurst.subtletungsten.league`: `FixtureSimulator` plays a fixture, as the career's
   `event.EventPlayer` for every fixture but the user's own; `competition` (scheduler, calendar, tables, promotion and
   relegation, cup draw), `finance`, `squad`, `market` and `board` are pure rules over the shared records; `history` is
-  the pre-history a career starts from; and `career` joins them. A `Career` is an immutable aggregate (world,
-  competition, money, squads, market, management), `CareerEngine.advance` moves it on a week at a time (`Weekly`,
-  `Rollover`) until a `Decision` needs the user, and `CareerService` is what the web pages
+  the pre-history a career starts from; `versus` is what only a sport of two sides at a home ground needs, which
+  the core packages may use only as `CouplingTest` allows; and `career` joins them. A `Career` is an immutable
+  aggregate (world, competition, money, squads, market, management), `CareerEngine.advance` moves it on a week at a
+  time (`Weekly`, `Rollover`) until a `Decision` needs the user, and `CareerService` is what the web pages
   call. The user's side has a dressing room (`squad.DressingRoom`, `docs/dressing-room.md`): leaving players out,
   underpaying them or taking the captaincy away unsettles them, which `Matchmaking` turns into form for their side
   only, so a content side and every computer side play as if there were none. The user's club's choices go through `ClubChoices` (`UserClubChoices`, falling back to `ComputerChoices`), and `Career.userClubs()` is the set of clubs the computer's market and renewals
