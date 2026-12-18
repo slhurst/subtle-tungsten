@@ -4,6 +4,7 @@ import org.jooq.CloseableDSLContext;
 import org.jooq.impl.DSL;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.league.cricket.CricketAthletes;
 import org.merrihurst.subtletungsten.persistence.AthleteCodec;
 import org.merrihurst.subtletungsten.league.competition.ClubMove;
 import org.merrihurst.subtletungsten.league.competition.GroundGrading;
@@ -32,7 +33,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class PreHistoryTest {
 
     private static final JsonMapper JSON = JsonMapper.builder().addModule(AthleteCodec.cricket()).build();
-    private static final PreHistory PRE_HISTORY = new PreHistory(new PlayerGenerator());
+    private static final PreHistory PRE_HISTORY = new PreHistory(new PlayerGenerator(CricketAthletes.INSTANCE));
 
     private static ClubRepository repository;
     private static final Map<Integer, Ground> GROUNDS = new HashMap<>();

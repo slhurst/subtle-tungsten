@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.league.career;
 
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.league.cricket.CricketAthletes;
 import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.league.finance.Popularity;
 import org.merrihurst.subtletungsten.league.market.MarketBook;
@@ -21,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class NewcomersTest {
 
-    private static final YoungPlayers PLAYERS = new YoungPlayers(new PlayerGenerator());
+    private static final YoungPlayers PLAYERS = new YoungPlayers(new PlayerGenerator(CricketAthletes.INSTANCE));
     private static final int KENT = 18;
 
     private static double meanAbility(double floor, Popularity popularity) {

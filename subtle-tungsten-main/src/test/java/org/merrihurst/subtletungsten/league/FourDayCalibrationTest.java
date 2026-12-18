@@ -6,6 +6,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.Slow;
 import org.merrihurst.subtletungsten.engine.RainForecast;
+import org.merrihurst.subtletungsten.league.cricket.CricketAthletes;
 import org.merrihurst.subtletungsten.league.cricket.CricketConditioning;
 import org.merrihurst.subtletungsten.league.squad.Candidate;
 import org.merrihurst.subtletungsten.league.squad.PlayerCondition;
@@ -54,7 +55,7 @@ class FourDayCalibrationTest {
         try (CloseableDSLContext create = DSL.using("jdbc:sqlite::resource:db/static-data.db?open_mode=1")) {
             clubs = new ClubRepository(create);
         }
-        world = new WorldGenerator(new PlayerGenerator()).generate(clubs.clubs(), clubs.startingDivisions(), 2027,
+        world = new WorldGenerator(new PlayerGenerator(CricketAthletes.INSTANCE)).generate(clubs.clubs(), clubs.startingDivisions(), 2027,
                 new Random(11));
     }
 

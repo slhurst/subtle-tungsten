@@ -65,7 +65,8 @@ public final class CricketLineUp implements LineUp {
         Map<Integer, Candidate> candidates = byId(roster);
         List<Integer> xi = selection.xi();
         List<Player> players = xi.stream().map(candidates::get)
-                .map(c -> Cricketer.player(c.player()).withForm(CricketConditioning.INSTANCE.matchForm(c.condition(), random, 0)))
+                .map(c -> Cricketer.player(c.player())
+                        .withForm(CricketConditioning.INSTANCE.matchForm(c.condition(), random)))
                 .toList();
         Team team = new Team(players, name, id, players.get(xi.indexOf(selection.keeperId())));
         return team.captainedBy(selection.captainId() == null ? Team.bestCaptain(players)
