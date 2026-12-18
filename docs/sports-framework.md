@@ -253,6 +253,10 @@ Add what later phases need to know here: where a seam ended up different from th
 - **Payloads, not type parameters.** `FixtureResult.Detail` and `PlayerPerformance.Figures` are empty interfaces the
   core keeps and never opens; cricket's are `league.cricket.ScoreSummary` and `CricketFigures`, which `CareerMapper`
   maps them to. A race's detail would be the grid and laps, and its figures the points-scoring data.
+- **Cricket's fixture is in `league.cricket`.** `FixtureSimulator`, `FixtureSetup`, `FixtureSide`, `Scoring`,
+  `TieBreaker`, `Influences` and `Verdict` moved there from the league root, and `PlayedFixture` (a result and who
+  was hurt) to `league.event`, so the root holds nothing. `EventPlayer` still takes cricket's `FixtureSetup`, which
+  the career builds itself until a sport's seams come with one `Sport` value; a race's setup would be its grid.
 - **The two-sided rules are in `league.versus`.** The fixture list, the cup, promotion and relegation, ground
   grading, shared grounds and rivalries moved there, and `versus.txt` lists where the core still calls them: the
   weekly loop, the rollover and the pre-history, which phase 5 puts behind a layer.
@@ -262,8 +266,7 @@ Add what later phases need to know here: where a seam ended up different from th
 - **Not done yet.** These still read
   cricket's payload or a home and away club outside `league.cricket` and `league.versus` (`career.txt` lists the
   payload's readers): `LeagueTable` (net run rate, four-day wins), `SeasonAwards`, `SeasonStats`, `SeasonReview`,
-  `Press`, `WeeklyMoney`, `WeeklyOverRates`, `Matchmaking`, `CareerLine` and the league root's `FixtureSimulator`,
-  `Scoring` and `FixtureSetup`. Most are cricket's and want moving to `league.cricket`; the money and match-day ones
+  `Press`, `WeeklyMoney`, `WeeklyOverRates`, `Matchmaking`, `CareerLine` . Most are cricket's and want moving to `league.cricket`; the money and match-day ones
   are phase 5's.
 
 ### Extensions (phase 6)
