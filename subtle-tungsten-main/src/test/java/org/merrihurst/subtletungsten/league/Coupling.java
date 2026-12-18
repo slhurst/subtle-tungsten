@@ -143,7 +143,11 @@ final class Coupling {
             }
             try (Stream<Path> files = Files.walk(root)) {
                 for (Path file : files.filter(f -> f.toString().endsWith(".java")).toList()) {
-                    found.addAll(of(Files.readString(file, StandardCharsets.UTF_8)));
+                    try {
+                        found.addAll(of(Files.readString(file, StandardCharsets.UTF_8)));
+                    } catch (IllegalStateException e) {
+                        throw new IllegalStateException(file + ": " + e.getMessage(), e);
+                    }
                 }
             } catch (IOException e) {
                 throw new UncheckedIOException(e);

@@ -71,7 +71,8 @@ class CouplingTest {
 
     @Test
     void careerRuleNamesEveryTopLevelPackageOfTheProjects() throws IOException {
-        // A new top-level package would otherwise escape the rule without anyone deciding it should.
+        // The career rule names what it forbids rather than forbidding everything outside the career, so a new
+        // top-level package would otherwise escape it without anyone deciding it should.
         List<String> unnamed = new ArrayList<>();
         for (Path source : SOURCES) {
             Path root = source.resolve(Coupling.ROOT.replace('.', '/'));
@@ -120,8 +121,7 @@ class CouplingTest {
 
                 import org.merrihurst.subtletungsten.league.competition.LeagueTable;
                 import org.merrihurst.subtletungsten.model.league.*;
-                import java.util.ArrayList;
-import java.util.List;
+                import java.util.List;
 
                 record Fixture() {
                 }
