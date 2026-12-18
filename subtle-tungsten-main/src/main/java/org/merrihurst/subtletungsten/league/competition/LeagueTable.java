@@ -44,10 +44,10 @@ public record LeagueTable(Division division, List<Standing> standings) {
                 .toList();
         for (Fixture fixture : counted) {
             FixtureResult result = played.get(fixture.id());
-            tallies.get(fixture.homeClubId())
-                    .add(fixture.format(), result.outcome(), Outcome.HOME_WIN, result.home(), result.away(), system);
-            tallies.get(fixture.awayClubId())
-                    .add(fixture.format(), result.outcome(), Outcome.AWAY_WIN, result.away(), result.home(), system);
+            tallies.get(fixture.homeClubId()).add(fixture.format(), result.classification(), result.home(),
+                    result.away(), system);
+            tallies.get(fixture.awayClubId()).add(fixture.format(), result.classification(), result.away(),
+                    result.home(), system);
         }
         for (PointsDeduction deduction : deductions) {
             Tally tally = tallies.get(deduction.clubId());
@@ -123,8 +123,8 @@ public record LeagueTable(Division division, List<Standing> standings) {
             Tally away = among.get(fixture.awayClubId());
             if (home != null && away != null) {
                 FixtureResult result = results.get(fixture.id());
-                home.add(fixture.format(), result.outcome(), Outcome.HOME_WIN, result.home(), result.away(), system);
-                away.add(fixture.format(), result.outcome(), Outcome.AWAY_WIN, result.away(), result.home(), system);
+                home.add(fixture.format(), result.classification(), result.home(), result.away(), system);
+                away.add(fixture.format(), result.classification(), result.away(), result.home(), system);
             }
         }
         Map<Integer, Integer> points = new HashMap<>();
@@ -152,40 +152,42 @@ public record LeagueTable(Division division, List<Standing> standings) {
             this.clubId = clubId;
         }
 
-        private void add(CompetitionFormat format, Outcome outcome, Outcome winning, SideScore own, SideScore other,
+        private void add(CompetitionFormat format, Classification finish, SideScore own, SideScore other,
                          PointsSystem system) {
             PointsSystem.FormatPoints worth = system.of(format);
             boolean fourDay = format == CompetitionFormat.FOUR_DAY;
-            if (outcome == (canBeDrawn(format) ? Outcome.NO_RESULT : Outcome.DRAW)) {
-                throw new IllegalArgumentException("A " + format + " match can't end in " + outcome);
-            }
             played++;
-            switch (outcome) {
-                case HOME_WIN, AWAY_WIN -> {
-                    if (outcome == winning) {
+            switch (finish.status()) {
+                case FINISHED -> {
+                    if (finish.won(clubId)) {
                         won++;
                         fourDayWins += fourDay ? 1 : 0;
                         points += worth.win();
-                    } else {
+                    } else if (finish.lost(clubId)) {
                         lost++;
+                    } else if (finish.tied()) {
+                        tied++;
+                        points += worth.tie();
+                    } else {
+                        throw new IllegalArgumentException(clubId + " wasn't in a match it's counted for: " + finish);
                     }
                 }
-                case TIE -> {
-                    tied++;
-                    points += worth.tie();
+                // Started but not finished: a draw in a multi-day match, and no result in any other
+                case UNFINISHED -> {
+                    if (canBeDrawn(format)) {
+                        drawn++;
+                        points += worth.draw();
+                    } else {
+                        noResult++;
+                        points += worth.washedOut();
+                    }
                 }
-                case DRAW -> {
-                    drawn++;
-                    points += worth.draw();
-                }
-                // NO_RESULT and ABANDONED. This is the default for SpotBugs's sake, so an outcome added later counts as a washout
-                // here until it has a case of its own
-                default -> {
+                case NOT_STARTED -> {
                     noResult++;
                     points += worth.washedOut();
                 }
             }
-            if (!fourDay && outcome != Outcome.NO_RESULT && outcome != Outcome.ABANDONED) {
+            if (!fourDay && finish.status() == Classification.Status.FINISHED) {
                 runsFor += own.runs();
                 ballsFor += own.netRunRateBalls();
                 runsAgainst += other.runs();

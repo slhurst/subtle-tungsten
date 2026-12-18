@@ -4,9 +4,9 @@ import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.FixtureSetup;
 import org.merrihurst.subtletungsten.league.PlayedFixture;
 import org.merrihurst.subtletungsten.league.event.EventPlayer;
+import org.merrihurst.subtletungsten.league.versus.Outcome;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
-import org.merrihurst.subtletungsten.model.league.Outcome;
 import org.merrihurst.subtletungsten.model.league.SideScore;
 
 import java.util.List;
@@ -32,7 +32,7 @@ class SlowOverRatesTest {
                 return quick;
             }
             FixtureResult r = quick.result();
-            return new PlayedFixture(new FixtureResult(r.fixtureId(), r.outcome(), r.home(), r.away(),
+            return new PlayedFixture(new FixtureResult(r.fixtureId(), r.classification(), r.home(), r.away(),
                     r.performances(), r.summary(), r.daysPlayed(), r.innings(), 2, 0), quick.injured());
         }
     }
@@ -66,12 +66,12 @@ class SlowOverRatesTest {
 
     @Test
     void aSideThatKeptUpLosesNothing() {
-        assertEquals(0, new FixtureResult(1, Outcome.DRAW,
+        assertEquals(0, new FixtureResult(1, Outcome.DRAW.between(1, 2),
                 SideScore.NONE,
                 SideScore.NONE, List.of(), "", 4, List.of())
                 .homeOversShort());
         assertThrows(IllegalArgumentException.class, () -> new FixtureResult(1,
-                Outcome.DRAW,
+                Outcome.DRAW.between(1, 2),
                 SideScore.NONE,
                 SideScore.NONE, List.of(), "", 4, List.of(), -1, 0));
     }

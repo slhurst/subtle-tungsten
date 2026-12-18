@@ -8,6 +8,7 @@ import org.merrihurst.subtletungsten.engine.RainForecast;
 import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.league.squad.Injuries;
 import org.merrihurst.subtletungsten.league.squad.Temperament;
+import org.merrihurst.subtletungsten.league.versus.Outcome;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Category;
@@ -16,13 +17,13 @@ import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.Reserves;
 import org.merrihurst.subtletungsten.model.ground.Boundary;
 import org.merrihurst.subtletungsten.model.ground.MatchGround;
+import org.merrihurst.subtletungsten.model.league.Classification;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
 import org.merrihurst.subtletungsten.model.league.InningsScore;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
-import org.merrihurst.subtletungsten.model.league.Outcome;
 import org.merrihurst.subtletungsten.model.league.PlayerPerformance;
 import org.merrihurst.subtletungsten.model.pitch.PitchType;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
@@ -503,7 +504,7 @@ class FixtureSimulatorTest {
     @Test
     void rainCanWashOutAMatch() {
         PlayedFixture washedOut = first(CompetitionFormat.T20, 0,
-                s -> s.played().result().outcome() == Outcome.ABANDONED).played();
+                s -> s.played().result().classification().status() == Classification.Status.NOT_STARTED).played();
 
         assertEquals(0, washedOut.result().daysPlayed());
         assertEquals("Match abandoned without a ball bowled", washedOut.result().summary());
@@ -512,7 +513,7 @@ class FixtureSimulatorTest {
     @Test
     void rainCanLeaveAMatchWithoutAResult() {
         PlayedFixture noResult = first(CompetitionFormat.ONE_DAY, 0,
-                s -> s.played().result().outcome() == Outcome.NO_RESULT).played();
+                s -> s.played().result().classification().status() == Classification.Status.UNFINISHED).played();
 
         assertEquals("No result", noResult.result().summary());
         assertEquals(1, noResult.result().daysPlayed());
@@ -535,7 +536,7 @@ class FixtureSimulatorTest {
         FixtureSimulator.Simulation cup = LongStream.range(0, 3000)
                 .mapToObj(id -> simulator.simulate(LeagueFixtures.setup(id, CompetitionFormat.ONE_DAY,
                         PitchType.BALANCED, 0)))
-                .filter(s -> s.played().result().outcome() == Outcome.NO_RESULT)
+                .filter(s -> s.played().result().classification().status() == Classification.Status.UNFINISHED)
                 .map(s -> LeagueFixtures.setup(s.match().id(), CompetitionFormat.ONE_DAY, PitchType.BALANCED, 1))
                 .map(setup -> Map.entry(setup, simulator.simulate(setup)))
                 .filter(e -> e.getValue().match().weather().equals(simulator.reserveDayWeatherOf(
@@ -545,8 +546,7 @@ class FixtureSimulatorTest {
                 .findFirst()
                 .orElseThrow();
 
-        assertTrue(cup.played().result().outcome() == Outcome.HOME_WIN
-                || cup.played().result().outcome() == Outcome.AWAY_WIN);
+        assertTrue(cup.played().result().classification().decided());
         assertEquals(2, cup.played().result().daysPlayed());
     }
 
@@ -564,7 +564,7 @@ class FixtureSimulatorTest {
     @Test
     void theReserveDaysWeatherAndCoinAreTheOnesASimulationDraws() {
         FixtureSimulator.Simulation league = first(CompetitionFormat.ONE_DAY, 0,
-                s -> s.played().result().outcome() == Outcome.ABANDONED);
+                s -> s.played().result().classification().status() == Classification.Status.NOT_STARTED);
         FixtureSetup cup = LeagueFixtures.setup(league.match().id(), CompetitionFormat.ONE_DAY, PitchType.BALANCED, 1);
 
         Match replayed = simulator.simulate(cup).match();
@@ -579,13 +579,13 @@ class FixtureSimulatorTest {
     @Test
     void aWashoutOnTheReserveDayIsStillSettled() {
         FixtureSimulator.Simulation league = first(CompetitionFormat.ONE_DAY, 0,
-                s -> s.played().result().outcome() == Outcome.ABANDONED);
+                s -> s.played().result().classification().status() == Classification.Status.NOT_STARTED);
         FixtureSetup cup = LeagueFixtures.setup(league.match().id(), CompetitionFormat.ONE_DAY, PitchType.BALANCED, 1);
         int hurt = cup.home().xi().getFirst().id();
 
         PlayedFixture played = simulator.playedOnReserveDay(cup, league.match(), 1, Set.of(hurt));
 
-        assertTrue(played.result().outcome() == Outcome.HOME_WIN || played.result().outcome() == Outcome.AWAY_WIN);
+        assertTrue(played.result().classification().decided());
         assertEquals(1, played.result().daysPlayed());
         assertEquals(Set.of(hurt), played.injured());
     }

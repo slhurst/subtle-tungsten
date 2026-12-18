@@ -1,12 +1,12 @@
 package org.merrihurst.subtletungsten.league.competition;
 
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.league.versus.Outcome;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
 import org.merrihurst.subtletungsten.model.league.InningsScore;
-import org.merrihurst.subtletungsten.model.league.Outcome;
 import org.merrihurst.subtletungsten.model.league.Rivalry;
 import org.merrihurst.subtletungsten.model.league.SideScore;
 
@@ -54,7 +54,7 @@ class RivalriesTest {
 
     /** A result whose home side batted first and made {@code homeRuns}, the away side replying with its wickets. */
     private static FixtureResult result(Fixture fixture, Outcome outcome, int homeRuns, int awayRuns, int awayWickets) {
-        return new FixtureResult(fixture.id(), outcome, new SideScore(homeRuns, 10, 300),
+        return new FixtureResult(fixture.id(), outcome.classify(fixture), new SideScore(homeRuns, 10, 300),
                 new SideScore(awayRuns, awayWickets, 300), List.of(), "", 1,
                 List.of(new InningsScore(fixture.homeClubId(), homeRuns, 10, 300, false, List.of(), List.of()),
                         new InningsScore(fixture.awayClubId(), awayRuns, awayWickets, 300, false, List.of(),
@@ -159,7 +159,7 @@ class RivalriesTest {
         assertTrue(Rivalries.close(t20, result(t20, Outcome.TIE, 150, 150, 10)));
         assertFalse(Rivalries.close(t20, result(t20, Outcome.NO_RESULT, 150, 40, 1)));
         // A result kept without its innings can't say
-        assertFalse(Rivalries.close(t20, new FixtureResult(1, Outcome.HOME_WIN, new SideScore(150, 10, 120),
+        assertFalse(Rivalries.close(t20, new FixtureResult(1, Outcome.HOME_WIN.classify(t20), new SideScore(150, 10, 120),
                 new SideScore(149, 10, 120), List.of(), "", 1)));
     }
 

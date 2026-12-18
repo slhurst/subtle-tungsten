@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.league.competition;
 
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.league.versus.Outcome;
 import org.merrihurst.subtletungsten.model.league.*;
 
 import java.util.*;
@@ -12,8 +13,8 @@ class CupDrawTest {
     private final CupDraw cup = new CupDraw();
     private final List<Integer> amateurs = Leagues.ids(101, 160);
 
-    private static FixtureResult result(long fixture, Outcome outcome) {
-        return new FixtureResult(fixture, outcome, SideScore.NONE, SideScore.NONE, List.of(), "", 1);
+    private static FixtureResult result(Fixture tie, Outcome outcome) {
+        return new FixtureResult(tie.id(), outcome.classify(tie), SideScore.NONE, SideScore.NONE, List.of(), "", 1);
     }
 
     @Test
@@ -42,7 +43,7 @@ class CupDrawTest {
             }
             assertEquals(new HashSet<>(entrants), drawn);
             List<FixtureResult> results = draw.ties().stream()
-                    .map(tie -> result(tie.id(), random.nextBoolean() ? Outcome.HOME_WIN : Outcome.AWAY_WIN))
+                    .map(tie -> result(tie, random.nextBoolean() ? Outcome.HOME_WIN : Outcome.AWAY_WIN))
                     .toList();
             through = draw.winners(results);
             assertEquals(round.survivors(), through.size(), round.label());
@@ -86,7 +87,7 @@ class CupDrawTest {
     void aCupTieNeedsAWinner() {
         CupRoundDraw draw = cup.draw(CupRound.FINAL, 2027, List.of(1, 2), 7, new Random(1));
         assertThrows(NullPointerException.class, () -> draw.winners(List.of()));
-        assertThrows(IllegalArgumentException.class, () -> draw.winners(List.of(result(7, Outcome.TIE))));
+        assertThrows(IllegalArgumentException.class, () -> draw.winners(List.of(result(draw.ties().getFirst(), Outcome.TIE))));
     }
 
     @Test

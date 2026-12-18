@@ -20,11 +20,11 @@ import org.merrihurst.subtletungsten.league.competition.Standing;
 import org.merrihurst.subtletungsten.league.finance.ClubFinances;
 import org.merrihurst.subtletungsten.league.finance.SlotType;
 import org.merrihurst.subtletungsten.league.squad.SeasonDays;
+import org.merrihurst.subtletungsten.league.versus.Outcome;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
-import org.merrihurst.subtletungsten.model.league.Outcome;
 import org.merrihurst.subtletungsten.repository.ClubRepository;
 import org.merrihurst.subtletungsten.web.ClientSession;
 import org.springframework.http.CacheControl;
@@ -255,10 +255,8 @@ public class CareerHubController {
     }
 
     private static ResultView result(Fixture fixture, FixtureResult result, Clubs names, int club) {
-        boolean home = fixture.homeClubId() == club;
-        boolean won = result.outcome() == (home ? Outcome.HOME_WIN : Outcome.AWAY_WIN);
-        boolean lost = result.outcome() == (home ? Outcome.AWAY_WIN : Outcome.HOME_WIN);
-        String verdict = switch (result.outcome()) {
+        boolean won = result.classification().won(club);
+        String verdict = switch (Outcome.of(fixture, result)) {
             case HOME_WIN, AWAY_WIN -> won ? "Won" : "Lost";
             case TIE -> "Tied";
             case DRAW -> "Drawn";
@@ -266,7 +264,8 @@ public class CareerHubController {
             case ABANDONED -> "Abandoned";
         };
         return new ResultView(fixture.id(), names.describe(fixture), FixtureScores.of(fixture, result),
-                result.summary(), verdict, won ? "text-bg-success" : lost ? "text-bg-danger" : "text-bg-secondary");
+                result.summary(), verdict, won ? "text-bg-success"
+                : result.classification().lost(club) ? "text-bg-danger" : "text-bg-secondary");
     }
 
     private static Celebrations celebrations(Career career) {

@@ -18,7 +18,7 @@ import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
-import org.merrihurst.subtletungsten.model.league.Outcome;
+import org.merrihurst.subtletungsten.model.league.Classification;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -170,10 +170,8 @@ final class WeeklyBoards implements WeeklyStep {
         }
         double points = 0;
         for (Fixture fixture : recent) {
-            Outcome outcome = byId.get(fixture.id()).outcome();
-            boolean home = fixture.homeClubId() == clubId;
-            points += outcome == Outcome.HOME_WIN ? (home ? 1 : 0)
-                    : outcome == Outcome.AWAY_WIN ? (home ? 0 : 1) : 0.5;
+            Classification finish = byId.get(fixture.id()).classification();
+            points += finish.won(clubId) ? 1 : finish.lost(clubId) ? 0 : 0.5;
         }
         return points / recent.size();
     }

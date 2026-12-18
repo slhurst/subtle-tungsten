@@ -4,11 +4,11 @@ import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.Clubs;
 import org.merrihurst.subtletungsten.league.career.Worlds;
+import org.merrihurst.subtletungsten.league.versus.Outcome;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
 import org.merrihurst.subtletungsten.model.league.InningsScore;
-import org.merrihurst.subtletungsten.model.league.Outcome;
 import org.merrihurst.subtletungsten.model.league.SideScore;
 
 import java.util.Arrays;
@@ -34,7 +34,7 @@ class CareerScorecardTest {
     }
 
     private static FixtureResult result(Fixture fixture, Outcome outcome, String summary, InningsScore... innings) {
-        return new FixtureResult(fixture.id(), outcome, new SideScore(1, 1, 0), new SideScore(2, 2, 0), List.of(),
+        return new FixtureResult(fixture.id(), outcome.classify(fixture), new SideScore(1, 1, 0), new SideScore(2, 2, 0), List.of(),
                 summary, 1, List.of(innings));
     }
 
@@ -68,7 +68,7 @@ class CareerScorecardTest {
     @Test
     void aResultKeptWithoutItsInningsShowsTheTotals() {
         Fixture fixture = fixture(CompetitionFormat.FOUR_DAY);
-        FixtureResult result = new FixtureResult(fixture.id(), Outcome.DRAW, new SideScore(400, 12, 0),
+        FixtureResult result = new FixtureResult(fixture.id(), Outcome.DRAW.classify(fixture), new SideScore(400, 12, 0),
                 new SideScore(350, 10, 0), List.of(), "Match drawn", 4);
         assertEquals("400/12 v 350/10", FixtureScores.of(fixture, result));
         CareerScorecardController.ScorecardPage page = page(fixture, result);

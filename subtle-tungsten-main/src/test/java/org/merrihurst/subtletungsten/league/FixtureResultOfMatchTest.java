@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.league.squad.Injuries;
 import org.merrihurst.subtletungsten.engine.RainForecast;
+import org.merrihurst.subtletungsten.league.versus.Outcome;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
@@ -14,7 +15,6 @@ import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
 import org.merrihurst.subtletungsten.model.league.InningsScore;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
-import org.merrihurst.subtletungsten.model.league.Outcome;
 import org.merrihurst.subtletungsten.model.league.PlayerPerformance;
 import org.merrihurst.subtletungsten.model.league.SideScore;
 import org.merrihurst.subtletungsten.model.pitch.PitchType;
@@ -76,7 +76,7 @@ class FixtureResultOfMatchTest {
 
         FixtureResult result = simulator.resultOf(oneDay, match);
 
-        assertEquals(Outcome.HOME_WIN, result.outcome());
+        assertEquals(Outcome.HOME_WIN, Outcome.of(oneDay.fixture(), result));
         assertEquals("Kent won by 50 runs", result.summary());
         // Bowled out, so its runs count over all 50 overs
         assertEquals(new SideScore(200, 10, 300), result.home());
@@ -233,7 +233,7 @@ class FixtureResultOfMatchTest {
 
         FixtureResult result = simulator.resultOf(fourDay, match);
 
-        assertEquals(Outcome.DRAW, result.outcome());
+        assertEquals(Outcome.DRAW, Outcome.of(fourDay.fixture(), result));
         assertEquals("Match drawn", result.summary());
         assertEquals(4, result.daysPlayed());
         assertEquals(500, result.away().runs());
@@ -247,7 +247,7 @@ class FixtureResultOfMatchTest {
 
         FixtureResult result = simulator.resultOf(cup, match);
 
-        assertTrue(result.outcome() == Outcome.HOME_WIN || result.outcome() == Outcome.AWAY_WIN);
+        assertTrue(result.classification().decided());
         assertTrue(result.summary().startsWith("Match tied: "), result.summary());
         assertEquals(180, result.home().runs());
         assertEquals(result, simulator.resultOf(cup, match));
@@ -258,7 +258,7 @@ class FixtureResultOfMatchTest {
         Match match = match(MatchType.FIFTY_OVER, innings(kent, MatchType.FIFTY_OVER, 180, 4, 50),
                 innings(essex, MatchType.FIFTY_OVER, 180, 6, 50));
 
-        assertEquals(Outcome.TIE, simulator.resultOf(oneDay, match).outcome());
+        assertEquals(Outcome.TIE, Outcome.of(oneDay.fixture(), simulator.resultOf(oneDay, match)));
     }
 
     @Test
