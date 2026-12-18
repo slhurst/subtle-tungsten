@@ -51,7 +51,7 @@ public final class MatchDayTakings implements IncomeSource {
     /**
      * How many of its latest crowds a club remembers.
      */
-    public static final int FILLS_KEPT = 8;
+    private static final int FILLS_KEPT = 8;
     /** The women's generator's second argument after the season, for the women's crowds; the week comes after. */
     private static final int WOMENS_CROWDS = 11;
     /** How much bigger a double-header's crowd is than the bigger of its two matches' would be. */

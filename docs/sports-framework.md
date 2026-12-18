@@ -350,6 +350,8 @@ Add what later phases need to know here: where a seam ended up different from th
   Cricket's is `league.cricket.MatchDayTakings`, which holds everything that knew a fixture's home ground, its days and
   its weather, the cup's shared gates and prizes and the double-headers. `FinanceEngine` still turns a home day into
   its gate, food, merchandise and boxes, and posts the grounds lines, so `HomeDay` and those lines are still the core's.
+  `Takings.evenings` (where a double-header's halves are) is cricket's and wants a holder on cricket's side, and the
+  source writes the week's fills and news into maps it's given rather than returning them.
 - **`StadiumService` is the versus layer's.** A ground graded against the division above is a two-sided club's.
 - **What's left** (`versus.txt`): the weekly loop's cup (`WeeklyCup`, `CupState`), the rollover's promotion and
   relegation (`RolloverDivisions`, `RolloverVerdicts`, `ClubMove`, `SeasonMovement`), the fixture list
