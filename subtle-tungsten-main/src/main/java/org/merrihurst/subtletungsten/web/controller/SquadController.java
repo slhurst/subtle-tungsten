@@ -121,7 +121,7 @@ public class SquadController {
         private static final SquadOrder ABILITY =
                 new SquadOrder("best first", Comparator.comparingInt(PlayerRow::ability).reversed());
 
-        private static final Map<String, SquadOrder> FIXED = Map.of(
+        static final Map<String, SquadOrder> FIXED = Map.of(
                 "ABILITY", ABILITY,
                 "NAME", new SquadOrder("by name", Comparator.comparing(PlayerRow::name)),
                 "AGE", new SquadOrder("youngest first", Comparator.comparingInt(PlayerRow::age)),
@@ -152,18 +152,17 @@ public class SquadController {
     /**
      * The squad page: the players, those lent out, and the wage bill against the board's budget.
      *
-     * @param academy how many youngsters are in the club's academy
-     * @param next    the next fixture, if there is one this season
+     * @param academy       how many youngsters are in the club's academy
+     * @param next          the next fixture, if there is one this season
      * @param ordered       how the players are ordered, in words
      * @param ratingColumns the sport's ratings, a column of the table each
-     * @param clubCaptain the club captain's name, or {@code null} if the captain is chosen fixture by fixture
-     * @param captains    whom the user can appoint club captain
+     * @param clubCaptain   the club captain's name, or {@code null} if the captain is chosen fixture by fixture
+     * @param captains      whom the user can appoint club captain
      */
     record SquadPage(CareerPages.Menu menu, String club, List<PlayerRow> players, List<PlayerRow> lentOut,
                      boolean anyLentOut, String wageBill, String wageBudget, boolean overBudget, int size,
                      long fullTime, Next next, int academy, String ordered, List<StatBook.Rating> ratingColumns,
-                     String clubCaptain,
-                     List<CaptainChoice> captains) {
+                     String clubCaptain, List<CaptainChoice> captains) {
     }
 
     /**

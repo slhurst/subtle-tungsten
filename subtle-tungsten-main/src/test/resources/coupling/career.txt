@@ -16,6 +16,7 @@ league.career -> engine.moment.Stakes
 league.career -> engine.moment.Stands
 league.career -> league.cricket.CricketConditioning
 league.career -> league.cricket.CricketLineUp
+league.career -> league.cricket.CricketTable
 league.career -> league.cricket.Cricketer
 league.career -> league.cricket.FixtureSetup
 league.career -> league.cricket.FixtureSide
@@ -66,8 +67,6 @@ league.commerce -> org.springframework.stereotype.Component
 league.commerce -> repository.CareerRepository
 league.commerce -> repository.ClubRepository
 
-league.competition -> league.cricket.ScoreSummary
-league.competition -> league.cricket.SideScore
 league.competition -> model.Category
 
 league.finance -> engine.Groundkeeping
@@ -82,6 +81,7 @@ league.groundspeople -> model.players.BowlingAttributes
 league.groundspeople -> model.players.Player
 
 league.history -> engine.mind.MatchMinds
+league.history -> league.cricket.CricketTable
 league.history -> league.cricket.ScoreSummary
 league.history -> league.cricket.SideScore
 league.history -> model.Category

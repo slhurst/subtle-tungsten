@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.history;
 
+import org.merrihurst.subtletungsten.league.cricket.CricketTable;
 import org.merrihurst.subtletungsten.league.competition.LeagueTable;
 import org.merrihurst.subtletungsten.league.competition.Standing;
 import org.merrihurst.subtletungsten.league.cricket.ScoreSummary;
@@ -343,7 +344,7 @@ public final class PreHistory {
                     }
                 }
             }
-            return LeagueTable.of(division, ids, fixtures, played, List.of(), era.points(),
+            return LeagueTable.of(division, ids, fixtures, played, List.of(), era.points(), CricketTable.RULES,
                     new SplittableRandom(lotsSeed + season * 10L + division.ordinal()));
         }
 

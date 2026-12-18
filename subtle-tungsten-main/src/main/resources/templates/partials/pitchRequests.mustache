@@ -1,0 +1,12 @@
+{{! Cricket's: the pitch the club asks its groundsperson for at home in each format, from the groundspeople's extension }}
+<h3 class="h6 mt-3">What you ask for</h3>
+<p class="text-body-secondary small">The pitch you'd like at home in each format. The better your groundsperson, the likelier they are to give it to you, and more so for their specialism and for a pitch your ground leans to anyway. You can ask differently for one fixture from the fixture list.</p>
+<form action="/career/stadium/pitches" method="post" class="row g-2 align-items-end" id="standing">
+    {{#standing}}<div class="col-12 col-md-3">
+        <label for="standing-{{format}}" class="form-label">{{label}}</label>
+        <select class="form-select" id="standing-{{format}}" name="{{format}}">
+            {{#choices}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/choices}}
+        </select>
+    </div>{{/standing}}
+    <div class="col-auto"><button type="submit" class="btn btn-outline-primary">Ask</button></div>
+</form>
