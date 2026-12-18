@@ -34,9 +34,10 @@ public final class CareerMapper {
      * read without the steps it was written to need.
      * <p>
      * Version 13 moved the groundspeople into the career's extensions ({@link ExtensionStates}). A save of 12 would
-     * read as a career with none, so it's refused like the rest.
+     * read as a career with none, so it's refused like the rest. Version 14 moved the record book, the matchups and
+     * the feats there too.
      */
-    public static final int FORMAT_VERSION = 13;
+    public static final int FORMAT_VERSION = 14;
 
     /**
      * What the user is told of a career saved by an older version of the app.
