@@ -9,8 +9,10 @@ import org.merrihurst.subtletungsten.league.career.ClubService;
 import org.merrihurst.subtletungsten.league.career.Clubs;
 import org.merrihurst.subtletungsten.league.career.SquadDesk;
 import org.merrihurst.subtletungsten.league.competition.Rivalries;
+import org.merrihurst.subtletungsten.league.cricket.CricketLineUp;
 import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.league.cricket.Role;
+import org.merrihurst.subtletungsten.league.cricket.SquadSelector;
 import org.merrihurst.subtletungsten.league.squad.Candidate;
 import org.merrihurst.subtletungsten.league.squad.CareerLine;
 import org.merrihurst.subtletungsten.league.squad.CareerRecord;
@@ -18,7 +20,6 @@ import org.merrihurst.subtletungsten.league.squad.Injuries;
 import org.merrihurst.subtletungsten.league.squad.PlayerCondition;
 import org.merrihurst.subtletungsten.league.squad.SeasonDays;
 import org.merrihurst.subtletungsten.league.squad.Selection;
-import org.merrihurst.subtletungsten.league.squad.SquadSelector;
 import org.merrihurst.subtletungsten.league.squad.Temperament;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Fixture;
@@ -185,7 +186,7 @@ public class SquadPickController {
         int day = SeasonDays.start(fixture);
         CareerEngine.Conditions conditions = engine.conditionsOf(career, fixture);
         Map<Integer, CareerRecord> records = career.squads().records();
-        Integer captainId = shown.captainIn(roster);
+        Integer captainId = CricketLineUp.captainIn(shown, roster);
         List<Candidacy> candidates = roster.stream()
                 .map(c -> candidacy(c, shown, captainId, day, records.getOrDefault(c.player().id(), CareerRecord.NONE)
                         .in(fixture.format())))

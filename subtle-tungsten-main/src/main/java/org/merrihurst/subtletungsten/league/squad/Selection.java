@@ -1,26 +1,16 @@
 package org.merrihurst.subtletungsten.league.squad;
 
-import org.merrihurst.subtletungsten.league.cricket.Cricketer;
-import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
-import org.merrihurst.subtletungsten.model.players.Player;
-import org.merrihurst.subtletungsten.model.players.Squad;
-import org.merrihurst.subtletungsten.model.players.Team;
-
 import java.util.List;
-import java.util.Map;
-import java.util.function.Function;
-import java.util.random.RandomGenerator;
-import java.util.stream.Collectors;
 
 /**
- * A club's match squad and XI for a fixture.
+ * A club's match squad and XI for a fixture. What the sport makes of it in a match is the sport's (cricket's is
+ * {@code CricketLineUp}).
  *
  * @param squad    the match squad's player ids, the XI first
  * @param xi       the XI's player ids, in batting order
  * @param keeperId who keeps wicket
- * @param captainId who captains, or {@code null} for whoever of the XI would best captain it (see
- *                  {@link Team#bestCaptain}), as the computer's selectors choose and a career saved before captains
- *                  reads
+ * @param captainId who captains, or {@code null} for whoever of the XI would best captain it, as the computer's
+ *                  selectors choose
  */
 public record Selection(List<Integer> squad, List<Integer> xi, int keeperId, Integer captainId) {
     public Selection {
@@ -51,47 +41,5 @@ public record Selection(List<Integer> squad, List<Integer> xi, int keeperId, Int
     public Selection captainedBy(Integer clubCaptain) {
         return clubCaptain == null || !xi.contains(clubCaptain) || clubCaptain.equals(captainId) ? this
                 : new Selection(squad, xi, keeperId, clubCaptain);
-    }
-
-    /**
-     * @return the id of who captains: the one chosen, or whoever of the XI would best captain it, or {@code null} if
-     * nobody would (see {@link Team#bestCaptain})
-     */
-    public Integer captainIn(List<Candidate> roster) {
-        if (captainId != null) {
-            return captainId;
-        }
-        Map<Integer, Candidate> candidates = byId(roster);
-        Player best = Team.bestCaptain(xi.stream().map(id -> Cricketer.player(candidates.get(id).player())).toList());
-        return best == null ? null
-                : xi.stream().filter(id -> Cricketer.player(candidates.get(id).player()).equals(best)).findFirst().orElseThrow();
-    }
-
-    /**
-     * @param roster the club's players, with their condition
-     * @return the match squad, whose default XI is the selected one
-     */
-    public Squad matchSquad(List<Candidate> roster, String name, long id) {
-        Map<Integer, Player> players = byId(roster).entrySet().stream()
-                .collect(Collectors.toMap(Map.Entry::getKey, e -> Cricketer.player(e.getValue().player())));
-        return new Squad(squad.stream().map(players::get).toList(), name, id,
-                xi.stream().map(player -> players.get(player).name()).collect(Collectors.toSet()));
-    }
-
-    /**
-     * @return the XI as the match engine plays it, in each player's form for the day, drawn in batting order
-     */
-    public Team team(List<Candidate> roster, String name, long id, RandomGenerator random) {
-        Map<Integer, Candidate> candidates = byId(roster);
-        List<Player> players = xi.stream().map(candidates::get)
-                .map(c -> Cricketer.player(c.player()).withForm(c.condition().matchForm(random)))
-                .toList();
-        Team team = new Team(players, name, id, players.get(xi.indexOf(keeperId)));
-        return team.captainedBy(captainId == null ? Team.bestCaptain(players) : players.get(xi.indexOf(captainId)));
-    }
-
-    private static Map<Integer, Candidate> byId(List<Candidate> roster) {
-        Function<Candidate, LeaguePlayer> player = Candidate::player;
-        return roster.stream().collect(Collectors.toMap(player.andThen(LeaguePlayer::id), Function.identity()));
     }
 }
