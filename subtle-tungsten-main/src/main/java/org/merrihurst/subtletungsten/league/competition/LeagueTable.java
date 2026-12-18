@@ -84,14 +84,6 @@ public record LeagueTable(Division division, List<Standing> standings) {
                 .orElseThrow(() -> new IllegalArgumentException(clubId + " isn't in " + division.inSentence()));
     }
 
-    /**
-     * Whether a match in the format can be drawn. A multi-day match that isn't finished is a draw, and a limited-overs
-     * one is a no result instead.
-     */
-    public static boolean canBeDrawn(CompetitionFormat format) {
-        return format == CompetitionFormat.FOUR_DAY;
-    }
-
     private static final class Tally {
         private final int clubId;
         private int played;
@@ -131,7 +123,7 @@ public record LeagueTable(Division division, List<Standing> standings) {
                 }
                 // Started but not finished: a draw in a multi-day match, and no result in any other
                 case UNFINISHED -> {
-                    if (canBeDrawn(format)) {
+                    if (format.canBeDrawn()) {
                         drawn++;
                     } else {
                         noResult++;
