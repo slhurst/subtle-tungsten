@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.web.controller;
 
+import org.merrihurst.subtletungsten.league.cricket.CricketTable;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.merrihurst.subtletungsten.league.career.Career;
@@ -190,10 +191,11 @@ public class CareerTablesController {
     }
 
     static Row row(Standing s, Clubs names, OptionalInt mine, String zone, List<FormView> form) {
+        CricketTable.Row cricket = CricketTable.Row.of(s);
         return new Row(s.position(), s.clubId(), names.club(s.clubId()).name(),
                 mine.isPresent() && mine.getAsInt() == s.clubId(), s.played(), s.won(), s.lost(), s.tied(), s.drawn(),
-                s.noResult(), s.fourDayWins(), s.points(), s.deducted() != 0, s.deducted(),
-                s.netRunRate() == null ? "" : String.format("%+.2f", s.netRunRate()), zone, form, link(s.clubId()));
+                s.noResult(), cricket.fourDayWins(), s.points(), s.deducted() != 0, s.deducted(),
+                cricket.netRunRate() == null ? "" : String.format("%+.2f", cricket.netRunRate()), zone, form, link(s.clubId()));
     }
 
     /**

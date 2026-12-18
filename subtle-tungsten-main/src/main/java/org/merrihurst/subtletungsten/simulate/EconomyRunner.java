@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.simulate;
 
+import org.merrihurst.subtletungsten.league.cricket.CricketTable;
 import org.jooq.CloseableDSLContext;
 import org.jooq.impl.DSL;
 import org.merrihurst.subtletungsten.engine.RainForecast;
@@ -274,7 +275,7 @@ public final class EconomyRunner {
                 List<Fixture> fixtures = career.competition().fixtures().stream()
                         .filter(f -> f.format() == format).toList();
                 LeagueTable table = LeagueTable.of(division, members, fixtures, results, List.of(),
-                        PointsSystem.STANDARD, new java.util.Random(0));
+                        PointsSystem.STANDARD, CricketTable.RULES, new java.util.Random(0));
                 for (Standing standing : table.standings()) {
                     points.get(standing.clubId())[format.ordinal()] = standing.points();
                 }

@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.web.controller;
 
+import org.merrihurst.subtletungsten.league.cricket.CricketTable;
 import com.samskivert.mustache.Mustache;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.career.Career;
@@ -40,9 +41,9 @@ class CareerTablesControllerTest {
         Career career = Worlds.founded();
         Clubs names = new Clubs(Worlds.CLUBS, career);
         CareerTablesController.Row docked = CareerTablesController.row(
-                new Standing(1, 1, 2, 2, 0, 0, 0, 0, 0, 8, 12, 0.5), names, OptionalInt.empty(), null, List.of());
+                new Standing(1, 1, 2, 2, 0, 0, 0, 0, 8, 12, new CricketTable.Row(0, 0.5)), names, OptionalInt.empty(), null, List.of());
         CareerTablesController.Row clean = CareerTablesController.row(
-                new Standing(2, 2, 2, 1, 1, 0, 0, 0, 0, 4, 0, null), names, OptionalInt.empty(), null, List.of());
+                new Standing(2, 2, 2, 1, 1, 0, 0, 0, 4, 0, new CricketTable.Row(0, null)), names, OptionalInt.empty(), null, List.of());
 
         String page = render(List.of(docked, clean));
 
@@ -67,7 +68,7 @@ class CareerTablesControllerTest {
         Career career = Worlds.founded();
         assertEquals(Map.of(), CareerTablesController.form(career, Division.TWO), "nothing is played before the season");
         CareerTablesController.Row row = CareerTablesController.row(
-                new Standing(1, 1, 2, 2, 0, 0, 0, 0, 0, 8, 0, 0.5), new Clubs(Worlds.CLUBS, career),
+                new Standing(1, 1, 2, 2, 0, 0, 0, 0, 8, 0, new CricketTable.Row(0, 0.5)), new Clubs(Worlds.CLUBS, career),
                 OptionalInt.empty(), "st-up", List.of(new CareerTablesController.FormView("W", "text-bg-success", "Won")));
         String page = render(List.of(row));
         assertTrue(page.contains("class=\"st-up\"") && page.contains("(Won)</span>"), page);

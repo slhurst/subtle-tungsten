@@ -1,11 +1,13 @@
 package org.merrihurst.subtletungsten.league.competition;
 
+import org.merrihurst.subtletungsten.league.cricket.CricketTable;
 import org.merrihurst.subtletungsten.league.cricket.ScoreSummary;
 import org.merrihurst.subtletungsten.league.cricket.SideScore;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.versus.Outcome;
 import org.merrihurst.subtletungsten.model.league.*;
 import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.module.SimpleModule;
 
 import java.util.*;
 
@@ -32,7 +34,7 @@ class LeagueTableTest {
 
     private LeagueTable table(List<Integer> clubs, PointsDeduction... deductions) {
         return LeagueTable.of(Division.ONE, clubs, fixtures, results, List.of(deductions), PointsSystem.STANDARD,
-                new Random(1));
+                CricketTable.RULES, new Random(1));
     }
 
     @Test
@@ -57,7 +59,7 @@ class LeagueTableTest {
         assertEquals(1, first.position());
         assertEquals(4, first.played());
         assertEquals(1, first.won());
-        assertEquals(1, first.fourDayWins());
+        assertEquals(1, CricketTable.Row.of(first).fourDayWins());
         assertEquals(1, first.tied());
         assertEquals(1, first.drawn());
         assertEquals(1, first.noResult());
@@ -137,7 +139,7 @@ class LeagueTableTest {
             play(T20, 3 - quicker, 3, NO_RESULT, new SideScore(90, 0, 30), SideScore.NONE);
             LeagueTable table = table(List.of(1, 2, 3, 4));
             assertEquals(List.of(quicker, 3 - quicker), table.clubIds().subList(0, 2));
-            assertEquals(4.0, table.standingOf(quicker).netRunRate(), 1e-9);
+            assertEquals(4.0, CricketTable.Row.of(table.standingOf(quicker)).netRunRate(), 1e-9);
         }
     }
 
@@ -146,10 +148,10 @@ class LeagueTableTest {
         play(T20, 1, 2, NO_RESULT, new SideScore(150, 3, 100), new SideScore(20, 1, 20));
         play(ONE_DAY, 1, 2, ABANDONED, new SideScore(50, 0, 60), new SideScore(0, 0, 0));
         LeagueTable table = table(List.of(1, 2));
-        assertNull(table.standingOf(1).netRunRate());
-        assertNull(table.standingOf(2).netRunRate());
+        assertNull(CricketTable.Row.of(table.standingOf(1)).netRunRate());
+        assertNull(CricketTable.Row.of(table.standingOf(2)).netRunRate());
         play(ONE_DAY, 1, 2, HOME_WIN, new SideScore(240, 6, 300), new SideScore(120, 10, 300));
-        assertEquals(2.4, table().standingOf(1).netRunRate(), 1e-9);
+        assertEquals(2.4, CricketTable.Row.of(table().standingOf(1)).netRunRate(), 1e-9);
     }
 
     private LeagueTable table() {
@@ -161,10 +163,10 @@ class LeagueTableTest {
         Set<List<Integer>> orders = new HashSet<>();
         for (int seed = 0; seed < 20; seed++) {
             LeagueTable table = LeagueTable.of(Division.ONE, List.of(3, 1, 2), List.of(), List.of(), List.of(),
-                    PointsSystem.STANDARD, new Random(seed));
+                    PointsSystem.STANDARD, CricketTable.RULES, new Random(seed));
             assertEquals(table, LeagueTable.of(Division.ONE, List.of(1, 2, 3), List.of(), List.of(), List.of(),
-                    PointsSystem.STANDARD, new Random(seed)));
-            assertNull(table.standings().getFirst().netRunRate());
+                    PointsSystem.STANDARD, CricketTable.RULES, new Random(seed)));
+            assertNull(CricketTable.Row.of(table.standings().getFirst()).netRunRate());
             orders.add(table.clubIds());
         }
         assertTrue(orders.size() > 1);
@@ -192,7 +194,9 @@ class LeagueTableTest {
     void survivesBeingSaved() {
         play(ONE_DAY, 1, 2, HOME_WIN, new SideScore(10, 0, 6), new SideScore(5, 0, 6));
         LeagueTable table = table(List.of(1, 2));
-        JsonMapper json = JsonMapper.builder().build();
+        // A sport's columns are saved as its own type, as a save maps a result's detail
+        JsonMapper json = JsonMapper.builder().addModule(new SimpleModule()
+                .addAbstractTypeMapping(Standing.Detail.class, CricketTable.Row.class)).build();
         assertEquals(table, json.readValue(json.writeValueAsString(table), LeagueTable.class));
     }
 }

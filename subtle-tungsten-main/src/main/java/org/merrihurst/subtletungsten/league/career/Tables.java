@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.career;
 
+import org.merrihurst.subtletungsten.league.cricket.CricketTable;
 import org.merrihurst.subtletungsten.league.competition.LeagueTable;
 import org.merrihurst.subtletungsten.league.competition.PointsDeduction;
 import org.merrihurst.subtletungsten.league.competition.PointsSystem;
@@ -81,7 +82,7 @@ public final class Tables {
                 .toList();
         // Lots are drawn from the same generator each time, so a table never reorders between looks
         return LeagueTable.of(division, competition.members().get(division), competition.fixtures(),
-                results, deductions, POINTS,
+                results, deductions, POINTS, CricketTable.RULES,
                 Streams.of(career.seed(), Purpose.LOTS, career.season(), 0));
     }
 
