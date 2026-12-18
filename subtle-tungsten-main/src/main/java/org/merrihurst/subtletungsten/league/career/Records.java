@@ -4,6 +4,7 @@ import org.merrihurst.subtletungsten.league.records.Achievement;
 import org.merrihurst.subtletungsten.league.records.Achievements;
 import org.merrihurst.subtletungsten.league.records.ClubLeaders;
 import org.merrihurst.subtletungsten.league.records.Feat;
+import org.merrihurst.subtletungsten.league.records.Feats;
 import org.merrihurst.subtletungsten.league.records.RecordBook;
 import java.util.Objects;
 import org.merrihurst.subtletungsten.league.records.Matchups;
@@ -43,7 +44,7 @@ public final class Records {
      * @param results the full results of the week's fixtures, by fixture id
      */
     static Career after(Career career, List<Fixture> fixtures, Map<Long, FixtureResult> results) {
-        RecordBook book = career.recordBook();
+        RecordBook book = career.extension(RecordBook.EXTENSION);
         // In a settled order, as the first to do something keeps the record from those who only equal it
         for (Fixture fixture : fixtures.stream().sorted(Comparator.comparingLong(Fixture::id)).toList()) {
             FixtureResult result = results.get(fixture.id());
@@ -52,8 +53,9 @@ public final class Records {
                 book = book.after(fixture, result, ground, ClubIds.categoryOf(fixture.homeClubId()));
             }
         }
-        return career.withFeats(feats(career, book, fixtures, results)).withRecordBook(book)
-                .withMatchups(matchups(career, fixtures, results));
+        return career.withExtension(Feats.EXTENSION, new Feats(feats(career, book, fixtures, results)))
+                .withExtension(RecordBook.EXTENSION, book)
+                .withExtension(Matchups.EXTENSION, matchups(career, fixtures, results));
     }
 
     /**
@@ -63,7 +65,7 @@ public final class Records {
                                     Map<Long, FixtureResult> results) {
         OptionalInt managed = career.userClub();
         if (managed.isEmpty()) {
-            return career.feats();
+            return career.extension(Feats.EXTENSION).earned();
         }
         int side = managed.getAsInt();
         List<Feat> found = new ArrayList<>();
@@ -75,10 +77,11 @@ public final class Records {
                         new Feat(a, fixture.season(), fixture.week(), side, opponent)));
             }
         }
-        RecordBook.broken(career.recordBook(), book).stream().filter(mark -> mark.clubId() == side).findFirst()
+        RecordBook.broken(career.extension(RecordBook.EXTENSION), book).stream().filter(mark -> mark.clubId() == side)
+                .findFirst()
                 .ifPresent(mark -> found.add(new Feat(Achievement.RECORD_BREAKERS, mark.season(), mark.week(), side,
                         mark.opponentId())));
-        return Achievements.adding(career.feats(), found);
+        return Achievements.adding(career.extension(Feats.EXTENSION).earned(), found);
     }
 
     /**
@@ -98,7 +101,8 @@ public final class Records {
      */
     static List<NewsItem> news(Career before, Career after, Clubs clubs) {
         List<NewsItem> news = new ArrayList<>();
-        for (RecordBook.Mark mark : RecordBook.broken(before.recordBook(), after.recordBook())) {
+        for (RecordBook.Mark mark : RecordBook.broken(before.extension(RecordBook.EXTENSION),
+                after.extension(RecordBook.EXTENSION))) {
             if (toldOf(mark, before, after)) {
                 news.add(new NewsItem(before.season(), before.week(), "New record: " + describe(mark, clubs)));
             }
@@ -108,7 +112,8 @@ public final class Records {
             leader(before, after, side.getAsInt(), CareerLine::runs, CLUB_RUNS, "run scorer", clubs, news);
             leader(before, after, side.getAsInt(), CareerLine::wickets, CLUB_WICKETS, "wicket taker", clubs, news);
         }
-        news.addAll(achievementNews(before.feats(), after.feats(), before.season(), before.week()));
+        news.addAll(achievementNews(before.extension(Feats.EXTENSION).earned(), after.extension(Feats.EXTENSION).earned(),
+                before.season(), before.week()));
         return news;
     }
 
@@ -131,7 +136,8 @@ public final class Records {
         int club = side.getAsInt();
         return mark.clubId() == club || mark.opponentId() == club
                 || mark.kind() == RecordKind.HIGHEST_CHASE && mark.ground() == ClubIds.clubOf(club)
-                || before.recordBook().find(mark.kind(), mark.category(), mark.format(), mark.ground(), mark.wicket())
+                || before.extension(RecordBook.EXTENSION)
+                .find(mark.kind(), mark.category(), mark.format(), mark.ground(), mark.wicket())
                 .filter(old -> old.clubId() == club).isPresent();
     }
 
@@ -186,7 +192,7 @@ public final class Records {
      * @return the names of everyone in the game, and of those who have left it that the record book remembers, by id
      */
     public static Map<Integer, String> names(Career career) {
-        Map<Integer, String> names = new HashMap<>(career.recordBook().former());
+        Map<Integer, String> names = new HashMap<>(career.extension(RecordBook.EXTENSION).former());
         players(career).forEach(p -> names.put(p.id(), p.name()));
         return names;
     }
@@ -204,9 +210,9 @@ public final class Records {
     private static Matchups matchups(Career career, List<Fixture> fixtures, Map<Long, FixtureResult> results) {
         OptionalInt side = career.userClub();
         if (side.isEmpty()) {
-            return career.matchups();
+            return career.extension(Matchups.EXTENSION);
         }
-        return career.matchups().after(fixtures.stream()
+        return career.extension(Matchups.EXTENSION).after(fixtures.stream()
                 .filter(f -> f.homeClubId() == side.getAsInt() || f.awayClubId() == side.getAsInt())
                 .map(f -> results.get(f.id())).filter(Objects::nonNull).toList());
     }
@@ -221,7 +227,8 @@ public final class Records {
                 .collect(Collectors.toMap(LeaguePlayer::id, p -> p.name(), (a, _) -> a, HashMap::new));
         players(after).forEach(p -> gone.remove(p.id()));
         // Nobody who has gone meets anyone again, so their part in the matchups goes too
-        return after.withRecordBook(after.recordBook().remembering(gone))
-                .withMatchups(after.matchups().among(players(after).map(LeaguePlayer::id).collect(Collectors.toSet())));
+        return after.withExtension(RecordBook.EXTENSION, after.extension(RecordBook.EXTENSION).remembering(gone))
+                .withExtension(Matchups.EXTENSION, after.extension(Matchups.EXTENSION)
+                        .among(players(after).map(LeaguePlayer::id).collect(Collectors.toSet())));
     }
 }

@@ -77,7 +77,8 @@ ball calculator profiles.
   `static/highlights.js`). A highlight is rebuilt by `InningsView.overBalls`, which also describes the over being
   played, so whatever changes how a ball or its moment is described changes both alike.
 - A manager's achievements (`league.records.Achievements`, `docs/achievements.md`): those of a season are found from the
-  CV; those of a match are saved in `Career.feats` as a week is played, since a season's matches aren't kept.
+  CV; those of a match are saved in `league.records.Feats` (a slot on the career) as a week is played, since a
+  season's matches aren't kept.
 - `docs/awards.md` has the awards: a player of the match (`league.records.PlayerOfTheMatch`, worked out, never saved
   for a match) and each division's season awards (`league.career.SeasonAwards`), which raise `LeaguePlayer.acclaim` and
   through it values and wages.

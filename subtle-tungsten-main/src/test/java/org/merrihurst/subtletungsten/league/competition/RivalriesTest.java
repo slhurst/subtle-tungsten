@@ -1,12 +1,12 @@
 package org.merrihurst.subtletungsten.league.competition;
 
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.league.versus.Outcome;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
 import org.merrihurst.subtletungsten.model.league.InningsScore;
-import org.merrihurst.subtletungsten.league.versus.Outcome;
 import org.merrihurst.subtletungsten.model.league.Rivalry;
 import org.merrihurst.subtletungsten.model.league.SideScore;
 

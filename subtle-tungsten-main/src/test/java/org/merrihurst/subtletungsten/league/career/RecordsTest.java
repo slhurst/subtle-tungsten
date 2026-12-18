@@ -1,7 +1,8 @@
 package org.merrihurst.subtletungsten.league.career;
 
-import org.merrihurst.subtletungsten.model.league.SideScore;
+import org.merrihurst.subtletungsten.league.records.Feats;
 import org.merrihurst.subtletungsten.league.versus.Outcome;
+import org.merrihurst.subtletungsten.model.league.SideScore;
 import org.merrihurst.subtletungsten.model.league.InningsScore;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
 import org.merrihurst.subtletungsten.model.league.Fixture;
@@ -50,9 +51,10 @@ class RecordsTest {
         int club = founded.userClub().orElseThrow();
         List<LeaguePlayer> squad = founded.market().players().stream().limit(2).toList();
         Career before = with(founded, Map.of(squad.get(0).id(), runs(club, 600), squad.get(1).id(), runs(club, 590)))
-                .withRecordBook(RecordBook.EMPTY.with(List.of(score(90, club))));
+                .withExtension(RecordBook.EXTENSION, RecordBook.EMPTY.with(List.of(score(90, club))));
         Career after = with(before, Map.of(squad.get(0).id(), runs(club, 600), squad.get(1).id(), runs(club, 610)))
-                .withRecordBook(before.recordBook().with(List.of(score(101, club))));
+                .withExtension(RecordBook.EXTENSION,
+                        before.extension(RecordBook.EXTENSION).with(List.of(score(101, club))));
 
         List<NewsItem> news = Records.news(before, after, new Clubs(Worlds.CLUBS, after));
 
@@ -65,8 +67,9 @@ class RecordsTest {
     void anotherClubsPartnershipIsNotNews() {
         Career founded = Worlds.founded();
         int other = founded.userClub().orElseThrow() + 1;
-        Career before = founded.withRecordBook(RecordBook.EMPTY.with(List.of(stand(120, other))));
-        Career after = before.withRecordBook(before.recordBook().with(List.of(stand(130, other))));
+        Career before = founded.withExtension(RecordBook.EXTENSION, RecordBook.EMPTY.with(List.of(stand(120, other))));
+        Career after = before.withExtension(RecordBook.EXTENSION,
+                before.extension(RecordBook.EXTENSION).with(List.of(stand(130, other))));
 
         assertEquals(List.of(), Records.news(before, after, new Clubs(Worlds.CLUBS, after)));
     }
@@ -84,7 +87,7 @@ class RecordsTest {
         Career after = before.withWorld(new World(before.world().amateurClubs(), before.world().amateurGrounds(),
                 List.of(), before.world().history()));
 
-        assertEquals(player.name(), Records.remembering(before, after).recordBook().former()
+        assertEquals(player.name(), Records.remembering(before, after).extension(RecordBook.EXTENSION).former()
                 .get(player.id()));
     }
 
@@ -93,8 +96,8 @@ class RecordsTest {
         Career career = Worlds.withRecordsFromFigures(Worlds.endOfFirstSeason());
         Clubs clubs = new Clubs(Worlds.CLUBS, career);
 
-        assertFalse(career.recordBook().marks().isEmpty());
-        career.recordBook().marks().forEach(m -> assertTrue(!Records.describe(m, clubs).isBlank()));
+        assertFalse(career.extension(RecordBook.EXTENSION).marks().isEmpty());
+        career.extension(RecordBook.EXTENSION).marks().forEach(m -> assertTrue(!Records.describe(m, clubs).isBlank()));
     }
 
     @Test
@@ -109,7 +112,7 @@ class RecordsTest {
         Career after = Records.after(career, List.of(ours, theirs),
                 Map.of(ours.id(), wicket(ours, 1, 2), theirs.id(), wicket(theirs, 3, 4)));
 
-        assertEquals(Map.of(1, Map.of(2, new Dismissals(1, 1))), after.matchups().byBatter());
+        assertEquals(Map.of(1, Map.of(2, new Dismissals(1, 1))), after.extension(Matchups.EXTENSION).byBatter());
     }
 
     private static FixtureResult wicket(Fixture fixture, int batter, int bowler) {
@@ -131,10 +134,11 @@ class RecordsTest {
         Career after = Records.after(career, List.of(ours), Map.of(ours.id(), won));
 
         assertEquals(List.of(new Feat(Achievement.TEN_WICKETS, ours.season(), ours.week(), club, ours.awayClubId())),
-                after.feats());
+                after.extension(Feats.EXTENSION).earned());
         assertEquals(List.of("Achievement earned: Without loss"), Records.news(career, after,
                 new Clubs(Worlds.CLUBS, after)).stream().map(NewsItem::text).toList());
-        assertEquals(after.feats(), Records.after(after, List.of(ours), Map.of(ours.id(), won)).feats());
+        assertEquals(after.extension(Feats.EXTENSION),
+                Records.after(after, List.of(ours), Map.of(ours.id(), won)).extension(Feats.EXTENSION));
     }
 
     @Test
@@ -146,7 +150,7 @@ class RecordsTest {
         FixtureSetup plain = setup(founded, fixture);
         LeaguePlayer batter = plain.home().xi().getFirst();
         LeaguePlayer bowler = plain.away().xi().getLast();
-        Career career = founded.withMatchups(new Matchups(Map.of(batter.id(),
+        Career career = founded.withExtension(Matchups.EXTENSION, new Matchups(Map.of(batter.id(),
                 Map.of(bowler.id(), new Dismissals(3, 2)))));
 
         assertTrue(plain.history().nothingKnown());

@@ -6,6 +6,7 @@ import org.merrihurst.subtletungsten.league.FixtureSimulator;
 import org.merrihurst.subtletungsten.league.coaches.Coaching;
 import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.league.market.MarketBook;
+import org.merrihurst.subtletungsten.league.records.Matchups;
 import org.merrihurst.subtletungsten.league.squad.Availability;
 import org.merrihurst.subtletungsten.league.squad.Candidate;
 import org.merrihurst.subtletungsten.league.squad.CareerRecord;
@@ -140,7 +141,7 @@ final class Matchmaking {
                 homeSide = homeSide.withCaptaincy(career.difficulty());
             }
         }
-        HeadToHead history = users ? career.matchups().between(java.util.stream.Stream
+        HeadToHead history = users ? career.extension(Matchups.EXTENSION).between(java.util.stream.Stream
                 .concat(homeSide.xi().stream(), awaySide.xi().stream()).toList()) : HeadToHead.NONE;
         return pitch.onto(FixtureSetup.of(fixture, homeSide, awaySide, pitch.leaning(),
                         FixtureSimulator.seedFor(career.seed(), fixture.id())))
