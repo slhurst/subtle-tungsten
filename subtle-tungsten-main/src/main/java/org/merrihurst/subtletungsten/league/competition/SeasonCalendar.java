@@ -1,6 +1,5 @@
 package org.merrihurst.subtletungsten.league.competition;
 
-import org.merrihurst.subtletungsten.league.versus.CupRound;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
@@ -59,8 +58,14 @@ public final class SeasonCalendar {
         };
     }
 
-    public static int cupWeek(CupRound round) {
-        return CUP.get(round.ordinal());
+    /**
+     * @param round the cup's round as a fixture has it, from 1
+     */
+    public static int cupWeek(int round) {
+        if (round < 1 || round > CUP.size()) {
+            throw new IllegalArgumentException("There is no cup round " + round);
+        }
+        return CUP.get(round - 1);
     }
 
     /**

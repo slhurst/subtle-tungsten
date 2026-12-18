@@ -75,7 +75,7 @@ class SeasonSchedulerTest {
         }
         Set<Integer> midweek = new HashSet<>(SeasonCalendar.leagueWeeks(CompetitionFormat.FOUR_DAY, true));
         for (CupRound round : CupRound.values()) {
-            assertTrue(midweek.add(SeasonCalendar.cupWeek(round)));
+            assertTrue(midweek.add(SeasonCalendar.cupWeek(round.number())));
         }
         SeasonCalendar.reserveWeeks().forEach(week -> assertTrue(midweek.add(week)));
         assertEquals(SeasonCalendar.WEEKS, midweek.size());

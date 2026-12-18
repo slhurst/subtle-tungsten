@@ -19,11 +19,6 @@ league.career -> league.versus.SeasonMovement
 league.career -> league.versus.SeasonScheduler
 league.career -> league.versus.SharedGrounds
 
-# A ground's grading decides whether a club may build, and the calendar and the prize money know the cup's rounds
-league.commerce -> league.versus.GroundGrading
-league.competition -> league.versus.CupRound
-league.finance -> league.versus.CupRound
-
 # The pre-history plays out seasons of the cup and the pyramid before the career starts
 league.history -> league.versus.ClubMove
 league.history -> league.versus.CupDraw

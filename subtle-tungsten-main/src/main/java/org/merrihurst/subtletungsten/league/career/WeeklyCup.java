@@ -76,7 +76,7 @@ final class WeeklyCup implements WeeklyStep {
             return career;
         }
         CupRound round = CupRound.of(cup.nextRound());
-        if (SeasonCalendar.cupWeek(round) != career.week()) {
+        if (SeasonCalendar.cupWeek(round.number()) != career.week()) {
             return career;
         }
         List<Integer> amateurs = career.world().amateurClubs().stream().map(c -> c.id()).toList();

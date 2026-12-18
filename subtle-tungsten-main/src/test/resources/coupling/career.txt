@@ -111,6 +111,8 @@ league.squad -> league.cricket.CricketFigures
 league.versus -> league.cricket.InningsScore
 league.versus -> league.cricket.ScoreSummary
 league.versus -> model.Category
+league.versus -> org.springframework.stereotype.Component
+league.versus -> repository.CareerRepository
 
 league.world -> model.Category
 league.world -> model.pitch.PitchType
