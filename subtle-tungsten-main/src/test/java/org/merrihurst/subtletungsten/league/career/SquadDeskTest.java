@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.career;
 
+import org.merrihurst.subtletungsten.league.cricket.CricketLineUp;
 import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.junit.jupiter.api.Test;
@@ -75,10 +76,10 @@ class SquadDeskTest {
         assertTrue(chosen.squad().size() >= 15);
         assertEquals(chosen.xi(), chosen.squad().subList(0, 11));
 
-        Selection used = new UserClubChoices(new ComputerChoices(Worlds.CLUBS)).selection(picked, 18, fixture, roster);
+        Selection used = new UserClubChoices(new ComputerChoices(Worlds.CLUBS, CricketLineUp.INSTANCE)).selection(picked, 18, fixture, roster);
         assertEquals(reversed, used.xi());
         // Nobody picked, the selectors do
-        assertEquals(suggested, new UserClubChoices(new ComputerChoices(Worlds.CLUBS)).selection(career, 18, fixture, roster));
+        assertEquals(suggested, new UserClubChoices(new ComputerChoices(Worlds.CLUBS, CricketLineUp.INSTANCE)).selection(career, 18, fixture, roster));
     }
 
     @Test
@@ -133,7 +134,7 @@ class SquadDeskTest {
                 "the user is told why their side was dropped");
         assertTrue(DESK.lapsed(picked, fixture, DESK.candidates(picked, fixture)).isEmpty());
         assertTrue(DESK.lapsed(career, fixture, DESK.candidates(career, fixture)).isEmpty());
-        Selection fallback = new UserClubChoices(new ComputerChoices(Worlds.CLUBS)).selection(later, 18, fixture,
+        Selection fallback = new UserClubChoices(new ComputerChoices(Worlds.CLUBS, CricketLineUp.INSTANCE)).selection(later, 18, fixture,
                 DESK.candidates(later, fixture));
         assertFalse(fallback.xi().contains(hurt));
     }
@@ -175,7 +176,7 @@ class SquadDeskTest {
         List<Candidate> roster = DESK.candidates(week1, first);
         int captain = suggested.xi().get(6);
         Career picked = DESK.pick(week1, first.id(), suggested.xi(), Set.of(), suggested.keeperId(), captain);
-        assertEquals(captain, DESK.picked(picked, first).orElseThrow().captainIn(roster));
+        assertEquals(captain, CricketLineUp.captainIn(DESK.picked(picked, first).orElseThrow(), roster));
 
         Map<Integer, String> names = career.market().players().stream()
                 .collect(Collectors.toMap(p -> p.id(), p -> p.name()));
@@ -186,7 +187,7 @@ class SquadDeskTest {
         Career theirs = DESK.pick(week1, first.id(), suggested.xi(), Set.of(), suggested.keeperId());
         CareerEngine.OwnMatch selected = Worlds.ENGINE.prepareOwn(theirs, first.id());
         assertEquals(Team.bestCaptain(selected.playerTeam().players()), selected.playerTeam().captain());
-        assertEquals(names.get(suggested.captainIn(roster)), selected.playerTeam().captain().name());
+        assertEquals(names.get(CricketLineUp.captainIn(suggested, roster)), selected.playerTeam().captain().name());
         // The opposition has a captain too
         assertEquals(Team.bestCaptain(selected.opposition().players()), selected.opposition().captain());
     }
@@ -214,7 +215,7 @@ class SquadDeskTest {
         Selection suggested = DESK.suggest(week1, first);
         List<Candidate> roster = DESK.candidates(week1, first);
         int captain = worstCaptain(suggested, roster);
-        assertNotEquals(captain, suggested.captainIn(roster));
+        assertNotEquals(captain, CricketLineUp.captainIn(suggested, roster));
         Career appointed = DESK.appoint(week1, captain);
         assertEquals(captain, appointed.squads().desk().clubCaptain());
         assertEquals(captain, DESK.clubCaptain(appointed).orElseThrow().id());
@@ -321,7 +322,7 @@ class SquadDeskTest {
             xi.set(xi.indexOf(xi.stream().filter(id -> id != suggested.keeperId()).toList().getLast()), lent);
         }
         Career picked = DESK.pick(back.career(), next.id(), xi, Set.of(), suggested.keeperId());
-        Selection played = new UserClubChoices(new ComputerChoices(Worlds.CLUBS)).selection(picked, 18, next,
+        Selection played = new UserClubChoices(new ComputerChoices(Worlds.CLUBS, CricketLineUp.INSTANCE)).selection(picked, 18, next,
                 DESK.candidates(picked, next));
         assertEquals(lent, played.captainId());
     }

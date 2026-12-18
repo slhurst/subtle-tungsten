@@ -25,7 +25,12 @@ public interface PlayerModel {
     record Season(int appearances, int captained, int facilities, boolean fullTime, Coaching coached) {
 
         /**
-         * A season with the usual coaching and no captaincy, as a youngster's year in an academy is.
+         * A season with the usual coaching and no captaincy, as a youngster's year in an academy is. Its arguments are
+         * in the order of the record's own, less those it fixes.
+         *
+         * @param appearances the fixtures they played, or their academy year's worth of them
+         * @param facilities  the club's, from 1 to 5
+         * @param fullTime    whether they're a professional
          */
         public static Season of(int appearances, int facilities, boolean fullTime) {
             return new Season(appearances, 0, facilities, fullTime, Coaching.STANDARD);

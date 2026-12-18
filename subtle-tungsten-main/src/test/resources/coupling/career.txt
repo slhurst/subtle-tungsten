@@ -69,9 +69,11 @@ league.career -> engine.moment.SeasonDirector
 league.career -> engine.moment.SeasonScene
 league.career -> engine.moment.Stakes
 league.career -> engine.moment.Stands
+league.career -> league.cricket.CricketLineUp
 league.career -> league.cricket.Cricketer
 league.career -> league.cricket.Role
 league.career -> league.cricket.ScoreSummary
+league.career -> league.cricket.SquadSelector
 league.career -> match.MatchService
 league.career -> match.MatchSetup
 league.career -> match.Occasions
@@ -158,10 +160,9 @@ league.squad -> engine.Knocks
 league.squad -> engine.Workload
 league.squad -> league.cricket.CricketFigures
 league.squad -> league.cricket.Cricketer
-league.squad -> model.players.BowlingAttributes
+league.squad -> league.cricket.PlayerType
 league.squad -> model.players.BowlingStyle
 league.squad -> model.players.Player
-league.squad -> model.players.Squad
 league.squad -> model.players.Team
 
 league.world -> league.cricket.Cricketer

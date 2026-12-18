@@ -2,6 +2,8 @@ package org.merrihurst.subtletungsten.league.career;
 
 import org.merrihurst.subtletungsten.league.cricket.ScoreSummary;
 import org.merrihurst.subtletungsten.league.cricket.SideScore;
+import org.merrihurst.subtletungsten.league.cricket.CricketLineUp;
+import org.merrihurst.subtletungsten.league.records.Feats;
 import org.merrihurst.subtletungsten.league.versus.Outcome;
 import org.merrihurst.subtletungsten.league.cricket.InningsScore;
 import org.merrihurst.subtletungsten.league.records.Feats;
@@ -162,7 +164,7 @@ class RecordsTest {
     }
 
     private static FixtureSetup setup(Career career, Fixture fixture) {
-        ComputerChoices computer = new ComputerChoices(Worlds.CLUBS);
+        ComputerChoices computer = new ComputerChoices(Worlds.CLUBS, CricketLineUp.INSTANCE);
         return new Matchmaking(career, new Clubs(Worlds.CLUBS, career),
                 MarketBook.open(career.market(), career.week()), _ -> computer)
                 .setup(fixture, career.squads().conditions());

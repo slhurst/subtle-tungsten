@@ -158,7 +158,8 @@ class UserFinanceTest {
         Career relegated = set.withCompetition(set.competition().withDivisions(divisions));
         assertTrue(TicketService.clamped(relegated, CLUB, dearest).t20() < dearest.t20());
         var choices = new org.merrihurst.subtletungsten.league.career.UserClubChoices(
-                new org.merrihurst.subtletungsten.league.career.ComputerChoices(Worlds.CLUBS));
+                new org.merrihurst.subtletungsten.league.career.ComputerChoices(Worlds.CLUBS,
+                        org.merrihurst.subtletungsten.league.cricket.CricketLineUp.INSTANCE));
         assertEquals(dearest, choices.ticketPrices(set, CLUB));
         TicketPrices kept = choices.ticketPrices(relegated, CLUB);
         for (CompetitionFormat format : CompetitionFormat.values()) {

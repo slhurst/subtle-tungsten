@@ -1,7 +1,9 @@
-package org.merrihurst.subtletungsten.league.squad;
+package org.merrihurst.subtletungsten.league.cricket;
 
 import org.junit.jupiter.api.Test;
-import org.merrihurst.subtletungsten.league.cricket.Cricketer;
+import org.merrihurst.subtletungsten.league.squad.Candidate;
+import org.merrihurst.subtletungsten.league.squad.Selection;
+import org.merrihurst.subtletungsten.league.squad.SquadFixtures;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
@@ -43,10 +45,10 @@ class SquadSelectorTest {
     void buildsTheSquadAndTeamTheEnginePlays() {
         List<Candidate> roster = SquadFixtures.roster();
         Selection selection = select(roster);
-        Squad squad = selection.matchSquad(roster, "Kent", 7);
+        Squad squad = CricketLineUp.matchSquad(selection, roster, "Kent", 7);
         assertEquals(selection.squad().size(), squad.players().size());
         assertEquals(11, squad.defaultXi().size());
-        Team team = selection.team(roster, "Kent", 7, new Random(1));
+        Team team = CricketLineUp.team(selection, roster, "Kent", 7, new Random(1));
         assertEquals("Player 1", team.wicketkeeper().name());
         assertEquals("Player 3", team.players().getFirst().name());
         assertTrue(team.players().stream().anyMatch(p -> p.form() != 0));
