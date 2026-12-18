@@ -21,7 +21,7 @@ These were decided by Sam on 2026-12-18 and shouldn't be reopened without asking
 |---|---|---|
 | 1. Guard rails | Done | #409 |
 | 2. Drop save compatibility | Done | #410 |
-| 3. Generalise the event | In progress | #412, #417 |
+| 3. Generalise the event | In progress | #412, #417, #421 |
 | 4. Player and line-up seams | In progress | #408, #414, #418 |
 | 5. Separate the versus layer | Not started | |
 | 6. Extensions | Done | #413, #416 |

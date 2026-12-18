@@ -1,6 +1,5 @@
 package org.merrihurst.subtletungsten.league.versus;
 
-import org.merrihurst.subtletungsten.league.competition.LeagueTable;
 import org.merrihurst.subtletungsten.model.league.Classification;
 import org.merrihurst.subtletungsten.model.league.Classification.Status;
 import org.merrihurst.subtletungsten.model.league.Fixture;
@@ -38,7 +37,7 @@ public enum Outcome {
                 }
                 throw new IllegalArgumentException("Neither side of " + fixture + " won: " + classification);
             }
-            case UNFINISHED -> LeagueTable.canBeDrawn(fixture.format()) ? DRAW : NO_RESULT;
+            case UNFINISHED -> fixture.format().canBeDrawn() ? DRAW : NO_RESULT;
             case NOT_STARTED -> ABANDONED;
         };
     }

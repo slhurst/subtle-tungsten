@@ -170,7 +170,7 @@ public class CareerTablesController {
         return Arrays.stream(CompetitionFormat.values()).map(format -> {
             PointsSystem.FormatPoints worth = points.of(format);
             return new Scoring(SquadController.format(format), worth.win(), worth.tie(),
-                    LeagueTable.canBeDrawn(format), worth.draw(), worth.washedOut());
+                    format.canBeDrawn(), worth.draw(), worth.washedOut());
         }).toList();
     }
 
