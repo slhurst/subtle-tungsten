@@ -111,7 +111,9 @@ ball calculator profiles.
   `docs/career-download.md`), which holds what `CareerMapper` and `MatchMapper` write. An upload is untrusted: nothing
   is parsed before its signature is checked, and its matches get new ids.
 - `docs/sports-framework.md` plans making the career a framework another sport (motorsport first) can use, in
-  phases with a status table to keep up to date. Read it before reshaping `league.*` or `model.league`. A feature only
+  phases with a status table to keep up to date. Read it before reshaping `league.*` or `model.league`. A career page
+  that isn't cricket's own takes the sport's words from the `league.sport.Glossary` on its menu
+  (`CareerPages.Menu.glossary`), and `CareerWordsTest` pins the cricket words such pages still say, so a new one fails. A feature only
   cricket has keeps its state in a slot of the career's (`league.extension.Extension`, `Career.extension`), not in a
   component of its own; a save reads back only the slots `CricketExtensions` lists.
   A career's player (`LeaguePlayer`) holds an `Athlete` the career doesn't look inside; cricket's is

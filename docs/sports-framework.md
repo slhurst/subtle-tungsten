@@ -26,7 +26,7 @@ These were decided by Sam on 2026-12-18 and shouldn't be reopened without asking
 | 5. Separate the versus layer | In progress | #412 (package), ledger lines |
 | 6. Extensions | Done | #413, #416 |
 | 7. Module split | Not started | |
-| 8. Web | Not started | |
+| 8. Web | In progress | #425 |
 | 9. Proof: a minimal motorsport | Not started | |
 
 ## Where the code stood when this was written
