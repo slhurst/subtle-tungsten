@@ -30,6 +30,8 @@ import java.util.stream.Stream;
  * season, judged on what was done in the division's matches. They're worked out from the players' figures, so nothing
  * is drawn. What they do for a winner is a matter of {@link LeaguePlayer#acclaim}, which raises what they're worth and
  * ask and halves each winter after.
+ * <p>
+ * The career's rollover hands the awards out, so what it calls is public; the awards are cricket's own figures.
  */
 public final class SeasonAwards {
 
