@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.league.competition;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -106,5 +107,17 @@ class StandingsTest {
         Standings drivers = of(List.of(1, 2), races, BY_PLACE, List.of());
         assertEquals(List.of(1, 2), drivers.order());
         assertEquals(6, drivers.pointsOf(1));
+    }
+
+    @Test
+    void anEntrantListedTwiceIsRefused() {
+        assertThrows(IllegalArgumentException.class, () -> Standings.of(List.of(1, 1), races, BY_PLACE, Map.of(),
+                List.of(), new Random(1)));
+    }
+
+    @Test
+    void anEntrantNotInTheStandingsHasNoPoints() {
+        Standings standings = Standings.of(List.of(1, 2), races, BY_PLACE, Map.of(), List.of(), new Random(1));
+        assertThrows(IllegalArgumentException.class, () -> standings.pointsOf(3));
     }
 }
