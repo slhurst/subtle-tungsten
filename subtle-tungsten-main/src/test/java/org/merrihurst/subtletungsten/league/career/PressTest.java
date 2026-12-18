@@ -3,11 +3,11 @@ package org.merrihurst.subtletungsten.league.career;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.competition.CupRound;
 import org.merrihurst.subtletungsten.league.competition.Rivalries;
+import org.merrihurst.subtletungsten.league.versus.Outcome;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
-import org.merrihurst.subtletungsten.league.versus.Outcome;
 import org.merrihurst.subtletungsten.model.league.SideScore;
 import org.merrihurst.subtletungsten.repository.ClubRepository;
 

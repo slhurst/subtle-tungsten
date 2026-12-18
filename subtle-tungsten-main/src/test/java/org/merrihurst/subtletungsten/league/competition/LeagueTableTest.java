@@ -167,6 +167,13 @@ class LeagueTableTest {
     }
 
     @Test
+    void aResultThatIsntTheFixturesIsRefused() {
+        fixtures.add(new Fixture(0, 2027, 1, T20, Division.ONE, 0, 1, 2, false));
+        results.add(new FixtureResult(0, HOME_WIN.between(3, 4), SideScore.NONE, SideScore.NONE, List.of(), "", 1));
+        assertThrows(IllegalArgumentException.class, () -> table(List.of(1, 2)));
+    }
+
+    @Test
     void anUnfinishedMatchIsADrawOnlyInAFormatThatHasThem() {
         // A result keeps only that the match wasn't finished, and the format says what that's called
         play(ONE_DAY, 1, 2, DRAW);

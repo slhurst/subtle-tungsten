@@ -20,11 +20,11 @@ import org.merrihurst.subtletungsten.league.competition.Standing;
 import org.merrihurst.subtletungsten.league.finance.ClubFinances;
 import org.merrihurst.subtletungsten.league.finance.SlotType;
 import org.merrihurst.subtletungsten.league.squad.SeasonDays;
+import org.merrihurst.subtletungsten.league.versus.Outcome;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
-import org.merrihurst.subtletungsten.league.versus.Outcome;
 import org.merrihurst.subtletungsten.repository.ClubRepository;
 import org.merrihurst.subtletungsten.web.ClientSession;
 import org.springframework.http.CacheControl;
@@ -264,7 +264,8 @@ public class CareerHubController {
             case ABANDONED -> "Abandoned";
         };
         return new ResultView(fixture.id(), names.describe(fixture), FixtureScores.of(fixture, result),
-                result.summary(), verdict, won ? "text-bg-success" : result.classification().lost(club) ? "text-bg-danger" : "text-bg-secondary");
+                result.summary(), verdict, won ? "text-bg-success"
+                : result.classification().lost(club) ? "text-bg-danger" : "text-bg-secondary");
     }
 
     private static Celebrations celebrations(Career career) {

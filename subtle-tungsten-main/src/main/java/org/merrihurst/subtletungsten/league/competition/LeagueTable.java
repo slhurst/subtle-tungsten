@@ -165,9 +165,11 @@ public record LeagueTable(Division division, List<Standing> standings) {
                         points += worth.win();
                     } else if (finish.lost(clubId)) {
                         lost++;
-                    } else {
+                    } else if (finish.tied()) {
                         tied++;
                         points += worth.tie();
+                    } else {
+                        throw new IllegalArgumentException(clubId + " wasn't in a match it's counted for: " + finish);
                     }
                 }
                 // Started but not finished: a draw in a multi-day match, and no result in any other

@@ -14,13 +14,13 @@ import org.merrihurst.subtletungsten.league.competition.Standing;
 import org.merrihurst.subtletungsten.league.finance.Cash;
 import org.merrihurst.subtletungsten.league.finance.PrizeMoney;
 import org.merrihurst.subtletungsten.league.squad.SeasonDays;
+import org.merrihurst.subtletungsten.league.versus.Outcome;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
-import org.merrihurst.subtletungsten.league.versus.Outcome;
 import org.merrihurst.subtletungsten.repository.ClubRepository;
 import org.merrihurst.subtletungsten.web.ClientSession;
 import org.springframework.http.HttpStatus;
@@ -226,8 +226,9 @@ public class CareerTablesController {
                 .sorted(Comparator.comparingInt(SeasonDays::start).thenComparingLong(Fixture::id))
                 .forEach(f -> {
                     FixtureResult result = results.get(f.id());
-                    form.computeIfAbsent(f.homeClubId(), _ -> new ArrayList<>()).add(form(Outcome.of(f, result), true));
-                    form.computeIfAbsent(f.awayClubId(), _ -> new ArrayList<>()).add(form(Outcome.of(f, result), false));
+                    Outcome outcome = Outcome.of(f, result);
+                    form.computeIfAbsent(f.homeClubId(), _ -> new ArrayList<>()).add(form(outcome, true));
+                    form.computeIfAbsent(f.awayClubId(), _ -> new ArrayList<>()).add(form(outcome, false));
                 });
         form.replaceAll((_, all) -> List.copyOf(all.subList(Math.max(0, all.size() - FORM), all.size())));
         return form;
