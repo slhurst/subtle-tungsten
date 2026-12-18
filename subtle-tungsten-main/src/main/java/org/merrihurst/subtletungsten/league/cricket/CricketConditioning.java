@@ -22,6 +22,7 @@ import java.util.random.RandomGenerator;
 @Component
 public final class CricketConditioning implements Conditioning {
 
+    /** For tests and for callers outside Spring, which has its own; it holds nothing, so either serves. */
     public static final CricketConditioning INSTANCE = new CricketConditioning();
 
     /** The part of a match's drawn form that is luck on the day rather than carried. */

@@ -23,6 +23,7 @@ import java.util.stream.Collectors;
 @Component
 public final class CricketLineUp implements LineUp {
 
+    /** For tests and for callers outside Spring, which has its own; it holds nothing, so either serves. */
     public static final CricketLineUp INSTANCE = new CricketLineUp();
 
     @Override
