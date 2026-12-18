@@ -53,7 +53,7 @@ public record Ledger(long balance, List<LedgerEntry> entries, List<SeasonSummary
      */
     public long total(int season, LedgerLine category) {
         return entries.stream()
-                .filter(e -> e.season() == season && e.category() == category)
+                .filter(e -> e.season() == season && e.category().equals(category))
                 .mapToLong(LedgerEntry::amount)
                 .sum()
                 + history.stream().filter(s -> s.season() == season)

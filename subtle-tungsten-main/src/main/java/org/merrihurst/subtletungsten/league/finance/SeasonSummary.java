@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.league.finance;
 
 import java.util.Collections;
 import java.util.Map;
+import java.util.Objects;
 import java.util.TreeMap;
 
 /**
@@ -14,7 +15,7 @@ public record SeasonSummary(int season, Map<LedgerLine, Long> totals, long closi
     public SeasonSummary {
         // Kept in the order the accounts list the lines in, so that whatever goes through them reads them alike
         Map<LedgerLine, Long> ordered = new TreeMap<>(LedgerLine.ORDER);
-        ordered.putAll(totals);
+        totals.forEach((line, amount) -> ordered.put(line, Objects.requireNonNull(amount, "amount")));
         totals = Collections.unmodifiableMap(ordered);
     }
 
