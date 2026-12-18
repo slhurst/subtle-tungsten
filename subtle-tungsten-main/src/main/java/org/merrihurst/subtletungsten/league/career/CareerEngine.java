@@ -20,6 +20,7 @@ import org.merrihurst.subtletungsten.league.market.ComputerMarket;
 import org.merrihurst.subtletungsten.league.market.MarketBook;
 import org.merrihurst.subtletungsten.league.market.MarketState;
 import org.merrihurst.subtletungsten.league.squad.PlayerCondition;
+import org.merrihurst.subtletungsten.league.squad.PlayerModel;
 import org.merrihurst.subtletungsten.league.squad.SeasonDays;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.league.world.ClubRoster;
@@ -81,6 +82,7 @@ public final class CareerEngine {
 
     private final ClubRepository repository;
     private final YoungPlayers players;
+    private final PlayerModel model;
     private final WorldGenerator worlds;
     // The user's own fixtures are cricket matches played in the app, which the simulator sums up and forecasts, while
     // every other fixture is the event player's, so that a test can stand in a quicker sport for those alone.
@@ -92,17 +94,18 @@ public final class CareerEngine {
     private final MoneyObserver observer;
 
     @Autowired
-    public CareerEngine(ClubRepository repository, YoungPlayers players, WorldGenerator worlds,
+    public CareerEngine(ClubRepository repository, YoungPlayers players, PlayerModel model, WorldGenerator worlds,
                         FixtureSimulator simulator, EventPlayer events, Beginnings beginnings, ComputerChoices computer,
                         UserClubChoices user) {
-        this(repository, players, worlds, simulator, events, beginnings, computer, user, MoneyObserver.NONE);
+        this(repository, players, model, worlds, simulator, events, beginnings, computer, user, MoneyObserver.NONE);
     }
 
-    private CareerEngine(ClubRepository repository, YoungPlayers players, WorldGenerator worlds,
+    private CareerEngine(ClubRepository repository, YoungPlayers players, PlayerModel model, WorldGenerator worlds,
                          FixtureSimulator simulator, EventPlayer events, Beginnings beginnings, ComputerChoices computer,
                          UserClubChoices user, MoneyObserver observer) {
         this.repository = repository;
         this.players = players;
+        this.model = model;
         this.worlds = worlds;
         this.simulator = simulator;
         this.events = events;
@@ -117,7 +120,8 @@ public final class CareerEngine {
      * which is how the economy report sees what clubs earn and spend
      */
     public CareerEngine observing(MoneyObserver watcher) {
-        return new CareerEngine(repository, players, worlds, simulator, events, beginnings, computer, user, watcher);
+        return new CareerEngine(repository, players, model, worlds, simulator, events, beginnings, computer, user,
+                watcher);
     }
 
     /**
@@ -198,12 +202,12 @@ public final class CareerEngine {
                 null);
         career = Groundspeople.found(career);
         career = CoachingStaff.found(career);
-        career = Academies.found(career, repository, players);
+        career = Academies.found(career, repository, players, model);
         career = WomensMoney.opened(WomensSides.managed(WomensSides.amateurs(WomensSides.found(career, repository,
                 worlds), worlds)));
         career = career.withMarket(Treasury.sync(career));
         career = withStarsFollowing(career);
-        Rollover rollover = new Rollover(repository, players,
+        Rollover rollover = new Rollover(repository, players, model,
                 new Weekly(repository, players, events, simulator, choicesFor(career), observer), choicesFor(career));
         Career begun = UserFinance.withOffers(rollover.begin(career).career());
         return begun.withNews(List.of(new NewsItem(season, 0, "You are the new manager of "
@@ -367,7 +371,7 @@ public final class CareerEngine {
     }
 
     private Rollover.Rolled roll(Career career, Weekly weekly, Matchmaking.ClubChoicesFor choices) {
-        Rollover.Rolled rolled = new Rollover(repository, players, weekly, choices)
+        Rollover.Rolled rolled = new Rollover(repository, players, model, weekly, choices)
                 .roll(career);
         // A career saved before there were women's sides gets them as its next season begins
         Career next = WomensSeason.begin(WomensSides.managed(WomensSides.amateurs(

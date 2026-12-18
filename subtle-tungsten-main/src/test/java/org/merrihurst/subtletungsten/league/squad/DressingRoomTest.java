@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.league.squad;
 
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
@@ -18,7 +19,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class DressingRoomTest {
 
     private static DressingRoom.Member member(int id, int age, int ability, long wage) {
-        return new DressingRoom.Member(new LeaguePlayer(id, new Player("Player " + id, new BattingAttributes(50), new BowlingAttributes(50), false), age, "English", false, 80),
+        return new DressingRoom.Member(new LeaguePlayer(id, new Cricketer(new Player("Player " + id, new BattingAttributes(50), new BowlingAttributes(50), false)), age, "English", false, 80),
                 ability, wage);
     }
 

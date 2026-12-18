@@ -1,4 +1,4 @@
-package org.merrihurst.subtletungsten.league.market;
+package org.merrihurst.subtletungsten.league.cricket;
 
 import org.merrihurst.subtletungsten.model.players.Player;
 

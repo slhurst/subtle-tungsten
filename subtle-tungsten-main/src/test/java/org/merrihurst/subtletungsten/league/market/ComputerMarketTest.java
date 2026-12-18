@@ -1,6 +1,9 @@
 package org.merrihurst.subtletungsten.league.market;
 
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.league.cricket.Cricketer;
+import org.merrihurst.subtletungsten.league.cricket.Role;
+import org.merrihurst.subtletungsten.persistence.AthleteCodec;
 import org.merrihurst.subtletungsten.model.league.Contract;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
@@ -29,7 +32,7 @@ class ComputerMarketTest {
             String who = "club " + club.clubId() + " with " + own.size();
             assertTrue(own.size() >= MarketRules.MIN_ROSTER, who);
             assertTrue(book.roster(club.clubId()).size() <= MarketRules.MAX_ROSTER, who);
-            assertTrue(own.stream().anyMatch(p -> p.player().wicketkeeper()), who);
+            assertTrue(own.stream().anyMatch(p -> Cricketer.player(p).wicketkeeper()), who);
             assertTrue(own.stream().filter(p -> !p.overseas()).count() >= MarketRules.MIN_HOME_PLAYERS, who);
         }
     }
@@ -183,7 +186,7 @@ class ComputerMarketTest {
         double floor = book.typicalAbility(book.club(1).division()) - ComputerMarket.STOPGAP_MARGIN;
         MarketState weak = book.state();
         MarketState left = new MarketState(weak.season(), weak.players().stream()
-                .filter(p -> book.contract(p.id()).isPresent() || PlayerValuation.ability(p.player()) < floor - 10)
+                .filter(p -> book.contract(p.id()).isPresent() || PlayerValuation.ability(p) < floor - 10)
                 .toList(), weak.clubs(), weak.contracts(), weak.loans());
         MarketBook short1 = MarketBook.open(left, 0);
         List<Double> floors = new ArrayList<>();
@@ -333,8 +336,8 @@ class ComputerMarketTest {
         MarketWorld poor = starForSale(400_000, cash);
         MarketBook book = poor.open(0);
         long asking = book.askingPrice(star(poor));
-        int best = poor.players.stream().mapToInt(p -> PlayerValuation.ability(p.player())).max().orElseThrow();
-        assertEquals(best, PlayerValuation.ability(book.player(star(poor)).player()), "the star is tried first");
+        int best = poor.players.stream().mapToInt(p -> PlayerValuation.ability(p)).max().orElseThrow();
+        assertEquals(best, PlayerValuation.ability(book.player(star(poor))), "the star is tried first");
         assertTrue(asking > book.wageBill(1) / 8 && asking <= cash * 3 / 4, "only the wage bill stands in the way");
         assertFalse(starBought(poor));
         // With a wage bill over eight times the fee, the same club pays the same asking price
@@ -403,7 +406,7 @@ class ComputerMarketTest {
     @Test
     void wantingAFreeAgentDependsOnNeedTheWindowAndQuality() {
         LeaguePlayer good = MarketWorld.player(1, Role.BATTER, 80, 25, false);
-        int ability = PlayerValuation.ability(good.player());
+        int ability = PlayerValuation.ability(good);
         assertTrue(ComputerMarket.wantsFreeAgent(good, true, false, 90, 0));
         assertFalse(ComputerMarket.wantsFreeAgent(good, false, true, 70, 0), "before the user has looked");
         assertTrue(ComputerMarket.wantsFreeAgent(good, false, false, 70, 12));
@@ -416,7 +419,7 @@ class ComputerMarketTest {
     @Test
     void theStateSurvivesJson() {
         MarketState state = ComputerMarket.trade(MarketWorld.pyramid(1).state(), 0, Set.of(), new Random(1)).state();
-        JsonMapper mapper = JsonMapper.builder().build();
+        JsonMapper mapper = JsonMapper.builder().addModule(AthleteCodec.cricket()).build();
         assertEquals(state, mapper.readValue(mapper.writeValueAsString(state), MarketState.class));
     }
 

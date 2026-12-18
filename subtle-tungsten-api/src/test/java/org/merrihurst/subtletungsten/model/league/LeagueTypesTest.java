@@ -3,7 +3,6 @@ package org.merrihurst.subtletungsten.model.league;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.pitch.PitchType;
-import org.merrihurst.subtletungsten.model.players.Player;
 
 import java.util.List;
 
@@ -88,8 +87,8 @@ class LeagueTypesTest {
         FixtureResult result = new FixtureResult(1, Classification.level(Classification.Status.UNFINISHED, 1, 2), SideScore.NONE, new SideScore(10, 1, 6),
                 List.of(new PlayerPerformance(1, 1, 1, 0, 4, 6, 4, 0, 0, 0, 0, 0, 0)), "Drawn", 4);
         assertEquals(1, result.performances().size());
-        Player player = new Player("A Name", null, null);
-        assertEquals(player, new LeaguePlayer(1, player, 20, "English", false, 60).player());
+        Athlete athlete = new NamedAthlete("A Name");
+        assertEquals("A Name", new LeaguePlayer(1, athlete, 20, "English", false, 60).name());
         assertEquals(500, new Contract(1, 1, 500, 2027, true).annualWage());
     }
 }

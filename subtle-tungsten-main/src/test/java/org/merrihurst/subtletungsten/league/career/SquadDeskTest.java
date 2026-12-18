@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.career;
 
+import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.squad.Candidate;
@@ -89,7 +90,7 @@ class SquadDeskTest {
         Career picked = DESK.pick(week1, first.id(), suggested.xi().reversed(), Set.of(), suggested.keeperId());
         CareerEngine.OwnMatch match = Worlds.ENGINE.prepareOwn(picked, first.id());
         Map<Integer, String> names = career.market().players().stream()
-                .collect(Collectors.toMap(p -> p.id(), p -> p.player().name()));
+                .collect(Collectors.toMap(p -> p.id(), p -> p.name()));
         assertEquals(suggested.xi().reversed().stream().map(names::get).toList(),
                 match.playerTeam().players().stream().map(Player::name).toList());
     }
@@ -106,7 +107,7 @@ class SquadDeskTest {
         assertThrows(IllegalArgumentException.class, () -> DESK.pick(career, id, twice, Set.of(), xi.getFirst()),
                 "one picked twice");
         int keeperless = DESK.candidates(career, fixture).stream().map(c -> c.player())
-                .filter(p -> !p.player().wicketkeeper() && xi.contains(p.id())).findFirst().orElseThrow().id();
+                .filter(p -> !Cricketer.player(p).wicketkeeper() && xi.contains(p.id())).findFirst().orElseThrow().id();
         IllegalArgumentException refused = assertThrows(IllegalArgumentException.class,
                 () -> DESK.pick(career, id, xi, Set.of(), keeperless));
         assertTrue(refused.getMessage().contains("wicketkeeper"), refused.getMessage());
@@ -177,7 +178,7 @@ class SquadDeskTest {
         assertEquals(captain, DESK.picked(picked, first).orElseThrow().captainIn(roster));
 
         Map<Integer, String> names = career.market().players().stream()
-                .collect(Collectors.toMap(p -> p.id(), p -> p.player().name()));
+                .collect(Collectors.toMap(p -> p.id(), p -> p.name()));
         CareerEngine.OwnMatch match = Worlds.ENGINE.prepareOwn(picked, first.id());
         assertEquals(names.get(captain), match.playerTeam().captain().name());
 
@@ -201,7 +202,7 @@ class SquadDeskTest {
     /** The XI's member who would captain it least well, so that appointing them is seen to change who leads. */
     private static int worstCaptain(Selection side, List<Candidate> roster) {
         Map<Integer, Player> players = roster.stream().collect(Collectors.toMap(c -> c.player().id(),
-                c -> c.player().player()));
+                c -> Cricketer.player(c.player())));
         return side.xi().stream().min(java.util.Comparator.comparingInt((Integer id) ->
                 players.get(id).captaincy().management() + players.get(id).captaincy().tactics())).orElseThrow();
     }
@@ -219,7 +220,7 @@ class SquadDeskTest {
         assertEquals(captain, DESK.clubCaptain(appointed).orElseThrow().id());
 
         Map<Integer, String> names = career.market().players().stream()
-                .collect(Collectors.toMap(p -> p.id(), p -> p.player().name()));
+                .collect(Collectors.toMap(p -> p.id(), p -> p.name()));
         // The selectors' side...
         assertEquals(names.get(captain), Worlds.ENGINE.prepareOwn(appointed, first.id()).playerTeam().captain().name());
         // ...and the user's, even one saved naming another before the appointment
@@ -249,7 +250,7 @@ class SquadDeskTest {
         int standIn = suggested.xi().get(6);
         Career picked = DESK.pick(appointed, first.id(), suggested.xi(), Set.of(), suggested.keeperId(), standIn);
         Map<Integer, String> names = career.market().players().stream()
-                .collect(Collectors.toMap(p -> p.id(), p -> p.player().name()));
+                .collect(Collectors.toMap(p -> p.id(), p -> p.name()));
         assertEquals(names.get(standIn), Worlds.ENGINE.prepareOwn(picked, first.id()).playerTeam().captain().name());
     }
 

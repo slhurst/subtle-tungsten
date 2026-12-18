@@ -48,7 +48,7 @@ public record GeneratedWorld(List<Club> amateurClubs, List<Ground> amateurGround
      * @return every player's name, in a new set that can be added to, for generating more players
      */
     public Set<String> names() {
-        return players().stream().map(p -> p.player().name()).collect(Collectors.toCollection(HashSet::new));
+        return players().stream().map(p -> p.name()).collect(Collectors.toCollection(HashSet::new));
     }
 
     /**

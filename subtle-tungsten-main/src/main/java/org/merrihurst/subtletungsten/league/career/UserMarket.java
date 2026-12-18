@@ -4,6 +4,8 @@ import org.merrihurst.subtletungsten.league.board.Appointment;
 import org.merrihurst.subtletungsten.league.board.JobMarket;
 import org.merrihurst.subtletungsten.league.board.SeasonTargets;
 import org.merrihurst.subtletungsten.league.board.WageRequest;
+import org.merrihurst.subtletungsten.league.cricket.Cricketer;
+import org.merrihurst.subtletungsten.league.cricket.Role;
 import org.merrihurst.subtletungsten.league.finance.ClubFinances;
 import org.merrihurst.subtletungsten.league.market.Bid;
 import org.merrihurst.subtletungsten.league.market.BidResponse;
@@ -13,7 +15,6 @@ import org.merrihurst.subtletungsten.league.market.MarketState;
 import org.merrihurst.subtletungsten.league.market.PersonalTerms;
 import org.merrihurst.subtletungsten.league.market.PlayerLoan;
 import org.merrihurst.subtletungsten.league.market.PlayerValuation;
-import org.merrihurst.subtletungsten.league.market.Role;
 import org.merrihurst.subtletungsten.league.market.TermsResponse;
 import org.merrihurst.subtletungsten.league.market.TransferWindow;
 import org.merrihurst.subtletungsten.league.market.Verdict;
@@ -129,9 +130,9 @@ public final class UserMarket {
          * @return how far up the list the player goes: the more the higher
          */
         public int rank(LeaguePlayer player) {
-            Player p = player.player();
+            Player p = Cricketer.player(player);
             return switch (this) {
-                case ABILITY -> PlayerValuation.ability(p);
+                case ABILITY -> PlayerValuation.ability(player);
                 case BATTING -> p.battingAttributes().overallRating();
                 case BOWLING -> p.bowlingAttributes().overallRating();
                 // Everyone has a keeping rating, but only a wicketkeeper's means anything to a club
@@ -245,7 +246,7 @@ public final class UserMarket {
     public List<Bidding> bids(Career career) {
         MarketBook book = open(career);
         return career.squads().desk().approaches().stream()
-                .map(b -> new Bidding(b, book.player(b.playerId()).player().name(), book.value(b.playerId())))
+                .map(b -> new Bidding(b, book.player(b.playerId()).name(), book.value(b.playerId())))
                 .toList();
     }
 
@@ -271,15 +272,15 @@ public final class UserMarket {
             if (contract.isPresent() && contract.get().clubId() == me
                     || search.freeOnly() && contract.isPresent()
                     || search.maxAge() > 0 && player.age() > search.maxAge()
-                    || !name.isEmpty() && !player.player().name().toLowerCase().contains(name)
-                    || search.role() != null && Role.of(player.player()) != search.role()
-                    || !search.wants(player.player())
+                    || !name.isEmpty() && !player.name().toLowerCase().contains(name)
+                    || search.role() != null && Role.of(Cricketer.player(player)) != search.role()
+                    || !search.wants(Cricketer.player(player))
                     || search.maxWage() > 0 && book.demand(player.id(), me).annualWage() > search.maxWage()
                     || search.interest() != null && !Scouting.impression(career, book, player.id(), me)
                     .atLeast(search.interest())) {
                 continue;
             }
-            found.add(new Candidate(player, search.order().rank(player), PlayerValuation.ability(player.player())));
+            found.add(new Candidate(player, search.order().rank(player), PlayerValuation.ability(player)));
         }
         // What a listing costs to work out (values, asking prices, terms) is spent on those shown only
         return found.stream().sorted(Comparator.comparingInt(Candidate::rank).reversed()
@@ -296,7 +297,7 @@ public final class UserMarket {
     private Listing listing(Career career, MarketBook book, LeaguePlayer player, int me) {
         Optional<Contract> contract = book.contract(player.id());
         Integer club = contract.map(Contract::clubId).orElse(null);
-        return new Listing(player, Role.of(player.player()), PlayerValuation.ability(player.player()), club,
+        return new Listing(player, Role.of(Cricketer.player(player)), PlayerValuation.ability(player), club,
                 // A woman's club is a side, which only the career's own view of the clubs can name
                 club == null ? null : new Clubs(repository, career).club(club).name(), contract.orElse(null), book.value(player.id()),
                 club == null ? 0 : book.askingPrice(player.id()), book.demand(player.id(), me).annualWage(),
@@ -523,7 +524,7 @@ public final class UserMarket {
         MarketState market = career.market();
         List<LeaguePlayer> players = new ArrayList<>(market.players());
         players.add(youngster.get());
-        String message = youngster.get().player().name() + " has left your academy";
+        String message = youngster.get().name() + " has left your academy";
         Career out = career.withSquads(career.squads().withAcademy(career.squads().academy().without(playerId)))
                 .withMarket(new MarketState(market.season(), players, market.clubs(), market.contracts(),
                         market.loans()))

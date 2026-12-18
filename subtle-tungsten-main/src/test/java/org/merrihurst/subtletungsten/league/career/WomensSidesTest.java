@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.league.career;
 
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.league.world.ClubRoster;
 import org.merrihurst.subtletungsten.league.world.PlayerGenerator;
@@ -59,12 +60,12 @@ class WomensSidesTest {
     @Test
     void theWomenAreNamedApartFromTheMenAndBowlAtTheirOwnPace() {
         Career career = Worlds.founded();
-        Set<String> men = career.market().players().stream().map(p -> p.player().name()).collect(Collectors.toSet());
-        assertTrue(career.women().players().noneMatch(p -> men.contains(p.player().name())));
+        Set<String> men = career.market().players().stream().map(p -> p.name()).collect(Collectors.toSet());
+        assertTrue(career.women().players().noneMatch(p -> men.contains(p.name())));
         assertEquals(career.women().players().count(),
-                career.women().players().map(p -> p.player().name()).distinct().count());
+                career.women().players().map(p -> p.name()).distinct().count());
         for (BowlingStyle style : BowlingStyle.values()) {
-            double speed = career.women().players().map(LeaguePlayer::player)
+            double speed = career.women().players().map(Cricketer::player)
                     .filter(p -> p.bowlingAttributes().style() == style)
                     .mapToInt(p -> p.bowlingAttributes().speedInMph()).average().orElseThrow();
             assertEquals(style.typicalSpeedInMph(Category.WOMEN), speed, 4, style.name());

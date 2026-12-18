@@ -6,8 +6,7 @@ import org.merrihurst.subtletungsten.league.market.ComputerMarket;
 import org.merrihurst.subtletungsten.league.market.MarketState;
 import org.merrihurst.subtletungsten.league.market.PlayerValuation;
 import org.merrihurst.subtletungsten.league.market.SeasonEnd;
-import org.merrihurst.subtletungsten.league.squad.Ageing;
-import org.merrihurst.subtletungsten.league.squad.Development;
+import org.merrihurst.subtletungsten.league.squad.PlayerModel;
 import org.merrihurst.subtletungsten.league.squad.PlayerCondition;
 import org.merrihurst.subtletungsten.league.world.YoungPlayers;
 import org.merrihurst.subtletungsten.model.league.Contract;
@@ -71,7 +70,7 @@ final class RolloverWinter {
      * The winter: players a year older and moved towards their potential or away from it, and some retire or, long
      * without a club, drift out of the game.
      */
-    static Developed develop(Career career, Clubs clubs, Map<Integer, Coaching> coaching) {
+    static Developed develop(Career career, Clubs clubs, Map<Integer, Coaching> coaching, PlayerModel model) {
         List<NewsItem> news = new ArrayList<>();
         RandomGenerator random = Streams.of(career.seed(), Purpose.DEVELOPMENT, career.season(), 0);
         Map<Integer, Contract> contracts = career.market().contracts().stream()
@@ -100,16 +99,16 @@ final class RolloverWinter {
             boolean yours = contract != null && user.isPresent() && contract.clubId() == user.getAsInt();
             Coaching coached = contract == null ? Coaching.STANDARD
                     : coaching.getOrDefault(contract.clubId(), Coaching.STANDARD);
-            LeaguePlayer older = Development.winter(player, appearances, captained, facilities, fullTime, coached,
-                    random);
+            LeaguePlayer older = model.winter(player,
+                    new PlayerModel.Season(appearances, captained, facilities, fullTime, coached), random);
             // Contracts haven't run out yet, so this is whether they had a club when the season ended
             int seasonsUnsigned = contract != null ? 0
                     : career.squads().unsigned().getOrDefault(player.id(), 0) + 1;
-            if (Development.retires(older, seasonsUnsigned, random)) {
+            if (model.retires(older, seasonsUnsigned, random)) {
                 retired.add(player.id());
                 gone.add(older);
                 if (yours) {
-                    news.add(new NewsItem(career.season(), 24, older.player().name() + " has retired, aged "
+                    news.add(new NewsItem(career.season(), 24, older.name() + " has retired, aged "
                             + older.age()));
                 }
             } else {
@@ -117,10 +116,10 @@ final class RolloverWinter {
                 if (seasonsUnsigned > 0) {
                     unsigned.put(player.id(), seasonsUnsigned);
                 }
-                int was = PlayerValuation.ability(player.player());
-                int is = PlayerValuation.ability(older.player());
-                if (yours && older.age() > Ageing.of(older.player()).peak() && was - is >= NOTICEABLE_DECLINE) {
-                    faded.add(older.player().name() + " (" + older.age() + ", ability " + was + " to " + is + ")");
+                int was = PlayerValuation.ability(player);
+                int is = PlayerValuation.ability(older);
+                if (yours && model.pastPeak(older) && was - is >= NOTICEABLE_DECLINE) {
+                    faded.add(older.name() + " (" + older.age() + ", ability " + was + " to " + is + ")");
                 }
             }
         }

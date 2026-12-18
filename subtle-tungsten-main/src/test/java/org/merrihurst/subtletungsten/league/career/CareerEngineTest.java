@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.career;
 
+import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.model.Stoppage;
 import org.merrihurst.subtletungsten.model.MatchWeather;
 import org.junit.jupiter.api.Test;
@@ -294,7 +295,7 @@ class CareerEngineTest {
         FixtureSimulator simulator = new FixtureSimulator(new RainForecast());
         Match unhurt = simulator.simulate(setup).match();
         Match hurtInIt = simulator.simulate(setup).match();
-        hurtInIt.getLatestInnings().injure(hurt.player());
+        hurtInIt.getLatestInnings().injure(Cricketer.player(hurt));
         int day = org.merrihurst.subtletungsten.league.squad.SeasonDays.start(fixture);
 
         Career after = ENGINE.advance(linked, _ -> Optional.of(hurtInIt)).career();

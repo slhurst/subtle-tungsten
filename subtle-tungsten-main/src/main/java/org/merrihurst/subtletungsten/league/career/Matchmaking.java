@@ -4,6 +4,7 @@ import org.merrihurst.subtletungsten.league.FixtureSetup;
 import org.merrihurst.subtletungsten.league.FixtureSide;
 import org.merrihurst.subtletungsten.league.FixtureSimulator;
 import org.merrihurst.subtletungsten.league.coaches.Coaching;
+import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.league.market.MarketBook;
 import org.merrihurst.subtletungsten.league.squad.Availability;
 import org.merrihurst.subtletungsten.league.squad.Candidate;
@@ -186,7 +187,7 @@ final class Matchmaking {
             LeaguePlayer player = candidate.player();
             int today = candidate.condition().matchForm(form,
                     users ? lift + room.formLift(id, squad) : lift);
-            xi.add(new LeaguePlayer(player.id(), player.player().withForm(today), player.age(), player.nationality(),
+            xi.add(new LeaguePlayer(player.id(), new Cricketer(Cricketer.player(player).withForm(today)), player.age(), player.nationality(),
                     player.overseas(), player.potential(), player.category(), player.acclaim()));
         }
         // The reserves draw no form of their own, as that would change every later draw of the fixture's form

@@ -134,10 +134,10 @@ final class WomensSides {
      */
     private static Set<String> taken(Career career) {
         Set<String> taken = new HashSet<>();
-        career.market().players().forEach(p -> taken.add(p.player().name()));
-        career.world().amateurRosters().forEach(r -> r.players().forEach(p -> taken.add(p.player().name())));
-        career.squads().academy().players().forEach(p -> taken.add(p.player().name()));
-        career.women().players().forEach(p -> taken.add(p.player().name()));
+        career.market().players().forEach(p -> taken.add(p.name()));
+        career.world().amateurRosters().forEach(r -> r.players().forEach(p -> taken.add(p.name())));
+        career.squads().academy().players().forEach(p -> taken.add(p.name()));
+        career.women().players().forEach(p -> taken.add(p.name()));
         career.extension(Groundstaff.EXTENSION).people().forEach(p -> taken.add(p.name()));
         career.coaches().people().forEach(p -> taken.add(p.name()));
         return taken;
