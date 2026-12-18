@@ -4,6 +4,9 @@ import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
+import java.util.OptionalInt;
+import java.util.stream.Stream;
 
 /**
  * The figures a sport shows of its players on the career's pages that aren't its own, where those pages would
@@ -39,6 +42,34 @@ public interface StatBook {
     }
 
     /**
+     * A column of a market's results.
+     *
+     * @param heading its short heading
+     * @param key     the key of the rating it orders the results by, or {@code null} if it orders nothing
+     * @param title   what the heading stands for, which a page adds "best first" to where it orders, or {@code null}
+     * @param numeric whether it's a figure, set to the right, rather than words
+     */
+    record Column(String heading, String key, String title, boolean numeric) {
+        public Column {
+            Objects.requireNonNull(heading, "heading");
+        }
+
+        /**
+         * @return whether the column orders the results, which a page asks rather than whether it has a key, as a
+         * template can't tell a missing key from an empty one
+         */
+        public boolean sorts() {
+            return key != null;
+        }
+    }
+
+    /**
+     * A player's entry in one {@link Column}: what it says, and whether it's a figure.
+     */
+    record Cell(String text, boolean numeric) {
+    }
+
+    /**
      * @return the ratings a page shows, in the order it shows them
      */
     List<Rating> ratings();
@@ -48,4 +79,53 @@ public interface StatBook {
      * a page can find one by its key
      */
     List<Rated> rate(LeaguePlayer player);
+
+    /**
+     * @return the place on a side the player fills that only some players do, as a page says it after where they're
+     * from, such as "wicketkeeper"; or {@code null} if they fill none. Motorsport's might be "reserve driver"
+     */
+    String speciality(LeaguePlayer player);
+
+    /**
+     * @return what a page says of the player's ratings after their ability, each a few words: their figure in each of
+     * {@link #ratings()}, with whatever else the sport says of their game among them, such as "batting 61",
+     * "bowling 40", "medium pace", "keeping 70"
+     */
+    List<String> summary(LeaguePlayer player);
+
+    /**
+     * @return the ratings a market searches by, each with the lowest figure the user may ask for, and which it can
+     * order its results by, in the order its search offers them
+     */
+    List<Rating> searched();
+
+    /**
+     * @return the finer ratings a market can order its results by too, which the results show only when in order of
+     * one, for a club after a particular kind of player. Motorsport's might be a driver's wet-weather pace
+     */
+    List<Rating> finer();
+
+    /**
+     * @return the player's figure in the rating, one of {@link #searched()} or {@link #finer()}; or none if it means
+     * nothing for them, as a wicketkeeping rating doesn't for a player who doesn't keep wicket
+     */
+    OptionalInt scout(LeaguePlayer player, Rating rating);
+
+    /**
+     * @return the columns a market's results show of each player, in order
+     */
+    List<Column> scoutColumns();
+
+    /**
+     * @return the player's entry in each of {@link #scoutColumns()}, in the same order
+     */
+    List<Cell> scoutCells(LeaguePlayer player);
+
+    /**
+     * @return the rating of {@link #searched()} or {@link #finer()} with the key, if there is one
+     */
+    default Optional<Rating> scouting(String key) {
+        return Stream.concat(searched().stream(), finer().stream())
+                .filter(r -> r.key().equals(key)).findFirst();
+    }
 }

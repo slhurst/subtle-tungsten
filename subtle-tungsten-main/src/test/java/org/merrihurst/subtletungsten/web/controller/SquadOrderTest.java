@@ -13,9 +13,11 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.OptionalInt;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -35,6 +37,41 @@ class SquadOrderTest {
 
         @Override
         public List<Rated> rate(LeaguePlayer player) {
+            throw new UnsupportedOperationException("the rows are made up here");
+        }
+
+        @Override
+        public String speciality(LeaguePlayer player) {
+            throw new UnsupportedOperationException("the rows are made up here");
+        }
+
+        @Override
+        public List<String> summary(LeaguePlayer player) {
+            throw new UnsupportedOperationException("the rows are made up here");
+        }
+
+        @Override
+        public List<Rating> searched() {
+            return List.of(PACE, CRAFT);
+        }
+
+        @Override
+        public List<Rating> finer() {
+            return List.of();
+        }
+
+        @Override
+        public OptionalInt scout(LeaguePlayer player, Rating rating) {
+            throw new UnsupportedOperationException("the rows are made up here");
+        }
+
+        @Override
+        public List<StatBook.Column> scoutColumns() {
+            return List.of();
+        }
+
+        @Override
+        public List<StatBook.Cell> scoutCells(LeaguePlayer player) {
             throw new UnsupportedOperationException("the rows are made up here");
         }
     };
@@ -117,5 +154,15 @@ class SquadOrderTest {
                 List.of(row("Cole", 31, 60, "-2", 2028, 40, 70))));
         assertEquals("<li><a href=\"/career/squad/player?id=1\">Cole</a> (Batter, 31, pace 40, racecraft 70)</li>",
                 rendered);
+    }
+
+    @Test
+    void eachOfCricketsMarketRatingsHasAParameterAndAKeyOfItsOwn() {
+        // A market's filter's parameter is made from its rating's noun, so two alike would ask for the same figure
+        List<Rating> all = new ArrayList<>(CricketStatBook.INSTANCE.searched());
+        all.addAll(CricketStatBook.INSTANCE.finer());
+        assertEquals(all.size(), all.stream().map(MarketController::minimumParam).distinct().count());
+        assertEquals(all.size(), all.stream().map(Rating::key).distinct().count());
+        assertEquals("minBatting", MarketController.minimumParam(all.getFirst()));
     }
 }

@@ -137,8 +137,8 @@ and an academy's youngsters come from `PlayerGenerator`.
   death overs' share of the innings (a fifth), and a quarter of their stamina's gap for a four-day one, as it weighs a
   batter's aggression and defence.
 - **The market.** `PlayerValuation` and the computer clubs' spending ignore the finer attributes: a player's value is
-  their headline ability. The market's search can be put in order of any of them (`UserMarket.Order`), which then
-  shows that rating in a column of its own. It doesn't filter on them: a club looking for a death bowler orders by
+  their headline ability. The market's search can be put in order of any of them (cricket's `StatBook.finer`,
+  through `UserMarket.rank`), which then shows that rating in a column of its own. It doesn't filter on them: a club looking for a death bowler orders by
   death bowling within the bowlers it would otherwise find, and five more minimums would crowd a search form that has
   four.
 - **Pages.** The player card shows these ratings beside the headline ones.

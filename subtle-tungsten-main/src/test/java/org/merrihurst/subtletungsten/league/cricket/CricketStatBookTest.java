@@ -23,4 +23,22 @@ class CricketStatBookTest {
                         new Rated(CricketStatBook.BOWLING, cricketer.bowlingAttributes().overallRating())),
                 CricketStatBook.INSTANCE.rate(player));
     }
+
+    @Test
+    void aWicketkeeperIsSaidToBeOneAndTheirKeepingCounts() {
+        LeaguePlayer keeper = SquadFixtures.player(2, 50, 10, BowlingStyle.MEDIUM, true, 26, false);
+        Player cricketer = Cricketer.player(keeper);
+        assertEquals("wicketkeeper", CricketStatBook.INSTANCE.speciality(keeper));
+        assertEquals(List.of("batting " + cricketer.battingAttributes().overallRating(),
+                        "bowling " + cricketer.bowlingAttributes().overallRating(),
+                        cricketer.bowlingAttributes().bowlingType(), "keeping " + cricketer.fielding().keeping()),
+                CricketStatBook.INSTANCE.summary(keeper));
+    }
+
+    @Test
+    void anyoneElseHasNoSpecialityAndTheirKeepingGoesUnsaid() {
+        LeaguePlayer bowler = SquadFixtures.player(3, 20, 60, BowlingStyle.FAST_MEDIUM, false, 24, false);
+        assertEquals(null, CricketStatBook.INSTANCE.speciality(bowler));
+        assertEquals(3, CricketStatBook.INSTANCE.summary(bowler).size());
+    }
 }

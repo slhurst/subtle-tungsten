@@ -3,22 +3,9 @@
 # longer used, so the list can only shrink as the pages take their words from the sport's Glossary
 # (docs/sports-framework.md, phase 8). Don't add a line to say something new: put the word in the Glossary.
 
-careerMarket batting
-careerMarket bowling
-careerMarket keeping
-careerMarketPlayer batting
-careerMarketPlayer bowling
-careerMarketPlayer keeper
-careerMarketPlayer keeping
-careerMarketPlayer wicketkeeper
-careerPlayer batting
-careerPlayer bowling
 careerPlayer innings
-careerPlayer keeper
-careerPlayer keeping
 careerPlayer overs
 careerPlayer runs
-careerPlayer wicketkeeper
 careerPlayer wickets
 careerReview runs
 careerReview wickets

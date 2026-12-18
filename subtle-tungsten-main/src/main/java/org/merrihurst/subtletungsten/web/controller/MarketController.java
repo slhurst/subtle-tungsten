@@ -14,6 +14,7 @@ import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.league.cricket.Role;
 import org.merrihurst.subtletungsten.league.market.PersonalTerms;
 import org.merrihurst.subtletungsten.league.market.Verdict;
+import org.merrihurst.subtletungsten.league.sport.StatBook;
 import org.merrihurst.subtletungsten.model.league.Contract;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
@@ -27,6 +28,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.ModelAndView;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -70,7 +72,7 @@ public class MarketController {
      * A player in a search's results, with each of his abilities as his own page has them, so that players can be
      * compared without opening each.
      *
-     * @param keeping         how well he keeps wicket, or {@code null} if he isn't a wicketkeeper
+     * @param scouted         his entry in each of the sport's columns of a market's results
      * @param interest        what the user's scouts make of his interest in joining, which may be wrong
      * @param finer           the finer rating the results are in order of, or {@code null} if they're in order of
      *                        something the row already shows
@@ -79,7 +81,7 @@ public class MarketController {
      * @param captaincyInFull the same in words, with how they handle pressure
      */
     public record Found(int id, String name, String role, int age, String nationality, boolean overseas, int ability,
-                        int batting, int bowling, String bowlingType, Integer keeping, int potential, String club,
+                        List<StatBook.Cell> scouted, int potential, String club,
                         boolean freeAgent, String contract, String value, String asking, String wage,
                         String interest, Integer finer, String captaincy, String captaincyInFull) {
     }
@@ -117,6 +119,16 @@ public class MarketController {
     }
 
     /**
+     * A rating the search asks a lowest figure of.
+     *
+     * @param param the parameter that asks for it, such as {@code minBatting}
+     * @param label what the form calls it
+     * @param value the figure asked for, or empty for any
+     */
+    public record Minimum(String param, String label, String value) {
+    }
+
+    /**
      * A hidden field of the form that saves the search shown.
      */
     public record HiddenField(String name, String value) {
@@ -143,35 +155,35 @@ public class MarketController {
      *                     says once rather than in a column that says nothing on each row; or {@code null}
      */
     record MarketPage(CareerPages.Menu menu, String window, boolean windowOpen, String q, String maxAge, boolean free,
-                      List<RoleChoice> roles, String minBatting, String minBowling, String minKeeping, String maxWage,
+                      List<RoleChoice> roles, List<Minimum> minimums, String maxWage,
                       List<OrderChoice> orders, List<InterestChoice> interests, String query, String cash,
                       String wageRoomText, List<Approach> approaches, boolean anyApproaches, List<LoanLine> loans,
                       boolean anyLoans, List<Found> results, boolean anyResults, String resultsTitle, boolean showing,
                       List<HiddenField> fields, List<Saved> saved, boolean anySaved, boolean full,
-                      String sameInterest, String finerHeading) {
+                      String sameInterest, String finerHeading, List<StatBook.Column> columns) {
     }
 
     /**
-     * The search as the page's forms and links send it. Anything left out is null.
+     * The search as the page's forms and links send it. Anything left out is null. The lowest figure asked of each of
+     * the sport's ratings comes as a parameter of its own ({@link #minimumParam}), read from the whole request.
      */
-    record SearchForm(String q, String role, Integer maxAge, Boolean free, Integer minBatting, Integer minBowling,
-                      Integer minKeeping, Long maxWage, String sort, String interest, String search) {
+    record SearchForm(String q, String role, Integer maxAge, Boolean free, Long maxWage, String sort, String interest,
+                      String search) {
 
         /**
          * @return whether anything has been asked for, without which the free agents are shown
          */
-        boolean asked() {
+        boolean asked(Map<String, Integer> minimums) {
             return search != null || q != null || MarketController.role(role) != null || positive(maxAge)
-                    || Boolean.TRUE.equals(free) || positive(minBatting) || positive(minBowling)
-                    || positive(minKeeping) || maxWage != null && maxWage > 0 || sort != null
-                    || MarketController.interest(interest) != null;
+                    || Boolean.TRUE.equals(free) || !minimums.isEmpty() || maxWage != null && maxWage > 0
+                    || sort != null || MarketController.interest(interest) != null;
         }
 
-        UserMarket.Search toSearch() {
+        UserMarket.Search toSearch(Map<String, Integer> minimums, String order) {
             String name = q == null ? "" : q.substring(0, Math.min(q.length(), LONGEST_SEARCHED_NAME));
             return new UserMarket.Search(name, MarketController.role(role), orNone(maxAge),
-                    Boolean.TRUE.equals(free), orNone(minBatting), orNone(minBowling), orNone(minKeeping),
-                    order(sort), MarketController.interest(interest), maxWage == null ? 0 : Math.max(0, maxWage));
+                    Boolean.TRUE.equals(free), minimums, order, MarketController.interest(interest),
+                    maxWage == null ? 0 : Math.max(0, maxWage));
         }
 
         private static boolean positive(Integer number) {
@@ -183,8 +195,52 @@ public class MarketController {
         }
     }
 
+    /**
+     * @return the parameter that asks for the lowest figure in a rating, {@code minBatting} for batting's
+     */
+    static String minimumParam(StatBook.Rating rating) {
+        String noun = rating.noun().replace(" ", "");
+        return "min" + Character.toUpperCase(noun.charAt(0)) + noun.substring(1);
+    }
+
+    /**
+     * @return the lowest figures the request asks of the sport's ratings, those above 0 only
+     */
+    static Map<String, Integer> minimums(Map<String, String> params) {
+        Map<String, Integer> minimums = new LinkedHashMap<>();
+        for (StatBook.Rating rating : CareerPages.STAT_BOOK.searched()) {
+            String asked = params.get(minimumParam(rating));
+            if (asked != null && !asked.isBlank()) {
+                int least;
+                try {
+                    least = Integer.parseInt(asked.strip());
+                } catch (NumberFormatException e) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Not a figure: " + asked);
+                }
+                if (least > 0) {
+                    minimums.put(rating.key(), least);
+                }
+            }
+        }
+        return minimums;
+    }
+
+    /**
+     * @return the search's order, as the form names it, which may be one of the sport's ratings
+     */
+    private String order(String name) {
+        if (name == null || name.isBlank()) {
+            return "ABILITY";
+        }
+        if (!market.orders(name)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No order " + name);
+        }
+        return name;
+    }
+
     @GetMapping("/career/market")
-    public ModelAndView market(SearchForm form, @RequestParam(name = "clear", required = false) String clear,
+    public ModelAndView market(SearchForm form, @RequestParam Map<String, String> sent,
+                               @RequestParam(name = "clear", required = false) String clear,
                                @RequestParam(name = "full", defaultValue = "false") boolean full,
                                HttpServletRequest request, HttpServletResponse response) {
         CareerPages.Visit visit = CareerPages.visit(clientSession, careers, request, response);
@@ -198,8 +254,9 @@ public class MarketController {
             LastSearch.forget(request, response);
             return new ModelAndView("redirect:/career/market");
         }
-        boolean showing = form.asked();
-        UserMarket.Search asked = form.toSearch();
+        Map<String, Integer> minimums = minimums(sent);
+        boolean showing = form.asked(minimums);
+        UserMarket.Search asked = form.toSearch(minimums, order(form.sort()));
         if (!showing && !full) {
             // Coming back to the market finds it as it was left
             Optional<String> last = LastSearch.recall(career, request);
@@ -224,9 +281,10 @@ public class MarketController {
                 windowText(career), UserMarket.window(career).isPresent(), search.name(),
                 shown(search.maxAge()), showing && search.freeOnly(), Arrays.stream(Role.values())
                 .map(r -> new RoleChoice(r.name(), roleLabel(r), r == search.role())).toList(),
-                shown(search.minBatting()), shown(search.minBowling()), shown(search.minKeeping()),
-                shown(search.maxWage()), Arrays.stream(UserMarket.Order.values())
-                .map(o -> new OrderChoice(o.name(), orderLabel(o), o == search.order())).toList(),
+                CareerPages.STAT_BOOK.searched().stream().map(r -> new Minimum(minimumParam(r),
+                        capitalised(r.noun()) + " at least", shown(search.minimum(r.key())))).toList(),
+                shown(search.maxWage()), orders().stream()
+                .map(o -> new OrderChoice(o, orderLabel(o), o.equals(search.order()))).toList(),
                 Stream.of(Scouting.Interest.KEEN, Scouting.Interest.MIGHT_LISTEN)
                         .map(i -> new InterestChoice(i.name(), interestLabel(i), i == search.interest()))
                         .toList(), query(unordered),
@@ -236,7 +294,8 @@ public class MarketController {
                 showing ? "Players found" : "Free agents", showing,
                 params.entrySet().stream().map(e -> new HiddenField(e.getKey(), e.getValue())).toList(), saved,
                 !saved.isEmpty(), full, sameInterest(shownFound),
-                search.order().finer() ? orderLabel(search.order()) : null));
+                market.finer(search.order()) ? orderLabel(search.order()) : null,
+                CareerPages.STAT_BOOK.scoutColumns()));
     }
 
     /**
@@ -259,12 +318,12 @@ public class MarketController {
         if (search.freeOnly()) {
             params.put("free", "true");
         }
-        params.put("minBatting", String.valueOf(search.minBatting()));
-        params.put("minBowling", String.valueOf(search.minBowling()));
-        params.put("minKeeping", String.valueOf(search.minKeeping()));
+        for (StatBook.Rating rating : CareerPages.STAT_BOOK.searched()) {
+            params.put(minimumParam(rating), String.valueOf(search.minimum(rating.key())));
+        }
         params.put("maxWage", String.valueOf(search.maxWage()));
         params.put("interest", search.interest() == null ? "" : search.interest().name());
-        params.put("sort", search.order().name());
+        params.put("sort", search.order());
         return params;
     }
 
@@ -277,6 +336,7 @@ public class MarketController {
 
     @PostMapping("/career/market/filters")
     public ModelAndView saveFilter(@RequestParam("filterName") String filterName, SearchForm form,
+                                   @RequestParam Map<String, String> sent,
                                    HttpServletRequest request, HttpServletResponse response) {
         UUID clientId = clientSession.clientId(request, response);
         String name = filterName.strip();
@@ -284,7 +344,7 @@ public class MarketController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A filter's name is 1 to "
                     + SavedFilter.LONGEST_NAME + " characters");
         }
-        UserMarket.Search search = form.toSearch();
+        UserMarket.Search search = form.toSearch(minimums(sent), order(form.sort()));
         try {
             club.saveFilter(clientId, new SavedFilter(name, search));
         } catch (IllegalStateException e) {
@@ -322,17 +382,6 @@ public class MarketController {
         return number > 0 ? String.valueOf(number) : "";
     }
 
-    private static UserMarket.Order order(String name) {
-        if (name == null || name.isBlank()) {
-            return UserMarket.Order.ABILITY;
-        }
-        try {
-            return UserMarket.Order.valueOf(name);
-        } catch (IllegalArgumentException e) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No order " + name);
-        }
-    }
-
     private static Scouting.Interest interest(String name) {
         if (name == null || name.isBlank()) {
             return null;
@@ -356,20 +405,29 @@ public class MarketController {
         };
     }
 
-    static String orderLabel(UserMarket.Order order) {
+    /**
+     * @return what the search can be put in order of, as its form offers them: the best overall, the sport's searched
+     * ratings, the most promising and the youngest, then the sport's finer ratings
+     */
+    static List<String> orders() {
+        List<String> orders = new ArrayList<>(List.of("ABILITY"));
+        CareerPages.STAT_BOOK.searched().forEach(r -> orders.add(r.key()));
+        orders.addAll(List.of("POTENTIAL", "AGE"));
+        CareerPages.STAT_BOOK.finer().forEach(r -> orders.add(r.key()));
+        return orders;
+    }
+
+    static String orderLabel(String order) {
         return switch (order) {
-            case ABILITY -> "Ability";
-            case BATTING -> "Batting";
-            case BOWLING -> "Bowling";
-            case KEEPING -> "Keeping";
-            case POTENTIAL -> "Potential";
-            case AGE -> "Youngest";
-            case COMPOSURE -> "Composure";
-            case STAMINA -> "Stamina";
-            case DEATH -> "At the death";
-            case CLOSE_CATCHING -> "Close catching";
-            case THROWING -> "Throwing";
+            case "ABILITY" -> "Ability";
+            case "POTENTIAL" -> "Potential";
+            case "AGE" -> "Youngest";
+            default -> capitalised(CareerPages.STAT_BOOK.scouting(order).orElseThrow().noun());
         };
+    }
+
+    private static String capitalised(String words) {
+        return Character.toUpperCase(words.charAt(0)) + words.substring(1);
     }
 
     static String roleLabel(Role role) {
@@ -393,25 +451,24 @@ public class MarketController {
     }
 
     private Found found(UserMarket.Listing l) {
-        return found(l, UserMarket.Order.ABILITY);
+        return found(l, "ABILITY");
     }
 
     /**
      * @return the listing as a row of the results, with the finer rating they're in order of, if they are
      */
-    private Found found(UserMarket.Listing l, UserMarket.Order order) {
+    private Found found(UserMarket.Listing l, String order) {
         Contract c = l.contract();
         String contract = c == null ? "Free agent" : (c.fullTime() ? "Full-time" : "Part-time") + " to "
                 + c.expirySeason() + ", " + CareerPages.pounds(c.annualWage());
         Player player = Cricketer.player(l.player());
         return new Found(l.player().id(), player.name(), roleLabel(l.role()), l.player().age(),
                 l.player().nationality(), l.player().overseas(), l.ability(),
-                player.battingAttributes().overallRating(), player.bowlingAttributes().overallRating(),
-                player.bowlingAttributes().bowlingType(), PlayerPages.keeping(player), l.player().potential(),
+                CareerPages.STAT_BOOK.scoutCells(l.player()), l.player().potential(),
                 l.club() == null ? "" : l.club(),
                 c == null, contract, c == null ? "" : CareerPages.pounds(l.value()),
                 c == null ? "" : CareerPages.pounds(l.asking()), CareerPages.pounds(l.wage()),
-                l.interest().label(), order.finer() ? order.rank(l.player()) : null,
+                l.interest().label(), market.finer(order) ? market.rank(order, l.player()) : null,
                 captaincy(player), captaincyInFull(player));
     }
 

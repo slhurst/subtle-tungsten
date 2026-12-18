@@ -73,6 +73,8 @@ class ClubPagesTest {
         String page = get(player);
         assertTrue(page.contains("Career figures") && page.contains("Offer a new contract"), page);
         assertTrue(page.contains(">Role</dt>"), page);
+        assertTrue(Pattern.compile(">\\d+ \\(batting \\d+, bowling \\d+, [^,()<]+(, keeping \\d+)?\\)</dd>")
+                .matcher(page).find(), "the sport's summary of the player reads as it did");
         assertTrue(Pattern.compile("id=\"confidence\">(Confident|Steady|Out of touch)<").matcher(page).find(),
                 "the player's confidence is shown in words");
         assertTrue(page.contains("in severance"), "the cost of a release is shown before it's made");
@@ -138,6 +140,10 @@ class ClubPagesTest {
         assertTrue(keeper.matches("(?s).*id=\"captaincy\">Management \\d+, tactics \\d+; .*"),
                 "a player's page shows how they'd captain");
         String keepers = get("/career/market?minKeeping=60&sort=KEEPING");
+        assertTrue(keepers.contains("<label class=\"form-label\" for=\"minKeeping\">Keeping at least</label>")
+                && keepers.contains("id=\"minKeeping\" name=\"minKeeping\" value=\"60\"")
+                && keepers.contains("title=\"Wicketkeeping, best first\">Keep</a>")
+                && keepers.contains("<option value=\"CLOSE_CATCHING\">Close catching</option>"), keepers);
         assertTrue(keepers.contains("Players found") && keepers.contains("value=\"KEEPING\" selected"), keepers);
         assertTrue(keepers.contains("sort=BATTING") && keepers.contains("minKeeping=60"),
                 "a column's heading keeps the search as it orders it");
@@ -147,6 +153,7 @@ class ClubPagesTest {
                 && slips.contains("<th class=\"text-end\" id=\"finer-heading\">Close catching</th>"),
                 "a finer rating gets a column when the results are in its order");
         assertEquals(400, send(request("/career/market?sort=NOPE")).statusCode());
+        assertEquals(400, send(request("/career/market?minBatting=lots")).statusCode());
         String keen = get("/career/market?interest=KEEN");
         assertTrue(keen.contains("value=\"KEEN\" selected") && keen.contains("interest=KEEN"), keen);
         assertFalse(keen.contains("<td>Unlikely</td>") || keen.contains("<td>Might listen</td>"),

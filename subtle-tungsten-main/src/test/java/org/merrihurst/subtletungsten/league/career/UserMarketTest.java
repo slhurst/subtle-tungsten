@@ -19,7 +19,9 @@ import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Players;
 
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
 
@@ -90,52 +92,61 @@ class UserMarketTest {
 
     @Test
     void aSearchFindsPlayersByTheirAbilitiesInTheOrderAsked() {
-        List<UserMarket.Listing> batters = MARKET.search(career, new UserMarket.Search(null, null, 0, false, 70, 0, 0,
-                UserMarket.Order.BATTING, null));
+        List<UserMarket.Listing> batters = MARKET.search(career, new UserMarket.Search(null, null, 0, false,
+                minimums(70, 0, 0),
+                "BATTING", null));
         assertFalse(batters.isEmpty());
         assertTrue(batters.stream().allMatch(l -> Cricketer.player(l.player()).battingAttributes().overallRating() >= 70));
         for (int i = 1; i < batters.size(); i++) {
             assertTrue(Cricketer.player(batters.get(i - 1).player()).battingAttributes().overallRating()
                     >= Cricketer.player(batters.get(i).player()).battingAttributes().overallRating(), "the best batter first");
         }
-        assertTrue(MARKET.search(career, new UserMarket.Search(null, null, 0, false, 0, 60, 0, null, null)).stream()
+        assertTrue(MARKET.search(career, new UserMarket.Search(null, null, 0, false,
+                minimums(0, 60, 0), null, null)).stream()
                 .allMatch(l -> Cricketer.player(l.player()).bowlingAttributes().overallRating() >= 60));
-        List<UserMarket.Listing> keepers = MARKET.search(career, new UserMarket.Search(null, null, 0, false, 0, 0, 1,
-                UserMarket.Order.KEEPING, null));
+        List<UserMarket.Listing> keepers = MARKET.search(career, new UserMarket.Search(null, null, 0, false,
+                minimums(0, 0, 1),
+                "KEEPING", null));
         assertFalse(keepers.isEmpty());
         assertTrue(keepers.stream().allMatch(l -> Cricketer.player(l.player()).wicketkeeper()),
                 "only a keeper's keeping counts");
-        List<UserMarket.Listing> young = MARKET.search(career, new UserMarket.Search(null, null, 0, false, 0, 0, 0,
-                UserMarket.Order.AGE, null));
+        List<UserMarket.Listing> young = MARKET.search(career, new UserMarket.Search(null, null, 0, false,
+                minimums(0, 0, 0),
+                "AGE", null));
         assertTrue(young.getFirst().player().age() <= young.getLast().player().age(), "the youngest first");
-        List<UserMarket.Listing> promising = MARKET.search(career, new UserMarket.Search(null, null, 0, false, 0, 0,
-                0, UserMarket.Order.POTENTIAL, null));
+        List<UserMarket.Listing> promising = MARKET.search(career, new UserMarket.Search(null, null, 0, false,
+                minimums(0, 0, 0), "POTENTIAL", null));
         assertTrue(promising.getFirst().player().potential() >= promising.getLast().player().potential());
-        assertEquals(UserMarket.Order.ABILITY, new UserMarket.Search(null, null, 0, false, 0, 0, 0, null, null).order());
+        assertEquals("ABILITY", new UserMarket.Search(null, null, 0, false,
+                minimums(0, 0, 0), null, null).order());
     }
 
     @Test
     void aSearchCanBePutInOrderOfTheFinerRatings() {
-        for (UserMarket.Order order : List.of(UserMarket.Order.COMPOSURE, UserMarket.Order.STAMINA,
-                UserMarket.Order.DEATH, UserMarket.Order.CLOSE_CATCHING, UserMarket.Order.THROWING)) {
-            assertTrue(order.finer());
-            List<UserMarket.Listing> found = MARKET.search(career, new UserMarket.Search(null, null, 0, false, 0, 0, 0,
+        for (String order : List.of("COMPOSURE", "STAMINA",
+                "DEATH", "CLOSE_CATCHING", "THROWING")) {
+            assertTrue(MARKET.finer(order));
+            List<UserMarket.Listing> found = MARKET.search(career, new UserMarket.Search(null, null, 0, false,
+                minimums(0, 0, 0),
                     order, null));
             assertFalse(found.isEmpty());
             for (int i = 1; i < found.size(); i++) {
-                assertTrue(order.rank(found.get(i - 1).player()) >= order.rank(found.get(i).player()),
+                assertTrue(MARKET.rank(order, found.get(i - 1).player()) >= MARKET.rank(order, found.get(i).player()),
                         order + ", the best first");
             }
         }
         Player player = Players.named("Specialist").batting(60).bowling(60).composure(75).stamina(40).death(80).build()
                 .withFielding(new FieldingAttributes(60, 0, 60, 85, 30));
         LeaguePlayer specialist = new LeaguePlayer(1, new Cricketer(player), 25, "England", false, 70);
-        assertEquals(75, UserMarket.Order.COMPOSURE.rank(specialist));
-        assertEquals(40, UserMarket.Order.STAMINA.rank(specialist));
-        assertEquals(80, UserMarket.Order.DEATH.rank(specialist));
-        assertEquals(85, UserMarket.Order.CLOSE_CATCHING.rank(specialist));
-        assertEquals(30, UserMarket.Order.THROWING.rank(specialist));
-        assertFalse(UserMarket.Order.BATTING.finer());
+        assertEquals(75, MARKET.rank("COMPOSURE", specialist));
+        assertEquals(40, MARKET.rank("STAMINA", specialist));
+        assertEquals(80, MARKET.rank("DEATH", specialist));
+        assertEquals(85, MARKET.rank("CLOSE_CATCHING", specialist));
+        assertEquals(30, MARKET.rank("THROWING", specialist));
+        assertFalse(MARKET.finer("BATTING"));
+        assertFalse(MARKET.search(career, new UserMarket.Search(null, null, 0, false, Map.of(), "NO_SUCH_RATING", null))
+                .isEmpty(), "a search in an order the sport no longer has falls back to ability");
+        assertEquals(-1, MARKET.rank("KEEPING", specialist), "a rating that means nothing for them puts them last");
     }
 
     @Test
@@ -143,27 +154,30 @@ class UserMarketTest {
         List<UserMarket.Listing> all = MARKET.search(career, new UserMarket.Search(null, null, 0, false), 1_000);
         long most = all.stream().mapToLong(UserMarket.Listing::wage).sorted().skip(all.size() / 2).findFirst()
                 .orElseThrow();
-        List<UserMarket.Listing> affordable = MARKET.search(career, new UserMarket.Search(null, null, 0, false, 0, 0,
-                0, null, null, most));
+        List<UserMarket.Listing> affordable = MARKET.search(career, new UserMarket.Search(null, null, 0, false,
+                minimums(0, 0, 0), null, null, most));
         assertFalse(affordable.isEmpty());
         assertTrue(affordable.stream().allMatch(l -> l.wage() <= most));
         assertTrue(affordable.stream().anyMatch(l -> l.wage() == most) || affordable.size() == UserMarket.MOST_LISTED,
                 "a wage at the limit is within it");
-        assertTrue(MARKET.search(career, new UserMarket.Search(null, null, 0, false, 0, 0, 0, null, null, 1))
+        assertTrue(MARKET.search(career, new UserMarket.Search(null, null, 0, false,
+                minimums(0, 0, 0), null, null, 1))
                 .isEmpty());
     }
 
     @Test
     void aSearchFindsPlayersByHowInterestedTheScoutsThinkThemInJoining() {
-        List<UserMarket.Listing> keen = MARKET.search(career, new UserMarket.Search(null, null, 0, false, 0, 0, 0,
+        List<UserMarket.Listing> keen = MARKET.search(career, new UserMarket.Search(null, null, 0, false,
+                minimums(0, 0, 0),
                 null, Scouting.Interest.KEEN), 1_000);
         assertFalse(keen.isEmpty());
         assertTrue(keen.stream().allMatch(l -> l.interest() == Scouting.Interest.KEEN));
-        List<UserMarket.Listing> listening = MARKET.search(career, new UserMarket.Search(null, null, 0, false, 0, 0,
-                0, null, Scouting.Interest.MIGHT_LISTEN), 1_000);
+        List<UserMarket.Listing> listening = MARKET.search(career, new UserMarket.Search(null, null, 0, false,
+                minimums(0, 0, 0), null, Scouting.Interest.MIGHT_LISTEN), 1_000);
         assertTrue(listening.stream().noneMatch(l -> l.interest() == Scouting.Interest.UNLIKELY));
         assertTrue(listening.size() >= keen.size());
-        assertTrue(MARKET.search(career, new UserMarket.Search(null, null, 0, false, 0, 0, 0, null,
+        assertTrue(MARKET.search(career, new UserMarket.Search(null, null, 0, false,
+                minimums(0, 0, 0), null,
                 Scouting.Interest.UNLIKELY), 1_000).size() >= listening.size(), "unlikely or keener is anyone");
     }
 
@@ -476,5 +490,22 @@ class UserMarketTest {
         assertFalse(again.done());
         assertSame(raised.career(), again.career());
         assertTrue(MARKET.askForWages(raised.career().at(raised.career().season(), 12)).done());
+    }
+
+    /**
+     * @return a search's lowest figures of cricket's batting, bowling and keeping, those above 0 only
+     */
+    private static Map<String, Integer> minimums(int batting, int bowling, int keeping) {
+        Map<String, Integer> minimums = new HashMap<>();
+        if (batting > 0) {
+            minimums.put("BATTING", batting);
+        }
+        if (bowling > 0) {
+            minimums.put("BOWLING", bowling);
+        }
+        if (keeping > 0) {
+            minimums.put("KEEPING", keeping);
+        }
+        return minimums;
     }
 }
