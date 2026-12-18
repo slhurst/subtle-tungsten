@@ -1,7 +1,7 @@
 package org.merrihurst.subtletungsten.league.career;
 
-import org.merrihurst.subtletungsten.league.cricket.ScoreSummary;
 import org.merrihurst.subtletungsten.league.competition.PointsDeduction;
+import org.merrihurst.subtletungsten.league.cricket.ScoreSummary;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
 
@@ -25,8 +25,9 @@ final class WeeklyOverRates implements WeeklyStep {
             if (result == null) {
                 continue;
             }
-            deduct(deductions, week, fixture.homeClubId(), ScoreSummary.of(result).homeOversShort());
-            deduct(deductions, week, fixture.awayClubId(), ScoreSummary.of(result).awayOversShort());
+            ScoreSummary card = ScoreSummary.of(result);
+            deduct(deductions, week, fixture.homeClubId(), card.homeOversShort());
+            deduct(deductions, week, fixture.awayClubId(), card.awayOversShort());
         }
         return deductions.size() == career.competition().deductions().size() ? career
                 : career.withCompetition(career.competition().withDeductions(deductions));

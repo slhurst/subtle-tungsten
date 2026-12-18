@@ -1,6 +1,5 @@
 package org.merrihurst.subtletungsten.league.history;
 
-import org.merrihurst.subtletungsten.league.cricket.ScoreSummary;
 import org.merrihurst.subtletungsten.league.competition.ClubMove;
 import org.merrihurst.subtletungsten.league.competition.CupDraw;
 import org.merrihurst.subtletungsten.league.competition.CupRound;
@@ -10,6 +9,8 @@ import org.merrihurst.subtletungsten.league.competition.LeagueTable;
 import org.merrihurst.subtletungsten.league.competition.PromotionRelegation;
 import org.merrihurst.subtletungsten.league.competition.SeasonMovement;
 import org.merrihurst.subtletungsten.league.competition.Standing;
+import org.merrihurst.subtletungsten.league.cricket.ScoreSummary;
+import org.merrihurst.subtletungsten.league.cricket.SideScore;
 import org.merrihurst.subtletungsten.league.finance.GroundRequirement;
 import org.merrihurst.subtletungsten.league.finance.Popularity;
 import org.merrihurst.subtletungsten.league.finance.TierEconomics;
@@ -30,7 +31,6 @@ import org.merrihurst.subtletungsten.model.league.Ground;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.model.league.Region;
 import org.merrihurst.subtletungsten.model.league.Rivalry;
-import org.merrihurst.subtletungsten.league.cricket.SideScore;
 import org.merrihurst.subtletungsten.model.league.Stand;
 import org.springframework.stereotype.Component;
 

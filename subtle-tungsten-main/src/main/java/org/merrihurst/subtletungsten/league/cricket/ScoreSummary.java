@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.league.cricket;
 
 import java.util.List;
+import java.util.Objects;
 
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
 
@@ -16,11 +17,11 @@ import org.merrihurst.subtletungsten.model.league.FixtureResult;
  * @param awayOversShort likewise for the away side
  */
 public record ScoreSummary(SideScore home, SideScore away, List<InningsScore> innings, int homeOversShort,
-                        int awayOversShort) implements FixtureResult.Detail {
+                           int awayOversShort) implements FixtureResult.Detail {
 
     public ScoreSummary {
-        java.util.Objects.requireNonNull(home, "home");
-        java.util.Objects.requireNonNull(away, "away");
+        Objects.requireNonNull(home, "home");
+        Objects.requireNonNull(away, "away");
         innings = innings == null ? List.of() : List.copyOf(innings);
         if (homeOversShort < 0 || awayOversShort < 0) {
             throw new IllegalArgumentException("A side can't be a negative number of overs short");
