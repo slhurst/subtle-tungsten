@@ -28,8 +28,16 @@ public enum Outcome {
 
     public static Outcome of(Fixture fixture, Classification classification) {
         return switch (classification.status()) {
-            case FINISHED -> classification.tied() ? TIE
-                    : classification.won(fixture.homeClubId()) ? HOME_WIN : AWAY_WIN;
+            case FINISHED -> {
+                if (classification.tied()) {
+                    yield TIE;
+                } else if (classification.won(fixture.homeClubId())) {
+                    yield HOME_WIN;
+                } else if (classification.won(fixture.awayClubId())) {
+                    yield AWAY_WIN;
+                }
+                throw new IllegalArgumentException("Neither side of " + fixture + " won: " + classification);
+            }
             case UNFINISHED -> LeagueTable.canBeDrawn(fixture.format()) ? DRAW : NO_RESULT;
             case NOT_STARTED -> ABANDONED;
         };

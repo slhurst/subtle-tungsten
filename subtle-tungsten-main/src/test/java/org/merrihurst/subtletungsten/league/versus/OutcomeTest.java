@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.league.versus;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.OptionalInt;
@@ -40,5 +41,11 @@ class OutcomeTest {
         Classification unfinished = Outcome.NO_RESULT.between(7, 8);
         assertEquals(Outcome.DRAW, Outcome.of(fixture(CompetitionFormat.FOUR_DAY), unfinished));
         assertEquals(Outcome.NO_RESULT, Outcome.of(fixture(CompetitionFormat.ONE_DAY), unfinished));
+    }
+
+    @Test
+    void aFinishedResultThatIsntTheFixturesIsRefused() {
+        Fixture fixture = new Fixture(1, 2027, 1, CompetitionFormat.T20, Division.ONE, 0, 1, 2, false);
+        assertThrows(IllegalArgumentException.class, () -> Outcome.of(fixture, Classification.finished(3, 4)));
     }
 }

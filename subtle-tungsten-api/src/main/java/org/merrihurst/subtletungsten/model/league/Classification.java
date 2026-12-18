@@ -15,7 +15,8 @@ import java.util.Set;
  * or not finished. What an ending is called in a sport (a draw, a no result) is the sport's to say from the status.
  *
  * @param status how far the event got
- * @param places the entrants, from first place down; entrants who share a place are listed together in it. Every
+ * @param places the entrants, from first place down; entrants who share a place are listed together in it, in no
+ *               order that means anything, so they're kept in order of id. Every
  *               entrant is in exactly one place, so an entrant that didn't finish a race is in a place of its own at
  *               the back.
  */
@@ -35,7 +36,8 @@ public record Classification(Status status, List<List<Integer>> places) {
 
     public Classification {
         Objects.requireNonNull(status, "status");
-        places = places.stream().map(List::copyOf).toList();
+        // Those sharing a place are in no order, so they're kept in one, and equal classifications are equal records
+        places = places.stream().map(place -> place.stream().sorted().toList()).toList();
         if (places.isEmpty()) {
             throw new IllegalArgumentException("An event has entrants");
         }

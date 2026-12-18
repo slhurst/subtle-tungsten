@@ -409,8 +409,7 @@ public class FixtureSimulator implements EventPlayer {
         List<PlayerPerformance> performances = Scoring.performances(match, setup.home(), setup.away());
         boolean championship = setup.fixture().format() == CompetitionFormat.FOUR_DAY && !setup.fixture().isCup();
         return new FixtureResult(setup.fixture().id(), verdict.outcome().classify(setup.fixture()),
-                Scoring.score(match, home),
-                Scoring.score(match, away), performances, verdict.summary(), daysPlayed,
+                Scoring.score(match, home), Scoring.score(match, away), performances, verdict.summary(), daysPlayed,
                 Scoring.innings(match, setup.home(), setup.away()),
                 championship ? oversShort(match, home) : 0, championship ? oversShort(match, away) : 0);
     }
