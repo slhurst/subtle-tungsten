@@ -7,6 +7,7 @@ import org.merrihurst.subtletungsten.league.career.SquadDesk;
 import org.merrihurst.subtletungsten.league.career.Tables;
 import org.merrihurst.subtletungsten.league.competition.LeagueTable;
 import org.merrihurst.subtletungsten.league.competition.Standing;
+import org.merrihurst.subtletungsten.league.versus.Sides;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
@@ -102,8 +103,8 @@ final class HubDashboard {
     }
 
     static FixtureDetail detail(Career career, Clubs names, Fixture fixture, int club) {
-        boolean home = fixture.homeClubId() == club;
-        int opponent = home ? fixture.awayClubId() : fixture.homeClubId();
+        boolean home = Sides.home(fixture) == club;
+        int opponent = home ? Sides.away(fixture) : Sides.home(fixture);
         String ground = names.ground(Clubs.groundOwner(fixture)).name();
         // A home fixture can be played at another ground, such as a neutral one for a cup tie
         String venue = (Clubs.groundOwner(fixture) == club ? "At home" : home ? "Your home fixture" : "Away") + ", at "

@@ -10,6 +10,7 @@ import java.util.Objects;
 import org.merrihurst.subtletungsten.league.records.Matchups;
 import org.merrihurst.subtletungsten.league.records.RecordKind;
 import org.merrihurst.subtletungsten.league.squad.CareerLine;
+import org.merrihurst.subtletungsten.league.versus.Sides;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.Fixture;
@@ -49,8 +50,8 @@ public final class Records {
         for (Fixture fixture : fixtures.stream().sorted(Comparator.comparingLong(Fixture::id)).toList()) {
             FixtureResult result = results.get(fixture.id());
             if (result != null) {
-                int ground = fixture.neutralVenue() ? 0 : ClubIds.clubOf(fixture.homeClubId());
-                book = book.after(fixture, result, ground, ClubIds.categoryOf(fixture.homeClubId()));
+                int ground = fixture.neutralVenue() ? 0 : ClubIds.clubOf(Sides.home(fixture));
+                book = book.after(fixture, result, ground, ClubIds.categoryOf(fixture.entrants().getFirst()));
             }
         }
         return career.withExtension(Feats.EXTENSION, new Feats(feats(career, book, fixtures, results)))
@@ -71,8 +72,8 @@ public final class Records {
         List<Feat> found = new ArrayList<>();
         for (Fixture fixture : fixtures.stream().sorted(Comparator.comparingLong(Fixture::id)).toList()) {
             FixtureResult result = results.get(fixture.id());
-            if (result != null && (fixture.homeClubId() == side || fixture.awayClubId() == side)) {
-                int opponent = fixture.homeClubId() == side ? fixture.awayClubId() : fixture.homeClubId();
+            if (result != null && fixture.involves(side)) {
+                int opponent = Sides.opponent(fixture, side);
                 Achievements.of(fixture, result, side).forEach(a -> found.add(
                         new Feat(a, fixture.season(), fixture.week(), side, opponent)));
             }
@@ -213,7 +214,7 @@ public final class Records {
             return career.extension(Matchups.EXTENSION);
         }
         return career.extension(Matchups.EXTENSION).after(fixtures.stream()
-                .filter(f -> f.homeClubId() == side.getAsInt() || f.awayClubId() == side.getAsInt())
+                .filter(f -> f.involves(side.getAsInt()))
                 .map(f -> results.get(f.id())).filter(Objects::nonNull).toList());
     }
 

@@ -10,6 +10,7 @@ import org.merrihurst.subtletungsten.league.finance.LedgerCategory;
 import org.merrihurst.subtletungsten.league.finance.LedgerEntry;
 import org.merrihurst.subtletungsten.league.finance.Popularity;
 import org.merrihurst.subtletungsten.league.finance.PrizeMoney;
+import org.merrihurst.subtletungsten.league.versus.Sides;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.league.world.ClubRoster;
 import org.merrihurst.subtletungsten.model.Category;
@@ -61,7 +62,7 @@ class WomensMoneyTest {
         // The women's home crowds are among the club's gates: more than the men's home days alone would make
         long gateDays = entries.stream().filter(e -> e.category() == LedgerCategory.GATE).count();
         long mensHome = career.competition().honours().isEmpty() ? 0 : Worlds.endOfFirstSeason().competition()
-                .fixtures().stream().filter(f -> !f.isCup() && f.homeClubId() == KENT).count();
+                .fixtures().stream().filter(f -> !f.isCup() && Sides.home(f) == KENT).count();
         assertTrue(gateDays > mensHome, gateDays + " gates for " + mensHome + " men's home fixtures");
         // The women's lines are told apart from the men's, so the two sides' money can be counted apart
         assertTrue(entries.stream().filter(e -> e.note().startsWith("Women's"))

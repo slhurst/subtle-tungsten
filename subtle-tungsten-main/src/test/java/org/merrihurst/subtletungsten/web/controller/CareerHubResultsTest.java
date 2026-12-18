@@ -6,6 +6,7 @@ import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.Clubs;
 import org.merrihurst.subtletungsten.league.career.Worlds;
 import org.merrihurst.subtletungsten.league.versus.Outcome;
+import org.merrihurst.subtletungsten.league.versus.Sides;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
@@ -68,8 +69,8 @@ class CareerHubResultsTest {
         Fixture fixture = own.getFirst();
         FixtureResult result = new FixtureResult(fixture.id(), Outcome.DRAW.classify(fixture), List.of(), "Match drawn",
                 1, new ScoreSummary(new SideScore(250, 7, 0), new SideScore(180, 10, 0), List.of(
-                new InningsScore(fixture.homeClubId(), 250, 7, 300, true, List.of(), List.of()),
-                new InningsScore(fixture.awayClubId(), 180, 10, 300, false, List.of(), List.of()))));
+                new InningsScore(Sides.home(fixture), 250, 7, 300, true, List.of(), List.of()),
+                new InningsScore(Sides.away(fixture), 180, 10, 300, false, List.of(), List.of()))));
         CareerHubController.ResultView shown = latest(withResults(result)).latestResults().getFirst();
         assertEquals(fixture.id(), shown.id(), "which leads to its scorecard");
         assertTrue(shown.score().startsWith("250/7 dec") && shown.score().contains(" v 180"), shown.score());
@@ -83,7 +84,7 @@ class CareerHubResultsTest {
         Fixture limited = own.stream().filter(f -> f.format() != CompetitionFormat.FOUR_DAY).findFirst()
                 .orElseThrow();
         assertEquals("No result text-bg-secondary", said(limited, Outcome.NO_RESULT));
-        boolean home = fixture.homeClubId() == club;
+        boolean home = Sides.home(fixture) == club;
         String win = "Won text-bg-success";
         String loss = "Lost text-bg-danger";
         Map<Outcome, String> expected = Map.of(Outcome.HOME_WIN, home ? win : loss, Outcome.AWAY_WIN, home ? loss : win,

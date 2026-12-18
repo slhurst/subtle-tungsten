@@ -30,9 +30,9 @@ public enum Outcome {
             case FINISHED -> {
                 if (classification.tied()) {
                     yield TIE;
-                } else if (classification.won(fixture.homeClubId())) {
+                } else if (classification.won(Sides.home(fixture))) {
                     yield HOME_WIN;
-                } else if (classification.won(fixture.awayClubId())) {
+                } else if (classification.won(Sides.away(fixture))) {
                     yield AWAY_WIN;
                 }
                 throw new IllegalArgumentException("Neither side of " + fixture + " won: " + classification);
@@ -59,7 +59,7 @@ public enum Outcome {
      * @return the classification of the fixture, had it ended this way
      */
     public Classification classify(Fixture fixture) {
-        return between(fixture.homeClubId(), fixture.awayClubId());
+        return between(Sides.home(fixture), Sides.away(fixture));
     }
 
     /**

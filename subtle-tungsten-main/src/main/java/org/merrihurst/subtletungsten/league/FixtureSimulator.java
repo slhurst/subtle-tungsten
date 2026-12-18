@@ -530,7 +530,7 @@ public class FixtureSimulator implements EventPlayer {
             Match match = new Match(setup.fixture().id(), ImmutableList.of(), home, away, type, null, weather, surface)
                     .withGround(setup.ground())
                     .withReserves(reservesOf(setup))
-                    .withCategory(ClubIds.categoryOf(setup.fixture().homeClubId()));
+                    .withCategory(ClubIds.categoryOf(setup.fixture().entrants().getFirst()));
             Team battingFirst = home;
             if (setup.influences().toss()) {
                 Toss.Coin landed = tossRandom.nextBoolean() ? Toss.Coin.HEADS : Toss.Coin.TAILS;

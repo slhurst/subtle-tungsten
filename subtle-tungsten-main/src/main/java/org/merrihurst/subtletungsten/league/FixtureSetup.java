@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.league;
 
 import org.merrihurst.subtletungsten.engine.Groundkeeping;
 import org.merrihurst.subtletungsten.league.cricket.Injuries;
+import org.merrihurst.subtletungsten.league.versus.Sides;
 import org.merrihurst.subtletungsten.model.HeadToHead;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.ground.MatchGround;
@@ -62,10 +63,10 @@ public record FixtureSetup(Fixture fixture, FixtureSide home, FixtureSide away, 
         Objects.requireNonNull(ground, "ground");
         Objects.requireNonNull(groundkeeping, "groundkeeping");
         // A fixture's teams take their clubs' ids (FixtureSide.team), so the match's home team is the home club
-        if (ground.homeTeamId().isPresent() && ground.homeTeamId().getAsLong() != fixture.homeClubId()) {
+        if (ground.homeTeamId().isPresent() && ground.homeTeamId().getAsLong() != Sides.home(fixture)) {
             throw new IllegalArgumentException("The ground isn't the home club's");
         }
-        if (home.clubId() != fixture.homeClubId() || away.clubId() != fixture.awayClubId()) {
+        if (home.clubId() != Sides.home(fixture) || away.clubId() != Sides.away(fixture)) {
             throw new IllegalArgumentException("The sides aren't the fixture's clubs");
         }
         // The engine tells players apart by name, and the result by id

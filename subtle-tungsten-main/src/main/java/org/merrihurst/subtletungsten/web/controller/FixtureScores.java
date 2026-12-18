@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.web.controller;
 import org.merrihurst.subtletungsten.league.cricket.InningsScore;
 import org.merrihurst.subtletungsten.league.cricket.ScoreSummary;
 import org.merrihurst.subtletungsten.league.cricket.SideScore;
+import org.merrihurst.subtletungsten.league.versus.Sides;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
@@ -25,8 +26,8 @@ final class FixtureScores {
      * @return the home side's score, then the away side's, e.g. {@code 245 & 180/6 v 310 & 116}
      */
     static String of(Fixture fixture, FixtureResult result) {
-        return side(fixture, result, fixture.homeClubId(), ScoreSummary.of(result).home()) + " v "
-                + side(fixture, result, fixture.awayClubId(), ScoreSummary.of(result).away());
+        return side(fixture, result, Sides.home(fixture), ScoreSummary.of(result).home()) + " v "
+                + side(fixture, result, Sides.away(fixture), ScoreSummary.of(result).away());
     }
 
     /**

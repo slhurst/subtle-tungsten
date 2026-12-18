@@ -6,6 +6,7 @@ import org.merrihurst.subtletungsten.league.career.Clubs;
 import org.merrihurst.subtletungsten.league.career.NewsItem;
 import org.merrihurst.subtletungsten.league.career.SquadDesk;
 import org.merrihurst.subtletungsten.league.career.Worlds;
+import org.merrihurst.subtletungsten.league.versus.Sides;
 
 import java.util.List;
 import java.util.Map;
@@ -36,8 +37,8 @@ class HubDashboardTest {
         var fixture = founded.competition().fixtures().stream().filter(f -> f.involves(club) && !f.isCup())
                 .findFirst().orElseThrow();
         HubDashboard.FixtureDetail detail = HubDashboard.detail(founded, names, fixture, club);
-        assertTrue(detail.venue().startsWith(fixture.homeClubId() == club ? "At home" : "Away"), detail.venue());
-        int opponent = fixture.homeClubId() == club ? fixture.awayClubId() : fixture.homeClubId();
+        assertTrue(detail.venue().startsWith(Sides.home(fixture) == club ? "At home" : "Away"), detail.venue());
+        int opponent = Sides.opponent(fixture, club);
         assertEquals(names.club(opponent).name(), detail.opponent());
         assertNull(detail.opponentStanding(), "nobody stands anywhere before a match");
     }

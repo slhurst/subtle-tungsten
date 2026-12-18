@@ -6,6 +6,7 @@ import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.league.market.ComputerMarket;
 import org.merrihurst.subtletungsten.league.market.PersonalTerms;
 import org.merrihurst.subtletungsten.league.squad.DressingRoom;
+import org.merrihurst.subtletungsten.league.versus.Sides;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 
 import java.util.ArrayList;
@@ -38,7 +39,7 @@ class DressingRoomsTest {
         Career sulking = career.withSquads(career.squads().withDressingRoom(unhappy(squad(), false)));
         var usual = matchmaking(career).setup(fixture, career.squads().conditions());
         var worse = matchmaking(sulking).setup(fixture, sulking.squads().conditions());
-        boolean home = fixture.homeClubId() == me;
+        boolean home = Sides.home(fixture) == me;
         List<LeaguePlayer> mine = (home ? usual.home() : usual.away()).xi();
         List<LeaguePlayer> mineWorse = (home ? worse.home() : worse.away()).xi();
         for (int i = 0; i < mine.size(); i++) {

@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.league.career;
 
 import org.merrihurst.subtletungsten.league.groundspeople.Groundstaff;
+import org.merrihurst.subtletungsten.league.versus.Sides;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.league.finance.StaffBudget;
 import org.merrihurst.subtletungsten.league.FixtureSetup;
@@ -217,13 +218,13 @@ final class WeeklyMoney implements WeeklyStep {
                                       List<Fixture> mens) {
         Map<List<Integer>, Fixture> evenings = new HashMap<>();
         mens.stream().filter(SharedGrounds::doubleHeader).filter(f -> !f.neutralVenue())
-                .forEach(f -> evenings.put(List.of(f.homeClubId(), SeasonDays.start(f)), f));
+                .forEach(f -> evenings.put(List.of(Sides.home(f), SeasonDays.start(f)), f));
         women.competition().fixtures().stream()
                 .filter(f -> f.week() == women.week() && SharedGrounds.doubleHeader(f))
                 .forEach(f -> {
-                    Fixture men = evenings.get(List.of(ClubIds.clubOf(f.homeClubId()), SeasonDays.start(f)));
-                    Takings side = sides.get(f.homeClubId());
-                    Takings club = men == null ? null : takings.get(men.homeClubId());
+                    Fixture men = evenings.get(List.of(ClubIds.clubOf(Sides.home(f)), SeasonDays.start(f)));
+                    Takings side = sides.get(Sides.home(f));
+                    Takings club = men == null ? null : takings.get(Sides.home(men));
                     if (side == null || club == null || !side.evenings.containsKey(f.id())
                             || !club.evenings.containsKey(men.id())) {
                         return;
@@ -278,7 +279,7 @@ final class WeeklyMoney implements WeeklyStep {
      * nobody is at home or the home club is an amateur one
      */
     static long ticketPrice(Career career, Clubs clubs, Fixture fixture) {
-        int home = fixture.homeClubId();
+        int home = Sides.home(fixture);
         CompetitionFormat format = fixture.format();
         return fixture.neutralVenue() ? TicketPrices.usual(Division.ONE).price(format)
                 : clubs.amateur(home) ? TicketPrices.usual(Division.NATIONAL_NORTH).price(format) / 2
@@ -289,7 +290,7 @@ final class WeeklyMoney implements WeeklyStep {
      * @return how many can get in to watch the fixture
      */
     static int capacity(Clubs clubs, Fixture fixture) {
-        return fixture.neutralVenue() ? clubs.ground(0).capacity() : clubs.capacity(fixture.homeClubId());
+        return fixture.neutralVenue() ? clubs.ground(0).capacity() : clubs.capacity(Sides.home(fixture));
     }
 
     /**
@@ -303,8 +304,8 @@ final class WeeklyMoney implements WeeklyStep {
      */
     static MatchDay matchDay(Career career, Clubs clubs, Fixture fixture, MatchWeather forecast, int d,
                              boolean washedOut) {
-        int home = fixture.homeClubId();
-        int away = fixture.awayClubId();
+        int home = Sides.home(fixture);
+        int away = Sides.away(fixture);
         boolean neutral = fixture.neutralVenue();
         boolean professional = !fixture.isCup() && fixture.division().professional();
         var matchDays = SeasonCalendar.matchDays(fixture, professional);
@@ -347,8 +348,8 @@ final class WeeklyMoney implements WeeklyStep {
      */
     private void gate(Career career, Clubs clubs, Fixture fixture, FixtureResult result, RandomGenerator random,
                       Map<Integer, Takings> takings, Map<Integer, List<Double>> fills) {
-        int home = fixture.homeClubId();
-        int away = fixture.awayClubId();
+        int home = Sides.home(fixture);
+        int away = Sides.away(fixture);
         boolean neutral = fixture.neutralVenue();
         long price = ticketPrice(career, clubs, fixture);
         boolean fourDay = fixture.format() == CompetitionFormat.FOUR_DAY;

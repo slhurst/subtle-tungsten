@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.league.groundspeople;
 import org.merrihurst.subtletungsten.league.competition.PointsDeduction;
 import org.merrihurst.subtletungsten.league.cricket.InningsScore;
 import org.merrihurst.subtletungsten.league.cricket.ScoreSummary;
+import org.merrihurst.subtletungsten.league.versus.Sides;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
@@ -48,7 +49,7 @@ public final class PitchInspector {
             return Optional.empty();
         }
         int points = fixture.format() == CompetitionFormat.FOUR_DAY ? FOUR_DAY_POINTS : LIMITED_OVERS_POINTS;
-        return Optional.of(new PointsDeduction(fixture.homeClubId(), offences > 0 ? 2 * points : points, REASON));
+        return Optional.of(new PointsDeduction(Sides.home(fixture), offences > 0 ? 2 * points : points, REASON));
     }
 
     static boolean tooQuick(CompetitionFormat format, FixtureResult result) {

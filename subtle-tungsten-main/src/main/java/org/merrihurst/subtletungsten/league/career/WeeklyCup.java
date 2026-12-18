@@ -42,7 +42,7 @@ final class WeeklyCup implements WeeklyStep {
         ManagementState management = career.management();
         Set<Integer> winners = new HashSet<>(through);
         for (Fixture tie : drawn.ties()) {
-            for (int club : List.of(tie.homeClubId(), tie.awayClubId())) {
+            for (int club : tie.entrants()) {
                 reached.merge(club, round.number(), Math::max);
                 if (!winners.contains(club) && !clubs.amateur(club)) {
                     management = JobMarket.cupRun(management, club, round.number(), false);

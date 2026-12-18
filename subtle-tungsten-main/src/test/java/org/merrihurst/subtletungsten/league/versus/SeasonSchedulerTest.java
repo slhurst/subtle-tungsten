@@ -22,12 +22,12 @@ class SeasonSchedulerTest {
     }
 
     private static String pair(Fixture fixture) {
-        return Math.min(fixture.homeClubId(), fixture.awayClubId()) + "-"
-                + Math.max(fixture.homeClubId(), fixture.awayClubId());
+        return Math.min(Sides.home(fixture), Sides.away(fixture)) + "-"
+                + Math.max(Sides.home(fixture), Sides.away(fixture));
     }
 
     private static long homeMatches(List<Fixture> fixtures, int club) {
-        return fixtures.stream().filter(fixture -> fixture.homeClubId() == club).count();
+        return fixtures.stream().filter(fixture -> Sides.home(fixture) == club).count();
     }
 
     @Test
@@ -41,7 +41,7 @@ class SeasonSchedulerTest {
         assertEquals(fixtures.size(), meetings.size());
         for (Fixture fixture : fixtures) {
             List<Integer> clubs = pyramid().get(fixture.division());
-            assertTrue(clubs.contains(fixture.homeClubId()) && clubs.contains(fixture.awayClubId()));
+            assertTrue(clubs.contains(Sides.home(fixture)) && clubs.contains(Sides.away(fixture)));
         }
     }
 
@@ -62,8 +62,8 @@ class SeasonSchedulerTest {
             assertTrue(SeasonCalendar.leagueWeeks(fixture.format(), fixture.division().professional())
                     .contains(fixture.week()));
             String slot = fixture.format() + " " + fixture.week() + " ";
-            assertTrue(slots.add(slot + fixture.homeClubId()));
-            assertTrue(slots.add(slot + fixture.awayClubId()));
+            assertTrue(slots.add(slot + Sides.home(fixture)));
+            assertTrue(slots.add(slot + Sides.away(fixture)));
         }
     }
 
@@ -104,9 +104,9 @@ class SeasonSchedulerTest {
         }
         Map<String, Integer> fourDayHome = fixtures.stream()
                 .filter(fixture -> fixture.format() == CompetitionFormat.FOUR_DAY)
-                .collect(Collectors.toMap(SeasonSchedulerTest::pair, Fixture::homeClubId));
+                .collect(Collectors.toMap(SeasonSchedulerTest::pair, Sides::home));
         for (Fixture fixture : fixtures) {
-            boolean sameGround = fixture.homeClubId() == fourDayHome.get(pair(fixture));
+            boolean sameGround = Sides.home(fixture) == fourDayHome.get(pair(fixture));
             assertEquals(fixture.format() != CompetitionFormat.ONE_DAY, sameGround);
         }
     }
@@ -116,10 +116,10 @@ class SeasonSchedulerTest {
         List<Fixture> first = season(5);
         List<Fixture> second = scheduler.schedule(2028, pyramid(), derbies, first, 5000, new Random(6));
         Set<String> before = first.stream()
-                .map(fixture -> fixture.format() + " " + fixture.homeClubId() + " " + fixture.awayClubId())
+                .map(fixture -> fixture.format() + " " + Sides.home(fixture) + " " + Sides.away(fixture))
                 .collect(Collectors.toSet());
         for (Fixture fixture : second) {
-            assertTrue(before.contains(fixture.format() + " " + fixture.awayClubId() + " " + fixture.homeClubId()),
+            assertTrue(before.contains(fixture.format() + " " + Sides.away(fixture) + " " + Sides.home(fixture)),
                     fixture.toString());
         }
     }
@@ -171,7 +171,7 @@ class SeasonSchedulerTest {
                 boolean semiProFourDay = !fixture.division().professional()
                         && fixture.format() == CompetitionFormat.FOUR_DAY;
                 if (!semiProFourDay && derbies.stream()
-                        .anyMatch(rivalry -> rivalry.between(fixture.homeClubId(), fixture.awayClubId()))) {
+                        .anyMatch(rivalry -> rivalry.between(Sides.home(fixture), Sides.away(fixture)))) {
                     assertTrue(SeasonCalendar.holidayWeeks().contains(fixture.week()), fixture.toString());
                 }
             }

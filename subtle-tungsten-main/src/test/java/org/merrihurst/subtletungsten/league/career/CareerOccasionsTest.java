@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.league.career;
 
 import com.google.common.collect.ImmutableList;
+import org.merrihurst.subtletungsten.league.versus.Sides;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Brand;
@@ -120,7 +121,7 @@ class CareerOccasionsTest {
         Played played = playFirst(weekOne);
         Fixture fixture = played.fixture();
         Clubs clubs = new Clubs(Worlds.CLUBS, played.career());
-        Ground home = clubs.ground(fixture.homeClubId());
+        Ground home = clubs.ground(Sides.home(fixture));
 
         Occasion occasion = occasions.of(played.career(), played.match()).orElseThrow();
         MomentGround ground = occasion.ground();
@@ -131,7 +132,7 @@ class CareerOccasionsTest {
                 ground.stands().stream().map(MomentStand::name).toList());
         for (int i = 0; i < home.stands().size(); i++) {
             MomentStand stand = ground.stands().get(i);
-            assertEquals(extending(played.career(), fixture.homeClubId(), stand.name()) ? StandState.CLOSED
+            assertEquals(extending(played.career(), Sides.home(fixture), stand.name()) ? StandState.CLOSED
                     : StandState.OPEN, stand.state());
             assertEquals(home.stands().get(i).capacity(), seats(ground, stand), home.stands().get(i).capacity() * 0.03,
                     stand.name() + " is the size of its capacity");
@@ -146,13 +147,13 @@ class CareerOccasionsTest {
     @Test
     void theMatchKeepsTheHomeClubsGround() {
         Played played = playFirst(weekOne);
-        Ground home = new Clubs(Worlds.CLUBS, played.career()).ground(played.fixture().homeClubId());
+        Ground home = new Clubs(Worlds.CLUBS, played.career()).ground(Sides.home(played.fixture()));
 
         MatchGround ground = played.match().ground();
 
         assertEquals(home.name(), ground.name());
         assertEquals(home.boundary(), ground.boundary());
-        assertEquals(OptionalLong.of(played.fixture().homeClubId()), ground.homeTeamId());
+        assertEquals(OptionalLong.of(Sides.home(played.fixture())), ground.homeTeamId());
     }
 
     @Test
@@ -215,7 +216,7 @@ class CareerOccasionsTest {
                 played.match().ground().homeTeamId()));
         assertEquals(Optional.empty(), occasions.played(later, elsewhere), "a ground that has changed since");
         Match others = new Match(MATCH_ID, ImmutableList.of(),
-                Teams.numbered("Strangers", played.fixture().homeClubId(), "Stranger"),
+                Teams.numbered("Strangers", Sides.home(played.fixture()), "Stranger"),
                 Teams.numbered("Visitors", 2, "Visitor"), played.match().type()).withGround(played.match().ground());
         assertEquals(Optional.empty(), occasions.played(later, others), "a match between other sides");
     }
@@ -256,9 +257,9 @@ class CareerOccasionsTest {
         Played played = playFirst(weekOne);
         Fixture fixture = played.fixture();
         Clubs clubs = new Clubs(Worlds.CLUBS, played.career());
-        Club home = clubs.club(fixture.homeClubId());
-        Club away = clubs.club(fixture.awayClubId());
-        int capacity = clubs.capacity(fixture.homeClubId());
+        Club home = clubs.club(Sides.home(fixture));
+        Club away = clubs.club(Sides.away(fixture));
+        int capacity = clubs.capacity(Sides.home(fixture));
         double expected = AttendanceModel.expectedDemand(
                 WeeklyMoney.matchDay(played.career(), clubs, fixture, played.match().weather(), 0, false));
 
@@ -290,7 +291,7 @@ class CareerOccasionsTest {
         Clubs clubs = new Clubs(Worlds.CLUBS, played.career());
         int mine = played.career().userClub().getAsInt();
         Club own = clubs.club(mine);
-        Club other = clubs.club(fixture.homeClubId() == mine ? fixture.awayClubId() : fixture.homeClubId());
+        Club other = clubs.club(Sides.opponent(fixture, mine));
 
         Occasion occasion = occasions.of(played.career(), played.match()).orElseThrow();
 
@@ -310,8 +311,8 @@ class CareerOccasionsTest {
     @Test
     void eachSideWearsItsShirtSponsorAndTheHomeClubsSponsorsAreOnTheBoards() {
         Fixture fixture = Worlds.ENGINE.own(weekOne).getFirst();
-        int home = fixture.homeClubId();
-        int away = fixture.awayClubId();
+        int home = Sides.home(fixture);
+        int away = Sides.away(fixture);
         int season = weekOne.season();
         Map<Integer, List<Sponsorship>> deals = new HashMap<>(weekOne.money().sponsorships());
         deals.put(home, List.of(deal(SlotType.SHIRT, "Quillgate Brewery", season),
@@ -374,7 +375,7 @@ class CareerOccasionsTest {
     @Test
     void aStandBeingExtendedIsClosedAndANewOneIsGoingUp() {
         Played played = playFirst(weekOne);
-        int home = played.fixture().homeClubId();
+        int home = Sides.home(played.fixture());
         Clubs clubs = new Clubs(Worlds.CLUBS, played.career());
         Ground ground = clubs.ground(home);
         String extended = ground.stands().getFirst().name();
@@ -409,15 +410,15 @@ class CareerOccasionsTest {
         Fixture first = played.fixture();
         // The same clubs meet in a league T20, at a ground that has had floodlights put up
         Fixture t20 = new Fixture(first.id(), first.season(), first.week(), CompetitionFormat.T20, first.division(),
-                0, first.homeClubId(), first.awayClubId(), false);
+                0, Sides.home(first), Sides.away(first), false);
         List<Fixture> fixtures = new ArrayList<>(played.career().competition().fixtures());
         fixtures.replaceAll(fixture -> fixture.id() == first.id() ? t20 : fixture);
         Clubs clubs = new Clubs(Worlds.CLUBS, played.career());
-        Ground ground = clubs.ground(first.homeClubId());
+        Ground ground = clubs.ground(Sides.home(first));
         Ground lit = new Ground(ground.clubId(), ground.name(), ground.stands(), true, ground.pavilion(),
                 ground.hospitalityBoxes(), ground.pitchLeaning(), ground.boundaryMetres());
         Map<Integer, Stadium> stadiums = new HashMap<>(played.career().money().stadiums());
-        stadiums.put(first.homeClubId(), Stadium.of(lit));
+        stadiums.put(Sides.home(first), Stadium.of(lit));
         Career career = played.career().withCompetition(played.career().competition().withFixtures(fixtures))
                 .withMoney(played.career().money().withStadiums(stadiums));
 
@@ -426,7 +427,7 @@ class CareerOccasionsTest {
         assertTrue(occasion.dayNight());
         assertEquals(Floodlights.ON, occasion.ground().floodlights());
 
-        stadiums.put(first.homeClubId(), Stadium.of(new Ground(ground.clubId(), ground.name(), ground.stands(),
+        stadiums.put(Sides.home(first), Stadium.of(new Ground(ground.clubId(), ground.name(), ground.stands(),
                 false, ground.pavilion(), ground.hospitalityBoxes(), ground.pitchLeaning(),
                 ground.boundaryMetres())));
         Occasion unlit = occasions.of(career.withMoney(career.money().withStadiums(stadiums)), played.match())
@@ -440,7 +441,7 @@ class CareerOccasionsTest {
         Played played = playFirst(weekOne);
         Fixture first = played.fixture();
         Fixture cupFinal = new Fixture(first.id(), first.season(), first.week(), CompetitionFormat.ONE_DAY, null, 9,
-                first.homeClubId(), first.awayClubId(), true);
+                Sides.home(first), Sides.away(first), true);
         List<Fixture> fixtures = new ArrayList<>(played.career().competition().fixtures());
         fixtures.replaceAll(fixture -> fixture.id() == first.id() ? cupFinal : fixture);
         Career career = played.career().withCompetition(played.career().competition().withFixtures(fixtures));

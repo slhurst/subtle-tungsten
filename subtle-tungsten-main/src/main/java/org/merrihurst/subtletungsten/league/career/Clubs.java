@@ -7,6 +7,7 @@ import org.merrihurst.subtletungsten.league.finance.Popularity;
 import org.merrihurst.subtletungsten.league.finance.Stadium;
 import org.merrihurst.subtletungsten.league.finance.StaffBudget;
 import org.merrihurst.subtletungsten.league.finance.Support;
+import org.merrihurst.subtletungsten.league.versus.Sides;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.ground.MatchGround;
@@ -93,7 +94,7 @@ public final class Clubs {
      * fixture at a neutral venue
      */
     public static int groundOwner(Fixture fixture) {
-        return fixture.neutralVenue() ? ClubRepository.HEADQUARTERS : fixture.homeClubId();
+        return fixture.neutralVenue() ? ClubRepository.HEADQUARTERS : Sides.home(fixture);
     }
 
     /**
@@ -103,8 +104,8 @@ public final class Clubs {
     public MatchGround venue(Fixture fixture) {
         Ground ground = ground(groundOwner(fixture));
         MatchGround venue = new MatchGround(ground.name(), ground.boundary(),
-                fixture.neutralVenue() ? OptionalLong.empty() : OptionalLong.of(fixture.homeClubId()));
-        return ClubIds.categoryOf(fixture.homeClubId()) == Category.WOMEN ? venue.forWomen() : venue;
+                fixture.neutralVenue() ? OptionalLong.empty() : OptionalLong.of(Sides.home(fixture)));
+        return ClubIds.categoryOf(fixture.entrants().getFirst()) == Category.WOMEN ? venue.forWomen() : venue;
     }
 
     /**
@@ -140,7 +141,7 @@ public final class Clubs {
         String competition = fixture.isCup()
                 ? org.merrihurst.subtletungsten.league.versus.CupRound.of(fixture.cupRound()).label()
                 : fixture.division().label();
-        return competition + ", " + club(fixture.homeClubId()).name() + " v " + club(fixture.awayClubId()).name();
+        return competition + ", " + club(Sides.home(fixture)).name() + " v " + club(Sides.away(fixture)).name();
     }
 
     /**

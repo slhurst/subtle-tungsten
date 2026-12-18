@@ -6,6 +6,7 @@ import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
 import org.merrihurst.subtletungsten.league.versus.SharedGrounds;
 import org.merrihurst.subtletungsten.league.history.WomensPreHistory;
 import org.merrihurst.subtletungsten.league.squad.SeasonDays;
+import org.merrihurst.subtletungsten.league.versus.Sides;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
@@ -33,8 +34,8 @@ class WomensSeasonTest {
         for (Fixture fixture : women.fixtures()) {
             assertTrue(fixture.id() >= Women.FIRST_FIXTURE_ID);
             assertEquals(Category.WOMEN, fixture.division().category());
-            assertEquals(fixture.division(), women.divisions().get(fixture.homeClubId()));
-            assertEquals(fixture.division(), women.divisions().get(fixture.awayClubId()));
+            assertEquals(fixture.division(), women.divisions().get(Sides.home(fixture)));
+            assertEquals(fixture.division(), women.divisions().get(Sides.away(fixture)));
             assertEquals(career.season(), fixture.season());
         }
         assertEquals(women.nextFixtureId(), Women.FIRST_FIXTURE_ID + women.fixtures().size());
@@ -71,7 +72,7 @@ class WomensSeasonTest {
         assertTrue(ties.stream().allMatch(t -> t.format() == CompetitionFormat.ONE_DAY));
         Fixture last = ties.stream().filter(t -> t.cupRound() == CupRound.FINAL.number()).findFirst().orElseThrow();
         assertTrue(last.neutralVenue());
-        assertTrue(ties.stream().anyMatch(t -> t.cupRound() == 1 && ClubIds.clubOf(t.homeClubId()) >= ClubIds.FIRST_AMATEUR),
+        assertTrue(ties.stream().anyMatch(t -> t.cupRound() == 1 && ClubIds.clubOf(Sides.home(t)) >= ClubIds.FIRST_AMATEUR),
                 "amateur women's sides start it");
         women.divisions().forEach((side, division) -> assertTrue(
                 cup.reached().getOrDefault(side, 0) >= WomensSeason.joining(division).number(), side + " entered"));
@@ -118,18 +119,18 @@ class WomensSeasonTest {
         Map<Integer, Set<Integer>> mens = new HashMap<>();
         Map<Integer, Set<Integer>> evenings = new HashMap<>();
         career.competition().fixtures().forEach(f -> {
-            mens.computeIfAbsent(f.homeClubId(), _ -> new HashSet<>()).addAll(SeasonCalendar.days(f));
+            mens.computeIfAbsent(Sides.home(f), _ -> new HashSet<>()).addAll(SeasonCalendar.days(f));
             if (SharedGrounds.doubleHeader(f)) {
-                evenings.computeIfAbsent(f.homeClubId(), _ -> new HashSet<>()).add(SeasonDays.start(f));
+                evenings.computeIfAbsent(Sides.home(f), _ -> new HashSet<>()).add(SeasonDays.start(f));
             }
         });
         int doubleHeaders = 0;
         for (Fixture f : career.women().competition().fixtures()) {
-            int home = ClubIds.clubOf(f.homeClubId());
+            int home = ClubIds.clubOf(Sides.home(f));
             if (SharedGrounds.doubleHeader(f) && evenings.getOrDefault(home, Set.of()).contains(SeasonDays.start(f))) {
                 doubleHeaders++;
             } else if (SeasonCalendar.days(f).stream().anyMatch(mens.getOrDefault(home, Set.of())::contains)) {
-                Set<Integer> away = mens.getOrDefault(ClubIds.clubOf(f.awayClubId()), Set.of());
+                Set<Integer> away = mens.getOrDefault(ClubIds.clubOf(Sides.away(f)), Set.of());
                 assertTrue(SeasonCalendar.days(f).stream().anyMatch(away::contains), f + " could have moved");
             }
         }
@@ -140,6 +141,6 @@ class WomensSeasonTest {
     void noTwoWomensFixturesShareAGroundOnADay() {
         Set<List<Integer>> used = new HashSet<>();
         Worlds.founded().women().competition().fixtures().forEach(f -> SeasonCalendar.days(f).forEach(day ->
-                assertTrue(used.add(List.of(ClubIds.clubOf(f.homeClubId()), day)), f + " shares its ground")));
+                assertTrue(used.add(List.of(ClubIds.clubOf(Sides.home(f)), day)), f + " shares its ground")));
     }
 }

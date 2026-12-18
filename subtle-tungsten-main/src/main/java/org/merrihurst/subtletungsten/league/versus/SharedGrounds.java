@@ -39,7 +39,7 @@ public final class SharedGrounds {
             if (fixture.neutralVenue()) {
                 continue;
             }
-            int club = fixture.homeClubId();
+            int club = Sides.home(fixture);
             busy.computeIfAbsent(club, _ -> new HashSet<>()).addAll(days(fixture));
             if (doubleHeader(fixture)) {
                 evenings.computeIfAbsent(club, _ -> new HashSet<>()).add(start(fixture));
@@ -47,8 +47,8 @@ public final class SharedGrounds {
         }
         List<Fixture> arranged = new ArrayList<>(womens.size());
         for (Fixture fixture : womens) {
-            int home = ClubIds.clubOf(fixture.homeClubId());
-            int away = ClubIds.clubOf(fixture.awayClubId());
+            int home = ClubIds.clubOf(Sides.home(fixture));
+            int away = ClubIds.clubOf(Sides.away(fixture));
             boolean clash = clashes(fixture, home, busy, evenings);
             arranged.add(clash && !clashes(fixture, away, busy, evenings) ? swapped(fixture) : fixture);
         }
@@ -74,7 +74,7 @@ public final class SharedGrounds {
 
     private static Fixture swapped(Fixture fixture) {
         return new Fixture(fixture.id(), fixture.season(), fixture.week(), fixture.format(), fixture.division(),
-                fixture.cupRound(), fixture.awayClubId(), fixture.homeClubId(), fixture.neutralVenue());
+                fixture.cupRound(), Sides.away(fixture), Sides.home(fixture), fixture.neutralVenue());
     }
 
     private static int start(Fixture fixture) {

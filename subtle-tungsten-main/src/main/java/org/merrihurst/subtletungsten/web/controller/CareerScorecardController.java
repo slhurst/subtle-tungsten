@@ -11,6 +11,7 @@ import org.merrihurst.subtletungsten.league.cricket.InningsScore;
 import org.merrihurst.subtletungsten.league.cricket.ScoreSummary;
 import org.merrihurst.subtletungsten.league.records.PlayerOfTheMatch;
 import org.merrihurst.subtletungsten.league.versus.CupRound;
+import org.merrihurst.subtletungsten.league.versus.Sides;
 import org.merrihurst.subtletungsten.model.league.Classification;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
@@ -116,9 +117,9 @@ public class CareerScorecardController {
         }
         boolean noFigures = !cards.isEmpty() && ScoreSummary.of(result).innings().stream()
                 .allMatch(i -> i.batters().isEmpty() && i.bowlers().isEmpty());
-        return new ScorecardPage(menu, names.club(fixture.homeClubId()).name(),
-                ClubPages.href(names, fixture.homeClubId(), from), names.club(fixture.awayClubId()).name(),
-                ClubPages.href(names, fixture.awayClubId(), from), competition, fixture.week(), FixtureScores.of(fixture, result), result.summary(),
+        return new ScorecardPage(menu, names.club(Sides.home(fixture)).name(),
+                ClubPages.href(names, Sides.home(fixture), from), names.club(Sides.away(fixture)).name(),
+                ClubPages.href(names, Sides.away(fixture), from), competition, fixture.week(), FixtureScores.of(fixture, result), result.summary(),
                 playerOfMatch(fixture, result, names, players, playerNames), cards, noFigures,
                 cards.isEmpty() && result.classification().status() != Classification.Status.NOT_STARTED);
     }

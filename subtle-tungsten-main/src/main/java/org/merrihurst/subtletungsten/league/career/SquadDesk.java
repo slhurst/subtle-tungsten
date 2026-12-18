@@ -13,6 +13,7 @@ import org.merrihurst.subtletungsten.league.squad.InjuryRisk;
 import org.merrihurst.subtletungsten.league.squad.PlayerCondition;
 import org.merrihurst.subtletungsten.league.squad.SeasonDays;
 import org.merrihurst.subtletungsten.league.squad.Selection;
+import org.merrihurst.subtletungsten.league.versus.Sides;
 import org.merrihurst.subtletungsten.model.league.Contract;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
@@ -153,7 +154,7 @@ public final class SquadDesk {
     }
 
     private Map<Integer, Boolean> availability(Career career, MarketBook book, int clubId, Fixture fixture) {
-        int opponent = fixture.homeClubId() == clubId ? fixture.awayClubId() : fixture.homeClubId();
+        int opponent = Sides.opponent(fixture, clubId);
         Matchmaking matchmaking = new Matchmaking(career, new Clubs(repository, career), book, _ -> null);
         return matchmaking.candidates(clubId, opponent, fixture, career.squads().conditions()).stream()
                 .collect(Collectors.toMap(c -> c.player().id(), Candidate::available));
@@ -181,7 +182,7 @@ public final class SquadDesk {
     public List<Candidate> candidates(Career career, Fixture fixture) {
         int clubId = career.userClub().orElseThrow(() -> new IllegalStateException("You have no club"));
         MarketBook book = MarketBook.open(Treasury.sync(career), career.week());
-        int opponent = fixture.homeClubId() == clubId ? fixture.awayClubId() : fixture.homeClubId();
+        int opponent = Sides.opponent(fixture, clubId);
         Matchmaking matchmaking = new Matchmaking(career, new Clubs(repository, career), book, _ -> null);
         return matchmaking.candidates(clubId, opponent, fixture, career.squads().conditions());
     }

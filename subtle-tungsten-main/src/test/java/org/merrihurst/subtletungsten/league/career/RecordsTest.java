@@ -7,6 +7,7 @@ import org.merrihurst.subtletungsten.league.records.Feats;
 import org.merrihurst.subtletungsten.league.versus.Outcome;
 import org.merrihurst.subtletungsten.league.cricket.InningsScore;
 import org.merrihurst.subtletungsten.league.records.Feats;
+import org.merrihurst.subtletungsten.league.versus.Sides;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.Dismissals;
@@ -108,9 +109,9 @@ class RecordsTest {
         Career career = Worlds.founded();
         int club = career.userClub().orElseThrow();
         Fixture ours = career.competition().fixtures().stream()
-                .filter(f -> f.homeClubId() == club || f.awayClubId() == club).findFirst().orElseThrow();
+                .filter(f -> f.involves(club)).findFirst().orElseThrow();
         Fixture theirs = career.competition().fixtures().stream()
-                .filter(f -> f.homeClubId() != club && f.awayClubId() != club).findFirst().orElseThrow();
+                .filter(f -> Sides.home(f) != club && Sides.away(f) != club).findFirst().orElseThrow();
 
         Career after = Records.after(career, List.of(ours, theirs),
                 Map.of(ours.id(), wicket(ours, 1, 2), theirs.id(), wicket(theirs, 3, 4)));
@@ -119,7 +120,7 @@ class RecordsTest {
     }
 
     private static FixtureResult wicket(Fixture fixture, int batter, int bowler) {
-        InningsScore innings = new InningsScore(fixture.homeClubId(), 10, 1, 12, false, List.of(), List.of(),
+        InningsScore innings = new InningsScore(Sides.home(fixture), 10, 1, 12, false, List.of(), List.of(),
                 List.of(), List.of(new InningsScore.Dismissal(batter, bowler, true)));
         return new FixtureResult(fixture.id(), Outcome.DRAW.classify(fixture), List.of(), "", 1,
                 new ScoreSummary(SideScore.NONE, SideScore.NONE, List.of(innings)));
@@ -129,14 +130,14 @@ class RecordsTest {
     void anAchievementOfAMatchIsKeptAndToldOfOnce() {
         Career career = Worlds.founded();
         int club = career.userClub().orElseThrow();
-        Fixture ours = career.competition().fixtures().stream().filter(f -> f.homeClubId() == club).findFirst()
+        Fixture ours = career.competition().fixtures().stream().filter(f -> Sides.home(f) == club).findFirst()
                 .orElseThrow();
         FixtureResult won = new FixtureResult(ours.id(), Outcome.HOME_WIN.classify(ours), List.of(),
                 "Us won by 10 wickets", 1, new ScoreSummary(SideScore.NONE, SideScore.NONE, List.of()));
 
         Career after = Records.after(career, List.of(ours), Map.of(ours.id(), won));
 
-        assertEquals(List.of(new Feat(Achievement.TEN_WICKETS, ours.season(), ours.week(), club, ours.awayClubId())),
+        assertEquals(List.of(new Feat(Achievement.TEN_WICKETS, ours.season(), ours.week(), club, Sides.away(ours))),
                 after.extension(Feats.EXTENSION).earned());
         assertEquals(List.of("Achievement earned: Without loss"), Records.news(career, after,
                 new Clubs(Worlds.CLUBS, after)).stream().map(NewsItem::text).toList());
@@ -149,7 +150,7 @@ class RecordsTest {
         Career founded = Worlds.founded();
         int club = founded.userClub().orElseThrow();
         Fixture fixture = founded.competition().fixtures().stream()
-                .filter(f -> f.homeClubId() == club || f.awayClubId() == club).findFirst().orElseThrow();
+                .filter(f -> f.involves(club)).findFirst().orElseThrow();
         FixtureSetup plain = setup(founded, fixture);
         LeaguePlayer batter = plain.home().xi().getFirst();
         LeaguePlayer bowler = plain.away().xi().getLast();

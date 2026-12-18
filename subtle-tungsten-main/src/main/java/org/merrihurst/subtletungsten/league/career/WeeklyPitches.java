@@ -4,6 +4,7 @@ import org.merrihurst.subtletungsten.league.FixtureSimulator;
 import org.merrihurst.subtletungsten.league.competition.PointsDeduction;
 import org.merrihurst.subtletungsten.league.groundspeople.Groundstaff;
 import org.merrihurst.subtletungsten.league.groundspeople.PitchInspector;
+import org.merrihurst.subtletungsten.league.versus.Sides;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
 import org.merrihurst.subtletungsten.model.league.Groundsperson;
@@ -43,13 +44,13 @@ final class WeeklyPitches implements WeeklyStep {
             staff = staff.withPerson(recorded(staff.person(order.groundsperson().id()).orElseThrow(), order,
                     prepared));
             Optional<PointsDeduction> deduction = PitchInspector.inspect(fixture, result, prepared,
-                    offences(deductions, week.season(), fixture.homeClubId()));
+                    offences(deductions, week.season(), Sides.home(fixture)));
             if (deduction.isPresent()) {
                 deductions.add(new SeasonDeduction(week.season(), deduction.get()));
                 week.news().add(new NewsItem(week.season(), week.week(), "The pitch inspector has docked "
-                        + week.clubs().club(fixture.homeClubId()).name() + " " + deduction.get().points()
+                        + week.clubs().club(Sides.home(fixture)).name() + " " + deduction.get().points()
                         + " points for the " + Pitches.label(prepared) + " they prepared against "
-                        + week.clubs().club(fixture.awayClubId()).name()));
+                        + week.clubs().club(Sides.away(fixture)).name()));
             }
         }
         Career recorded = career.withExtension(Groundstaff.EXTENSION, staff.withRequests(staff.requests().without(played)));

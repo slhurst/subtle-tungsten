@@ -49,7 +49,7 @@ public final class CareerMapper {
      * Version 17 put cricket's scores and innings in a result's detail, and 18 a player's runs and wickets in their
      * performance's figures.
      */
-    public static final int FORMAT_VERSION = 18;
+    public static final int FORMAT_VERSION = 19;
 
     /**
      * What the user is told of a career saved by an older version of the app.

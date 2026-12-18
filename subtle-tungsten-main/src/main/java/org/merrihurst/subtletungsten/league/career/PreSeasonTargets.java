@@ -12,6 +12,7 @@ import org.merrihurst.subtletungsten.league.finance.Popularity;
 import org.merrihurst.subtletungsten.league.finance.Sponsorship;
 import org.merrihurst.subtletungsten.league.finance.TierEconomics;
 import org.merrihurst.subtletungsten.league.market.MarketBook;
+import org.merrihurst.subtletungsten.league.versus.Sides;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Division;
@@ -123,7 +124,7 @@ final class PreSeasonTargets implements PreSeasonStep {
             if (fixture.season() != career.season() || fixture.isCup() || fixture.neutralVenue()) {
                 continue;
             }
-            days.computeIfAbsent(fixture.homeClubId(), _ -> new EnumMap<>(CompetitionFormat.class))
+            days.computeIfAbsent(Sides.home(fixture), _ -> new EnumMap<>(CompetitionFormat.class))
                     .merge(fixture.format(), fixture.format() == CompetitionFormat.FOUR_DAY ? 4 : 1, Integer::sum);
         }
         return days;

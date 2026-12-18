@@ -6,6 +6,7 @@ import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.Clubs;
 import org.merrihurst.subtletungsten.league.career.Worlds;
 import org.merrihurst.subtletungsten.league.versus.Outcome;
+import org.merrihurst.subtletungsten.league.versus.Sides;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
@@ -43,8 +44,8 @@ class CareerScorecardTest {
     @Test
     void aFourDaySidesInningsAreJoined() {
         Fixture fixture = fixture(CompetitionFormat.FOUR_DAY);
-        int home = fixture.homeClubId();
-        int away = fixture.awayClubId();
+        int home = Sides.home(fixture);
+        int away = Sides.away(fixture);
         FixtureResult result = result(fixture, Outcome.AWAY_WIN, "Won by 4 wickets",
                 innings(home, 245, 10, 500, false), innings(away, 300, 8, 600, true),
                 innings(home, 180, 10, 400, false), innings(away, 126, 6, 200, false));
@@ -55,7 +56,7 @@ class CareerScorecardTest {
     void aLimitedOversInningsSaysItsOvers() {
         Fixture fixture = fixture(CompetitionFormat.ONE_DAY);
         FixtureResult result = result(fixture, Outcome.HOME_WIN, "Won by 5 wickets",
-                innings(fixture.awayClubId(), 230, 10, 290, false), innings(fixture.homeClubId(), 231, 5, 278, false));
+                innings(Sides.away(fixture), 230, 10, 290, false), innings(Sides.home(fixture), 231, 5, 278, false));
         assertEquals("231/5 (46.2 ov) v 230 (48.2 ov)", FixtureScores.of(fixture, result));
     }
 
@@ -63,7 +64,7 @@ class CareerScorecardTest {
     void aSideThatNeverBattedSaysSo() {
         Fixture fixture = fixture(CompetitionFormat.T20);
         FixtureResult result = result(fixture, Outcome.NO_RESULT, "No result",
-                innings(fixture.homeClubId(), 80, 2, 40, false));
+                innings(Sides.home(fixture), 80, 2, 40, false));
         assertEquals("80/2 (6.4 ov) v did not bat", FixtureScores.of(fixture, result));
     }
 
@@ -81,8 +82,8 @@ class CareerScorecardTest {
     @Test
     void theScorecardShowsEachInningsWithItsBestBattingAndBowling() {
         Fixture fixture = fixture(CompetitionFormat.FOUR_DAY);
-        int home = fixture.homeClubId();
-        int away = fixture.awayClubId();
+        int home = Sides.home(fixture);
+        int away = Sides.away(fixture);
         InningsScore first = new InningsScore(home, 245, 10, 500, false,
                 List.of(new InningsScore.Batting(1, "A Opener", 102, 180, false),
                         new InningsScore.Batting(2, "B Middle", 40, 60, true)),
@@ -111,8 +112,8 @@ class CareerScorecardTest {
     @Test
     void onlyAFourthInningsHasATarget() {
         Fixture fixture = fixture(CompetitionFormat.FOUR_DAY);
-        int home = fixture.homeClubId();
-        int away = fixture.awayClubId();
+        int home = Sides.home(fixture);
+        int away = Sides.away(fixture);
         CareerScorecardController.ScorecardPage page = page(fixture, result(fixture, Outcome.AWAY_WIN,
                 "Won by 4 wickets", innings(home, 245, 10, 500, false), innings(away, 300, 8, 600, true),
                 innings(home, 180, 10, 400, false), innings(away, 126, 6, 200, false)));
@@ -124,9 +125,9 @@ class CareerScorecardTest {
     void aLimitedOversScorecardNamesTheSidesAlone() {
         Fixture fixture = fixture(CompetitionFormat.T20);
         FixtureResult result = result(fixture, Outcome.HOME_WIN, "Won by 9 runs",
-                innings(fixture.homeClubId(), 160, 7, 120, false), innings(fixture.awayClubId(), 151, 9, 120, false));
+                innings(Sides.home(fixture), 160, 7, 120, false), innings(Sides.away(fixture), 151, 9, 120, false));
         CareerScorecardController.ScorecardPage page = page(fixture, result);
-        assertEquals(names.club(fixture.homeClubId()).name(), page.innings().getFirst().heading());
+        assertEquals(names.club(Sides.home(fixture)).name(), page.innings().getFirst().heading());
         assertTrue(page.noFigures(), "none of its batting or bowling was kept");
         assertTrue(page.competition().endsWith("t20"), page.competition());
     }

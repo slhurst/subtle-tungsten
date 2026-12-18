@@ -23,6 +23,7 @@ import org.merrihurst.subtletungsten.league.versus.PromotionRelegation;
 import org.merrihurst.subtletungsten.league.versus.SeasonMovement;
 import org.merrihurst.subtletungsten.league.versus.SeasonScheduler;
 import org.merrihurst.subtletungsten.league.versus.SharedGrounds;
+import org.merrihurst.subtletungsten.league.versus.Sides;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.league.world.ClubRoster;
 import org.merrihurst.subtletungsten.league.world.YoungPlayers;
@@ -264,13 +265,12 @@ public final class WomensSeason {
                 return List.of();
             }
             List<Fixture> todo = day.stream().filter(f -> !waiting.contains(f.id())
-                    && !unsettled.contains(f.homeClubId()) && !unsettled.contains(f.awayClubId())).toList();
+                    && f.entrants().stream().noneMatch(unsettled::contains)).toList();
             Map<Long, PlayedFixture> played = playing.play(todo, conditions, events);
             for (Fixture fixture : day) {
                 PlayedFixture now = played.get(fixture.id());
                 if (now == null) {
-                    unsettled.add(fixture.homeClubId());
-                    unsettled.add(fixture.awayClubId());
+                    unsettled.addAll(fixture.entrants());
                     continue;
                 }
                 DecidedFixture fixed = new DecidedFixture(now.result(), now.injured());
@@ -434,8 +434,7 @@ public final class WomensSeason {
         List<Integer> through = drawn.winners(results);
         Map<Integer, Integer> reached = new HashMap<>(cup.reached());
         for (Fixture tie : drawn.ties()) {
-            reached.merge(tie.homeClubId(), drawn.round().number(), Math::max);
-            reached.merge(tie.awayClubId(), drawn.round().number(), Math::max);
+            tie.entrants().forEach(club -> reached.merge(club, drawn.round().number(), Math::max));
         }
         drawn.byes().forEach(side -> reached.merge(side, drawn.round().number(), Math::max));
         int winner = drawn.round() == CupRound.FINAL ? through.getFirst() : 0;

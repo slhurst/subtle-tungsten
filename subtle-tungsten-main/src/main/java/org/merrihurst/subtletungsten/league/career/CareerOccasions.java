@@ -16,6 +16,7 @@ import org.merrihurst.subtletungsten.league.finance.SlotType;
 import org.merrihurst.subtletungsten.league.finance.SponsorProfile;
 import org.merrihurst.subtletungsten.league.finance.Stadium;
 import org.merrihurst.subtletungsten.league.records.RecordBook;
+import org.merrihurst.subtletungsten.league.versus.Sides;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.match.Occasions;
 import org.merrihurst.subtletungsten.match.StandaloneGrounds;
@@ -135,7 +136,7 @@ public class CareerOccasions implements Occasions {
         Set<Long> finished = career.competition().results().stream().map(FixtureResult::fixtureId)
                 .collect(Collectors.toSet());
         return career.competition().fixtures().stream()
-                .filter(fixture -> fixture.homeClubId() == home && !fixture.neutralVenue()
+                .filter(fixture -> Sides.home(fixture) == home && !fixture.neutralVenue()
                         && finished.contains(fixture.id()) && between(career, names, fixture, match)
                         // The rope the scripts are made for is the match's, so the ground must still have it
                         && names.venue(fixture).equals(match.ground()))
@@ -148,11 +149,10 @@ public class CareerOccasions implements Occasions {
      * be its club's, so one side may be the user's club under another name
      */
     private static boolean between(Career career, Clubs names, Fixture fixture, Match match) {
-        Set<String> sides = Set.of(names.club(fixture.homeClubId()).name(), names.club(fixture.awayClubId()).name());
+        Set<String> sides = Set.of(names.club(Sides.home(fixture)).name(), names.club(Sides.away(fixture)).name());
         boolean player = sides.contains(match.playerTeam().name());
         boolean opposition = sides.contains(match.opposingTeam().name());
-        boolean users = career.userClub().isPresent() && (career.userClub().getAsInt() == fixture.homeClubId()
-                || career.userClub().getAsInt() == fixture.awayClubId());
+        boolean users = career.userClub().isPresent() && fixture.involves(career.userClub().getAsInt());
         boolean bothNamed = player && opposition;
         boolean oneNamedAndTheOtherTheUsers = (player || opposition) && users;
         boolean twoSides = !match.playerTeam().name().equals(match.opposingTeam().name());
@@ -165,8 +165,8 @@ public class CareerOccasions implements Occasions {
 
     private Occasion of(Career career, Clubs names, Fixture fixture, Match match, Stakes stakes) {
         boolean neutral = fixture.neutralVenue();
-        int home = fixture.homeClubId();
-        int away = fixture.awayClubId();
+        int home = Sides.home(fixture);
+        int away = Sides.away(fixture);
         Ground ground = names.ground(neutral ? 0 : home);
         boolean professional = !fixture.isCup() && fixture.division().professional();
         boolean dayNight = ground.floodlights() && SeasonCalendar.matchDays(fixture, professional).evening();

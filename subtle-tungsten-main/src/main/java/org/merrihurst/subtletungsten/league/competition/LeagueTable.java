@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.league.competition;
 
 import org.merrihurst.subtletungsten.league.cricket.ScoreSummary;
 import org.merrihurst.subtletungsten.league.cricket.SideScore;
+import org.merrihurst.subtletungsten.league.versus.Sides;
 import org.merrihurst.subtletungsten.model.league.*;
 
 import java.util.*;
@@ -38,15 +39,15 @@ public record LeagueTable(Division division, List<Standing> standings) {
         results.forEach(result -> played.put(result.fixtureId(), result));
         List<Fixture> counted = fixtures.stream()
                 .filter(fixture -> fixture.division() == division && played.containsKey(fixture.id())
-                        && tallies.containsKey(fixture.homeClubId()) && tallies.containsKey(fixture.awayClubId()))
+                        && tallies.containsKey(Sides.home(fixture)) && tallies.containsKey(Sides.away(fixture)))
                 .toList();
         List<Standings.Counted> events = new ArrayList<>();
         for (Fixture fixture : counted) {
             FixtureResult result = played.get(fixture.id());
             events.add(new Standings.Counted(fixture, result.classification()));
             ScoreSummary card = ScoreSummary.of(result);
-            tallies.get(fixture.homeClubId()).add(fixture.format(), result.classification(), card.home(), card.away());
-            tallies.get(fixture.awayClubId()).add(fixture.format(), result.classification(), card.away(), card.home());
+            tallies.get(Sides.home(fixture)).add(fixture.format(), result.classification(), card.home(), card.away());
+            tallies.get(Sides.away(fixture)).add(fixture.format(), result.classification(), card.away(), card.home());
         }
         Map<Integer, Integer> deducted = new HashMap<>();
         for (PointsDeduction deduction : deductions) {

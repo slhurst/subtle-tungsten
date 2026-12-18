@@ -5,6 +5,7 @@ import org.merrihurst.subtletungsten.league.FixtureSetup;
 import org.merrihurst.subtletungsten.league.cricket.CricketLineUp;
 import org.merrihurst.subtletungsten.league.market.MarketBook;
 import org.merrihurst.subtletungsten.league.squad.Temperament;
+import org.merrihurst.subtletungsten.league.versus.Sides;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 
@@ -22,7 +23,7 @@ class DerbyNervesTest {
 
     private static FixtureSetup setup(boolean derby) {
         Fixture fixture = CAREER.competition().fixtures().stream()
-                .filter(f -> !f.isCup() && (CLUBS.rivalry(f.homeClubId(), f.awayClubId()) > 0) == derby)
+                .filter(f -> !f.isCup() && (CLUBS.rivalry(Sides.home(f), Sides.away(f)) > 0) == derby)
                 .findFirst().orElseThrow();
         Matchmaking matchmaking = new Matchmaking(CAREER, CLUBS, MarketBook.open(CAREER.market(), CAREER.week()),
                 _ -> COMPUTER);
@@ -37,7 +38,7 @@ class DerbyNervesTest {
     @Test
     void everyoneInADerbyFeelsItAsTheirTemperamentSays() {
         FixtureSetup derby = setup(true);
-        int rivalry = CLUBS.rivalry(derby.fixture().homeClubId(), derby.fixture().awayClubId());
+        int rivalry = CLUBS.rivalry(Sides.home(derby.fixture()), Sides.away(derby.fixture()));
         Map<Integer, Double> nerves = derby.nerves();
         Stream.concat(derby.home().xi().stream(), derby.away().xi().stream()).forEach(player -> {
             // Nobody has played a season for their club yet, so all are as new to it

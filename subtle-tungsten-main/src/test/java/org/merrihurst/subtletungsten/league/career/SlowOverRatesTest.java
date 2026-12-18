@@ -6,6 +6,7 @@ import org.merrihurst.subtletungsten.league.FixtureSetup;
 import org.merrihurst.subtletungsten.league.PlayedFixture;
 import org.merrihurst.subtletungsten.league.event.EventPlayer;
 import org.merrihurst.subtletungsten.league.versus.Outcome;
+import org.merrihurst.subtletungsten.league.versus.Sides;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
 import org.merrihurst.subtletungsten.league.versus.Outcome;
@@ -61,7 +62,7 @@ class SlowOverRatesTest {
             assertEquals(season, d.season());
             assertEquals(2, d.deduction().points());
             // Only the home sides were slow
-            assertTrue(played.competition().fixtures().stream().anyMatch(f -> f.homeClubId() == d.deduction().clubId()
+            assertTrue(played.competition().fixtures().stream().anyMatch(f -> Sides.home(f) == d.deduction().clubId()
                     && f.format() == CompetitionFormat.FOUR_DAY));
         });
         assertTrue(career.news().stream().anyMatch(n -> n.text().endsWith("docked 2 points for a slow over rate")));

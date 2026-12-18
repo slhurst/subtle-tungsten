@@ -11,6 +11,7 @@ import org.merrihurst.subtletungsten.league.finance.ClubFinances;
 import org.merrihurst.subtletungsten.league.finance.Sponsorship;
 import org.merrihurst.subtletungsten.league.finance.Stadium;
 import org.merrihurst.subtletungsten.league.finance.TicketPrices;
+import org.merrihurst.subtletungsten.league.versus.Sides;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.persistence.CareerMapper;
@@ -234,11 +235,11 @@ class UserFinanceTest {
     @Test
     void oneFormatsCrowdsForecastTheOthersGates() {
         Fixture t20 = START.competition().fixtures().stream()
-                .filter(f -> f.homeClubId() == CLUB && f.format() == CompetitionFormat.T20 && !f.isCup())
+                .filter(f -> Sides.home(f) == CLUB && f.format() == CompetitionFormat.T20 && !f.isCup())
                 .findFirst().orElseThrow();
         // Played already, as far as the forecast can tell
         Fixture played = new Fixture(t20.id(), t20.season(), 0, t20.format(), t20.division(), t20.cupRound(),
-                t20.homeClubId(), t20.awayClubId(), t20.neutralVenue());
+                Sides.home(t20), Sides.away(t20), t20.neutralVenue());
         List<Fixture> fixtures = START.competition().fixtures().stream().map(f -> f == t20 ? played : f).toList();
         Career season = START.withCompetition(START.competition().withFixtures(fixtures));
         long thin = FinanceService.forecast(withCrowd(season, t20.id(), 400), CLUB);

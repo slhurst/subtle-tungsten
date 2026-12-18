@@ -5,6 +5,7 @@ import org.merrihurst.subtletungsten.league.FixtureSimulator;
 import org.merrihurst.subtletungsten.league.cricket.InningsScore;
 import org.merrihurst.subtletungsten.league.cricket.ScoreSummary;
 import org.merrihurst.subtletungsten.league.extension.Extension;
+import org.merrihurst.subtletungsten.league.versus.Sides;
 import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Fixture;
@@ -115,7 +116,7 @@ public record RecordBook(List<Mark> marks, Map<Integer, String> former) {
         List<Mark> offered = new ArrayList<>();
         for (InningsScore innings : ScoreSummary.of(result).innings()) {
             int club = innings.clubId();
-            int other = club == fixture.homeClubId() ? fixture.awayClubId() : fixture.homeClubId();
+            int other = other(fixture, club);
             // The card lists its batters and bowlers best first
             innings.batters().stream().findFirst().filter(b -> b.runs() > 0).ifPresent(b -> offered.add(mark(
                     RecordKind.HIGHEST_SCORE, category, fixture, 0, 0, b.runs(), b.notOut() ? 1 : 0,
@@ -135,8 +136,16 @@ public record RecordBook(List<Mark> marks, Map<Integer, String> former) {
         }
         chaser(fixture, result).ifPresent(chase -> offered.add(mark(RecordKind.HIGHEST_CHASE, category, fixture,
                 ground, 0, chase.runs(), chase.wickets(), List.of(), chase.clubId(),
-                chase.clubId() == fixture.homeClubId() ? fixture.awayClubId() : fixture.homeClubId())));
+                other(fixture, chase.clubId()))));
         return with(offered);
+    }
+
+    /**
+     * The side that faced the given one. A stand-in sport's innings may not name a club at all, and such an innings
+     * is put down against the home side, as it always was, rather than refused.
+     */
+    private static int other(Fixture fixture, int club) {
+        return fixture.involves(club) ? Sides.opponent(fixture, club) : Sides.home(fixture);
     }
 
     /**

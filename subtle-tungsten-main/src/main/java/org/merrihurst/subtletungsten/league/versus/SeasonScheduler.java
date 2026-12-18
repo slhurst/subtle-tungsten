@@ -43,7 +43,7 @@ public class SeasonScheduler {
         Map<Pair, Integer> lastHome = new HashMap<>();
         for (Fixture fixture : previousSeason) {
             if (!fixture.isCup() && fixture.format() == CompetitionFormat.FOUR_DAY) {
-                lastHome.put(Pair.of(fixture.homeClubId(), fixture.awayClubId()), fixture.homeClubId());
+                lastHome.put(Pair.of(Sides.home(fixture), Sides.away(fixture)), Sides.home(fixture));
             }
         }
 
