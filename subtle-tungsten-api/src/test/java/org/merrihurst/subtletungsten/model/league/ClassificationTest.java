@@ -70,4 +70,16 @@ class ClassificationTest {
         assertThrows(IllegalArgumentException.class, () -> new Classification(Status.FINISHED, List.of(List.of())));
         assertThrows(IllegalArgumentException.class, () -> Classification.finished(1, 2).placeOf(3));
     }
+
+    @Test
+    void anEventHasEntrants() {
+        assertThrows(IllegalArgumentException.class, Classification::finished);
+    }
+
+    @Test
+    void anEntrantNotInTheEventNeitherWonNorLost() {
+        Classification race = Classification.finished(1, 2);
+        assertFalse(race.won(3));
+        assertFalse(race.lost(3));
+    }
 }
