@@ -45,7 +45,7 @@ public record PointsSystem(FormatPoints fourDay, FormatPoints oneDay, FormatPoin
         return switch (finish.status()) {
             case FINISHED -> finish.won(entrant) ? worth.win() : finish.lost(entrant) ? 0 : worth.tie();
             // Started but not finished: a draw in a multi-day match, and no result in any other
-            case UNFINISHED -> LeagueTable.canBeDrawn(event.format()) ? worth.draw() : worth.washedOut();
+            case UNFINISHED -> event.format().canBeDrawn() ? worth.draw() : worth.washedOut();
             case NOT_STARTED -> worth.washedOut();
         };
     }

@@ -82,4 +82,10 @@ class ClassificationTest {
         assertFalse(race.won(3));
         assertFalse(race.lost(3));
     }
+
+    @Test
+    void entrantsSharingAPlaceAreTheSameWhicheverWayTheyreListed() {
+        assertEquals(new Classification(Status.FINISHED, List.of(List.of(4), List.of(2, 1))),
+                new Classification(Status.FINISHED, List.of(List.of(4), List.of(1, 2))));
+    }
 }

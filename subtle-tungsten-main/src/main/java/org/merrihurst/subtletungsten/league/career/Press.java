@@ -291,7 +291,7 @@ public final class Press {
         Classification finish = result.classification();
         return switch (finish.status()) {
             case FINISHED -> Optional.of(finish.won(club) ? Form.WON : finish.lost(club) ? Form.LOST : Form.DREW);
-            case UNFINISHED -> LeagueTable.canBeDrawn(fixture.format()) ? Optional.of(Form.DREW) : Optional.empty();
+            case UNFINISHED -> fixture.format().canBeDrawn() ? Optional.of(Form.DREW) : Optional.empty();
             case NOT_STARTED -> Optional.empty();
         };
     }
