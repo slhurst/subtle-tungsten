@@ -1,11 +1,7 @@
-package org.merrihurst.subtletungsten.league;
+package org.merrihurst.subtletungsten.league.cricket;
 
-import org.merrihurst.subtletungsten.league.cricket.CricketFigures;
-import org.merrihurst.subtletungsten.league.cricket.ScoreSummary;
 import com.google.common.collect.ImmutableList;
 import org.junit.jupiter.api.Test;
-import org.merrihurst.subtletungsten.league.cricket.Cricketer;
-import org.merrihurst.subtletungsten.league.cricket.Injuries;
 import org.merrihurst.subtletungsten.engine.RainForecast;
 import org.merrihurst.subtletungsten.league.versus.Outcome;
 import org.merrihurst.subtletungsten.model.BallResult;
@@ -13,23 +9,19 @@ import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.Weather;
 import org.merrihurst.subtletungsten.model.WicketType;
+import org.merrihurst.subtletungsten.model.ground.MatchGround;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
-import org.merrihurst.subtletungsten.league.cricket.InningsScore;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.model.league.PlayerPerformance;
-import org.merrihurst.subtletungsten.league.cricket.SideScore;
 import org.merrihurst.subtletungsten.model.pitch.PitchType;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.InningsFixtures;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
-import org.merrihurst.subtletungsten.model.ground.MatchGround;
 
 import org.merrihurst.subtletungsten.league.coaches.Coaching;
-import org.merrihurst.subtletungsten.league.cricket.AfterFixture;
-import org.merrihurst.subtletungsten.league.cricket.Development;
 import org.merrihurst.subtletungsten.league.squad.PlayerCondition;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
 import org.merrihurst.subtletungsten.model.players.CaptaincyAttributes;

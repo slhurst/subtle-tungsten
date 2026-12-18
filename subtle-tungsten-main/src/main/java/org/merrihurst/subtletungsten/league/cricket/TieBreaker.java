@@ -1,4 +1,4 @@
-package org.merrihurst.subtletungsten.league;
+package org.merrihurst.subtletungsten.league.cricket;
 
 import org.merrihurst.subtletungsten.engine.Delivering;
 import org.merrihurst.subtletungsten.engine.Fielding;

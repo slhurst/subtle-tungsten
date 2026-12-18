@@ -1,9 +1,8 @@
-package org.merrihurst.subtletungsten.league;
+package org.merrihurst.subtletungsten.league.cricket;
 
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.Slow;
 import org.merrihurst.subtletungsten.engine.RainForecast;
-import org.merrihurst.subtletungsten.league.cricket.CricketAthletes;
 import org.merrihurst.subtletungsten.league.world.Nationality;
 import org.merrihurst.subtletungsten.league.world.PlayerBrief;
 import org.merrihurst.subtletungsten.league.world.PlayerGenerator;

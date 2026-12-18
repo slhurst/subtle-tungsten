@@ -1,4 +1,4 @@
-package org.merrihurst.subtletungsten.league;
+package org.merrihurst.subtletungsten.league.cricket;
 
 /**
  * What a fixture has that the batch simulator's matches don't. With {@link #NONE}, and no injuries or carried
