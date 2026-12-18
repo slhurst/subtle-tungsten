@@ -210,6 +210,21 @@ class CareerFilePagesTest {
     }
 
     @Test
+    void aFileWithAResultFromAnOlderVersionIsRefused() throws Exception {
+        CareerStore.StoredResult older = new CareerStore.StoredResult(1, 2027, 1, CareerMapper.FORMAT_VERSION - 1,
+                "{}");
+        byte[] file = CareerFile.write(new CareerFile.Contents(CareerMapper.encode(Worlds.founded()), List.of(),
+                List.of(older)), key.get());
+        Browser browser = new Browser();
+        browser.get("/");
+
+        HttpResponse<String> refused = browser.upload(file, false);
+
+        assertEquals(400, refused.statusCode(), refused.body());
+        assertTrue(careers.career(browser.id()).isEmpty());
+    }
+
+    @Test
     void aStoredCareerFromAnOlderVersionIsRefusedAndANewOneOffered() throws Exception {
         UUID client = UUID.randomUUID();
         store.save(client.toString(), olderSnapshot(), List.of());

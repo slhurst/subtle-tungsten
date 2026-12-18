@@ -58,6 +58,14 @@ public final class CareerMapper {
         return formatVersion == FORMAT_VERSION;
     }
 
+    /**
+     * @return whether a snapshot or result of this format was saved by an older version of the app, which is refused
+     * with {@link #OUTDATED}
+     */
+    public static boolean isOlder(int formatVersion) {
+        return formatVersion < FORMAT_VERSION;
+    }
+
     public static StoredSnapshot encode(Career career) {
         return new StoredSnapshot(career.season(), career.week(), career.week() == 0, FORMAT_VERSION,
                 compress(JSON.writeValueAsString(career)));
@@ -79,10 +87,10 @@ public final class CareerMapper {
     }
 
     private static void refuseUnread(int formatVersion) {
-        if (formatVersion < FORMAT_VERSION) {
+        if (isOlder(formatVersion)) {
             throw new CareerStoreException(OUTDATED);
         }
-        if (formatVersion > FORMAT_VERSION) {
+        if (!reads(formatVersion)) {
             throw new CareerStoreException("That career was saved in format " + formatVersion
                     + ", by a newer version of the game than this one, which can't read it");
         }

@@ -154,6 +154,16 @@ class CareerRepositoryTest {
     }
 
     @Test
+    void aCareerSavedByANewerVersionIsAnErrorNotOutdated() {
+        CareerStore.StoredSnapshot saved = CareerMapper.encode(career);
+        store.snapshots.add(new CareerStore.StoredSnapshot(saved.season(), saved.week(), saved.seasonStart(),
+                CareerMapper.FORMAT_VERSION + 1, saved.data()));
+
+        assertThrows(CareerStore.CareerStoreException.class, () -> repository.get(client));
+        assertThrows(CareerStore.CareerStoreException.class, () -> repository.outdated(client));
+    }
+
+    @Test
     void aCareerOfThisVersionIsNotOutdated() {
         assertFalse(repository.outdated(client), "there's none");
         repository.start(client, career);

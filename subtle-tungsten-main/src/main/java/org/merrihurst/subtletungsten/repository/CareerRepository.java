@@ -248,6 +248,7 @@ public class CareerRepository {
         entry.lock.lock();
         try {
             if (careers.get(clientId) != entry) {
+                // Dropped while this waited for the lock, so the client's entry is now another
                 return outdated(clientId);
             }
             load(clientId, entry);
@@ -272,7 +273,7 @@ public class CareerRepository {
             Optional<CareerStore.StoredSnapshot> latest = store.latest(clientId.toString());
             // A career saved by an older version reads as none, rather than failing every request, so that the client
             // is told and can start another, which replaces it
-            entry.outdated = latest.isPresent() && latest.get().formatVersion() < CareerMapper.FORMAT_VERSION;
+            entry.outdated = latest.isPresent() && CareerMapper.isOlder(latest.get().formatVersion());
             if (entry.outdated) {
                 logger.info("Client {} has a career in format {}, which is too old to read",
                         clientId, latest.get().formatVersion());
