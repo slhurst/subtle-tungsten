@@ -56,7 +56,8 @@ class CareerWordsTest {
 
     private static final Pattern COMMENT = Pattern.compile("\\{\\{!.*?}}", Pattern.DOTALL);
 
-    private static final Pattern INCLUDE = Pattern.compile("\\{\\{>\\s*([\\w/]+)\\s*}}");
+    /** Any partial's name, so that one whose name has a dot or a dash in it isn't left unread. */
+    private static final Pattern INCLUDE = Pattern.compile("\\{\\{>\\s*([^}\\s]+)\\s*}}");
 
     @Test
     void careerPagesSayOnlyTheCricketWordsAllowed() throws IOException {
@@ -89,11 +90,13 @@ class CareerWordsTest {
     @Test
     void aPartialIsCheckedOnlyThroughAPageThatIsntCricketsOwn() {
         Map<String, String> templates = Map.of(
-                "careerHub", "{{> partials/news}}",
+                "careerHub", "{{> partials/news}}{{>partials/front-page}}",
+                "partials/front-page", "a declaration",
                 "partials/news", "a century",
                 "careerPick", "{{> partials/picking}}",
                 "partials/picking", "a wicketkeeper");
-        assertEquals(Set.of("partials/news century"), found(templates::get, List.of("careerHub", "careerPick")));
+        assertEquals(Set.of("partials/news century", "partials/front-page declaration"),
+                found(templates::get, List.of("careerHub", "careerPick")));
     }
 
     private static SortedSet<String> found(Path templates) throws IOException {
