@@ -10,6 +10,9 @@ import java.util.function.UnaryOperator;
 
 /**
  * How the money services change a client's career: one change under its lock, saved before it returns.
+ *
+ * <p>It's public because a layer's own services, such as the versus layer's stadium, change the user's club as the
+ * career's do.
  */
 public final class Edits {
 
