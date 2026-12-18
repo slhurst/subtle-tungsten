@@ -37,6 +37,16 @@ class SquadOrderTest {
         public List<Rated> rate(LeaguePlayer player) {
             throw new UnsupportedOperationException("the rows are made up here");
         }
+
+        @Override
+        public String speciality(LeaguePlayer player) {
+            throw new UnsupportedOperationException("the rows are made up here");
+        }
+
+        @Override
+        public List<String> summary(LeaguePlayer player) {
+            throw new UnsupportedOperationException("the rows are made up here");
+        }
     };
 
     private static SquadController.PlayerRow row(String name, int age, int ability, String form, int expires,

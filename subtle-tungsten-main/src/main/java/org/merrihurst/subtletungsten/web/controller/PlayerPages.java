@@ -79,20 +79,18 @@ final class PlayerPages {
     /**
      * Who a player is and how good, as the squad and market pages describe them.
      *
-     * @param keeping how well he keeps wicket, or {@code null} if he isn't a wicketkeeper, since everyone has a
-     *                keeping rating but only a keeper's means anything to a club
+     * @param speciality the place only some players fill that they do, in the sport's words, or {@code null}
+     * @param summary    their ratings in the sport's words, as the page lists them after their ability
      */
     record Profile(String name, String playingRole, int age, String nationality, boolean overseas, int ability,
-                   int batting, int bowling, String bowlingType, boolean keeper, Integer keeping, int potential,
-                   String stage) implements PageModel.Part {
+                   String speciality, List<String> summary, int potential, String stage) implements PageModel.Part {
     }
 
     static Profile profile(LeaguePlayer league, int ability) {
         Player player = Cricketer.player(league);
-        return new Profile(player.name(), MarketController.roleLabel(Role.of(player)), league.age(), league.nationality(), league.overseas(), ability,
-                player.battingAttributes().overallRating(), player.bowlingAttributes().overallRating(),
-                player.bowlingAttributes().bowlingType(), player.wicketkeeper(), keeping(player), league.potential(),
-                stage(league));
+        return new Profile(player.name(), MarketController.roleLabel(Role.of(player)), league.age(), league.nationality(),
+                league.overseas(), ability, CareerPages.STAT_BOOK.speciality(league),
+                CareerPages.STAT_BOOK.summary(league), league.potential(), stage(league));
     }
 
     /** How many of a player's head-to-heads of each kind a page lists. */

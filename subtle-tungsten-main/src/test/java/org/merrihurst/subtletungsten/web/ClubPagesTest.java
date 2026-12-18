@@ -73,6 +73,8 @@ class ClubPagesTest {
         String page = get(player);
         assertTrue(page.contains("Career figures") && page.contains("Offer a new contract"), page);
         assertTrue(page.contains(">Role</dt>"), page);
+        assertTrue(Pattern.compile(">\\d+ \\(batting \\d+, bowling \\d+, [^,()<]+(, keeping \\d+)?\\)</dd>")
+                .matcher(page).find(), "the sport's summary of the player reads as it did");
         assertTrue(Pattern.compile("id=\"confidence\">(Confident|Steady|Out of touch)<").matcher(page).find(),
                 "the player's confidence is shown in words");
         assertTrue(page.contains("in severance"), "the cost of a release is shown before it's made");

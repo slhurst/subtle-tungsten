@@ -48,4 +48,17 @@ public interface StatBook {
      * a page can find one by its key
      */
     List<Rated> rate(LeaguePlayer player);
+
+    /**
+     * @return the place on a side the player fills that only some players do, as a page says it after where they're
+     * from, such as "wicketkeeper"; or {@code null} if they fill none. Motorsport's might be "reserve driver"
+     */
+    String speciality(LeaguePlayer player);
+
+    /**
+     * @return what a page says of the player's ratings after their ability, each a few words: their figure in each of
+     * {@link #ratings()}, with whatever else the sport says of their game among them, such as "batting 61",
+     * "bowling 40", "medium pace", "keeping 70"
+     */
+    List<String> summary(LeaguePlayer player);
 }
