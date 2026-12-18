@@ -36,9 +36,12 @@ public final class CareerMapper {
      * Version 13 moved the groundspeople into the career's extensions ({@link ExtensionStates}). A save of 12 would
      * read as a career with none, so it's refused like the rest.
      * <p>
-     * Version 14 kept a result's classification in place of its outcome.
+     * Version 14 saves a player's attributes as their sport's athlete ({@link AthleteCodec}), under the name
+     * {@code athlete} rather than {@code player}.
+     * <p>
+     * Version 15 kept a result's classification in place of its outcome.
      */
-    public static final int FORMAT_VERSION = 14;
+    public static final int FORMAT_VERSION = 15;
 
     /**
      * What the user is told of a career saved by an older version of the app.
@@ -52,6 +55,7 @@ public final class CareerMapper {
             // constructor can fill it in (see the loan ids)
             .disable(DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES)
             .addModule(CompactRecords.module())
+            .addModule(AthleteCodec.cricket())
             .addModule(ExtensionStates.module(CricketExtensions.ALL))
             .build();
 

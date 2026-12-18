@@ -160,7 +160,7 @@ public record SeasonReview(Map<Division, List<Row>> tables, List<Award> awards, 
         for (LeaguePlayer player : retired) {
             CareerLine line = start.squads().records().getOrDefault(player.id(), CareerRecord.NONE).total();
             int club = clubOf.getOrDefault(player.id(), 0);
-            Retirement retirement = new Retirement(player.player().name(), player.age(), club, line.matches(),
+            Retirement retirement = new Retirement(player.name(), player.age(), club, line.matches(),
                     line.runs(), line.wickets());
             if (yours.isPresent() && yours.getAsInt() == club) {
                 own.add(retirement);
@@ -182,8 +182,8 @@ public record SeasonReview(Map<Division, List<Row>> tables, List<Award> awards, 
         finals.forEach((division, table) -> tables.put(division, table.standings().stream().map(SeasonReview::row)
                 .toList()));
         Map<Integer, String> names = new HashMap<>();
-        career.market().players().forEach(p -> names.put(p.id(), p.player().name()));
-        career.world().amateurRosters().forEach(r -> r.players().forEach(p -> names.put(p.id(), p.player().name())));
+        career.market().players().forEach(p -> names.put(p.id(), p.name()));
+        career.world().amateurRosters().forEach(r -> r.players().forEach(p -> names.put(p.id(), p.name())));
         // In id order, so that a tie goes the same way however the map is kept
         Map<Integer, List<CareerRecord.Entry>> season = new TreeMap<>();
         career.squads().records().forEach((id, record) -> {

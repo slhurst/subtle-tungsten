@@ -182,7 +182,7 @@ public final class Groundspeople {
      */
     private static Set<String> taken(Career career) {
         Set<String> taken = new HashSet<>();
-        career.market().players().stream().map(LeaguePlayer::player).forEach(p -> taken.add(p.name()));
+        career.market().players().stream().map(LeaguePlayer::name).forEach(taken::add);
         career.extension(Groundstaff.EXTENSION).people().forEach(p -> taken.add(p.name()));
         return taken;
     }

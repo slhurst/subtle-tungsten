@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.league;
 
 import org.merrihurst.subtletungsten.engine.PartnershipTally;
+import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.Stoppage;
@@ -119,8 +120,8 @@ final class Scoring {
      */
     static List<PlayerPerformance> performances(Match match, FixtureSide home, FixtureSide away) {
         Map<Player, Tally> tallies = new HashMap<>();
-        home.xi().forEach(p -> tallies.put(p.player(), new Tally()));
-        away.xi().forEach(p -> tallies.put(p.player(), new Tally()));
+        home.xi().forEach(p -> tallies.put(Cricketer.player(p), new Tally()));
+        away.xi().forEach(p -> tallies.put(Cricketer.player(p), new Tally()));
         List<PlayerPerformance> performances = new ArrayList<>();
         if (tallies.size() < home.xi().size() + away.xi().size()) {
             // Two players of one name, whom one count would take for one player
@@ -134,8 +135,8 @@ final class Scoring {
         }
         Player homeCaptain = home.team().captain();
         Player awayCaptain = away.team().captain();
-        home.xi().forEach(p -> performances.add(performance(p, home.clubId(), homeCaptain, tallies.get(p.player()))));
-        away.xi().forEach(p -> performances.add(performance(p, away.clubId(), awayCaptain, tallies.get(p.player()))));
+        home.xi().forEach(p -> performances.add(performance(p, home.clubId(), homeCaptain, tallies.get(Cricketer.player(p)))));
+        away.xi().forEach(p -> performances.add(performance(p, away.clubId(), awayCaptain, tallies.get(Cricketer.player(p)))));
         return performances;
     }
 
@@ -144,12 +145,12 @@ final class Scoring {
      */
     static List<PlayerPerformance> performances(Match match, FixtureSide side) {
         Map<Player, Tally> tallies = new HashMap<>();
-        side.xi().forEach(p -> tallies.put(p.player(), new Tally()));
+        side.xi().forEach(p -> tallies.put(Cricketer.player(p), new Tally()));
         for (Innings innings : match.inningses()) {
             count(innings, tallies);
         }
         Player captain = side.team().captain();
-        return side.xi().stream().map(p -> performance(p, side.clubId(), captain, tallies.get(p.player()))).toList();
+        return side.xi().stream().map(p -> performance(p, side.clubId(), captain, tallies.get(Cricketer.player(p)))).toList();
     }
 
     /**
@@ -162,8 +163,8 @@ final class Scoring {
         Map<String, Integer> clubs = new HashMap<>();
         for (FixtureSide side : List.of(home, away)) {
             side.xi().forEach(p -> {
-                players.put(p.player().name(), p);
-                clubs.put(p.player().name(), side.clubId());
+                players.put(p.name(), p);
+                clubs.put(p.name(), side.clubId());
             });
         }
         return match.inningses().stream().map(i -> inningsScore(i, players, clubs)).toList();
@@ -323,7 +324,7 @@ final class Scoring {
      */
     private static PlayerPerformance performance(LeaguePlayer player, int clubId, Player captain, Tally t) {
         // Players are equal by name, which is unique across a fixture's two XIs (see innings)
-        boolean captained = player.player().equals(captain);
+        boolean captained = Cricketer.player(player).equals(captain);
         return new PlayerPerformance(player.id(), clubId, t.innings, t.dismissals, t.runs, t.ballsFaced, t.highScore,
                 t.ballsBowled, t.runsConceded, t.wickets, t.bestWickets, t.catches, t.stumpings,
                 t.bestWickets == 0 ? null : t.bestRuns, captained);

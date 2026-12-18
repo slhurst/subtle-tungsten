@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.league.squad;
 
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
@@ -73,7 +74,7 @@ class SquadSelectorTest {
     void playsNoMoreThanTwoOverseas() {
         Selection selection = select(change(p -> p.id() >= 11 && p.id() <= 15, c -> {
             LeaguePlayer p = c.player();
-            return SquadFixtures.candidate(new LeaguePlayer(p.id(), p.player(), p.age(), "Australian", true, 80), 0,
+            return SquadFixtures.candidate(new LeaguePlayer(p.id(), p.athlete(), p.age(), "Australian", true, 80), 0,
                     true);
         }));
         assertEquals(2, selection.xi().stream().filter(id -> id >= 11 && id <= 15).count());
@@ -116,7 +117,7 @@ class SquadSelectorTest {
     @Test
     void picksWithoutASpinnerIfThereIsNone() {
         List<Candidate> roster = new ArrayList<>(SquadFixtures.roster());
-        roster.removeIf(c -> c.player().player().bowlingAttributes().style() == BowlingStyle.FINGER_SPIN);
+        roster.removeIf(c -> Cricketer.player(c.player()).bowlingAttributes().style() == BowlingStyle.FINGER_SPIN);
         for (CompetitionFormat format : CompetitionFormat.values()) {
             Selection selection = SquadSelector.select(roster, SquadFixtures.fixture(format));
             assertTrue(selection.xi().containsAll(List.of(11, 12, 13, 14, 15)));

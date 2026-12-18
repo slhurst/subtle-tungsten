@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.persistence;
 
+import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.league.squad.DressingRoom;
 import org.merrihurst.subtletungsten.league.squad.PlayerCondition;
 import org.merrihurst.subtletungsten.model.Dismissals;
@@ -16,6 +17,7 @@ import org.merrihurst.subtletungsten.league.squad.CareerLine;
 import org.merrihurst.subtletungsten.league.squad.CareerRecord;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Division;
+import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
 import org.merrihurst.subtletungsten.model.league.InningsScore;
 import org.merrihurst.subtletungsten.league.versus.Outcome;
@@ -44,6 +46,16 @@ class CareerMapperTest {
         assertTrue(snapshot.seasonStart(), "it's the pre-season");
         Career read = CareerMapper.decode(snapshot);
         assertEquals(career, read);
+    }
+
+    @Test
+    void aCricketersAttributesAreSavedAsThePlayerTheyWrap() throws Exception {
+        Career career = Worlds.founded();
+        LeaguePlayer first = career.market().players().getFirst();
+        String json = json(CareerMapper.encode(career));
+        assertTrue(json.contains("\"athlete\":{\"name\":\"" + first.name() + "\""), "no wrapper is written");
+        LeaguePlayer read = CareerMapper.decode(CareerMapper.encode(career)).market().players().getFirst();
+        assertEquals(Cricketer.player(first), Cricketer.player(read));
     }
 
     @Test

@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.world;
 
+import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.model.league.Region;
@@ -67,7 +68,7 @@ public final class PlayerGenerator {
                 fielding(level, age, role == PlayerRole.WICKETKEEPER, random));
         int ability = ability(player);
         // The finer attributes are derived, not drawn, so the world draws just what it did before they existed
-        return FinerAttributes.of(new LeaguePlayer(id, player, age, brief.nationality().label(),
+        return FinerAttributes.of(new LeaguePlayer(id, new Cricketer(player), age, brief.nationality().label(),
                 brief.nationality().overseas(), Math.min(100, ability + headroom(age, random)), category));
     }
 

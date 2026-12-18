@@ -143,13 +143,13 @@ final class Registrations {
         for (LeaguePlayer player : ownPlayers(clubId)) {
             if (player.id() != playerId) {
                 left++;
-                keepers += player.player().wicketkeeper() ? 1 : 0;
+                keepers += player.athlete().essential() ? 1 : 0;
                 home += player.overseas() ? 0 : 1;
             }
         }
         LeaguePlayer leaving = player(playerId);
         return left >= MarketRules.MIN_ROSTER
-                && (!leaving.player().wicketkeeper() || keepers > 0)
+                && (!leaving.athlete().essential() || keepers > 0)
                 && (leaving.overseas() || home >= MarketRules.MIN_HOME_PLAYERS);
     }
 

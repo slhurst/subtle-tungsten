@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.league.career;
 
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.league.market.MarketBook;
 import org.merrihurst.subtletungsten.league.market.MarketState;
 import org.merrihurst.subtletungsten.league.market.PlayerValuation;
@@ -23,7 +24,7 @@ class AcademiesTest {
     private static final int KENT = 18;
 
     private static LeaguePlayer aged(LeaguePlayer player, int id, int age, int potential) {
-        return new LeaguePlayer(id, player.player(), age, player.nationality(), player.overseas(), potential);
+        return new LeaguePlayer(id, player.athlete(), age, player.nationality(), player.overseas(), potential);
     }
 
     @Test
@@ -34,7 +35,7 @@ class AcademiesTest {
         Set<String> names = new HashSet<>();
         career.market().players().forEach(p -> {
             marketIds.add(p.id());
-            names.add(p.player().name());
+            names.add(p.name());
         });
         for (int clubId : career.competition().divisions().keySet()) {
             assertTrue(academy.founded(clubId), "club " + clubId);
@@ -45,7 +46,7 @@ class AcademiesTest {
             assertTrue(p.age() >= 16 && p.age() < Academy.LEAVING_AGE, "aged " + p.age());
             assertTrue(ids.add(p.id()));
             assertFalse(marketIds.contains(p.id()));
-            assertTrue(names.add(p.player().name()), p.player().name());
+            assertTrue(names.add(p.name()), p.name());
             assertFalse(p.overseas());
         });
         assertTrue(PlayerIds.nextMan(career) > ids.stream().mapToInt(Integer::intValue).max().orElseThrow());
@@ -55,7 +56,7 @@ class AcademiesTest {
     void aCareerSavedBeforeAcademiesGetsThemInItsWinter() {
         Career founded = Worlds.founded();
         Career old = founded.withSquads(founded.squads().withAcademy(Academy.NONE));
-        Career wintered = Academies.winter(old, old.competition().divisions(), Worlds.CLUBS, PLAYERS);
+        Career wintered = Academies.winter(old, old.competition().divisions(), Worlds.CLUBS, PLAYERS, Worlds.MODEL);
         assertTrue(wintered.squads().academy().founded(KENT));
         assertFalse(wintered.squads().academy().of(KENT).isEmpty());
     }
@@ -64,7 +65,7 @@ class AcademiesTest {
     void aWinterGrowsTheYoungstersAndTakesAnIntake() {
         Career founded = Worlds.founded();
         Academy before = founded.squads().academy();
-        Career wintered = Academies.winter(founded, founded.competition().divisions(), Worlds.CLUBS, PLAYERS);
+        Career wintered = Academies.winter(founded, founded.competition().divisions(), Worlds.CLUBS, PLAYERS, Worlds.MODEL);
         Academy after = wintered.squads().academy();
         for (LeaguePlayer player : before.of(KENT)) {
             assertEquals(player.age() + 1, after.player(player.id()).orElseThrow().age());
@@ -120,7 +121,7 @@ class AcademiesTest {
         assertTrue(free.contains(yours.id()));
         assertEquals(List.of(young), after.squads().academy().of(computer));
         assertEquals(List.of(), after.squads().academy().of(KENT));
-        assertTrue(news.stream().anyMatch(n -> n.text().equals(yours.player().name()
+        assertTrue(news.stream().anyMatch(n -> n.text().equals(yours.name()
                 + " has left your academy without a contract")), news.toString());
     }
 
@@ -131,7 +132,7 @@ class AcademiesTest {
                 .findFirst().orElseThrow();
         MarketBook book = MarketBook.open(founded.market(), 0);
         LeaguePlayer best = book.ownPlayers(computer).stream()
-                .max(java.util.Comparator.comparingInt(p -> PlayerValuation.ability(p.player()))).orElseThrow();
+                .max(java.util.Comparator.comparingInt(p -> PlayerValuation.ability(p))).orElseThrow();
         LeaguePlayer prodigy = aged(best, PlayerIds.nextMan(founded), 18, 99);
         Set<Integer> dropped = new HashSet<>(book.ownPlayers(computer).stream().skip(20).map(LeaguePlayer::id)
                 .toList());
@@ -155,7 +156,7 @@ class AcademiesTest {
         LeaguePlayer youngster = founded.squads().academy().of(KENT).getFirst();
         UserMarket.Outcome promoted = market.promote(founded, youngster.id());
         assertTrue(promoted.done(), promoted.message());
-        assertEquals(youngster.player().name() + " has come up from your academy", promoted.message());
+        assertEquals(youngster.name() + " has come up from your academy", promoted.message());
         assertTrue(promoted.career().market().contracts().stream()
                 .anyMatch(c -> c.playerId() == youngster.id() && c.clubId() == KENT));
         assertTrue(promoted.career().squads().academy().player(youngster.id()).isEmpty());
@@ -190,7 +191,7 @@ class AcademiesTest {
         assertTrue(after.market().contracts().stream().noneMatch(c -> c.playerId() == youngster.id()));
         assertTrue(after.squads().academy().player(youngster.id()).isEmpty());
         assertFalse(after.squads().academy().homeGrown(youngster.id(), KENT));
-        assertEquals(youngster.player().name() + " has left your academy", after.news().getFirst().text());
+        assertEquals(youngster.name() + " has left your academy", after.news().getFirst().text());
         assertFalse(market.letGo(after, youngster.id()).done());
     }
 }

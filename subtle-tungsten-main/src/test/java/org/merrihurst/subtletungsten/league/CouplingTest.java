@@ -32,11 +32,14 @@ class CouplingTest {
     /**
      * The career's packages, kept off cricket and the app, and off the Spring and jOOQ that the core is to be free of.
      * Everything of the project's outside the career is named, so that a new package of the app's needs adding here.
+     * {@code league.cricket} is cricket's side of the career's seams, so cricket belongs there and the rule leaves it out;
+     * and for the same reason it's cricket the career's own packages mustn't reach into.
      */
     static final Rule CAREER = new Rule("career",
             List.of("league", "model.league"),
+            List.of("league.cricket"),
             List.of("Application", "api", "engine", "match", "model", "persistence", "repository", "simulate", "web",
-                    "org.springframework", "org.jooq"),
+                    "org.springframework", "org.jooq", "league.cricket"),
             List.of("league", "model.league"));
 
     /**
@@ -54,7 +57,8 @@ class CouplingTest {
      * The career's packages outside the core: cricket's own, and the versus layer itself, which the rule forbids the
      * core and so mustn't watch. {@code history} is in the core until the plan's open question about it is settled.
      */
-    private static final List<String> NOT_CORE = List.of("league.groundspeople", "league.records", "league.versus");
+    private static final List<String> NOT_CORE = List.of("league.cricket", "league.groundspeople", "league.records",
+            "league.versus");
 
     static final List<Rule> RULES = List.of(CAREER, VERSUS);
 
@@ -185,6 +189,29 @@ class CouplingTest {
                 import org.merrihurst.subtletungsten.engine.mind.Captain;
                 """;
         assertEquals(Set.of(), CAREER.breaches(Coupling.of(source)));
+    }
+
+    @Test
+    void cricketsSideOfTheSeamsMayUseCricket() {
+        String source = """
+                package org.merrihurst.subtletungsten.league.cricket;
+
+                import org.merrihurst.subtletungsten.model.players.Player;
+                """;
+        assertEquals(Set.of(), CAREER.breaches(Coupling.of(source)));
+        assertTrue(CAREER.watches("league.cricketlike"));
+    }
+
+    @Test
+    void theCareerMayNotReachIntoCricketsSide() {
+        String source = """
+                package org.merrihurst.subtletungsten.league.market;
+
+                import org.merrihurst.subtletungsten.league.cricket.Cricketer;
+                import org.merrihurst.subtletungsten.league.squad.PlayerCondition;
+                """;
+        assertEquals(Set.of(new Dependency("league.market", "league.cricket.Cricketer")),
+                CAREER.breaches(Coupling.of(source)));
     }
 
     @Test

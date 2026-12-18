@@ -1,8 +1,9 @@
 package org.merrihurst.subtletungsten.league.career;
 
+import org.merrihurst.subtletungsten.league.cricket.Cricketer;
+import org.merrihurst.subtletungsten.league.cricket.Role;
 import org.merrihurst.subtletungsten.league.market.MarketBook;
 import org.merrihurst.subtletungsten.league.market.PlayerValuation;
-import org.merrihurst.subtletungsten.league.market.Role;
 import org.merrihurst.subtletungsten.league.squad.Candidate;
 import org.merrihurst.subtletungsten.league.squad.CareerRecord;
 import org.merrihurst.subtletungsten.league.squad.DressingRoom;
@@ -131,7 +132,7 @@ public final class SquadDesk {
         PlayerCondition condition = career.squads().conditions().getOrDefault(player.id(),
                 new PlayerCondition(0, 0, 0, 0, 0)).restedTo(day);
         boolean borrowed = contract.clubId() != clubId;
-        return new Row(player, contract, Role.of(player.player()), PlayerValuation.ability(player.player()), borrowed,
+        return new Row(player, contract, Role.of(Cricketer.player(player)), PlayerValuation.ability(player), borrowed,
                 !borrowed && contract.expirySeason() <= career.season(), (int) Math.round(condition.form()),
                 tiredness(condition.load()), Injuries.ON.risk(player, condition.load()),
                 contract.fullTime() || free.getOrDefault(player.id(), true), condition.weeksOut(day),
@@ -224,7 +225,7 @@ public final class SquadDesk {
             if (candidate == null) {
                 return Optional.of("A player picked has left the club");
             }
-            String name = candidate.player().player().name();
+            String name = candidate.player().name();
             if (!candidate.condition().restedTo(day).fitOn(day)) {
                 return Optional.of(name + " is injured");
             }
@@ -236,8 +237,8 @@ public final class SquadDesk {
                 > SquadSelector.MAX_OVERSEAS) {
             return Optional.of("An XI has at most " + SquadSelector.MAX_OVERSEAS + " overseas players");
         }
-        if (!byId.get(selection.keeperId()).player().player().wicketkeeper()) {
-            return Optional.of(byId.get(selection.keeperId()).player().player().name() + " isn't a wicketkeeper");
+        if (!Cricketer.player(byId.get(selection.keeperId()).player()).wicketkeeper()) {
+            return Optional.of(byId.get(selection.keeperId()).player().name() + " isn't a wicketkeeper");
         }
         return selection.squad().stream().allMatch(byId::containsKey) ? Optional.empty()
                 : Optional.of("A player in the squad has left the club");
@@ -285,7 +286,7 @@ public final class SquadDesk {
         Integer clubCaptain = career.squads().desk().clubCaptain();
         if (captain != null && clubCaptain != null && batting.contains(clubCaptain) && !captain.equals(clubCaptain)) {
             String name = roster.stream().filter(c -> c.player().id() == clubCaptain.intValue()).findFirst()
-                    .map(c -> c.player().player().name()).orElse("The club captain");
+                    .map(c -> c.player().name()).orElse("The club captain");
             throw new IllegalArgumentException(name + " is club captain, and captains whenever they play");
         }
         Selection selection;

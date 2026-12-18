@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.league.career;
 
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.Slow;
+import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.league.market.MarketRules;
 import org.merrihurst.subtletungsten.league.market.MarketState;
 import org.merrihurst.subtletungsten.model.league.Contract;
@@ -45,7 +46,7 @@ class VeteransTest {
         Career next = Worlds.afterFirstSeason();
         SeasonReview review = next.competition().honours().getLast().review();
         assertFalse(review.retirements().isEmpty());
-        List<String> names = next.market().players().stream().map(p -> p.player().name()).toList();
+        List<String> names = next.market().players().stream().map(p -> p.name()).toList();
         assertTrue(review.retirements().stream().noneMatch(r -> names.contains(r.player())));
         assertTrue(review.retirements().stream().allMatch(r -> r.age() >= 31));
     }
@@ -59,10 +60,10 @@ class VeteransTest {
         List<LeaguePlayer> players = held.market().players().stream().map(p -> {
             // One beyond any age anybody plays to, and one fast bowler good enough not to give up yet
             if (p.id() == own.get(0)) {
-                return aged(p, p.player(), 50);
+                return aged(p, Cricketer.player(p), 50);
             }
             if (p.id() == own.get(1)) {
-                return aged(p, Players.named(p.player().name()).batting(20)
+                return aged(p, Players.named(p.name()).batting(20)
                         .bowling(80, BowlingArm.RIGHT, BowlingStyle.FAST, 88).build(), 38);
             }
             return p;
@@ -70,7 +71,7 @@ class VeteransTest {
         MarketState market = held.market();
         Career aged = held.withMarket(new MarketState(market.season(), players, market.clubs(), market.contracts(),
                 market.loans()));
-        String retiring = players.stream().filter(p -> p.id() == own.get(0)).findFirst().orElseThrow().player().name();
+        String retiring = players.stream().filter(p -> p.id() == own.get(0)).findFirst().orElseThrow().name();
 
         Career next = playSeason(aged);
 
@@ -79,7 +80,7 @@ class VeteransTest {
         assertTrue(next.competition().honours().getLast().review().retirements().stream()
                 .anyMatch(r -> r.player().equals(retiring) && r.clubId() == club));
         // The fast bowler either faded or gave up, and either way the user hears of it
-        String quick = players.stream().filter(p -> p.id() == own.get(1)).findFirst().orElseThrow().player().name();
+        String quick = players.stream().filter(p -> p.id() == own.get(1)).findFirst().orElseThrow().name();
         assertTrue(next.news().stream().anyMatch(n -> n.text().contains(quick)
                         && (n.text().contains("has retired") || n.text().startsWith("Age caught up"))),
                 next.news().toString());
@@ -105,7 +106,7 @@ class VeteransTest {
     }
 
     private static LeaguePlayer aged(LeaguePlayer player, Player abilities, int age) {
-        return new LeaguePlayer(player.id(), abilities, age, player.nationality(), player.overseas(),
+        return new LeaguePlayer(player.id(), new Cricketer(abilities), age, player.nationality(), player.overseas(),
                 player.potential());
     }
 
@@ -121,7 +122,7 @@ class VeteransTest {
                 List<LeaguePlayer> squad = career.market().contracts().stream().filter(c -> c.clubId() == club)
                         .map(c -> players.get(c.playerId())).toList();
                 assertTrue(squad.size() >= MarketRules.MIN_ROSTER, "club " + club + " has " + squad.size());
-                assertTrue(squad.stream().anyMatch(p -> p.player().wicketkeeper()), "no keeper at " + club);
+                assertTrue(squad.stream().anyMatch(p -> Cricketer.player(p).wicketkeeper()), "no keeper at " + club);
             }
             assertEquals(0, career.market().players().stream().filter(p -> p.age() > 44).count());
         }

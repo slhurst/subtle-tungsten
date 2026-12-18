@@ -1,6 +1,8 @@
 package org.merrihurst.subtletungsten.league.market;
 
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.league.cricket.Cricketer;
+import org.merrihurst.subtletungsten.league.cricket.Role;
 import org.merrihurst.subtletungsten.model.Difficulty;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 
@@ -18,12 +20,12 @@ class MarketJudgementTest {
 
     @Test
     void anOrdinaryClubJudgesAPlayerByAbility() {
-        assertEquals(PlayerValuation.ability(young.player()), MarketJudgement.judged(young, 3, Difficulty.NORMAL));
+        assertEquals(PlayerValuation.ability(young), MarketJudgement.judged(young, 3, Difficulty.NORMAL));
     }
 
     @Test
     void anEasyClubIsWrongByALimitedAmountThatStaysPut() {
-        int ability = PlayerValuation.ability(young.player());
+        int ability = PlayerValuation.ability(young);
         boolean wrong = false;
         for (int club = 1; club <= 40; club++) {
             int judged = MarketJudgement.judged(young, club, Difficulty.EASY);
@@ -38,7 +40,7 @@ class MarketJudgementTest {
     void aShrewdClubLooksAtTheSeasonsAhead() {
         assertTrue(MarketJudgement.judged(young, 3, Difficulty.HARD)
                 >= MarketJudgement.judged(young, 3, Difficulty.NORMAL));
-        assertEquals(PlayerValuation.ability(old.player()) - MarketJudgement.FADING_MARK,
+        assertEquals(PlayerValuation.ability(old) - MarketJudgement.FADING_MARK,
                 MarketJudgement.judged(old, 3, Difficulty.HARD));
     }
 

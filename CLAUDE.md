@@ -113,6 +113,10 @@ ball calculator profiles.
   phases with a status table to keep up to date. Read it before reshaping `league.*` or `model.league`. A feature only
   cricket has keeps its state in a slot of the career's (`league.extension.Extension`, `Career.extension`), not in a
   component of its own; a save reads back only the slots `CricketExtensions` lists.
+  A career's player (`LeaguePlayer`) holds an `Athlete` the career doesn't look inside; cricket's is
+  `league.cricket.Cricketer`, and cricket's code reaches the `Player` through `Cricketer.player`. `league.cricket` is
+  cricket's side of the career's seams, so `CouplingTest` lets it use cricket. A mapper that reads a part of a career
+  holding players needs `persistence.AthleteCodec`.
 - `docs/womens-cricket.md` plans women's cricket beside the men's: women's odds, a women's pyramid at shared clubs, and
   women in 3D. A match's `model.Category` (on `Match`, `Conditions` and `Delivery`) says whose game it is, and `MEN`
   must play exactly as every match did before.

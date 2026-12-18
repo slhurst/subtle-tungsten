@@ -14,7 +14,7 @@ import java.util.random.RandomGenerator;
  * @param fitFromDay  the first day the player is fit again; no later than {@code asOfDay} if they aren't injured
  * @param appearances the fixtures played this season, which the winter's development counts
  * @param captained   the fixtures of those in which they captained their side, which the winter counts as experience
- *                    of the job (see {@code Development.captaincy}). A career saved before it was kept reads as none
+ *                    of the job (see {@code league.cricket.Development.captaincy}). A career saved before it was kept reads as none
  */
 public record PlayerCondition(double form, double load, int asOfDay, int fitFromDay, int appearances,
                               int captained) {

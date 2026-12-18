@@ -17,6 +17,7 @@ import org.merrihurst.subtletungsten.league.competition.LeagueTable;
 import org.merrihurst.subtletungsten.league.competition.PointsSystem;
 import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
 import org.merrihurst.subtletungsten.league.competition.Standing;
+import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.league.finance.Administration;
 import org.merrihurst.subtletungsten.league.finance.ClubFinances;
 import org.merrihurst.subtletungsten.league.finance.LedgerCategory;
@@ -24,6 +25,7 @@ import org.merrihurst.subtletungsten.league.finance.LedgerEntry;
 import org.merrihurst.subtletungsten.league.history.PreHistory;
 import org.merrihurst.subtletungsten.league.market.MarketBook;
 import org.merrihurst.subtletungsten.league.market.PlayerValuation;
+import org.merrihurst.subtletungsten.league.cricket.CricketPlayerModel;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.league.world.PlayerGenerator;
 import org.merrihurst.subtletungsten.league.world.WorldGenerator;
@@ -102,7 +104,8 @@ public final class EconomyRunner {
         PlayerGenerator players = new PlayerGenerator();
         ComputerChoices computer = new ComputerChoices(clubs);
         FixtureSimulator simulator = new FixtureSimulator(new RainForecast());
-        return new CareerEngine(clubs, new YoungPlayers(players), new WorldGenerator(players),
+        return new CareerEngine(clubs, new YoungPlayers(players), new CricketPlayerModel(),
+                new WorldGenerator(players),
                 simulator, simulator, new PreHistoryBeginnings(new PreHistory(players), clubs),
                 computer, new UserClubChoices(computer));
     }
@@ -314,7 +317,7 @@ public final class EconomyRunner {
          */
         private static int atLeast(MarketBook book, Division division) {
             double typical = book.typicalAbility(division);
-            return (int) book.freeAgents().stream().filter(p -> PlayerValuation.ability(p.player()) >= typical).count();
+            return (int) book.freeAgents().stream().filter(p -> PlayerValuation.ability(p) >= typical).count();
         }
 
         void signed(org.merrihurst.subtletungsten.league.career.Career before,
