@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.squad;
 
+import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
@@ -24,7 +25,7 @@ final class SquadFixtures {
                                boolean overseas) {
         Player player = Players.named("Player " + id).batting(batting).bowling(bowling, BowlingArm.RIGHT, style)
                 .keeper(keeper).build();
-        return new LeaguePlayer(id, player, age, "English", overseas, 80);
+        return new LeaguePlayer(id, new Cricketer(player), age, "English", overseas, 80);
     }
 
     static LeaguePlayer batter(int id, int rating) {

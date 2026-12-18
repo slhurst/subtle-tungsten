@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.web.controller;
 
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.career.Worlds;
+import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.league.squad.Candidate;
 import org.merrihurst.subtletungsten.league.squad.CareerLine;
 import org.merrihurst.subtletungsten.league.squad.PlayerCondition;
@@ -29,12 +30,12 @@ class SquadPickCandidacyTest {
         CareerLine figures = new CareerLine(5, 8, 6, 240, 400, 90, 120, 90, 3, 2, 1, 0);
         SquadPickController.Candidacy candidacy = SquadPickController.candidacy(
                 new Candidate(player, condition, true), new Selection(List.of(0), List.of(0), 0), 0, 1, figures);
-        assertEquals(player.player().battingAttributes().overallRating(), candidacy.batting());
-        assertEquals(player.player().bowlingAttributes().overallRating(), candidacy.bowling());
+        assertEquals(Cricketer.player(player).battingAttributes().overallRating(), candidacy.batting());
+        assertEquals(Cricketer.player(player).bowlingAttributes().overallRating(), candidacy.bowling());
         assertEquals(4, candidacy.appearances());
         assertEquals("240 at 40.00", candidacy.runs());
         assertEquals("3 at 30.00", candidacy.wickets());
-        assertTrue(candidacy.styleInFull().startsWith(player.player().battingAttributes().hand().description() + ", "),
+        assertTrue(candidacy.styleInFull().startsWith(Cricketer.player(player).battingAttributes().hand().description() + ", "),
                 candidacy.styleInFull());
         assertTrue(candidacy.style().matches("[LR]HB, [A-Z]{1,3}"), candidacy.style());
     }

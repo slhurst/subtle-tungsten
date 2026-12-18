@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.league.career;
 import org.merrihurst.subtletungsten.engine.Groundkeeping;
 import org.merrihurst.subtletungsten.league.FixtureSetup;
 import org.merrihurst.subtletungsten.league.FixtureSimulator;
+import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.league.groundspeople.Groundstaff;
 import org.merrihurst.subtletungsten.league.groundspeople.PitchRequestRule;
 import org.merrihurst.subtletungsten.model.league.Contract;
@@ -102,7 +103,7 @@ public final class Pitches {
 
     private static List<Player> squad(Career career, Map<Integer, List<Player>> squads, int club) {
         return career.world().amateurRoster(club)
-                .map(r -> r.players().stream().map(LeaguePlayer::player).toList())
+                .map(r -> r.players().stream().map(Cricketer::player).toList())
                 .orElseGet(() -> squads.getOrDefault(club, List.of()));
     }
 
@@ -118,7 +119,7 @@ public final class Pitches {
         for (LeaguePlayer player : career.market().players()) {
             Integer club = clubOf.get(player.id());
             if (club != null) {
-                squads.computeIfAbsent(club, _ -> new ArrayList<>()).add(player.player());
+                squads.computeIfAbsent(club, _ -> new ArrayList<>()).add(Cricketer.player(player));
             }
         }
         return squads;

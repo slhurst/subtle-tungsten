@@ -17,6 +17,7 @@ import org.merrihurst.subtletungsten.league.competition.LeagueTable;
 import org.merrihurst.subtletungsten.league.competition.PointsSystem;
 import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
 import org.merrihurst.subtletungsten.league.competition.Standing;
+import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.league.finance.Administration;
 import org.merrihurst.subtletungsten.league.finance.ClubFinances;
 import org.merrihurst.subtletungsten.league.finance.LedgerCategory;
@@ -314,7 +315,7 @@ public final class EconomyRunner {
          */
         private static int atLeast(MarketBook book, Division division) {
             double typical = book.typicalAbility(division);
-            return (int) book.freeAgents().stream().filter(p -> PlayerValuation.ability(p.player()) >= typical).count();
+            return (int) book.freeAgents().stream().filter(p -> PlayerValuation.ability(Cricketer.player(p)) >= typical).count();
         }
 
         void signed(org.merrihurst.subtletungsten.league.career.Career before,

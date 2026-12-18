@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.league.market;
 
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.model.league.Contract;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
@@ -326,9 +327,9 @@ class MarketBookTest {
 
     @Test
     void rolesComeFromWhatAPlayerDoesBest() {
-        assertEquals(Role.SPIN, Role.of(MarketWorld.player(1, Role.SPIN, 60, 25, false).player()));
-        assertEquals(Role.BATTER, Role.of(MarketWorld.player(1, Role.BATTER, 60, 25, false).player()));
-        assertEquals(Role.KEEPER, Role.of(MarketWorld.player(1, Role.KEEPER, 60, 25, false).player()));
+        assertEquals(Role.SPIN, Role.of(Cricketer.player(MarketWorld.player(1, Role.SPIN, 60, 25, false))));
+        assertEquals(Role.BATTER, Role.of(Cricketer.player(MarketWorld.player(1, Role.BATTER, 60, 25, false))));
+        assertEquals(Role.KEEPER, Role.of(Cricketer.player(MarketWorld.player(1, Role.KEEPER, 60, 25, false))));
     }
 
     @Test

@@ -22,6 +22,7 @@ import org.merrihurst.subtletungsten.engine.Workload;
 import org.merrihurst.subtletungsten.engine.ball.AttributeBasedBallCalculator;
 import org.merrihurst.subtletungsten.engine.mind.MatchMinds;
 import org.merrihurst.subtletungsten.engine.mind.RulebookCaptain;
+import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.league.event.EventPlayer;
 import org.merrihurst.subtletungsten.league.squad.Injuries;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
@@ -242,7 +243,7 @@ public class FixtureSimulator implements EventPlayer {
                     new TieBreaker(game.tieRandom, game.unfit, match.weatherAfterPlay()));
         }
         Set<Integer> injured = Stream.concat(setup.home().xi().stream(), setup.away().xi().stream())
-                .filter(p -> game.unfit.contains(p.player()))
+                .filter(p -> game.unfit.contains(Cricketer.player(p)))
                 .map(LeaguePlayer::id)
                 .collect(Collectors.toSet());
         return new Simulation(match, new PlayedFixture(result(setup, match, game.home, game.away, verdict, daysPlayed),
@@ -299,7 +300,7 @@ public class FixtureSimulator implements EventPlayer {
         }
         Set<String> hurt = match.injured().stream().map(Player::name).collect(Collectors.toSet());
         Set<Integer> injured = Stream.concat(setup.home().xi().stream(), setup.away().xi().stream())
-                .filter(p -> hurt.contains(p.player().name()) || hurtBefore.contains(p.id()))
+                .filter(p -> hurt.contains(p.name()) || hurtBefore.contains(p.id()))
                 .map(LeaguePlayer::id)
                 .collect(Collectors.toSet());
         return new PlayedFixture(result(setup, match, home, away, verdict,
@@ -318,10 +319,10 @@ public class FixtureSimulator implements EventPlayer {
         for (LeaguePlayer player : Stream.concat(setup.home().xi().stream(), setup.away().xi().stream()).toList()) {
             Double load = setup.tiredness().get(player.id());
             if (load != null && load > 0) {
-                carried.put(player.player().name(), load);
+                carried.put(player.name(), load);
             }
             if (setup.injuries().enabled()) {
-                overRisk.put(player.player().name(), setup.injuries().overRisk(player));
+                overRisk.put(player.name(), setup.injuries().overRisk(player));
             }
         }
         return new MatchFitness(carried, overRisk, nerves, setup.injuries().knockRisk(), confidenceOf(setup),
@@ -334,7 +335,7 @@ public class FixtureSimulator implements EventPlayer {
      */
     public static Reserves reservesOf(FixtureSetup setup) {
         Set<String> names = Stream.concat(setup.home().xi().stream(), setup.away().xi().stream())
-                .map(p -> p.player().name()).collect(Collectors.toSet());
+                .map(LeaguePlayer::name).collect(Collectors.toSet());
         Map<Long, List<Player>> sides = new HashMap<>();
         for (FixtureSide side : List.of(setup.home(), setup.away())) {
             sides.put((long) side.clubId(), side.reservePlayers().stream().filter(p -> !names.contains(p.name()))
@@ -351,7 +352,7 @@ public class FixtureSimulator implements EventPlayer {
         for (LeaguePlayer player : Stream.concat(setup.home().xi().stream(), setup.away().xi().stream()).toList()) {
             Double felt = setup.nerves().get(player.id());
             if (felt != null && felt > 0) {
-                nerves.put(player.player().name(), felt);
+                nerves.put(player.name(), felt);
             }
         }
         return nerves;
@@ -367,14 +368,14 @@ public class FixtureSimulator implements EventPlayer {
         for (LeaguePlayer player : Stream.concat(setup.home().xi().stream(), setup.away().xi().stream()).toList()) {
             Double felt = setup.confidence().get(player.id());
             if (felt != null && felt != 0) {
-                confidence.put(player.player().name(), felt);
+                confidence.put(player.name(), felt);
             }
         }
         return confidence;
     }
 
     private static Team teamOf(Match match, FixtureSide side) {
-        Set<String> names = side.xi().stream().map(p -> p.player().name()).collect(Collectors.toSet());
+        Set<String> names = side.xi().stream().map(LeaguePlayer::name).collect(Collectors.toSet());
         return Stream.of(match.playerTeam(), match.opposingTeam())
                 .filter(team -> team.players().size() == names.size()
                         && team.players().stream().allMatch(p -> names.contains(p.name())))
@@ -507,13 +508,13 @@ public class FixtureSimulator implements EventPlayer {
             for (LeaguePlayer player : Stream.concat(setup.home().xi().stream(), setup.away().xi().stream()).toList()) {
                 Double carried = setup.tiredness().get(player.id());
                 if (carried != null && carried > 0) {
-                    tiredness.put(player.player(), new Workload.Tiredness(0, carried));
+                    tiredness.put(Cricketer.player(player), new Workload.Tiredness(0, carried));
                 }
-                leaguePlayers.put(player.player(), player);
+                leaguePlayers.put(Cricketer.player(player), player);
             }
             // A reserve who comes on for a concussed batter may bowl, and be hurt doing it
             Stream.concat(setup.home().reserves().stream(), setup.away().reserves().stream())
-                    .forEach(player -> leaguePlayers.putIfAbsent(player.player(), player));
+                    .forEach(player -> leaguePlayers.putIfAbsent(Cricketer.player(player), player));
         }
 
         /**

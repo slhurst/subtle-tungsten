@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.world;
 
+import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.league.squad.Temperament;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
@@ -49,7 +50,7 @@ public final class FinerAttributes {
      * @return the player with their finer attributes, worked out afresh from their id and their other ratings
      */
     public static LeaguePlayer of(LeaguePlayer player) {
-        return new LeaguePlayer(player.id(), of(player.id(), player.player()), player.age(), player.nationality(),
+        return new LeaguePlayer(player.id(), new Cricketer(of(player.id(), Cricketer.player(player))), player.age(), player.nationality(),
                 player.overseas(), player.potential(), player.category(),
                 player.acclaim());
     }

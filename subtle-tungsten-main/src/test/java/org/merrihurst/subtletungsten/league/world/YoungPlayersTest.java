@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.league.world;
 
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.league.squad.YoungPlayerGenerator;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.model.league.Region;
@@ -29,7 +30,7 @@ class YoungPlayersTest {
             assertEquals(500 + i, player.id());
             assertEquals(18, player.age());
             assertEquals(70, player.potential());
-            total += PlayerGenerator.ability(player.player());
+            total += PlayerGenerator.ability(Cricketer.player(player));
         }
         assertEquals(100, taken.size());
         assertEquals(40, total / 100, 5);
@@ -43,7 +44,7 @@ class YoungPlayersTest {
         double total = 0;
         for (int i = 0; i < 100; i++) {
             total += PlayerGenerator.ability(
-                    generator.youngPlayer(new YoungPlayerGenerator.Prospect(7, 28, 55, 55), random).player());
+                    Cricketer.player(generator.youngPlayer(new YoungPlayerGenerator.Prospect(7, 28, 55, 55), random)));
         }
         assertEquals(55, total / 100, 5);
     }
@@ -63,7 +64,7 @@ class YoungPlayersTest {
         Random random = new Random(9);
         for (int i = 0; i < 200; i++) {
             LeaguePlayer player = generator.youngPlayer(new YoungPlayerGenerator.Prospect(1, 19, 60, 60), random);
-            assertTrue(player.potential() >= PlayerGenerator.ability(player.player()));
+            assertTrue(player.potential() >= PlayerGenerator.ability(Cricketer.player(player)));
         }
     }
 
@@ -78,8 +79,8 @@ class YoungPlayersTest {
             assertEquals(i, player.id());
             assertTrue(player.age() >= 26 && player.age() <= 32, "aged " + player.age());
             assertFalse(player.overseas());
-            assertEquals(PlayerGenerator.ability(player.player()), player.potential());
-            total += PlayerGenerator.ability(player.player());
+            assertEquals(PlayerGenerator.ability(Cricketer.player(player)), player.potential());
+            total += PlayerGenerator.ability(Cricketer.player(player));
         }
         assertEquals(100, taken.size());
         assertEquals(62, total / 100, 3);
@@ -88,8 +89,8 @@ class YoungPlayersTest {
     @Test
     void aStopgapForAClubWithoutAKeeperKeepsWicket() {
         for (int i = 0; i < 20; i++) {
-            assertTrue(young.stopgap(new YoungPlayers.Origin(Region.SOUTH, true), true, 50, new HashSet<>(), i,
-                    new Random(i)).player().wicketkeeper());
+            assertTrue(Cricketer.player(young.stopgap(new YoungPlayers.Origin(Region.SOUTH, true), true, 50,
+                    new HashSet<>(), i, new Random(i))).wicketkeeper());
         }
     }
 }

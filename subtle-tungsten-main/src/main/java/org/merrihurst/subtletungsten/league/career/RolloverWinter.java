@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.league.career;
 
 import org.merrihurst.subtletungsten.league.coaches.Coaching;
+import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.league.finance.Stadium;
 import org.merrihurst.subtletungsten.league.market.ComputerMarket;
 import org.merrihurst.subtletungsten.league.market.MarketState;
@@ -109,7 +110,7 @@ final class RolloverWinter {
                 retired.add(player.id());
                 gone.add(older);
                 if (yours) {
-                    news.add(new NewsItem(career.season(), 24, older.player().name() + " has retired, aged "
+                    news.add(new NewsItem(career.season(), 24, older.name() + " has retired, aged "
                             + older.age()));
                 }
             } else {
@@ -117,10 +118,10 @@ final class RolloverWinter {
                 if (seasonsUnsigned > 0) {
                     unsigned.put(player.id(), seasonsUnsigned);
                 }
-                int was = PlayerValuation.ability(player.player());
-                int is = PlayerValuation.ability(older.player());
-                if (yours && older.age() > Ageing.of(older.player()).peak() && was - is >= NOTICEABLE_DECLINE) {
-                    faded.add(older.player().name() + " (" + older.age() + ", ability " + was + " to " + is + ")");
+                int was = PlayerValuation.ability(Cricketer.player(player));
+                int is = PlayerValuation.ability(Cricketer.player(older));
+                if (yours && older.age() > Ageing.of(Cricketer.player(older)).peak() && was - is >= NOTICEABLE_DECLINE) {
+                    faded.add(older.name() + " (" + older.age() + ", ability " + was + " to " + is + ")");
                 }
             }
         }

@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.squad;
 
+import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
@@ -60,16 +61,16 @@ public final class SquadSelector {
 
         List<Candidate> xi = new ArrayList<>(XI);
         ToDoubleFunction<Candidate> keeping = c -> batting(c, format)
-                + c.player().player().fielding().keeping();
-        pick(xi, rested, c -> c.player().player().wicketkeeper(), readiness, keeping, 1);
+                + Cricketer.player(c.player()).fielding().keeping();
+        pick(xi, rested, c -> Cricketer.player(c.player()).wicketkeeper(), readiness, keeping, 1);
         if (xi.isEmpty()) {
             throw new IllegalStateException("Nobody on the roster can keep wicket");
         }
         int keeperId = xi.getFirst().player().id();
 
         ToDoubleFunction<Candidate> bowling = c -> bowling(c, format);
-        Predicate<Candidate> bowler = c -> PlayerType.of(c.player().player()).bowls();
-        Predicate<Candidate> spinner = c -> PlayerType.of(c.player().player()) == PlayerType.SPINNER;
+        Predicate<Candidate> bowler = c -> PlayerType.of(Cricketer.player(c.player())).bowls();
+        Predicate<Candidate> spinner = c -> PlayerType.of(Cricketer.player(c.player())) == PlayerType.SPINNER;
         // The spinner goes in first, if there's one ready to play
         pick(xi, rested, spinner.and(c -> tier(c, day) == 0), readiness, bowling, 1);
         pick(xi, rested, bowler.and(c -> tier(c, day) == 0), readiness, bowling, 1 + BOWLERS - xi.size());
@@ -126,7 +127,7 @@ public final class SquadSelector {
     }
 
     private static double batting(Candidate candidate, CompetitionFormat format) {
-        Player player = candidate.player().player();
+        Player player = Cricketer.player(candidate.player());
         int style = switch (format) {
             case FOUR_DAY -> player.battingAttributes().defensiveAbility();
             case ONE_DAY -> player.battingAttributes().overallRating();
@@ -138,7 +139,7 @@ public final class SquadSelector {
     private static double bowling(Candidate candidate, CompetitionFormat format) {
         // A T20 spell is too short to wear anyone out much, so tiredness counts for less there
         double weight = format == CompetitionFormat.T20 ? 0.5 : 1;
-        BowlingAttributes bowling = candidate.player().player().bowlingAttributes();
+        BowlingAttributes bowling = Cricketer.player(candidate.player()).bowlingAttributes();
         return bowling.overallRating() + style(bowling, format) + candidate.condition().form()
                 - weight * Math.max(0, candidate.condition().load() - REST_FROM) * RATING_PER_LOAD;
     }

@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.league.squad;
 
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
@@ -16,7 +17,7 @@ class TemperamentTest {
 
     private static LeaguePlayer aged(int id, int age) {
         Player player = Players.player("Player " + id);
-        return new LeaguePlayer(id, player, age, "English", false, 60);
+        return new LeaguePlayer(id, new Cricketer(player), age, "English", false, 60);
     }
 
     @Test

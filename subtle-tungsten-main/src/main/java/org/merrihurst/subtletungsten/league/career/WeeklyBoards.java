@@ -6,6 +6,7 @@ import org.merrihurst.subtletungsten.league.board.JobMarket;
 import org.merrihurst.subtletungsten.league.board.JobUpdate;
 import org.merrihurst.subtletungsten.league.competition.LeagueTable;
 import org.merrihurst.subtletungsten.league.competition.Standing;
+import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.league.finance.Cash;
 import org.merrihurst.subtletungsten.league.finance.ClubFinances;
 import org.merrihurst.subtletungsten.league.finance.LedgerCategory;
@@ -50,7 +51,7 @@ final class WeeklyBoards implements WeeklyStep {
     static int stars(MarketBook book, int clubId, Division division) {
         double typical = book.typicalAbility(division);
         return (int) book.ownPlayers(clubId).stream()
-                .filter(p -> PlayerValuation.ability(p.player()) - typical > STAR_MARGIN).count();
+                .filter(p -> PlayerValuation.ability(Cricketer.player(p)) - typical > STAR_MARGIN).count();
     }
 
     @Override
