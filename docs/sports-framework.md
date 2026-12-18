@@ -24,7 +24,7 @@ These were decided by Sam on 2026-12-18 and shouldn't be reopened without asking
 | 3. Generalise the event | In progress | #412 |
 | 4. Player and line-up seams | In progress | #408, #414 |
 | 5. Separate the versus layer | Not started | |
-| 6. Extensions | In progress: the slots, with the groundspeople in one | |
+| 6. Extensions | Done | #413, #416 |
 | 7. Module split | Not started | |
 | 8. Web | Not started | |
 | 9. Proof: a minimal motorsport | Not started | |
@@ -239,3 +239,24 @@ all running.
 ## Notes from the work
 
 Add what later phases need to know here: where a seam ended up different from the plan, and why.
+
+### Extensions (phase 6)
+
+- **An extension is a slot, not a plug-in.** `league.extension.Extension` names a slot (its save key, its state's
+  type and its initial state) and `Extensions` holds every slot's state on `Career`. The rest of a feature (its steps,
+  the user's decisions, its money and its bearing on an event) is the sport's own code reading and writing the slot,
+  wired where it was already: the groundspeople's are `WeeklyPitches`, `Groundspeople.winter`, `hire` and `askFor`,
+  the wage lines in `WeeklyMoney` and `RolloverMoney`, and `Pitches` in a fixture's setup. A registry of hooks would
+  only have moved the same fixed order, which the determinism pins and the news both depend on, somewhere less
+  readable.
+- **A sport lists its slots.** `CricketExtensions.ALL` is cricket's, and a save reads back only the slots listed, as
+  the type each says (`persistence.ExtensionStates`). A save with a slot the game doesn't know is refused. A slot's
+  state must be value-equal, as a record is, because a slot given its initial state back holds nothing.
+- **Car development fits.** An `Extension<Garage>` would hold each team's car rating and budget; a weekly step spends
+  the budget, raises the rating and posts the cost through `Treasury`; a user action sets the budget, as `hire` does;
+  the race's setup reads the rating, as `Pitches` feeds a fixture's; and a pre-season step brings in new regulations.
+  The one gap is the ledger: `LedgerCategory` is a closed enum, so a sport's own line needs phase 5's `IncomeSource`
+  or an open category.
+- **What's left on `Career`.** `coaches` and `difficulty` aren't cricket's. `women` is the open question of several
+  competitions in one career, and `Groundspeople.found` and `CoachingStaff.found` still run when a career is founded,
+  which the core's founding will need to take from the sport.

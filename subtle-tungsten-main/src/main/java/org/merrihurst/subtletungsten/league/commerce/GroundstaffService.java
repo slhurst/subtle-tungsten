@@ -65,7 +65,8 @@ public class GroundstaffService {
             for (CompetitionFormat format : CompetitionFormat.values()) {
                 asked = Groundspeople.askStanding(asked, Edits.club(asked), format, requests.get(format));
             }
-            return asked.extension(Groundstaff.EXTENSION).equals(career.extension(Groundstaff.EXTENSION)) ? career : asked;
+            Groundstaff staff = asked.extension(Groundstaff.EXTENSION);
+            return staff.equals(career.extension(Groundstaff.EXTENSION)) ? career : asked;
         });
     }
 

@@ -5,8 +5,8 @@ breaks a record in a match the user plays, and tells of the week's broken record
 
 ## What's kept
 
-`league.records.RecordBook`, a component of `Career` of its own, has one `Mark` for each record set, apart for the
-men's and women's games and for each format:
+`league.records.RecordBook`, in a slot of its own on the career (`RecordBook.EXTENSION`), has one `Mark` for each
+record set, apart for the men's and women's games and for each format:
 
 - the highest score, best figures and highest total;
 - the highest partnership for each wicket;

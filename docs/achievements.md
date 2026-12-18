@@ -10,9 +10,9 @@ and `Achievements`.
   side) are found from the manager's CV (`ManagementState.seasons`), so nothing is saved for them, and a career from
   before there were achievements has them already. `Rollover` tells of new ones.
 - **Match achievements** (a win by an innings, a T20 total under 120 defended) can't be found later: a career drops a
-  season's fixtures at its end, and the stored results don't say their format. So `Career.feats` keeps the first time
-  each was done (`Feat`: which, when, for and against whom). `Records.after` adds them as a week is played, from the
-  fixtures of the side the user manages, played or simulated. An older career starts with none.
+  season's fixtures at its end, and the stored results don't say their format. So `Feats`, in its slot on the career,
+  keeps the first time each was done (`Feat`: which, when, for and against whom). `Records.after` adds them as a week
+  is played, from the fixtures of the side the user manages, played or simulated.
 
 ## Rules worth knowing
 
