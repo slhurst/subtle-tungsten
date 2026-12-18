@@ -2,12 +2,12 @@ package org.merrihurst.subtletungsten.league.versus;
 
 import org.merrihurst.subtletungsten.league.competition.LeagueTable;
 import org.merrihurst.subtletungsten.league.competition.Standing;
+import org.merrihurst.subtletungsten.league.cricket.InningsScore;
 import org.merrihurst.subtletungsten.league.cricket.ScoreSummary;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
-import org.merrihurst.subtletungsten.league.cricket.InningsScore;
 import org.merrihurst.subtletungsten.model.league.Rivalry;
 
 import java.util.ArrayList;
@@ -240,15 +240,16 @@ public record Rivalries(List<Heat> heat) {
         if (result.classification().tied()) {
             return true;
         }
-        if (!result.classification().decided() || ScoreSummary.of(result).innings().isEmpty()) {
+        ScoreSummary card = ScoreSummary.of(result);
+        if (!result.classification().decided() || card.innings().isEmpty()) {
             return false;
         }
         int winner = result.classification().winner().getAsInt();
-        InningsScore last = ScoreSummary.of(result).innings().getLast();
+        InningsScore last = card.innings().getLast();
         if (last.clubId() == winner) {
             return last.wickets() >= 10 - CLOSE_WICKETS;
         }
-        int margin = Math.abs(ScoreSummary.of(result).home().runs() - ScoreSummary.of(result).away().runs());
+        int margin = Math.abs(card.home().runs() - card.away().runs());
         return margin <= (fixture.format() == CompetitionFormat.FOUR_DAY ? CLOSE_FOUR_DAY_RUNS : CLOSE_RUNS);
     }
 
