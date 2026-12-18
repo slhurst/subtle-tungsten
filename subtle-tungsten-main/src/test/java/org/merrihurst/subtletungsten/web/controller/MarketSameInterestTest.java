@@ -10,8 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 class MarketSameInterestTest {
 
     private static MarketController.Found found(int id, String interest) {
-        return new MarketController.Found(id, "Player " + id, "Batter", 25, "England", false, 50, 50, 20, "Right-arm",
-                null, 60, "Kent", false, "2029", "£1,000", "£1,000", "£10,000", interest, null, "50/50",
+        return new MarketController.Found(id, "Player " + id, "Batter", 25, "England", false, 50, List.of(), 60, "Kent", false, "2029", "£1,000", "£1,000", "£10,000", interest, null, "50/50",
                 "Management 50, tactics 50; neither thrives under pressure nor wilts");
     }
 

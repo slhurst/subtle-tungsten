@@ -16,6 +16,7 @@ import java.nio.file.Path;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.OptionalInt;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -45,6 +46,31 @@ class SquadOrderTest {
 
         @Override
         public List<String> summary(LeaguePlayer player) {
+            throw new UnsupportedOperationException("the rows are made up here");
+        }
+
+        @Override
+        public List<Rating> searched() {
+            return List.of(PACE, CRAFT);
+        }
+
+        @Override
+        public List<Rating> finer() {
+            return List.of();
+        }
+
+        @Override
+        public OptionalInt scout(LeaguePlayer player, Rating rating) {
+            throw new UnsupportedOperationException("the rows are made up here");
+        }
+
+        @Override
+        public List<StatBook.Column> scoutColumns() {
+            return List.of();
+        }
+
+        @Override
+        public List<StatBook.Cell> scoutCells(LeaguePlayer player) {
             throw new UnsupportedOperationException("the rows are made up here");
         }
     };

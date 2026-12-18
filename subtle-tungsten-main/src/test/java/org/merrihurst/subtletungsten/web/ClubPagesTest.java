@@ -140,6 +140,10 @@ class ClubPagesTest {
         assertTrue(keeper.matches("(?s).*id=\"captaincy\">Management \\d+, tactics \\d+; .*"),
                 "a player's page shows how they'd captain");
         String keepers = get("/career/market?minKeeping=60&sort=KEEPING");
+        assertTrue(keepers.contains("<label class=\"form-label\" for=\"minKeeping\">Keeping at least</label>")
+                && keepers.contains("id=\"minKeeping\" name=\"minKeeping\" value=\"60\"")
+                && keepers.contains("title=\"Wicketkeeping, best first\">Keep</a>")
+                && keepers.contains("<option value=\"CLOSE_CATCHING\">Close catching</option>"), keepers);
         assertTrue(keepers.contains("Players found") && keepers.contains("value=\"KEEPING\" selected"), keepers);
         assertTrue(keepers.contains("sort=BATTING") && keepers.contains("minKeeping=60"),
                 "a column's heading keeps the search as it orders it");

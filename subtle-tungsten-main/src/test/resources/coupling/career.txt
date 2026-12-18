@@ -16,6 +16,7 @@ league.career -> engine.moment.Stakes
 league.career -> engine.moment.Stands
 league.career -> league.cricket.CricketConditioning
 league.career -> league.cricket.CricketLineUp
+league.career -> league.cricket.CricketStatBook
 league.career -> league.cricket.CricketTable
 league.career -> league.cricket.Cricketer
 league.career -> league.cricket.FixtureSetup

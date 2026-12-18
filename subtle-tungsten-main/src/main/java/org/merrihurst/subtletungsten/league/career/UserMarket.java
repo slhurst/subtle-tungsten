@@ -4,6 +4,7 @@ import org.merrihurst.subtletungsten.league.board.Appointment;
 import org.merrihurst.subtletungsten.league.board.JobMarket;
 import org.merrihurst.subtletungsten.league.board.SeasonTargets;
 import org.merrihurst.subtletungsten.league.board.WageRequest;
+import org.merrihurst.subtletungsten.league.cricket.CricketStatBook;
 import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.league.cricket.Role;
 import org.merrihurst.subtletungsten.league.finance.ClubFinances;
@@ -18,16 +19,17 @@ import org.merrihurst.subtletungsten.league.market.PlayerValuation;
 import org.merrihurst.subtletungsten.league.market.TermsResponse;
 import org.merrihurst.subtletungsten.league.market.TransferWindow;
 import org.merrihurst.subtletungsten.league.market.Verdict;
+import org.merrihurst.subtletungsten.league.sport.StatBook;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.model.league.Contract;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
-import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.repository.ClubRepository;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
 
@@ -64,6 +66,12 @@ public final class UserMarket {
     public static final int MOST_LISTED = 40;
 
     private final ClubRepository repository;
+
+    /**
+     * The sport's ratings, which a search asks for and orders by. There's one sport, so it's cricket's; once a career
+     * is founded with a sport (docs/sports-framework.md), it's that sport's.
+     */
+    private final StatBook ratings = CricketStatBook.INSTANCE;
 
     public UserMarket(ClubRepository repository) {
         this.repository = repository;
@@ -104,92 +112,95 @@ public final class UserMarket {
                           long value, long asking, long wage, Optional<String> barred, Scouting.Interest interest) {
     }
 
-    /**
-     * What a search's results are put in order of. Each puts the best first, the best at it or the youngest, with the
-     * better player overall first among equals.
-     */
-    public enum Order {
-        ABILITY, BATTING, BOWLING, KEEPING, POTENTIAL, AGE,
-        /**
-         * The finer ratings (see {@code docs/player-attributes.md}), for a club looking for a particular kind of player:
-         * a batter who keeps their head, a bowler for long spells or the death, a slip, an arm in the deep.
-         */
-        COMPOSURE, STAMINA, DEATH, CLOSE_CATCHING, THROWING;
-
-        /**
-         * @return whether the order is by one of the finer ratings, which the search's results don't otherwise show
-         */
-        public boolean finer() {
-            return switch (this) {
-                case COMPOSURE, STAMINA, DEATH, CLOSE_CATCHING, THROWING -> true;
-                case ABILITY, BATTING, BOWLING, KEEPING, POTENTIAL, AGE -> false;
-            };
-        }
-
-        /**
-         * @return how far up the list the player goes: the more the higher
-         */
-        public int rank(LeaguePlayer player) {
-            Player p = Cricketer.player(player);
-            return switch (this) {
-                case ABILITY -> PlayerValuation.ability(player);
-                case BATTING -> p.battingAttributes().overallRating();
-                case BOWLING -> p.bowlingAttributes().overallRating();
-                // Everyone has a keeping rating, but only a wicketkeeper's means anything to a club
-                case KEEPING -> p.wicketkeeper() ? p.fielding().keeping() : -1;
-                case POTENTIAL -> player.potential();
-                case AGE -> -player.age();
-                case COMPOSURE -> p.battingAttributes().composure();
-                case STAMINA -> p.bowlingAttributes().stamina();
-                case DEATH -> p.bowlingAttributes().death();
-                case CLOSE_CATCHING -> p.fielding().closeCatching();
-                case THROWING -> p.fielding().throwing();
-            };
-        }
-    }
+    /** The orders a search can have whatever the sport, beside its ratings: the best overall, the most promising and
+     * the youngest first. */
+    public static final List<String> ORDERS = List.of("ABILITY", "POTENTIAL", "AGE");
 
     /**
      * What a search is for. Everything is optional.
      *
-     * @param name       part of the player's name
-     * @param maxAge     the oldest wanted, or 0 for any
-     * @param freeOnly   whether only players without a club are wanted
-     * @param minBatting the lowest batting rating wanted, or 0 for any
-     * @param minBowling the lowest bowling rating wanted, or 0 for any
-     * @param minKeeping the lowest keeping rating wanted, or 0 for any; above 0 only wicketkeepers are found
-     * @param order      what the results are put in order of
-     * @param interest   the least interest in joining, as the user's scouts see it, of those wanted, or {@code null}
-     *                   for any
-     * @param maxWage    the most a year wanted to be paid in wages, by what the player {@linkplain #demand asks} of
-     *                   the user's club, or 0 for any
+     * @param name     part of the player's name
+     * @param maxAge   the oldest wanted, or 0 for any
+     * @param freeOnly whether only players without a club are wanted
+     * @param minimums the lowest figure wanted in each of the sport's {@linkplain StatBook#searched() searched}
+     *                 ratings that has one, by the rating's key. A player for whom a rating means nothing, as keeping
+     *                 doesn't for one who doesn't keep wicket, isn't found by a search with a minimum for it
+     * @param order    what the results are put in order of, the best at it first: one of {@link #ORDERS} or the key
+     *                 of a rating the sport searches by or a {@linkplain StatBook#finer() finer} one
+     * @param interest the least interest in joining, as the user's scouts see it, of those wanted, or {@code null}
+     *                 for any
+     * @param maxWage  the most a year wanted to be paid in wages, by what the player {@linkplain #demand asks} of
+     *                 the user's club, or 0 for any
      */
-    public record Search(String name, Role role, int maxAge, boolean freeOnly, int minBatting, int minBowling,
-                         int minKeeping, Order order, Scouting.Interest interest, long maxWage) {
+    public record Search(String name, Role role, int maxAge, boolean freeOnly, Map<String, Integer> minimums,
+                         String order, Scouting.Interest interest, long maxWage) {
 
         public Search {
-            order = order == null ? Order.ABILITY : order;
+            order = order == null ? "ABILITY" : order;
+            minimums = minimums == null ? Map.of() : Map.copyOf(minimums);
         }
 
         /**
          * A search for players at any wage.
          */
-        public Search(String name, Role role, int maxAge, boolean freeOnly, int minBatting, int minBowling,
-                      int minKeeping, Order order, Scouting.Interest interest) {
-            this(name, role, maxAge, freeOnly, minBatting, minBowling, minKeeping, order, interest, 0);
+        public Search(String name, Role role, int maxAge, boolean freeOnly, Map<String, Integer> minimums,
+                      String order, Scouting.Interest interest) {
+            this(name, role, maxAge, freeOnly, minimums, order, interest, 0);
         }
 
         /**
          * A search with no minimum ratings or interest, the best players first.
          */
         public Search(String name, Role role, int maxAge, boolean freeOnly) {
-            this(name, role, maxAge, freeOnly, 0, 0, 0, Order.ABILITY, null);
+            this(name, role, maxAge, freeOnly, Map.of(), "ABILITY", null);
         }
 
-        boolean wants(Player player) {
-            return player.battingAttributes().overallRating() >= minBatting
-                    && player.bowlingAttributes().overallRating() >= minBowling
-                    && (minKeeping <= 0 || player.wicketkeeper() && player.fielding().keeping() >= minKeeping);
+        /**
+         * @return the lowest figure wanted in the rating, or 0 for any
+         */
+        public int minimum(String key) {
+            return minimums.getOrDefault(key, 0);
         }
+
+        boolean wants(LeaguePlayer player, StatBook book) {
+            for (StatBook.Rating rating : book.searched()) {
+                int least = minimum(rating.key());
+                OptionalInt figure = book.scout(player, rating);
+                if (least > 0 && (figure.isEmpty() || figure.getAsInt() < least)) {
+                    return false;
+                }
+            }
+            return true;
+        }
+    }
+
+    /**
+     * @return whether the order is by one of the sport's finer ratings, which the search's results don't otherwise
+     * show
+     */
+    public boolean finer(String order) {
+        return ratings.finer().stream().anyMatch(r -> r.key().equals(order));
+    }
+
+    /**
+     * @return whether a search can be put in the order
+     */
+    public boolean orders(String order) {
+        return ORDERS.contains(order) || ratings.scouting(order).isPresent();
+    }
+
+    /**
+     * @return how far up a search in the order the player goes: the more the higher. A rating that means nothing for
+     * them puts them last
+     */
+    public int rank(String order, LeaguePlayer player) {
+        return switch (order) {
+            case "ABILITY" -> PlayerValuation.ability(player);
+            case "POTENTIAL" -> player.potential();
+            case "AGE" -> -player.age();
+            default -> ratings.scout(player, ratings.scouting(order).orElseThrow(
+                    () -> new IllegalArgumentException("No order " + order))).orElse(-1);
+        };
     }
 
     /**
@@ -274,13 +285,13 @@ public final class UserMarket {
                     || search.maxAge() > 0 && player.age() > search.maxAge()
                     || !name.isEmpty() && !player.name().toLowerCase().contains(name)
                     || search.role() != null && Role.of(Cricketer.player(player)) != search.role()
-                    || !search.wants(Cricketer.player(player))
+                    || !search.wants(player, ratings)
                     || search.maxWage() > 0 && book.demand(player.id(), me).annualWage() > search.maxWage()
                     || search.interest() != null && !Scouting.impression(career, book, player.id(), me)
                     .atLeast(search.interest())) {
                 continue;
             }
-            found.add(new Candidate(player, search.order().rank(player), PlayerValuation.ability(player)));
+            found.add(new Candidate(player, rank(search.order(), player), PlayerValuation.ability(player)));
         }
         // What a listing costs to work out (values, asking prices, terms) is spent on those shown only
         return found.stream().sorted(Comparator.comparingInt(Candidate::rank).reversed()

@@ -53,7 +53,7 @@ public final class CareerMapper {
      * <p>
      * Version 19 saved a fixture's entrants in place of its home and away clubs.
      */
-    public static final int FORMAT_VERSION = 19;
+    public static final int FORMAT_VERSION = 20;
 
     /**
      * What the user is told of a career saved by an older version of the app.
