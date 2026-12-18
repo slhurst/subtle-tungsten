@@ -43,12 +43,12 @@ not as a finding. The career code was about 28,000 lines.
 `board` imported no cricket type at all. Outside the career, 38 controllers and a handful of classes in `match`,
 `simulate`, `persistence`, `repository` and `engine` imported it.
 
-To measure it again, list each package's imports of cricket types:
+To measure it again, count each file's imports of cricket types (drop the `-c` to see them):
 
 ```
-grep -rH "^import org.merrihurst.subtletungsten\.\(engine\|match\|simulate\|api\|model\.[A-Z]\|model\.players\|model\.pitch\|model\.ground\|model\.scorekeeping\|model\.field\)" \
+grep -rc "^import org.merrihurst.subtletungsten\.\(engine\|match\|simulate\|api\|model\.[A-Z]\|model\.players\|model\.pitch\|model\.ground\|model\.scorekeeping\|model\.field\)" \
   subtle-tungsten-main/src/main/java/org/merrihurst/subtletungsten/league \
-  subtle-tungsten-api/src/main/java/org/merrihurst/subtletungsten/model/league
+  subtle-tungsten-api/src/main/java/org/merrihurst/subtletungsten/model/league | grep -v ':0$'
 ```
 
 The blockers were these.
@@ -79,7 +79,8 @@ Use this list to test a seam: if a design only works for two sides at a home gro
 
 ## Target shape
 
-Three layers below the sports, each under its own package root, with no Spring, no jOOQ and no database access.
+Two framework layers, each under its own package root with no Spring, no jOOQ and no database access, then cricket's
+two modules and the app above them.
 
 - **`career-core`**: events with any number of entrants, standings, the ledger, wages, sponsors, the board, the
   market, contracts, the dressing room, world generation, `CareerEngine` and the interface a save store implements.
@@ -133,6 +134,9 @@ suggestions.
 Add a test that pins which career packages may import which cricket types, so that coupling can only shrink. ArchUnit
 is the obvious tool, and a plain test over the sources would do if a new dependency isn't wanted.
 
+Build it so that it can take more rules later: phase 5 needs the core packages kept from the versus ones, and phase 7
+keeps Spring and jOOQ out of the core.
+
 Done when the test passes on the code as it is and fails on a new import of a cricket type into a career package.
 
 ### 2. Drop save compatibility
@@ -142,7 +146,8 @@ Doing this first makes every later phase cheaper.
 - Remove `CareerMapper`'s steps that bring older versions up to date, and the test fixtures of old saves.
 - Remove the constructors on `Career` and the shared records that exist only so older saves and callers still
   compile, where nothing else needs them.
-- Decide what the version number becomes, and keep refusing a version the app can't read.
+- Decide what the version number becomes, and keep refusing a version the app can't read. Later phases that change
+  the save bump it again, each with no migration, so the refusal has to keep working whatever the number.
 
 Check before starting: what a stored career of an old version does when a returning client loads it
 (`SqliteCareerStore`, `CareerRepository`), and what an old uploaded file does (`CareerFiles`). Both must be refused
@@ -158,7 +163,8 @@ The riskiest phase: it touches scheduling, tables, history and the weekly loop.
 - Express cricket's fixture, result and tables through them. `Outcome` becomes something the two-sided case derives.
 - Split `FixtureResult` and `PlayerPerformance` into a neutral part and cricket's scorecard payload.
 
-Done when nothing outside the cricket and versus packages mentions a home or away club, runs or wickets.
+Done when nothing outside the cricket packages and the code phase 5 will move to the versus layer (scheduling, cup
+draws, promotion, grounds and gate money) mentions a home or away club, runs or wickets.
 
 ### 4. Player and line-up seams
 
