@@ -9,6 +9,7 @@ import org.merrihurst.subtletungsten.league.competition.Rivalries;
 import org.merrihurst.subtletungsten.league.competition.SeasonMovement;
 import org.merrihurst.subtletungsten.league.finance.Ledger;
 import org.merrihurst.subtletungsten.league.coaches.Coaching;
+import org.merrihurst.subtletungsten.league.squad.PlayerModel;
 import org.merrihurst.subtletungsten.league.world.YoungPlayers;
 import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.Club;
@@ -52,6 +53,7 @@ final class Rollover {
 
     private final ClubRepository repository;
     private final YoungPlayers players;
+    private final PlayerModel model;
     private final RolloverMoney money;
     private final RolloverDivisions clubDivisions;
     private final RolloverWinter winter;
@@ -60,9 +62,11 @@ final class Rollover {
     /** What starts a season, in the order it happens. */
     private final List<PreSeasonStep> preSeason;
 
-    Rollover(ClubRepository repository, YoungPlayers players, Weekly weekly, Matchmaking.ClubChoicesFor choices) {
+    Rollover(ClubRepository repository, YoungPlayers players, PlayerModel model, Weekly weekly,
+             Matchmaking.ClubChoicesFor choices) {
         this.repository = repository;
         this.players = players;
+        this.model = model;
         this.money = new RolloverMoney(repository, weekly);
         this.clubDivisions = new RolloverDivisions(repository);
         this.winter = new RolloverWinter(repository, players);
@@ -136,13 +140,13 @@ final class Rollover {
         // From here on the clubs are in the divisions they'll play in next season
         career = career.withCompetition(career.competition().withDivisions(divisions));
         career = RolloverWinter.building(career);
-        RolloverWinter.Developed developed = RolloverWinter.develop(career, clubs, coaching);
+        RolloverWinter.Developed developed = RolloverWinter.develop(career, clubs, coaching, model);
         Honour honour = new Honour(season, champions, cup.winner(), movement.moves(),
                 review.withRetirements(SeasonReview.retirements(start, developed.retired())));
         career = developed.career();
         career = Groundspeople.winter(career, news);
         career = CoachingStaff.winter(career, news);
-        career = Academies.winter(career, divisions, repository, players);
+        career = Academies.winter(career, divisions, repository, players, model);
         // Before the contracts, whose wages the season's awards raise
         career = SeasonAwards.honour(career, awards);
         if (career.userClub().isPresent()) {
@@ -150,7 +154,7 @@ final class Rollover {
         }
         career = winter.contracts(career, news);
         career = Academies.leave(career, news);
-        career = WomensWinter.winter(career, womensCoaching, repository, players, news);
+        career = WomensWinter.winter(career, womensCoaching, repository, players, model, news);
         // Added after the rest of the winter's, as the latest news is what's read first
         news.addAll(developed.news());
 

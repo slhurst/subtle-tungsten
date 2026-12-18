@@ -27,7 +27,7 @@ import org.merrihurst.subtletungsten.model.ground.MatchGround;
 
 import org.merrihurst.subtletungsten.league.coaches.Coaching;
 import org.merrihurst.subtletungsten.league.squad.AfterFixture;
-import org.merrihurst.subtletungsten.league.squad.Development;
+import org.merrihurst.subtletungsten.league.cricket.Development;
 import org.merrihurst.subtletungsten.league.squad.PlayerCondition;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
 import org.merrihurst.subtletungsten.model.players.CaptaincyAttributes;

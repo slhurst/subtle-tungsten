@@ -1,9 +1,8 @@
 package org.merrihurst.subtletungsten.league.market;
 
-import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.model.Difficulty;
+import org.merrihurst.subtletungsten.model.league.Athlete;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
-import org.merrihurst.subtletungsten.model.players.Team;
 
 import java.util.Comparator;
 import java.util.HashMap;
@@ -41,7 +40,7 @@ final class MarketJudgement {
      * it has wrong, by the same amount each time it looks; and on a hard one with an eye to the seasons to come
      */
     static int judged(LeaguePlayer player, int clubId, Difficulty difficulty) {
-        int ability = PlayerValuation.ability(Cricketer.player(player));
+        int ability = PlayerValuation.ability(player);
         return switch (difficulty) {
             case NORMAL -> ability;
             case EASY -> {
@@ -58,29 +57,36 @@ final class MarketJudgement {
     }
 
     /**
-     * @return what the club takes the player's captaincy to be, on {@link Team#captaincyScore}'s measure: as it is at
-     * normal difficulty, and on a hard one, since captaincy is no promise of what's to come; and on an easy game one it
-     * has wrong, the same way each time it looks, by up to twice {@link #MISJUDGEMENT} either way on the whole score,
-     * any amount within that as likely as another. Twice, because the score is two ratings out of 100 (and a gap), so
-     * that it's as far out as on ability for each of them at worst. Nobody misjudges a player whose captaincy nobody
-     * has rated, so such a player stays worth only their ability
+     * @return how far the club has the player's captaincy wrong, in points of their sport's measure of it: not at all at
+     * normal difficulty, nor on a hard one, since captaincy is no promise of what's to come; and on an easy game by up to
+     * twice {@link #MISJUDGEMENT} either way on the whole score, the same way each time it looks, any amount within that
+     * as likely as another. Twice, because cricket's score is two ratings out of 100 (and a gap), so that it's as far out
+     * as on ability for each of them at worst. Nobody misjudges a player whose captaincy nobody has rated, so such a
+     * player stays worth only their ability
      */
-    static int judgedCaptaincy(LeaguePlayer player, int clubId, Difficulty difficulty) {
-        int score = Team.captaincyScore(Cricketer.player(player));
-        if (difficulty != Difficulty.EASY || !Team.captaincyRated(Cricketer.player(player))) {
-            return score;
+    static int captaincyMisjudged(LeaguePlayer player, int clubId, Difficulty difficulty) {
+        if (difficulty != Difficulty.EASY || !player.athlete().captaincyRated()) {
+            return 0;
         }
         double error = 2 * PlayerValuation.temperament(player, CAPTAINCY_SALT * (2L * clubId + 1)) - 1;
-        return score + (int) Math.round(error * 2 * MISJUDGEMENT);
+        return (int) Math.round(error * 2 * MISJUDGEMENT);
+    }
+
+    /**
+     * @return whether the club takes the player for a captain it would be content with (see
+     * {@link Athlete#goodCaptain}), judging their captaincy as {@link #captaincyMisjudged} has it
+     */
+    static boolean thinksGoodCaptain(LeaguePlayer player, int clubId, Difficulty difficulty) {
+        return player.athlete().goodCaptain(captaincyMisjudged(player, clubId, difficulty));
     }
 
     /**
      * @return what the club takes the player to be worth to its side, in points of ability: their ability and their
-     * captaincy as it judges them (see {@link PlayerValuation#worth})
+     * captaincy as it judges them (see {@link Athlete#worth})
      */
     static double judgedWorth(LeaguePlayer player, int clubId, Difficulty difficulty) {
         return judged(player, clubId, difficulty)
-                + PlayerValuation.pointsForCaptaincyScore(judgedCaptaincy(player, clubId, difficulty));
+                + player.athlete().captaincyWorth(captaincyMisjudged(player, clubId, difficulty));
     }
 
     /**

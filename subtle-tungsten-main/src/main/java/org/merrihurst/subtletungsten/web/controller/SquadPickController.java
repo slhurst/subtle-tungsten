@@ -10,8 +10,7 @@ import org.merrihurst.subtletungsten.league.career.Clubs;
 import org.merrihurst.subtletungsten.league.career.SquadDesk;
 import org.merrihurst.subtletungsten.league.competition.Rivalries;
 import org.merrihurst.subtletungsten.league.cricket.Cricketer;
-import org.merrihurst.subtletungsten.league.market.PlayerValuation;
-import org.merrihurst.subtletungsten.league.market.Role;
+import org.merrihurst.subtletungsten.league.cricket.Role;
 import org.merrihurst.subtletungsten.league.squad.Candidate;
 import org.merrihurst.subtletungsten.league.squad.CareerLine;
 import org.merrihurst.subtletungsten.league.squad.CareerRecord;
@@ -235,7 +234,7 @@ public class SquadPickController {
         boolean canKeep = player.wicketkeeper();
         return new Candidacy(id, player.name(), MarketController.roleLabel(Role.of(player)), style(player), styleInFull(player),
                 c.player().age(),
-                c.player().overseas(), PlayerValuation.ability(player), player.battingAttributes().overallRating(),
+                c.player().overseas(), Cricketer.ability(player), player.battingAttributes().overallRating(),
                 player.bowlingAttributes().overallRating(), String.format("%+d", Math.round(condition.form())),
                 Injuries.ON.risk(c.player(), condition.load()).label(), SquadDesk.tiredness(condition.load()),
                 condition.appearances(), runs(figures), wickets(figures), pickable, why, canKeep,

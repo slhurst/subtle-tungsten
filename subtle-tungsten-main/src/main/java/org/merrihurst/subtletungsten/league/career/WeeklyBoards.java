@@ -51,7 +51,7 @@ final class WeeklyBoards implements WeeklyStep {
     static int stars(MarketBook book, int clubId, Division division) {
         double typical = book.typicalAbility(division);
         return (int) book.ownPlayers(clubId).stream()
-                .filter(p -> PlayerValuation.ability(Cricketer.player(p)) - typical > STAR_MARGIN).count();
+                .filter(p -> PlayerValuation.ability(p) - typical > STAR_MARGIN).count();
     }
 
     @Override

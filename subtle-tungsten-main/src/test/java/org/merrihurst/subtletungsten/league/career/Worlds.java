@@ -4,9 +4,11 @@ import org.jooq.CloseableDSLContext;
 import org.jooq.impl.DSL;
 import org.merrihurst.subtletungsten.engine.RainForecast;
 import org.merrihurst.subtletungsten.league.FixtureSimulator;
+import org.merrihurst.subtletungsten.league.cricket.CricketPlayerModel;
 import org.merrihurst.subtletungsten.league.event.EventPlayer;
 import org.merrihurst.subtletungsten.league.records.RecordBook;
 import org.merrihurst.subtletungsten.league.records.RecordKind;
+import org.merrihurst.subtletungsten.league.squad.PlayerModel;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.league.world.PlayerGenerator;
 import org.merrihurst.subtletungsten.league.world.WorldGenerator;
@@ -23,6 +25,8 @@ import java.util.Map;
 public final class Worlds {
 
     public static final ClubRepository CLUBS;
+    /** Cricket's rules for how its players change between seasons, which every engine here is given. */
+    public static final PlayerModel MODEL = new CricketPlayerModel();
     public static final CareerEngine ENGINE;
     /** The same engine over {@link QuickFixtures}, for tests of what a season does that don't need real matches. */
     public static final CareerEngine QUICK;
@@ -42,7 +46,8 @@ public final class Worlds {
      * are the given player's.
      */
     private static CareerEngine engine(PlayerGenerator players, ComputerChoices computer, EventPlayer events) {
-        return new CareerEngine(CLUBS, new org.merrihurst.subtletungsten.league.world.YoungPlayers(players), new WorldGenerator(players),
+        return new CareerEngine(CLUBS, new org.merrihurst.subtletungsten.league.world.YoungPlayers(players), MODEL,
+                new WorldGenerator(players),
                 new FixtureSimulator(new RainForecast()), events,
                 new PreHistoryBeginnings(new org.merrihurst.subtletungsten.league.history.PreHistory(players), CLUBS), computer, new UserClubChoices(computer));
     }
