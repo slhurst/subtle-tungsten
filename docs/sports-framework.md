@@ -26,7 +26,7 @@ These were decided by Sam on 2026-12-18 and shouldn't be reopened without asking
 | 5. Separate the versus layer | In progress | #412 (package), #428 |
 | 6. Extensions | Done | #413, #416 |
 | 7. Module split | Not started | |
-| 8. Web | In progress: what doesn't wait on phase 3 is done | #425, #426, #433, PR_NUM |
+| 8. Web | In progress: what doesn't wait on phase 3 is done | #425, #426, #433, #435 |
 | 9. Proof: a minimal motorsport | Not started | |
 
 ## Where the code stood when this was written
