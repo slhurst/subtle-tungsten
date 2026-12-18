@@ -30,7 +30,7 @@ public record RecordBook(List<Mark> marks, Map<Integer, String> former) {
     public static final RecordBook EMPTY = new RecordBook(List.of(), Map.of());
 
     /**
-     * The record book' slot on a career, which only cricket's careers have.
+     * The record book's slot on a career, which only cricket's careers have.
      */
     public static final Extension<RecordBook> EXTENSION = new Extension<>("recordBook", RecordBook.class, EMPTY);
 
