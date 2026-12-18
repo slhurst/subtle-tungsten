@@ -4,6 +4,7 @@ import org.merrihurst.subtletungsten.league.FixtureSetup;
 import org.merrihurst.subtletungsten.league.FixtureSide;
 import org.merrihurst.subtletungsten.league.FixtureSimulator;
 import org.merrihurst.subtletungsten.league.coaches.Coaching;
+import org.merrihurst.subtletungsten.league.cricket.CricketConditioning;
 import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.league.market.MarketBook;
 import org.merrihurst.subtletungsten.league.records.Matchups;
@@ -11,7 +12,7 @@ import org.merrihurst.subtletungsten.league.squad.Availability;
 import org.merrihurst.subtletungsten.league.squad.Candidate;
 import org.merrihurst.subtletungsten.league.squad.CareerRecord;
 import org.merrihurst.subtletungsten.league.squad.DressingRoom;
-import org.merrihurst.subtletungsten.league.squad.Injuries;
+import org.merrihurst.subtletungsten.league.cricket.Injuries;
 import org.merrihurst.subtletungsten.league.squad.PlayerCondition;
 import org.merrihurst.subtletungsten.league.squad.SeasonDays;
 import org.merrihurst.subtletungsten.league.squad.Selection;
@@ -21,7 +22,6 @@ import org.merrihurst.subtletungsten.model.HeadToHead;
 import org.merrihurst.subtletungsten.model.league.Contract;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
-import org.merrihurst.subtletungsten.model.pitch.PitchType;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -186,7 +186,7 @@ final class Matchmaking {
         for (int id : picked.selection().xi()) {
             Candidate candidate = byId.get(id);
             LeaguePlayer player = candidate.player();
-            int today = candidate.condition().matchForm(form,
+            int today = CricketConditioning.INSTANCE.matchForm(candidate.condition(), form,
                     users ? lift + room.formLift(id, squad) : lift);
             xi.add(new LeaguePlayer(player.id(), new Cricketer(Cricketer.player(player).withForm(today)), player.age(), player.nationality(),
                     player.overseas(), player.potential(), player.category(), player.acclaim()));

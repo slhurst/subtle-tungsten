@@ -32,6 +32,7 @@ league -> engine.mind.MatchMinds
 league -> engine.mind.RulebookCaptain
 league -> league.cricket.CricketFigures
 league -> league.cricket.Cricketer
+league -> league.cricket.Injuries
 league -> league.cricket.InningsScore
 league -> league.cricket.ScoreSummary
 league -> league.cricket.SideScore
@@ -69,8 +70,10 @@ league.career -> engine.moment.SeasonDirector
 league.career -> engine.moment.SeasonScene
 league.career -> engine.moment.Stakes
 league.career -> engine.moment.Stands
+league.career -> league.cricket.CricketConditioning
 league.career -> league.cricket.CricketLineUp
 league.career -> league.cricket.Cricketer
+league.career -> league.cricket.Injuries
 league.career -> league.cricket.Role
 league.career -> league.cricket.ScoreSummary
 league.career -> league.cricket.SquadSelector
@@ -155,15 +158,6 @@ league.records -> model.scorekeeping.Innings
 league.records -> model.scorekeeping.Over
 league.records -> model.scorekeeping.PartOver
 
-league.squad -> engine.Form
-league.squad -> engine.Knocks
-league.squad -> engine.Workload
-league.squad -> league.cricket.CricketFigures
-league.squad -> league.cricket.Cricketer
-league.squad -> league.cricket.PlayerType
-league.squad -> model.players.BowlingStyle
-league.squad -> model.players.Player
-league.squad -> model.players.Team
 
 league.world -> league.cricket.Cricketer
 league.world -> model.Category

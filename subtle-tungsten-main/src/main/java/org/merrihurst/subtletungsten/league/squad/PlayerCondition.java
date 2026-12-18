@@ -1,20 +1,16 @@
 package org.merrihurst.subtletungsten.league.squad;
 
-import org.merrihurst.subtletungsten.engine.Form;
-import org.merrihurst.subtletungsten.engine.Workload;
-
-import java.util.random.RandomGenerator;
-
 /**
- * How a player is, part way through a season: what carries from one fixture to the next.
+ * How a player is, part way through a season: what carries from one fixture to the next. What a fixture does to it, and
+ * the luck of the day, are the sport's (its {@link Conditioning}); this is only how it carries and fades.
  *
- * @param form        rolling form, in the rating points of {@code Player.form}
- * @param load        carried tiredness, in overs of a fast bowler's effort, as {@code Workload.Tiredness.workload}
+ * @param form        rolling form, in the sport's rating points
+ * @param load        carried tiredness, in the sport's measure of effort
  * @param asOfDay     the day of the season (see {@link SeasonDays}) that form and load are as of
  * @param fitFromDay  the first day the player is fit again; no later than {@code asOfDay} if they aren't injured
  * @param appearances the fixtures played this season, which the winter's development counts
  * @param captained   the fixtures of those in which they captained their side, which the winter counts as experience
- *                    of the job (see {@code league.cricket.Development.captaincy}). A career saved before it was kept reads as none
+ *                    of the job
  */
 public record PlayerCondition(double form, double load, int asOfDay, int fitFromDay, int appearances,
                               int captained) {
@@ -24,24 +20,14 @@ public record PlayerCondition(double form, double load, int asOfDay, int fitFrom
     /** The share of form still there after a day without playing, so that a month off loses over half. */
     static final double FORM_KEPT_PER_DAY = 0.97;
 
-    /** The part of a match's drawn form that is luck on the day rather than carried. */
-    static final double DAY_SHARE = 1.0 / 3;
-
-    /** The furthest form can go either way, which matches {@code Form}'s own limit. */
-    static final int FORM_LIMIT = 15;
+    /** The furthest form can go either way, in rating points. */
+    public static final int FORM_LIMIT = 15;
 
     /**
      * A condition with no fixtures captained.
      */
     public PlayerCondition(double form, double load, int asOfDay, int fitFromDay, int appearances) {
         this(form, load, asOfDay, fitFromDay, appearances, 0);
-    }
-
-    /**
-     * A player starting a season rested and fit, in whatever form chance gives them.
-     */
-    public static PlayerCondition atStartOfSeason(RandomGenerator random) {
-        return new PlayerCondition(Form.draw(random), 0, 0, 0, 0);
     }
 
     /**
@@ -73,22 +59,6 @@ public record PlayerCondition(double form, double load, int asOfDay, int fitFrom
     }
 
     /**
-     * @return the form to play a match in: the rolling form and a little luck on the day
-     */
-    public int matchForm(RandomGenerator random) {
-        return matchForm(random, 0);
-    }
-
-    /**
-     * @param lift what the club's head coach adds, in rating points, before the form is rounded, so that nothing
-     *             changes with the usual head coach
-     * @return the form to play a match in: the rolling form, the coach's lift and a little luck on the day
-     */
-    public int matchForm(RandomGenerator random, double lift) {
-        return Math.clamp(Math.round(form + Form.draw(random) * DAY_SHARE + lift), -FORM_LIMIT, FORM_LIMIT);
-    }
-
-    /**
      * How sure of themselves the player is from the matches before, as {@code PlayerMind.confidence} has it: their
      * rolling form against the furthest it can go, which a run of scores or wickets against what's expected of them
      * lifts and a run of failures lowers, and time off fades (see {@link #restedTo}). It's the carried part of form
@@ -98,12 +68,5 @@ public record PlayerCondition(double form, double load, int asOfDay, int fitFrom
      */
     public double confidence() {
         return Math.clamp(form / FORM_LIMIT, -1, 1);
-    }
-
-    /**
-     * @return the tiredness to start a match with, for {@code Workload.of(match, atStart)}
-     */
-    public Workload.Tiredness tiredness() {
-        return new Workload.Tiredness(0, load);
     }
 }

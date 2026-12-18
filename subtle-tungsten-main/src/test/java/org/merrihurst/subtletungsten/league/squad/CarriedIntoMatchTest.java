@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.league.squad;
 import com.google.common.collect.ImmutableList;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.engine.Workload;
+import org.merrihurst.subtletungsten.league.cricket.CricketConditioning;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.players.Player;
@@ -30,7 +31,8 @@ class CarriedIntoMatchTest {
         Team home = team(1);
         Team away = team(2);
         Player tired = home.players().getLast();
-        Workload.Tiredness carried = PlayerCondition.atStartOfSeason(new Random(1)).tiredness();
+        Workload.Tiredness carried = CricketConditioning.tiredness(
+                CricketConditioning.INSTANCE.atStartOfSeason(new Random(1)));
         Map<Player, Workload.Tiredness> atStart = Map.of(tired, new Workload.Tiredness(carried.spell(), 30));
         Match match = new Match(1, ImmutableList.of(), home, away, MatchType.TEST);
 

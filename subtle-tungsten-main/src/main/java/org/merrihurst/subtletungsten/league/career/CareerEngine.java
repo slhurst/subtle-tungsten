@@ -11,6 +11,7 @@ import org.merrihurst.subtletungsten.league.board.JobUpdate;
 import org.merrihurst.subtletungsten.league.board.ManagementState;
 import org.merrihurst.subtletungsten.league.commerce.UserFinance;
 import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
+import org.merrihurst.subtletungsten.league.cricket.CricketConditioning;
 import org.merrihurst.subtletungsten.league.cricket.CricketLineUp;
 import org.merrihurst.subtletungsten.league.event.EventPlayer;
 import org.merrihurst.subtletungsten.league.finance.ClubFinances;
@@ -176,7 +177,7 @@ public final class CareerEngine {
         Map<Integer, PlayerCondition> conditions = new HashMap<>();
         java.util.stream.Stream.concat(everyone.stream(), amateur.stream().flatMap(r -> r.players().stream()))
                 .sorted(Comparator.comparingInt(LeaguePlayer::id))
-                .forEach(p -> conditions.put(p.id(), PlayerCondition.atStartOfSeason(form)));
+                .forEach(p -> conditions.put(p.id(), CricketConditioning.INSTANCE.atStartOfSeason(form)));
 
         RandomGenerator board = Streams.of(seed, Purpose.BOARD, season, 0);
         // A women's side the user starts at is put among the clubs, and the rest are given managers once they exist
