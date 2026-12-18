@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.squad;
 
+import org.merrihurst.subtletungsten.model.result.ScoreSummary;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
@@ -7,7 +8,7 @@ import org.merrihurst.subtletungsten.model.league.FixtureResult;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.league.versus.Outcome;
 import org.merrihurst.subtletungsten.model.league.PlayerPerformance;
-import org.merrihurst.subtletungsten.model.league.SideScore;
+import org.merrihurst.subtletungsten.model.result.SideScore;
 import org.merrihurst.subtletungsten.model.players.BowlingArm;
 import org.merrihurst.subtletungsten.model.players.BowlingStyle;
 import org.merrihurst.subtletungsten.model.players.Player;
@@ -79,7 +80,7 @@ final class SquadFixtures {
     }
 
     static FixtureResult result(int days, PlayerPerformance... performances) {
-        return new FixtureResult(1, Outcome.DRAW.between(1, 2), SideScore.NONE, SideScore.NONE, List.of(performances), "Drawn",
-                days);
+        return new FixtureResult(1, Outcome.DRAW.between(1, 2), List.of(performances), "Drawn", days,
+                new ScoreSummary(SideScore.NONE, SideScore.NONE));
     }
 }

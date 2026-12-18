@@ -1,14 +1,15 @@
 package org.merrihurst.subtletungsten.league.groundspeople;
 
+import org.merrihurst.subtletungsten.model.result.ScoreSummary;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.competition.PointsDeduction;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
-import org.merrihurst.subtletungsten.model.league.InningsScore;
+import org.merrihurst.subtletungsten.model.result.InningsScore;
 import org.merrihurst.subtletungsten.league.versus.Outcome;
-import org.merrihurst.subtletungsten.model.league.SideScore;
+import org.merrihurst.subtletungsten.model.result.SideScore;
 import org.merrihurst.subtletungsten.model.pitch.PitchType;
 
 import java.util.List;
@@ -23,7 +24,8 @@ class PitchInspectorTest {
     }
 
     private static FixtureResult result(Outcome outcome, int days, InningsScore... innings) {
-        return new FixtureResult(1, outcome.between(7, 8), SideScore.NONE, SideScore.NONE, List.of(), "", days, List.of(innings));
+        return new FixtureResult(1, outcome.between(7, 8), List.of(), "", days,
+                new ScoreSummary(SideScore.NONE, SideScore.NONE, List.of(innings)));
     }
 
     private static InningsScore innings(int runs, int wickets) {

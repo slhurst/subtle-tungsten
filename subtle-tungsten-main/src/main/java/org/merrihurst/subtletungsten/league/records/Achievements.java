@@ -1,12 +1,13 @@
 package org.merrihurst.subtletungsten.league.records;
 
+import org.merrihurst.subtletungsten.model.result.ScoreSummary;
 import org.merrihurst.subtletungsten.league.FixtureSimulator;
 import org.merrihurst.subtletungsten.league.board.UserSeason;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
-import org.merrihurst.subtletungsten.model.league.InningsScore;
+import org.merrihurst.subtletungsten.model.result.InningsScore;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -107,7 +108,7 @@ public final class Achievements {
      */
     public static Set<Achievement> of(Fixture fixture, FixtureResult result, int side) {
         Set<Achievement> earned = EnumSet.noneOf(Achievement.class);
-        List<InningsScore> innings = result.innings();
+        List<InningsScore> innings = ScoreSummary.of(result).innings();
         for (InningsScore i : innings) {
             if (i.clubId() == side) {
                 i.batters().forEach(b -> {

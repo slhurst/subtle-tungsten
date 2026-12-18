@@ -3,11 +3,13 @@ package org.merrihurst.subtletungsten.persistence;
 import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.CricketExtensions;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
+import org.merrihurst.subtletungsten.model.result.ScoreSummary;
 import org.merrihurst.subtletungsten.persistence.CareerStore.CareerStoreException;
 import org.merrihurst.subtletungsten.persistence.CareerStore.StoredResult;
 import org.merrihurst.subtletungsten.persistence.CareerStore.StoredSnapshot;
 import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.module.SimpleModule;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -36,9 +38,10 @@ public final class CareerMapper {
      * Version 13 moved the groundspeople into the career's extensions ({@link ExtensionStates}). A save of 12 would
      * read as a career with none, so it's refused like the rest.
      * <p>
-     * Version 14 kept a result's classification in place of its outcome.
+     * Version 14 kept a result's classification in place of its outcome, and 15 put cricket's scores and innings in
+     * a result's detail.
      */
-    public static final int FORMAT_VERSION = 14;
+    public static final int FORMAT_VERSION = 15;
 
     /**
      * What the user is told of a career saved by an older version of the app.
@@ -53,6 +56,9 @@ public final class CareerMapper {
             .disable(DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES)
             .addModule(CompactRecords.module())
             .addModule(ExtensionStates.module(CricketExtensions.ALL))
+            // A result's detail is the sport's own, which the career's core can't name; this app's sport is cricket
+            .addModule(new SimpleModule("Cricket").addAbstractTypeMapping(FixtureResult.Detail.class,
+                    ScoreSummary.class))
             .build();
 
     private CareerMapper() {

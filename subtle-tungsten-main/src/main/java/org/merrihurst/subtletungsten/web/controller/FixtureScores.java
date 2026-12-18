@@ -1,10 +1,11 @@
 package org.merrihurst.subtletungsten.web.controller;
 
+import org.merrihurst.subtletungsten.model.result.ScoreSummary;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
-import org.merrihurst.subtletungsten.model.league.InningsScore;
-import org.merrihurst.subtletungsten.model.league.SideScore;
+import org.merrihurst.subtletungsten.model.result.InningsScore;
+import org.merrihurst.subtletungsten.model.result.SideScore;
 import org.merrihurst.subtletungsten.model.scorekeeping.Scorecard;
 
 import java.util.stream.Collectors;
@@ -24,18 +25,18 @@ final class FixtureScores {
      * @return the home side's score, then the away side's, e.g. {@code 245 & 180/6 v 310 & 116}
      */
     static String of(Fixture fixture, FixtureResult result) {
-        return side(fixture, result, fixture.homeClubId(), result.home()) + " v "
-                + side(fixture, result, fixture.awayClubId(), result.away());
+        return side(fixture, result, fixture.homeClubId(), ScoreSummary.of(result).home()) + " v "
+                + side(fixture, result, fixture.awayClubId(), ScoreSummary.of(result).away());
     }
 
     /**
      * @param total what the side scored altogether, which is all a result kept without its inningses has
      */
     static String side(Fixture fixture, FixtureResult result, int clubId, SideScore total) {
-        if (result.innings().isEmpty()) {
+        if (ScoreSummary.of(result).innings().isEmpty()) {
             return total.runs() + "/" + total.wickets();
         }
-        String scores = result.innings().stream().filter(i -> i.clubId() == clubId)
+        String scores = ScoreSummary.of(result).innings().stream().filter(i -> i.clubId() == clubId)
                 .map(i -> innings(i, isLimitedOvers(fixture)))
                 .collect(Collectors.joining(" & "));
         // A side that never batted, because rain or an innings win got there first

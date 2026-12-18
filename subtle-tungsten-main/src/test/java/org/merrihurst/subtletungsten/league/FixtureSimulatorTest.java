@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league;
 
+import org.merrihurst.subtletungsten.model.result.ScoreSummary;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.Slow;
 import org.merrihurst.subtletungsten.engine.Groundkeeping;
@@ -20,7 +21,7 @@ import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
-import org.merrihurst.subtletungsten.model.league.InningsScore;
+import org.merrihurst.subtletungsten.model.result.InningsScore;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.league.versus.Outcome;
 import org.merrihurst.subtletungsten.model.league.PlayerPerformance;
@@ -193,7 +194,7 @@ class FixtureSimulatorTest {
         for (int clubId : new int[]{LeagueFixtures.KENT, LeagueFixtures.ESSEX}) {
             List<PlayerPerformance> side = performances(result, p -> p.clubId() == clubId);
             List<PlayerPerformance> others = performances(result, p -> p.clubId() != clubId);
-            var score = clubId == LeagueFixtures.KENT ? result.home() : result.away();
+            var score = clubId == LeagueFixtures.KENT ? ScoreSummary.of(result).home() : ScoreSummary.of(result).away();
             int extras = simulation.match().inningses().stream()
                     .filter(i -> i.getBattingTeam().id() == clubId)
                     .flatMap(i -> i.getOvers().stream())
@@ -229,12 +230,12 @@ class FixtureSimulatorTest {
         FixtureResult result = simulation.played().result();
 
         List<Innings> played = simulation.match().inningses();
-        assertEquals(played.size(), result.innings().size());
+        assertEquals(played.size(), ScoreSummary.of(result).innings().size());
         Map<String, Integer> ids = Stream.concat(setup.home().xi().stream(), setup.away().xi().stream())
                 .collect(Collectors.toMap(p -> p.player().name(), LeaguePlayer::id));
         for (int i = 0; i < played.size(); i++) {
             Innings innings = played.get(i);
-            InningsScore kept = result.innings().get(i);
+            InningsScore kept = ScoreSummary.of(result).innings().get(i);
             assertEquals(innings.getBattingTeam().id(), kept.clubId());
             assertEquals(innings.getRuns(), kept.runs());
             assertEquals(innings.getWickets(), kept.wickets());
@@ -255,9 +256,11 @@ class FixtureSimulatorTest {
         }
         FixtureResult slim = result.slim();
         assertTrue(slim.performances().isEmpty());
-        assertEquals(result.innings().size(), slim.innings().size());
-        assertTrue(slim.innings().stream().allMatch(i -> i.batters().isEmpty() && i.bowlers().isEmpty()));
-        assertEquals(result.innings().getFirst().runs(), slim.innings().getFirst().runs());
+        List<InningsScore> full = ScoreSummary.of(result).innings();
+        List<InningsScore> totals = ScoreSummary.of(slim).innings();
+        assertEquals(full.size(), totals.size());
+        assertTrue(totals.stream().allMatch(i -> i.batters().isEmpty() && i.bowlers().isEmpty()));
+        assertEquals(full.getFirst().runs(), totals.getFirst().runs());
     }
 
     private static List<PlayerPerformance> performances(FixtureResult result, Predicate<PlayerPerformance> wanted) {
@@ -595,7 +598,7 @@ class FixtureSimulatorTest {
 
         FixtureResult result = simulator.simulate(setup).played().result();
 
-        List<InningsScore.Dismissal> dismissals = result.innings().stream()
+        List<InningsScore.Dismissal> dismissals = ScoreSummary.of(result).innings().stream()
                 .flatMap(i -> i.dismissals().stream()).toList();
         assertEquals(result.performances().stream().mapToInt(PlayerPerformance::wickets).sum(), dismissals.size());
         result.performances().forEach(p -> assertEquals(p.wickets(),

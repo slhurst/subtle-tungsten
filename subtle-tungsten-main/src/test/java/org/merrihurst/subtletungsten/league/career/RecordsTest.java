@@ -1,8 +1,9 @@
 package org.merrihurst.subtletungsten.league.career;
 
-import org.merrihurst.subtletungsten.model.league.SideScore;
+import org.merrihurst.subtletungsten.model.result.ScoreSummary;
+import org.merrihurst.subtletungsten.model.result.SideScore;
 import org.merrihurst.subtletungsten.league.versus.Outcome;
-import org.merrihurst.subtletungsten.model.league.InningsScore;
+import org.merrihurst.subtletungsten.model.result.InningsScore;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.Dismissals;
@@ -115,8 +116,8 @@ class RecordsTest {
     private static FixtureResult wicket(Fixture fixture, int batter, int bowler) {
         InningsScore innings = new InningsScore(fixture.homeClubId(), 10, 1, 12, false, List.of(), List.of(),
                 List.of(), List.of(new InningsScore.Dismissal(batter, bowler, true)));
-        return new FixtureResult(fixture.id(), Outcome.DRAW.classify(fixture), SideScore.NONE, SideScore.NONE, List.of(), "", 1,
-                List.of(innings));
+        return new FixtureResult(fixture.id(), Outcome.DRAW.classify(fixture), List.of(), "", 1,
+                new ScoreSummary(SideScore.NONE, SideScore.NONE, List.of(innings)));
     }
 
     @Test
@@ -125,8 +126,8 @@ class RecordsTest {
         int club = career.userClub().orElseThrow();
         Fixture ours = career.competition().fixtures().stream().filter(f -> f.homeClubId() == club).findFirst()
                 .orElseThrow();
-        FixtureResult won = new FixtureResult(ours.id(), Outcome.HOME_WIN.classify(ours), SideScore.NONE, SideScore.NONE, List.of(),
-                "Us won by 10 wickets", 1, List.of());
+        FixtureResult won = new FixtureResult(ours.id(), Outcome.HOME_WIN.classify(ours), List.of(),
+                "Us won by 10 wickets", 1, new ScoreSummary(SideScore.NONE, SideScore.NONE, List.of()));
 
         Career after = Records.after(career, List.of(ours), Map.of(ours.id(), won));
 

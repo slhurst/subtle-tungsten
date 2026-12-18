@@ -1,4 +1,4 @@
-package org.merrihurst.subtletungsten.model.league;
+package org.merrihurst.subtletungsten.model.result;
 
 import java.util.List;
 

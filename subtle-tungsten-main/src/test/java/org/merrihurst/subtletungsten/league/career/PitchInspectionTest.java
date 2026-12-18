@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.career;
 
+import org.merrihurst.subtletungsten.model.result.ScoreSummary;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.FixtureSetup;
 import org.merrihurst.subtletungsten.league.FixtureSimulator;
@@ -8,7 +9,7 @@ import org.merrihurst.subtletungsten.league.event.EventPlayer;
 import org.merrihurst.subtletungsten.league.groundspeople.PitchInspector;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
-import org.merrihurst.subtletungsten.model.league.InningsScore;
+import org.merrihurst.subtletungsten.model.result.InningsScore;
 import org.merrihurst.subtletungsten.league.versus.Outcome;
 import org.merrihurst.subtletungsten.model.pitch.PitchType;
 
@@ -42,8 +43,10 @@ class PitchInspectionTest {
             boolean fourDay = setup.fixture().format() == CompetitionFormat.FOUR_DAY;
             InningsScore collapse = new InningsScore(setup.fixture().awayClubId(), 90, 10, 150, false, List.of(),
                     List.of());
-            return new PlayedFixture(new FixtureResult(result.fixtureId(), Outcome.HOME_WIN.classify(setup.fixture()), result.home(),
-                    result.away(), result.performances(), "Spun out", fourDay ? 2 : 1, List.of(collapse)),
+            return new PlayedFixture(new FixtureResult(result.fixtureId(), Outcome.HOME_WIN.classify(setup.fixture()),
+                    result.performances(), "Spun out", fourDay ? 2 : 1,
+                    new ScoreSummary(ScoreSummary.of(result).home(), ScoreSummary.of(result).away(),
+                            List.of(collapse))),
                     quick.injured());
         }
     }

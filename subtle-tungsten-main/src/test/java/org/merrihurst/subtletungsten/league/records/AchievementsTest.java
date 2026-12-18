@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.records;
 
+import org.merrihurst.subtletungsten.model.result.ScoreSummary;
 import com.google.common.collect.ImmutableList;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.board.UserSeason;
@@ -15,9 +16,9 @@ import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
-import org.merrihurst.subtletungsten.model.league.InningsScore;
+import org.merrihurst.subtletungsten.model.result.InningsScore;
 import org.merrihurst.subtletungsten.league.versus.Outcome;
-import org.merrihurst.subtletungsten.model.league.SideScore;
+import org.merrihurst.subtletungsten.model.result.SideScore;
 
 import java.util.Arrays;
 import java.util.EnumSet;
@@ -44,8 +45,8 @@ class AchievementsTest {
 
     private static Set<Achievement> earned(CompetitionFormat format, Outcome outcome, String summary,
                                            InningsScore... innings) {
-        return Achievements.of(fixture(format), new FixtureResult(1, outcome.classify(fixture(format)), SideScore.NONE, SideScore.NONE,
-                List.of(), summary, 1, List.of(innings)), US);
+        return Achievements.of(fixture(format), new FixtureResult(1, outcome.classify(fixture(format)), List.of(),
+                summary, 1, new ScoreSummary(SideScore.NONE, SideScore.NONE, List.of(innings))), US);
     }
 
     @Test

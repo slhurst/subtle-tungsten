@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.career;
 
+import org.merrihurst.subtletungsten.model.result.ScoreSummary;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.engine.moment.Stakes;
 import org.merrihurst.subtletungsten.league.competition.CupRound;
@@ -8,7 +9,7 @@ import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
 import org.merrihurst.subtletungsten.league.versus.Outcome;
-import org.merrihurst.subtletungsten.model.league.SideScore;
+import org.merrihurst.subtletungsten.model.result.SideScore;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -36,8 +37,8 @@ class FixtureStakesTest {
     /** A four-day match the home side has won. */
     private void homeWin(Division division, int home, int away) {
         Fixture played = fixture(division, CompetitionFormat.FOUR_DAY, home, away);
-        results.add(new FixtureResult(played.id(), Outcome.HOME_WIN.classify(played), SideScore.NONE, SideScore.NONE, List.of(),
-                "Home win", 4));
+        results.add(new FixtureResult(played.id(), Outcome.HOME_WIN.classify(played), List.of(), "Home win", 4,
+                new ScoreSummary(SideScore.NONE, SideScore.NONE)));
     }
 
     private Fixture cupTie(CupRound round) {

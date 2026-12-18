@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.career;
 
+import org.merrihurst.subtletungsten.model.result.ScoreSummary;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.FixtureSetup;
 import org.merrihurst.subtletungsten.league.PlayedFixture;
@@ -7,7 +8,7 @@ import org.merrihurst.subtletungsten.league.event.EventPlayer;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
 import org.merrihurst.subtletungsten.league.versus.Outcome;
-import org.merrihurst.subtletungsten.model.league.SideScore;
+import org.merrihurst.subtletungsten.model.result.SideScore;
 
 import java.util.List;
 import java.util.Optional;
@@ -32,8 +33,9 @@ class SlowOverRatesTest {
                 return quick;
             }
             FixtureResult r = quick.result();
-            return new PlayedFixture(new FixtureResult(r.fixtureId(), r.classification(), r.home(), r.away(),
-                    r.performances(), r.summary(), r.daysPlayed(), r.innings(), 2, 0), quick.injured());
+            ScoreSummary card = ScoreSummary.of(r);
+            return new PlayedFixture(new FixtureResult(r.fixtureId(), r.classification(), r.performances(), r.summary(),
+                    r.daysPlayed(), new ScoreSummary(card.home(), card.away(), card.innings(), 2, 0)), quick.injured());
         }
     }
 
@@ -66,13 +68,8 @@ class SlowOverRatesTest {
 
     @Test
     void aSideThatKeptUpLosesNothing() {
-        assertEquals(0, new FixtureResult(1, Outcome.DRAW.between(1, 2),
-                SideScore.NONE,
-                SideScore.NONE, List.of(), "", 4, List.of())
-                .homeOversShort());
-        assertThrows(IllegalArgumentException.class, () -> new FixtureResult(1,
-                Outcome.DRAW.between(1, 2),
-                SideScore.NONE,
-                SideScore.NONE, List.of(), "", 4, List.of(), -1, 0));
+        assertEquals(0, new ScoreSummary(SideScore.NONE, SideScore.NONE, List.of()).homeOversShort());
+        assertThrows(IllegalArgumentException.class,
+                () -> new ScoreSummary(SideScore.NONE, SideScore.NONE, List.of(), -1, 0));
     }
 }

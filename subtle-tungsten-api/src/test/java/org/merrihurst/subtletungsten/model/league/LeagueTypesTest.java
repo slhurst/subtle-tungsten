@@ -1,5 +1,7 @@
 package org.merrihurst.subtletungsten.model.league;
 
+import org.merrihurst.subtletungsten.model.result.ScoreSummary;
+import org.merrihurst.subtletungsten.model.result.SideScore;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.pitch.PitchType;
@@ -85,8 +87,9 @@ class LeagueTypesTest {
     void recordsKeepWhatTheyAreGiven() {
         Club club = new Club(1, "Kent", "Kent", ClubKind.COUNTY, Region.SOUTH, 1_800_000, 1870, "#800000", "#ffffff");
         assertEquals("Kent", club.name());
-        FixtureResult result = new FixtureResult(1, Classification.level(Classification.Status.UNFINISHED, 1, 2), SideScore.NONE, new SideScore(10, 1, 6),
-                List.of(new PlayerPerformance(1, 1, 1, 0, 4, 6, 4, 0, 0, 0, 0, 0, 0)), "Drawn", 4);
+        FixtureResult result = new FixtureResult(1, Classification.level(Classification.Status.UNFINISHED, 1, 2),
+                List.of(new PlayerPerformance(1, 1, 1, 0, 4, 6, 4, 0, 0, 0, 0, 0, 0)), "Drawn", 4,
+                new ScoreSummary(SideScore.NONE, new SideScore(10, 1, 6)));
         assertEquals(1, result.performances().size());
         Player player = new Player("A Name", null, null);
         assertEquals(player, new LeaguePlayer(1, player, 20, "English", false, 60).player());

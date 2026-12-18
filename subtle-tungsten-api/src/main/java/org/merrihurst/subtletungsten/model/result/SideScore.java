@@ -1,4 +1,4 @@
-package org.merrihurst.subtletungsten.model.league;
+package org.merrihurst.subtletungsten.model.result;
 
 /**
  * What one side scored over the whole fixture.

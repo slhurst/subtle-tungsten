@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.career;
 
+import org.merrihurst.subtletungsten.model.result.ScoreSummary;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.competition.LeagueTable;
 import org.merrihurst.subtletungsten.league.squad.CareerRecord;
@@ -10,7 +11,7 @@ import org.merrihurst.subtletungsten.model.league.FixtureResult;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.league.versus.Outcome;
 import org.merrihurst.subtletungsten.model.league.PlayerPerformance;
-import org.merrihurst.subtletungsten.model.league.SideScore;
+import org.merrihurst.subtletungsten.model.result.SideScore;
 
 import java.util.List;
 import java.util.Map;
@@ -27,8 +28,8 @@ class SeasonReviewTest {
     }
 
     private static FixtureResult result(long id, PlayerPerformance... performances) {
-        return new FixtureResult(id, Outcome.HOME_WIN.between(1, 2), new SideScore(100, 5, 120), new SideScore(90, 10, 120),
-                List.of(performances), "won", 1);
+        return new FixtureResult(id, Outcome.HOME_WIN.between(1, 2), List.of(performances), "won", 1,
+                new ScoreSummary(new SideScore(100, 5, 120), new SideScore(90, 10, 120)));
     }
 
     private static Fixture fixture(long id, Division division) {

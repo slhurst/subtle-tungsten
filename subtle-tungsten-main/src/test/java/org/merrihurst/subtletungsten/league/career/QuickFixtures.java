@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.career;
 
+import org.merrihurst.subtletungsten.model.result.ScoreSummary;
 import org.merrihurst.subtletungsten.league.FixtureSetup;
 import org.merrihurst.subtletungsten.league.FixtureSide;
 import org.merrihurst.subtletungsten.league.PlayedFixture;
@@ -9,7 +10,7 @@ import org.merrihurst.subtletungsten.model.league.FixtureResult;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.league.versus.Outcome;
 import org.merrihurst.subtletungsten.model.league.PlayerPerformance;
-import org.merrihurst.subtletungsten.model.league.SideScore;
+import org.merrihurst.subtletungsten.model.result.SideScore;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -42,8 +43,8 @@ final class QuickFixtures implements EventPlayer {
         List<PlayerPerformance> performances = new ArrayList<>();
         performances.addAll(performances(setup.home(), random));
         performances.addAll(performances(setup.away(), random));
-        FixtureResult result = new FixtureResult(setup.fixture().id(), outcome.classify(setup.fixture()), home, away, performances,
-                outcome.name(), fourDay ? 3 : 1);
+        FixtureResult result = new FixtureResult(setup.fixture().id(), outcome.classify(setup.fixture()), performances,
+                outcome.name(), fourDay ? 3 : 1, new ScoreSummary(home, away));
         return new PlayedFixture(result, Set.of());
     }
 

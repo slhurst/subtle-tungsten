@@ -1,5 +1,7 @@
 package org.merrihurst.subtletungsten.league.competition;
 
+import org.merrihurst.subtletungsten.model.result.ScoreSummary;
+import org.merrihurst.subtletungsten.model.result.SideScore;
 import org.merrihurst.subtletungsten.model.league.*;
 
 import java.util.*;
@@ -42,10 +44,9 @@ public record LeagueTable(Division division, List<Standing> standings) {
         for (Fixture fixture : counted) {
             FixtureResult result = played.get(fixture.id());
             events.add(new Standings.Counted(fixture, result.classification()));
-            tallies.get(fixture.homeClubId()).add(fixture.format(), result.classification(), result.home(),
-                    result.away());
-            tallies.get(fixture.awayClubId()).add(fixture.format(), result.classification(), result.away(),
-                    result.home());
+            ScoreSummary card = ScoreSummary.of(result);
+            tallies.get(fixture.homeClubId()).add(fixture.format(), result.classification(), card.home(), card.away());
+            tallies.get(fixture.awayClubId()).add(fixture.format(), result.classification(), card.away(), card.home());
         }
         Map<Integer, Integer> deducted = new HashMap<>();
         for (PointsDeduction deduction : deductions) {

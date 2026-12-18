@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league;
 
+import org.merrihurst.subtletungsten.model.result.ScoreSummary;
 import com.google.common.collect.ImmutableList;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.squad.Injuries;
@@ -11,11 +12,11 @@ import org.merrihurst.subtletungsten.model.Weather;
 import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
-import org.merrihurst.subtletungsten.model.league.InningsScore;
+import org.merrihurst.subtletungsten.model.result.InningsScore;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.league.versus.Outcome;
 import org.merrihurst.subtletungsten.model.league.PlayerPerformance;
-import org.merrihurst.subtletungsten.model.league.SideScore;
+import org.merrihurst.subtletungsten.model.result.SideScore;
 import org.merrihurst.subtletungsten.model.pitch.PitchType;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
@@ -78,8 +79,8 @@ class FixtureResultOfMatchTest {
         assertEquals(Outcome.HOME_WIN, Outcome.of(oneDay.fixture(), result));
         assertEquals("Kent won by 50 runs", result.summary());
         // Bowled out, so its runs count over all 50 overs
-        assertEquals(new SideScore(200, 10, 300), result.home());
-        assertEquals(new SideScore(150, 3, 300), result.away());
+        assertEquals(new SideScore(200, 10, 300), ScoreSummary.of(result).home());
+        assertEquals(new SideScore(150, 3, 300), ScoreSummary.of(result).away());
         assertEquals(1, result.daysPlayed());
         PlayerPerformance opener = result.performances().getFirst();
         assertEquals(100, opener.playerId());
@@ -211,8 +212,8 @@ class FixtureResultOfMatchTest {
         FixtureResult result = simulator.resultOf(oneDay, match);
 
         assertEquals("Essex won by 7 wickets (with 30 balls remaining)", result.summary());
-        assertEquals(2, result.innings().size());
-        InningsScore chase = result.innings().get(1);
+        assertEquals(2, ScoreSummary.of(result).innings().size());
+        InningsScore chase = ScoreSummary.of(result).innings().get(1);
         assertEquals(oneDay.away().clubId(), chase.clubId());
         assertEquals(201, chase.runs());
         assertEquals(3, chase.wickets());
@@ -220,7 +221,7 @@ class FixtureResultOfMatchTest {
         Set<Integer> essexIds = oneDay.away().xi().stream().map(LeaguePlayer::id).collect(Collectors.toSet());
         assertTrue(chase.batters().stream().allMatch(b -> essexIds.contains(b.playerId())));
         assertTrue(chase.bowlers().stream().noneMatch(b -> essexIds.contains(b.playerId())));
-        assertEquals(oneDay.home().clubId(), result.innings().getFirst().clubId());
+        assertEquals(oneDay.home().clubId(), ScoreSummary.of(result).innings().getFirst().clubId());
     }
 
     @Test
@@ -235,7 +236,7 @@ class FixtureResultOfMatchTest {
         assertEquals(Outcome.DRAW, Outcome.of(fourDay.fixture(), result));
         assertEquals("Match drawn", result.summary());
         assertEquals(4, result.daysPlayed());
-        assertEquals(500, result.away().runs());
+        assertEquals(500, ScoreSummary.of(result).away().runs());
     }
 
     @Test
@@ -248,7 +249,7 @@ class FixtureResultOfMatchTest {
 
         assertTrue(result.classification().decided());
         assertTrue(result.summary().startsWith("Match tied: "), result.summary());
-        assertEquals(180, result.home().runs());
+        assertEquals(180, ScoreSummary.of(result).home().runs());
         assertEquals(result, simulator.resultOf(cup, match));
     }
 

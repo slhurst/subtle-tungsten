@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.persistence;
 
+import org.merrihurst.subtletungsten.model.result.ScoreSummary;
 import org.merrihurst.subtletungsten.league.squad.DressingRoom;
 import org.merrihurst.subtletungsten.league.squad.PlayerCondition;
 import org.merrihurst.subtletungsten.model.Dismissals;
@@ -17,10 +18,10 @@ import org.merrihurst.subtletungsten.league.squad.CareerRecord;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
-import org.merrihurst.subtletungsten.model.league.InningsScore;
+import org.merrihurst.subtletungsten.model.result.InningsScore;
 import org.merrihurst.subtletungsten.league.versus.Outcome;
 import org.merrihurst.subtletungsten.model.league.PlayerPerformance;
-import org.merrihurst.subtletungsten.model.league.SideScore;
+import org.merrihurst.subtletungsten.model.result.SideScore;
 import org.merrihurst.subtletungsten.persistence.CareerStore.CareerStoreException;
 import org.merrihurst.subtletungsten.persistence.CareerStore.StoredResult;
 import org.merrihurst.subtletungsten.persistence.CareerStore.StoredSnapshot;
@@ -89,11 +90,11 @@ class CareerMapperTest {
     void theHistoryOfFixturesKeepsNoPartnerships() {
         InningsScore innings = new InningsScore(18, 245, 6, 300, true, List.of(), List.of(),
                 List.of(new InningsScore.Partnership(1, 90, 1, "A", 2, "B", false)));
-        FixtureResult result = new FixtureResult(9, Outcome.DRAW.between(1, 2), new SideScore(245, 6, 300), SideScore.NONE,
-                List.of(), "Match drawn", 4, List.of(innings));
+        FixtureResult result = new FixtureResult(9, Outcome.DRAW.between(1, 2), List.of(), "Match drawn", 4,
+                new ScoreSummary(new SideScore(245, 6, 300), SideScore.NONE, List.of(innings)));
 
-        assertEquals(List.of(), CareerMapper.decode(CareerMapper.encode(2027, 3, result)).innings().getFirst()
-                .partnerships());
+        FixtureResult read = CareerMapper.decode(CareerMapper.encode(2027, 3, result));
+        assertEquals(List.of(), ScoreSummary.of(read).innings().getFirst().partnerships());
     }
 
     @Test
@@ -138,9 +139,9 @@ class CareerMapperTest {
 
     @Test
     void aFixtureReadsBackAsItWas() {
-        FixtureResult result = new FixtureResult(9, Outcome.HOME_WIN.between(1, 2), new SideScore(200, 4, 120),
-                new SideScore(150, 10, 120), List.of(new PlayerPerformance(1, 2, 1, 1, 50, 40, 50, 0, 0, 0, 0, 1, 0)),
-                "Kent won by 50 runs", 1);
+        FixtureResult result = new FixtureResult(9, Outcome.HOME_WIN.between(1, 2),
+                List.of(new PlayerPerformance(1, 2, 1, 1, 50, 40, 50, 0, 0, 0, 0, 1, 0)), "Kent won by 50 runs", 1,
+                new ScoreSummary(new SideScore(200, 4, 120), new SideScore(150, 10, 120)));
         StoredResult stored = CareerMapper.encode(2027, 3, result);
         assertEquals(9, stored.fixtureId());
         assertEquals(3, stored.week());
@@ -152,16 +153,16 @@ class CareerMapperTest {
         InningsScore innings = new InningsScore(18, 245, 6, 300, true,
                 List.of(new InningsScore.Batting(1, "A Batter", 102, 150, true)),
                 List.of(new InningsScore.Bowling(2, "A Bowler", 120, 60, 4)));
-        FixtureResult result = new FixtureResult(9, Outcome.DRAW.between(1, 2), new SideScore(245, 6, 300), SideScore.NONE,
-                List.of(), "Match drawn", 4, List.of(innings), 3, 0);
+        FixtureResult result = new FixtureResult(9, Outcome.DRAW.between(1, 2), List.of(), "Match drawn", 4,
+                new ScoreSummary(new SideScore(245, 6, 300), SideScore.NONE, List.of(innings), 3, 0));
         assertEquals(result, CareerMapper.decode(CareerMapper.encode(2027, 3, result)));
     }
 
     @Test
     void whoCaptainedAFixtureReadsBackWithIt() {
-        FixtureResult result = new FixtureResult(9, Outcome.HOME_WIN.between(1, 2), new SideScore(200, 4, 120),
-                new SideScore(150, 10, 120), List.of(new PlayerPerformance(1, 2, 1, 1, 50, 40, 50, 0, 0, 0, 0, 1, 0,
-                null, true)), "Kent won by 50 runs", 1);
+        FixtureResult result = new FixtureResult(9, Outcome.HOME_WIN.between(1, 2),
+                List.of(new PlayerPerformance(1, 2, 1, 1, 50, 40, 50, 0, 0, 0, 0, 1, 0, null, true)),
+                "Kent won by 50 runs", 1, new ScoreSummary(new SideScore(200, 4, 120), new SideScore(150, 10, 120)));
         assertTrue(CareerMapper.decode(CareerMapper.encode(2027, 3, result)).performances().getFirst().captain());
     }
 
