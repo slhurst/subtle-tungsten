@@ -11,6 +11,7 @@ import org.merrihurst.subtletungsten.league.board.JobUpdate;
 import org.merrihurst.subtletungsten.league.board.ManagementState;
 import org.merrihurst.subtletungsten.league.commerce.UserFinance;
 import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
+import org.merrihurst.subtletungsten.league.cricket.CricketLineUp;
 import org.merrihurst.subtletungsten.league.event.EventPlayer;
 import org.merrihurst.subtletungsten.league.finance.ClubFinances;
 import org.merrihurst.subtletungsten.league.finance.Popularity;
@@ -602,9 +603,9 @@ public final class CareerEngine {
                 Math.toIntExact(fixture.id()));
         // The carried form is drawn home side first, as in Matchmaking, then the match's own, away side first, as in a
         // simulation: so the user plays the fixture a simulation would have
-        Team homeTeam = home.selection().team(home.roster(), clubs.club(fixture.homeClubId()).name(),
+        Team homeTeam = CricketLineUp.team(home.selection(), home.roster(), clubs.club(fixture.homeClubId()).name(),
                 fixture.homeClubId(), form);
-        Team awayTeam = away.selection().team(away.roster(), clubs.club(fixture.awayClubId()).name(),
+        Team awayTeam = CricketLineUp.team(away.selection(), away.roster(), clubs.club(fixture.awayClubId()).name(),
                 fixture.awayClubId(), form);
         int seed = FixtureSimulator.seedFor(career.seed(), fixture.id());
         List<Team> formed = FixtureSimulator.formed(homeTeam, awayTeam, seed);

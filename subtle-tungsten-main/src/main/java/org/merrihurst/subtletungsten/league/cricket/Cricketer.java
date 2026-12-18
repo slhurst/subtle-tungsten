@@ -110,14 +110,6 @@ public record Cricketer(Player player) implements Athlete {
         return Math.clamp((score - average) / (double) average, 0, 1) * CAPTAINCY_POINTS;
     }
 
-    /**
-     * @return the points of ability the player's captaincy adds to their worth, as {@link #captaincyWorth} has it for a
-     * club that sees it as it is
-     */
-    public static double captaincyPoints(Player player) {
-        return pointsForCaptaincyScore(Team.captaincyScore(player));
-    }
-
     @Override
     public boolean goodCaptain(int misjudged) {
         return Team.captaincyScore(player) + misjudged >= GOOD_CAPTAIN;

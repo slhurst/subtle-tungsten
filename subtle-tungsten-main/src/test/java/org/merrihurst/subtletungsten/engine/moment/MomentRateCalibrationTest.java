@@ -12,7 +12,7 @@ import org.merrihurst.subtletungsten.league.FixtureSimulator;
 import org.merrihurst.subtletungsten.league.squad.Candidate;
 import org.merrihurst.subtletungsten.league.squad.PlayerCondition;
 import org.merrihurst.subtletungsten.league.squad.Selection;
-import org.merrihurst.subtletungsten.league.squad.SquadSelector;
+import org.merrihurst.subtletungsten.league.cricket.SquadSelector;
 import org.merrihurst.subtletungsten.league.world.ClubRoster;
 import org.merrihurst.subtletungsten.league.world.GeneratedWorld;
 import org.merrihurst.subtletungsten.league.world.PlayerGenerator;

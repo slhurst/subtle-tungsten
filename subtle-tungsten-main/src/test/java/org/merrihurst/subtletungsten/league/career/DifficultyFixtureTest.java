@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.league.career;
 
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.FixtureSetup;
+import org.merrihurst.subtletungsten.league.cricket.CricketLineUp;
 import org.merrihurst.subtletungsten.league.market.MarketBook;
 import org.merrihurst.subtletungsten.model.Difficulty;
 import org.merrihurst.subtletungsten.model.league.Fixture;
@@ -12,7 +13,7 @@ class DifficultyFixtureTest {
 
     private static final Career CAREER = Worlds.founded().withDifficulty(Difficulty.EASY);
     private static final Clubs CLUBS = new Clubs(Worlds.CLUBS, CAREER);
-    private static final ComputerChoices COMPUTER = new ComputerChoices(Worlds.CLUBS);
+    private static final ComputerChoices COMPUTER = new ComputerChoices(Worlds.CLUBS, CricketLineUp.INSTANCE);
 
     private static FixtureSetup setup(Fixture fixture) {
         return new Matchmaking(CAREER, CLUBS, MarketBook.open(CAREER.market(), CAREER.week()), _ -> COMPUTER)

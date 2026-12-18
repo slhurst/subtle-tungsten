@@ -53,7 +53,7 @@ public final class ComputerMarket {
     /** How much better a club with the most to spend wants a signing to be. */
     static final int RICHEST_UPGRADE = 3;
     private static final Comparator<LeaguePlayer> BEST_FIRST = Comparator
-            .<LeaguePlayer>comparingInt(p -> PlayerValuation.ability(p)).reversed()
+            .<LeaguePlayer>comparingInt(PlayerValuation::ability).reversed()
             .thenComparingInt(LeaguePlayer::id);
 
     private ComputerMarket() {
@@ -437,7 +437,7 @@ public final class ComputerMarket {
 
     private static int starterStandard(List<LeaguePlayer> own) {
         return own.stream().sorted(BEST_FIRST).skip(10).findFirst()
-                .map(p -> PlayerValuation.ability(p)).orElse(0);
+                .map(PlayerValuation::ability).orElse(0);
     }
 
     private static boolean available(MarketBook book, LeaguePlayer player, int clubId, Set<Integer> userClubs,

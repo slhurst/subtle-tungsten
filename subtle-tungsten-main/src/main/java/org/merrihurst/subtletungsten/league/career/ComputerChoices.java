@@ -9,8 +9,9 @@ import org.merrihurst.subtletungsten.league.finance.SponsorOffer;
 import org.merrihurst.subtletungsten.league.finance.SponsorSlot;
 import org.merrihurst.subtletungsten.league.finance.TicketPrices;
 import org.merrihurst.subtletungsten.league.squad.Candidate;
+import org.merrihurst.subtletungsten.league.squad.LineUp;
 import org.merrihurst.subtletungsten.league.squad.Selection;
-import org.merrihurst.subtletungsten.league.squad.SquadSelector;
+import org.merrihurst.subtletungsten.league.cricket.SquadSelector;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.model.league.Contract;
 import org.merrihurst.subtletungsten.model.league.Division;
@@ -23,15 +24,18 @@ import java.util.Optional;
 
 /**
  * How a computer club decides, by rule: the best offer, building what ground grading asks and then more seats if its
- * crowds keep filling the ground, ticket prices that suit its following and its ground, and the squad selector's side.
+ * crowds keep filling the ground, ticket prices that suit its following and its ground, and the side its sport's
+ * {@link LineUp} picks.
  */
 @Component
 public final class ComputerChoices implements ClubChoices {
 
     private final ClubRepository repository;
+    private final LineUp lineUp;
 
-    public ComputerChoices(ClubRepository repository) {
+    public ComputerChoices(ClubRepository repository, LineUp lineUp) {
         this.repository = repository;
+        this.lineUp = lineUp;
     }
 
     @Override
@@ -76,6 +80,6 @@ public final class ComputerChoices implements ClubChoices {
 
     @Override
     public Selection selection(Career career, int clubId, Fixture fixture, List<Candidate> roster) {
-        return SquadSelector.select(roster, fixture);
+        return lineUp.select(roster, fixture);
     }
 }

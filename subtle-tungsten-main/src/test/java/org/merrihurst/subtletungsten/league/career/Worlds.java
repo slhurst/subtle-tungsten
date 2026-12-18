@@ -4,6 +4,7 @@ import org.jooq.CloseableDSLContext;
 import org.jooq.impl.DSL;
 import org.merrihurst.subtletungsten.engine.RainForecast;
 import org.merrihurst.subtletungsten.league.FixtureSimulator;
+import org.merrihurst.subtletungsten.league.cricket.CricketLineUp;
 import org.merrihurst.subtletungsten.league.cricket.CricketPlayerModel;
 import org.merrihurst.subtletungsten.league.event.EventPlayer;
 import org.merrihurst.subtletungsten.league.records.RecordBook;
@@ -36,7 +37,7 @@ public final class Worlds {
             CLUBS = new ClubRepository(create);
         }
         PlayerGenerator players = new PlayerGenerator();
-        ComputerChoices computer = new ComputerChoices(CLUBS);
+        ComputerChoices computer = new ComputerChoices(CLUBS, CricketLineUp.INSTANCE);
         ENGINE = engine(players, computer, new FixtureSimulator(new RainForecast()));
         QUICK = engine(players, computer, new QuickFixtures());
     }
@@ -57,7 +58,7 @@ public final class Worlds {
      */
     static CareerEngine over(EventPlayer events) {
         PlayerGenerator players = new PlayerGenerator();
-        ComputerChoices computer = new ComputerChoices(CLUBS);
+        ComputerChoices computer = new ComputerChoices(CLUBS, CricketLineUp.INSTANCE);
         return engine(players, computer, events);
     }
 
