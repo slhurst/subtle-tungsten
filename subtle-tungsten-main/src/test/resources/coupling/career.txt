@@ -158,6 +158,7 @@ league.records -> model.scorekeeping.Innings
 league.records -> model.scorekeeping.Over
 league.records -> model.scorekeeping.PartOver
 
+league.squad -> league.cricket.CricketFigures
 
 league.world -> league.cricket.Cricketer
 league.world -> model.Category
