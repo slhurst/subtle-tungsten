@@ -8,7 +8,9 @@ import org.merrihurst.subtletungsten.league.records.Feat;
 import org.merrihurst.subtletungsten.league.records.Matchups;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.career.Career;
+import org.merrihurst.subtletungsten.league.career.CricketExtensions;
 import org.merrihurst.subtletungsten.league.career.Worlds;
+import org.merrihurst.subtletungsten.league.extension.Extension;
 import org.merrihurst.subtletungsten.league.groundspeople.Groundstaff;
 import org.merrihurst.subtletungsten.league.squad.CareerLine;
 import org.merrihurst.subtletungsten.league.squad.CareerRecord;
@@ -268,5 +270,21 @@ class CareerMapperTest {
         assertNotEquals(json, unknown);
         assertThrows(CareerStoreException.class, () -> CareerMapper.decode(new StoredSnapshot(2027, 0, true,
                 CareerMapper.FORMAT_VERSION, gzip(unknown))));
+    }
+
+    @Test
+    void aFeatureSavedInAShapeItCantHaveIsRefused() throws Exception {
+        String json = json(CareerMapper.encode(Worlds.founded()));
+        String damaged = json.replace("\"extensions\":{\"groundstaff\":{\"people\":[",
+                "\"extensions\":{\"groundstaff\":{\"people\":7,\"was\":[");
+        assertNotEquals(json, damaged);
+        assertThrows(CareerStoreException.class, () -> CareerMapper.decode(new StoredSnapshot(2027, 0, true,
+                CareerMapper.FORMAT_VERSION, gzip(damaged))));
+    }
+
+    @Test
+    void everyFeatureOfACricketCareerHasAKeyOfItsOwn() {
+        assertEquals(CricketExtensions.ALL.size(),
+                CricketExtensions.ALL.stream().map(Extension::key).distinct().count());
     }
 }

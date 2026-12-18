@@ -11,7 +11,8 @@ import java.util.Objects;
  * @param key     the slot's name in a save, which must never change while saves of that name are read
  * @param type    what the state is, which a save is read back as
  * @param initial the state of a career that has never had any, as a new one hasn't
- * @param <S>     the state, immutable like the rest of the career
+ * @param <S>     the state, immutable like the rest of the career, and equal to another with the same values, as a
+ *                record is, since a slot given its initial state back holds nothing
  */
 public record Extension<S>(String key, Class<S> type, S initial) {
 
