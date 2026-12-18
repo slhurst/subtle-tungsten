@@ -173,7 +173,8 @@ class LeagueTableTest {
     @Test
     void aResultThatIsntTheFixturesIsRefused() {
         fixtures.add(new Fixture(0, 2027, 1, T20, Division.ONE, 0, 1, 2, false));
-        results.add(new FixtureResult(0, HOME_WIN.between(3, 4), SideScore.NONE, SideScore.NONE, List.of(), "", 1));
+        results.add(new FixtureResult(0, HOME_WIN.between(3, 4), List.of(), "", 1,
+                new ScoreSummary(SideScore.NONE, SideScore.NONE)));
         assertThrows(IllegalArgumentException.class, () -> table(List.of(1, 2)));
     }
 
