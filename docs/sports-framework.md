@@ -22,7 +22,7 @@ These were decided by Sam on 2026-12-18 and shouldn't be reopened without asking
 | 1. Guard rails | Done | #409 |
 | 2. Drop save compatibility | Done | #410 |
 | 3. Generalise the event | Not started | |
-| 4. Player and line-up seams | In progress | #408, PLAYERPR |
+| 4. Player and line-up seams | In progress | #408, #414 |
 | 5. Separate the versus layer | Not started | |
 | 6. Extensions | Not started | |
 | 7. Module split | Not started | |
