@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.league.career;
 
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.league.cricket.CricketLineUp;
 import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.league.market.ComputerMarket;
 import org.merrihurst.subtletungsten.league.market.PersonalTerms;
@@ -51,7 +52,7 @@ class DressingRoomsTest {
     private Matchmaking matchmaking(Career of) {
         return new Matchmaking(of, new Clubs(Worlds.CLUBS, of),
                 org.merrihurst.subtletungsten.league.market.MarketBook.open(Treasury.sync(of), of.week()),
-                _ -> new ComputerChoices(Worlds.CLUBS));
+                _ -> new ComputerChoices(Worlds.CLUBS, CricketLineUp.INSTANCE));
     }
 
     @Test

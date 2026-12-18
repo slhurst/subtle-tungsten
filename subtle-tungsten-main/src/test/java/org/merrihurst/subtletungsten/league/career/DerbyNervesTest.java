@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.league.career;
 
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.FixtureSetup;
+import org.merrihurst.subtletungsten.league.cricket.CricketLineUp;
 import org.merrihurst.subtletungsten.league.market.MarketBook;
 import org.merrihurst.subtletungsten.league.squad.Temperament;
 import org.merrihurst.subtletungsten.model.league.Fixture;
@@ -17,7 +18,7 @@ class DerbyNervesTest {
 
     private static final Career CAREER = Worlds.founded();
     private static final Clubs CLUBS = new Clubs(Worlds.CLUBS, CAREER);
-    private static final ComputerChoices COMPUTER = new ComputerChoices(Worlds.CLUBS);
+    private static final ComputerChoices COMPUTER = new ComputerChoices(Worlds.CLUBS, CricketLineUp.INSTANCE);
 
     private static FixtureSetup setup(boolean derby) {
         Fixture fixture = CAREER.competition().fixtures().stream()
