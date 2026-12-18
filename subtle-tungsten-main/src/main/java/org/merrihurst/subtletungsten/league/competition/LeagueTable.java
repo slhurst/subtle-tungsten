@@ -31,10 +31,6 @@ public record LeagueTable(Division division, List<Standing> standings) {
                                  PointsSystem system, RandomGenerator lots) {
         Map<Integer, Tally> tallies = new HashMap<>();
         clubIds.forEach(club -> tallies.put(club, new Tally(club)));
-        List<Integer> drawn = new ArrayList<>(clubIds.stream().sorted().toList());
-        Collections.shuffle(drawn, lots);
-        Map<Integer, Integer> lotOf = new HashMap<>();
-        drawn.forEach(club -> lotOf.put(club, lotOf.size()));
 
         Map<Long, FixtureResult> played = new HashMap<>();
         results.forEach(result -> played.put(result.fixtureId(), result));
@@ -42,40 +38,34 @@ public record LeagueTable(Division division, List<Standing> standings) {
                 .filter(fixture -> fixture.division() == division && played.containsKey(fixture.id())
                         && tallies.containsKey(fixture.homeClubId()) && tallies.containsKey(fixture.awayClubId()))
                 .toList();
+        List<Standings.Counted> events = new ArrayList<>();
         for (Fixture fixture : counted) {
             FixtureResult result = played.get(fixture.id());
+            events.add(new Standings.Counted(fixture, result.classification()));
             tallies.get(fixture.homeClubId()).add(fixture.format(), result.classification(), result.home(),
-                    result.away(), system);
+                    result.away());
             tallies.get(fixture.awayClubId()).add(fixture.format(), result.classification(), result.away(),
-                    result.home(), system);
+                    result.home());
         }
+        Map<Integer, Integer> deducted = new HashMap<>();
         for (PointsDeduction deduction : deductions) {
-            Tally tally = tallies.get(deduction.clubId());
-            if (tally != null) {
-                tally.deducted += deduction.points();
+            if (tallies.containsKey(deduction.clubId())) {
+                deducted.merge(deduction.clubId(), deduction.points(), Integer::sum);
             }
         }
 
-        Comparator<Tally> record = Comparator.comparingInt(Tally::total)
-                .thenComparingInt(tally -> tally.won)
-                .thenComparingInt(tally -> tally.fourDayWins)
-                .reversed();
-        List<Tally> ordered = new ArrayList<>();
-        for (List<Tally> level : grouped(tallies.values(), record)) {
-            Map<Integer, Integer> headToHead = headToHead(level, counted, played, system);
-            Comparator<Tally> between = Comparator.comparing((Tally tally) -> headToHead.get(tally.clubId)).reversed();
-            for (List<Tally> stillLevel : grouped(level, between)) {
-                Comparator<Tally> byLot = Comparator.comparingInt(tally -> lotOf.get(tally.clubId));
-                if (stillLevel.stream().allMatch(tally -> tally.netRunRate() != null)) {
-                    byLot = Comparator.comparing(Tally::netRunRate, Comparator.reverseOrder()).thenComparing(byLot);
-                }
-                stillLevel.stream().sorted(byLot).forEach(ordered::add);
-            }
-        }
+        Standings table = Standings.of(clubIds, events, system, deducted, List.of(
+                TieBreak.byMost(club -> tallies.get(club).won),
+                TieBreak.byMost(club -> tallies.get(club).fourDayWins),
+                Standings.headToHead(events, system),
+                level -> level.stream().allMatch(club -> tallies.get(club).netRunRate() != null)
+                        ? Comparator.comparing(club -> tallies.get(club).netRunRate(), Comparator.reverseOrder())
+                        : (_, _) -> 0), lots);
 
         List<Standing> standings = new ArrayList<>();
-        for (Tally tally : ordered) {
-            standings.add(tally.standing(standings.size() + 1));
+        for (int club : table.order()) {
+            standings.add(tallies.get(club).standing(standings.size() + 1, table.pointsOf(club),
+                    deducted.getOrDefault(club, 0)));
         }
         return new LeagueTable(division, standings);
     }
@@ -102,36 +92,6 @@ public record LeagueTable(Division division, List<Standing> standings) {
         return format == CompetitionFormat.FOUR_DAY;
     }
 
-    /** Sorts, then splits into the runs that the comparator can't separate. */
-    private static List<List<Tally>> grouped(Collection<Tally> tallies, Comparator<Tally> order) {
-        List<List<Tally>> groups = new ArrayList<>();
-        for (Tally tally : tallies.stream().sorted(order).toList()) {
-            if (groups.isEmpty() || order.compare(groups.getLast().getFirst(), tally) != 0) {
-                groups.add(new ArrayList<>());
-            }
-            groups.getLast().add(tally);
-        }
-        return groups;
-    }
-
-    private static Map<Integer, Integer> headToHead(List<Tally> level, List<Fixture> fixtures,
-                                                    Map<Long, FixtureResult> results, PointsSystem system) {
-        Map<Integer, Tally> among = new HashMap<>();
-        level.forEach(tally -> among.put(tally.clubId, new Tally(tally.clubId)));
-        for (Fixture fixture : fixtures) {
-            Tally home = among.get(fixture.homeClubId());
-            Tally away = among.get(fixture.awayClubId());
-            if (home != null && away != null) {
-                FixtureResult result = results.get(fixture.id());
-                home.add(fixture.format(), result.classification(), result.home(), result.away(), system);
-                away.add(fixture.format(), result.classification(), result.away(), result.home(), system);
-            }
-        }
-        Map<Integer, Integer> points = new HashMap<>();
-        among.forEach((club, tally) -> points.put(club, tally.points));
-        return points;
-    }
-
     private static final class Tally {
         private final int clubId;
         private int played;
@@ -141,8 +101,6 @@ public record LeagueTable(Division division, List<Standing> standings) {
         private int drawn;
         private int noResult;
         private int fourDayWins;
-        private int points;
-        private int deducted;
         private int runsFor;
         private int ballsFor;
         private int runsAgainst;
@@ -152,9 +110,10 @@ public record LeagueTable(Division division, List<Standing> standings) {
             this.clubId = clubId;
         }
 
-        private void add(CompetitionFormat format, Classification finish, SideScore own, SideScore other,
-                         PointsSystem system) {
-            PointsSystem.FormatPoints worth = system.of(format);
+        /**
+         * Counts a match in the table's columns. Its points are the {@link PointsSystem}'s to give.
+         */
+        private void add(CompetitionFormat format, Classification finish, SideScore own, SideScore other) {
             boolean fourDay = format == CompetitionFormat.FOUR_DAY;
             played++;
             switch (finish.status()) {
@@ -162,28 +121,21 @@ public record LeagueTable(Division division, List<Standing> standings) {
                     if (finish.won(clubId)) {
                         won++;
                         fourDayWins += fourDay ? 1 : 0;
-                        points += worth.win();
                     } else if (finish.lost(clubId)) {
                         lost++;
                     } else {
                         tied++;
-                        points += worth.tie();
                     }
                 }
                 // Started but not finished: a draw in a multi-day match, and no result in any other
                 case UNFINISHED -> {
                     if (canBeDrawn(format)) {
                         drawn++;
-                        points += worth.draw();
                     } else {
                         noResult++;
-                        points += worth.washedOut();
                     }
                 }
-                case NOT_STARTED -> {
-                    noResult++;
-                    points += worth.washedOut();
-                }
+                case NOT_STARTED -> noResult++;
             }
             if (!fourDay && finish.status() == Classification.Status.FINISHED) {
                 runsFor += own.runs();
@@ -193,10 +145,6 @@ public record LeagueTable(Division division, List<Standing> standings) {
             }
         }
 
-        private int total() {
-            return points - deducted;
-        }
-
         private Double netRunRate() {
             if (ballsFor == 0 || ballsAgainst == 0) {
                 return null;
@@ -204,8 +152,8 @@ public record LeagueTable(Division division, List<Standing> standings) {
             return 6.0 * runsFor / ballsFor - 6.0 * runsAgainst / ballsAgainst;
         }
 
-        private Standing standing(int position) {
-            return new Standing(position, clubId, played, won, lost, tied, drawn, noResult, fourDayWins, total(),
+        private Standing standing(int position, int points, int deducted) {
+            return new Standing(position, clubId, played, won, lost, tied, drawn, noResult, fourDayWins, points,
                     deducted, netRunRate());
         }
     }
