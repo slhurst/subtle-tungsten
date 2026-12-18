@@ -78,10 +78,9 @@ public final class CareerMapper {
         refuseUnread(snapshot.formatVersion());
         try {
             return JSON.readValue(decompress(snapshot.data()), Career.class);
+        } catch (CareerStoreException e) {
+            throw e;
         } catch (RuntimeException e) {
-            if (e instanceof CareerStoreException refused) {
-                throw refused;
-            }
             throw new CareerStoreException("The saved career can't be read", e);
         }
     }

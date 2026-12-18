@@ -221,6 +221,7 @@ class CareerFilePagesTest {
         HttpResponse<String> refused = browser.upload(file, false);
 
         assertEquals(400, refused.statusCode(), refused.body());
+        assertTrue(refused.body().contains("saved by an older version of the game"), refused.body());
         assertTrue(careers.career(browser.id()).isEmpty());
     }
 

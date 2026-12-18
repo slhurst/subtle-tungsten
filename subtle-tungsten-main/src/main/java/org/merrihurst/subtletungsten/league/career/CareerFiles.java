@@ -175,6 +175,9 @@ public class CareerFiles {
     }
 
     private static void checkResults(List<StoredResult> results) {
+        if (results.stream().anyMatch(r -> CareerMapper.isOlder(r.formatVersion()))) {
+            throw new CareerFile.Unreadable(CareerMapper.OUTDATED);
+        }
         if (results.stream().anyMatch(r -> r.json() == null || !CareerMapper.reads(r.formatVersion()))) {
             throw new CareerFile.Unreadable("A result in that career file can't be read");
         }

@@ -271,6 +271,8 @@ public class CareerRepository {
         }
         try {
             Optional<CareerStore.StoredSnapshot> latest = store.latest(clientId.toString());
+            // Only the latest snapshot is looked at: a client's rows are all of one version, as a career is only ever
+            // saved by the version that read it, and replacing an outdated one deletes them all.
             // A career saved by an older version reads as none, rather than failing every request, so that the client
             // is told and can start another, which replaces it
             entry.outdated = latest.isPresent() && CareerMapper.isOlder(latest.get().formatVersion());
