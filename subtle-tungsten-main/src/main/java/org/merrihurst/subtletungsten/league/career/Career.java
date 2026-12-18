@@ -38,8 +38,7 @@ import java.util.UUID;
  *                    {@link CoachingStaff#found} gives it its own
  * @param women       the women's sides, their pyramid and their players. A career saved before there were any reads
  *                    as none until {@link WomensSides#found} gives it its own
- * @param recordBook  the best that has been done in the career's cricket. A career saved before there was one has it
- *                    started from the players' figures when it's read
+ * @param recordBook  the best that has been done in the career's cricket
  * @param matchups    who has got whom out in the matches of the user's side. A career saved before they were kept
  *                    reads as none
  * @param difficulty    how hard the computer is to beat. A career saved before there was a choice reads as
@@ -69,79 +68,6 @@ public record Career(long seed, int season, int week, String userName, World wor
         matchups = matchups == null ? Matchups.EMPTY : matchups;
         difficulty = difficulty == null ? Difficulty.NORMAL : difficulty;
         feats = feats == null ? List.of() : List.copyOf(feats);
-    }
-
-    /**
-     * A career at normal difficulty, as every career was before there was a choice.
-     */
-    public Career(long seed, int season, int week, String userName, World world, MarketState market, Squads squads,
-                  Competition competition, Money money, ManagementState management, List<NewsItem> news,
-                  List<OwnFixture> own, UUID id, List<DecidedFixture> decided, Groundstaff groundstaff,
-                  Coaches coaches, Women women, RecordBook recordBook, Matchups matchups) {
-        this(seed, season, week, userName, world, market, squads, competition, money, management, news, own, id,
-                decided, groundstaff, coaches, women, recordBook, matchups, Difficulty.NORMAL,
-                List.of());
-    }
-
-    /**
-     * A career in which no records have been set.
-     */
-    public Career(long seed, int season, int week, String userName, World world, MarketState market, Squads squads,
-                  Competition competition, Money money, ManagementState management, List<NewsItem> news,
-                  List<OwnFixture> own, UUID id, List<DecidedFixture> decided, Groundstaff groundstaff,
-                  Coaches coaches, Women women) {
-        this(seed, season, week, userName, world, market, squads, competition, money, management, news, own, id,
-                decided, groundstaff, coaches, women, RecordBook.EMPTY, Matchups.EMPTY);
-    }
-
-    /**
-     * A career without women's sides.
-     */
-    public Career(long seed, int season, int week, String userName, World world, MarketState market, Squads squads,
-                  Competition competition, Money money, ManagementState management, List<NewsItem> news,
-                  List<OwnFixture> own, UUID id, List<DecidedFixture> decided, Groundstaff groundstaff,
-                  Coaches coaches) {
-        this(seed, season, week, userName, world, market, squads, competition, money, management, news, own, id,
-                decided, groundstaff, coaches, Women.NONE);
-    }
-
-    /**
-     * A career without coaches.
-     */
-    public Career(long seed, int season, int week, String userName, World world, MarketState market, Squads squads,
-                  Competition competition, Money money, ManagementState management, List<NewsItem> news,
-                  List<OwnFixture> own, UUID id, List<DecidedFixture> decided, Groundstaff groundstaff) {
-        this(seed, season, week, userName, world, market, squads, competition, money, management, news, own, id,
-                decided, groundstaff, Coaches.NONE);
-    }
-
-    /**
-     * A career without groundspeople.
-     */
-    public Career(long seed, int season, int week, String userName, World world, MarketState market, Squads squads,
-                  Competition competition, Money money, ManagementState management, List<NewsItem> news,
-                  List<OwnFixture> own, UUID id, List<DecidedFixture> decided) {
-        this(seed, season, week, userName, world, market, squads, competition, money, management, news, own, id,
-                decided, Groundstaff.NONE);
-    }
-
-    /**
-     * A career with nothing played ahead of its week.
-     */
-    public Career(long seed, int season, int week, String userName, World world, MarketState market, Squads squads,
-                  Competition competition, Money money, ManagementState management, List<NewsItem> news,
-                  List<OwnFixture> own, UUID id) {
-        this(seed, season, week, userName, world, market, squads, competition, money, management, news, own, id,
-                List.of());
-    }
-
-    /**
-     * A career without an {@link #id}.
-     */
-    public Career(long seed, int season, int week, String userName, World world, MarketState market, Squads squads,
-                  Competition competition, Money money, ManagementState management, List<NewsItem> news,
-                  List<OwnFixture> own) {
-        this(seed, season, week, userName, world, market, squads, competition, money, management, news, own, null);
     }
 
     public Career withId(UUID newId) {

@@ -104,7 +104,7 @@ class CareerRepositoryTest {
     private final Career career = Worlds.founded();
 
     private static CareerStore.StoredResult result(long fixtureId) {
-        return new CareerStore.StoredResult(fixtureId, 2027, 1, 1, "{}");
+        return new CareerStore.StoredResult(fixtureId, 2027, 1, CareerMapper.FORMAT_VERSION, "{}");
     }
 
     @Test
@@ -136,6 +136,38 @@ class CareerRepositoryTest {
         }, List.of(), true));
         assertEquals(career, repository.get(client).orElseThrow());
         assertEquals(1, store.deleted, "only by the start");
+    }
+
+    @Test
+    void aCareerSavedByAnOlderVersionIsRefusedAsNoneUntilAnotherReplacesIt() {
+        CareerStore.StoredSnapshot saved = CareerMapper.encode(career);
+        store.snapshots.add(new CareerStore.StoredSnapshot(saved.season(), saved.week(), saved.seasonStart(),
+                CareerMapper.FORMAT_VERSION - 1, saved.data()));
+
+        assertTrue(repository.get(client).isEmpty(), "the request doesn't fail");
+        assertTrue(repository.outdated(client));
+        assertFalse(repository.has(client));
+        assertTrue(repository.start(client, career, false), "there's nothing the user can carry on to replace");
+        assertFalse(repository.outdated(client));
+        assertEquals(career, repository.get(client).orElseThrow());
+        assertEquals(CareerMapper.FORMAT_VERSION, store.snapshots.getLast().formatVersion());
+    }
+
+    @Test
+    void aCareerSavedByANewerVersionIsAnErrorNotOutdated() {
+        CareerStore.StoredSnapshot saved = CareerMapper.encode(career);
+        store.snapshots.add(new CareerStore.StoredSnapshot(saved.season(), saved.week(), saved.seasonStart(),
+                CareerMapper.FORMAT_VERSION + 1, saved.data()));
+
+        assertThrows(CareerStore.CareerStoreException.class, () -> repository.get(client));
+        assertThrows(CareerStore.CareerStoreException.class, () -> repository.outdated(client));
+    }
+
+    @Test
+    void aCareerOfThisVersionIsNotOutdated() {
+        assertFalse(repository.outdated(client), "there's none");
+        repository.start(client, career);
+        assertFalse(new CareerRepository(store, clock).outdated(client));
     }
 
     @Test

@@ -25,6 +25,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class RecordsTest {
@@ -89,12 +90,11 @@ class RecordsTest {
 
     @Test
     void aSeasonOfCricketLeavesEveryRecordDescribable() {
-        Career career = Worlds.endOfFirstSeason();
+        Career career = Worlds.withRecordsFromFigures(Worlds.endOfFirstSeason());
         Clubs clubs = new Clubs(Worlds.CLUBS, career);
-        Career found = Records.found(career);
 
-        assertTrue(!found.recordBook().marks().isEmpty());
-        found.recordBook().marks().forEach(m -> assertTrue(!Records.describe(m, clubs).isBlank()));
+        assertFalse(career.recordBook().marks().isEmpty());
+        career.recordBook().marks().forEach(m -> assertTrue(!Records.describe(m, clubs).isBlank()));
     }
 
     @Test

@@ -5,7 +5,11 @@ import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.CareerService;
 import org.merrihurst.subtletungsten.league.career.OwnFixture;
 import org.merrihurst.subtletungsten.model.Match;
+import org.merrihurst.subtletungsten.league.career.Worlds;
 import org.merrihurst.subtletungsten.persistence.CareerFile;
+import org.merrihurst.subtletungsten.persistence.CareerFileKey;
+import org.merrihurst.subtletungsten.persistence.CareerMapper;
+import org.merrihurst.subtletungsten.persistence.CareerStore;
 import org.merrihurst.subtletungsten.repository.MatchRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -14,11 +18,13 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.net.CookieManager;
+import java.net.HttpCookie;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -37,6 +43,12 @@ class CareerFilePagesTest {
 
     @Autowired
     MatchRepository matches;
+
+    @Autowired
+    CareerFileKey key;
+
+    @Autowired
+    CareerStore store;
 
     /**
      * A browser of its own, with its own cookie.
@@ -78,6 +90,17 @@ class CareerFilePagesTest {
                     .header("Content-Type", "multipart/form-data; boundary=" + boundary)
                     .POST(HttpRequest.BodyPublishers.ofByteArray(body.toByteArray())).build(),
                     HttpResponse.BodyHandlers.ofString());
+        }
+
+        /**
+         * Makes this browser the client's, before the app has seen it.
+         */
+        void as(UUID clientId) {
+            HttpCookie cookie = new HttpCookie(ClientSession.CLIENT_ID_COOKIE, clientId.toString());
+            cookie.setPath("/");
+            // As a server's Set-Cookie is, rather than in RFC 2965's form, which the app doesn't read
+            cookie.setVersion(0);
+            cookies.getCookieStore().add(URI.create("http://localhost:" + port), cookie);
         }
 
         UUID id() {
@@ -162,6 +185,60 @@ class CareerFilePagesTest {
         assertEquals(first.get("/career").contains("Back to the match"),
                 second.get("/career").contains("Back to the match"));
         assertEquals(original, career(first), "the browser it came from is left alone");
+    }
+
+    /**
+     * @return a snapshot of a founded career as an older version of the app would have labelled it
+     */
+    private static CareerStore.StoredSnapshot olderSnapshot() {
+        CareerStore.StoredSnapshot saved = CareerMapper.encode(Worlds.founded());
+        return new CareerStore.StoredSnapshot(saved.season(), saved.week(), saved.seasonStart(),
+                CareerMapper.FORMAT_VERSION - 1, saved.data());
+    }
+
+    @Test
+    void aFileFromAnOlderVersionIsRefusedWithAReason() throws Exception {
+        byte[] file = CareerFile.write(new CareerFile.Contents(olderSnapshot(), List.of(), List.of()), key.get());
+        Browser browser = new Browser();
+        browser.get("/");
+
+        HttpResponse<String> refused = browser.upload(file, false);
+
+        assertEquals(400, refused.statusCode(), refused.body());
+        assertTrue(refused.body().contains("saved by an older version of the game"), refused.body());
+        assertTrue(careers.career(browser.id()).isEmpty());
+    }
+
+    @Test
+    void aFileWithAResultFromAnOlderVersionIsRefused() throws Exception {
+        CareerStore.StoredResult older = new CareerStore.StoredResult(1, 2027, 1, CareerMapper.FORMAT_VERSION - 1,
+                "{}");
+        byte[] file = CareerFile.write(new CareerFile.Contents(CareerMapper.encode(Worlds.founded()), List.of(),
+                List.of(older)), key.get());
+        Browser browser = new Browser();
+        browser.get("/");
+
+        HttpResponse<String> refused = browser.upload(file, false);
+
+        assertEquals(400, refused.statusCode(), refused.body());
+        assertTrue(refused.body().contains("saved by an older version of the game"), refused.body());
+        assertTrue(careers.career(browser.id()).isEmpty());
+    }
+
+    @Test
+    void aStoredCareerFromAnOlderVersionIsRefusedAndANewOneOffered() throws Exception {
+        UUID client = UUID.randomUUID();
+        store.save(client.toString(), olderSnapshot(), List.of());
+        Browser browser = new Browser();
+        browser.as(client);
+
+        String page = browser.get("/career");
+
+        assertTrue(page.contains("Start a career"), page);
+        assertTrue(page.contains("Your career was saved by an older version of the game"), page);
+        browser.post("/career/new", "name=Sam&club=18&seed=42");
+        assertTrue(careers.career(client).isPresent());
+        assertFalse(browser.get("/career/new").contains("saved by an older version"));
     }
 
     @Test

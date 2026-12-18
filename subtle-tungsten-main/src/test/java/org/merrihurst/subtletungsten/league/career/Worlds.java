@@ -5,9 +5,17 @@ import org.jooq.impl.DSL;
 import org.merrihurst.subtletungsten.engine.RainForecast;
 import org.merrihurst.subtletungsten.league.FixtureSimulator;
 import org.merrihurst.subtletungsten.league.event.EventPlayer;
+import org.merrihurst.subtletungsten.league.records.RecordBook;
+import org.merrihurst.subtletungsten.league.records.RecordKind;
+import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.league.world.PlayerGenerator;
 import org.merrihurst.subtletungsten.league.world.WorldGenerator;
 import org.merrihurst.subtletungsten.repository.ClubRepository;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
 
 /**
  * An engine over the static data, for tests of careers.
@@ -73,6 +81,33 @@ public final class Worlds {
      * Where Continue stopped in the first season, in order, with the career's season and week when it did.
      */
     public record Stop(Decision decision, int season, int week) {
+    }
+
+    /**
+     * @return the career with a record book of its players' highest scores and best figures, from their figures, for
+     * tests that need records but play {@link QuickFixtures}, which set none
+     */
+    public static Career withRecordsFromFigures(Career career) {
+        Map<Integer, String> names = Records.names(career);
+        List<RecordBook.Mark> marks = new ArrayList<>();
+        career.squads().records().entrySet().stream().sorted(Map.Entry.comparingByKey()).forEach(player -> {
+            var holder = List.of(new RecordBook.Holder(player.getKey(),
+                    names.getOrDefault(player.getKey(), "A former player")));
+            for (var entry : player.getValue().entries()) {
+                var line = entry.line();
+                var category = ClubIds.categoryOf(entry.clubId());
+                if (line.highScore() > 0) {
+                    marks.add(new RecordBook.Mark(RecordKind.HIGHEST_SCORE, category, entry.format(), 0, 0,
+                            line.highScore(), 0, holder, entry.clubId(), 0, entry.season(), 0));
+                }
+                if (line.bestWickets() > 0 && line.bestRuns() != null) {
+                    marks.add(new RecordBook.Mark(RecordKind.BEST_FIGURES, category, entry.format(), 0, 0,
+                            line.bestWickets(), line.bestRuns(), holder, entry.clubId(), 0, entry.season(), 0));
+                }
+            }
+        });
+        marks.sort(Comparator.comparingInt(RecordBook.Mark::season));
+        return career.withRecordBook(RecordBook.EMPTY.with(marks));
     }
 
     /**

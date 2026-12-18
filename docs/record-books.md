@@ -33,11 +33,6 @@ breaks nothing.
   the user's game are news whoever sets them; partnerships and chases only when the user's side or ground is involved,
   as a young career breaks them weekly. A new all-time leading run scorer or wicket taker of the user's side is news.
 
-## Older careers
-
-A career saved before the book has its highest scores and best figures started from its players' figures
-(`Records.found`), without opponents. Partnerships, totals and chases start empty. No format version change is needed.
-
 ## Left open
 
 - Matches the user plays outside their career set no records.

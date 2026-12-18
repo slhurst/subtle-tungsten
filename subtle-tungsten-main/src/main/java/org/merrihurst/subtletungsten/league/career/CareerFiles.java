@@ -148,7 +148,7 @@ public class CareerFiles {
         try {
             return CareerMapper.decode(contents.career());
         } catch (CareerStoreException e) {
-            // The mapper's message says which format it is, which is what a file from a later version needs
+            // The mapper's message says whether an older or a newer version made it, which is what the user needs
             throw new CareerFile.Unreadable(e.getMessage(), e);
         }
     }
@@ -175,7 +175,10 @@ public class CareerFiles {
     }
 
     private static void checkResults(List<StoredResult> results) {
-        if (results.stream().anyMatch(r -> r.json() == null || r.formatVersion() > CareerMapper.FORMAT_VERSION)) {
+        if (results.stream().anyMatch(r -> CareerMapper.isOlder(r.formatVersion()))) {
+            throw new CareerFile.Unreadable(CareerMapper.OUTDATED);
+        }
+        if (results.stream().anyMatch(r -> r.json() == null || !CareerMapper.reads(r.formatVersion()))) {
             throw new CareerFile.Unreadable("A result in that career file can't be read");
         }
     }

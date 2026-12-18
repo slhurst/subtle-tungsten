@@ -3,7 +3,6 @@ package org.merrihurst.subtletungsten.web.controller;
 import com.samskivert.mustache.Mustache;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.career.Career;
-import org.merrihurst.subtletungsten.league.career.Records;
 import org.merrihurst.subtletungsten.league.career.Worlds;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -21,7 +20,7 @@ class CareerRecordsControllerTest {
 
     @Test
     void theRecordsAndTheClubsLeadersAreShown() {
-        Career career = Records.found(Worlds.endOfFirstSeason());
+        Career career = Worlds.withRecordsFromFigures(Worlds.endOfFirstSeason());
         CareerRecordsController.RecordsPage page = CareerRecordsController.page(career, Worlds.CLUBS, "MEN", "T20",
                 null);
 
