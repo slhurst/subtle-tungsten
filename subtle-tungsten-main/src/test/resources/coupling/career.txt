@@ -31,6 +31,9 @@ league -> engine.mind.Captain
 league -> engine.mind.MatchMinds
 league -> engine.mind.RulebookCaptain
 league -> league.cricket.Cricketer
+league -> league.cricket.InningsScore
+league -> league.cricket.ScoreSummary
+league -> league.cricket.SideScore
 league -> model.BallResult
 league -> model.Difficulty
 league -> model.HeadToHead
@@ -52,9 +55,6 @@ league -> model.pitch.PitchType
 league -> model.pitch.PitchWear
 league -> model.players.Player
 league -> model.players.Team
-league -> model.result.InningsScore
-league -> model.result.ScoreSummary
-league -> model.result.SideScore
 league -> model.scorekeeping.Innings
 league -> model.scorekeeping.InningsStatus
 league -> model.scorekeeping.Over
@@ -70,6 +70,7 @@ league.career -> engine.moment.Stakes
 league.career -> engine.moment.Stands
 league.career -> league.cricket.Cricketer
 league.career -> league.cricket.Role
+league.career -> league.cricket.ScoreSummary
 league.career -> match.MatchService
 league.career -> match.MatchSetup
 league.career -> match.Occasions
@@ -91,7 +92,6 @@ league.career -> model.pitch.PitchType
 league.career -> model.players.Player
 league.career -> model.players.Squad
 league.career -> model.players.Team
-league.career -> model.result.ScoreSummary
 league.career -> org.springframework.beans.factory.annotation.Autowired
 league.career -> org.springframework.beans.factory.annotation.Value
 league.career -> org.springframework.stereotype.Component
@@ -110,31 +110,33 @@ league.commerce -> org.springframework.stereotype.Component
 league.commerce -> repository.CareerRepository
 league.commerce -> repository.ClubRepository
 
+league.competition -> league.cricket.InningsScore
+league.competition -> league.cricket.ScoreSummary
+league.competition -> league.cricket.SideScore
 league.competition -> model.Category
-league.competition -> model.result.InningsScore
-league.competition -> model.result.ScoreSummary
-league.competition -> model.result.SideScore
 
 league.finance -> engine.Groundkeeping
 league.finance -> model.Category
 league.finance -> model.Weather
 
+league.groundspeople -> league.cricket.InningsScore
+league.groundspeople -> league.cricket.ScoreSummary
 league.groundspeople -> model.pitch.PitchRequest
 league.groundspeople -> model.pitch.PitchType
 league.groundspeople -> model.players.BowlingAttributes
 league.groundspeople -> model.players.Player
-league.groundspeople -> model.result.InningsScore
-league.groundspeople -> model.result.ScoreSummary
 
 league.history -> engine.mind.MatchMinds
+league.history -> league.cricket.ScoreSummary
+league.history -> league.cricket.SideScore
 league.history -> model.Category
-league.history -> model.result.ScoreSummary
-league.history -> model.result.SideScore
 league.history -> org.springframework.stereotype.Component
 
 league.market -> model.Difficulty
 
 league.records -> engine.moment.RecordBars
+league.records -> league.cricket.InningsScore
+league.records -> league.cricket.ScoreSummary
 league.records -> model.BallResult
 league.records -> model.Category
 league.records -> model.Dismissals
@@ -145,8 +147,6 @@ league.records -> model.MatchType
 league.records -> model.WicketType
 league.records -> model.players.Player
 league.records -> model.players.Team
-league.records -> model.result.InningsScore
-league.records -> model.result.ScoreSummary
 league.records -> model.scorekeeping.Innings
 league.records -> model.scorekeeping.Over
 league.records -> model.scorekeeping.PartOver

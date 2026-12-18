@@ -1,7 +1,7 @@
 package org.merrihurst.subtletungsten.league.competition;
 
-import org.merrihurst.subtletungsten.model.result.ScoreSummary;
-import org.merrihurst.subtletungsten.model.result.SideScore;
+import org.merrihurst.subtletungsten.league.cricket.ScoreSummary;
+import org.merrihurst.subtletungsten.league.cricket.SideScore;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.versus.Outcome;
 import org.merrihurst.subtletungsten.model.league.*;

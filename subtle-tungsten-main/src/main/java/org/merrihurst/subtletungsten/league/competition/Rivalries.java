@@ -1,11 +1,11 @@
 package org.merrihurst.subtletungsten.league.competition;
 
-import org.merrihurst.subtletungsten.model.result.ScoreSummary;
+import org.merrihurst.subtletungsten.league.cricket.ScoreSummary;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
-import org.merrihurst.subtletungsten.model.result.InningsScore;
+import org.merrihurst.subtletungsten.league.cricket.InningsScore;
 import org.merrihurst.subtletungsten.model.league.Rivalry;
 
 import java.util.ArrayList;

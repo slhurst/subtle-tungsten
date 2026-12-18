@@ -1,13 +1,13 @@
 package org.merrihurst.subtletungsten.repository;
 
-import org.merrihurst.subtletungsten.model.result.ScoreSummary;
+import org.merrihurst.subtletungsten.league.cricket.ScoreSummary;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.career.Advance;
 import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.Worlds;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
 import org.merrihurst.subtletungsten.league.versus.Outcome;
-import org.merrihurst.subtletungsten.model.result.SideScore;
+import org.merrihurst.subtletungsten.league.cricket.SideScore;
 import org.merrihurst.subtletungsten.persistence.CareerMapper;
 import org.merrihurst.subtletungsten.persistence.CareerStore;
 import org.merrihurst.subtletungsten.repository.CareerRepository.Change;

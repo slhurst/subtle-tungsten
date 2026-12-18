@@ -1,6 +1,6 @@
 package org.merrihurst.subtletungsten.league.records;
 
-import org.merrihurst.subtletungsten.model.result.ScoreSummary;
+import org.merrihurst.subtletungsten.league.cricket.ScoreSummary;
 import com.google.common.collect.ImmutableList;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.board.UserSeason;
@@ -16,9 +16,9 @@ import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
-import org.merrihurst.subtletungsten.model.result.InningsScore;
+import org.merrihurst.subtletungsten.league.cricket.InningsScore;
 import org.merrihurst.subtletungsten.league.versus.Outcome;
-import org.merrihurst.subtletungsten.model.result.SideScore;
+import org.merrihurst.subtletungsten.league.cricket.SideScore;
 
 import java.util.Arrays;
 import java.util.EnumSet;

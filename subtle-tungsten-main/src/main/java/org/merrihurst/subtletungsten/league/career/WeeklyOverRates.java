@@ -1,6 +1,6 @@
 package org.merrihurst.subtletungsten.league.career;
 
-import org.merrihurst.subtletungsten.model.result.ScoreSummary;
+import org.merrihurst.subtletungsten.league.cricket.ScoreSummary;
 import org.merrihurst.subtletungsten.league.competition.PointsDeduction;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;

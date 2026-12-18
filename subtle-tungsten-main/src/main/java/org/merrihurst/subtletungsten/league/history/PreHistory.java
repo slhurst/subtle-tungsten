@@ -1,6 +1,6 @@
 package org.merrihurst.subtletungsten.league.history;
 
-import org.merrihurst.subtletungsten.model.result.ScoreSummary;
+import org.merrihurst.subtletungsten.league.cricket.ScoreSummary;
 import org.merrihurst.subtletungsten.league.competition.ClubMove;
 import org.merrihurst.subtletungsten.league.competition.CupDraw;
 import org.merrihurst.subtletungsten.league.competition.CupRound;
@@ -30,7 +30,7 @@ import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.league.versus.Outcome;
 import org.merrihurst.subtletungsten.model.league.Region;
 import org.merrihurst.subtletungsten.model.league.Rivalry;
-import org.merrihurst.subtletungsten.model.result.SideScore;
+import org.merrihurst.subtletungsten.league.cricket.SideScore;
 import org.merrihurst.subtletungsten.model.league.Stand;
 import org.springframework.stereotype.Component;
 
