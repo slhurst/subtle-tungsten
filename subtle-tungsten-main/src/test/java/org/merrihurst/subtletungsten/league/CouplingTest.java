@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.league;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
@@ -12,9 +13,9 @@ import java.util.List;
 import java.util.Set;
 import java.util.SortedSet;
 
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.FieldSource;
-import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.Coupling.Dependency;
 import org.merrihurst.subtletungsten.league.Coupling.Rule;
 
@@ -163,5 +164,31 @@ class CouplingTest {
                         Dependency.parse("league.career -> org.jooq.impl.DSL"),
                         Dependency.parse("league.career -> org.springframework.stereotype.Service")),
                 CAREER.breaches(Coupling.of(source)));
+    }
+
+    @Test
+    void allowanceListsSkipCommentsAndBlankLines() {
+        assertEquals(Set.of(Dependency.parse("league -> engine.Form")),
+                Coupling.allowances(List.of("# why", "", "  league -> engine.Form  ")));
+    }
+
+    @Test
+    void malformedAllowanceIsRefused() {
+        assertThrows(IllegalArgumentException.class, () -> Dependency.parse("league engine.Form"));
+    }
+
+    @Test
+    void importItCannotReadFails() {
+        String source = """
+                package org.merrihurst.subtletungsten.league;
+
+                import org.merrihurst.subtletungsten.engine.lowercase.member;
+                """;
+        assertThrows(IllegalStateException.class, () -> Coupling.of(source));
+    }
+
+    @Test
+    void missingSourcesFail() {
+        assertThrows(IllegalStateException.class, () -> Coupling.of(List.of(Path.of("no/such/sources"))));
     }
 }

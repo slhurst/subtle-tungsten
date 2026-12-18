@@ -24,7 +24,9 @@ import java.util.stream.Stream;
  * <p>
  * It reads the sources rather than the compiled classes, which needs no new library and also sees what only a
  * comment's link or an annotation names. A fully qualified name of the project's in the code counts just as an import
- * does, so a coupling can't hide by not being imported. A library's type counts only when imported.
+ * does, so a coupling can't hide by not being imported, and that includes one in a string, a comment or a Javadoc
+ * link: a ratchet is better too strict than blind. A library's type counts only when imported. A type of the file's own
+ * package, which needs no import, isn't seen, so a rule can only be about other packages.
  */
 final class Coupling {
 
@@ -39,6 +41,8 @@ final class Coupling {
     /** An import of anything's, up to its top-level type or a wildcard. */
     private static final Pattern IMPORT =
             Pattern.compile("^import\\s+(?:static\\s+)?((?:[a-z]\\w*\\.)+(?:[A-Z]\\w*|\\*))", Pattern.MULTILINE);
+
+    private static final Pattern ANY_IMPORT = Pattern.compile("^import\\s", Pattern.MULTILINE);
 
     private Coupling() {
     }
@@ -114,10 +118,17 @@ final class Coupling {
             found.add(new Dependency(from, project.group(1) + project.group(2)));
         }
         Matcher imported = IMPORT.matcher(body);
+        int understood = 0;
         while (imported.find()) {
+            understood++;
             if (!imported.group(1).startsWith(ROOT)) {
                 found.add(new Dependency(from, imported.group(1)));
             }
+        }
+        // An import the patterns can't read would be a coupling that nothing sees, so it fails rather than pass.
+        long imports = ANY_IMPORT.matcher(body).results().count();
+        if (understood != imports) {
+            throw new IllegalStateException("Can't read every import of a file in " + from);
         }
         return found;
     }
@@ -126,6 +137,10 @@ final class Coupling {
     static SortedSet<Dependency> of(List<Path> sourceRoots) {
         SortedSet<Dependency> found = new TreeSet<>();
         for (Path root : sourceRoots) {
+            if (!Files.isDirectory(root)) {
+                throw new IllegalStateException("No sources at " + root.toAbsolutePath()
+                        + ": the paths are the module's, so run the test from subtle-tungsten-main, as Maven does");
+            }
             try (Stream<Path> files = Files.walk(root)) {
                 for (Path file : files.filter(f -> f.toString().endsWith(".java")).toList()) {
                     found.addAll(of(Files.readString(file, StandardCharsets.UTF_8)));
