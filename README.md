@@ -250,7 +250,9 @@ renewed leave. A computer club never trades for you. Before the season the compu
 role they're short of, so the players whose contracts have just run out are yours to look at first.
 
 Careers are saved in `~/.subtle-tungsten/careers.db` (`subtletungsten.careers-db`), the last four weeks and the start
-of each of the last ten seasons, so a restart picks up where you were.
+of each of the last ten seasons, so a restart picks up where you were. A career saved, or downloaded, by an older version
+of the app can't be carried on: the app says so on the page that starts a career, and starting or uploading another
+replaces it.
 
 A browser's career can be downloaded from the career menu, and uploaded on the page that starts a career, so that
 clearing cookies needn't lose it. The file is signed with `career-files.key`, kept beside the careers database, and only
