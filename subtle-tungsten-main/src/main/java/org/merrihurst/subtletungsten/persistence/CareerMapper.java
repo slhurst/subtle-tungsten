@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.persistence;
 
 import org.merrihurst.subtletungsten.league.career.Career;
+import org.merrihurst.subtletungsten.league.career.CricketExtensions;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
 import org.merrihurst.subtletungsten.persistence.CareerStore.CareerStoreException;
 import org.merrihurst.subtletungsten.persistence.CareerStore.StoredResult;
@@ -28,14 +29,17 @@ import java.util.zip.GZIPOutputStream;
 public final class CareerMapper {
 
     /**
-     * Version 13 saves a player's attributes as their sport's athlete ({@link AthleteCodec}), under the name
-     * {@code athlete} rather than {@code player}.
-     * <p>
      * Version 12 dropped the steps that brought older saves up to date, as the career is reshaped into a framework that
      * other sports can use (see {@code docs/sports-framework.md}). Every save before it is refused, so that none is
      * read without the steps it was written to need.
+     * <p>
+     * Version 13 moved the groundspeople into the career's extensions ({@link ExtensionStates}). A save of 12 would
+     * read as a career with none, so it's refused like the rest.
+     * <p>
+     * Version 14 saves a player's attributes as their sport's athlete ({@link AthleteCodec}), under the name
+     * {@code athlete} rather than {@code player}.
      */
-    public static final int FORMAT_VERSION = 13;
+    public static final int FORMAT_VERSION = 14;
 
     /**
      * What the user is told of a career saved by an older version of the app.
@@ -50,6 +54,7 @@ public final class CareerMapper {
             .disable(DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES)
             .addModule(CompactRecords.module())
             .addModule(AthleteCodec.cricket())
+            .addModule(ExtensionStates.module(CricketExtensions.ALL))
             .build();
 
     private CareerMapper() {

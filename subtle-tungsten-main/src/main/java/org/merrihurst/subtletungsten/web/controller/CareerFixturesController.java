@@ -10,6 +10,7 @@ import org.merrihurst.subtletungsten.league.career.Clubs;
 import org.merrihurst.subtletungsten.league.commerce.Commerce;
 import org.merrihurst.subtletungsten.league.commerce.GroundstaffService;
 import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
+import org.merrihurst.subtletungsten.league.groundspeople.Groundstaff;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
@@ -165,8 +166,8 @@ public class CareerFixturesController {
         if (!askable) {
             return new OwnLine(line, false, List.of());
         }
-        PitchType standing = career.groundstaff().requests().standing(club, fixture.format());
-        PitchType single = career.groundstaff().requests().single().get(fixture.id());
+        PitchType standing = career.extension(Groundstaff.EXTENSION).requests().standing(club, fixture.format());
+        PitchType single = career.extension(Groundstaff.EXTENSION).requests().single().get(fixture.id());
         String none = standing == null ? "As it comes" : "As you usually ask (" + CareerStadiumController.pitch(standing)
                 .toLowerCase(Locale.UK) + ")";
         return new OwnLine(line, true, CareerStadiumController.choices(single, none));
