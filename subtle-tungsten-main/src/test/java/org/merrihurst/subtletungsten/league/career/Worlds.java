@@ -4,6 +4,7 @@ import org.jooq.CloseableDSLContext;
 import org.jooq.impl.DSL;
 import org.merrihurst.subtletungsten.engine.RainForecast;
 import org.merrihurst.subtletungsten.league.FixtureSimulator;
+import org.merrihurst.subtletungsten.league.event.EventPlayer;
 import org.merrihurst.subtletungsten.league.world.PlayerGenerator;
 import org.merrihurst.subtletungsten.league.world.WorldGenerator;
 import org.merrihurst.subtletungsten.repository.ClubRepository;
@@ -28,18 +29,23 @@ public final class Worlds {
         QUICK = engine(players, computer, new QuickFixtures());
     }
 
-    private static CareerEngine engine(PlayerGenerator players, ComputerChoices computer, FixtureSimulator simulator) {
-        return new CareerEngine(CLUBS, new org.merrihurst.subtletungsten.league.world.YoungPlayers(players), new WorldGenerator(players), simulator,
+    /**
+     * The user's own fixtures are always summed up by the real simulator, as they're real matches; only the others
+     * are the given player's.
+     */
+    private static CareerEngine engine(PlayerGenerator players, ComputerChoices computer, EventPlayer events) {
+        return new CareerEngine(CLUBS, new org.merrihurst.subtletungsten.league.world.YoungPlayers(players), new WorldGenerator(players),
+                new FixtureSimulator(new RainForecast()), events,
                 new PreHistoryBeginnings(new org.merrihurst.subtletungsten.league.history.PreHistory(players), CLUBS), computer, new UserClubChoices(computer));
     }
 
     /**
-     * @return the same engine over another simulator
+     * @return the same engine with other fixtures than the user's played by the given player
      */
-    static CareerEngine over(FixtureSimulator simulator) {
+    static CareerEngine over(EventPlayer events) {
         PlayerGenerator players = new PlayerGenerator();
         ComputerChoices computer = new ComputerChoices(CLUBS);
-        return engine(players, computer, simulator);
+        return engine(players, computer, events);
     }
 
     /**
