@@ -26,7 +26,7 @@ These were decided by Sam on 2026-12-18 and shouldn't be reopened without asking
 | 5. Separate the versus layer | Not started | |
 | 6. Extensions | Done | #413, #416 |
 | 7. Module split | Not started | |
-| 8. Web | In progress | #425 |
+| 8. Web | In progress: `Glossary`, `StatBook` ratings on the squad and academy | #425, #426 |
 | 9. Proof: a minimal motorsport | Not started | |
 
 ## Where the code stood when this was written
@@ -286,6 +286,26 @@ Add what later phases need to know here: where a seam ended up different from th
 - **What's left on `Career`.** `coaches` and `difficulty` aren't cricket's. `women` is the open question of several
   competitions in one career, and `Groundspeople.found` and `CoachingStaff.found` still run when a career is founded,
   which the core's founding will need to take from the sport.
+
+### Web (phase 8, first part)
+
+- **Two seams, both in `league.sport`.** `Glossary` is a record of the words a sport lends the pages, an entry added
+  when a page needs one and each documented with motorsport's; `StatBook` is which ratings a page shows of a player and
+  a player's figure in each. Both reach the pages from `CareerPages` (`GLOSSARY` on every page's `Menu`, `STAT_BOOK`
+  where a page lists ratings), as cricket's for now: once a career is founded with a `Sport`, they're its.
+- **The guard rail is `CareerWordsTest`.** It scans every `career*` template and the partials it includes for cricket
+  words against `src/test/resources/glossary/career-pages.txt`, which can only shrink. Pages only cricket has (the
+  pick page, the scorecard, the record book, the match's partials) are left out, to move to cricket's side in phase 7.
+- **What's left on the list:**
+  - The market, whose filters (`minBatting`, `minBowling`, `minKeeping`) reach into the market's search, and whose
+    bowling-type and keeping columns aren't ratings every player has. The `StatBook` wants filterable ratings that a
+    player may lack.
+  - The player pages' summaries, which add the bowling type and keeping.
+  - Season and career figures (runs, wickets, the stats page and the review's leaders), which wait on phase 3's split
+    of a performance into the core's part and cricket's payload, and want a `StatBook` of statistics.
+  - The tables' net-run-rate tie-break, which phase 3's `PointsRule` should describe itself.
+  - The groundspeople's pitch requests (an extension's) and the ground's description (pitch, boundary).
+  - Two false positives: a contract that "runs" out and a sponsorship's "Runs".
 
 ### Player and line-up seams (phase 4)
 

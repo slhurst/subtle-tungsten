@@ -16,7 +16,7 @@ public record Glossary(String coaching) {
 
     public Glossary {
         Objects.requireNonNull(coaching, "coaching");
-        if (!coaching.endsWith(".")) {
+        if (!coaching.strip().endsWith(".")) {
             throw new IllegalArgumentException("coaching is a sentence, which the page follows with the next: " + coaching);
         }
     }

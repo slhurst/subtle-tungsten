@@ -6,8 +6,6 @@
 # Some lines aren't cricket at all but English the pattern can't tell apart: a contract that "runs" out, a
 # sponsorship's "runs". They stay until their page is reworded.
 
-careerAcademy batting
-careerAcademy bowling
 careerClub pitch
 careerMarket batting
 careerMarket bowling
@@ -30,8 +28,6 @@ careerReview runs
 careerReview wickets
 careerSeason pitch
 careerSponsors runs
-careerSquad batting
-careerSquad bowling
 careerSquad runs
 careerSquad wickets
 careerStadium pitch

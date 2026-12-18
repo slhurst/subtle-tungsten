@@ -31,13 +31,13 @@
                 <div class="table-responsive">
                     <table class="table table-sm align-middle" id="academy">
                         <thead>
-                        <tr><th>Player</th><th>Role</th><th class="text-end">Age</th><th class="text-end">Ability</th><th class="text-end" title="What they may grow into">Potential</th><th class="text-end" title="Batting rating">Bat</th><th class="text-end" title="Bowling rating">Bowl</th><th><span class="visually-hidden">Promote or let go</span></th></tr>
+                        <tr><th>Player</th><th>Role</th><th class="text-end">Age</th><th class="text-end">Ability</th><th class="text-end" title="What they may grow into">Potential</th>{{#ratingColumns}}<th class="text-end" title="{{title}}">{{heading}}</th>{{/ratingColumns}}<th><span class="visually-hidden">Promote or let go</span></th></tr>
                         </thead>
                         <tbody>
                         {{#players}}
                         <tr>
                             <td class="text-nowrap">{{name}}{{#leaving}} <span class="badge text-bg-warning" title="Leaves this winter unless promoted">Last year</span>{{/leaving}}</td>
-                            <td>{{role}}</td><td class="text-end">{{age}}</td><td class="text-end">{{ability}}</td><td class="text-end">{{potential}}</td><td class="text-end">{{batting}}</td><td class="text-end">{{bowling}}</td>
+                            <td>{{role}}</td><td class="text-end">{{age}}</td><td class="text-end">{{ability}}</td><td class="text-end">{{potential}}</td>{{#ratings}}<td class="text-end">{{value}}</td>{{/ratings}}
                             <td class="text-end text-nowrap">
                                 <form method="post" action="/career/academy/promote" class="d-inline">
                                     <input type="hidden" name="id" value="{{id}}">
