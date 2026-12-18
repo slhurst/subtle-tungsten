@@ -160,17 +160,8 @@ league.records -> model.scorekeeping.PartOver
 
 league.squad -> league.cricket.CricketFigures
 
-league.world -> league.cricket.Cricketer
 league.world -> model.Category
 league.world -> model.pitch.PitchType
-league.world -> model.players.BattingAttributes
-league.world -> model.players.BattingHand
-league.world -> model.players.BowlingArm
-league.world -> model.players.BowlingAttributes
-league.world -> model.players.BowlingStyle
-league.world -> model.players.CaptaincyAttributes
-league.world -> model.players.FieldingAttributes
-league.world -> model.players.Player
 league.world -> org.springframework.stereotype.Component
 
 model.league -> model.Category

@@ -5,6 +5,7 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.merrihurst.subtletungsten.Slow;
 import org.merrihurst.subtletungsten.engine.RainForecast;
+import org.merrihurst.subtletungsten.league.cricket.CricketAthletes;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.league.world.Nationality;
 import org.merrihurst.subtletungsten.league.world.PlayerBrief;
@@ -56,7 +57,7 @@ class RainRuleCalibrationTest {
             PlayerRole.PACE_BOWLER, PlayerRole.PACE_BOWLER, PlayerRole.SPINNER, PlayerRole.SPINNER};
 
     private final FixtureSimulator simulator = new FixtureSimulator(new RainForecast());
-    private final PlayerGenerator generator = new PlayerGenerator();
+    private final PlayerGenerator generator = new PlayerGenerator(CricketAthletes.INSTANCE);
 
     /**
      * The runs still to come from every point of a sample of innings, by overs left and wickets lost.

@@ -26,7 +26,7 @@ public final class CricketConditioning implements Conditioning {
     public static final CricketConditioning INSTANCE = new CricketConditioning();
 
     /** The part of a match's drawn form that is luck on the day rather than carried. */
-    static final double DAY_SHARE = 1.0 / 3;
+    private static final double DAY_SHARE = 1.0 / 3;
 
     @Override
     public PlayerCondition atStartOfSeason(RandomGenerator random) {
