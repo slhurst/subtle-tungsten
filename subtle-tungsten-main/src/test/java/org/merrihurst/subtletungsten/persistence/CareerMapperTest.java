@@ -24,6 +24,9 @@ import org.merrihurst.subtletungsten.model.league.SideScore;
 import org.merrihurst.subtletungsten.persistence.CareerStore.CareerStoreException;
 import org.merrihurst.subtletungsten.persistence.CareerStore.StoredResult;
 import org.merrihurst.subtletungsten.persistence.CareerStore.StoredSnapshot;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ObjectNode;
 
 import java.util.List;
 import java.util.Map;
@@ -286,5 +289,15 @@ class CareerMapperTest {
     void everyFeatureOfACricketCareerHasAKeyOfItsOwn() {
         assertEquals(CricketExtensions.ALL.size(),
                 CricketExtensions.ALL.stream().map(Extension::key).distinct().count());
+    }
+
+    @Test
+    void aFeatureSavedAsNullReadsAsItsInitialState() throws Exception {
+        ObjectMapper mapper = JsonMapper.builder().build();
+        ObjectNode tree = (ObjectNode) mapper.readTree(json(CareerMapper.encode(Worlds.founded())));
+        ((ObjectNode) tree.get("extensions")).putNull("groundstaff");
+        String empty = mapper.writeValueAsString(tree);
+        Career read = CareerMapper.decode(new StoredSnapshot(2027, 0, true, CareerMapper.FORMAT_VERSION, gzip(empty)));
+        assertEquals(Groundstaff.NONE, read.extension(Groundstaff.EXTENSION));
     }
 }

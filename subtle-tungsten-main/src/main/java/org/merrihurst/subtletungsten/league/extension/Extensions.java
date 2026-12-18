@@ -31,6 +31,7 @@ public record Extensions(Map<String, Object> states) {
     }
 
     /**
+     * @param state the new state, or {@code null} to give it its initial state back
      * @return these with the extension's state replaced
      */
     public <S> Extensions with(Extension<S> extension, S state) {

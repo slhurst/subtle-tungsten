@@ -67,7 +67,10 @@ final class ExtensionStates {
                     throw new IllegalArgumentException("The career has a feature this game doesn't know: "
                             + state.getKey());
                 }
-                read.put(state.getKey(), context.readTreeAsValue(state.getValue(), extension.type()));
+                // A slot written as null holds nothing, as one with its initial state does
+                if (!state.getValue().isNull()) {
+                    read.put(state.getKey(), context.readTreeAsValue(state.getValue(), extension.type()));
+                }
             }
             return new Extensions(read);
         }
