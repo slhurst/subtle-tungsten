@@ -21,7 +21,7 @@ These were decided by Sam on 2026-12-18 and shouldn't be reopened without asking
 |---|---|---|
 | 1. Guard rails | Done | #409 |
 | 2. Drop save compatibility | Done | #410 |
-| 3. Generalise the event | In progress | #412, #417, #421, #422, #424 |
+| 3. Generalise the event | In progress: phase 5's part left | #412, #417, #421, #422, #424, #427, #429, #430, #431 |
 | 4. Player and line-up seams | Seams done; `Pyramid` and the move of `Category` and `Difficulty` left | #408, #414, #418, #419, #420, #423 |
 | 5. Separate the versus layer | In progress | #412 (package), #428 |
 | 6. Extensions | Done | #413, #416 |
@@ -263,11 +263,18 @@ Add what later phases need to know here: where a seam ended up different from th
 - **A fixture lists its entrants.** `Fixture.entrants` is any number of clubs; a two-sided sport lists the side at
   home first, and only `league.versus.Sides` reads the order (`home`, `away`, `opponent`). `versus.txt` lists the core
   packages that still ask it, which is where the core still assumes two sides at a home ground.
-- **Not done yet.** These still read
-  cricket's payload or a home and away club outside `league.cricket` and `league.versus` (`career.txt` lists the
-  payload's readers): `LeagueTable` (net run rate, four-day wins), `SeasonAwards`, `SeasonStats`, `SeasonReview`,
-  `Press`, `WeeklyMoney`, `WeeklyOverRates`, `Matchmaking` and `CareerLine`. Most are cricket's and want moving to
-  `league.cricket`; the money and match-day ones are phase 5's.
+- **A table is the sport's beyond its results.** `LeagueTable` counts played, won, lost, tied, drawn and no result for
+  any number of entrants and asks a `TableRules` for the tie-breaks before lots and for its own columns
+  (`Standing.Detail`). Cricket's is `league.cricket.CricketTable` (wins, four-day wins, head to head, net run rate).
+- **The season's figures are cricket's.** `SeasonAwards`, `SeasonStats`, `SeasonReview` and `SeasonWriteUp` moved
+  to `league.cricket`. A saved `Honour` still holds cricket's `SeasonReview`, which wants to become a payload as a
+  result's detail did once a second sport has a season to review.
+- **Left for phase 5.** Outside `league.cricket` and `league.versus`, what still reads cricket's payload is the
+  money and match-day code (`WeeklyMoney`, `WeeklyOverRates`, `Matchmaking`) and `squad.CareerLine`, which is
+  phase 5's; and `history.PreHistory`, which makes up cricket's scores for the seasons before a career, and waits on
+  the open question of whether the pre-history is the core's or the versus layer's. What still asks home or away
+  goes through `league.versus.Sides`, and `versus.txt` lists where; phase 3 is done when phase 5 has emptied those
+  lines.
 
 ### Extensions (phase 6)
 
