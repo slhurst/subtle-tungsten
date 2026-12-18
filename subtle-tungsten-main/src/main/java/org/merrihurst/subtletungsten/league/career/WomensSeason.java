@@ -1,8 +1,8 @@
 package org.merrihurst.subtletungsten.league.career;
 
 import org.merrihurst.subtletungsten.league.FixtureSetup;
-import org.merrihurst.subtletungsten.league.FixtureSimulator;
 import org.merrihurst.subtletungsten.league.PlayedFixture;
+import org.merrihurst.subtletungsten.league.event.EventPlayer;
 import org.merrihurst.subtletungsten.league.competition.CupDraw;
 import org.merrihurst.subtletungsten.league.competition.CupRound;
 import org.merrihurst.subtletungsten.league.competition.CupRoundDraw;
@@ -200,7 +200,7 @@ public final class WomensSeason {
      *
      * @param decided those of the week's women's fixtures played ahead, which are taken as they are
      */
-    static Career play(Career career, ClubRepository repository, FixtureSimulator simulator,
+    static Career play(Career career, ClubRepository repository, EventPlayer events,
                        Matchmaking.ClubChoicesFor choices, List<DecidedFixture> decided) {
         List<Fixture> fixtures = fixtures(career);
         if (fixtures.isEmpty()) {
@@ -219,7 +219,7 @@ public final class WomensSeason {
         Map<Long, FixtureResult> full = new HashMap<>();
         for (List<Fixture> day : days(fixtures)) {
             List<Fixture> todo = day.stream().filter(f -> !prepared.containsKey(f.id())).toList();
-            Map<Long, PlayedFixture> played = playing.play(todo, conditions, simulator);
+            Map<Long, PlayedFixture> played = playing.play(todo, conditions, events);
             for (Fixture fixture : day) {
                 PlayedFixture now = played.get(fixture.id());
                 DecidedFixture fixed = now == null ? prepared.get(fixture.id())
@@ -250,7 +250,7 @@ public final class WomensSeason {
      * @param cancelled asked before each day's play whether to give up
      * @return the fixtures decided, in the order they're played, or none if cancelled
      */
-    static List<DecidedFixture> decideAhead(Career career, ClubRepository repository, FixtureSimulator simulator,
+    static List<DecidedFixture> decideAhead(Career career, ClubRepository repository, EventPlayer events,
                                             Matchmaking.ClubChoicesFor choices, Set<Long> waiting,
                                             BooleanSupplier cancelled) {
         List<Fixture> fixtures = fixtures(career);
@@ -267,7 +267,7 @@ public final class WomensSeason {
             }
             List<Fixture> todo = day.stream().filter(f -> !waiting.contains(f.id())
                     && !unsettled.contains(f.homeClubId()) && !unsettled.contains(f.awayClubId())).toList();
-            Map<Long, PlayedFixture> played = playing.play(todo, conditions, simulator);
+            Map<Long, PlayedFixture> played = playing.play(todo, conditions, events);
             for (Fixture fixture : day) {
                 PlayedFixture now = played.get(fixture.id());
                 if (now == null) {
@@ -335,8 +335,8 @@ public final class WomensSeason {
         }
 
         Map<Long, PlayedFixture> play(List<Fixture> fixtures, Map<Integer, PlayerCondition> conditions,
-                                      FixtureSimulator simulator) {
-            List<PlayedFixture> played = simulator.playAll(fixtures.stream()
+                                      EventPlayer events) {
+            List<PlayedFixture> played = events.playAll(fixtures.stream()
                     .map(f -> matchmaking.setup(f, conditions)).toList());
             Map<Long, PlayedFixture> byId = new HashMap<>();
             for (int i = 0; i < fixtures.size(); i++) {

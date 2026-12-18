@@ -1,10 +1,9 @@
 package org.merrihurst.subtletungsten.league.career;
 
-import org.merrihurst.subtletungsten.engine.RainForecast;
 import org.merrihurst.subtletungsten.league.FixtureSetup;
 import org.merrihurst.subtletungsten.league.FixtureSide;
-import org.merrihurst.subtletungsten.league.FixtureSimulator;
 import org.merrihurst.subtletungsten.league.PlayedFixture;
+import org.merrihurst.subtletungsten.league.event.EventPlayer;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
@@ -22,16 +21,7 @@ import java.util.SplittableRandom;
  * than of how a match is played: a full season of real matches takes minutes, and this takes milliseconds. Results are
  * a function of the setup's seed, so they're as repeatable as the real thing.
  */
-final class QuickFixtures extends FixtureSimulator {
-
-    QuickFixtures() {
-        super(new RainForecast());
-    }
-
-    @Override
-    public List<PlayedFixture> playAll(List<FixtureSetup> setups) {
-        return setups.stream().map(this::play).toList();
-    }
+final class QuickFixtures implements EventPlayer {
 
     @Override
     public PlayedFixture play(FixtureSetup setup) {
