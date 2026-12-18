@@ -44,11 +44,11 @@ public final class Groundspeople {
      * hasn't and one saved before there were groundspeople hasn't.
      */
     public static Career found(Career career) {
-        if (!career.groundstaff().people().isEmpty()) {
+        if (!career.extension(Groundstaff.EXTENSION).people().isEmpty()) {
             return career;
         }
         RandomGenerator random = Streams.of(career.seed(), Purpose.GROUNDSPEOPLE, career.season(), FOUNDING_WEEK);
-        return career.withGroundstaff(GroundspersonMarket.found(career.competition().divisions(), leanings(career),
+        return career.withExtension(Groundstaff.EXTENSION, GroundspersonMarket.found(career.competition().divisions(), leanings(career),
                 career.season(), taken(career), random));
     }
 
@@ -62,7 +62,7 @@ public final class Groundspeople {
         Map<Integer, Division> divisions = career.competition().divisions();
         RandomGenerator random = Streams.of(career.seed(), Purpose.GROUNDSPEOPLE, season, WINTER_WEEK);
         Set<String> taken = taken(career);
-        GroundspersonMarket.Winter winter = GroundspersonMarket.winter(career.groundstaff(), divisions, season, taken,
+        GroundspersonMarket.Winter winter = GroundspersonMarket.winter(career.extension(Groundstaff.EXTENSION), divisions, season, taken,
                 random);
         GroundspersonMarket.Filled filled = GroundspersonMarket.fill(winter.staff(), divisions, leanings(career),
                 balances(career), season + 1, taken, random);
@@ -80,7 +80,7 @@ public final class Groundspeople {
                     + Transfers.pounds(c.annualWage()) + " a year. You can hire someone else from the stadium page")));
         }
         Groundstaff staff = filled.staff();
-        return career.withGroundstaff(staff.withRequests(staff.requests().standingOnly()));
+        return career.withExtension(Groundstaff.EXTENSION, staff.withRequests(staff.requests().standingOnly()));
     }
 
     /**
@@ -95,7 +95,7 @@ public final class Groundspeople {
         if (finances.embargoed()) {
             throw new IllegalArgumentException("A club in administration can't take on staff");
         }
-        Groundstaff staff = career.groundstaff();
+        Groundstaff staff = career.extension(Groundstaff.EXTENSION);
         GroundspersonContract current = staff.contract(clubId).orElse(null);
         long severance = severance(career, clubId);
         if (severance > Math.max(0, finances.balance())) {
@@ -111,7 +111,7 @@ public final class Groundspeople {
                 person.name(), Transfers.pounds(wage), career.season() + seasons - 1)
                 + (current == null ? "" : ". " + name(staff, current) + " has left"
                 + (severance > 0 ? " with " + Transfers.pounds(severance) + " in severance" : ""));
-        return career.withGroundstaff(hired).withMoney(money)
+        return career.withExtension(Groundstaff.EXTENSION, hired).withMoney(money)
                 .withNews(List.of(new NewsItem(career.season(), career.week(), news)));
     }
 
@@ -119,7 +119,7 @@ public final class Groundspeople {
      * @return what the club would pay its groundsperson to let them go this week, or nothing if it has none
      */
     public static long severance(Career career, int clubId) {
-        return career.groundstaff().contract(clubId)
+        return career.extension(Groundstaff.EXTENSION).contract(clubId)
                 .map(c -> GroundspersonMarket.severance(c, career.season(), career.week())).orElse(0L);
     }
 
@@ -129,8 +129,8 @@ public final class Groundspeople {
      * @param type the type to ask for, or {@code null} to take the pitch as it comes
      */
     public static Career askStanding(Career career, int clubId, CompetitionFormat format, PitchType type) {
-        Groundstaff staff = career.groundstaff();
-        return career.withGroundstaff(staff.withRequests(staff.requests().withStanding(clubId, format, type)));
+        Groundstaff staff = career.extension(Groundstaff.EXTENSION);
+        return career.withExtension(Groundstaff.EXTENSION, staff.withRequests(staff.requests().withStanding(clubId, format, type)));
     }
 
     /**
@@ -149,8 +149,8 @@ public final class Groundspeople {
                 || career.competition().results().stream().anyMatch(r -> r.fixtureId() == fixtureId)) {
             throw new IllegalArgumentException("The pitch for that fixture has been prepared");
         }
-        Groundstaff staff = career.groundstaff();
-        return career.withGroundstaff(staff.withRequests(staff.requests().withSingle(fixtureId, type)));
+        Groundstaff staff = career.extension(Groundstaff.EXTENSION);
+        return career.withExtension(Groundstaff.EXTENSION, staff.withRequests(staff.requests().withSingle(fixtureId, type)));
     }
 
     private static String name(Groundstaff staff, GroundspersonContract contract) {
@@ -183,7 +183,7 @@ public final class Groundspeople {
     private static Set<String> taken(Career career) {
         Set<String> taken = new HashSet<>();
         career.market().players().stream().map(LeaguePlayer::player).forEach(p -> taken.add(p.name()));
-        career.groundstaff().people().forEach(p -> taken.add(p.name()));
+        career.extension(Groundstaff.EXTENSION).people().forEach(p -> taken.add(p.name()));
         return taken;
     }
 }

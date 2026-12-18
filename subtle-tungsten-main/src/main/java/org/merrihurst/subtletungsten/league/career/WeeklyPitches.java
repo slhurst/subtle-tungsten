@@ -25,7 +25,7 @@ final class WeeklyPitches implements WeeklyStep {
 
     @Override
     public Career apply(Career career, Week week) {
-        Groundstaff staff = career.groundstaff();
+        Groundstaff staff = career.extension(Groundstaff.EXTENSION);
         List<SeasonDeduction> deductions = new ArrayList<>(career.competition().deductions());
         Set<Long> played = new HashSet<>();
         for (Fixture fixture : week.fixtures()) {
@@ -52,7 +52,7 @@ final class WeeklyPitches implements WeeklyStep {
                         + week.clubs().club(fixture.awayClubId()).name()));
             }
         }
-        Career recorded = career.withGroundstaff(staff.withRequests(staff.requests().without(played)));
+        Career recorded = career.withExtension(Groundstaff.EXTENSION, staff.withRequests(staff.requests().without(played)));
         return deductions.size() == career.competition().deductions().size() ? recorded
                 : recorded.withCompetition(career.competition().withDeductions(deductions));
     }

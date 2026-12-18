@@ -21,10 +21,10 @@ These were decided by Sam on 2026-12-18 and shouldn't be reopened without asking
 |---|---|---|
 | 1. Guard rails | Done | #409 |
 | 2. Drop save compatibility | Done | #410 |
-| 3. Generalise the event | In progress | versus package |
+| 3. Generalise the event | In progress | #412 |
 | 4. Player and line-up seams | Not started | |
 | 5. Separate the versus layer | Not started | |
-| 6. Extensions | Not started | |
+| 6. Extensions | In progress: the slots, with the groundspeople in one | |
 | 7. Module split | Not started | |
 | 8. Web | Not started | |
 | 9. Proof: a minimal motorsport | Not started | |

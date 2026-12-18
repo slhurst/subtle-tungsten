@@ -8,7 +8,10 @@ import org.merrihurst.subtletungsten.league.records.Feat;
 import org.merrihurst.subtletungsten.league.records.Matchups;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.career.Career;
+import org.merrihurst.subtletungsten.league.career.CricketExtensions;
 import org.merrihurst.subtletungsten.league.career.Worlds;
+import org.merrihurst.subtletungsten.league.extension.Extension;
+import org.merrihurst.subtletungsten.league.groundspeople.Groundstaff;
 import org.merrihurst.subtletungsten.league.squad.CareerLine;
 import org.merrihurst.subtletungsten.league.squad.CareerRecord;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
@@ -21,6 +24,9 @@ import org.merrihurst.subtletungsten.model.league.SideScore;
 import org.merrihurst.subtletungsten.persistence.CareerStore.CareerStoreException;
 import org.merrihurst.subtletungsten.persistence.CareerStore.StoredResult;
 import org.merrihurst.subtletungsten.persistence.CareerStore.StoredSnapshot;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ObjectNode;
 
 import java.util.List;
 import java.util.Map;
@@ -249,5 +255,49 @@ class CareerMapperTest {
         Career appointed = career.withSquads(career.squads().withDesk(career.squads().desk().withClubCaptain(42)));
         StoredSnapshot saved = CareerMapper.encode(appointed);
         assertEquals(42, CareerMapper.decode(saved).squads().desk().clubCaptain());
+    }
+
+    @Test
+    void theGroundspeopleAreSavedInTheirExtensionsSlot() throws Exception {
+        Career career = Worlds.founded();
+        StoredSnapshot saved = CareerMapper.encode(career);
+
+        assertTrue(json(saved).contains("\"extensions\":{\"groundstaff\":{\"people\":["), "saved by its key");
+        assertEquals(career.extension(Groundstaff.EXTENSION), CareerMapper.decode(saved).extension(Groundstaff.EXTENSION));
+    }
+
+    @Test
+    void aCareerWithAFeatureTheGameDoesntKnowIsRefused() throws Exception {
+        String json = json(CareerMapper.encode(Worlds.founded()));
+        String unknown = json.replace("\"extensions\":{", "\"extensions\":{\"car\":{\"rating\":3},");
+        assertNotEquals(json, unknown);
+        assertThrows(CareerStoreException.class, () -> CareerMapper.decode(new StoredSnapshot(2027, 0, true,
+                CareerMapper.FORMAT_VERSION, gzip(unknown))));
+    }
+
+    @Test
+    void aFeatureSavedInAShapeItCantHaveIsRefused() throws Exception {
+        String json = json(CareerMapper.encode(Worlds.founded()));
+        String damaged = json.replace("\"extensions\":{\"groundstaff\":{\"people\":[",
+                "\"extensions\":{\"groundstaff\":{\"people\":7,\"was\":[");
+        assertNotEquals(json, damaged);
+        assertThrows(CareerStoreException.class, () -> CareerMapper.decode(new StoredSnapshot(2027, 0, true,
+                CareerMapper.FORMAT_VERSION, gzip(damaged))));
+    }
+
+    @Test
+    void everyFeatureOfACricketCareerHasAKeyOfItsOwn() {
+        assertEquals(CricketExtensions.ALL.size(),
+                CricketExtensions.ALL.stream().map(Extension::key).distinct().count());
+    }
+
+    @Test
+    void aFeatureSavedAsNullReadsAsItsInitialState() throws Exception {
+        ObjectMapper mapper = JsonMapper.builder().build();
+        ObjectNode tree = (ObjectNode) mapper.readTree(json(CareerMapper.encode(Worlds.founded())));
+        ((ObjectNode) tree.get("extensions")).putNull("groundstaff");
+        String empty = mapper.writeValueAsString(tree);
+        Career read = CareerMapper.decode(new StoredSnapshot(2027, 0, true, CareerMapper.FORMAT_VERSION, gzip(empty)));
+        assertEquals(Groundstaff.NONE, read.extension(Groundstaff.EXTENSION));
     }
 }

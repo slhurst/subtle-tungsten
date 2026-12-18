@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.groundspeople;
 
+import org.merrihurst.subtletungsten.league.extension.Extension;
 import org.merrihurst.subtletungsten.model.league.Groundsperson;
 import org.merrihurst.subtletungsten.model.league.GroundspersonContract;
 
@@ -25,6 +26,11 @@ public record Groundstaff(List<Groundsperson> people, List<GroundspersonContract
      * No one at all, as a career saved before there were groundspeople reads until it's given its own.
      */
     public static final Groundstaff NONE = new Groundstaff(List.of(), List.of());
+
+    /**
+     * The groundspeople's slot on a career, which only cricket's careers have.
+     */
+    public static final Extension<Groundstaff> EXTENSION = new Extension<>("groundstaff", Groundstaff.class, NONE);
 
     public Groundstaff {
         people = people == null ? List.of() : List.copyOf(people);

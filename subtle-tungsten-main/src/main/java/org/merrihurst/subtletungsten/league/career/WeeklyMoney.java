@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.career;
 
+import org.merrihurst.subtletungsten.league.groundspeople.Groundstaff;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.league.finance.StaffBudget;
 import org.merrihurst.subtletungsten.league.FixtureSetup;
@@ -119,7 +120,7 @@ final class WeeklyMoney implements WeeklyStep {
                             ? career.competition().divisions().get(clubId) : career.women().divisions().get(town),
                             clubs.ground(clubId))
                     .withStaff(town == null ? career.money().staff().get(clubId) : NO_STAFF)
-                    .withGroundsperson(career.groundstaff().annualWage(clubId))
+                    .withGroundsperson(career.extension(Groundstaff.EXTENSION).annualWage(clubId))
                     .withSponsorships(career.money().sponsorships().getOrDefault(clubId, List.of()))
                     .withPopularity(career.money().popularity().getOrDefault(clubId, Popularity.ORDINARY))
                     .withCricket(club.homeDays, club.travelDays)
