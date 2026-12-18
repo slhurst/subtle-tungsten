@@ -14,5 +14,6 @@ class GlossaryTest {
         assertThrows(IllegalArgumentException.class, () -> new Glossary("The driver coach brings on racecraft"));
         assertThrows(NullPointerException.class, () -> new Glossary(null));
         assertDoesNotThrow(() -> new Glossary(CricketGlossary.GLOSSARY.coaching()));
+        assertDoesNotThrow(() -> new Glossary("The driver coach brings on racecraft. "), "a space after it is still one");
     }
 }

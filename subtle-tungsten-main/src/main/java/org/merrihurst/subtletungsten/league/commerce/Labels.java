@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.league.commerce;
 import org.merrihurst.subtletungsten.league.finance.BuildingProject;
 import org.merrihurst.subtletungsten.league.finance.Concessions;
 import org.merrihurst.subtletungsten.league.finance.LedgerCategory;
+import org.merrihurst.subtletungsten.league.finance.LedgerLine;
 import org.merrihurst.subtletungsten.league.finance.SlotType;
 import org.merrihurst.subtletungsten.league.finance.SponsorSlot;
 
@@ -52,7 +53,10 @@ public final class Labels {
         };
     }
 
-    public static String category(LedgerCategory category) {
+    public static String category(LedgerLine line) {
+        if (!(line instanceof LedgerCategory category)) {
+            return named(line);
+        }
         return switch (category) {
             case MERIT -> "League position prize money";
             case PRIZE -> "Champions and promotion prizes";
@@ -60,11 +64,13 @@ public final class Labels {
             case CATERING -> "Food and drink";
             case MERCHANDISE -> "Programmes and the club shop";
             case DIVIDEND -> "Dividend to the owners";
-            default -> {
-                String name = category.name().toLowerCase(Locale.ROOT).replace('_', ' ');
-                yield Character.toUpperCase(name.charAt(0)) + name.substring(1);
-            }
+            default -> named(category);
         };
+    }
+
+    private static String named(LedgerLine line) {
+        String name = line.name().toLowerCase(Locale.ROOT).replace('_', ' ');
+        return Character.toUpperCase(name.charAt(0)) + name.substring(1);
     }
 
     /**

@@ -2,8 +2,7 @@ package org.merrihurst.subtletungsten.league.event;
 
 import java.util.List;
 
-import org.merrihurst.subtletungsten.league.FixtureSetup;
-import org.merrihurst.subtletungsten.league.PlayedFixture;
+import org.merrihurst.subtletungsten.league.cricket.FixtureSetup;
 
 /**
  * Plays the events of a career that the user doesn't play themselves, which is all a career's weekly loop needs of a

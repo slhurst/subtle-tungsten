@@ -11,6 +11,7 @@ import org.merrihurst.subtletungsten.league.finance.FinanceEngine;
 import org.merrihurst.subtletungsten.league.finance.Ledger;
 import org.merrihurst.subtletungsten.league.finance.LedgerCategory;
 import org.merrihurst.subtletungsten.league.finance.LedgerEntry;
+import org.merrihurst.subtletungsten.league.finance.LedgerLine;
 import org.merrihurst.subtletungsten.league.finance.SeasonSummary;
 import org.merrihurst.subtletungsten.league.finance.TierEconomics;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
@@ -21,11 +22,13 @@ import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.TreeSet;
 import java.util.UUID;
 
 /**
@@ -52,7 +55,7 @@ public class FinanceService {
     /**
      * One kind of money, for this season and the one before; negative is a cost.
      */
-    public record Line(LedgerCategory category, long thisSeason, long lastSeason) {
+    public record Line(LedgerLine category, long thisSeason, long lastSeason) {
     }
 
     /**
@@ -135,7 +138,7 @@ public class FinanceService {
         TierEconomics tier = TierEconomics.of(division);
         long wages = wageBill(career, club);
         List<Line> lines = new ArrayList<>();
-        for (LedgerCategory category : LedgerCategory.values()) {
+        for (LedgerLine category : LedgerCategory.values()) {
             long now = finances.ledger().total(career.season(), category);
             long before = finances.ledger().total(career.season() - 1, category);
             if (now != 0 || before != 0) {
@@ -143,13 +146,23 @@ public class FinanceService {
             }
         }
         lines.sort(Comparator.comparing((Line l) -> !l.category().income())
-                .thenComparing(l -> l.category().ordinal()));
+                .thenComparing(Line::category, LedgerLine.ORDER));
         List<CashForecast.Week> upcoming = CashForecast.weeks(career, club);
         return new Report(finances.balance(), standing(finances, tier), tier.overdraft(), wages,
                 career.management().targetsFor(club).map(t -> t.wageBudget()),
                 forecast(finances.balance(), upcoming), upcoming, FinanceEngine.borrowingLimit(finances, division), finances.debt(),
                 lines, finances.loans(), career.season(), latestWeek(finances.ledger()), finances.ledger().seasons(),
                 insolvency(finances, tier));
+    }
+
+    /**
+     * @return every line the ledger knows of in the season or the one before, held as entries or as a season's totals
+     */
+    private static Set<LedgerLine> lines(Ledger ledger, int season) {
+        Set<LedgerLine> lines = new TreeSet<>(LedgerLine.ORDER);
+        ledger.entries().stream().filter(e -> e.season() >= season - 1).forEach(e -> lines.add(e.category()));
+        ledger.history().stream().filter(s -> s.season() >= season - 1).forEach(s -> lines.addAll(s.totals().keySet()));
+        return lines;
     }
 
     /**
@@ -160,7 +173,7 @@ public class FinanceService {
                 .filter(e -> e.category() == LedgerCategory.CENTRAL)
                 .max(Comparator.comparingInt(LedgerEntry::season).thenComparingInt(LedgerEntry::week))
                 .map(latest -> {
-                    Map<LedgerCategory, Long> totals = new EnumMap<>(LedgerCategory.class);
+                    Map<LedgerLine, Long> totals = new TreeMap<>(LedgerLine.ORDER);
                     ledger.entries().stream()
                             .filter(e -> e.season() == latest.season() && e.week() == latest.week())
                             .forEach(e -> totals.merge(e.category(), e.amount(), Long::sum));

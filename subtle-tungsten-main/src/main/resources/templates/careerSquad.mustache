@@ -35,13 +35,13 @@
                     <table class="table table-sm align-middle" id="squad">
                         <caption class="small">{{ordered}}. The column headings change the order.</caption>
                         <thead>
-                        <tr><th><a href="/career/squad?sort=NAME">Player</a></th><th>Role</th><th class="text-end"><a href="/career/squad?sort=AGE" title="Youngest first">Age</a></th><th class="text-end"><a href="/career/squad?sort=ABILITY" title="Best first">Ability</a></th><th class="text-end"><a href="/career/squad?sort=BATTING" title="Batting rating, best first">Bat</a></th><th class="text-end"><a href="/career/squad?sort=BOWLING" title="Bowling rating, best first">Bowl</a></th><th class="text-end"><a href="/career/squad?sort=FORM" title="Best form first">Form</a></th><th>Confidence</th><th>Morale</th><th>Tiredness</th><th>Injury risk</th><th>Status</th><th><a href="/career/squad?sort=CONTRACT" title="Soonest ending first">Contract</a></th><th class="text-end"><abbr title="Matches">M</abbr></th><th class="text-end">Runs</th><th class="text-end"><abbr title="Wickets">Wkts</abbr></th></tr>
+                        <tr><th><a href="/career/squad?sort=NAME">Player</a></th><th>Role</th><th class="text-end"><a href="/career/squad?sort=AGE" title="Youngest first">Age</a></th><th class="text-end"><a href="/career/squad?sort=ABILITY" title="Best first">Ability</a></th>{{#ratingColumns}}<th class="text-end"><a href="/career/squad?sort={{key}}" title="{{title}}, best first">{{heading}}</a></th>{{/ratingColumns}}<th class="text-end"><a href="/career/squad?sort=FORM" title="Best form first">Form</a></th><th>Confidence</th><th>Morale</th><th>Tiredness</th><th>Injury risk</th><th>Status</th><th><a href="/career/squad?sort=CONTRACT" title="Soonest ending first">Contract</a></th><th class="text-end"><abbr title="Matches">M</abbr></th><th class="text-end">Runs</th><th class="text-end"><abbr title="Wickets">Wkts</abbr></th></tr>
                         </thead>
                         <tbody>
                         {{#players}}
                         <tr{{#unavailable}} class="text-body-secondary"{{/unavailable}}>
                             <td class="text-nowrap"><a href="/career/squad/player?id={{id}}">{{name}}</a>{{#overseas}} <span class="badge text-bg-secondary" title="Overseas"><span aria-hidden="true">O</span><span class="visually-hidden">Overseas</span></span>{{/overseas}}{{#borrowed}} <span class="badge text-bg-info">Loan</span>{{/borrowed}}</td>
-                            <td>{{role}}</td><td class="text-end">{{age}}</td><td class="text-end">{{ability}}</td><td class="text-end">{{batting}}</td><td class="text-end">{{bowling}}</td><td class="text-end">{{form}}</td><td>{{confidence}}</td><td>{{morale}}</td><td>{{tiredness}}</td><td>{{risk}}</td><td>{{status}}</td>
+                            <td>{{role}}</td><td class="text-end">{{age}}</td><td class="text-end">{{ability}}</td>{{#ratings}}<td class="text-end">{{value}}</td>{{/ratings}}<td class="text-end">{{form}}</td><td>{{confidence}}</td><td>{{morale}}</td><td>{{tiredness}}</td><td>{{risk}}</td><td>{{status}}</td>
                             <td>{{contract}}{{#expiring}} <span class="badge text-bg-warning">Expires</span>{{/expiring}}</td>
                             <td class="text-end">{{matches}}</td><td class="text-end">{{runs}}</td><td class="text-end">{{wickets}}</td>
                         </tr>
@@ -53,7 +53,7 @@
                 {{#anyLentOut}}
                 <h2 class="h6 mt-3">Out on loan</h2>
                 <ul class="list-unstyled mb-0">
-                    {{#lentOut}}<li><a href="/career/squad/player?id={{id}}">{{name}}</a> ({{role}}, {{age}}, batting {{batting}}, bowling {{bowling}})</li>{{/lentOut}}
+                    {{#lentOut}}<li><a href="/career/squad/player?id={{id}}">{{name}}</a> ({{role}}, {{age}}{{#ratings}}, {{rating.noun}} {{value}}{{/ratings}})</li>{{/lentOut}}
                 </ul>
                 {{/anyLentOut}}
             </div>

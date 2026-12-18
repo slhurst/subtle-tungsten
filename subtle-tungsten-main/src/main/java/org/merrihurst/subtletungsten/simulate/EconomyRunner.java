@@ -3,7 +3,6 @@ package org.merrihurst.subtletungsten.simulate;
 import org.jooq.CloseableDSLContext;
 import org.jooq.impl.DSL;
 import org.merrihurst.subtletungsten.engine.RainForecast;
-import org.merrihurst.subtletungsten.league.FixtureSimulator;
 import org.merrihurst.subtletungsten.league.career.Advance;
 import org.merrihurst.subtletungsten.league.career.CareerEngine;
 import org.merrihurst.subtletungsten.league.career.ComputerChoices;
@@ -12,20 +11,22 @@ import org.merrihurst.subtletungsten.league.career.Honour;
 import org.merrihurst.subtletungsten.league.career.MoneyObserver;
 import org.merrihurst.subtletungsten.league.career.PreHistoryBeginnings;
 import org.merrihurst.subtletungsten.league.career.UserClubChoices;
-import org.merrihurst.subtletungsten.league.versus.ClubMove;
 import org.merrihurst.subtletungsten.league.competition.LeagueTable;
 import org.merrihurst.subtletungsten.league.competition.PointsSystem;
 import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
 import org.merrihurst.subtletungsten.league.competition.Standing;
 import org.merrihurst.subtletungsten.league.cricket.CricketAthletes;
 import org.merrihurst.subtletungsten.league.cricket.CricketLineUp;
+import org.merrihurst.subtletungsten.league.cricket.CricketPlayerModel;
+import org.merrihurst.subtletungsten.league.cricket.FixtureSimulator;
 import org.merrihurst.subtletungsten.league.finance.Administration;
 import org.merrihurst.subtletungsten.league.finance.LedgerCategory;
+import org.merrihurst.subtletungsten.league.finance.LedgerLine;
 import org.merrihurst.subtletungsten.league.finance.LedgerEntry;
 import org.merrihurst.subtletungsten.league.history.PreHistory;
 import org.merrihurst.subtletungsten.league.market.MarketBook;
 import org.merrihurst.subtletungsten.league.market.PlayerValuation;
-import org.merrihurst.subtletungsten.league.cricket.CricketPlayerModel;
+import org.merrihurst.subtletungsten.league.versus.ClubMove;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.league.world.PlayerGenerator;
 import org.merrihurst.subtletungsten.league.world.WorldGenerator;
@@ -45,6 +46,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
@@ -114,9 +116,9 @@ public final class EconomyRunner {
      * What the weeks' ledgers showed, which a computer club's doesn't keep.
      */
     private static final class Ledgers implements MoneyObserver {
-        final Map<Integer, Map<Integer, Map<LedgerCategory, Long>>> bySeason = new HashMap<>();
+        final Map<Integer, Map<Integer, Map<LedgerLine, Long>>> bySeason = new HashMap<>();
         /** The women's sides' lines, by their club, and every line of a town club, which has only a women's side. */
-        final Map<Integer, Map<Integer, Map<LedgerCategory, Long>>> womenBySeason = new HashMap<>();
+        final Map<Integer, Map<Integer, Map<LedgerLine, Long>>> womenBySeason = new HashMap<>();
         final Map<Integer, Integer> feeCounts = new HashMap<>();
         final Map<Integer, Integer> lastSeen = new HashMap<>();
         final Set<String> administrations = new HashSet<>();
@@ -135,7 +137,7 @@ public final class EconomyRunner {
                     boolean women = entry.side() == Category.WOMEN
                             || ClubIds.isTown(club);
                     (women ? womenBySeason : bySeason).computeIfAbsent(entry.season(), _ -> new HashMap<>())
-                            .computeIfAbsent(club, _ -> new EnumMap<>(LedgerCategory.class))
+                            .computeIfAbsent(club, _ -> new TreeMap<>(LedgerLine.ORDER))
                             .merge(entry.category(), entry.amount(), Long::sum);
                     if (entry.category() == LedgerCategory.TRANSFER_FEE_IN) {
                         feeCounts.merge(entry.season(), 1, Integer::sum);
@@ -352,10 +354,10 @@ public final class EconomyRunner {
     /**
      * @return a club's mean takings in a season from some of the ledger's categories
      */
-    private static double mean(List<Integer> members, Map<Integer, Map<LedgerCategory, Long>> ledger,
+    private static double mean(List<Integer> members, Map<Integer, Map<LedgerLine, Long>> ledger,
                                LedgerCategory... categories) {
         return members.stream().mapToDouble(c -> {
-            Map<LedgerCategory, Long> lines = ledger.getOrDefault(c, Map.of());
+            Map<LedgerLine, Long> lines = ledger.getOrDefault(c, Map.of());
             return java.util.Arrays.stream(categories).mapToLong(k -> lines.getOrDefault(k, 0L)).sum();
         }).average().orElse(0);
     }
@@ -370,7 +372,7 @@ public final class EconomyRunner {
         Map<Division, Double> net = new EnumMap<>(Division.class);
         Map<Division, EconomyReport.Spread> spread = new EnumMap<>(Division.class);
         Map<Division, EconomyReport.Sources> sources = new EnumMap<>(Division.class);
-        Map<Integer, Map<LedgerCategory, Long>> ledger = ledgers.bySeason.getOrDefault(seen.season(), Map.of());
+        Map<Integer, Map<LedgerLine, Long>> ledger = ledgers.bySeason.getOrDefault(seen.season(), Map.of());
         clubs.forEach((division, members) -> {
             if (!division.professional()) {
                 return;
@@ -445,7 +447,7 @@ public final class EconomyRunner {
      * @return a women's side's mean books in a season, by its division, from the women's lines of its club's ledger
      */
     private static Map<Division, EconomyReport.Books> womensBooks(Seen seen,
-                                                                   Map<Integer, Map<LedgerCategory, Long>> ledger) {
+                                                                   Map<Integer, Map<LedgerLine, Long>> ledger) {
         Map<Division, List<Integer>> clubs = new EnumMap<>(Division.class);
         seen.women().forEach((side, division) -> {
             int club = ClubIds.clubOf(side);
@@ -467,8 +469,8 @@ public final class EconomyRunner {
         return books;
     }
 
-    private static long sum(Map<Integer, Map<LedgerCategory, Long>> ledger, int club,
-                            java.util.function.Predicate<LedgerCategory> counted) {
+    private static long sum(Map<Integer, Map<LedgerLine, Long>> ledger, int club,
+                            java.util.function.Predicate<LedgerLine> counted) {
         return ledger.getOrDefault(club, Map.of()).entrySet().stream().filter(e -> counted.test(e.getKey()))
                 .mapToLong(Map.Entry::getValue).sum();
     }
