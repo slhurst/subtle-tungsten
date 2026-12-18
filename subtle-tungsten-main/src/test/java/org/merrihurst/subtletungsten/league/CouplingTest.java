@@ -9,9 +9,11 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.SortedSet;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -67,6 +69,21 @@ class CouplingTest {
                 + String.join("\n", problems));
     }
 
+    @Test
+    void careerRuleNamesEveryTopLevelPackageOfTheProjects() throws IOException {
+        // A new top-level package would otherwise escape the rule without anyone deciding it should.
+        List<String> unnamed = new ArrayList<>();
+        for (Path source : SOURCES) {
+            Path root = source.resolve(Coupling.ROOT.replace('.', '/'));
+            try (Stream<Path> children = Files.list(root)) {
+                children.map(child -> child.getFileName().toString().replace(".java", ""))
+                        .filter(name -> !CAREER.forbids(name) && !CAREER.watches(name))
+                        .forEach(unnamed::add);
+            }
+        }
+        assertEquals(List.of(), unnamed);
+    }
+
     @ParameterizedTest
     @FieldSource("RULES")
     void eachRuleWatchesSomething(Rule rule) {
@@ -103,7 +120,8 @@ class CouplingTest {
 
                 import org.merrihurst.subtletungsten.league.competition.LeagueTable;
                 import org.merrihurst.subtletungsten.model.league.*;
-                import java.util.List;
+                import java.util.ArrayList;
+import java.util.List;
 
                 record Fixture() {
                 }
