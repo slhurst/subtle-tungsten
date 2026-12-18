@@ -8,7 +8,7 @@ import java.util.Map;
  * @param totals         negative for a cost, as ledger entries are
  * @param closingBalance the balance after the year's last entry
  */
-public record SeasonSummary(int season, Map<LedgerCategory, Long> totals, long closingBalance) {
+public record SeasonSummary(int season, Map<LedgerLine, Long> totals, long closingBalance) {
     public SeasonSummary {
         totals = Map.copyOf(totals);
     }

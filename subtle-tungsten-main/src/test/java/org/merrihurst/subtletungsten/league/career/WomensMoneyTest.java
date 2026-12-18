@@ -7,6 +7,7 @@ import org.merrihurst.subtletungsten.league.competition.PointsDeduction;
 import org.merrihurst.subtletungsten.league.finance.Cash;
 import org.merrihurst.subtletungsten.league.finance.FinanceDecision;
 import org.merrihurst.subtletungsten.league.finance.LedgerCategory;
+import org.merrihurst.subtletungsten.league.finance.LedgerLine;
 import org.merrihurst.subtletungsten.league.finance.LedgerEntry;
 import org.merrihurst.subtletungsten.league.finance.Popularity;
 import org.merrihurst.subtletungsten.league.finance.PrizeMoney;
@@ -66,7 +67,7 @@ class WomensMoneyTest {
         // The women's lines are told apart from the men's, so the two sides' money can be counted apart
         assertTrue(entries.stream().filter(e -> e.note().startsWith("Women's"))
                 .allMatch(e -> e.side() == Category.WOMEN));
-        for (LedgerCategory category : List.of(LedgerCategory.GATE, LedgerCategory.CATERING, LedgerCategory.TRAVEL,
+        for (LedgerLine category : List.of(LedgerCategory.GATE, LedgerCategory.CATERING, LedgerCategory.TRAVEL,
                 LedgerCategory.WAGES)) {
             assertTrue(entries.stream().anyMatch(e -> e.category() == category && e.side() == Category.WOMEN),
                     category + " for the women");

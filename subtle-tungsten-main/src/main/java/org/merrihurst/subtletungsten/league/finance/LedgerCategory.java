@@ -1,9 +1,10 @@
 package org.merrihurst.subtletungsten.league.finance;
 
 /**
- * What an entry in a club's ledger is for.
+ * The ledger's lines that every career has, whatever its sport. They're listed in the order a club's accounts show
+ * them.
  */
-public enum LedgerCategory {
+public enum LedgerCategory implements LedgerLine {
     GATE(true),
     MEMBERSHIP(true),
     CENTRAL(true),
@@ -61,14 +62,21 @@ public enum LedgerCategory {
         this.income = income;
     }
 
+    @Override
     public boolean income() {
         return income;
+    }
+
+    @Override
+    public int place() {
+        return (ordinal() + 1) * 10;
     }
 
     /**
      * @return whether it counts towards a profit or loss. Borrowing, repaying what was borrowed, building and paying the
      * owners move cash about without being earnings or running costs.
      */
+    @Override
     public boolean earnings() {
         return this != BORROWING && this != LOAN_REPAYMENT && this != BUILDING && this != DIVIDEND;
     }

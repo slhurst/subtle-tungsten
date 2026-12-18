@@ -103,7 +103,7 @@ public final class FinanceEngine {
         }
     }
 
-    private static void annual(List<Cash> cash, WeekAccounts week, LedgerCategory category, long annual,
+    private static void annual(List<Cash> cash, WeekAccounts week, LedgerLine category, long annual,
                                String note) {
         cash.add(new Cash(category, Ledger.weeklyShare(annual, week.week()), note));
     }
