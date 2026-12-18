@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.league.career;
 
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.league.squad.Development;
 import org.merrihurst.subtletungsten.league.squad.PlayerCondition;
 import org.merrihurst.subtletungsten.model.league.Contract;
@@ -33,7 +34,7 @@ class CaptaincyWinterTest {
     private static LeaguePlayer captain(List<LeaguePlayer> players, List<Contract> contracts) {
         Set<Integer> signed = contracts.stream().map(Contract::playerId).collect(Collectors.toSet());
         return players.stream().filter(p -> signed.contains(p.id()) && p.age() <= 22
-                        && p.player().captaincy().management() < 70 && p.player().captaincy().tactics() < 70)
+                        && Cricketer.player(p).captaincy().management() < 70 && Cricketer.player(p).captaincy().tactics() < 70)
                 .findFirst().orElseThrow();
     }
 
@@ -44,7 +45,7 @@ class CaptaincyWinterTest {
     }
 
     private static CaptaincyAttributes after(List<LeaguePlayer> players, LeaguePlayer captain) {
-        return players.stream().filter(p -> p.id() == captain.id()).findFirst().orElseThrow().player().captaincy();
+        return Cricketer.player(players.stream().filter(p -> p.id() == captain.id()).findFirst().orElseThrow()).captaincy();
     }
 
     @Test
@@ -55,7 +56,7 @@ class CaptaincyWinterTest {
 
         Career wintered = RolloverWinter.develop(career, new Clubs(Worlds.CLUBS, career), Map.of()).career();
 
-        CaptaincyAttributes before = captain.player().captaincy();
+        CaptaincyAttributes before = Cricketer.player(captain).captaincy();
         assertNotEquals(before, after(wintered.market().players(), captain));
         assertEquals(Development.captaincy(before, FULL_SEASON), after(wintered.market().players(), captain));
     }
@@ -68,7 +69,7 @@ class CaptaincyWinterTest {
 
         Career wintered = WomensWinter.develop(career, Map.of(), Worlds.CLUBS, new ArrayList<>());
 
-        CaptaincyAttributes before = captain.player().captaincy();
+        CaptaincyAttributes before = Cricketer.player(captain).captaincy();
         assertNotEquals(before, after(wintered.women().market().players(), captain));
         assertEquals(Development.captaincy(before, FULL_SEASON), after(wintered.women().market().players(), captain));
     }

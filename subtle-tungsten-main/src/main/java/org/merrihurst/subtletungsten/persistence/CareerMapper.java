@@ -28,11 +28,14 @@ import java.util.zip.GZIPOutputStream;
 public final class CareerMapper {
 
     /**
+     * Version 13 saves a player's attributes as their sport's athlete ({@link AthleteCodec}), under the name
+     * {@code athlete} rather than {@code player}.
+     * <p>
      * Version 12 dropped the steps that brought older saves up to date, as the career is reshaped into a framework that
      * other sports can use (see {@code docs/sports-framework.md}). Every save before it is refused, so that none is
      * read without the steps it was written to need.
      */
-    public static final int FORMAT_VERSION = 12;
+    public static final int FORMAT_VERSION = 13;
 
     /**
      * What the user is told of a career saved by an older version of the app.
@@ -46,6 +49,7 @@ public final class CareerMapper {
             // constructor can fill it in (see the loan ids)
             .disable(DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES)
             .addModule(CompactRecords.module())
+            .addModule(AthleteCodec.cricket())
             .build();
 
     private CareerMapper() {

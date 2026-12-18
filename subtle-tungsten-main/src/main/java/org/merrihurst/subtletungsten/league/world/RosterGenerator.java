@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.world;
 
+import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.Contract;
 import org.merrihurst.subtletungsten.model.league.Division;
@@ -110,7 +111,7 @@ final class RosterGenerator {
     }
 
     private static long wage(LeaguePlayer player, Standard standard) {
-        double above = PlayerGenerator.ability(player.player()) - standard.strength();
+        double above = PlayerGenerator.ability(Cricketer.player(player)) - standard.strength();
         double wage = standard.averageWage() * WAGE_SCALE * Math.exp(above / ABILITY_PER_WAGE_FOLD);
         return Math.round(wage / 100) * 100;
     }

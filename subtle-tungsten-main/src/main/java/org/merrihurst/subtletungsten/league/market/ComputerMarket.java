@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.market;
 
+import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.model.Difficulty;
 import org.merrihurst.subtletungsten.model.league.Contract;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
@@ -60,7 +61,7 @@ public final class ComputerMarket {
      */
     static final int GOOD_CAPTAIN = Team.AVERAGE_CAPTAINCY + 20;
     private static final Comparator<LeaguePlayer> BEST_FIRST = Comparator
-            .<LeaguePlayer>comparingInt(p -> PlayerValuation.ability(p.player())).reversed()
+            .<LeaguePlayer>comparingInt(p -> PlayerValuation.ability(Cricketer.player(p))).reversed()
             .thenComparingInt(LeaguePlayer::id);
 
     private ComputerMarket() {
@@ -210,17 +211,17 @@ public final class ComputerMarket {
         List<LeaguePlayer> own = book.ownPlayers(clubId).stream().sorted(judged).toList();
         int staying = (int) own.stream()
                 .filter(p -> book.contract(p.id()).orElseThrow().expirySeason() > book.season()).count();
-        boolean keeper = own.stream().anyMatch(p -> p.player().wicketkeeper()
+        boolean keeper = own.stream().anyMatch(p -> Cricketer.player(p).wicketkeeper()
                 && book.contract(p.id()).orElseThrow().expirySeason() > book.season());
         double premium = premium(book, clubId);
         for (LeaguePlayer player : own) {
             if (book.contract(player.id()).orElseThrow().expirySeason() > book.season()) {
                 continue;
             }
-            boolean wanted = staying < TARGET_ROSTER || !keeper && player.player().wicketkeeper();
+            boolean wanted = staying < TARGET_ROSTER || !keeper && Cricketer.player(player).wicketkeeper();
             if (wanted && tryRenew(book, player.id(), premium)) {
                 staying++;
-                keeper |= player.player().wicketkeeper();
+                keeper |= Cricketer.player(player).wicketkeeper();
             }
         }
     }
@@ -351,11 +352,11 @@ public final class ComputerMarket {
             boolean mayTakeFreeAgent = !freeAgentSigned;
             // Lazily, so that only the best candidates are looked into
             Optional<DealType> signing = book.players().stream()
-                    .filter(p -> PlayerValuation.ability(p.player()) >= floor)
+                    .filter(p -> PlayerValuation.ability(Cricketer.player(p)) >= floor)
                     // Anyone under contract, or a free agent the club wants if it hasn't signed one this round
                     .filter(p -> book.contract(p.id()).isPresent()
                             || (mayTakeFreeAgent && wantsFreeAgent(p, need.isPresent(), shortHanded, regular, week)))
-                    .filter(p -> need.map(role -> SquadNeed.of(p.player()) == role).orElse(true))
+                    .filter(p -> need.map(role -> SquadNeed.of(Cricketer.player(p)) == role).orElse(true))
                     .sorted(judged)
                     .filter(p -> available(book, p, clubId, userClubs, premium))
                     .limit(CANDIDATES_TRIED)
@@ -384,16 +385,16 @@ public final class ComputerMarket {
         }
         List<LeaguePlayer> own = book.ownPlayers(clubId);
         List<LeaguePlayer> side = own.stream().sorted(BEST_FIRST).limit(11).toList();
-        if (side.stream().noneMatch(p -> Team.captaincyRated(p.player())) || side.stream()
+        if (side.stream().noneMatch(p -> Team.captaincyRated(Cricketer.player(p))) || side.stream()
                 .anyMatch(p -> MarketJudgement.judgedCaptaincy(p, clubId, difficulty) >= GOOD_CAPTAIN)) {
             return;
         }
-        int regular = side.size() < 11 ? 0 : PlayerValuation.ability(side.getLast().player());
+        int regular = side.size() < 11 ? 0 : PlayerValuation.ability(Cricketer.player(side.getLast()));
         boolean shortHanded = own.size() < TARGET_ROSTER;
         double premium = premium(book, clubId);
         // The cheap tests first, so that only the few good captains who could play are put in order and priced
         book.players().stream()
-                .filter(p -> PlayerValuation.ability(p.player()) >= regular)
+                .filter(p -> PlayerValuation.ability(Cricketer.player(p)) >= regular)
                 .filter(p -> book.contract(p.id())
                         .map(c -> c.clubId() != clubId && !userClubs.contains(c.clubId()))
                         .orElseGet(() -> wantsFreeAgent(p, false, shortHanded, regular, week)))
@@ -420,14 +421,14 @@ public final class ComputerMarket {
      */
     static boolean wantsFreeAgent(LeaguePlayer player, boolean needed, boolean shortHanded, int regular, int week) {
         boolean midSeason = TransferWindow.at(week).filter(w -> w == TransferWindow.MID_SEASON).isPresent();
-        return needed || (midSeason && (shortHanded || PlayerValuation.ability(player.player()) > regular));
+        return needed || (midSeason && (shortHanded || PlayerValuation.ability(Cricketer.player(player)) > regular));
     }
 
     private static Optional<SquadNeed> need(List<LeaguePlayer> own) {
         SquadNeed worst = null;
         double shortest = 0;
         for (SquadNeed role : SquadNeed.values()) {
-            long have = own.stream().filter(p -> SquadNeed.of(p.player()) == role).count();
+            long have = own.stream().filter(p -> SquadNeed.of(Cricketer.player(p)) == role).count();
             double shortfall = (role.wanted() - have) / (double) role.wanted();
             if (shortfall > shortest) {
                 worst = role;
@@ -439,7 +440,7 @@ public final class ComputerMarket {
 
     private static int starterStandard(List<LeaguePlayer> own) {
         return own.stream().sorted(BEST_FIRST).skip(10).findFirst()
-                .map(p -> PlayerValuation.ability(p.player())).orElse(0);
+                .map(p -> PlayerValuation.ability(Cricketer.player(p))).orElse(0);
     }
 
     private static boolean available(MarketBook book, LeaguePlayer player, int clubId, Set<Integer> userClubs,
@@ -520,7 +521,7 @@ public final class ComputerMarket {
     private static boolean fill(MarketBook book, int clubId, Stopgaps stopgaps) {
         while (true) {
             List<LeaguePlayer> own = book.ownPlayers(clubId);
-            boolean keeperless = own.stream().noneMatch(p -> p.player().wicketkeeper());
+            boolean keeperless = own.stream().noneMatch(p -> Cricketer.player(p).wicketkeeper());
             boolean foreign = own.stream().filter(p -> !p.overseas()).count() < MarketRules.MIN_HOME_PLAYERS;
             if (own.size() >= MarketRules.MIN_ROSTER && !keeperless && !foreign || !book.hasRoom(clubId)) {
                 return !keeperless && !foreign && own.size() >= MarketRules.MIN_ROSTER;
@@ -535,18 +536,18 @@ public final class ComputerMarket {
             double floor = typical - STOPGAP_MARGIN;
             // The best of those at the club's level, or failing that the least good of the rest
             List<LeaguePlayer> candidates = book.freeAgents().stream()
-                    .filter(p -> !keeperless || p.player().wicketkeeper())
+                    .filter(p -> !keeperless || Cricketer.player(p).wicketkeeper())
                     .filter(p -> !foreign || !p.overseas())
                     .sorted(BEST_FIRST)
                     .toList();
             Optional<LeaguePlayer> signing = candidates.stream()
-                    .filter(p -> PlayerValuation.ability(p.player()) <= ceiling).findFirst()
+                    .filter(p -> PlayerValuation.ability(Cricketer.player(p)) <= ceiling).findFirst()
                     .or(() -> candidates.stream().reduce((_, worse) -> worse));
-            if (signing.isEmpty() || PlayerValuation.ability(signing.get().player()) < floor) {
+            if (signing.isEmpty() || PlayerValuation.ability(Cricketer.player(signing.get())) < floor) {
                 Optional<LeaguePlayer> stopgap = stopgaps.find(clubId, keeperless, floor)
                         // Luck can leave a stopgap below the floor, and one no better than who's free is no use
-                        .filter(made -> signing.isEmpty() || PlayerValuation.ability(made.player())
-                                > PlayerValuation.ability(signing.get().player()));
+                        .filter(made -> signing.isEmpty() || PlayerValuation.ability(Cricketer.player(made))
+                                > PlayerValuation.ability(Cricketer.player(signing.get())));
                 if (stopgap.isPresent()) {
                     book.signStopgap(stopgap.get(), clubId);
                     continue;
@@ -578,7 +579,7 @@ public final class ComputerMarket {
                     .filter(p -> wanted.contains(p.id())).sorted(BEST_FIRST).toList()) {
                 long fee = PlayerValuation.roundToHundred(book.value(player.id()) * (0.8 + 0.3 * random.nextDouble()));
                 List<Bid> suitable = computers.stream().map(buyer -> new Bid(buyer, player.id(), fee))
-                        .filter(bid -> PlayerValuation.ability(player.player())
+                        .filter(bid -> PlayerValuation.ability(Cricketer.player(player))
                                 > starterStandard(book.ownPlayers(bid.buyerClubId()))
                                 && book.transferBlock(bid).isEmpty()
                                 && affordsTerms(book, player.id(), bid.buyerClubId(),
@@ -606,7 +607,7 @@ public final class ComputerMarket {
                 int buyer = computers.get(random.nextInt(computers.size()));
                 long fee = PlayerValuation.roundToHundred(book.value(player.id()) * (1 + random.nextDouble() / 2));
                 Bid bid = new Bid(buyer, player.id(), fee);
-                boolean wants = PlayerValuation.ability(player.player())
+                boolean wants = PlayerValuation.ability(Cricketer.player(player))
                         > starterStandard(book.ownPlayers(buyer));
                 if (wants && book.transferBlock(bid).isEmpty()
                         && affordsTerms(book, player.id(), buyer, book.demand(player.id(), buyer))) {

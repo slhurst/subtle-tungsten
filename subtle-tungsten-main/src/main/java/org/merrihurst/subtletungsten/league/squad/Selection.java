@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.squad;
 
+import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Squad;
@@ -61,9 +62,9 @@ public record Selection(List<Integer> squad, List<Integer> xi, int keeperId, Int
             return captainId;
         }
         Map<Integer, Candidate> candidates = byId(roster);
-        Player best = Team.bestCaptain(xi.stream().map(id -> candidates.get(id).player().player()).toList());
+        Player best = Team.bestCaptain(xi.stream().map(id -> Cricketer.player(candidates.get(id).player())).toList());
         return best == null ? null
-                : xi.stream().filter(id -> candidates.get(id).player().player().equals(best)).findFirst().orElseThrow();
+                : xi.stream().filter(id -> Cricketer.player(candidates.get(id).player()).equals(best)).findFirst().orElseThrow();
     }
 
     /**
@@ -72,7 +73,7 @@ public record Selection(List<Integer> squad, List<Integer> xi, int keeperId, Int
      */
     public Squad matchSquad(List<Candidate> roster, String name, long id) {
         Map<Integer, Player> players = byId(roster).entrySet().stream()
-                .collect(Collectors.toMap(Map.Entry::getKey, e -> e.getValue().player().player()));
+                .collect(Collectors.toMap(Map.Entry::getKey, e -> Cricketer.player(e.getValue().player())));
         return new Squad(squad.stream().map(players::get).toList(), name, id,
                 xi.stream().map(player -> players.get(player).name()).collect(Collectors.toSet()));
     }
@@ -83,7 +84,7 @@ public record Selection(List<Integer> squad, List<Integer> xi, int keeperId, Int
     public Team team(List<Candidate> roster, String name, long id, RandomGenerator random) {
         Map<Integer, Candidate> candidates = byId(roster);
         List<Player> players = xi.stream().map(candidates::get)
-                .map(c -> c.player().player().withForm(c.condition().matchForm(random)))
+                .map(c -> Cricketer.player(c.player()).withForm(c.condition().matchForm(random)))
                 .toList();
         Team team = new Team(players, name, id, players.get(xi.indexOf(keeperId)));
         return team.captainedBy(captainId == null ? Team.bestCaptain(players) : players.get(xi.indexOf(captainId)));

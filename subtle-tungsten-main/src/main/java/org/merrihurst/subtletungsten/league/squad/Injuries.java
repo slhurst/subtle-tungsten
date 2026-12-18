@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.squad;
 
+import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.engine.Knocks;
 import org.merrihurst.subtletungsten.engine.Workload;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
@@ -149,7 +150,7 @@ public final class Injuries {
     }
 
     private static double frailty(LeaguePlayer player) {
-        double type = switch (PlayerType.of(player.player())) {
+        double type = switch (PlayerType.of(Cricketer.player(player))) {
             case QUICK -> 1.6;
             case MEDIUM_PACER -> 1.25;
             case SPINNER, BATTER -> 1;

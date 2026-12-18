@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.league.career;
 
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.league.market.ComputerMarket;
 import org.merrihurst.subtletungsten.league.market.PersonalTerms;
 import org.merrihurst.subtletungsten.league.squad.DressingRoom;
@@ -40,10 +41,10 @@ class DressingRoomsTest {
         List<LeaguePlayer> mine = (home ? usual.home() : usual.away()).xi();
         List<LeaguePlayer> mineWorse = (home ? worse.home() : worse.away()).xi();
         for (int i = 0; i < mine.size(); i++) {
-            assertTrue(mineWorse.get(i).player().form() <= mine.get(i).player().form());
+            assertTrue(Cricketer.player(mineWorse.get(i)).form() <= Cricketer.player(mine.get(i)).form());
         }
-        assertTrue(mineWorse.stream().mapToInt(p -> p.player().form()).sum()
-                < mine.stream().mapToInt(p -> p.player().form()).sum());
+        assertTrue(mineWorse.stream().mapToInt(p -> Cricketer.player(p).form()).sum()
+                < mine.stream().mapToInt(p -> Cricketer.player(p).form()).sum());
         assertEquals((home ? usual.away() : usual.home()).xi(), (home ? worse.away() : worse.home()).xi());
     }
 

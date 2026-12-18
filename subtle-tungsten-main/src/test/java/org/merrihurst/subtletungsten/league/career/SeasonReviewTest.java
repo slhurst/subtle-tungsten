@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.league.career;
 
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.league.competition.LeagueTable;
 import org.merrihurst.subtletungsten.league.squad.CareerRecord;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
@@ -48,7 +49,7 @@ class SeasonReviewTest {
     }
 
     private static String name(int playerId) {
-        return CAREER.market().players().stream().filter(p -> p.id() == playerId).map(LeaguePlayer::player)
+        return CAREER.market().players().stream().filter(p -> p.id() == playerId).map(Cricketer::player)
                 .findFirst().orElseThrow().name();
     }
 

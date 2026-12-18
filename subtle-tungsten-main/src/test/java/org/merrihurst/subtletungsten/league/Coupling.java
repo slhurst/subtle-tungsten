@@ -76,12 +76,20 @@ final class Coupling {
     /**
      * Which packages a rule watches, and which of their dependencies it forbids: those under a forbidden prefix and not
      * under an excepted one. Prefixes match whole segments, so {@code league} covers {@code league.career} and not
-     * {@code leagues}.
+     * {@code leagues}. A rule can leave some of the packages it watches out ({@code notFrom}), as the career's leaves
+     * out cricket's side of its seams.
      */
-    record Rule(String name, List<String> from, List<String> forbidden, List<String> except) {
+    record Rule(String name, List<String> from, List<String> notFrom, List<String> forbidden, List<String> except) {
+
+        /**
+         * A rule that watches every package under {@code from}.
+         */
+        Rule(String name, List<String> from, List<String> forbidden, List<String> except) {
+            this(name, from, List.of(), forbidden, except);
+        }
 
         boolean watches(String fromPackage) {
-            return under(fromPackage, from);
+            return under(fromPackage, from) && !under(fromPackage, notFrom);
         }
 
         boolean forbids(String target) {

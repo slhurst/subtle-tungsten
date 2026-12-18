@@ -222,8 +222,8 @@ public class CareerStatsController {
 
     private static Map<Integer, String> names(Career career) {
         Map<Integer, String> names = new HashMap<>();
-        career.market().players().forEach(p -> names.put(p.id(), p.player().name()));
-        career.world().amateurRosters().forEach(r -> r.players().forEach(p -> names.put(p.id(), p.player().name())));
+        career.market().players().forEach(p -> names.put(p.id(), p.name()));
+        career.world().amateurRosters().forEach(r -> r.players().forEach(p -> names.put(p.id(), p.name())));
         return names;
     }
 

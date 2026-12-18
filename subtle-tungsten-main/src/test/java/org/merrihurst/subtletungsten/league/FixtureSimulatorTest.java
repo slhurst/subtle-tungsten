@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.league;
 
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.Slow;
 import org.merrihurst.subtletungsten.engine.Groundkeeping;
 import org.merrihurst.subtletungsten.engine.Knocks;
@@ -128,7 +129,7 @@ class FixtureSimulatorTest {
         // The user plays it with the same nerves
         LeaguePlayer first = setup.home().xi().getFirst();
         assertEquals(Temperament.MOST_NERVES,
-                FixtureSimulator.fitnessOf(setup.withNerves(nervous)).nerves().get(first.player().name()));
+                FixtureSimulator.fitnessOf(setup.withNerves(nervous)).nerves().get(first.name()));
         assertTrue(FixtureSimulator.fitnessOf(setup).nerves().isEmpty());
     }
 
@@ -146,7 +147,7 @@ class FixtureSimulatorTest {
         // The user plays it with the same confidence, and nobody is listed who brings none
         LeaguePlayer first = setup.home().xi().getFirst();
         Map<String, Double> brought = FixtureSimulator.fitnessOf(setup.withConfidence(confidence)).confidence();
-        assertEquals(0.8, brought.get(first.player().name()));
+        assertEquals(0.8, brought.get(first.name()));
         assertEquals(11, brought.size());
         assertTrue(FixtureSimulator.fitnessOf(setup).confidence().isEmpty());
     }
@@ -230,7 +231,7 @@ class FixtureSimulatorTest {
         List<Innings> played = simulation.match().inningses();
         assertEquals(played.size(), result.innings().size());
         Map<String, Integer> ids = Stream.concat(setup.home().xi().stream(), setup.away().xi().stream())
-                .collect(Collectors.toMap(p -> p.player().name(), LeaguePlayer::id));
+                .collect(Collectors.toMap(p -> p.name(), LeaguePlayer::id));
         for (int i = 0; i < played.size(); i++) {
             Innings innings = played.get(i);
             InningsScore kept = result.innings().get(i);
@@ -289,9 +290,9 @@ class FixtureSimulatorTest {
     void aSideFarEnoughAheadMakesTheOtherFollowOn() {
         FixtureSide essex = LeagueFixtures.side(LeagueFixtures.ESSEX, "Essex");
         List<LeaguePlayer> rabbits = essex.xi().stream().map(p -> new LeaguePlayer(p.id(),
-                Players.named(p.player().name()).batting(1, BattingHand.RIGHT)
-                        .bowling(1, BowlingArm.RIGHT, p.player().bowlingAttributes().style())
-                        .keeper(p.player().wicketkeeper()).build(),
+                new Cricketer(Players.named(p.name()).batting(1, BattingHand.RIGHT)
+                        .bowling(1, BowlingArm.RIGHT, Cricketer.player(p).bowlingAttributes().style())
+                        .keeper(Cricketer.player(p).wicketkeeper()).build()),
                 p.age(), p.nationality(), p.overseas(), p.potential())).toList();
         FixtureSetup base = LeagueFixtures.setup(1, CompetitionFormat.FOUR_DAY, PitchType.BALANCED, 0);
         FixtureSetup setup = new FixtureSetup(base.fixture(), base.home(),
@@ -392,12 +393,12 @@ class FixtureSimulatorTest {
         FixtureSide home = setup.home();
         FixtureSide away = setup.away();
         List<LeaguePlayer> homeReserves = List.of(
-                new LeaguePlayer(home.clubId() * 100 + 20, Players.named("Kent 12").batting(80).bowling(10).build(),
+                new LeaguePlayer(home.clubId() * 100 + 20, new Cricketer(Players.named("Kent 12").batting(80).bowling(10).build()),
                         25, "English", false, 90),
-                new LeaguePlayer(home.clubId() * 100 + 21, Players.named("Essex 1").build(), 25, "English", false,
+                new LeaguePlayer(home.clubId() * 100 + 21, new Cricketer(Players.named("Essex 1").build()), 25, "English", false,
                         90));
         List<LeaguePlayer> awayReserves = List.of(new LeaguePlayer(away.clubId() * 100 + 20,
-                Players.named("Essex 12").batting(80).bowling(10).build(), 25, "English", false, 90));
+                new Cricketer(Players.named("Essex 12").batting(80).bowling(10).build()), 25, "English", false, 90));
         return new FixtureSetup(setup.fixture(),
                 new FixtureSide(home.clubId(), home.name(), home.xi(), home.wicketkeeperId(), homeReserves),
                 new FixtureSide(away.clubId(), away.name(), away.xi(), away.wicketkeeperId(), awayReserves),
@@ -418,7 +419,7 @@ class FixtureSimulatorTest {
         assertFalse(retirements.isEmpty());
         Set<String> injured = Stream.concat(setup.home().xi().stream(), setup.away().xi().stream())
                 .filter(p -> simulation.played().injured().contains(p.id()))
-                .map(p -> p.player().name()).collect(Collectors.toSet());
+                .map(p -> p.name()).collect(Collectors.toSet());
         // A knocked batter may be hurt in other ways too, so only those who couldn't come back are sure to be injured
         List<BallResult> serious = retirements.stream().filter(b -> !b.retired().injury().resumes()).toList();
         assertFalse(serious.isEmpty());

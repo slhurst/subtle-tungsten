@@ -32,9 +32,11 @@ class CouplingTest {
     /**
      * The career's packages, kept off cricket and the app, and off the Spring and jOOQ that the core is to be free of.
      * Everything of the project's outside the career is named, so that a new package of the app's needs adding here.
+     * {@code league.cricket} is cricket's side of the career's seams, so cricket belongs there and the rule leaves it out.
      */
     static final Rule CAREER = new Rule("career",
             List.of("league", "model.league"),
+            List.of("league.cricket"),
             List.of("Application", "api", "engine", "match", "model", "persistence", "repository", "simulate", "web",
                     "org.springframework", "org.jooq"),
             List.of("league", "model.league"));
@@ -137,6 +139,17 @@ class CouplingTest {
                 import org.merrihurst.subtletungsten.engine.mind.Captain;
                 """;
         assertEquals(Set.of(), CAREER.breaches(Coupling.of(source)));
+    }
+
+    @Test
+    void cricketsSideOfTheSeamsMayUseCricket() {
+        String source = """
+                package org.merrihurst.subtletungsten.league.cricket;
+
+                import org.merrihurst.subtletungsten.model.players.Player;
+                """;
+        assertEquals(Set.of(), CAREER.breaches(Coupling.of(source)));
+        assertTrue(CAREER.watches("league.cricketlike"));
     }
 
     @Test

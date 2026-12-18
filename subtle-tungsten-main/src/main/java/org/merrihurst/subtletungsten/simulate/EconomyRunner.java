@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.simulate;
 
 import org.jooq.CloseableDSLContext;
 import org.jooq.impl.DSL;
+import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.engine.RainForecast;
 import org.merrihurst.subtletungsten.league.FixtureSimulator;
 import org.merrihurst.subtletungsten.league.career.Advance;
@@ -314,7 +315,7 @@ public final class EconomyRunner {
          */
         private static int atLeast(MarketBook book, Division division) {
             double typical = book.typicalAbility(division);
-            return (int) book.freeAgents().stream().filter(p -> PlayerValuation.ability(p.player()) >= typical).count();
+            return (int) book.freeAgents().stream().filter(p -> PlayerValuation.ability(Cricketer.player(p)) >= typical).count();
         }
 
         void signed(org.merrihurst.subtletungsten.league.career.Career before,

@@ -22,7 +22,7 @@ These were decided by Sam on 2026-12-18 and shouldn't be reopened without asking
 | 1. Guard rails | Not started | |
 | 2. Drop save compatibility | Not started | |
 | 3. Generalise the event | Not started | |
-| 4. Player and line-up seams | Not started | |
+| 4. Player and line-up seams | In progress | #408, PLAYERPR |
 | 5. Separate the versus layer | Not started | |
 | 6. Extensions | Not started | |
 | 7. Module split | Not started | |
@@ -224,7 +224,13 @@ all running.
 
 ## Open questions
 
-- How a player's sport attributes are saved once the core doesn't know their type.
+- ~~How a player's sport attributes are saved once the core doesn't know their type.~~ Settled in phase 4: a
+  `LeaguePlayer` holds an `Athlete`, an interface the core asks what it must know of a player, and each sport supplies
+  its own implementation (cricket's is `league.cricket.Cricketer`, wrapping the engine's `Player`) and a Jackson module
+  that writes and reads it (`persistence.AthleteCodec`). The save is the athlete's own JSON under `athlete`, with no
+  type tag, since a career has one sport. A motorsport driver would be a `Driver` athlete with its own module; when a
+  second sport saves careers, a save says which sport wrote it and the store picks the module by that, so one sport's
+  save is refused by another rather than misread.
 - Whether men's and women's competitions (`Career.women`, `WomensSeason`) are a core idea, several competitions in
   one career, or cricket's.
 - Whether `history`, which makes up the seasons before a career starts, belongs to the core or to the versus layer.

@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.simulate;
 
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.engine.RainForecast;
 import org.merrihurst.subtletungsten.league.FixtureSetup;
 import org.merrihurst.subtletungsten.league.FixtureSide;
@@ -43,6 +44,6 @@ class FixtureSimulatorParityTest {
     }
 
     private static Team team(FixtureSide side) {
-        return new Team(side.xi().stream().map(LeaguePlayer::player).toList(), side.name(), side.clubId());
+        return new Team(side.xi().stream().map(Cricketer::player).toList(), side.name(), side.clubId());
     }
 }

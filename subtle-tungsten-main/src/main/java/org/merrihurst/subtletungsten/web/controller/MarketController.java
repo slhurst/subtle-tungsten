@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.web.controller;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.CareerService;
 import org.merrihurst.subtletungsten.league.career.ClubService;
@@ -402,7 +403,7 @@ public class MarketController {
         Contract c = l.contract();
         String contract = c == null ? "Free agent" : (c.fullTime() ? "Full-time" : "Part-time") + " to "
                 + c.expirySeason() + ", " + CareerPages.pounds(c.annualWage());
-        Player player = l.player().player();
+        Player player = Cricketer.player(l.player());
         return new Found(l.player().id(), player.name(), roleLabel(l.role()), l.player().age(),
                 l.player().nationality(), l.player().overseas(), l.ability(),
                 player.battingAttributes().overallRating(), player.bowlingAttributes().overallRating(),

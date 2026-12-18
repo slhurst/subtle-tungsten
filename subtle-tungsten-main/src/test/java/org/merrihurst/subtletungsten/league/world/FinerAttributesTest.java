@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.world;
 
+import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.model.players.CaptaincyAttributes;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.squad.Temperament;
@@ -115,8 +116,8 @@ class FinerAttributesTest {
         int rated = 0;
         for (int id = 1; id <= 50; id++) {
             LeaguePlayer player = generator.youth(id, Region.NORTH, false, 60, taken, random);
-            assertEquals(FinerAttributes.of(player).player().toString(), player.player().toString());
-            rated += player.player().fielding().closeCatching() != player.player().fielding().fielding() ? 1 : 0;
+            assertEquals(Cricketer.player(FinerAttributes.of(player)).toString(), Cricketer.player(player).toString());
+            rated += Cricketer.player(player).fielding().closeCatching() != Cricketer.player(player).fielding().fielding() ? 1 : 0;
         }
         assertTrue(rated > 30, "most fielders' close catching is their own: " + rated);
     }

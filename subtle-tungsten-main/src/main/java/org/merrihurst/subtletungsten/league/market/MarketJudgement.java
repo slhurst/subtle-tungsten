@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.market;
 
+import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.model.Difficulty;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.model.players.Team;
@@ -40,7 +41,7 @@ final class MarketJudgement {
      * it has wrong, by the same amount each time it looks; and on a hard one with an eye to the seasons to come
      */
     static int judged(LeaguePlayer player, int clubId, Difficulty difficulty) {
-        int ability = PlayerValuation.ability(player.player());
+        int ability = PlayerValuation.ability(Cricketer.player(player));
         return switch (difficulty) {
             case NORMAL -> ability;
             case EASY -> {
@@ -65,8 +66,8 @@ final class MarketJudgement {
      * has rated, so such a player stays worth only their ability
      */
     static int judgedCaptaincy(LeaguePlayer player, int clubId, Difficulty difficulty) {
-        int score = Team.captaincyScore(player.player());
-        if (difficulty != Difficulty.EASY || !Team.captaincyRated(player.player())) {
+        int score = Team.captaincyScore(Cricketer.player(player));
+        if (difficulty != Difficulty.EASY || !Team.captaincyRated(Cricketer.player(player))) {
             return score;
         }
         double error = 2 * PlayerValuation.temperament(player, CAPTAINCY_SALT * (2L * clubId + 1)) - 1;

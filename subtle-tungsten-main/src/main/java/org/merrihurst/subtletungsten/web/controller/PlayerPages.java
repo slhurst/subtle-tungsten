@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.web.controller;
 
+import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.Records;
 import org.merrihurst.subtletungsten.league.market.MarketRules;
@@ -86,7 +87,7 @@ final class PlayerPages {
     }
 
     static Profile profile(LeaguePlayer league, int ability) {
-        Player player = league.player();
+        Player player = Cricketer.player(league);
         return new Profile(player.name(), MarketController.roleLabel(Role.of(player)), league.age(), league.nationality(), league.overseas(), ability,
                 player.battingAttributes().overallRating(), player.bowlingAttributes().overallRating(),
                 player.bowlingAttributes().bowlingType(), player.wicketkeeper(), keeping(player), league.potential(),
@@ -142,7 +143,7 @@ final class PlayerPages {
      * Where a player stands in their career, so that the user can see decline and retirement coming.
      */
     static String stage(LeaguePlayer player) {
-        Ageing ageing = Ageing.of(player.player());
+        Ageing ageing = Ageing.of(Cricketer.player(player));
         if (player.age() >= ageing.retiringFrom()) {
             return "In the twilight of their career: they may retire in any winter";
         }

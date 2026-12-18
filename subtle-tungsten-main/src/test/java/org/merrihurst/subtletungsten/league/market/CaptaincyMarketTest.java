@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.league.market;
 
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.model.Difficulty;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
@@ -19,7 +20,7 @@ class CaptaincyMarketTest {
     private static final CaptaincyAttributes POOR = new CaptaincyAttributes(30, 40);
 
     private static LeaguePlayer captaining(LeaguePlayer player, CaptaincyAttributes captaincy) {
-        return new LeaguePlayer(player.id(), player.player().withCaptaincy(captaincy), player.age(),
+        return new LeaguePlayer(player.id(), new Cricketer(Cricketer.player(player).withCaptaincy(captaincy)), player.age(),
                 player.nationality(), player.overseas(), player.potential());
     }
 
@@ -37,7 +38,7 @@ class CaptaincyMarketTest {
     void aCaptainIsWorthNoMoreThanAFewPoints() {
         LeaguePlayer best = captaining(unrated, new CaptaincyAttributes(100, 100));
         assertEquals(PlayerValuation.CAPTAINCY_POINTS,
-                PlayerValuation.worth(best.player()) - PlayerValuation.ability(best.player()));
+                PlayerValuation.worth(Cricketer.player(best)) - PlayerValuation.ability(Cricketer.player(best)));
     }
 
     @Test
@@ -49,25 +50,25 @@ class CaptaincyMarketTest {
 
     @Test
     void anUnratedPlayerIsWorthTheirAbility() {
-        assertEquals(PlayerValuation.ability(unrated.player()), PlayerValuation.worth(unrated.player()));
-        assertEquals(0, PlayerValuation.captaincyPoints(unrated.player()));
+        assertEquals(PlayerValuation.ability(Cricketer.player(unrated)), PlayerValuation.worth(Cricketer.player(unrated)));
+        assertEquals(0, PlayerValuation.captaincyPoints(Cricketer.player(unrated)));
     }
 
     @Test
     void anOrdinaryClubJudgesCaptaincyAsItIs() {
         LeaguePlayer captain = captaining(unrated, GOOD);
-        assertEquals(Team.captaincyScore(captain.player()),
+        assertEquals(Team.captaincyScore(Cricketer.player(captain)),
                 MarketJudgement.judgedCaptaincy(captain, 3, Difficulty.NORMAL));
-        assertEquals(PlayerValuation.worth(captain.player()),
+        assertEquals(PlayerValuation.worth(Cricketer.player(captain)),
                 MarketJudgement.judgedWorth(captain, 3, Difficulty.NORMAL));
-        assertEquals(Team.captaincyScore(captain.player()),
+        assertEquals(Team.captaincyScore(Cricketer.player(captain)),
                 MarketJudgement.judgedCaptaincy(captain, 3, Difficulty.HARD));
     }
 
     @Test
     void anEasyClubMisjudgesCaptaincyByALimitedAmountThatStaysPut() {
         LeaguePlayer captain = captaining(unrated, GOOD);
-        int score = Team.captaincyScore(captain.player());
+        int score = Team.captaincyScore(Cricketer.player(captain));
         boolean wrong = false;
         for (int club = 1; club <= 40; club++) {
             int judged = MarketJudgement.judgedCaptaincy(captain, club, Difficulty.EASY);
@@ -76,7 +77,7 @@ class CaptaincyMarketTest {
             wrong |= judged != score;
         }
         assertTrue(wrong);
-        assertEquals(Team.captaincyScore(unrated.player()),
+        assertEquals(Team.captaincyScore(Cricketer.player(unrated)),
                 MarketJudgement.judgedCaptaincy(unrated, 5, Difficulty.EASY), "nobody misjudges what isn't rated");
     }
 
