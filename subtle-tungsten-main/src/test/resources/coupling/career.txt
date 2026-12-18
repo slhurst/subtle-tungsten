@@ -76,6 +76,8 @@ league.career -> league.cricket.Cricketer
 league.career -> league.cricket.Injuries
 league.career -> league.cricket.Role
 league.career -> league.cricket.ScoreSummary
+league.career -> league.cricket.SeasonAwards
+league.career -> league.cricket.SeasonReview
 league.career -> league.cricket.SquadSelector
 league.career -> match.MatchService
 league.career -> match.MatchSetup

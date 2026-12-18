@@ -1,10 +1,13 @@
-package org.merrihurst.subtletungsten.league.career;
+package org.merrihurst.subtletungsten.league.cricket;
 
-import org.merrihurst.subtletungsten.league.cricket.Cricketer;
+import org.merrihurst.subtletungsten.league.career.Career;
+import org.merrihurst.subtletungsten.league.career.Honour;
+import org.merrihurst.subtletungsten.league.career.NewsItem;
+import org.merrihurst.subtletungsten.league.career.Women;
+import org.merrihurst.subtletungsten.league.market.MarketState;
 import org.merrihurst.subtletungsten.league.squad.Accolade;
 import org.merrihurst.subtletungsten.league.squad.CareerLine;
 import org.merrihurst.subtletungsten.league.squad.CareerRecord;
-import org.merrihurst.subtletungsten.league.market.MarketState;
 import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
@@ -28,7 +31,7 @@ import java.util.stream.Stream;
  * is drawn. What they do for a winner is a matter of {@link LeaguePlayer#acclaim}, which raises what they're worth and
  * ask and halves each winter after.
  */
-final class SeasonAwards {
+public final class SeasonAwards {
 
     /** The oldest a young player of the season may be, at the season's end. */
     static final int YOUNG = 23;
@@ -87,7 +90,7 @@ final class SeasonAwards {
     /**
      * @return the awards of the season the career has just played, from the top division down, the men's first
      */
-    static List<SeasonReview.DivisionAwards> of(Career career) {
+    public static List<SeasonReview.DivisionAwards> of(Career career) {
         Map<Integer, LeaguePlayer> players = players(career)
                 .collect(Collectors.toMap(LeaguePlayer::id, p -> p, (a, _) -> a));
         Map<Division, List<Entrant>> divisions = new EnumMap<>(Division.class);
@@ -151,14 +154,14 @@ final class SeasonAwards {
     /**
      * @return those of the awards that are the category's
      */
-    static List<SeasonReview.DivisionAwards> of(List<SeasonReview.DivisionAwards> awards, Category category) {
+    public static List<SeasonReview.DivisionAwards> of(List<SeasonReview.DivisionAwards> awards, Category category) {
         return awards.stream().filter(a -> a.division().category() == category).toList();
     }
 
     /**
      * Gives the winners their awards, and every player the winter's fading of those before.
      */
-    static Career honour(Career career, List<SeasonReview.DivisionAwards> awards) {
+    public static Career honour(Career career, List<SeasonReview.DivisionAwards> awards) {
         Map<Integer, List<Accolade>> accolades = career.squads().accolades();
         Map<Integer, Integer> earned = new HashMap<>();
         for (SeasonReview.DivisionAwards division : awards) {
@@ -207,7 +210,7 @@ final class SeasonAwards {
      * @return how many of the player and young player awards went to the side's players, which its manager's
      * reputation gains by
      */
-    static int won(List<SeasonReview.DivisionAwards> awards, int clubId) {
+    public static int won(List<SeasonReview.DivisionAwards> awards, int clubId) {
         return (int) awards.stream().flatMap(d -> Stream.of(d.player(), d.young()))
                 .filter(w -> w != null && w.clubId() == clubId).count();
     }
@@ -215,7 +218,7 @@ final class SeasonAwards {
     /**
      * @return news of the awards the user's players won, one item for each division they won any in
      */
-    static List<NewsItem> news(List<SeasonReview.DivisionAwards> awards, int clubId, int season) {
+    public static List<NewsItem> news(List<SeasonReview.DivisionAwards> awards, int clubId, int season) {
         List<NewsItem> news = new ArrayList<>();
         for (SeasonReview.DivisionAwards division : awards) {
             List<String> won = new ArrayList<>();
