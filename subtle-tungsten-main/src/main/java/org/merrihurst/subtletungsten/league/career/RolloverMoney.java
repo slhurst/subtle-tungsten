@@ -15,6 +15,7 @@ import org.merrihurst.subtletungsten.league.finance.SponsorSeasonEnd;
 import org.merrihurst.subtletungsten.league.finance.Sponsorship;
 import org.merrihurst.subtletungsten.league.finance.SponsorshipMarket;
 import org.merrihurst.subtletungsten.league.finance.WeekAccounts;
+import org.merrihurst.subtletungsten.league.groundspeople.Groundstaff;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.model.league.Contract;
 import org.merrihurst.subtletungsten.model.league.Division;
@@ -78,7 +79,7 @@ final class RolloverMoney {
                                 clubs.ground(clubId))
                         .withContracts(contracts.getOrDefault(clubId, List.of()))
                         .withStaff(town == null ? career.money().staff().get(clubId) : WeeklyMoney.NO_STAFF)
-                        .withGroundsperson(career.groundstaff().annualWage(clubId))
+                        .withGroundsperson(career.extension(Groundstaff.EXTENSION).annualWage(clubId))
                         .withSponsorships(career.money().sponsorships().getOrDefault(clubId, List.of()))
                         .withOther(womensWeeks.get(week).getOrDefault(clubId, List.of()));
                 Settlement settlement = FinanceEngine.settle(finances.get(clubId), accounts);

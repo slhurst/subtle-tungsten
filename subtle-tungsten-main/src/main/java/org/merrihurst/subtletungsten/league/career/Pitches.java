@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.league.career;
 import org.merrihurst.subtletungsten.engine.Groundkeeping;
 import org.merrihurst.subtletungsten.league.FixtureSetup;
 import org.merrihurst.subtletungsten.league.FixtureSimulator;
+import org.merrihurst.subtletungsten.league.groundspeople.Groundstaff;
 import org.merrihurst.subtletungsten.league.groundspeople.PitchRequestRule;
 import org.merrihurst.subtletungsten.model.league.Contract;
 import org.merrihurst.subtletungsten.model.league.Fixture;
@@ -67,7 +68,7 @@ public final class Pitches {
         PitchType leaning = clubs.ground(owner).pitchLeaning();
         Groundkeeping keeping = clubs.groundkeeping(fixture);
         boolean neutral = owner != fixture.homeClubId();
-        Groundsperson groundsperson = neutral ? null : career.groundstaff().employedBy(owner).orElse(null);
+        Groundsperson groundsperson = neutral ? null : career.extension(Groundstaff.EXTENSION).employedBy(owner).orElse(null);
         if (groundsperson == null) {
             return new Order(leaning, keeping, PitchRequest.AS_IT_COMES, null);
         }
@@ -78,7 +79,7 @@ public final class Pitches {
                                         Supplier<Map<Integer, List<Player>>> squads) {
         OptionalInt user = career.userBusiness();
         if (user.isPresent() && user.getAsInt() == club) {
-            return career.groundstaff().requests().of(club, fixture.id(), fixture.format());
+            return career.extension(Groundstaff.EXTENSION).requests().of(club, fixture.id(), fixture.format());
         }
         // Once marked down, a club keeps away from the pitches the inspector looks hardest at for the season
         boolean cautious = WeeklyPitches.offences(career.competition().deductions(), career.season(), club) > 0;

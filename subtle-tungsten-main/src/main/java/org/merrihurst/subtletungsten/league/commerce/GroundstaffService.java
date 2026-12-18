@@ -48,7 +48,7 @@ public class GroundstaffService {
 
     public static Report report(Career career) {
         int club = Edits.club(career);
-        Groundstaff staff = career.groundstaff();
+        Groundstaff staff = career.extension(Groundstaff.EXTENSION);
         Division division = career.competition().divisions().get(club);
         return new Report(staff.employedBy(club), staff.contract(club), Groundspeople.severance(career, club),
                 staff.pool().stream().map(p -> new Candidate(p, GroundspersonMarket.demand(p, division))).toList(),
@@ -65,7 +65,7 @@ public class GroundstaffService {
             for (CompetitionFormat format : CompetitionFormat.values()) {
                 asked = Groundspeople.askStanding(asked, Edits.club(asked), format, requests.get(format));
             }
-            return asked.groundstaff().equals(career.groundstaff()) ? career : asked;
+            return asked.extension(Groundstaff.EXTENSION).equals(career.extension(Groundstaff.EXTENSION)) ? career : asked;
         });
     }
 

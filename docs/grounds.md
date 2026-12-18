@@ -117,7 +117,7 @@ of them down, all limited-overs. No four-day match was won inside two days, so t
 The head groundsperson decides how well a request is carried out, which is a craft. The groundstaff budget pays for the
 people, covers and machinery, which decide how reliably the pitch behaves and how fast the ground recovers from rain.
 
-**The head groundsperson** (`Groundsperson`, `Career.groundstaff`):
+**The head groundsperson** (`Groundsperson`, kept in the career's `Groundstaff.EXTENSION` slot):
 
 - **Who they are.** A name, an age, a skill from 1 to 100, and a specialism: one `PitchType` they prepare best, or
   none. Each club has one.
