@@ -89,12 +89,11 @@ class RecordsTest {
 
     @Test
     void aSeasonOfCricketLeavesEveryRecordDescribable() {
-        Career career = Worlds.endOfFirstSeason();
+        Career career = Worlds.withRecordsFromFigures(Worlds.endOfFirstSeason());
         Clubs clubs = new Clubs(Worlds.CLUBS, career);
-        Career found = Records.found(career);
 
-        assertTrue(!found.recordBook().marks().isEmpty());
-        found.recordBook().marks().forEach(m -> assertTrue(!Records.describe(m, clubs).isBlank()));
+        assertTrue(!career.recordBook().marks().isEmpty());
+        career.recordBook().marks().forEach(m -> assertTrue(!Records.describe(m, clubs).isBlank()));
     }
 
     @Test

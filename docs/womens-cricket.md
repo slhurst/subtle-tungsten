@@ -29,8 +29,8 @@ can play a women's match between the national squads' women. "Gaps and possible 
   board) look through the side to its club.
 - **No new draws on anyone else's stream.** The women's world, schedule, market and cup draw from generators of their
   own (`Purpose.WOMEN`), so a career founded from a seed has the men's world it would have without them.
-- **Old saves load.** A match saved without a category is a men's match, and a career saved without women's sides is
-  given them.
+- **Old saves load.** A match saved without a category is a men's match. (Careers saved before women's sides can no
+  longer be read at all, as `CareerMapper` reads only its own format.)
 
 ## Reference figures
 

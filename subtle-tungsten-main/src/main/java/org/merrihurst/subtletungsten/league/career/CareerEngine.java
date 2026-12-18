@@ -9,15 +9,19 @@ import org.merrihurst.subtletungsten.league.PlayedFixture;
 import org.merrihurst.subtletungsten.league.board.JobMarket;
 import org.merrihurst.subtletungsten.league.board.JobUpdate;
 import org.merrihurst.subtletungsten.league.board.ManagementState;
+import org.merrihurst.subtletungsten.league.coaches.Coaches;
 import org.merrihurst.subtletungsten.league.commerce.UserFinance;
 import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
 import org.merrihurst.subtletungsten.league.finance.ClubFinances;
 import org.merrihurst.subtletungsten.league.finance.Popularity;
 import org.merrihurst.subtletungsten.league.finance.Stadium;
 import org.merrihurst.subtletungsten.league.finance.StaffBudget;
+import org.merrihurst.subtletungsten.league.groundspeople.Groundstaff;
 import org.merrihurst.subtletungsten.league.market.ComputerMarket;
 import org.merrihurst.subtletungsten.league.market.MarketBook;
 import org.merrihurst.subtletungsten.league.market.MarketState;
+import org.merrihurst.subtletungsten.league.records.Matchups;
+import org.merrihurst.subtletungsten.league.records.RecordBook;
 import org.merrihurst.subtletungsten.league.squad.PlayerCondition;
 import org.merrihurst.subtletungsten.league.squad.SeasonDays;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
@@ -26,6 +30,7 @@ import org.merrihurst.subtletungsten.league.world.GeneratedWorld;
 import org.merrihurst.subtletungsten.league.world.YoungPlayers;
 import org.merrihurst.subtletungsten.league.world.WorldGenerator;
 import org.merrihurst.subtletungsten.model.Category;
+import org.merrihurst.subtletungsten.model.Difficulty;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchFitness;
 import org.merrihurst.subtletungsten.model.MatchType;
@@ -188,7 +193,8 @@ public final class CareerEngine {
                 new Squads(conditions, Map.of(), Desk.EMPTY),
                 new Competition(beginning.divisions(), List.of(), List.of(), List.of(), CupState.start(), List.of(), 1,
                         beginning.honours()),
-                money, management, List.of(), List.of());
+                money, management, List.of(), List.of(), null, List.of(), Groundstaff.NONE, Coaches.NONE, Women.NONE,
+                RecordBook.EMPTY, Matchups.EMPTY, Difficulty.NORMAL, List.of());
         career = Groundspeople.found(career);
         career = CoachingStaff.found(career);
         career = Academies.found(career, repository, players);

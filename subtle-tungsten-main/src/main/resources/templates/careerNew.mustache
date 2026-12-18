@@ -17,6 +17,12 @@
                 <a class="alert-link" href="/career">Back to it instead</a>
             </div>
             {{/hasCareer}}
+            {{#outdated}}
+            <div class="alert alert-info" role="alert">
+                Your career was saved by an older version of the game, which this one can't carry on. Start another
+                here, or upload a career file saved by this version.
+            </div>
+            {{/outdated}}
             <form action="/career/new" method="post">
                 <div class="mb-3">
                     <label for="name" class="form-label">Your name</label>

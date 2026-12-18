@@ -111,6 +111,13 @@ public class CareerService {
         ahead.cancel(clientId);
     }
 
+    /**
+     * @return whether the client's saved career is from an older version of the app, which can't carry it on
+     */
+    public boolean outdated(UUID clientId) {
+        return careers.outdated(clientId);
+    }
+
     public Optional<Career> career(UUID clientId) {
         return careers.get(clientId);
     }

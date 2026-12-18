@@ -7,11 +7,9 @@ import org.merrihurst.subtletungsten.league.career.Desk;
 import org.merrihurst.subtletungsten.league.career.SavedFilter;
 import org.merrihurst.subtletungsten.league.career.Scouting;
 import org.merrihurst.subtletungsten.league.career.UserMarket;
-import org.merrihurst.subtletungsten.league.career.Women;
 import org.merrihurst.subtletungsten.league.market.Role;
 import org.merrihurst.subtletungsten.league.career.Worlds;
 import org.merrihurst.subtletungsten.league.commerce.Commerce;
-import org.merrihurst.subtletungsten.league.commerce.TicketService;
 import org.merrihurst.subtletungsten.league.finance.BankLoan;
 import org.merrihurst.subtletungsten.league.finance.ClubFinances;
 import org.merrihurst.subtletungsten.league.finance.SlotType;
@@ -25,9 +23,7 @@ import org.merrihurst.subtletungsten.model.league.Outcome;
 import org.merrihurst.subtletungsten.model.league.PlayerPerformance;
 import org.merrihurst.subtletungsten.model.league.SideScore;
 import org.merrihurst.subtletungsten.persistence.CareerStore.StoredSnapshot;
-import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
-import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 
 import java.io.ByteArrayInputStream;
@@ -80,24 +76,6 @@ class CareerStateRoundTripTest {
     }
 
     @Test
-    void aCareerSavedBeforeWomensSidesLoadsWithNoneAndItsPlayersAsMen() throws Exception {
-        Career career = Worlds.founded();
-        assertTrue(career.women().founded());
-        StoredSnapshot saved = CareerMapper.encode(career);
-        assertEquals(career.women(), CareerMapper.decode(saved).women(), "the women's sides are saved");
-        ObjectNode root = (ObjectNode) JSON.readTree(inflate(saved.data()));
-        root.remove("women");
-        root.get("market").get("players").forEach(player -> ((ObjectNode) player).remove("category"));
-
-        Career read = CareerMapper.decode(new StoredSnapshot(saved.season(), saved.week(), saved.seasonStart(), 6,
-                deflate(JSON.writeValueAsString(root))));
-
-        assertEquals(Women.NONE, read.women());
-        assertEquals(career.market(), read.market());
-        assertEquals(career.withWomen(Women.NONE), read.withId(career.id()));
-    }
-
-    @Test
     void aDeskFromBeforeFiltersWereSavedStillLoads() throws Exception {
         Career career = busy();
         StoredSnapshot saved = CareerMapper.encode(career);
@@ -132,104 +110,6 @@ class CareerStateRoundTripTest {
             gzip.write(json.getBytes(StandardCharsets.UTF_8));
         }
         return Base64.getEncoder().encodeToString(bytes.toByteArray());
-    }
-
-    @Test
-    void aSaveFromBeforeTheNewerPartsExistedStillLoads() throws Exception {
-        Career career = busy();
-        StoredSnapshot saved = CareerMapper.encode(career);
-        ObjectNode root = (ObjectNode) JSON.readTree(inflate(saved.data()));
-        ((ObjectNode) root.get("management")).remove(List.of("jobs", "seasons"));
-        ((ObjectNode) root.get("squads")).remove(List.of("desk", "unsigned"));
-        root.get("management").get("targets").forEach(t -> ((ObjectNode) t).remove("raisedIn"));
-        root.remove("decided");
-        ((ObjectNode) root.get("money")).remove("commerce");
-        for (JsonNode deals : root.get("money").get("sponsorships").values()) {
-            for (JsonNode deal : deals) {
-                ((ObjectNode) deal).remove("signedIn");
-            }
-        }
-        for (JsonNode honour : root.get("competition").get("honours")) {
-            ((ObjectNode) honour).remove("review");
-        }
-        for (JsonNode finances : root.get("money").get("finances").values()) {
-            for (JsonNode loan : finances.get("loans")) {
-                ((ObjectNode) loan).remove("id");
-            }
-        }
-        StoredSnapshot old = new StoredSnapshot(saved.season(), saved.week(), saved.seasonStart(), 1,
-                deflate(JSON.writeValueAsString(root)));
-
-        Career read = CareerMapper.decode(old);
-
-        assertTrue(read.management().jobs().isEmpty());
-        assertTrue(read.management().seasons().isEmpty());
-        assertEquals(Desk.EMPTY, read.squads().desk());
-        assertTrue(read.squads().unsigned().isEmpty());
-        assertTrue(read.management().targets().stream().allMatch(t -> t.raisedIn() == 0));
-        assertEquals(Commerce.NONE, read.money().commerce());
-        assertTrue(read.money().sponsorships().values().stream().flatMap(List::stream)
-                .allMatch(d -> d.signedIn() == null));
-        assertTrue(read.decided().isEmpty());
-        assertTrue(read.competition().honours().stream().allMatch(h -> h.review() == null));
-        assertEquals(career.competition().honours().size(), read.competition().honours().size());
-        List<BankLoan> loans = read.money().finances().get(career.userClub().orElseThrow()).loans();
-        assertEquals(List.of(1, 2), loans.stream().map(BankLoan::id).toList(),
-                "loans saved without ids are numbered when they're read");
-        assertEquals(career.market(), read.market());
-    }
-
-    @Test
-    void aReviewSavedBeforeRetirementsWereKeptReadsAsHavingNone() throws Exception {
-        Career career = busy();
-        StoredSnapshot saved = CareerMapper.encode(career);
-        ObjectNode root = (ObjectNode) JSON.readTree(inflate(saved.data()));
-        for (JsonNode honour : root.get("competition").get("honours")) {
-            // The pre-history's seasons were never reviewed
-            if (honour.get("review") instanceof ObjectNode review) {
-                review.remove("retirements");
-            }
-        }
-
-        Career read = CareerMapper.decode(new StoredSnapshot(saved.season(), saved.week(), saved.seasonStart(), 1,
-                deflate(JSON.writeValueAsString(root))));
-
-        assertTrue(read.competition().honours().getLast().review().retirements().isEmpty());
-    }
-
-    @Test
-    void aSaveFromBeforeTicketPricesHadFormatsPricesEachFormat() throws Exception {
-        Career career = busy();
-        int club = career.userClub().orElseThrow();
-        StoredSnapshot saved = CareerMapper.encode(career);
-        ObjectNode root = (ObjectNode) JSON.readTree(inflate(saved.data()));
-        ObjectNode money = (ObjectNode) root.get("money");
-        ObjectNode prices = (ObjectNode) money.get("ticketPrices");
-        for (String id : List.copyOf(prices.propertyNames())) {
-            prices.put(id, prices.get(id).get("oneDay").asLong());
-        }
-        // The dearest a ticket could cost before, which is dearer than a four-day ticket may cost now
-        long dearest = 3 * TicketPrices.usual(career.competition().divisions().get(club)).t20();
-        ((ObjectNode) money.get("commerce")).set("chosenPrices",
-                JSON.createObjectNode().put(String.valueOf(club), dearest));
-        ObjectNode crowd = (ObjectNode) money.get("commerce").get("crowds").get("9");
-        crowd.remove("days");
-        StoredSnapshot old = new StoredSnapshot(saved.season(), saved.week(), saved.seasonStart(), 1,
-                deflate(JSON.writeValueAsString(root)));
-
-        Career read = CareerMapper.decode(old);
-
-        TicketPrices chosen = read.money().commerce().chosenPrices().get(club);
-        assertEquals(dearest, chosen.oneDay(), "the price the user chose stands");
-        assertEquals(dearest, chosen.t20());
-        assertTrue(chosen.fourDay() < dearest, "but no dearer than a four-day ticket may now be");
-        assertEquals(chosen.fourDay(), TicketService.clamped(career, club, chosen).fourDay());
-        int other = career.money().ticketPrices().keySet().stream().filter(id -> id != club).findFirst()
-                .orElseThrow();
-        long limitedOvers = career.money().ticketPrices().get(other).oneDay();
-        assertEquals(new TicketPrices(Math.round(limitedOvers * 0.75), limitedOvers, limitedOvers),
-                read.money().ticketPrices().get(other), "a club's rule charges less for four-day cricket");
-        assertEquals(List.of(), read.money().commerce().crowds().get(9L).days());
     }
 
     @Test

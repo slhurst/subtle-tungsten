@@ -8,8 +8,9 @@ browser or another.
 
 `persistence.CareerFile`: a header, an HMAC-SHA-256 signature, and gzipped JSON holding
 
-- the career, as `CareerMapper.encode` writes it, so a new career component is carried without touching this, and an
-  old file is brought up to date by the mapper's own steps;
+- the career, as `CareerMapper.encode` writes it, so a new career component is carried without touching this. Only a
+  file of the mapper's own format version is read: an older or newer one is refused with a message saying which, as
+  older saves aren't brought up to date (see `docs/sports-framework.md`);
 - the history of its fixtures, as the career store has it, which the scorecards come from. A history over
   `CareerFiles.MAX_HISTORY` (about twenty seasons) loses its oldest fixtures, so a download can always be uploaded;
 - the matches the user's fixtures of the week are being played in, as `MatchMapper` writes them.

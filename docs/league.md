@@ -1227,7 +1227,8 @@ matches. It holds:
   (`InningsScore`): its total and its best four batters and three bowlers, by player id and name, which the summary
   scorecard (`/career/scorecard`) reads back by fixture id. The snapshot's copy is `FixtureResult.slim`: the innings'
   totals, for the fixture lists' scores (`245 & 180/6`), without the figures. A result saved without inningses reads back with none, and is shown by its sides' totals.
-- a format version, with test fixtures of old saves.
+- a format version. Only saves of the current one are read: older careers are refused rather than brought up to
+  date, and the client is told on the page that starts a career.
 
 Careers are loaded and evicted as matches are, by `MatchRepository` and `IdleClientEvictor`, so the same rule applies:
 don't keep a career beyond a request.

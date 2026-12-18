@@ -69,8 +69,10 @@ public class CareerStartController {
      * The form, for a seed whose history decides which division each club starts in.
      *
      * @param hasCareer whether starting one would replace a career the client already has
+     * @param outdated  whether the client's career was saved by an older version of the app, which can't carry it on
      */
-    record StartPage(List<ClubOption> clubs, List<ClubOption> womensSides, long seed, boolean hasCareer) {
+    record StartPage(List<ClubOption> clubs, List<ClubOption> womensSides, long seed, boolean hasCareer,
+                     boolean outdated) {
     }
 
     /**
@@ -121,7 +123,7 @@ public class CareerStartController {
                 .sorted(Comparator.comparing(ClubOption::name))
                 .toList();
         return PageModel.view("careerNew", new StartPage(options, womensSides, seed,
-                careers.career(clientId).isPresent()));
+                careers.career(clientId).isPresent(), careers.outdated(clientId)));
     }
 
     /**

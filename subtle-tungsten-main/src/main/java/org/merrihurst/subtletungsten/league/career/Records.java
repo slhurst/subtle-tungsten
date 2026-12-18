@@ -9,7 +9,6 @@ import java.util.Objects;
 import org.merrihurst.subtletungsten.league.records.Matchups;
 import org.merrihurst.subtletungsten.league.records.RecordKind;
 import org.merrihurst.subtletungsten.league.squad.CareerLine;
-import org.merrihurst.subtletungsten.league.squad.CareerRecord;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.Fixture;
@@ -224,33 +223,5 @@ public final class Records {
         // Nobody who has gone meets anyone again, so their part in the matchups goes too
         return after.withRecordBook(after.recordBook().remembering(gone))
                 .withMatchups(after.matchups().among(players(after).map(LeaguePlayer::id).collect(Collectors.toSet())));
-    }
-
-    /**
-     * Starts the record book of a career from before there was one from what its players' figures say: the highest
-     * scores and best figures, though not against whom. Partnerships, totals and chases weren't kept.
-     */
-    public static Career found(Career career) {
-        Map<Integer, String> names = names(career);
-        List<RecordBook.Mark> marks = new ArrayList<>();
-        career.squads().records().entrySet().stream().sorted(Map.Entry.comparingByKey()).forEach(player -> {
-            List<RecordBook.Holder> holder = List.of(new RecordBook.Holder(player.getKey(),
-                    names.getOrDefault(player.getKey(), "A former player")));
-            for (CareerRecord.Entry entry : player.getValue().entries()) {
-                CareerLine line = entry.line();
-                if (line.highScore() > 0) {
-                    marks.add(new RecordBook.Mark(RecordKind.HIGHEST_SCORE, ClubIds.categoryOf(entry.clubId()),
-                            entry.format(), 0, 0, line.highScore(), 0, holder, entry.clubId(), 0, entry.season(), 0));
-                }
-                if (line.bestWickets() > 0 && line.bestRuns() != null) {
-                    marks.add(new RecordBook.Mark(RecordKind.BEST_FIGURES, ClubIds.categoryOf(entry.clubId()),
-                            entry.format(), 0, 0, line.bestWickets(), line.bestRuns(), holder, entry.clubId(), 0,
-                            entry.season(), 0));
-                }
-            }
-        });
-        // The earliest season first, so that of two as good it's the first to do it that holds the record
-        marks.sort(Comparator.comparingInt(RecordBook.Mark::season));
-        return career.withRecordBook(RecordBook.EMPTY.with(marks));
     }
 }

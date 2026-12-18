@@ -48,6 +48,8 @@ public class CareerRepository {
         // Guarded by the lock. Null if the client has no career
         private Career career;
         private boolean loaded;
+        // Guarded by the lock. Whether the stored career was saved by an older version, which can't read it
+        private boolean outdated;
         // Guarded by the lock. What has been played but not yet stored, if a save failed
         private final List<CareerStore.StoredResult> unsavedResults = new ArrayList<>();
         private boolean unsaved;
@@ -229,11 +231,30 @@ public class CareerRepository {
     private void replace(UUID clientId, Entry entry, Career career, List<CareerStore.StoredResult> results) {
         store.delete(clientId.toString());
         entry.loaded = true;
+        entry.outdated = false;
         entry.unsavedResults.clear();
         entry.unsavedResults.addAll(results);
         entry.career = career;
         entry.unsaved = true;
         retry(clientId, entry);
+    }
+
+    /**
+     * @return whether the client's stored career was saved by an older version of the app, which can't carry it on, so
+     * that they have none until they start or upload another
+     */
+    public boolean outdated(UUID clientId) {
+        Entry entry = entry(clientId);
+        entry.lock.lock();
+        try {
+            if (careers.get(clientId) != entry) {
+                return outdated(clientId);
+            }
+            load(clientId, entry);
+            return entry.outdated;
+        } finally {
+            entry.lock.unlock();
+        }
     }
 
     /**
@@ -248,7 +269,15 @@ public class CareerRepository {
             return;
         }
         try {
-            entry.career = store.latest(clientId.toString()).map(CareerMapper::decode).orElse(null);
+            Optional<CareerStore.StoredSnapshot> latest = store.latest(clientId.toString());
+            // A career saved by an older version reads as none, rather than failing every request, so that the client
+            // is told and can start another, which replaces it
+            entry.outdated = latest.isPresent() && latest.get().formatVersion() < CareerMapper.FORMAT_VERSION;
+            if (entry.outdated) {
+                logger.info("Client {} has a career in format {}, which is too old to read",
+                        clientId, latest.get().formatVersion());
+            }
+            entry.career = entry.outdated ? null : latest.map(CareerMapper::decode).orElse(null);
             entry.loaded = true;
         } catch (RuntimeException e) {
             careers.remove(clientId, entry);
