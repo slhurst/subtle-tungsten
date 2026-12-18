@@ -142,11 +142,8 @@ league.squad -> engine.Form
 league.squad -> engine.Knocks
 league.squad -> engine.Workload
 league.squad -> league.cricket.Cricketer
-league.squad -> model.players.BattingAttributes
 league.squad -> model.players.BowlingAttributes
 league.squad -> model.players.BowlingStyle
-league.squad -> model.players.CaptaincyAttributes
-league.squad -> model.players.FieldingAttributes
 league.squad -> model.players.Player
 league.squad -> model.players.Squad
 league.squad -> model.players.Team

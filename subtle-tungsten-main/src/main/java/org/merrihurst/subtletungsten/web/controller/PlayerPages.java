@@ -6,7 +6,7 @@ import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.league.cricket.Role;
 import org.merrihurst.subtletungsten.league.market.MarketRules;
 import org.merrihurst.subtletungsten.league.squad.Accolade;
-import org.merrihurst.subtletungsten.league.squad.Ageing;
+import org.merrihurst.subtletungsten.league.cricket.Ageing;
 import org.merrihurst.subtletungsten.model.Dismissals;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.model.players.Player;

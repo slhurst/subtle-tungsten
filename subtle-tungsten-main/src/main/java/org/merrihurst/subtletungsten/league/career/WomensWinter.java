@@ -7,7 +7,7 @@ import org.merrihurst.subtletungsten.league.market.MarketRound;
 import org.merrihurst.subtletungsten.league.market.MarketState;
 import org.merrihurst.subtletungsten.league.market.SeasonEnd;
 import org.merrihurst.subtletungsten.league.market.Stopgaps;
-import org.merrihurst.subtletungsten.league.squad.Development;
+import org.merrihurst.subtletungsten.league.squad.PlayerModel;
 import org.merrihurst.subtletungsten.league.squad.PlayerCondition;
 import org.merrihurst.subtletungsten.league.world.YoungPlayers;
 import org.merrihurst.subtletungsten.model.Category;
@@ -74,12 +74,12 @@ final class WomensWinter {
      * @param news     what the user is told of their own players
      */
     static Career winter(Career career, Map<Integer, Coaching> coaching, ClubRepository repository,
-                         YoungPlayers players, List<NewsItem> news) {
+                         YoungPlayers players, PlayerModel model, List<NewsItem> news) {
         if (career.women().divisions().isEmpty()) {
             return career;
         }
-        Career developed = develop(career, coaching, repository, news);
-        Career grown = Academies.womensWinter(developed, repository, players);
+        Career developed = develop(career, coaching, repository, model, news);
+        Career grown = Academies.womensWinter(developed, repository, players, model);
         return contracts(grown, repository, players, news);
     }
 
@@ -89,7 +89,7 @@ final class WomensWinter {
      * outside the pyramid stand still, as the men's amateurs do.
      */
     static Career develop(Career career, Map<Integer, Coaching> coaching, ClubRepository repository,
-                                  List<NewsItem> news) {
+                          PlayerModel model, List<NewsItem> news) {
         Clubs clubs = new Clubs(repository, WomensSeason.view(career));
         RandomGenerator random = Streams.of(career.seed(), Purpose.WOMEN, career.season(), DEVELOPMENT);
         MarketState market = career.women().market();
@@ -111,11 +111,11 @@ final class WomensWinter {
             boolean fullTime = contract != null && contract.fullTime();
             Coaching coached = contract == null ? Coaching.STANDARD
                     : coaching.getOrDefault(contract.clubId(), Coaching.STANDARD);
-            LeaguePlayer older = Development.winter(player, appearances, captained, facilities, fullTime, coached,
-                    random);
+            LeaguePlayer older = model.winter(player,
+                    new PlayerModel.Season(appearances, captained, facilities, fullTime, coached), random);
             int seasonsUnsigned = contract != null ? 0 : unsigned.getOrDefault(player.id(), 0) + 1;
             unsigned.remove(player.id());
-            if (Development.retires(older, seasonsUnsigned, random)) {
+            if (model.retires(older, seasonsUnsigned, random)) {
                 retired.add(player.id());
                 if (contract != null && userSides.contains(contract.clubId())) {
                     news.add(new NewsItem(career.season(), Weekly.SEASON_WEEKS, older.name()

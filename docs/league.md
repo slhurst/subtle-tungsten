@@ -306,7 +306,7 @@ follows from the calendar's slots (`SeasonDays`).
 
 ### Development
 
-Every winter each player's abilities move towards their potential, or away from it with age (`squad.Ageing`):
+Every winter each player's abilities move towards their potential, or away from it with age (`cricket.Ageing`, cricket's `PlayerModel`):
 
 | | Peak | Points lost a year after it | May retire from | All retired by |
 |---|---|---|---|---|

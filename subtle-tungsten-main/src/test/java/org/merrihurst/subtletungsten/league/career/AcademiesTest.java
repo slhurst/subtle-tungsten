@@ -56,7 +56,7 @@ class AcademiesTest {
     void aCareerSavedBeforeAcademiesGetsThemInItsWinter() {
         Career founded = Worlds.founded();
         Career old = founded.withSquads(founded.squads().withAcademy(Academy.NONE));
-        Career wintered = Academies.winter(old, old.competition().divisions(), Worlds.CLUBS, PLAYERS);
+        Career wintered = Academies.winter(old, old.competition().divisions(), Worlds.CLUBS, PLAYERS, Worlds.MODEL);
         assertTrue(wintered.squads().academy().founded(KENT));
         assertFalse(wintered.squads().academy().of(KENT).isEmpty());
     }
@@ -65,7 +65,7 @@ class AcademiesTest {
     void aWinterGrowsTheYoungstersAndTakesAnIntake() {
         Career founded = Worlds.founded();
         Academy before = founded.squads().academy();
-        Career wintered = Academies.winter(founded, founded.competition().divisions(), Worlds.CLUBS, PLAYERS);
+        Career wintered = Academies.winter(founded, founded.competition().divisions(), Worlds.CLUBS, PLAYERS, Worlds.MODEL);
         Academy after = wintered.squads().academy();
         for (LeaguePlayer player : before.of(KENT)) {
             assertEquals(player.age() + 1, after.player(player.id()).orElseThrow().age());
