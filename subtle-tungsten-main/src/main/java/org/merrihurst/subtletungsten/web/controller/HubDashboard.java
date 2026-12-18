@@ -10,7 +10,6 @@ import org.merrihurst.subtletungsten.league.competition.Standing;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
-import org.merrihurst.subtletungsten.model.league.Outcome;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -164,11 +163,9 @@ final class HubDashboard {
             if (result == null || !fixture.involves(club) || fixture.week() < first || fixture.week() > last) {
                 continue;
             }
-            Outcome mine = fixture.homeClubId() == club ? Outcome.HOME_WIN : Outcome.AWAY_WIN;
-            Outcome theirs = mine == Outcome.HOME_WIN ? Outcome.AWAY_WIN : Outcome.HOME_WIN;
-            if (result.outcome() == mine) {
+            if (result.classification().won(club)) {
                 won++;
-            } else if (result.outcome() == theirs) {
+            } else if (result.classification().lost(club)) {
                 lost++;
             } else {
                 other++;

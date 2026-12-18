@@ -7,7 +7,6 @@ import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
 import org.merrihurst.subtletungsten.model.league.InningsScore;
-import org.merrihurst.subtletungsten.model.league.Outcome;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -123,9 +122,8 @@ public final class Achievements {
                 earned.add(Achievement.SEVEN_WICKETS);
             }
         }
-        Outcome win = fixture.homeClubId() == side ? Outcome.HOME_WIN : Outcome.AWAY_WIN;
         // A tie or draw settled afterwards, by a super over say, wasn't won in the match
-        if (result.outcome() != win || result.summary().startsWith(FixtureSimulator.SETTLED_AFTERWARDS)) {
+        if (!result.classification().won(side) || result.summary().startsWith(FixtureSimulator.SETTLED_AFTERWARDS)) {
             return earned;
         }
         if (result.summary().contains(" by an innings")) {

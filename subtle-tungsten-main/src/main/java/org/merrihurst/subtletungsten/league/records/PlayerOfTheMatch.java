@@ -8,7 +8,6 @@ import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
-import org.merrihurst.subtletungsten.model.league.Outcome;
 import org.merrihurst.subtletungsten.model.league.PlayerPerformance;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
@@ -67,8 +66,7 @@ public final class PlayerOfTheMatch {
      * @return the best of a fixture's performances, the earliest of equals, or empty if nobody did anything
      */
     public static Optional<PlayerPerformance> of(Fixture fixture, FixtureResult result) {
-        int winner = result.outcome() == Outcome.HOME_WIN ? fixture.homeClubId()
-                : result.outcome() == Outcome.AWAY_WIN ? fixture.awayClubId() : 0;
+        int winner = result.classification().winner().orElse(0);
         PlayerPerformance best = null;
         double most = 0;
         for (PlayerPerformance performance : result.performances()) {

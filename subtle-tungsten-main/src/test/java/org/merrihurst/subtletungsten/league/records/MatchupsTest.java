@@ -1,10 +1,10 @@
 package org.merrihurst.subtletungsten.league.records;
 
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.league.versus.Outcome;
 import org.merrihurst.subtletungsten.model.Dismissals;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
 import org.merrihurst.subtletungsten.model.league.InningsScore;
-import org.merrihurst.subtletungsten.model.league.Outcome;
 import org.merrihurst.subtletungsten.model.league.SideScore;
 
 import java.util.List;
@@ -18,7 +18,7 @@ class MatchupsTest {
     private static FixtureResult result(InningsScore.Dismissal... dismissals) {
         InningsScore innings = new InningsScore(1, 100, dismissals.length, 120, false, List.of(), List.of(),
                 List.of(), List.of(dismissals));
-        return new FixtureResult(1, Outcome.DRAW, SideScore.NONE, SideScore.NONE, List.of(), "", 1, List.of(innings));
+        return new FixtureResult(1, Outcome.DRAW.between(1, 2), SideScore.NONE, SideScore.NONE, List.of(), "", 1, List.of(innings));
     }
 
     private static final Matchups MATCHUPS = Matchups.EMPTY.after(List.of(

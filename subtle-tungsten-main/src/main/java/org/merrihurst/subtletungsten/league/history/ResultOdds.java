@@ -1,8 +1,8 @@
 package org.merrihurst.subtletungsten.league.history;
 
 import org.merrihurst.subtletungsten.engine.mind.MatchMinds;
+import org.merrihurst.subtletungsten.league.versus.Outcome;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
-import org.merrihurst.subtletungsten.model.league.Outcome;
 
 import java.util.random.RandomGenerator;
 

@@ -6,6 +6,8 @@ import java.util.Objects;
 /**
  * The summary of a played fixture, which is all a career keeps of one.
  *
+ * @param classification how the two clubs finished, which is all the career's core knows of the result; cricket's
+ *                       names for it are {@code league.versus.Outcome}'s
  * @param summary     the result in words, e.g. {@code Kent won by 4 wickets}
  * @param daysPlayed  the days on which there was play, which is what spectators paid for
  * @param innings     each innings in the order it was played; empty for a fixture summed up without its cricket, such
@@ -15,11 +17,11 @@ import java.util.Objects;
  *                       format, or one saved before over rates counted
  * @param awayOversShort likewise for the away side
  */
-public record FixtureResult(long fixtureId, Outcome outcome, SideScore home, SideScore away,
+public record FixtureResult(long fixtureId, Classification classification, SideScore home, SideScore away,
                             List<PlayerPerformance> performances, String summary, int daysPlayed,
                             List<InningsScore> innings, int homeOversShort, int awayOversShort) {
     public FixtureResult {
-        Objects.requireNonNull(outcome, "outcome");
+        Objects.requireNonNull(classification, "classification");
         Objects.requireNonNull(home, "home");
         Objects.requireNonNull(away, "away");
         performances = List.copyOf(performances);
@@ -32,15 +34,15 @@ public record FixtureResult(long fixtureId, Outcome outcome, SideScore home, Sid
     /**
      * A result in which both sides kept up with the over rate.
      */
-    public FixtureResult(long fixtureId, Outcome outcome, SideScore home, SideScore away,
+    public FixtureResult(long fixtureId, Classification classification, SideScore home, SideScore away,
                          List<PlayerPerformance> performances, String summary, int daysPlayed,
                          List<InningsScore> innings) {
-        this(fixtureId, outcome, home, away, performances, summary, daysPlayed, innings, 0, 0);
+        this(fixtureId, classification, home, away, performances, summary, daysPlayed, innings, 0, 0);
     }
 
-    public FixtureResult(long fixtureId, Outcome outcome, SideScore home, SideScore away,
+    public FixtureResult(long fixtureId, Classification classification, SideScore home, SideScore away,
                          List<PlayerPerformance> performances, String summary, int daysPlayed) {
-        this(fixtureId, outcome, home, away, performances, summary, daysPlayed, List.of());
+        this(fixtureId, classification, home, away, performances, summary, daysPlayed, List.of());
     }
 
     /**
@@ -48,7 +50,7 @@ public record FixtureResult(long fixtureId, Outcome outcome, SideScore home, Sid
      * for the records to see when the week is played, and would add much to a file that only ever grows
      */
     public FixtureResult forHistory() {
-        return new FixtureResult(fixtureId, outcome, home, away, performances, summary, daysPlayed,
+        return new FixtureResult(fixtureId, classification, home, away, performances, summary, daysPlayed,
                 innings.stream().map(InningsScore::forHistory).toList(), homeOversShort, awayOversShort);
     }
 
@@ -57,7 +59,7 @@ public record FixtureResult(long fixtureId, Outcome outcome, SideScore home, Sid
      * fixture's full result instead
      */
     public FixtureResult slim() {
-        return new FixtureResult(fixtureId, outcome, home, away, List.of(), summary, daysPlayed,
+        return new FixtureResult(fixtureId, classification, home, away, List.of(), summary, daysPlayed,
                 innings.stream().map(InningsScore::totalOnly).toList(), homeOversShort, awayOversShort);
     }
 }

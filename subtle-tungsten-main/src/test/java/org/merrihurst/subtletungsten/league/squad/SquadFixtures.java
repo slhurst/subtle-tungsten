@@ -1,12 +1,12 @@
 package org.merrihurst.subtletungsten.league.squad;
 
 import org.merrihurst.subtletungsten.league.cricket.Cricketer;
+import org.merrihurst.subtletungsten.league.versus.Outcome;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
-import org.merrihurst.subtletungsten.model.league.Outcome;
 import org.merrihurst.subtletungsten.model.league.PlayerPerformance;
 import org.merrihurst.subtletungsten.model.league.SideScore;
 import org.merrihurst.subtletungsten.model.players.BowlingArm;
@@ -80,7 +80,7 @@ public final class SquadFixtures {
     }
 
     public static FixtureResult result(int days, PlayerPerformance... performances) {
-        return new FixtureResult(1, Outcome.DRAW, SideScore.NONE, SideScore.NONE, List.of(performances), "Drawn",
+        return new FixtureResult(1, Outcome.DRAW.between(1, 2), SideScore.NONE, SideScore.NONE, List.of(performances), "Drawn",
                 days);
     }
 }

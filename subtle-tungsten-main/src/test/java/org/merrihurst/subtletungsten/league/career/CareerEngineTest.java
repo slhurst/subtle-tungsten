@@ -249,9 +249,9 @@ class CareerEngineTest {
         assertTrue(advance.career().week() > 1);
         FixtureResult result = advance.career().competition().results().stream()
                 .filter(r -> r.fixtureId() == fixture.id()).findFirst().orElseThrow();
-        assertNotNull(result.outcome());
+        assertNotNull(result.classification());
         assertEquals(simulator.resultOf(ENGINE.setup(rest, fixture, rest.own().stream()
-                .filter(o -> o.fixtureId() == fixture.id()).findFirst().orElseThrow()), match).outcome(), result.outcome());
+                .filter(o -> o.fixtureId() == fixture.id()).findFirst().orElseThrow()), match).classification(), result.classification());
     }
 
     @Test

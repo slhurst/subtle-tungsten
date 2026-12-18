@@ -4,10 +4,11 @@ import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.Clubs;
 import org.merrihurst.subtletungsten.league.career.Worlds;
+import org.merrihurst.subtletungsten.league.versus.Outcome;
+import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
 import org.merrihurst.subtletungsten.model.league.InningsScore;
-import org.merrihurst.subtletungsten.model.league.Outcome;
 import org.merrihurst.subtletungsten.model.league.SideScore;
 
 import java.util.Comparator;
@@ -32,7 +33,7 @@ class CareerHubResultsTest {
     }
 
     private static FixtureResult result(Fixture fixture, Outcome outcome) {
-        return new FixtureResult(fixture.id(), outcome, new SideScore(250, 7, 0), new SideScore(180, 10, 0),
+        return new FixtureResult(fixture.id(), outcome.classify(fixture), new SideScore(250, 7, 0), new SideScore(180, 10, 0),
                 List.of(), "Summed up", 1);
     }
 
@@ -63,7 +64,7 @@ class CareerHubResultsTest {
     @Test
     void aResultWithItsInningsShowsEachSidesScores() {
         Fixture fixture = own.getFirst();
-        FixtureResult result = new FixtureResult(fixture.id(), Outcome.DRAW, new SideScore(250, 7, 0),
+        FixtureResult result = new FixtureResult(fixture.id(), Outcome.DRAW.classify(fixture), new SideScore(250, 7, 0),
                 new SideScore(180, 10, 0), List.of(), "Match drawn", 1, List.of(
                 new InningsScore(fixture.homeClubId(), 250, 7, 300, true, List.of(), List.of()),
                 new InningsScore(fixture.awayClubId(), 180, 10, 300, false, List.of(), List.of())));
@@ -74,7 +75,12 @@ class CareerHubResultsTest {
 
     @Test
     void eachOutcomeIsSaidAsItWentForTheUsersClub() {
-        Fixture fixture = own.getFirst();
+        // A result keeps only that a match wasn't finished, which is a draw in a four-day match and no result in any
+        // other, so each is shown in a match of a format it can happen in
+        Fixture fixture = own.stream().filter(f -> f.format() == CompetitionFormat.FOUR_DAY).findFirst().orElseThrow();
+        Fixture limited = own.stream().filter(f -> f.format() != CompetitionFormat.FOUR_DAY).findFirst()
+                .orElseThrow();
+        assertEquals("No result text-bg-secondary", said(limited, Outcome.NO_RESULT));
         boolean home = fixture.homeClubId() == club;
         String win = "Won text-bg-success";
         String loss = "Lost text-bg-danger";
@@ -83,10 +89,15 @@ class CareerHubResultsTest {
                 Outcome.NO_RESULT, "No result text-bg-secondary", Outcome.ABANDONED, "Abandoned text-bg-secondary");
         assertEquals(Outcome.values().length, expected.size());
         expected.forEach((outcome, said) -> {
-            CareerHubController.ResultView view = latest(withResults(result(fixture, outcome))).latestResults()
-                    .getFirst();
-            assertEquals(said, view.verdict() + " " + view.style(), outcome.name());
+            if (outcome != Outcome.NO_RESULT) {
+                assertEquals(said, said(fixture, outcome), outcome.name());
+            }
         });
+    }
+
+    private String said(Fixture fixture, Outcome outcome) {
+        CareerHubController.ResultView view = latest(withResults(result(fixture, outcome))).latestResults().getFirst();
+        return view.verdict() + " " + view.style();
     }
 
     @Test

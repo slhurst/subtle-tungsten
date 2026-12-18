@@ -12,7 +12,7 @@ import org.merrihurst.subtletungsten.league.competition.CupRound;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
 import org.merrihurst.subtletungsten.model.league.InningsScore;
-import org.merrihurst.subtletungsten.model.league.Outcome;
+import org.merrihurst.subtletungsten.model.league.Classification;
 import org.merrihurst.subtletungsten.model.scorekeeping.Scorecard;
 import org.merrihurst.subtletungsten.repository.ClubRepository;
 import org.merrihurst.subtletungsten.web.ClientSession;
@@ -119,7 +119,7 @@ public class CareerScorecardController {
                 ClubPages.href(names, fixture.homeClubId(), from), names.club(fixture.awayClubId()).name(),
                 ClubPages.href(names, fixture.awayClubId(), from), competition, fixture.week(), FixtureScores.of(fixture, result), result.summary(),
                 playerOfMatch(fixture, result, names, players, playerNames), cards, noFigures,
-                cards.isEmpty() && result.outcome() != Outcome.ABANDONED);
+                cards.isEmpty() && result.classification().status() != Classification.Status.NOT_STARTED);
     }
 
     /**

@@ -29,12 +29,8 @@ public record CupRoundDraw(CupRound round, List<Fixture> ties, List<Integer> bye
         List<Integer> through = new ArrayList<>(byes);
         for (Fixture tie : ties) {
             FixtureResult result = Objects.requireNonNull(played.get(tie.id()), () -> "No result for " + tie);
-            through.add(switch (result.outcome()) {
-                case HOME_WIN -> tie.homeClubId();
-                case AWAY_WIN -> tie.awayClubId();
-                case TIE, DRAW, NO_RESULT, ABANDONED ->
-                        throw new IllegalArgumentException("Nobody won the cup tie: " + result);
-            });
+            through.add(result.classification().winner()
+                    .orElseThrow(() -> new IllegalArgumentException("Nobody won the cup tie: " + result)));
         }
         return List.copyOf(through);
     }

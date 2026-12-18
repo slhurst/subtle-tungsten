@@ -9,7 +9,7 @@ import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
-import org.merrihurst.subtletungsten.model.league.Outcome;
+import org.merrihurst.subtletungsten.model.league.Classification;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -288,11 +288,11 @@ public final class Press {
     }
 
     private static Optional<Form> form(Fixture fixture, FixtureResult result, int club) {
-        Outcome mine = fixture.homeClubId() == club ? Outcome.HOME_WIN : Outcome.AWAY_WIN;
-        return switch (result.outcome()) {
-            case HOME_WIN, AWAY_WIN -> Optional.of(result.outcome() == mine ? Form.WON : Form.LOST);
-            case TIE, DRAW -> Optional.of(Form.DREW);
-            case NO_RESULT, ABANDONED -> Optional.empty();
+        Classification finish = result.classification();
+        return switch (finish.status()) {
+            case FINISHED -> Optional.of(finish.won(club) ? Form.WON : finish.lost(club) ? Form.LOST : Form.DREW);
+            case UNFINISHED -> LeagueTable.canBeDrawn(fixture.format()) ? Optional.of(Form.DREW) : Optional.empty();
+            case NOT_STARTED -> Optional.empty();
         };
     }
 

@@ -5,7 +5,6 @@ import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
 import org.merrihurst.subtletungsten.model.league.InningsScore;
-import org.merrihurst.subtletungsten.model.league.Outcome;
 import org.merrihurst.subtletungsten.model.league.Rivalry;
 
 import java.util.ArrayList;
@@ -235,14 +234,13 @@ public record Rivalries(List<Heat> heat) {
      * four-day match). A result kept without its innings can't say, so isn't close
      */
     static boolean close(Fixture fixture, FixtureResult result) {
-        if (result.outcome() == Outcome.TIE) {
+        if (result.classification().tied()) {
             return true;
         }
-        if (result.outcome() != Outcome.HOME_WIN && result.outcome() != Outcome.AWAY_WIN
-                || result.innings().isEmpty()) {
+        if (!result.classification().decided() || result.innings().isEmpty()) {
             return false;
         }
-        int winner = result.outcome() == Outcome.HOME_WIN ? fixture.homeClubId() : fixture.awayClubId();
+        int winner = result.classification().winner().getAsInt();
         InningsScore last = result.innings().getLast();
         if (last.clubId() == winner) {
             return last.wickets() >= 10 - CLOSE_WICKETS;
