@@ -63,12 +63,12 @@ public class AcademyController {
     /**
      * The academy page.
      *
-     * @param founded  whether the club has an academy yet, which a career saved before there were any doesn't until
-     *                 its winter
-     * @param room     how many more players the squad can take
-     * @param wage     what a youngster is paid once promoted
-     * @param message       what became of the user's last request, if it was refused
      * @param ratingColumns the sport's ratings, a column of the table each
+     * @param founded       whether the club has an academy yet, which a career saved before there were any doesn't
+     *                      until its winter
+     * @param room          how many more players the squad can take
+     * @param wage          what a youngster is paid once promoted
+     * @param message       what became of the user's last request, if it was refused
      */
     record AcademyPage(CareerPages.Menu menu, String club, List<Youngster> players,
                        List<StatBook.Rating> ratingColumns, boolean founded, int size,

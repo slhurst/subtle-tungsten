@@ -41,7 +41,7 @@
                 {{#anyDeals}}
                 <div class="table-responsive">
                     <table class="table table-sm align-middle" id="deals">
-                        <thead><tr><th>For</th><th>Sponsor</th><th class="text-end">A year</th><th>Runs</th><th>Bonuses</th><th>Clauses</th></tr></thead>
+                        <thead><tr><th>For</th><th>Sponsor</th><th class="text-end">A year</th><th>Seasons</th><th>Bonuses</th><th>Clauses</th></tr></thead>
                         <tbody>
                         {{#deals}}<tr><td>{{slot}}</td><td>{{#sponsor}}<div class="d-flex align-items-center gap-2">{{#badge}}{{> partials/sponsorBadge}}{{/badge}}<div>{{name}}<div class="small text-body-secondary fst-italic">{{about}}</div></div></div>{{/sponsor}}{{#perk}}<div class="small text-success">{{.}}</div>{{/perk}}</td><td class="text-end">{{fee}}</td><td>{{seasons}}</td><td>{{bonuses}}</td><td>{{clauses}}</td></tr>{{/deals}}
                         </tbody>
