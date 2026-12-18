@@ -1,0 +1,48 @@
+# CareerWordsTest's allowances: the cricket words each career page that isn't cricket's own still says in its
+# template, as "template word". The test fails on a word a page says that's missing from here and on a line here no
+# longer used, so the list can only shrink as the pages take their words from the sport's Glossary
+# (docs/sports-framework.md, phase 8). Don't add a line to say something new: put the word in the Glossary.
+#
+# Some lines aren't cricket at all but English the pattern can't tell apart: a contract that "runs" out, a
+# sponsorship's "runs". They stay until their page is reworded.
+
+careerAcademy batting
+careerAcademy bowling
+careerClub pitch
+careerMarket batting
+careerMarket bowling
+careerMarket keeping
+careerMarketPlayer batting
+careerMarketPlayer bowling
+careerMarketPlayer keeper
+careerMarketPlayer keeping
+careerMarketPlayer wicketkeeper
+careerPlayer batting
+careerPlayer bowling
+careerPlayer innings
+careerPlayer keeper
+careerPlayer keeping
+careerPlayer overs
+careerPlayer runs
+careerPlayer wicketkeeper
+careerPlayer wickets
+careerReview runs
+careerReview wickets
+careerSeason pitch
+careerSponsors runs
+careerSquad batting
+careerSquad bowling
+careerSquad runs
+careerSquad wickets
+careerStadium pitch
+careerStadium pitches
+careerStats batters
+careerStats batting
+careerStats bowlers
+careerStats bowling
+careerStats innings
+careerStats overs
+careerStats runs
+careerStats wickets
+careerTables overs
+careerTables run

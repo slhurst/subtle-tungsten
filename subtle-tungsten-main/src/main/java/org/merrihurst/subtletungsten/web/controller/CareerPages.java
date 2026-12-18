@@ -5,6 +5,8 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.CareerEngine;
 import org.merrihurst.subtletungsten.league.career.CareerService;
+import org.merrihurst.subtletungsten.league.cricket.CricketGlossary;
+import org.merrihurst.subtletungsten.league.sport.Glossary;
 import org.merrihurst.subtletungsten.web.ClientSession;
 import org.springframework.web.servlet.ModelAndView;
 
@@ -83,10 +85,17 @@ final class CareerPages {
      *
      * @param careerNav  the pages of the group shown
      * @param careerTabs whether there's a second row to show, which a group of one page doesn't need
+     * @param glossary   the sport's words, for a page that isn't the sport's own to say its things with
      */
-    record Menu(List<Link> careerGroups, List<Link> careerNav, boolean careerTabs, int season)
+    record Menu(List<Link> careerGroups, List<Link> careerNav, boolean careerTabs, int season, Glossary glossary)
             implements PageModel.Part {
     }
+
+    /**
+     * The sport's words for the career's pages. There's one sport, so it's cricket's; once a career is founded with a
+     * sport (docs/sports-framework.md), it's that sport's.
+     */
+    static final Glossary GLOSSARY = CricketGlossary.GLOSSARY;
 
     private CareerPages() {
     }
@@ -110,7 +119,7 @@ final class CareerPages {
 
     static Menu menu(Page shown, Career career) {
         List<Link> tabs = links(shown);
-        return new Menu(groups(shown), tabs, tabs.size() > 1, career.season());
+        return new Menu(groups(shown), tabs, tabs.size() > 1, career.season(), GLOSSARY);
     }
 
     /**
