@@ -7,6 +7,7 @@ import org.merrihurst.subtletungsten.league.squad.DressingRoom;
 import org.merrihurst.subtletungsten.league.squad.PlayerCondition;
 import org.merrihurst.subtletungsten.league.squad.SeasonDays;
 import org.merrihurst.subtletungsten.league.squad.Selection;
+import org.merrihurst.subtletungsten.league.versus.Sides;
 import org.merrihurst.subtletungsten.model.league.Contract;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
@@ -59,7 +60,7 @@ final class DressingRooms {
         Integer clubCaptain = career.squads().desk().clubCaptain();
         boolean appointed = clubCaptain != null && squad.stream().anyMatch(m -> m.id() == clubCaptain.intValue());
         for (Fixture fixture : mine.stream().sorted(Comparator.comparingInt(SeasonDays::start)).toList()) {
-            int opponent = fixture.homeClubId() == me ? fixture.awayClubId() : fixture.homeClubId();
+            int opponent = Sides.opponent(fixture, me);
             Set<Integer> played = results.get(fixture.id()).performances().stream()
                     .filter(p -> p.clubId() == me).map(PlayerPerformance::playerId).collect(Collectors.toSet());
             int day = SeasonDays.start(fixture);

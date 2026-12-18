@@ -15,6 +15,7 @@ import org.merrihurst.subtletungsten.league.versus.GroundGrading;
 import org.merrihurst.subtletungsten.league.versus.Outcome;
 import org.merrihurst.subtletungsten.league.versus.PromotionRelegation;
 import org.merrihurst.subtletungsten.league.versus.SeasonMovement;
+import org.merrihurst.subtletungsten.league.versus.Sides;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.league.world.Nationality;
 import org.merrihurst.subtletungsten.league.world.PlayerBrief;
@@ -354,8 +355,8 @@ public final class PreHistory {
         }
 
         private FixtureResult play(Fixture fixture, Era era) {
-            Side home = sides.get(fixture.homeClubId());
-            Side away = sides.get(fixture.awayClubId());
+            Side home = sides.get(Sides.home(fixture));
+            Side away = sides.get(Sides.away(fixture));
             Outcome outcome = odds(fixture.format(), home, away, era.threeDay(), fixture.neutralVenue()).draw(results);
             double homeShare = switch (outcome) {
                 case HOME_WIN -> 1;
@@ -426,9 +427,9 @@ public final class PreHistory {
                     FixtureResult result = cupTie(tie, era);
                     played.add(result);
                     if (rounds[round] == CupRound.FINAL) {
-                        finalist = result.classification().won(tie.homeClubId()) ? tie.awayClubId() : tie.homeClubId();
+                        finalist = result.classification().won(Sides.home(tie)) ? Sides.away(tie) : Sides.home(tie);
                     }
-                    int winner = result.classification().won(tie.homeClubId()) ? tie.homeClubId() : tie.awayClubId();
+                    int winner = result.classification().won(Sides.home(tie)) ? Sides.home(tie) : Sides.away(tie);
                     sides.get(winner).cupWins++;
                 }
                 entrants = drawn.winners(played);
@@ -438,8 +439,8 @@ public final class PreHistory {
 
         /** A cup tie has to have a winner, so what the league match would leave level is replayed: a coin, loaded. */
         private FixtureResult cupTie(Fixture tie, Era era) {
-            Side home = sides.get(tie.homeClubId());
-            Side away = sides.get(tie.awayClubId());
+            Side home = sides.get(Sides.home(tie));
+            Side away = sides.get(Sides.away(tie));
             Outcome outcome = odds(era.cupFormat(), home, away, era.threeDay(), tie.neutralVenue()).draw(cupRandom);
             if (outcome != Outcome.HOME_WIN && outcome != Outcome.AWAY_WIN) {
                 outcome = cupRandom.nextDouble() < ResultOdds.homeShare(era.cupFormat(), home.rating, away.rating,

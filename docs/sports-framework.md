@@ -256,7 +256,10 @@ Add what later phases need to know here: where a seam ended up different from th
 - **The two-sided rules are in `league.versus`.** The fixture list, the cup, promotion and relegation, ground
   grading, shared grounds and rivalries moved there, and `versus.txt` lists where the core still calls them: the
   weekly loop, the rollover and the pre-history, which phase 5 puts behind a layer.
-- **Not done yet.** A `Fixture` still has a home and an away club rather than entrants, and these still read
+- **A fixture lists its entrants.** `Fixture.entrants` is any number of clubs; a two-sided sport lists the side at
+  home first, and only `league.versus.Sides` reads the order (`home`, `away`, `opponent`). `versus.txt` lists the core
+  packages that still ask it, which is where the core still assumes two sides at a home ground.
+- **Not done yet.** These still read
   cricket's payload or a home and away club outside `league.cricket` and `league.versus` (`career.txt` lists the
   payload's readers): `LeagueTable` (net run rate, four-day wins), `SeasonAwards`, `SeasonStats`, `SeasonReview`,
   `Press`, `WeeklyMoney`, `WeeklyOverRates`, `Matchmaking`, `CareerLine` and the league root's `FixtureSimulator`,

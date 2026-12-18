@@ -42,8 +42,8 @@ class CupDrawTest {
                 assertEquals(SeasonCalendar.cupWeek(round), tie.week());
                 assertEquals(CompetitionFormat.ONE_DAY, tie.format());
                 assertEquals(round == CupRound.FINAL, tie.neutralVenue());
-                assertTrue(drawn.add(tie.homeClubId()));
-                assertTrue(drawn.add(tie.awayClubId()));
+                assertTrue(drawn.add(Sides.home(tie)));
+                assertTrue(drawn.add(Sides.away(tie)));
             }
             assertEquals(new HashSet<>(entrants), drawn);
             List<FixtureResult> results = draw.ties().stream()
@@ -69,7 +69,7 @@ class CupDrawTest {
         // Some seed draws a lower club at home to a higher one.
         List<Integer> entrants = Leagues.ids(1, 32);
         assertTrue(cup.draw(CupRound.THIRD, 2027, entrants, 1, new Random(2)).ties().stream()
-                .anyMatch(tie -> tie.homeClubId() > tie.awayClubId()));
+                .anyMatch(tie -> Sides.home(tie) > Sides.away(tie)));
     }
 
     @Test

@@ -15,6 +15,7 @@ import org.merrihurst.subtletungsten.league.finance.StaffBudget;
 import org.merrihurst.subtletungsten.league.finance.TicketPrices;
 import org.merrihurst.subtletungsten.league.finance.TierEconomics;
 import org.merrihurst.subtletungsten.league.groundspeople.Groundstaff;
+import org.merrihurst.subtletungsten.league.versus.Sides;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Division;
@@ -121,7 +122,7 @@ public final class CashForecast {
             }
             if (fixture.week() >= first) {
                 toCome.add(fixture);
-            } else if (fixture.homeClubId() == club && crowds.containsKey(fixture.id())) {
+            } else if (Sides.home(fixture) == club && crowds.containsKey(fixture.id())) {
                 held.computeIfAbsent(fixture.format(), _ -> new ArrayList<>()).add(crowds.get(fixture.id()));
             }
         }
@@ -132,7 +133,7 @@ public final class CashForecast {
         for (Fixture fixture : toCome) {
             CompetitionFormat format = fixture.format();
             int days = format == CompetitionFormat.FOUR_DAY ? 3 : 1;
-            if (fixture.homeClubId() != club) {
+            if (Sides.home(fixture) != club) {
                 travel.merge(fixture.week(), days * tier.awayTrip(), Long::sum);
                 continue;
             }

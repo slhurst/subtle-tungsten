@@ -6,6 +6,7 @@ import org.merrihurst.subtletungsten.league.FixtureSimulator;
 import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.league.groundspeople.Groundstaff;
 import org.merrihurst.subtletungsten.league.groundspeople.PitchRequestRule;
+import org.merrihurst.subtletungsten.league.versus.Sides;
 import org.merrihurst.subtletungsten.model.league.Contract;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.Groundsperson;
@@ -68,7 +69,7 @@ public final class Pitches {
         int owner = Clubs.groundOwner(fixture);
         PitchType leaning = clubs.ground(owner).pitchLeaning();
         Groundkeeping keeping = clubs.groundkeeping(fixture);
-        boolean neutral = owner != fixture.homeClubId();
+        boolean neutral = owner != Sides.home(fixture);
         Groundsperson groundsperson = neutral ? null : career.extension(Groundstaff.EXTENSION).employedBy(owner).orElse(null);
         if (groundsperson == null) {
             return new Order(leaning, keeping, PitchRequest.AS_IT_COMES, null);
@@ -86,7 +87,7 @@ public final class Pitches {
         boolean cautious = WeeklyPitches.offences(career.competition().deductions(), career.season(), club) > 0;
         Map<Integer, List<Player>> all = squads.get();
         return PitchRequestRule.request(fixture.format(), squad(career, all, club),
-                squad(career, all, fixture.awayClubId()), recentFill(career, club), cautious);
+                squad(career, all, Sides.away(fixture)), recentFill(career, club), cautious);
     }
 
     /**

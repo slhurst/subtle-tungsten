@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.FixtureSetup;
 import org.merrihurst.subtletungsten.league.cricket.CricketLineUp;
 import org.merrihurst.subtletungsten.league.market.MarketBook;
+import org.merrihurst.subtletungsten.league.versus.Sides;
 import org.merrihurst.subtletungsten.model.Difficulty;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 
@@ -24,9 +25,9 @@ class DifficultyFixtureTest {
     void onlyTheUsersOpponentsPlayAtTheCareersDifficulty() {
         int mine = CAREER.userClub().orElseThrow();
         Fixture own = CAREER.competition().fixtures().stream()
-                .filter(f -> f.homeClubId() == mine).findFirst().orElseThrow();
+                .filter(f -> Sides.home(f) == mine).findFirst().orElseThrow();
         Fixture other = CAREER.competition().fixtures().stream()
-                .filter(f -> f.homeClubId() != mine && f.awayClubId() != mine).findFirst().orElseThrow();
+                .filter(f -> Sides.home(f) != mine && Sides.away(f) != mine).findFirst().orElseThrow();
 
         assertEquals(Difficulty.NORMAL, setup(own).home().captaincy());
         assertEquals(Difficulty.EASY, setup(own).away().captaincy());

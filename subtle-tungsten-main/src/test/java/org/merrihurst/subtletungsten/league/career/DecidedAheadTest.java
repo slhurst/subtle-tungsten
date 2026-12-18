@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.league.career;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.competition.Standing;
 import org.merrihurst.subtletungsten.league.squad.SeasonDays;
+import org.merrihurst.subtletungsten.league.versus.Sides;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
 
@@ -51,7 +52,7 @@ class DecidedAheadTest {
             assertTrue(results.contains(fixture.id()), "its result is shown");
         }
         Fixture decided = fixtures.get(mens(waiting).getFirst().result().fixtureId());
-        Standing standing = Tables.of(waiting, decided.division()).standingOf(decided.homeClubId());
+        Standing standing = Tables.of(waiting, decided.division()).standingOf(Sides.home(decided));
         assertTrue(standing.played() >= 1, "the tables count it");
     }
 

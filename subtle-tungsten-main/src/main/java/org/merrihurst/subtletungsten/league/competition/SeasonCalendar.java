@@ -82,7 +82,7 @@ public final class SeasonCalendar {
      *                     played midweek
      */
     public static MatchDays matchDays(Fixture fixture, boolean professional) {
-        boolean women = ClubIds.categoryOf(fixture.homeClubId()) == Category.WOMEN;
+        boolean women = ClubIds.categoryOf(fixture.entrants().getFirst()) == Category.WOMEN;
         if (fixture.isCup()) {
             return new MatchDays(women ? DayOfWeek.TUESDAY : DayOfWeek.WEDNESDAY, 1, false);
         }

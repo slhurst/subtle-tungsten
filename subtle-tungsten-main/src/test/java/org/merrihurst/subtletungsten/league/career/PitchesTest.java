@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.league.career;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.FixtureSimulator;
 import org.merrihurst.subtletungsten.league.groundspeople.Groundstaff;
+import org.merrihurst.subtletungsten.league.versus.Sides;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.Groundsperson;
@@ -20,7 +21,7 @@ class PitchesTest {
 
     private static Fixture home(Career career, int club) {
         return career.competition().fixtures().stream()
-                .filter(f -> f.homeClubId() == club && !f.isCup()).findFirst().orElseThrow();
+                .filter(f -> Sides.home(f) == club && !f.isCup()).findFirst().orElseThrow();
     }
 
     private static Clubs clubs(Career career) {
@@ -61,7 +62,7 @@ class PitchesTest {
         Career career = Worlds.founded();
         int user = career.userClub().orElseThrow();
         long asking = career.competition().fixtures().stream()
-                .filter(f -> f.homeClubId() != user && !f.isCup())
+                .filter(f -> Sides.home(f) != user && !f.isCup())
                 .filter(f -> Pitches.of(career, clubs(career), f).request().asked().isPresent()).count();
         assertTrue(asking > 0, "some computer clubs ask for a pitch");
     }
@@ -84,7 +85,7 @@ class PitchesTest {
     void onlyAHomeFixtureStillToBePreparedCanBeAskedFor() {
         Career career = Worlds.founded();
         int club = career.userClub().orElseThrow();
-        Fixture away = career.competition().fixtures().stream().filter(f -> f.awayClubId() == club).findFirst()
+        Fixture away = career.competition().fixtures().stream().filter(f -> Sides.away(f) == club).findFirst()
                 .orElseThrow();
         assertThrows(IllegalArgumentException.class,
                 () -> Groundspeople.askFor(career, club, away.id(), PitchType.ROAD));

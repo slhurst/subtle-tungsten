@@ -11,6 +11,7 @@ import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.league.cricket.Injuries;
 import org.merrihurst.subtletungsten.league.squad.Temperament;
 import org.merrihurst.subtletungsten.league.versus.Outcome;
+import org.merrihurst.subtletungsten.league.versus.Sides;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Category;
@@ -78,8 +79,8 @@ class FixtureSimulatorTest {
     void aFixtureBetweenWomensSidesIsAWomensMatch() {
         FixtureSetup men = t20(5);
         Fixture f = men.fixture();
-        int home = ClubIds.sideOf(f.homeClubId(), Category.WOMEN);
-        int away = ClubIds.sideOf(f.awayClubId(), Category.WOMEN);
+        int home = ClubIds.sideOf(Sides.home(f), Category.WOMEN);
+        int away = ClubIds.sideOf(Sides.away(f), Category.WOMEN);
         FixtureSetup women = FixtureSetup.of(new Fixture(f.id(), f.season(), f.week(), f.format(),
                         Division.WOMEN_PREMIER, 0, home, away, false),
                 new FixtureSide(home, "Kent Women", men.home().xi(), men.home().wicketkeeperId()),

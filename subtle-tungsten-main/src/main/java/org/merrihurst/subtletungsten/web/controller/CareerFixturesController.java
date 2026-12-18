@@ -11,6 +11,7 @@ import org.merrihurst.subtletungsten.league.commerce.Commerce;
 import org.merrihurst.subtletungsten.league.commerce.GroundstaffService;
 import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
 import org.merrihurst.subtletungsten.league.groundspeople.Groundstaff;
+import org.merrihurst.subtletungsten.league.versus.Sides;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
@@ -161,7 +162,7 @@ public class CareerFixturesController {
 
     private static OwnLine own(Career career, Fixture fixture, Line line) {
         int club = career.userClub().orElseThrow();
-        boolean askable = fixture.homeClubId() == club && Clubs.groundOwner(fixture) == club && !line.played()
+        boolean askable = Sides.home(fixture) == club && Clubs.groundOwner(fixture) == club && !line.played()
                 && fixture.week() >= career.week() && career.own().stream().noneMatch(o -> o.fixtureId() == fixture.id());
         if (!askable) {
             return new OwnLine(line, false, List.of());
@@ -188,11 +189,11 @@ public class CareerFixturesController {
                 ? org.merrihurst.subtletungsten.league.versus.CupRound.of(fixture.cupRound()).label()
                 : fixture.division().label();
         return new Line(fixture.id(), fixture.week(), competition, fixture.format().name().replace('_', ' ').toLowerCase(),
-                names.club(fixture.homeClubId()).name(), names.club(fixture.awayClubId()).name(),
+                names.club(Sides.home(fixture)).name(), names.club(Sides.away(fixture)).name(),
                 mine.isPresent() && fixture.involves(mine.getAsInt()), result != null,
                 result == null ? "" : FixtureScores.of(fixture, result) + ". " + result.summary(),
-                derby(names.rivalry(fixture.homeClubId(), fixture.awayClubId())),
-                ClubPages.href(names, fixture.homeClubId()), ClubPages.href(names, fixture.awayClubId()));
+                derby(names.rivalry(Sides.home(fixture), Sides.away(fixture))),
+                ClubPages.href(names, Sides.home(fixture)), ClubPages.href(names, Sides.away(fixture)));
     }
 
     /**

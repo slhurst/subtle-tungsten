@@ -26,8 +26,8 @@ class SharedGroundsTest {
         Fixture women = womens(2, CompetitionFormat.FOUR_DAY, 1, 2);
         List<Fixture> arranged = SharedGrounds.arranged(List.of(women),
                 List.of(mens(1, CompetitionFormat.FOUR_DAY, 1, 3)));
-        assertEquals(10_002, arranged.getFirst().homeClubId());
-        assertEquals(10_001, arranged.getFirst().awayClubId());
+        assertEquals(10_002, Sides.home(arranged.getFirst()));
+        assertEquals(10_001, Sides.away(arranged.getFirst()));
     }
 
     @Test

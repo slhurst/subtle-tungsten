@@ -54,7 +54,7 @@ final class FixtureStakes {
             };
         }
         Stakes stakes = Stakes.NONE;
-        for (int club : List.of(fixture.homeClubId(), fixture.awayClubId())) {
+        for (int club : fixture.entrants()) {
             Stakes clubs = of(fights(career, fixture, club));
             stakes = clubs.lift() > stakes.lift() ? clubs : stakes;
         }

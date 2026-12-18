@@ -15,6 +15,7 @@ import org.merrihurst.subtletungsten.league.finance.Cash;
 import org.merrihurst.subtletungsten.league.finance.PrizeMoney;
 import org.merrihurst.subtletungsten.league.squad.SeasonDays;
 import org.merrihurst.subtletungsten.league.versus.Outcome;
+import org.merrihurst.subtletungsten.league.versus.Sides;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
@@ -227,8 +228,8 @@ public class CareerTablesController {
                 .forEach(f -> {
                     FixtureResult result = results.get(f.id());
                     Outcome outcome = Outcome.of(f, result);
-                    form.computeIfAbsent(f.homeClubId(), _ -> new ArrayList<>()).add(form(outcome, true));
-                    form.computeIfAbsent(f.awayClubId(), _ -> new ArrayList<>()).add(form(outcome, false));
+                    form.computeIfAbsent(Sides.home(f), _ -> new ArrayList<>()).add(form(outcome, true));
+                    form.computeIfAbsent(Sides.away(f), _ -> new ArrayList<>()).add(form(outcome, false));
                 });
         form.replaceAll((_, all) -> List.copyOf(all.subList(Math.max(0, all.size() - FORM), all.size())));
         return form;

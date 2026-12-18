@@ -17,6 +17,7 @@ import org.merrihurst.subtletungsten.league.squad.PlayerCondition;
 import org.merrihurst.subtletungsten.league.squad.SeasonDays;
 import org.merrihurst.subtletungsten.league.squad.Selection;
 import org.merrihurst.subtletungsten.league.squad.Temperament;
+import org.merrihurst.subtletungsten.league.versus.Sides;
 import org.merrihurst.subtletungsten.league.world.ClubRoster;
 import org.merrihurst.subtletungsten.model.HeadToHead;
 import org.merrihurst.subtletungsten.model.league.Contract;
@@ -79,7 +80,7 @@ final class Matchmaking {
      */
     List<Candidate> candidates(int clubId, int opponentId, Fixture fixture, Map<Integer, PlayerCondition> conditions) {
         RandomGenerator availability = Streams.of(career.seed(), Purpose.AVAILABILITY, career.season(),
-                fixture.week(), Math.toIntExact(fixture.id() * 2 + (clubId == fixture.homeClubId() ? 0 : 1)));
+                fixture.week(), Math.toIntExact(fixture.id() * 2 + (clubId == Sides.home(fixture) ? 0 : 1)));
         PlayerCondition start = new PlayerCondition(0, 0, 0, 0, 0);
         List<Candidate> roster = new ArrayList<>();
         for (LeaguePlayer player : players(clubId, opponentId)) {
@@ -105,16 +106,16 @@ final class Matchmaking {
      * @return the fixture ready to play, from its clubs' sides and conditions
      */
     FixtureSetup setup(Fixture fixture, Map<Integer, PlayerCondition> conditions) {
-        Picked home = pick(fixture.homeClubId(), fixture.awayClubId(), fixture, conditions);
-        Picked away = pick(fixture.awayClubId(), fixture.homeClubId(), fixture, conditions);
+        Picked home = pick(Sides.home(fixture), Sides.away(fixture), fixture, conditions);
+        Picked away = pick(Sides.away(fixture), Sides.home(fixture), fixture, conditions);
         return setup(fixture, home, away, conditions);
     }
 
     FixtureSetup setup(Fixture fixture, Picked home, Picked away, Map<Integer, PlayerCondition> conditions) {
         RandomGenerator form = Streams.of(career.seed(), Purpose.FORM, career.season(), fixture.week(),
                 Math.toIntExact(fixture.id()));
-        FixtureSide homeSide = side(fixture.homeClubId(), home, form);
-        FixtureSide awaySide = side(fixture.awayClubId(), away, form);
+        FixtureSide homeSide = side(Sides.home(fixture), home, form);
+        FixtureSide awaySide = side(Sides.away(fixture), away, form);
         int day = SeasonDays.start(fixture);
         Map<Integer, Double> tiredness = new HashMap<>();
         Map<Integer, Double> confidence = new HashMap<>();
@@ -131,11 +132,10 @@ final class Matchmaking {
         }
         Pitches.Order pitch = Pitches.of(career, clubs, fixture);
         // Kept of the user's side's matches, and felt only in them, so the rest of the week plays as it did
-        boolean users = career.userClub().isPresent() && (career.userClub().getAsInt() == fixture.homeClubId()
-                || career.userClub().getAsInt() == fixture.awayClubId());
+        boolean users = career.userClub().isPresent() && fixture.involves(career.userClub().getAsInt());
         if (users) {
             // Only the user's opponents are any easier or harder; the rest of the week plays as it always does
-            if (career.userClub().getAsInt() == fixture.homeClubId()) {
+            if (career.userClub().getAsInt() == Sides.home(fixture)) {
                 awaySide = awaySide.withCaptaincy(career.difficulty());
             } else {
                 homeSide = homeSide.withCaptaincy(career.difficulty());
@@ -154,7 +154,7 @@ final class Matchmaking {
      * rivals, and then most on those who have been at their club longest and are the sort to feel it
      */
     Map<Integer, Double> nerves(Fixture fixture, FixtureSide home, FixtureSide away) {
-        int rivalry = clubs.rivalry(fixture.homeClubId(), fixture.awayClubId());
+        int rivalry = clubs.rivalry(Sides.home(fixture), Sides.away(fixture));
         Map<Integer, Double> nerves = new HashMap<>();
         if (rivalry == 0) {
             return nerves;

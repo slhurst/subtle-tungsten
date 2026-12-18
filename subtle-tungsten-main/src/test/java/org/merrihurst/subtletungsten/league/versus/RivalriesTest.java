@@ -58,8 +58,8 @@ class RivalriesTest {
     private static FixtureResult result(Fixture fixture, Outcome outcome, int homeRuns, int awayRuns, int awayWickets) {
         return new FixtureResult(fixture.id(), outcome.classify(fixture), List.of(), "", 1,
                 new ScoreSummary(new SideScore(homeRuns, 10, 300), new SideScore(awayRuns, awayWickets, 300), List.of(
-                        new InningsScore(fixture.homeClubId(), homeRuns, 10, 300, false, List.of(), List.of()),
-                        new InningsScore(fixture.awayClubId(), awayRuns, awayWickets, 300, false, List.of(),
+                        new InningsScore(Sides.home(fixture), homeRuns, 10, 300, false, List.of(), List.of()),
+                        new InningsScore(Sides.away(fixture), awayRuns, awayWickets, 300, false, List.of(),
                                 List.of()))));
     }
 

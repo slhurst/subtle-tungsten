@@ -220,7 +220,7 @@ final class Weekly {
                 return List.of();
             }
             List<Fixture> todo = day.getValue().stream().filter(f -> !waiting.contains(f.id())
-                    && !unsettled.contains(f.homeClubId()) && !unsettled.contains(f.awayClubId())).toList();
+                    && f.entrants().stream().noneMatch(unsettled::contains)).toList();
             List<PlayedFixture> played = events.playAll(todo.stream()
                     .map(f -> matchmaking.setup(f, conditions)).toList());
             Map<Long, PlayedFixture> byId = new HashMap<>();
@@ -230,8 +230,7 @@ final class Weekly {
             for (Fixture fixture : day.getValue()) {
                 PlayedFixture playedFixture = byId.get(fixture.id());
                 if (playedFixture == null) {
-                    unsettled.add(fixture.homeClubId());
-                    unsettled.add(fixture.awayClubId());
+                    unsettled.addAll(fixture.entrants());
                     continue;
                 }
                 decided.add(new DecidedFixture(playedFixture.result(), playedFixture.injured()));

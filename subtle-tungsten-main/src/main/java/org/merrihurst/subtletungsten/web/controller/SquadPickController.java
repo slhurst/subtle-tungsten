@@ -21,6 +21,7 @@ import org.merrihurst.subtletungsten.league.squad.SeasonDays;
 import org.merrihurst.subtletungsten.league.squad.Selection;
 import org.merrihurst.subtletungsten.league.squad.Temperament;
 import org.merrihurst.subtletungsten.league.versus.Rivalries;
+import org.merrihurst.subtletungsten.league.versus.Sides;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
@@ -145,12 +146,12 @@ public class SquadPickController {
      * isn't one
      */
     static String derby(Career career, Clubs clubs, Fixture fixture, List<Candidate> roster) {
-        int rivalry = clubs.rivalry(fixture.homeClubId(), fixture.awayClubId());
+        int rivalry = clubs.rivalry(Sides.home(fixture), Sides.away(fixture));
         if (!Rivalries.derby(rivalry)) {
             return null;
         }
         int mine = career.userClub().orElseThrow();
-        int other = fixture.homeClubId() == mine ? fixture.awayClubId() : fixture.homeClubId();
+        int other = Sides.opponent(fixture, mine);
         Map<Integer, CareerRecord> records = career.squads().records();
         List<String> nervous = roster.stream()
                 .sorted(Comparator.comparingDouble((Candidate c) -> -Temperament.nerves(rivalry,

@@ -4,6 +4,7 @@ import org.merrihurst.subtletungsten.league.versus.CupRound;
 import org.merrihurst.subtletungsten.league.competition.LeagueTable;
 import org.merrihurst.subtletungsten.league.versus.Rivalries;
 import org.merrihurst.subtletungsten.league.squad.SeasonDays;
+import org.merrihurst.subtletungsten.league.versus.Sides;
 import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.model.league.Division;
@@ -82,8 +83,8 @@ public final class Press {
         int opponent = opponent(fixture, club);
         String us = names.club(club).name();
         String them = names.club(opponent).name();
-        String home = names.club(fixture.homeClubId()).name();
-        String away = names.club(fixture.awayClubId()).name();
+        String home = names.club(Sides.home(fixture)).name();
+        String away = names.club(Sides.away(fixture)).name();
         String ground = names.ground(Clubs.groundOwner(fixture)).name();
         String cup = ClubIds.categoryOf(club) == Category.WOMEN ? "Women's Cup" : "Challenge Cup";
         String competition = fixture.isCup()
@@ -305,8 +306,8 @@ public final class Press {
             return null;
         }
         Map<Integer, Division> divisions = career.competition().divisions();
-        return divisions.get(fixture.homeClubId()) == fixture.division()
-                && divisions.get(fixture.awayClubId()) == fixture.division()
+        return divisions.get(Sides.home(fixture)) == fixture.division()
+                && divisions.get(Sides.away(fixture)) == fixture.division()
                 ? Tables.of(career, fixture.division()) : null;
     }
 
@@ -315,7 +316,7 @@ public final class Press {
     }
 
     private static int opponent(Fixture fixture, int club) {
-        return fixture.homeClubId() == club ? fixture.awayClubId() : fixture.homeClubId();
+        return Sides.opponent(fixture, club);
     }
 
     /**

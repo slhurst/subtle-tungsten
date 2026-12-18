@@ -193,10 +193,10 @@ public record Rivalries(List<Heat> heat) {
         results.forEach(r -> played.put(r.fixtureId(), r));
         for (Fixture fixture : fixtures) {
             FixtureResult result = played.get(fixture.id());
-            if (result == null || fixture.homeClubId() == fixture.awayClubId()) {
+            if (result == null || Sides.home(fixture) == Sides.away(fixture)) {
                 continue;
             }
-            Pair pair = Pair.of(fixture.homeClubId(), fixture.awayClubId());
+            Pair pair = Pair.of(Sides.home(fixture), Sides.away(fixture));
             if (fixture.isCup()) {
                 boolean late = fixture.cupRound() >= CupRound.SEMI_FINAL.number();
                 changes.merge(pair, late ? LATE_CUP_TIE : CUP_TIE, Double::sum);
