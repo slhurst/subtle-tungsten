@@ -7,6 +7,7 @@ import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
 import org.merrihurst.subtletungsten.league.finance.Ledger;
 import org.merrihurst.subtletungsten.league.finance.BankLoan;
 import org.merrihurst.subtletungsten.league.finance.LedgerCategory;
+import org.merrihurst.subtletungsten.league.finance.LedgerLine;
 import org.merrihurst.subtletungsten.league.finance.SeasonSummary;
 import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.CareerService;
@@ -20,7 +21,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.ModelAndView;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -207,8 +207,9 @@ public class CareerFinancesController {
     }
 
     private SeasonView history(SeasonSummary s) {
-        List<KindView> kinds = Arrays.stream(LedgerCategory.values())
-                .filter(c -> s.totals().getOrDefault(c, 0L) != 0)
+        List<KindView> kinds = s.totals().keySet().stream()
+                .sorted(LedgerLine.ORDER)
+                .filter(c -> s.totals().get(c) != 0)
                 .map(c -> new KindView(Labels.category(c), CareerMoney.pounds(s.totals().get(c))))
                 .toList();
         return new SeasonView(s.season(), CareerMoney.pounds(s.income()), CareerMoney.pounds(s.costs()),

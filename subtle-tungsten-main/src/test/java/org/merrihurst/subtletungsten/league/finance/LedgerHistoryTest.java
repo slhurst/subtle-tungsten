@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.league.finance;
 
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.persistence.LedgerLines;
 import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -12,6 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class LedgerHistoryTest {
 
     private static final JsonMapper MAPPER = JsonMapper.builder()
+            .addModule(LedgerLines.module(List.of(LedgerCategory.values())))
             .disable(DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES)
             .build();
 

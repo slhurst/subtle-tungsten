@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.league.commerce;
 
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.finance.LedgerCategory;
+import org.merrihurst.subtletungsten.league.finance.LedgerLine;
 import org.merrihurst.subtletungsten.league.finance.SlotType;
 import org.merrihurst.subtletungsten.league.finance.SponsorSlot;
 
@@ -26,5 +27,27 @@ class LabelsTest {
         assertTrue(Labels.perk(kit, "Quillgate Sportswear").contains("30% more on merchandise"));
         assertNull(Labels.perk(boards, "Quillgate Sportswear"));
         assertNull(Labels.perk(kit, "Quillgate Insurance"));
+    }
+
+    @Test
+    void aLineFromBeyondTheCareerIsNamedFromItsName() {
+        LedgerLine development = new LedgerLine() {
+            @Override
+            public String name() {
+                return "CAR_DEVELOPMENT";
+            }
+
+            @Override
+            public boolean income() {
+                return false;
+            }
+
+            @Override
+            public int place() {
+                return 0;
+            }
+        };
+
+        assertEquals("Car development", Labels.category(development));
     }
 }

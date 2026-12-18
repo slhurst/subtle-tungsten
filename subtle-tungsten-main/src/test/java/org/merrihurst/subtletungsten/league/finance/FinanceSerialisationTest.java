@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.league.finance;
 
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.model.league.Division;
+import org.merrihurst.subtletungsten.persistence.LedgerLines;
 import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -13,6 +14,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class FinanceSerialisationTest {
 
     private static final JsonMapper MAPPER = JsonMapper.builder()
+            .addModule(LedgerLines.module(List.of(LedgerCategory.values())))
             .enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
             .build();
 
