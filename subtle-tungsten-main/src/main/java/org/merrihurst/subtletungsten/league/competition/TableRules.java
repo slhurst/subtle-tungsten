@@ -14,7 +14,7 @@ public interface TableRules {
 
     /**
      * @param clubIds the division's entrants
-     * @param events  its events with a result, each between entrants of the division
+     * @param events  its events with a result, every entrant of each being one of {@code clubIds}
      * @param points  how the division gives points, which a head-to-head tie-break needs
      */
     Counting count(List<Integer> clubIds, List<Counted> events, PointsRule points);

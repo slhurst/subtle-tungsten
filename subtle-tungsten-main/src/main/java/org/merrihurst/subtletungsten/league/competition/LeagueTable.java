@@ -27,7 +27,7 @@ public record LeagueTable(Division division, List<Standing> standings) {
      */
     public static LeagueTable of(Division division, List<Integer> clubIds, List<Fixture> fixtures,
                                  Collection<FixtureResult> results, List<PointsDeduction> deductions,
-                                 PointsSystem system, TableRules rules, RandomGenerator lots) {
+                                 PointsRule system, TableRules rules, RandomGenerator lots) {
         Map<Integer, Tally> tallies = new HashMap<>();
         clubIds.forEach(club -> tallies.put(club, new Tally(club)));
 

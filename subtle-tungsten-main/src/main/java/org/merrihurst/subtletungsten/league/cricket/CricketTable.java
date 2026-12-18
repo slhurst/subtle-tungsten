@@ -35,7 +35,11 @@ public final class CricketTable implements TableRules {
 
         /** The cricket columns of a row of a table drawn up by these rules. */
         public static Row of(Standing standing) {
-            return (Row) standing.detail();
+            if (standing.detail() instanceof Row row) {
+                return row;
+            }
+            throw new IllegalArgumentException("Club " + standing.clubId() + "'s row wasn't drawn up by cricket's rules: "
+                    + standing.detail());
         }
     }
 

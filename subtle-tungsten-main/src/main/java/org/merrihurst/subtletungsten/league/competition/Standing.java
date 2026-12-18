@@ -12,7 +12,10 @@ package org.merrihurst.subtletungsten.league.competition;
 public record Standing(int position, int clubId, int played, int won, int lost, int tied, int drawn, int noResult,
                        int points, int deducted, Detail detail) {
 
-    /** A sport's own columns of a row, such as cricket's four-day wins and net run rate. */
+    /**
+     * A sport's own columns of a row, such as cricket's four-day wins and net run rate. Tables are worked out, never
+     * saved; anything that does write one must map this to the sport's type, as a save maps a result's detail.
+     */
     public interface Detail {
     }
 }
