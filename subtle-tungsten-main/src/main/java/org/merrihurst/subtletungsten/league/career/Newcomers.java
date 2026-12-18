@@ -44,7 +44,7 @@ final class Newcomers {
 
     /** The most able first, and of those the oldest, as the nearest to ready. */
     private static final Comparator<LeaguePlayer> BEST = Comparator
-            .<LeaguePlayer>comparingInt(p -> PlayerValuation.ability(Cricketer.player(p)))
+            .<LeaguePlayer>comparingInt(p -> PlayerValuation.ability(p))
             .thenComparingInt(LeaguePlayer::age).thenComparingInt(p -> -p.id());
 
     private final Career career;

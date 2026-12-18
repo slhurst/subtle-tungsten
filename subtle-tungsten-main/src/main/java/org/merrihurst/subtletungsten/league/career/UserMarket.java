@@ -5,6 +5,7 @@ import org.merrihurst.subtletungsten.league.board.JobMarket;
 import org.merrihurst.subtletungsten.league.board.SeasonTargets;
 import org.merrihurst.subtletungsten.league.board.WageRequest;
 import org.merrihurst.subtletungsten.league.cricket.Cricketer;
+import org.merrihurst.subtletungsten.league.cricket.Role;
 import org.merrihurst.subtletungsten.league.finance.ClubFinances;
 import org.merrihurst.subtletungsten.league.market.Bid;
 import org.merrihurst.subtletungsten.league.market.BidResponse;
@@ -14,7 +15,6 @@ import org.merrihurst.subtletungsten.league.market.MarketState;
 import org.merrihurst.subtletungsten.league.market.PersonalTerms;
 import org.merrihurst.subtletungsten.league.market.PlayerLoan;
 import org.merrihurst.subtletungsten.league.market.PlayerValuation;
-import org.merrihurst.subtletungsten.league.market.Role;
 import org.merrihurst.subtletungsten.league.market.TermsResponse;
 import org.merrihurst.subtletungsten.league.market.TransferWindow;
 import org.merrihurst.subtletungsten.league.market.Verdict;
@@ -132,7 +132,7 @@ public final class UserMarket {
         public int rank(LeaguePlayer player) {
             Player p = Cricketer.player(player);
             return switch (this) {
-                case ABILITY -> PlayerValuation.ability(p);
+                case ABILITY -> PlayerValuation.ability(player);
                 case BATTING -> p.battingAttributes().overallRating();
                 case BOWLING -> p.bowlingAttributes().overallRating();
                 // Everyone has a keeping rating, but only a wicketkeeper's means anything to a club
@@ -280,7 +280,7 @@ public final class UserMarket {
                     .atLeast(search.interest())) {
                 continue;
             }
-            found.add(new Candidate(player, search.order().rank(player), PlayerValuation.ability(Cricketer.player(player))));
+            found.add(new Candidate(player, search.order().rank(player), PlayerValuation.ability(player)));
         }
         // What a listing costs to work out (values, asking prices, terms) is spent on those shown only
         return found.stream().sorted(Comparator.comparingInt(Candidate::rank).reversed()
@@ -297,7 +297,7 @@ public final class UserMarket {
     private Listing listing(Career career, MarketBook book, LeaguePlayer player, int me) {
         Optional<Contract> contract = book.contract(player.id());
         Integer club = contract.map(Contract::clubId).orElse(null);
-        return new Listing(player, Role.of(Cricketer.player(player)), PlayerValuation.ability(Cricketer.player(player)), club,
+        return new Listing(player, Role.of(Cricketer.player(player)), PlayerValuation.ability(player), club,
                 // A woman's club is a side, which only the career's own view of the clubs can name
                 club == null ? null : new Clubs(repository, career).club(club).name(), contract.orElse(null), book.value(player.id()),
                 club == null ? 0 : book.askingPrice(player.id()), book.demand(player.id(), me).annualWage(),

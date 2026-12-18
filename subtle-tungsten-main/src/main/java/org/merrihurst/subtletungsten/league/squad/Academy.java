@@ -143,12 +143,12 @@ public record Academy(Map<Integer, List<LeaguePlayer>> clubs, Map<Integer, Integ
 
     /**
      * @param backing what the club spends on its youngsters against its division's standard, 1 for the standard
-     * @return the appearances a year in the academy is worth to a youngster's growth (see {@link Development#winter}):
+     * @param fullSeason the appearances a regular makes in a full season ({@link PlayerModel#fullSeason})
+     * @return the appearances a year in the academy is worth to a youngster's growth (see {@link PlayerModel#winter}):
      * half a season's at the standard spending, a full season's at double it, and nothing for nothing
      */
-    public static int cricket(double backing) {
-        return (int) Math.round(Math.clamp(Development.FULL_SEASON * STANDARD_CRICKET * backing, 0,
-                Development.FULL_SEASON));
+    public static int cricket(double backing, int fullSeason) {
+        return (int) Math.round(Math.clamp(fullSeason * STANDARD_CRICKET * backing, 0, fullSeason));
     }
 
     /**

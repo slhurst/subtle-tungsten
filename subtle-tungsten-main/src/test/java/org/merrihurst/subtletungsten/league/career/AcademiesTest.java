@@ -56,7 +56,7 @@ class AcademiesTest {
     void aCareerSavedBeforeAcademiesGetsThemInItsWinter() {
         Career founded = Worlds.founded();
         Career old = founded.withSquads(founded.squads().withAcademy(Academy.NONE));
-        Career wintered = Academies.winter(old, old.competition().divisions(), Worlds.CLUBS, PLAYERS);
+        Career wintered = Academies.winter(old, old.competition().divisions(), Worlds.CLUBS, PLAYERS, Worlds.MODEL);
         assertTrue(wintered.squads().academy().founded(KENT));
         assertFalse(wintered.squads().academy().of(KENT).isEmpty());
     }
@@ -65,7 +65,7 @@ class AcademiesTest {
     void aWinterGrowsTheYoungstersAndTakesAnIntake() {
         Career founded = Worlds.founded();
         Academy before = founded.squads().academy();
-        Career wintered = Academies.winter(founded, founded.competition().divisions(), Worlds.CLUBS, PLAYERS);
+        Career wintered = Academies.winter(founded, founded.competition().divisions(), Worlds.CLUBS, PLAYERS, Worlds.MODEL);
         Academy after = wintered.squads().academy();
         for (LeaguePlayer player : before.of(KENT)) {
             assertEquals(player.age() + 1, after.player(player.id()).orElseThrow().age());
@@ -132,7 +132,7 @@ class AcademiesTest {
                 .findFirst().orElseThrow();
         MarketBook book = MarketBook.open(founded.market(), 0);
         LeaguePlayer best = book.ownPlayers(computer).stream()
-                .max(java.util.Comparator.comparingInt(p -> PlayerValuation.ability(Cricketer.player(p)))).orElseThrow();
+                .max(java.util.Comparator.comparingInt(p -> PlayerValuation.ability(p))).orElseThrow();
         LeaguePlayer prodigy = aged(best, PlayerIds.nextMan(founded), 18, 99);
         Set<Integer> dropped = new HashSet<>(book.ownPlayers(computer).stream().skip(20).map(LeaguePlayer::id)
                 .toList());

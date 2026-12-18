@@ -3,9 +3,9 @@ package org.merrihurst.subtletungsten.league.career;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.board.Board;
 import org.merrihurst.subtletungsten.league.board.Reputation;
+import org.merrihurst.subtletungsten.league.cricket.Role;
 import org.merrihurst.subtletungsten.league.history.History;
 import org.merrihurst.subtletungsten.league.market.Bid;
-import org.merrihurst.subtletungsten.league.market.Role;
 import org.merrihurst.subtletungsten.model.league.Division;
 
 import java.util.List;

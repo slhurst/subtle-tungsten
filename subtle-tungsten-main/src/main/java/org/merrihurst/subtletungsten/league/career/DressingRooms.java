@@ -145,7 +145,7 @@ final class DressingRooms {
     private static List<DressingRoom.Member> members(MarketBook book, int clubId) {
         return book.state().contracts().stream().filter(c -> c.clubId() == clubId)
                 .map(c -> new DressingRoom.Member(book.player(c.playerId()),
-                        PlayerValuation.ability(Cricketer.player(book.player(c.playerId()))), c.annualWage()))
+                        PlayerValuation.ability(book.player(c.playerId())), c.annualWage()))
                 .toList();
     }
 }

@@ -9,9 +9,9 @@ import org.merrihurst.subtletungsten.league.career.Clubs;
 import org.merrihurst.subtletungsten.league.career.UserMarket;
 import org.merrihurst.subtletungsten.league.career.WomensSeason;
 import org.merrihurst.subtletungsten.league.cricket.Cricketer;
+import org.merrihurst.subtletungsten.league.cricket.Role;
 import org.merrihurst.subtletungsten.league.market.MarketRules;
 import org.merrihurst.subtletungsten.league.market.PlayerValuation;
-import org.merrihurst.subtletungsten.league.market.Role;
 import org.merrihurst.subtletungsten.league.squad.Academy;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.model.league.Division;
@@ -105,7 +105,7 @@ public class AcademyController {
 
     private static Youngster row(LeaguePlayer player) {
         return new Youngster(player.id(), player.name(), MarketController.roleLabel(Role.of(Cricketer.player(player))),
-                player.age(), PlayerValuation.ability(Cricketer.player(player)), player.potential(),
+                player.age(), PlayerValuation.ability(player), player.potential(),
                 Cricketer.player(player).battingAttributes().overallRating(),
                 Cricketer.player(player).bowlingAttributes().overallRating(), player.age() + 1 >= Academy.LEAVING_AGE);
     }
