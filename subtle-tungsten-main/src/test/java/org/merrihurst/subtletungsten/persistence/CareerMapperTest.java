@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.persistence;
 
 import org.merrihurst.subtletungsten.league.cricket.Cricketer;
+import org.merrihurst.subtletungsten.league.records.Feats;
 import org.merrihurst.subtletungsten.league.squad.DressingRoom;
 import org.merrihurst.subtletungsten.league.squad.PlayerCondition;
 import org.merrihurst.subtletungsten.league.versus.Outcome;
@@ -244,21 +245,21 @@ class CareerMapperTest {
     @Test
     void theFeatsReadBack() {
         List<Feat> feats = List.of(new Feat(Achievement.FOLLOW_ON, 2027, 4, 3, 5));
-        Career career = Worlds.founded().withFeats(feats);
+        Career career = Worlds.founded().withExtension(Feats.EXTENSION, new Feats(feats));
         StoredSnapshot saved = CareerMapper.encode(career);
 
-        assertEquals(feats, CareerMapper.decode(saved).feats());
+        assertEquals(feats, CareerMapper.decode(saved).extension(Feats.EXTENSION).earned());
     }
 
     @Test
     void theMatchupsReadBackAsTheyWere() throws Exception {
         Matchups matchups = new Matchups(Map.of(3, Map.of(7, new Dismissals(4, 2))));
-        Career career = Worlds.founded().withMatchups(matchups);
+        Career career = Worlds.founded().withExtension(Matchups.EXTENSION, matchups);
 
         StoredSnapshot saved = CareerMapper.encode(career);
 
         assertTrue(json(saved).contains("\"matchups\":{\"byBatter\":{\"3\":{\"7\":[4,2]}}}"));
-        assertEquals(matchups, CareerMapper.decode(saved).matchups());
+        assertEquals(matchups, CareerMapper.decode(saved).extension(Matchups.EXTENSION));
     }
 
     @Test
@@ -275,7 +276,8 @@ class CareerMapperTest {
         StoredSnapshot saved = CareerMapper.encode(career);
 
         assertTrue(json(saved).contains("\"extensions\":{\"groundstaff\":{\"people\":["), "saved by its key");
-        assertEquals(career.extension(Groundstaff.EXTENSION), CareerMapper.decode(saved).extension(Groundstaff.EXTENSION));
+        assertEquals(career.extension(Groundstaff.EXTENSION),
+                CareerMapper.decode(saved).extension(Groundstaff.EXTENSION));
     }
 
     @Test

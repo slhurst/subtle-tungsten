@@ -37,11 +37,12 @@ public final class CareerMapper {
      * read as a career with none, so it's refused like the rest.
      * <p>
      * Version 14 saves a player's attributes as their sport's athlete ({@link AthleteCodec}), under the name
-     * {@code athlete} rather than {@code player}.
+     * {@code athlete} rather than {@code player}. Version 15 moved the record book, the matchups and the feats
+     * into the extensions too.
      * <p>
-     * Version 15 kept a result's classification in place of its outcome.
+     * Version 16 kept a result's classification in place of its outcome.
      */
-    public static final int FORMAT_VERSION = 15;
+    public static final int FORMAT_VERSION = 16;
 
     /**
      * What the user is told of a career saved by an older version of the app.
