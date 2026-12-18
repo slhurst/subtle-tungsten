@@ -30,9 +30,10 @@ public final class CareerMapper {
     /**
      * Version 12 dropped the steps that brought older saves up to date, as the career is reshaped into a framework that
      * other sports can use (see {@code docs/sports-framework.md}). Every save before it is refused, so that none is
-     * read without the steps it was written to need.
+     * read without the steps it was written to need. Version 13 kept a result's classification in place of its
+     * outcome.
      */
-    public static final int FORMAT_VERSION = 12;
+    public static final int FORMAT_VERSION = 13;
 
     /**
      * What the user is told of a career saved by an older version of the app.

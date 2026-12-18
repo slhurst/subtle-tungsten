@@ -5,7 +5,6 @@ import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
 import org.merrihurst.subtletungsten.model.league.InningsScore;
-import org.merrihurst.subtletungsten.model.league.Outcome;
 import org.merrihurst.subtletungsten.model.pitch.PitchType;
 
 import java.util.Optional;
@@ -53,7 +52,7 @@ public final class PitchInspector {
 
     static boolean tooQuick(CompetitionFormat format, FixtureResult result) {
         if (format == CompetitionFormat.FOUR_DAY) {
-            boolean won = result.outcome() == Outcome.HOME_WIN || result.outcome() == Outcome.AWAY_WIN;
+            boolean won = result.classification().decided();
             return won && result.daysPlayed() <= SHORT_MATCH_DAYS;
         }
         if (result.innings().isEmpty()) {

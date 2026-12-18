@@ -85,7 +85,7 @@ class LeagueTypesTest {
     void recordsKeepWhatTheyAreGiven() {
         Club club = new Club(1, "Kent", "Kent", ClubKind.COUNTY, Region.SOUTH, 1_800_000, 1870, "#800000", "#ffffff");
         assertEquals("Kent", club.name());
-        FixtureResult result = new FixtureResult(1, Outcome.DRAW, SideScore.NONE, new SideScore(10, 1, 6),
+        FixtureResult result = new FixtureResult(1, Classification.level(Classification.Status.UNFINISHED, 1, 2), SideScore.NONE, new SideScore(10, 1, 6),
                 List.of(new PlayerPerformance(1, 1, 1, 0, 4, 6, 4, 0, 0, 0, 0, 0, 0)), "Drawn", 4);
         assertEquals(1, result.performances().size());
         Player player = new Player("A Name", null, null);

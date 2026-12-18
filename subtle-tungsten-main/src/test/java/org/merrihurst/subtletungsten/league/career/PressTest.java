@@ -7,7 +7,7 @@ import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
-import org.merrihurst.subtletungsten.model.league.Outcome;
+import org.merrihurst.subtletungsten.league.versus.Outcome;
 import org.merrihurst.subtletungsten.model.league.SideScore;
 import org.merrihurst.subtletungsten.repository.ClubRepository;
 
@@ -37,7 +37,7 @@ class PressTest {
     }
 
     private FixtureResult result(Fixture fixture, Outcome outcome) {
-        FixtureResult result = new FixtureResult(fixture.id(), outcome, SideScore.NONE, SideScore.NONE, List.of(),
+        FixtureResult result = new FixtureResult(fixture.id(), outcome.classify(fixture), SideScore.NONE, SideScore.NONE, List.of(),
                 "A result", 1);
         results.add(result);
         return result;
@@ -156,7 +156,9 @@ class PressTest {
         int mine = career.userClub().orElseThrow();
         fixtures.set(0, new Fixture(99, founded.season(), 3, CompetitionFormat.ONE_DAY, null,
                 CupRound.FIRST.number(), mine, them, false));
-        career = career.withCompetition(career.competition().withFixtures(fixtures));
+        results.set(0, new FixtureResult(99, Outcome.HOME_WIN.classify(fixtures.getFirst()), SideScore.NONE,
+                SideScore.NONE, List.of(), "A result", 1));
+        career = career.withCompetition(career.competition().withFixtures(fixtures).withResults(results));
         List<NewsItem> news = new ArrayList<>();
 
         new ResultsNews().apply(career, new WeeklyStep.Week(founded.season(), 3, new Clubs(repository, career), null,

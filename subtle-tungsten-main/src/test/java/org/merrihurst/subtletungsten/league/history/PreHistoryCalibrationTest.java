@@ -17,12 +17,13 @@ import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
-import org.merrihurst.subtletungsten.model.league.Outcome;
+import org.merrihurst.subtletungsten.league.versus.Outcome;
 import org.merrihurst.subtletungsten.model.league.Region;
 import org.merrihurst.subtletungsten.model.pitch.PitchType;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -100,8 +101,10 @@ class PreHistoryCalibrationTest {
         for (Outcome outcome : Outcome.values()) {
             shares.put(outcome, 0.0);
         }
+        Map<Long, Fixture> fixtureOf = new HashMap<>();
+        setups.forEach(setup -> fixtureOf.put(setup.fixture().id(), setup.fixture()));
         for (PlayedFixture played : simulator.playAll(setups)) {
-            shares.merge(played.result().outcome(), 1.0 / setups.size(), Double::sum);
+            shares.merge(Outcome.of(fixtureOf.get(played.result().fixtureId()), played.result()), 1.0 / setups.size(), Double::sum);
         }
         return shares;
     }

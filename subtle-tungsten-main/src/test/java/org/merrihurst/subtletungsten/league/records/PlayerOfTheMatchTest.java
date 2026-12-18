@@ -5,7 +5,7 @@ import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
-import org.merrihurst.subtletungsten.model.league.Outcome;
+import org.merrihurst.subtletungsten.league.versus.Outcome;
 import org.merrihurst.subtletungsten.model.league.PlayerPerformance;
 import org.merrihurst.subtletungsten.model.league.SideScore;
 
@@ -24,7 +24,7 @@ class PlayerOfTheMatchTest {
     private static Optional<PlayerPerformance> chosen(CompetitionFormat format, Outcome outcome,
                                                       PlayerPerformance... performances) {
         Fixture fixture = new Fixture(1, 2000, 1, format, Division.ONE, 0, 1, 2, false);
-        return PlayerOfTheMatch.of(fixture, new FixtureResult(1, outcome, new SideScore(100, 5, 120),
+        return PlayerOfTheMatch.of(fixture, new FixtureResult(1, outcome.classify(fixture), new SideScore(100, 5, 120),
                 new SideScore(90, 10, 120), List.of(performances), "", 1));
     }
 

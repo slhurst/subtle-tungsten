@@ -18,7 +18,7 @@ import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
-import org.merrihurst.subtletungsten.model.league.Outcome;
+import org.merrihurst.subtletungsten.league.versus.Outcome;
 import org.merrihurst.subtletungsten.model.pitch.PitchType;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.repository.ClubRepository;
@@ -84,7 +84,7 @@ class FourDayCalibrationTest {
             FixtureSetup setup = FixtureSetup.of(fixture, side(home, "Home " + home, fixture, random),
                     side(away, "Away " + away, fixture, random), PitchType.BALANCED, FixtureSimulator.seedFor(7, i));
             FixtureSimulator.Simulation simulation = simulator.simulate(setup);
-            outcomes.merge(simulation.played().result().outcome(), 1, Integer::sum);
+            outcomes.merge(Outcome.of(fixture, simulation.played().result()), 1, Integer::sum);
             daysPlayed[0] += simulation.played().result().daysPlayed();
             List<Innings> inningses = simulation.match().inningses();
             if (!inningses.isEmpty()) {

@@ -7,7 +7,7 @@ import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
 import org.merrihurst.subtletungsten.model.league.InningsScore;
-import org.merrihurst.subtletungsten.model.league.Outcome;
+import org.merrihurst.subtletungsten.league.versus.Outcome;
 import org.merrihurst.subtletungsten.model.league.SideScore;
 import org.merrihurst.subtletungsten.model.pitch.PitchType;
 
@@ -23,7 +23,7 @@ class PitchInspectorTest {
     }
 
     private static FixtureResult result(Outcome outcome, int days, InningsScore... innings) {
-        return new FixtureResult(1, outcome, SideScore.NONE, SideScore.NONE, List.of(), "", days, List.of(innings));
+        return new FixtureResult(1, outcome.between(7, 8), SideScore.NONE, SideScore.NONE, List.of(), "", days, List.of(innings));
     }
 
     private static InningsScore innings(int runs, int wickets) {

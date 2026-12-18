@@ -20,7 +20,7 @@ import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
-import org.merrihurst.subtletungsten.model.league.Outcome;
+import org.merrihurst.subtletungsten.league.versus.Outcome;
 import org.merrihurst.subtletungsten.repository.ClubRepository;
 import org.merrihurst.subtletungsten.web.ClientSession;
 import org.springframework.http.HttpStatus;
@@ -226,8 +226,8 @@ public class CareerTablesController {
                 .sorted(Comparator.comparingInt(SeasonDays::start).thenComparingLong(Fixture::id))
                 .forEach(f -> {
                     FixtureResult result = results.get(f.id());
-                    form.computeIfAbsent(f.homeClubId(), _ -> new ArrayList<>()).add(form(result.outcome(), true));
-                    form.computeIfAbsent(f.awayClubId(), _ -> new ArrayList<>()).add(form(result.outcome(), false));
+                    form.computeIfAbsent(f.homeClubId(), _ -> new ArrayList<>()).add(form(Outcome.of(f, result), true));
+                    form.computeIfAbsent(f.awayClubId(), _ -> new ArrayList<>()).add(form(Outcome.of(f, result), false));
                 });
         form.replaceAll((_, all) -> List.copyOf(all.subList(Math.max(0, all.size() - FORM), all.size())));
         return form;

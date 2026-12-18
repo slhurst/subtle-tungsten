@@ -16,7 +16,7 @@ import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
 import org.merrihurst.subtletungsten.model.league.InningsScore;
-import org.merrihurst.subtletungsten.model.league.Outcome;
+import org.merrihurst.subtletungsten.league.versus.Outcome;
 import org.merrihurst.subtletungsten.model.league.SideScore;
 
 import java.util.Arrays;
@@ -44,7 +44,7 @@ class AchievementsTest {
 
     private static Set<Achievement> earned(CompetitionFormat format, Outcome outcome, String summary,
                                            InningsScore... innings) {
-        return Achievements.of(fixture(format), new FixtureResult(1, outcome, SideScore.NONE, SideScore.NONE,
+        return Achievements.of(fixture(format), new FixtureResult(1, outcome.classify(fixture(format)), SideScore.NONE, SideScore.NONE,
                 List.of(), summary, 1, List.of(innings)), US);
     }
 

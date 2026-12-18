@@ -35,7 +35,7 @@ import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
 import org.merrihurst.subtletungsten.model.league.Groundsperson;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
-import org.merrihurst.subtletungsten.model.league.Outcome;
+import org.merrihurst.subtletungsten.league.versus.Outcome;
 import org.merrihurst.subtletungsten.model.league.PlayerPerformance;
 import org.merrihurst.subtletungsten.model.pitch.PitchRequest;
 import org.merrihurst.subtletungsten.model.pitch.PitchSurface;
@@ -407,7 +407,8 @@ public class FixtureSimulator implements EventPlayer {
                                         int daysPlayed) {
         List<PlayerPerformance> performances = Scoring.performances(match, setup.home(), setup.away());
         boolean championship = setup.fixture().format() == CompetitionFormat.FOUR_DAY && !setup.fixture().isCup();
-        return new FixtureResult(setup.fixture().id(), verdict.outcome(), Scoring.score(match, home),
+        return new FixtureResult(setup.fixture().id(), verdict.outcome().classify(setup.fixture()),
+                Scoring.score(match, home),
                 Scoring.score(match, away), performances, verdict.summary(), daysPlayed,
                 Scoring.innings(match, setup.home(), setup.away()),
                 championship ? oversShort(match, home) : 0, championship ? oversShort(match, away) : 0);

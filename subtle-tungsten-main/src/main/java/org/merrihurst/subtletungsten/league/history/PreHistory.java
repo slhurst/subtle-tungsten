@@ -26,7 +26,7 @@ import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
 import org.merrihurst.subtletungsten.model.league.Ground;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
-import org.merrihurst.subtletungsten.model.league.Outcome;
+import org.merrihurst.subtletungsten.league.versus.Outcome;
 import org.merrihurst.subtletungsten.model.league.Region;
 import org.merrihurst.subtletungsten.model.league.Rivalry;
 import org.merrihurst.subtletungsten.model.league.SideScore;
@@ -366,7 +366,7 @@ public final class PreHistory {
             home.played++;
             away.played++;
             SideScore[] scores = scores(fixture, outcome, era, home, away);
-            return new FixtureResult(fixture.id(), outcome, scores[0], scores[1], List.of(), "",
+            return new FixtureResult(fixture.id(), outcome.classify(fixture), scores[0], scores[1], List.of(), "",
                     fixture.format() == CompetitionFormat.FOUR_DAY ? (era.threeDay() ? 3 : 4) : 1);
         }
 
@@ -424,9 +424,9 @@ public final class PreHistory {
                     FixtureResult result = cupTie(tie, era);
                     played.add(result);
                     if (rounds[round] == CupRound.FINAL) {
-                        finalist = result.outcome() == Outcome.HOME_WIN ? tie.awayClubId() : tie.homeClubId();
+                        finalist = result.classification().won(tie.homeClubId()) ? tie.awayClubId() : tie.homeClubId();
                     }
-                    int winner = result.outcome() == Outcome.HOME_WIN ? tie.homeClubId() : tie.awayClubId();
+                    int winner = result.classification().won(tie.homeClubId()) ? tie.homeClubId() : tie.awayClubId();
                     sides.get(winner).cupWins++;
                 }
                 entrants = drawn.winners(played);
@@ -444,7 +444,7 @@ public final class PreHistory {
                         tie.neutralVenue())
                         ? Outcome.HOME_WIN : Outcome.AWAY_WIN;
             }
-            return new FixtureResult(tie.id(), outcome, SideScore.NONE, SideScore.NONE, List.of(), "", 1);
+            return new FixtureResult(tie.id(), outcome.classify(tie), SideScore.NONE, SideScore.NONE, List.of(), "", 1);
         }
 
         /**

@@ -36,7 +36,6 @@ import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
-import org.merrihurst.subtletungsten.model.league.Outcome;
 import org.merrihurst.subtletungsten.repository.ClubRepository;
 
 import java.time.DayOfWeek;
@@ -324,7 +323,8 @@ final class WeeklyMoney implements WeeklyStep {
     }
 
     private static int winner(Fixture fixture, FixtureResult result) {
-        return result.outcome() == Outcome.HOME_WIN ? fixture.homeClubId() : fixture.awayClubId();
+        // A cup tie always has a winner, as a tie the match didn't settle is settled by a super over or a bowl-out
+        return result.classification().winner().orElseThrow();
     }
 
     private static void cupPrizeNews(Career career, Clubs clubs, Fixture fixture, FixtureResult result,
@@ -364,8 +364,7 @@ final class WeeklyMoney implements WeeklyStep {
         for (int d = 0; d < daysHeld; d++) {
             MatchDay matchDay = matchDay(career, clubs, fixture, forecast, d, washedOut);
             if (fourDay && d == daysHeld - 1) {
-                matchDay = matchDay.asLastDay(result.outcome() == Outcome.HOME_WIN
-                        || result.outcome() == Outcome.AWAY_WIN);
+                matchDay = matchDay.asLastDay(result.classification().decided());
             }
             Attendance attendance = AttendanceModel.attendance(matchDay, random);
             fillTotal += attendance.fill();

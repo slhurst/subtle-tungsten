@@ -7,7 +7,7 @@ import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
-import org.merrihurst.subtletungsten.model.league.Outcome;
+import org.merrihurst.subtletungsten.league.versus.Outcome;
 import org.merrihurst.subtletungsten.model.league.SideScore;
 
 import java.util.ArrayList;
@@ -36,7 +36,7 @@ class FixtureStakesTest {
     /** A four-day match the home side has won. */
     private void homeWin(Division division, int home, int away) {
         Fixture played = fixture(division, CompetitionFormat.FOUR_DAY, home, away);
-        results.add(new FixtureResult(played.id(), Outcome.HOME_WIN, SideScore.NONE, SideScore.NONE, List.of(),
+        results.add(new FixtureResult(played.id(), Outcome.HOME_WIN.classify(played), SideScore.NONE, SideScore.NONE, List.of(),
                 "Home win", 4));
     }
 

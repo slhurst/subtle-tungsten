@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.league.competition;
 
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.league.versus.Outcome;
 import org.merrihurst.subtletungsten.model.league.*;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -8,7 +9,7 @@ import java.util.*;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.merrihurst.subtletungsten.model.league.CompetitionFormat.*;
-import static org.merrihurst.subtletungsten.model.league.Outcome.*;
+import static org.merrihurst.subtletungsten.league.versus.Outcome.*;
 
 class LeagueTableTest {
 
@@ -23,7 +24,7 @@ class LeagueTableTest {
                       SideScore awayScore) {
         long id = fixtures.size();
         fixtures.add(new Fixture(id, 2027, 1, format, Division.ONE, 0, home, away, false));
-        results.add(new FixtureResult(id, outcome, homeScore, awayScore, List.of(), "", 1));
+        results.add(new FixtureResult(id, outcome.between(home, away), homeScore, awayScore, List.of(), "", 1));
     }
 
     private LeagueTable table(List<Integer> clubs, PointsDeduction... deductions) {
@@ -80,7 +81,7 @@ class LeagueTableTest {
         play(FOUR_DAY, 3, 1, HOME_WIN);
         fixtures.add(new Fixture(50, 2027, 1, T20, Division.ONE, 0, 2, 1, false));
         fixtures.add(new Fixture(51, 2027, 1, ONE_DAY, null, 1, 2, 1, false));
-        results.add(new FixtureResult(51, HOME_WIN, SideScore.NONE, SideScore.NONE, List.of(), "", 1));
+        results.add(new FixtureResult(51, HOME_WIN.between(2, 1), SideScore.NONE, SideScore.NONE, List.of(), "", 1));
         LeagueTable table = table(List.of(1, 2));
         assertEquals(1, table.standingOf(1).played());
         assertEquals(1, table.standingOf(2).played());
@@ -166,13 +167,13 @@ class LeagueTableTest {
     }
 
     @Test
-    void aFormatRefusesAResultItCannotHave() {
+    void anUnfinishedMatchIsADrawOnlyInAFormatThatHasThem() {
+        // A result keeps only that the match wasn't finished, and the format says what that's called
         play(ONE_DAY, 1, 2, DRAW);
-        assertThrows(IllegalArgumentException.class, () -> table(List.of(1, 2)));
-        fixtures.clear();
-        results.clear();
         play(FOUR_DAY, 1, 2, NO_RESULT);
-        assertThrows(IllegalArgumentException.class, () -> table(List.of(1, 2)));
+        LeagueTable table = table(List.of(1, 2));
+        assertEquals(1, table.standingOf(1).noResult());
+        assertEquals(1, table.standingOf(1).drawn());
     }
 
     @Test

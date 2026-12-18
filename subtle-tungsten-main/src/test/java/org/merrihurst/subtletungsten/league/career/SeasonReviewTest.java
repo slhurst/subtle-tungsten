@@ -8,7 +8,7 @@ import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
-import org.merrihurst.subtletungsten.model.league.Outcome;
+import org.merrihurst.subtletungsten.league.versus.Outcome;
 import org.merrihurst.subtletungsten.model.league.PlayerPerformance;
 import org.merrihurst.subtletungsten.model.league.SideScore;
 
@@ -27,7 +27,7 @@ class SeasonReviewTest {
     }
 
     private static FixtureResult result(long id, PlayerPerformance... performances) {
-        return new FixtureResult(id, Outcome.HOME_WIN, new SideScore(100, 5, 120), new SideScore(90, 10, 120),
+        return new FixtureResult(id, Outcome.HOME_WIN.between(1, 2), new SideScore(100, 5, 120), new SideScore(90, 10, 120),
                 List.of(performances), "won", 1);
     }
 
