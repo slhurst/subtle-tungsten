@@ -12,6 +12,7 @@ import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.league.cricket.Role;
 import org.merrihurst.subtletungsten.league.market.MarketRules;
 import org.merrihurst.subtletungsten.league.market.PlayerValuation;
+import org.merrihurst.subtletungsten.league.sport.StatBook;
 import org.merrihurst.subtletungsten.league.squad.Academy;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.model.league.Division;
@@ -55,8 +56,8 @@ public class AcademyController {
      *
      * @param leaving whether they're in their last year, so leave in the winter unless they're promoted
      */
-    record Youngster(int id, String name, String role, int age, int ability, int potential, int batting, int bowling,
-                     boolean leaving) {
+    record Youngster(int id, String name, String role, int age, int ability, int potential,
+                     List<StatBook.Rated> ratings, boolean leaving) {
     }
 
     /**
@@ -67,8 +68,10 @@ public class AcademyController {
      * @param room     how many more players the squad can take
      * @param wage     what a youngster is paid once promoted
      * @param message  what became of the user's last request, if it was refused
+     * @param ratingColumns the sport's ratings, a column of the table each
      */
-    record AcademyPage(CareerPages.Menu menu, String club, List<Youngster> players, boolean founded, int size,
+    record AcademyPage(CareerPages.Menu menu, String club, List<Youngster> players,
+                       List<StatBook.Rating> ratingColumns, boolean founded, int size,
                        int most, int squad, int room, String wage, int seasons, boolean fullTime, String youth,
                        String message) {
     }
@@ -97,7 +100,7 @@ public class AcademyController {
                 : notice.substring(0, Math.min(notice.length(), SquadController.LONGEST_NOTICE));
         long wage = PlayerValuation.youthWage(division);
         return PageModel.view("careerAcademy", new AcademyPage(CareerPages.menu(CareerPages.Page.ACADEMY, career),
-                new Clubs(clubs, career).club(me).name(), players, academy.founded(me), players.size(), Academy.MOST,
+                new Clubs(clubs, career).club(me).name(), players, CareerPages.STAT_BOOK.ratings(), academy.founded(me), players.size(), Academy.MOST,
                 (int) contracted, (int) Math.max(0, MarketRules.MAX_ROSTER - contracted), CareerPages.pounds(wage),
                 MarketRules.YOUTH_CONTRACT_SEASONS, division.professional(),
                 CareerPages.pounds(career.money().staff().get(ClubIds.clubOf(me)).youth()), message));
@@ -105,9 +108,8 @@ public class AcademyController {
 
     private static Youngster row(LeaguePlayer player) {
         return new Youngster(player.id(), player.name(), MarketController.roleLabel(Role.of(Cricketer.player(player))),
-                player.age(), PlayerValuation.ability(player), player.potential(),
-                Cricketer.player(player).battingAttributes().overallRating(),
-                Cricketer.player(player).bowlingAttributes().overallRating(), player.age() + 1 >= Academy.LEAVING_AGE);
+                player.age(), PlayerValuation.ability(player), player.potential(), CareerPages.STAT_BOOK.rate(player),
+                player.age() + 1 >= Academy.LEAVING_AGE);
     }
 
     @PostMapping("/career/academy/promote")

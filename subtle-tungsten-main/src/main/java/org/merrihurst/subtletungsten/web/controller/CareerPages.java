@@ -6,7 +6,9 @@ import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.CareerEngine;
 import org.merrihurst.subtletungsten.league.career.CareerService;
 import org.merrihurst.subtletungsten.league.cricket.CricketGlossary;
+import org.merrihurst.subtletungsten.league.cricket.CricketStatBook;
 import org.merrihurst.subtletungsten.league.sport.Glossary;
+import org.merrihurst.subtletungsten.league.sport.StatBook;
 import org.merrihurst.subtletungsten.web.ClientSession;
 import org.springframework.web.servlet.ModelAndView;
 
@@ -96,6 +98,11 @@ final class CareerPages {
      * sport (docs/sports-framework.md), it's that sport's.
      */
     static final Glossary GLOSSARY = CricketGlossary.GLOSSARY;
+
+    /**
+     * The sport's ratings for the career's pages, cricket's for now as the {@link #GLOSSARY} is.
+     */
+    static final StatBook STAT_BOOK = CricketStatBook.INSTANCE;
 
     private CareerPages() {
     }

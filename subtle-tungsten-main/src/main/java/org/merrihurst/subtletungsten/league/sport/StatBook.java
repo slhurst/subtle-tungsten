@@ -1,0 +1,48 @@
+package org.merrihurst.subtletungsten.league.sport;
+
+import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
+
+import java.util.List;
+import java.util.Objects;
+
+/**
+ * The figures a sport shows of its players on the career's pages that aren't its own, where those pages would
+ * otherwise name the sport's ratings themselves. It says which ratings there are, in the order a page shows them, and
+ * a player's in each, so that a squad's or an academy's table has a column for each without knowing what they are.
+ * Motorsport's would be a driver's racecraft and qualifying pace, say, where cricket's are batting and bowling.
+ */
+public interface StatBook {
+
+    /**
+     * A rating a page shows of every player.
+     *
+     * @param key     how a page names it, as in a link that orders a table by it, in capitals
+     * @param heading a column's short heading, such as "Bat"
+     * @param title   what the heading stands for, such as "Batting rating", which a page may add to
+     * @param noun    the rating in a sentence, in lower case, such as "batting" in "batting 61"
+     */
+    record Rating(String key, String heading, String title, String noun) {
+        public Rating {
+            Objects.requireNonNull(key, "key");
+            Objects.requireNonNull(heading, "heading");
+            Objects.requireNonNull(title, "title");
+            Objects.requireNonNull(noun, "noun");
+        }
+    }
+
+    /**
+     * A player's figure in one {@link Rating}.
+     */
+    record Rated(Rating rating, int value) {
+    }
+
+    /**
+     * @return the ratings a page shows, in the order it shows them
+     */
+    List<Rating> ratings();
+
+    /**
+     * @return the player's figure in each of {@link #ratings()}, in the same order
+     */
+    List<Rated> rate(LeaguePlayer player);
+}
