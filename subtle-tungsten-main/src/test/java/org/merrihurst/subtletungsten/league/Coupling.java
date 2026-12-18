@@ -1,0 +1,166 @@
+package org.merrihurst.subtletungsten.league;
+
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+import java.util.SortedSet;
+import java.util.TreeSet;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
+
+/**
+ * Finds what packages depend on, so that a test can pin the career's coupling to cricket and the app and that coupling
+ * can only shrink as the career becomes a framework another sport can use ({@code docs/sports-framework.md}).
+ * <p>
+ * Each {@link Rule} says which packages it watches and which dependencies of theirs it forbids, and a list of
+ * allowances says which of those exist today. More rules follow as the plan goes on: the core's packages kept off the
+ * versus layer's, and off Spring and jOOQ.
+ * <p>
+ * It reads the sources rather than the compiled classes, which needs no new library and also sees what only a
+ * comment's link or an annotation names. A fully qualified name of the project's in the code counts just as an import
+ * does, so a coupling can't hide by not being imported. A library's type counts only when imported.
+ */
+final class Coupling {
+
+    static final String ROOT = "org.merrihurst.subtletungsten.";
+
+    private static final Pattern PACKAGE = Pattern.compile("^package\\s+([\\w.]+)\\s*;", Pattern.MULTILINE);
+
+    /** A reference to a type of the project's: its package, then its top-level type or a wildcard. */
+    private static final Pattern PROJECT_TYPE =
+            Pattern.compile("\\borg\\.merrihurst\\.subtletungsten\\.((?:[a-z]\\w*\\.)*)([A-Z]\\w*|\\*)");
+
+    /** An import of anything's, up to its top-level type or a wildcard. */
+    private static final Pattern IMPORT =
+            Pattern.compile("^import\\s+(?:static\\s+)?((?:[a-z]\\w*\\.)+(?:[A-Z]\\w*|\\*))", Pattern.MULTILINE);
+
+    private Coupling() {
+    }
+
+    /**
+     * One package's dependency on a type. The project's packages and types are named without {@link #ROOT}, and a
+     * library's in full: {@code league.competition -> model.Category}, {@code league -> org.jooq.DSLContext}. A nested
+     * type or a static member counts as its top-level type, so moving a member doesn't churn an allowance list.
+     */
+    record Dependency(String from, String to) implements Comparable<Dependency> {
+
+        static Dependency parse(String line) {
+            String[] parts = line.split("->");
+            if (parts.length != 2) {
+                throw new IllegalArgumentException("Not a dependency: " + line);
+            }
+            return new Dependency(parts[0].strip(), parts[1].strip());
+        }
+
+        @Override
+        public int compareTo(Dependency other) {
+            return toString().compareTo(other.toString());
+        }
+
+        @Override
+        public String toString() {
+            return from + " -> " + to;
+        }
+    }
+
+    /**
+     * Which packages a rule watches, and which of their dependencies it forbids: those under a forbidden prefix and not
+     * under an excepted one. Prefixes match whole segments, so {@code league} covers {@code league.career} and not
+     * {@code leagues}.
+     */
+    record Rule(String name, List<String> from, List<String> forbidden, List<String> except) {
+
+        boolean watches(String fromPackage) {
+            return under(fromPackage, from);
+        }
+
+        boolean forbids(String target) {
+            return under(target, forbidden) && !under(target, except);
+        }
+
+        /** The forbidden dependencies among those found. */
+        SortedSet<Dependency> breaches(Set<Dependency> found) {
+            SortedSet<Dependency> breaches = new TreeSet<>();
+            for (Dependency dependency : found) {
+                if (watches(dependency.from()) && forbids(dependency.to())) {
+                    breaches.add(dependency);
+                }
+            }
+            return breaches;
+        }
+
+        private static boolean under(String name, List<String> prefixes) {
+            return prefixes.stream().anyMatch(p -> name.equals(p) || name.startsWith(p + "."));
+        }
+    }
+
+    /** The dependencies of one source file of the project's, or none if it's outside the project. */
+    static SortedSet<Dependency> of(String source) {
+        SortedSet<Dependency> found = new TreeSet<>();
+        Matcher declared = PACKAGE.matcher(source);
+        if (!declared.find() || !declared.group(1).startsWith(ROOT)) {
+            return found;
+        }
+        String from = declared.group(1).substring(ROOT.length());
+        String body = source.substring(declared.end());
+        Matcher project = PROJECT_TYPE.matcher(body);
+        while (project.find()) {
+            found.add(new Dependency(from, project.group(1) + project.group(2)));
+        }
+        Matcher imported = IMPORT.matcher(body);
+        while (imported.find()) {
+            if (!imported.group(1).startsWith(ROOT)) {
+                found.add(new Dependency(from, imported.group(1)));
+            }
+        }
+        return found;
+    }
+
+    /** The dependencies of every source under the given roots. */
+    static SortedSet<Dependency> of(List<Path> sourceRoots) {
+        SortedSet<Dependency> found = new TreeSet<>();
+        for (Path root : sourceRoots) {
+            try (Stream<Path> files = Files.walk(root)) {
+                for (Path file : files.filter(f -> f.toString().endsWith(".java")).toList()) {
+                    found.addAll(of(Files.readString(file, StandardCharsets.UTF_8)));
+                }
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
+        }
+        return found;
+    }
+
+    /** The allowances in a list, one dependency a line, ignoring blank lines and those starting with {@code #}. */
+    static SortedSet<Dependency> allowances(List<String> lines) {
+        SortedSet<Dependency> allowed = new TreeSet<>();
+        for (String line : lines) {
+            String trimmed = line.strip();
+            if (!trimmed.isEmpty() && !trimmed.startsWith("#")) {
+                allowed.add(Dependency.parse(trimmed));
+            }
+        }
+        return allowed;
+    }
+
+    /**
+     * What's wrong with a rule's allowances against the dependencies found: breaches not allowed, then allowances no
+     * longer breached. Both fail, so that removing a coupling also removes its allowance and the list only tightens.
+     * An allowance the rule doesn't forbid at all is reported as no longer used too, as it allows nothing.
+     */
+    static List<String> problems(Rule rule, Set<Dependency> found, Set<Dependency> allowed) {
+        SortedSet<Dependency> breaches = rule.breaches(found);
+        List<String> problems = new ArrayList<>();
+        breaches.stream().filter(d -> !allowed.contains(d))
+                .forEach(d -> problems.add("not allowed:     " + d));
+        allowed.stream().filter(d -> !breaches.contains(d)).sorted()
+                .forEach(d -> problems.add("no longer used:  " + d));
+        return problems;
+    }
+}
