@@ -159,6 +159,8 @@ Done when an old save and an old file are each refused cleanly, with a test of e
 
 The riskiest phase: it touches scheduling, tables, history and the weekly loop.
 
+- Create the versus package, empty, with its guard-rail rule, so that what this phase finds is two-sided has a place
+  to go.
 - Introduce `Event`, `Classification` and `Standings` with a `PointsRule`.
 - Express cricket's fixture, result and tables through them. `Outcome` becomes something the two-sided case derives.
 - Split `FixtureResult` and `PlayerPerformance` into a neutral part and cricket's scorecard payload.
