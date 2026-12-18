@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.engine.RainForecast;
 import org.merrihurst.subtletungsten.league.cricket.FixtureSetup;
 import org.merrihurst.subtletungsten.league.cricket.FixtureSimulator;
+import org.merrihurst.subtletungsten.league.cricket.MatchDayTakings;
 import org.merrihurst.subtletungsten.league.market.MarketBook;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
@@ -56,11 +57,11 @@ class OwnMatchFidelityTest {
                 List.of(new Stoppage(Stoppage.Cause.RAIN, 0, 10),
                         new Stoppage(Stoppage.Cause.RAIN, 2 * type.getOversPerDay(), 1000)));
 
-        assertEquals(10.0 / type.getOversPerDay(), WeeklyMoney.rainShare(weather, type, 0), 1e-9);
-        assertEquals(0, WeeklyMoney.rainShare(weather, type, 1), 1e-9);
-        assertEquals(1, WeeklyMoney.rainShare(weather, type, 2), 1e-9);
+        assertEquals(10.0 / type.getOversPerDay(), MatchDayTakings.rainShare(weather, type, 0), 1e-9);
+        assertEquals(0, MatchDayTakings.rainShare(weather, type, 1), 1e-9);
+        assertEquals(1, MatchDayTakings.rainShare(weather, type, 2), 1e-9);
         assertEquals(10.0 / MatchType.TWENTY_OVER.getMaxOvers(),
-                WeeklyMoney.rainShare(weather, MatchType.TWENTY_OVER, 0), 1e-9);
+                MatchDayTakings.rainShare(weather, MatchType.TWENTY_OVER, 0), 1e-9);
     }
 
     @Test

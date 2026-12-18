@@ -23,7 +23,7 @@ These were decided by Sam on 2026-12-18 and shouldn't be reopened without asking
 | 2. Drop save compatibility | Done | #410 |
 | 3. Generalise the event | In progress: phase 5's part left | #412, #417, #421, #422, #424, #427, #429, #430, #432 |
 | 4. Player and line-up seams | Seams done; `Pyramid` and the move of `Category` and `Difficulty` left | #408, #414, #418, #419, #420, #423 |
-| 5. Separate the versus layer | In progress | #412 (package), #428 |
+| 5. Separate the versus layer | In progress | #412 (package), #428, #431, #434 |
 | 6. Extensions | Done | #413, #416 |
 | 7. Module split | Not started | |
 | 8. Web | In progress: `Glossary`, `StatBook` ratings on the squad and academy | #425, #426 |
@@ -345,3 +345,27 @@ Add what later phases need to know here: where a seam ended up different from th
 - **Not done in phase 4:** `Pyramid` (Division and CompetitionFormat as data), because phase 3 was reshaping the
   competition, tables and `CompetitionFormat` at the same time; and moving `Category` and `Difficulty` to the core,
   left for phase 7 when the core has a root of its own.
+
+### The versus layer (phase 5)
+
+- **The ledger is open.** `LedgerLine` (`league.finance`) is what an entry is for; `LedgerCategory` is the career's own
+  lines, placed ten apart so that a sport's line can go between them, and `persistence.LedgerLines` reads a save's
+  lines back from those the game lists. A car's development would be a sport's own `LedgerLine`. No line has moved out
+  of `LedgerCategory` yet: the gate, cup and grounds lines want to go with the code that posts them.
+- **Match-day money is an `IncomeSource`.** `league.career.IncomeSource` is what a sport's events earn its clubs in a
+  week, as `Takings` (home days, cash already worked out, travel, the user's crowds); the career settles the accounts.
+  Cricket's is `league.cricket.MatchDayTakings`, which holds everything that knew a fixture's home ground, its days and
+  its weather, the cup's shared gates and prizes and the double-headers. `FinanceEngine` still turns a home day into
+  its gate, food, merchandise and boxes, and posts the grounds lines, so `HomeDay` and those lines are still the core's.
+  `Takings.evenings` (where a double-header's halves are) is cricket's and wants a holder on cricket's side, and the
+  source writes the week's fills and news into maps it's given rather than returning them.
+- **`StadiumService` is the versus layer's.** A ground graded against the division above is a two-sided club's.
+- **What's left** (`versus.txt`): the weekly loop's cup (`WeeklyCup`, `CupState`), the rollover's promotion and
+  relegation (`RolloverDivisions`, `RolloverVerdicts`, `ClubMove`, `SeasonMovement`), the fixture list
+  (`PreSeasonFixtures`, `SeasonScheduler`), rivalries and shared grounds read by the press, the stakes and the women's
+  season, and the pre-history. These want one interface the core is founded with, the competition's structure
+  (schedule a season, play a week's cup round, move clubs between seasons, make up a pre-history), with the versus
+  layer's implementation holding today's classes. It's the `Sport` value phase 4's notes propose, or one part of it, and
+  the core's records that name a cup round or a club move (`Honour`, the press's wording) have to become the layer's
+  payload first, as phase 3 did with a result's scorecard. Deciding whether `history` is the core's or the versus
+  layer's (an open question) comes first, since most of its lines go with that choice.

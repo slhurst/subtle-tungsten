@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.league.career;
 
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.league.cricket.MatchDayTakings;
 import org.merrihurst.subtletungsten.league.versus.ClubMove;
 import org.merrihurst.subtletungsten.league.competition.LeagueTable;
 import org.merrihurst.subtletungsten.league.competition.PointsDeduction;
@@ -101,10 +102,10 @@ class WomensMoneyTest {
 
     @Test
     void aDoubleHeadersCrowdIsTheBiggerAndATenthSharedByTheirOwnCrowds() {
-        assertArrayEquals(new int[]{6_188, 2_062}, WeeklyMoney.sharedCrowd(7_500, 2_500));
+        assertArrayEquals(new int[]{6_188, 2_062}, MatchDayTakings.sharedCrowd(7_500, 2_500));
         // Never more than the two would have drawn apart
-        assertArrayEquals(new int[]{1_000, 50}, WeeklyMoney.sharedCrowd(1_000, 50));
-        assertArrayEquals(new int[]{0, 0}, WeeklyMoney.sharedCrowd(0, 0));
+        assertArrayEquals(new int[]{1_000, 50}, MatchDayTakings.sharedCrowd(1_000, 50));
+        assertArrayEquals(new int[]{0, 0}, MatchDayTakings.sharedCrowd(0, 0));
     }
 
     @Test

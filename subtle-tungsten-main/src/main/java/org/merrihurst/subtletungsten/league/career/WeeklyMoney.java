@@ -1,23 +1,14 @@
 package org.merrihurst.subtletungsten.league.career;
 
 import org.merrihurst.subtletungsten.league.commerce.Commerce;
-import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
-import org.merrihurst.subtletungsten.league.cricket.FixtureSetup;
-import org.merrihurst.subtletungsten.league.cricket.FixtureSimulator;
-import org.merrihurst.subtletungsten.league.finance.Attendance;
-import org.merrihurst.subtletungsten.league.finance.AttendanceModel;
 import org.merrihurst.subtletungsten.league.finance.Cash;
 import org.merrihurst.subtletungsten.league.finance.ClubFinances;
 import org.merrihurst.subtletungsten.league.finance.FinanceDecision;
 import org.merrihurst.subtletungsten.league.finance.FinanceEngine;
-import org.merrihurst.subtletungsten.league.finance.HomeDay;
 import org.merrihurst.subtletungsten.league.finance.LedgerCategory;
-import org.merrihurst.subtletungsten.league.finance.MatchDay;
 import org.merrihurst.subtletungsten.league.finance.Popularity;
-import org.merrihurst.subtletungsten.league.finance.PrizeMoney;
 import org.merrihurst.subtletungsten.league.finance.Settlement;
 import org.merrihurst.subtletungsten.league.finance.StaffBudget;
-import org.merrihurst.subtletungsten.league.finance.TicketPrices;
 import org.merrihurst.subtletungsten.league.finance.TierEconomics;
 import org.merrihurst.subtletungsten.league.finance.WeekAccounts;
 import org.merrihurst.subtletungsten.league.groundspeople.Groundstaff;
@@ -25,65 +16,35 @@ import org.merrihurst.subtletungsten.league.market.ComputerMarket;
 import org.merrihurst.subtletungsten.league.market.Deal;
 import org.merrihurst.subtletungsten.league.market.MarketAccounts;
 import org.merrihurst.subtletungsten.league.market.MarketBook;
-import org.merrihurst.subtletungsten.league.squad.SeasonDays;
-import org.merrihurst.subtletungsten.league.versus.CupRound;
-import org.merrihurst.subtletungsten.league.versus.SharedGrounds;
-import org.merrihurst.subtletungsten.league.versus.Sides;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.model.Category;
-import org.merrihurst.subtletungsten.model.MatchType;
-import org.merrihurst.subtletungsten.model.MatchWeather;
-import org.merrihurst.subtletungsten.model.Stoppage;
-import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
 import org.merrihurst.subtletungsten.repository.ClubRepository;
 
-import java.time.DayOfWeek;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.random.RandomGenerator;
 
 /**
- * The week's money: every fixture's crowds, cup gates, prizes and travel, then every club's accounts settled, with
- * whatever their finances force on them.
+ * The week's money: what the week's events earned each club, from the sport's {@link IncomeSource}, then every
+ * club's accounts settled, with whatever their finances force on them.
  */
 final class WeeklyMoney implements WeeklyStep {
 
-    /**
-     * How many of its latest crowds a club remembers.
-     */
-    static final int FILLS_KEPT = 8;
-    /** The women's generator's second argument after the season, for the women's crowds; the week comes after. */
-    private static final int WOMENS_CROWDS = 11;
-    /** How much bigger a double-header's crowd is than the bigger of its two matches' would be. */
-    static final double DOUBLE_HEADER_CROWD = 1.1;
     /** A town club's staff, which it has none of. */
     static final StaffBudget NO_STAFF = new StaffBudget(0, 0, 0, 0);
 
     private final ClubRepository repository;
-    private final FixtureSimulator simulator;
+    private final IncomeSource income;
     private final MoneyObserver observer;
 
-    WeeklyMoney(ClubRepository repository, FixtureSimulator simulator, MoneyObserver observer) {
+    WeeklyMoney(ClubRepository repository, IncomeSource income, MoneyObserver observer) {
         this.repository = repository;
-        this.simulator = simulator;
+        this.income = income;
         this.observer = observer;
-    }
-
-    private static final class Takings {
-        private final List<HomeDay> homeDays = new ArrayList<>();
-        private final List<Cash> other = new ArrayList<>();
-        private int travelDays;
-        private final Map<Long, Commerce.Crowd> crowds = new HashMap<>();
-        /**
-         * Where in the home days each of the club's league T20s is, which may be one half of a double-header. The home
-         * days are only added to until the double-headers are shared, so the places hold.
-         */
-        private final Map<Long, Integer> evenings = new HashMap<>();
     }
 
     @Override
@@ -95,15 +56,8 @@ final class WeeklyMoney implements WeeklyStep {
                          Map<Long, FixtureResult> results, List<NewsItem> news) {
         int season = career.season();
         int week = career.week();
-        RandomGenerator crowds = Streams.of(career.seed(), Purpose.CROWDS, season, week);
-        Map<Integer, Takings> takings = new HashMap<>();
         Map<Integer, List<Double>> fills = new HashMap<>(career.money().fills());
-        for (Fixture fixture : fixtures) {
-            gate(career, clubs, fixture, results.get(fixture.id()), crowds, takings, fills);
-            if (fixture.isCup()) {
-                cupPrizeNews(career, clubs, fixture, results.get(fixture.id()), news);
-            }
-        }
+        Map<Integer, Takings> takings = new HashMap<>(income.takings(career, clubs, fixtures, results, fills, news));
         career = WomensMoney.opened(career);
         Map<Integer, Integer> towns = womensTakings(career, takings, fixtures);
         Map<Integer, ClubFinances> finances = new HashMap<>(career.money().finances());
@@ -124,8 +78,8 @@ final class WeeklyMoney implements WeeklyStep {
                     .withGroundsperson(career.extension(Groundstaff.EXTENSION).annualWage(clubId))
                     .withSponsorships(career.money().sponsorships().getOrDefault(clubId, List.of()))
                     .withPopularity(career.money().popularity().getOrDefault(clubId, Popularity.ORDINARY))
-                    .withCricket(club.homeDays, club.travelDays)
-                    .withOther(club.other);
+                    .withCricket(club.homeDays(), club.travelDays())
+                    .withOther(club.other());
             accounts = MarketAccounts.apply(accounts, book, clubId, List.of());
             Settlement settlement = FinanceEngine.settle(before, accounts);
             finances.put(clubId, settlement.finances());
@@ -153,7 +107,7 @@ final class WeeklyMoney implements WeeklyStep {
             }
         }
         Map<Long, Commerce.Crowd> crowdsHeld = new HashMap<>();
-        takings.values().forEach(t -> crowdsHeld.putAll(t.crowds));
+        takings.values().forEach(t -> crowdsHeld.putAll(t.crowds()));
         Career updated = career.withMoney(career.money().withFinances(finances).withFills(fills)
                         .withCommerce(career.money().commerce().withCrowdsAdded(crowdsHeld)));
         updated = administrations.applied(updated);
@@ -173,18 +127,7 @@ final class WeeklyMoney implements WeeklyStep {
         if (!career.women().founded() || career.women().divisions().isEmpty()) {
             return Map.of();
         }
-        Career women = WomensSeason.view(career);
-        Clubs clubs = new Clubs(repository, women);
-        RandomGenerator crowds = Streams.of(career.seed(), Purpose.WOMEN, career.season(), WOMENS_CROWDS,
-                career.week());
-        Map<Long, FixtureResult> results = new HashMap<>();
-        women.competition().results().forEach(r -> results.put(r.fixtureId(), r));
-        Map<Integer, Takings> sides = new HashMap<>();
-        women.competition().fixtures().stream().filter(f -> f.week() == career.week() && results.containsKey(f.id()))
-                .sorted(java.util.Comparator.comparingLong(Fixture::id))
-                // A women's crowd isn't one of the fills a club's prices are judged by
-                .forEach(f -> gate(women, clubs, f, results.get(f.id()), crowds, sides, new HashMap<>()));
-        doubleHeaders(women, takings, sides, mens);
+        Map<Integer, Takings> sides = income.womensTakings(career, takings, mens);
         Map<Integer, Integer> towns = WomensMoney.townSides(career);
         sides.forEach((side, money) -> {
             int club = ClubIds.clubOf(side);
@@ -192,61 +135,21 @@ final class WeeklyMoney implements WeeklyStep {
                 return;
             }
             Takings into = takings.computeIfAbsent(club, _ -> new Takings());
-            money.homeDays.forEach(day -> into.homeDays.add(day.forSide(Category.WOMEN)));
-            money.other.forEach(cash -> into.other.add(cash.forSide(Category.WOMEN)));
+            money.homeDays().forEach(day -> into.homeDays().add(day.forSide(Category.WOMEN)));
+            money.other().forEach(cash -> into.other().add(cash.forSide(Category.WOMEN)));
             // Travel is paid at the rate of the division the club is settled by, as the men's is, but posted as the
             // women's own so that the two sides' money can be told apart. A club settled by no division isn't settled
             // at all this week, so its travel would have gone nowhere as part of its takings either
             Division settledBy = towns.containsKey(club) ? career.women().divisions().get(side)
                     : career.competition().divisions().get(club);
             if (settledBy != null) {
-                into.other.add(new Cash(LedgerCategory.TRAVEL,
-                        money.travelDays * TierEconomics.of(settledBy).awayTrip(), "Women's travel", Category.WOMEN));
+                into.other().add(new Cash(LedgerCategory.TRAVEL,
+                        money.travelDays() * TierEconomics.of(settledBy).awayTrip(), "Women's travel", Category.WOMEN));
             }
         });
         WomensMoney.week(career, career.week()).forEach((club, cash) ->
-                takings.computeIfAbsent(club, _ -> new Takings()).other.addAll(cash));
+                takings.computeIfAbsent(club, _ -> new Takings()).other().addAll(cash));
         return towns;
-    }
-
-    /**
-     * Makes each double-header one crowd: a club's two sides' T20s on the same evening at its ground are watched by the
-     * bigger of their crowds and a tenth more, as people come early or stay on, though never more than the two would
-     * have been apart. Each side's takings have the share of it that their own crowd was of the two.
-     */
-    private static void doubleHeaders(Career women, Map<Integer, Takings> takings, Map<Integer, Takings> sides,
-                                      List<Fixture> mens) {
-        Map<List<Integer>, Fixture> evenings = new HashMap<>();
-        mens.stream().filter(SharedGrounds::doubleHeader).filter(f -> !f.neutralVenue())
-                .forEach(f -> evenings.put(List.of(Sides.home(f), SeasonDays.start(f)), f));
-        women.competition().fixtures().stream()
-                .filter(f -> f.week() == women.week() && SharedGrounds.doubleHeader(f))
-                .forEach(f -> {
-                    Fixture men = evenings.get(List.of(ClubIds.clubOf(Sides.home(f)), SeasonDays.start(f)));
-                    Takings side = sides.get(Sides.home(f));
-                    Takings club = men == null ? null : takings.get(Sides.home(men));
-                    if (side == null || club == null || !side.evenings.containsKey(f.id())
-                            || !club.evenings.containsKey(men.id())) {
-                        return;
-                    }
-                    int w = side.evenings.get(f.id());
-                    int m = club.evenings.get(men.id());
-                    int[] shared = sharedCrowd(club.homeDays.get(m).crowd(), side.homeDays.get(w).crowd());
-                    club.homeDays.set(m, club.homeDays.get(m).withCrowd(shared[0]));
-                    side.homeDays.set(w, side.homeDays.get(w).withCrowd(shared[1]));
-                });
-    }
-
-    /**
-     * @return a double-header's crowd, split between its two matches: the men's first, then the women's
-     */
-    static int[] sharedCrowd(int men, int women) {
-        int total = (int) Math.min(men + (long) women, Math.round(Math.max(men, women) * DOUBLE_HEADER_CROWD));
-        if (total == 0) {
-            return new int[]{0, 0};
-        }
-        int first = (int) Math.round((double) total * men / (men + women));
-        return new int[]{first, total - first};
     }
 
     Career forcedSale(Career career, int clubId, int count, List<NewsItem> news) {
@@ -259,160 +162,4 @@ final class WeeklyMoney implements WeeklyStep {
                 .withMoney(Treasury.postDeals(career.money(), deals, career.season(), career.week()));
     }
 
-    /**
-     * @return the share of the day's play the rain in the forecast takes, from 0 to 1, counting a limited-overs match's
-     * day as its two innings
-     */
-    static double rainShare(MatchWeather forecast, MatchType type, int day) {
-        int from = type.isMultiDay() ? day * type.getOversPerDay() : 0;
-        int length = type.isMultiDay() ? type.getOversPerDay() : type.getMaxOvers();
-        int lost = forecast.stoppages().stream()
-                // The public can't know of rain that comes once a limited-overs match is under way
-                .filter(s -> s.cause() == Stoppage.Cause.RAIN && s.from() >= from
-                        && s.from() < from + (type.isMultiDay() ? length : 1))
-                .mapToInt(Stoppage::overs).sum();
-        return Math.min(1, (double) lost / length);
-    }
-
-    /**
-     * @return what a ticket for the fixture costs, in pounds: the home club's price for its format, or a set one where
-     * nobody is at home or the home club is an amateur one
-     */
-    static long ticketPrice(Career career, Clubs clubs, Fixture fixture) {
-        int home = Sides.home(fixture);
-        CompetitionFormat format = fixture.format();
-        return fixture.neutralVenue() ? TicketPrices.usual(Division.ONE).price(format)
-                : clubs.amateur(home) ? TicketPrices.usual(Division.NATIONAL_NORTH).price(format) / 2
-                : career.money().ticketPrices(home, career.competition().divisions().get(home)).price(format);
-    }
-
-    /**
-     * @return how many can get in to watch the fixture
-     */
-    static int capacity(Clubs clubs, Fixture fixture) {
-        return fixture.neutralVenue() ? clubs.ground(0).capacity() : clubs.capacity(Sides.home(fixture));
-    }
-
-    /**
-     * One day of a fixture, as the public sees it coming, which is what decides its crowd. It's the same whether the
-     * fixture is simulated or the user plays it, so the crowd in the stands of a match being played
-     * ({@link CareerOccasions}) is the one its gate will be worked out from.
-     *
-     * @param forecast  the weather the fixture is played in
-     * @param d         which day of the fixture, from 0
-     * @param washedOut whether rain stops any play at all
-     */
-    static MatchDay matchDay(Career career, Clubs clubs, Fixture fixture, MatchWeather forecast, int d,
-                             boolean washedOut) {
-        int home = Sides.home(fixture);
-        int away = Sides.away(fixture);
-        boolean neutral = fixture.neutralVenue();
-        boolean professional = !fixture.isCup() && fixture.division().professional();
-        var matchDays = SeasonCalendar.matchDays(fixture, professional);
-        boolean lit = clubs.ground(neutral ? 0 : home).floodlights();
-        MatchType type = FixtureSetup.matchType(fixture.format());
-        DayOfWeek day = matchDays.first().plus(d);
-        boolean holiday = SeasonCalendar.holidayWeeks().contains(fixture.week())
-                && day.getValue() >= DayOfWeek.SATURDAY.getValue();
-        MatchDay matchDay = MatchDay.of(fixture.format(), clubs.support(home), clubs.support(away),
-                        ticketPrice(career, clubs, fixture), capacity(clubs, fixture))
-                .withRivalry(clubs.rivalry(home, away))
-                .withDay(day, holiday)
-                .withDayOfMatch(d)
-                .withFloodlights(lit && matchDays.evening())
-                .withWeather(forecast.skyOn(d + 1), washedOut ? 0.9 : rainShare(forecast, type, d), washedOut);
-        return fixture.isCup() ? matchDay.asCupTie(neutral) : matchDay;
-    }
-
-    private static int winner(Fixture fixture, FixtureResult result) {
-        // A cup tie always has a winner, as a tie the match didn't settle is settled by a super over or a bowl-out
-        return result.classification().winner().orElseThrow();
-    }
-
-    private static void cupPrizeNews(Career career, Clubs clubs, Fixture fixture, FixtureResult result,
-                                     List<NewsItem> news) {
-        int club = career.userBusiness().orElse(-1);
-        if (!fixture.involves(club)) {
-            return;
-        }
-        CupRound round = CupRound.of(fixture.cupRound());
-        long prize = club == winner(fixture, result) ? round.winnerPrize() : round.loserPrize();
-        if (prize > 0) {
-            news.add(new NewsItem(career.season(), career.week(), clubs.club(club).name() + " receive "
-                    + PrizeMoney.pounds(prize) + " in cup prize money (" + round.label() + ")"));
-        }
-    }
-
-    /**
-     * Works out a fixture's crowds, its cup money and its travel, and adds them to the clubs' takings.
-     */
-    private void gate(Career career, Clubs clubs, Fixture fixture, FixtureResult result, RandomGenerator random,
-                      Map<Integer, Takings> takings, Map<Integer, List<Double>> fills) {
-        int home = Sides.home(fixture);
-        int away = Sides.away(fixture);
-        boolean neutral = fixture.neutralVenue();
-        long price = ticketPrice(career, clubs, fixture);
-        boolean fourDay = fixture.format() == CompetitionFormat.FOUR_DAY;
-        int daysHeld = fourDay ? Math.max(1, result.daysPlayed()) : 1;
-        boolean washedOut = result.daysPlayed() == 0;
-        int capacity = capacity(clubs, fixture);
-        // The weather the fixture is played in, which the forecast the public went on
-        MatchType type = FixtureSetup.matchType(fixture.format());
-        MatchWeather forecast = simulator.weatherOf(type, FixtureSimulator.seedFor(career.seed(), fixture.id()));
-        long gate = 0;
-        double fillTotal = 0;
-        long crowdTotal = 0;
-        List<Integer> dayCrowds = new ArrayList<>();
-        for (int d = 0; d < daysHeld; d++) {
-            MatchDay matchDay = matchDay(career, clubs, fixture, forecast, d, washedOut);
-            if (fourDay && d == daysHeld - 1) {
-                matchDay = matchDay.asLastDay(result.classification().decided());
-            }
-            Attendance attendance = AttendanceModel.attendance(matchDay, random);
-            fillTotal += attendance.fill();
-            crowdTotal += attendance.crowd();
-            dayCrowds.add(attendance.crowd());
-            gate += attendance.crowd() * price;
-            if (!neutral) {
-                Takings into = takings.computeIfAbsent(home, _ -> new Takings());
-                if (SharedGrounds.doubleHeader(fixture)) {
-                    into.evenings.put(fixture.id(), into.homeDays.size());
-                }
-                into.homeDays
-                        .add(new HomeDay(attendance.crowd(), price, fixture.isCup(), fixture.format(),
-                                matchDay.forecast()));
-            }
-        }
-        // Only the user's own crowds are read, so only they are kept
-        if (!washedOut && career.userBusiness().isPresent() && fixture.involves(career.userBusiness().getAsInt())) {
-            takings.computeIfAbsent(home, _ -> new Takings()).crowds.put(fixture.id(), new Commerce.Crowd(
-                    (int) Math.round((double) crowdTotal / daysHeld), capacity,
-                    dayCrowds.size() > 1 ? dayCrowds : List.of()));
-        }
-        int travel = fourDay ? daysHeld : 1;
-        takings.computeIfAbsent(away, _ -> new Takings()).travelDays += travel;
-        if (neutral) {
-            takings.computeIfAbsent(home, _ -> new Takings()).travelDays += travel;
-        }
-        if (fixture.isCup()) {
-            CupRound round = CupRound.of(fixture.cupRound());
-            CupRound.GateShares shares = CupRound.splitGate(gate);
-            takings.computeIfAbsent(home, _ -> new Takings()).other
-                    .add(new Cash(LedgerCategory.CUP_GATE, shares.home(), "Cup gate"));
-            takings.computeIfAbsent(away, _ -> new Takings()).other
-                    .add(new Cash(LedgerCategory.CUP_GATE, shares.away(), "Cup gate"));
-            int winner = winner(fixture, result);
-            int loser = winner == home ? away : home;
-            takings.computeIfAbsent(winner, _ -> new Takings()).other
-                    .add(new Cash(LedgerCategory.CUP_PRIZE, round.winnerPrize(), round.label()));
-            if (round.loserPrize() > 0) {
-                takings.computeIfAbsent(loser, _ -> new Takings()).other
-                        .add(new Cash(LedgerCategory.CUP_PRIZE, round.loserPrize(), round.label()));
-            }
-        } else if (!neutral && !washedOut) {
-            List<Double> recent = new ArrayList<>(fills.getOrDefault(home, List.of()));
-            recent.add(fillTotal / daysHeld);
-            fills.put(home, recent.subList(Math.max(0, recent.size() - FILLS_KEPT), recent.size()));
-        }
-    }
 }
