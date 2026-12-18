@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.league.competition;
 
 import java.util.Comparator;
 import java.util.List;
+import java.util.function.ToIntFunction;
 
 /**
  * One way of separating entrants level on points, each tried in turn among those the last left level. Cricket goes by
@@ -19,7 +20,7 @@ public interface TieBreak {
     /**
      * A tie-break that goes by a figure of each entrant's alone, the more the better.
      */
-    static TieBreak byMost(java.util.function.ToIntFunction<Integer> figure) {
+    static TieBreak byMost(ToIntFunction<Integer> figure) {
         return _ -> Comparator.comparingInt(figure).reversed();
     }
 }

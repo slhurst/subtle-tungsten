@@ -8,6 +8,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.random.RandomGenerator;
 
 import org.merrihurst.subtletungsten.model.league.Classification;
@@ -46,6 +47,9 @@ public record Standings(List<Integer> order, Map<Integer, Integer> points) {
      */
     public static Standings of(Collection<Integer> entrants, List<Counted> events, PointsRule rule,
                                Map<Integer, Integer> deductions, List<TieBreak> tieBreaks, RandomGenerator lots) {
+        if (Set.copyOf(entrants).size() != entrants.size()) {
+            throw new IllegalArgumentException("An entrant is listed twice: " + entrants);
+        }
         List<Integer> drawn = new ArrayList<>(entrants.stream().sorted().toList());
         Collections.shuffle(drawn, lots);
         Map<Integer, Integer> lotOf = new HashMap<>();
@@ -80,7 +84,9 @@ public record Standings(List<Integer> order, Map<Integer, Integer> points) {
     }
 
     /**
-     * @return a tie-break that goes by the points the level entrants took off each other alone, as a head to head
+     * @return a tie-break that goes by the points the level entrants took off each other alone, as a head to head.
+     *         It counts only the events that no one else was in, so it's a rule for sports of two sides: in a race
+     *         with a full field, no two drivers ever meet alone
      */
     public static TieBreak headToHead(List<Counted> events, PointsRule rule) {
         return level -> {
@@ -114,6 +120,10 @@ public record Standings(List<Integer> order, Map<Integer, Integer> points) {
     }
 
     public int pointsOf(int entrant) {
-        return points.get(entrant);
+        Integer of = points.get(entrant);
+        if (of == null) {
+            throw new IllegalArgumentException(entrant + " isn't in the standings");
+        }
+        return of;
     }
 }
