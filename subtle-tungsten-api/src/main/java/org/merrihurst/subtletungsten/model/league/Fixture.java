@@ -30,7 +30,7 @@ public record Fixture(long id, int season, int week, CompetitionFormat format, D
             throw new IllegalArgumentException("An event needs at least two entrants: " + entrants);
         }
         if (new HashSet<>(entrants).size() != entrants.size()) {
-            throw new IllegalArgumentException("A club can't play itself: " + entrants);
+            throw new IllegalArgumentException("An entrant can't be entered twice: " + entrants);
         }
     }
 

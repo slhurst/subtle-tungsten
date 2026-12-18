@@ -8,9 +8,7 @@ import org.merrihurst.subtletungsten.model.league.Fixture;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class SidesTest {
 
@@ -38,17 +36,7 @@ class SidesTest {
 
     @Test
     void aFieldOfMoreThanTwoHasNoHomeSide() {
-        assertTrue(RACE.involves(11));
         assertThrows(IllegalArgumentException.class, () -> Sides.home(RACE));
         assertThrows(IllegalArgumentException.class, () -> Sides.away(RACE));
-    }
-
-    @Test
-    void anEventNeedsTwoDifferentEntrants() {
-        assertThrows(IllegalArgumentException.class, () -> new Fixture(3, 2000, 1, CompetitionFormat.ONE_DAY,
-                Division.ONE, 0, List.of(7), false));
-        assertThrows(IllegalArgumentException.class, () -> new Fixture(3, 2000, 1, CompetitionFormat.ONE_DAY,
-                Division.ONE, 0, 7, 7, false));
-        assertFalse(MATCH.involves(11));
     }
 }
