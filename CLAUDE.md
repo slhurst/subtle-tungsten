@@ -96,9 +96,9 @@ ball calculator profiles.
   `event.EventPlayer` for every fixture but the user's own; `competition` (scheduler, calendar, tables, promotion and
   relegation, cup draw), `finance`, `squad`, `market` and `board` are pure rules over the shared records; `history` is
   the pre-history a career starts from; `versus` is what only a sport of two sides at a home ground needs, which
-  the core packages may use only as `CouplingTest` allows; and `career` joins them. A `Career` is an immutable aggregate (world,
-  competition, money, squads, market, management), `CareerEngine.advance` moves it on a week at a time (`Weekly`,
-  `Rollover`) until a `Decision` needs the user, and `CareerService` is what the web pages
+  the core packages may use only as `CouplingTest` allows; and `career` joins them. A `Career` is an immutable
+  aggregate (world, competition, money, squads, market, management), `CareerEngine.advance` moves it on a week at a
+  time (`Weekly`, `Rollover`) until a `Decision` needs the user, and `CareerService` is what the web pages
   call. The user's side has a dressing room (`squad.DressingRoom`, `docs/dressing-room.md`): leaving players out,
   underpaying them or taking the captaincy away unsettles them, which `Matchmaking` turns into form for their side
   only, so a content side and every computer side play as if there were none. The user's club's choices go through `ClubChoices` (`UserClubChoices`, falling back to `ComputerChoices`), and `Career.userClubs()` is the set of clubs the computer's market and renewals
@@ -110,7 +110,9 @@ ball calculator profiles.
   `docs/career-download.md`), which holds what `CareerMapper` and `MatchMapper` write. An upload is untrusted: nothing
   is parsed before its signature is checked, and its matches get new ids.
 - `docs/sports-framework.md` plans making the career a framework another sport (motorsport first) can use, in
-  phases with a status table to keep up to date. Read it before reshaping `league.*` or `model.league`.
+  phases with a status table to keep up to date. Read it before reshaping `league.*` or `model.league`. A feature only
+  cricket has keeps its state in a slot of the career's (`league.extension.Extension`, `Career.extension`), not in a
+  component of its own; a save reads back only the slots `CricketExtensions` lists.
 - `docs/womens-cricket.md` plans women's cricket beside the men's: women's odds, a women's pyramid at shared clubs, and
   women in 3D. A match's `model.Category` (on `Match`, `Conditions` and `Delivery`) says whose game it is, and `MEN`
   must play exactly as every match did before.

@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.league.career;
 
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.FixtureSimulator;
+import org.merrihurst.subtletungsten.league.groundspeople.Groundstaff;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.Groundsperson;
@@ -36,7 +37,7 @@ class PitchesTest {
         Career standing = Groundspeople.askStanding(career, club, fixture.format(), PitchType.DUSTBOWL);
         Pitches.Order order = Pitches.of(standing, clubs(standing), fixture);
         assertEquals(PitchRequest.of(PitchType.DUSTBOWL), order.request());
-        assertEquals(career.groundstaff().employedBy(club).orElseThrow(), order.groundsperson());
+        assertEquals(career.extension(Groundstaff.EXTENSION).employedBy(club).orElseThrow(), order.groundsperson());
 
         Career single = Groundspeople.askFor(standing, club, fixture.id(), PitchType.ROAD);
         assertEquals(PitchRequest.of(PitchType.ROAD), Pitches.of(single, clubs(single), fixture).request());
@@ -71,8 +72,8 @@ class PitchesTest {
         int club = career.userClub().orElseThrow();
         Fixture fixture = home(career, club);
         Career asked = Groundspeople.askStanding(career, club, fixture.format(), PitchType.DUSTBOWL);
-        Career unstaffed = asked.withGroundstaff(new org.merrihurst.subtletungsten.league.groundspeople.Groundstaff(
-                asked.groundstaff().people(), java.util.List.of(), asked.groundstaff().requests()));
+        Career unstaffed = asked.withExtension(Groundstaff.EXTENSION, new org.merrihurst.subtletungsten.league.groundspeople.Groundstaff(
+                asked.extension(Groundstaff.EXTENSION).people(), java.util.List.of(), asked.extension(Groundstaff.EXTENSION).requests()));
         Pitches.Order order = Pitches.of(unstaffed, clubs(unstaffed), fixture);
         assertEquals(PitchRequest.AS_IT_COMES, order.request());
         assertNull(order.groundsperson());
@@ -98,7 +99,7 @@ class PitchesTest {
                 () -> Groundspeople.askFor(made, club, fixture.id(), PitchType.ROAD));
         Career thisWeek = career.at(career.season(), fixture.week());
         assertEquals(PitchType.ROAD, Groundspeople.askFor(thisWeek, club, fixture.id(), PitchType.ROAD)
-                .groundstaff().requests().single().get(fixture.id()));
+                .extension(Groundstaff.EXTENSION).requests().single().get(fixture.id()));
     }
 
     @Test
@@ -115,10 +116,10 @@ class PitchesTest {
                 career = Worlds.QUICK.simulateOwn(career, own.fixture().id());
             }
         }
-        Groundsperson.PitchRecord record = career.groundstaff().employedBy(club).orElseThrow().record();
+        Groundsperson.PitchRecord record = career.extension(Groundstaff.EXTENSION).employedBy(club).orElseThrow().record();
         assertTrue(record.pitches() > 0 && record.requested() > 0 && record.granted() <= record.requested(),
                 record.toString());
-        assertTrue(career.groundstaff().requests().single().isEmpty());
-        assertEquals(PitchType.DUSTBOWL, career.groundstaff().requests().standing(club, CompetitionFormat.FOUR_DAY));
+        assertTrue(career.extension(Groundstaff.EXTENSION).requests().single().isEmpty());
+        assertEquals(PitchType.DUSTBOWL, career.extension(Groundstaff.EXTENSION).requests().standing(club, CompetitionFormat.FOUR_DAY));
     }
 }

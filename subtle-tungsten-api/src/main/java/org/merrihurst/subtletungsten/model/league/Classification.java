@@ -24,7 +24,10 @@ public record Classification(Status status, List<List<Integer>> places) {
     public enum Status {
         /** Played to a finish, so its places were earned. */
         FINISHED,
-        /** Started but not finished: a drawn multi-day match, a limited-overs match with no result, a race stopped. */
+        /**
+         * Started but not finished: a drawn multi-day match or a limited-overs match with no result, both with the
+         * sides level, or a race stopped early, whose order stands as it was when it stopped.
+         */
         UNFINISHED,
         /** Abandoned before it started. */
         NOT_STARTED
@@ -44,8 +47,8 @@ public record Classification(Status status, List<List<Integer>> places) {
                 }
             }
         }
-        if (status != Status.FINISHED && places.size() > 1) {
-            throw new IllegalArgumentException("An event that wasn't finished has no order: " + places);
+        if (status == Status.NOT_STARTED && places.size() > 1) {
+            throw new IllegalArgumentException("An event that never started has no order: " + places);
         }
     }
 
@@ -61,7 +64,7 @@ public record Classification(Status status, List<List<Integer>> places) {
     }
 
     /**
-     * @return an event that every entrant finished level, or that ended with the status given and so with no order
+     * @return an event that ended with the status given with every entrant level
      */
     public static Classification level(Status status, int... entrants) {
         return new Classification(status, List.of(Arrays.stream(entrants).boxed().toList()));

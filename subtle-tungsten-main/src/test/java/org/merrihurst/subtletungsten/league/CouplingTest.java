@@ -45,12 +45,15 @@ class CouplingTest {
      */
     static final Rule VERSUS = new Rule("versus",
             List.of("league.board", "league.career", "league.coaches", "league.commerce", "league.competition",
-                    "league.event", "league.finance", "league.history", "league.market", "league.squad",
-                    "league.world", "model.league"),
+                    "league.event", "league.extension", "league.finance", "league.history", "league.market",
+                    "league.squad", "league.world", "model.league"),
             List.of("league.versus"),
             List.of());
 
-    /** The career's packages outside the core: cricket's own, and the versus layer itself. */
+    /**
+     * The career's packages outside the core: cricket's own, and the versus layer itself, which the rule forbids the
+     * core and so mustn't watch. {@code history} is in the core until the plan's open question about it is settled.
+     */
     private static final List<String> NOT_CORE = List.of("league.groundspeople", "league.records", "league.versus");
 
     static final List<Rule> RULES = List.of(CAREER, VERSUS);
@@ -101,7 +104,8 @@ class CouplingTest {
 
     @Test
     void versusRuleSortsEveryPackageOfTheCareer() throws IOException {
-        // A new package of the career would otherwise be outside the core without anyone deciding it should be.
+        // A new package of the career would otherwise be outside the core without anyone deciding it should be. Only
+        // the main module has league packages: the api module's part of the career is model.league, which is watched.
         Path league = SOURCES.getFirst().resolve((Coupling.ROOT + "league").replace('.', '/'));
         List<String> unsorted = new ArrayList<>();
         try (Stream<Path> children = Files.list(league)) {
@@ -111,6 +115,11 @@ class CouplingTest {
                     .forEach(unsorted::add);
         }
         assertEquals(List.of(), unsorted);
+    }
+
+    @Test
+    void noPackageIsBothCoreAndNot() {
+        assertEquals(List.of(), NOT_CORE.stream().filter(VERSUS::watches).toList());
     }
 
     @Test

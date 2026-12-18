@@ -31,7 +31,7 @@ class GroundspeopleTest {
     void everyClubInTheLeagueStartsWithAHeadGroundsperson() {
         Career career = Worlds.founded();
         career.competition().divisions().keySet().forEach(club ->
-                assertTrue(career.groundstaff().employedBy(club).isPresent(), "club " + club));
+                assertTrue(career.extension(Groundstaff.EXTENSION).employedBy(club).isPresent(), "club " + club));
         assertSame(career, Groundspeople.found(career));
     }
 
@@ -40,8 +40,8 @@ class GroundspeopleTest {
         Career career = Worlds.founded();
         int club = career.userClub().orElseThrow();
         Division division = career.competition().divisions().get(club);
-        Groundsperson free = career.groundstaff().pool().getFirst();
-        Groundsperson old = career.groundstaff().employedBy(club).orElseThrow();
+        Groundsperson free = career.extension(Groundstaff.EXTENSION).pool().getFirst();
+        Groundsperson old = career.extension(Groundstaff.EXTENSION).employedBy(club).orElseThrow();
         long severance = Groundspeople.severance(career, club);
         long balance = career.money().finances().get(club).balance();
         long wage = GroundspersonMarket.demand(free, division);
@@ -49,19 +49,19 @@ class GroundspeopleTest {
         Career hired = Groundspeople.hire(career, club, free.id(), wage, 2);
 
         assertEquals(new GroundspersonContract(free.id(), club, wage, career.season() + 1),
-                hired.groundstaff().contract(club).orElseThrow());
+                hired.extension(Groundstaff.EXTENSION).contract(club).orElseThrow());
         assertTrue(severance > 0);
         assertEquals(balance - severance, hired.money().finances().get(club).balance());
         assertTrue(hired.news().getFirst().text().contains(free.name() + " is your new head groundsperson")
                 && hired.news().getFirst().text().contains(old.name() + " has left"), hired.news().getFirst().text());
-        assertEquals(0, Groundspeople.severance(hired.withGroundstaff(Groundstaff.NONE), club));
+        assertEquals(0, Groundspeople.severance(hired.withExtension(Groundstaff.EXTENSION, Groundstaff.NONE), club));
     }
 
     @Test
     void aClubThatCantPayTheSeveranceOrIsInAdministrationCantHire() {
         Career career = Worlds.founded();
         int club = career.userClub().orElseThrow();
-        Groundsperson free = career.groundstaff().pool().getFirst();
+        Groundsperson free = career.extension(Groundstaff.EXTENSION).pool().getFirst();
         long balance = career.money().finances().get(club).balance();
         Career broke = career.withMoney(Treasury.post(career.money(), club, career.season(), 0,
                 List.of(new Cash(LedgerCategory.BUILDING, balance + 1, "More than everything"))));
@@ -83,12 +83,12 @@ class GroundspeopleTest {
         int club = career.userClub().orElseThrow();
         long paid = -career.money().finances().get(club).ledger().total(founded.season(),
                 LedgerCategory.GROUNDSPERSON);
-        assertEquals(founded.groundstaff().annualWage(club), paid);
+        assertEquals(founded.extension(Groundstaff.EXTENSION).annualWage(club), paid);
         career.competition().divisions().keySet().forEach(c ->
-                assertTrue(career.groundstaff().employedBy(c).isPresent(), "club " + c));
-        Groundsperson before = founded.groundstaff().people().getFirst();
-        career.groundstaff().person(before.id()).ifPresent(p -> assertEquals(before.age() + 1, p.age()));
-        assertNotEquals(founded.groundstaff().people().size(), career.groundstaff().people().size());
+                assertTrue(career.extension(Groundstaff.EXTENSION).employedBy(c).isPresent(), "club " + c));
+        Groundsperson before = founded.extension(Groundstaff.EXTENSION).people().getFirst();
+        career.extension(Groundstaff.EXTENSION).person(before.id()).ifPresent(p -> assertEquals(before.age() + 1, p.age()));
+        assertNotEquals(founded.extension(Groundstaff.EXTENSION).people().size(), career.extension(Groundstaff.EXTENSION).people().size());
     }
 
     @Test
@@ -96,8 +96,8 @@ class GroundspeopleTest {
         Career founded = Worlds.founded();
         PitchRequests requests = PitchRequests.NONE.withStanding(1, CompetitionFormat.T20, PitchType.ROAD)
                 .withSingle(7L, PitchType.DUSTBOWL);
-        Career asked = founded.withGroundstaff(founded.groundstaff().withRequests(requests));
-        PitchRequests after = Groundspeople.winter(asked, new ArrayList<>()).groundstaff().requests();
+        Career asked = founded.withExtension(Groundstaff.EXTENSION, founded.extension(Groundstaff.EXTENSION).withRequests(requests));
+        PitchRequests after = Groundspeople.winter(asked, new ArrayList<>()).extension(Groundstaff.EXTENSION).requests();
         assertEquals(Map.of(), after.single());
         assertEquals(requests.standing(), after.standing());
     }
