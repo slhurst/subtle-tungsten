@@ -1,15 +1,24 @@
 package org.merrihurst.subtletungsten.web.controller;
 
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.league.cricket.CricketStatBook;
 import org.merrihurst.subtletungsten.league.sport.StatBook;
 import org.merrihurst.subtletungsten.league.sport.StatBook.Rated;
 import org.merrihurst.subtletungsten.league.sport.StatBook.Rating;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 
+import com.samskivert.mustache.Mustache;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
 class SquadOrderTest {
 
@@ -66,5 +75,38 @@ class SquadOrderTest {
         assertEquals(List.of("Ames", "Bains", "Cole"), sorted("PACE", squad));
         assertEquals(List.of("Cole", "Bains", "Ames"), sorted("CRAFT", squad));
         assertEquals("best racecraft first", SquadController.SquadOrder.of("CRAFT", BOOK).label());
+    }
+
+    @Test
+    void aRatingIsFoundByItsKeyWhereverTheRowListsIt() {
+        SquadController.PlayerRow listedTheOtherWay = new SquadController.PlayerRow(1, "Dale", "Batter", 30, "England",
+                false, 50, List.of(new Rated(CRAFT, 90), new Rated(PACE, 20)), "Full-time to 2028", true, false, false,
+                false, "+0", "Steady", "Settled", "Fresh", "Low", "Fit", false, "0", "0", "0", 2028);
+        assertEquals(List.of("Ames", "Bains", "Cole", "Dale"),
+                sorted("PACE", List.of(squad.get(0), squad.get(1), squad.get(2), listedTheOtherWay)));
+        assertEquals(List.of("Dale", "Cole", "Bains", "Ames"),
+                sorted("CRAFT", List.of(squad.get(0), squad.get(1), squad.get(2), listedTheOtherWay)));
+    }
+
+    @Test
+    void cricketsRatingsOrderTheSquadRatherThanBeingShadowed() {
+        for (Rating rating : CricketStatBook.INSTANCE.ratings()) {
+            assertEquals("best " + rating.noun() + " first",
+                    SquadController.SquadOrder.of(rating.key(), CricketStatBook.INSTANCE).label());
+        }
+        assertNotEquals("best first", SquadController.SquadOrder.of("BATTING", CricketStatBook.INSTANCE).label());
+    }
+
+    @Test
+    void aPlayerOutOnLoanIsDescribedWithTheSportsRatings() throws IOException {
+        // The squad page's own line for a player lent out, rendered as the page renders it, since a key Mustache
+        // can't find is left blank rather than failing
+        String page = Files.readString(Path.of("src/main/resources/templates/careerSquad.mustache"),
+                StandardCharsets.UTF_8);
+        String line = page.lines().filter(l -> l.contains("{{#lentOut}}")).findFirst().orElseThrow().strip();
+        String rendered = Mustache.compiler().compile(line).execute(Map.of("lentOut",
+                List.of(row("Cole", 31, 60, "-2", 2028, 40, 70))));
+        assertEquals("<li><a href=\"/career/squad/player?id=1\">Cole</a> (Batter, 31, pace 40, racecraft 70)</li>",
+                rendered);
     }
 }

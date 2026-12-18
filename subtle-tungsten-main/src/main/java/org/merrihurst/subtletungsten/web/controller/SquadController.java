@@ -12,9 +12,9 @@ import org.merrihurst.subtletungsten.league.career.WomensSeason;
 import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.league.market.PersonalTerms;
 import org.merrihurst.subtletungsten.league.market.PlayerLoan;
+import org.merrihurst.subtletungsten.league.sport.StatBook;
 import org.merrihurst.subtletungsten.league.squad.CareerLine;
 import org.merrihurst.subtletungsten.league.squad.CareerRecord;
-import org.merrihurst.subtletungsten.league.sport.StatBook;
 import org.merrihurst.subtletungsten.league.squad.DressingRoom;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
@@ -73,6 +73,15 @@ public class SquadController {
                             List<StatBook.Rated> ratings, String contract, boolean fullTime, boolean expiring, boolean borrowed, boolean lentOut,
                             String form, String confidence, String morale, String tiredness, String risk, String status,
                             boolean unavailable, String matches, String runs, String wickets, int expires) {
+
+        /**
+         * @return the player's figure in the rating, found by its key rather than its place, so a sport needn't list
+         * a player's ratings in the order of its book for the squad to be ordered by one
+         */
+        int rated(StatBook.Rating rating) {
+            return ratings.stream().filter(r -> r.rating().key().equals(rating.key())).mapToInt(StatBook.Rated::value)
+                    .findFirst().orElseThrow(() -> new IllegalStateException(name + " has no " + rating.noun()));
+        }
     }
 
     /**
@@ -125,21 +134,18 @@ public class SquadController {
         }
 
         /**
-         * @return the order named, or best first if the name is none of them
+         * @return the order named, or best first if the name is none of them. A sport's rating is found by its key,
+         * after the fixed orders, so one keyed as they are would never be reached (see {@link StatBook.Rating})
          */
         static SquadOrder of(String name, StatBook book) {
-            if (name != null && FIXED.containsKey(name)) {
-                return FIXED.get(name);
+            SquadOrder fixed = name == null ? null : FIXED.get(name);
+            if (fixed != null) {
+                return fixed;
             }
-            List<StatBook.Rating> ratings = book.ratings();
-            for (int i = 0; i < ratings.size(); i++) {
-                if (ratings.get(i).key().equals(name)) {
-                    int column = i;
-                    return new SquadOrder("best " + ratings.get(i).noun() + " first",
-                            Comparator.comparingInt((PlayerRow r) -> r.ratings().get(column).value()).reversed());
-                }
-            }
-            return ABILITY;
+            return book.ratings().stream().filter(rating -> rating.key().equals(name)).findFirst()
+                    .map(rating -> new SquadOrder("best " + rating.noun() + " first",
+                            Comparator.comparingInt((PlayerRow r) -> r.rated(rating)).reversed()))
+                    .orElse(ABILITY);
         }
     }
 
@@ -148,7 +154,7 @@ public class SquadController {
      *
      * @param academy how many youngsters are in the club's academy
      * @param next    the next fixture, if there is one this season
-     * @param ordered how the players are ordered, in words
+     * @param ordered       how the players are ordered, in words
      * @param ratingColumns the sport's ratings, a column of the table each
      * @param clubCaptain the club captain's name, or {@code null} if the captain is chosen fixture by fixture
      * @param captains    whom the user can appoint club captain
@@ -178,15 +184,16 @@ public class SquadController {
         SquadDesk.SquadView view = squad.squad(career);
         Optional<LeaguePlayer> clubCaptain = squad.clubCaptain(career, view);
         Clubs names = new Clubs(clubs, career);
+        SquadOrder order = SquadOrder.of(sort, CareerPages.STAT_BOOK);
         return PageModel.view("careerSquad", new SquadPage(CareerPages.menu(CareerPages.Page.SQUAD, career),
                 names.club(view.clubId()).name(), view.rows().stream().map(r -> row(career, r, false))
-                .sorted(SquadOrder.of(sort, CareerPages.STAT_BOOK).comparator()).toList(),
+                .sorted(order.comparator()).toList(),
                 view.lentOut().stream().map(r -> row(career, r, true)).toList(), !view.lentOut().isEmpty(),
                 CareerPages.pounds(view.wageBill()), CareerPages.pounds(view.wageBudget()),
                 view.wageBill() > view.wageBudget(), view.rows().size(), view.fullTime(),
                 view.next().map(f -> new Next(names.describe(f), f.id(), f.week())).orElse(null),
                 career.squads().academy().of(view.clubId()).size(),
-                "Players " + SquadOrder.of(sort, CareerPages.STAT_BOOK).label(), CareerPages.STAT_BOOK.ratings(),
+                "Players " + order.label(), CareerPages.STAT_BOOK.ratings(),
                 clubCaptain.map(p -> p.name()).orElse(null), captains(view, clubCaptain.orElse(null))));
     }
 
@@ -232,7 +239,8 @@ public class SquadController {
         String contract = (r.contract().fullTime() ? "Full-time" : "Part-time") + " to " + r.contract().expirySeason()
                 + ", " + CareerPages.pounds(r.contract().annualWage()) + " a year";
         return new PlayerRow(p.id(), p.name(), MarketController.roleLabel(r.role()), p.age(), p.nationality(),
-                p.overseas(), r.ability(), CareerPages.STAT_BOOK.rate(p), contract, r.contract().fullTime(), r.expiring(), r.borrowed(), lentOut,
+                p.overseas(), r.ability(), CareerPages.STAT_BOOK.rate(p), contract, r.contract().fullTime(),
+                r.expiring(), r.borrowed(), lentOut,
                 String.format("%+d", r.form()), r.confidence(), morale(career, p.id()), r.tiredness(), r.risk().label(), status, !r.pickable(),
                 String.valueOf(total.matches()), String.valueOf(total.runs()),
                 String.valueOf(total.wickets()), r.contract().expirySeason());

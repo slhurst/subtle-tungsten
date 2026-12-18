@@ -16,7 +16,9 @@ public interface StatBook {
     /**
      * A rating a page shows of every player.
      *
-     * @param key     how a page names it, as in a link that orders a table by it, in capitals
+     * @param key     how a page names it, as in a link that orders a table by it, in capitals. It mustn't be one of
+     *                the orders a page has whatever the sport, such as NAME, AGE, ABILITY, FORM or CONTRACT, or the
+     *                page's own order would be found first
      * @param heading a column's short heading, such as "Bat"
      * @param title   what the heading stands for, such as "Batting rating", which a page may add to
      * @param noun    the rating in a sentence, in lower case, such as "batting" in "batting 61"
@@ -42,7 +44,8 @@ public interface StatBook {
     List<Rating> ratings();
 
     /**
-     * @return the player's figure in each of {@link #ratings()}, in the same order
+     * @return the player's figure in each of {@link #ratings()}, in the same order, each naming its rating so that
+     * a page can find one by its key
      */
     List<Rated> rate(LeaguePlayer player);
 }

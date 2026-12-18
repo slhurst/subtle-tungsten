@@ -67,7 +67,7 @@ public class AcademyController {
      *                 its winter
      * @param room     how many more players the squad can take
      * @param wage     what a youngster is paid once promoted
-     * @param message  what became of the user's last request, if it was refused
+     * @param message       what became of the user's last request, if it was refused
      * @param ratingColumns the sport's ratings, a column of the table each
      */
     record AcademyPage(CareerPages.Menu menu, String club, List<Youngster> players,
@@ -100,7 +100,8 @@ public class AcademyController {
                 : notice.substring(0, Math.min(notice.length(), SquadController.LONGEST_NOTICE));
         long wage = PlayerValuation.youthWage(division);
         return PageModel.view("careerAcademy", new AcademyPage(CareerPages.menu(CareerPages.Page.ACADEMY, career),
-                new Clubs(clubs, career).club(me).name(), players, CareerPages.STAT_BOOK.ratings(), academy.founded(me), players.size(), Academy.MOST,
+                new Clubs(clubs, career).club(me).name(), players, CareerPages.STAT_BOOK.ratings(),
+                academy.founded(me), players.size(), Academy.MOST,
                 (int) contracted, (int) Math.max(0, MarketRules.MAX_ROSTER - contracted), CareerPages.pounds(wage),
                 MarketRules.YOUTH_CONTRACT_SEASONS, division.professional(),
                 CareerPages.pounds(career.money().staff().get(ClubIds.clubOf(me)).youth()), message));
