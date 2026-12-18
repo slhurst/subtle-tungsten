@@ -76,6 +76,9 @@ class CareerMoneyPagesTest {
         // Staff: each line with what it does, set within the board's budget
         String staff = get("/career/staff");
         assertTrue(staff.contains("id=\"groundStaff\"") && staff.contains("effects-medical"), staff);
+        assertTrue(staff.contains("at this level. The batting and bowling coaches bring on what they coach, and the head"
+                + " coach the fielding and keeping, and the side&#39;s form in every match. Staff can"), "the sport's words read as"
+                + " the page's own did");
         long ground = Long.parseLong(first(staff, "id=\"groundStaff\" name=\"groundStaff\"[^>]*value=\"(\\d+)\""));
         long coaching = Long.parseLong(first(staff, "id=\"coaching\" name=\"coaching\"[^>]*value=\"(\\d+)\""));
         long medical = Long.parseLong(first(staff, "id=\"medical\" name=\"medical\"[^>]*value=\"(\\d+)\""));
