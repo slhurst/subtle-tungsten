@@ -137,7 +137,7 @@ class CarriedTest {
         PlayerCondition condition = new PlayerCondition(2.4, 0, 0, 0, 0);
         for (int seed = 0; seed < 20; seed++) {
             assertTrue(CricketConditioning.INSTANCE.matchForm(condition, new Random(seed), 1.5)
-                    >= CricketConditioning.INSTANCE.matchForm(condition, new Random(seed), 0) + 1);
+                    >= CricketConditioning.INSTANCE.matchForm(condition, new Random(seed)) + 1);
         }
     }
 
@@ -146,7 +146,7 @@ class CarriedTest {
         Random random = new Random(1);
         PlayerCondition inForm = new PlayerCondition(15, 0, 0, 0, 0);
         for (int i = 0; i < 100; i++) {
-            int form = CricketConditioning.INSTANCE.matchForm(inForm, random, 0);
+            int form = CricketConditioning.INSTANCE.matchForm(inForm, random);
             assertTrue(form > 5 && form <= 15, "form " + form);
         }
         PlayerCondition fresh = CricketConditioning.INSTANCE.atStartOfSeason(random);

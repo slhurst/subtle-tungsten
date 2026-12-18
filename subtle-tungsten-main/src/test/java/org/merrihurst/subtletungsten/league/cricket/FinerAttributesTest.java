@@ -1,6 +1,6 @@
-package org.merrihurst.subtletungsten.league.world;
+package org.merrihurst.subtletungsten.league.cricket;
 
-import org.merrihurst.subtletungsten.league.cricket.Cricketer;
+import org.merrihurst.subtletungsten.league.world.PlayerGenerator;
 import org.merrihurst.subtletungsten.model.players.CaptaincyAttributes;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.squad.Temperament;
@@ -110,7 +110,7 @@ class FinerAttributesTest {
 
     @Test
     void generatedPlayersHaveThem() {
-        PlayerGenerator generator = new PlayerGenerator();
+        PlayerGenerator generator = new PlayerGenerator(CricketAthletes.INSTANCE);
         SplittableRandom random = new SplittableRandom(3);
         var taken = new HashSet<String>();
         int rated = 0;

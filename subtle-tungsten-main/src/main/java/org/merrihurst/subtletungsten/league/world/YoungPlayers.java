@@ -1,6 +1,5 @@
 package org.merrihurst.subtletungsten.league.world;
 
-import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.league.squad.YoungPlayerGenerator;
 import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
@@ -76,7 +75,7 @@ public final class YoungPlayers {
         LeaguePlayer made = players.generate(id, new PlayerBrief(role, Nationality.home(origin.welsh()),
                 origin.region(), age, PlayerGenerator.strengthFor(ability, age)), category, taken, random);
         return new LeaguePlayer(made.id(), made.athlete(), made.age(), made.nationality(), made.overseas(),
-                PlayerGenerator.ability(Cricketer.player(made)), category);
+                players.mainAbility(made), category);
     }
 
     private LeaguePlayer youngPlayer(Origin origin, YoungPlayerGenerator.Prospect prospect, Category category,
@@ -86,7 +85,7 @@ public final class YoungPlayers {
         int strength = PlayerGenerator.strengthFor(prospect.ability(), prospect.age());
         LeaguePlayer made = players.generate(id, new PlayerBrief(role, nationality, origin.region(), prospect.age(),
                 strength), category, taken, random);
-        int ability = PlayerGenerator.ability(Cricketer.player(made));
+        int ability = players.mainAbility(made);
         return new LeaguePlayer(made.id(), made.athlete(), made.age(), made.nationality(), made.overseas(),
                 Math.max(ability, prospect.potential()), category);
     }

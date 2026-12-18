@@ -9,11 +9,12 @@ import org.merrihurst.subtletungsten.engine.RainForecast;
 import org.merrihurst.subtletungsten.league.FixtureSetup;
 import org.merrihurst.subtletungsten.league.FixtureSide;
 import org.merrihurst.subtletungsten.league.FixtureSimulator;
+import org.merrihurst.subtletungsten.league.cricket.CricketAthletes;
 import org.merrihurst.subtletungsten.league.cricket.CricketConditioning;
+import org.merrihurst.subtletungsten.league.cricket.SquadSelector;
 import org.merrihurst.subtletungsten.league.squad.Candidate;
 import org.merrihurst.subtletungsten.league.squad.PlayerCondition;
 import org.merrihurst.subtletungsten.league.squad.Selection;
-import org.merrihurst.subtletungsten.league.cricket.SquadSelector;
 import org.merrihurst.subtletungsten.league.world.ClubRoster;
 import org.merrihurst.subtletungsten.league.world.GeneratedWorld;
 import org.merrihurst.subtletungsten.league.world.PlayerGenerator;
@@ -58,7 +59,7 @@ class MomentRateCalibrationTest {
         try (CloseableDSLContext create = DSL.using("jdbc:sqlite::resource:db/static-data.db?open_mode=1")) {
             clubs = new ClubRepository(create);
         }
-        world = new WorldGenerator(new PlayerGenerator()).generate(clubs.clubs(), clubs.startingDivisions(), 2027,
+        world = new WorldGenerator(new PlayerGenerator(CricketAthletes.INSTANCE)).generate(clubs.clubs(), clubs.startingDivisions(), 2027,
                 new Random(11));
     }
 

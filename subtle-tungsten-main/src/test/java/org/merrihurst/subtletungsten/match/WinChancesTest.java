@@ -9,6 +9,7 @@ import org.merrihurst.subtletungsten.engine.moment.MomentRule;
 import org.merrihurst.subtletungsten.league.FixtureSetup;
 import org.merrihurst.subtletungsten.league.FixtureSide;
 import org.merrihurst.subtletungsten.league.FixtureSimulator;
+import org.merrihurst.subtletungsten.league.cricket.CricketAthletes;
 import org.merrihurst.subtletungsten.league.world.Nationality;
 import org.merrihurst.subtletungsten.league.world.PlayerBrief;
 import org.merrihurst.subtletungsten.league.world.PlayerGenerator;
@@ -43,7 +44,7 @@ class WinChancesTest {
     private final WinChances chances = new WinChances(8);
 
     private static Match match(CompetitionFormat format, int seed) {
-        PlayerGenerator players = new PlayerGenerator();
+        PlayerGenerator players = new PlayerGenerator(CricketAthletes.INSTANCE);
         SplittableRandom random = new SplittableRandom(seed);
         Set<String> taken = new HashSet<>();
         FixtureSide home = side(1, players, taken, random);

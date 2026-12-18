@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.league.career;
 
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.league.cricket.CricketAthletes;
 import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.league.world.ClubRoster;
@@ -22,7 +23,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class WomensSidesTest {
 
-    private static final WorldGenerator WORLDS = new WorldGenerator(new PlayerGenerator());
+    private static final WorldGenerator WORLDS = new WorldGenerator(new PlayerGenerator(CricketAthletes.INSTANCE));
 
     @Test
     void aNewCareerHasEveryWomensSideWithItsSquad() {
