@@ -124,8 +124,10 @@ public record LeagueTable(Division division, List<Standing> standings) {
                         fourDayWins += fourDay ? 1 : 0;
                     } else if (finish.lost(clubId)) {
                         lost++;
-                    } else {
+                    } else if (finish.tied()) {
                         tied++;
+                    } else {
+                        throw new IllegalArgumentException(clubId + " wasn't in a match it's counted for: " + finish);
                     }
                 }
                 // Started but not finished: a draw in a multi-day match, and no result in any other

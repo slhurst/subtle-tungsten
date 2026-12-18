@@ -4,6 +4,7 @@ import org.merrihurst.subtletungsten.league.cricket.ScoreSummary;
 import com.google.common.collect.ImmutableList;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.board.UserSeason;
+import org.merrihurst.subtletungsten.league.versus.Outcome;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;

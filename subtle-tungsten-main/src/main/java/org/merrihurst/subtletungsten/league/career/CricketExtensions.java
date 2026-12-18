@@ -2,6 +2,9 @@ package org.merrihurst.subtletungsten.league.career;
 
 import org.merrihurst.subtletungsten.league.extension.Extension;
 import org.merrihurst.subtletungsten.league.groundspeople.Groundstaff;
+import org.merrihurst.subtletungsten.league.records.Feats;
+import org.merrihurst.subtletungsten.league.records.Matchups;
+import org.merrihurst.subtletungsten.league.records.RecordBook;
 
 import java.util.List;
 
@@ -11,7 +14,8 @@ import java.util.List;
  */
 public final class CricketExtensions {
 
-    public static final List<Extension<?>> ALL = List.of(Groundstaff.EXTENSION);
+    public static final List<Extension<?>> ALL = List.of(Groundstaff.EXTENSION, RecordBook.EXTENSION,
+            Matchups.EXTENSION, Feats.EXTENSION);
 
     private CricketExtensions() {
     }

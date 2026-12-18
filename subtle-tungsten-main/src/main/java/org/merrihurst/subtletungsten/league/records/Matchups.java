@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.league.records;
 
 import org.merrihurst.subtletungsten.league.cricket.ScoreSummary;
+import org.merrihurst.subtletungsten.league.extension.Extension;
 import org.merrihurst.subtletungsten.model.Dismissals;
 import org.merrihurst.subtletungsten.model.HeadToHead;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
@@ -22,6 +23,11 @@ import java.util.Set;
 public record Matchups(Map<Integer, Map<Integer, Dismissals>> byBatter) {
 
     public static final Matchups EMPTY = new Matchups(Map.of());
+
+    /**
+     * The matchups' slot on a career, which only cricket's careers have.
+     */
+    public static final Extension<Matchups> EXTENSION = new Extension<>("matchups", Matchups.class, EMPTY);
 
     public Matchups {
         byBatter = byBatter == null ? Map.of() : Map.copyOf(byBatter);

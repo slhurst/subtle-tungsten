@@ -8,6 +8,7 @@ import org.merrihurst.subtletungsten.league.career.Clubs;
 import org.merrihurst.subtletungsten.league.records.Achievement;
 import org.merrihurst.subtletungsten.league.records.Achievements;
 import org.merrihurst.subtletungsten.league.records.Feat;
+import org.merrihurst.subtletungsten.league.records.Feats;
 import org.merrihurst.subtletungsten.repository.ClubRepository;
 import org.merrihurst.subtletungsten.web.ClientSession;
 import org.springframework.stereotype.Controller;
@@ -56,7 +57,8 @@ public class CareerAchievementsController {
     static AchievementsPage page(Career career, ClubRepository repository) {
         Clubs names = new Clubs(repository, career);
         Map<Achievement, Feat> earned = new EnumMap<>(Achievement.class);
-        Achievements.adding(career.feats(), Achievements.fromSeasons(career.management().seasons()))
+        Achievements.adding(career.extension(Feats.EXTENSION).earned(),
+                Achievements.fromSeasons(career.management().seasons()))
                 .forEach(feat -> earned.put(feat.achievement(), feat));
         return new AchievementsPage(CareerPages.menu(CareerPages.Page.ACHIEVEMENTS, career), earned.size(),
                 Achievement.values().length, rows(Achievement.Kind.SEASON, earned, names),

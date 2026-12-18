@@ -87,8 +87,9 @@ class GroundspeopleTest {
         career.competition().divisions().keySet().forEach(c ->
                 assertTrue(career.extension(Groundstaff.EXTENSION).employedBy(c).isPresent(), "club " + c));
         Groundsperson before = founded.extension(Groundstaff.EXTENSION).people().getFirst();
-        career.extension(Groundstaff.EXTENSION).person(before.id()).ifPresent(p -> assertEquals(before.age() + 1, p.age()));
-        assertNotEquals(founded.extension(Groundstaff.EXTENSION).people().size(), career.extension(Groundstaff.EXTENSION).people().size());
+        Groundstaff after = career.extension(Groundstaff.EXTENSION);
+        after.person(before.id()).ifPresent(p -> assertEquals(before.age() + 1, p.age()));
+        assertNotEquals(founded.extension(Groundstaff.EXTENSION).people().size(), after.people().size());
     }
 
     @Test
@@ -96,8 +97,10 @@ class GroundspeopleTest {
         Career founded = Worlds.founded();
         PitchRequests requests = PitchRequests.NONE.withStanding(1, CompetitionFormat.T20, PitchType.ROAD)
                 .withSingle(7L, PitchType.DUSTBOWL);
-        Career asked = founded.withExtension(Groundstaff.EXTENSION, founded.extension(Groundstaff.EXTENSION).withRequests(requests));
-        PitchRequests after = Groundspeople.winter(asked, new ArrayList<>()).extension(Groundstaff.EXTENSION).requests();
+        Career asked = founded.withExtension(Groundstaff.EXTENSION,
+                founded.extension(Groundstaff.EXTENSION).withRequests(requests));
+        PitchRequests after = Groundspeople.winter(asked, new ArrayList<>()).extension(Groundstaff.EXTENSION)
+                .requests();
         assertEquals(Map.of(), after.single());
         assertEquals(requests.standing(), after.standing());
     }
