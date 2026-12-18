@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.league.career;
 
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.FixtureSetup;
+import org.merrihurst.subtletungsten.league.cricket.CricketLineUp;
 import org.merrihurst.subtletungsten.league.market.MarketBook;
 import org.merrihurst.subtletungsten.league.squad.PlayerCondition;
 import org.merrihurst.subtletungsten.league.squad.SeasonDays;
@@ -21,7 +22,7 @@ class CarriedConfidenceTest {
     @Test
     void everyoneBringsTheConfidenceTheirFormGivesThem() {
         Clubs clubs = new Clubs(Worlds.CLUBS, CAREER);
-        ComputerChoices computer = new ComputerChoices(Worlds.CLUBS);
+        ComputerChoices computer = new ComputerChoices(Worlds.CLUBS, CricketLineUp.INSTANCE);
         Fixture fixture = CAREER.competition().fixtures().getFirst();
         Map<Integer, PlayerCondition> conditions = CAREER.squads().conditions();
         FixtureSetup setup = new Matchmaking(CAREER, clubs, MarketBook.open(CAREER.market(), CAREER.week()),

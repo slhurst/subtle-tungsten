@@ -2,7 +2,6 @@ package org.merrihurst.subtletungsten.league.cricket;
 
 import org.merrihurst.subtletungsten.league.coaches.Coaching;
 import org.merrihurst.subtletungsten.model.league.CoachRole;
-import org.merrihurst.subtletungsten.league.squad.PlayerType;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;

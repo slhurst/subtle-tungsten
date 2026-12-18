@@ -45,7 +45,7 @@ public final class SquadFixtures {
     }
 
     /** Two keepers, eight batters, seven quicks and three spinners. */
-    static List<Candidate> roster() {
+    public static List<Candidate> roster() {
         List<LeaguePlayer> players = new ArrayList<>();
         players.add(keeper(1, 55));
         players.add(keeper(2, 45));
@@ -61,15 +61,15 @@ public final class SquadFixtures {
         return players.stream().map(p -> candidate(p, 0, true)).toList();
     }
 
-    static Candidate candidate(LeaguePlayer player, double load, boolean available) {
+    public static Candidate candidate(LeaguePlayer player, double load, boolean available) {
         return new Candidate(player, new PlayerCondition(0, load, 0, 0, 0), available);
     }
 
-    static Fixture fixture(CompetitionFormat format) {
+    public static Fixture fixture(CompetitionFormat format) {
         return new Fixture(1, 2030, 1, format, Division.ONE, 0, 1, 2, false);
     }
 
-    static Fixture cupTie(int week) {
+    public static Fixture cupTie(int week) {
         return new Fixture(2, 2030, week, CompetitionFormat.ONE_DAY, null, 1, 1, 2, false);
     }
 
