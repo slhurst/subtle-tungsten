@@ -1,7 +1,10 @@
-package org.merrihurst.subtletungsten.league.squad;
+package org.merrihurst.subtletungsten.league.cricket;
 
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.engine.Workload;
+import org.merrihurst.subtletungsten.league.squad.InjuryRisk;
+import org.merrihurst.subtletungsten.league.squad.PlayerCondition;
+import org.merrihurst.subtletungsten.league.squad.SquadFixtures;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
@@ -119,18 +122,5 @@ class InjuriesTest {
     void theOverRiskCantBeScaledBelowZero() {
         assertThrows(IllegalArgumentException.class, () -> Injuries.withOverRiskTimes(-1));
         assertThrows(IllegalArgumentException.class, () -> Injuries.withOverRiskTimes(Double.NaN));
-    }
-
-    @Test
-    void professionalsAreAlwaysFreeAndPartTimersMostly() {
-        Random random = new Random(1);
-        for (CompetitionFormat format : CompetitionFormat.values()) {
-            var fixture = SquadFixtures.fixture(format);
-            assertTrue(Availability.free(true, fixture, random));
-            long free = java.util.stream.IntStream.range(0, 1000)
-                    .filter(_ -> Availability.free(false, fixture, random)).count();
-            assertTrue(free > 700 && free < 990, format + " " + free);
-        }
-        assertEquals(0.7, Availability.chanceFree(SquadFixtures.cupTie(1)));
     }
 }

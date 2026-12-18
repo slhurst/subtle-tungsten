@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.league.career;
 
 import org.merrihurst.subtletungsten.league.coaches.Coaching;
+import org.merrihurst.subtletungsten.league.cricket.CricketConditioning;
 import org.merrihurst.subtletungsten.league.finance.Stadium;
 import org.merrihurst.subtletungsten.league.market.ComputerMarket;
 import org.merrihurst.subtletungsten.league.market.MarketState;
@@ -168,7 +169,7 @@ final class RolloverWinter {
         career.market().players().forEach(p -> ids.add(p.id()));
         career.world().amateurRosters().forEach(r -> r.players().forEach(p -> ids.add(p.id())));
         for (int id : ids) {
-            conditions.put(id, PlayerCondition.atStartOfSeason(random));
+            conditions.put(id, CricketConditioning.INSTANCE.atStartOfSeason(random));
         }
         return career.withSquads(career.squads().withConditions(conditions)
                 .withDressingRoom(career.squads().dressingRoom().afterWinter()));

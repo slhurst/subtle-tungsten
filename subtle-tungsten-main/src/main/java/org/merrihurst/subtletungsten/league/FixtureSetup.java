@@ -1,7 +1,7 @@
 package org.merrihurst.subtletungsten.league;
 
 import org.merrihurst.subtletungsten.engine.Groundkeeping;
-import org.merrihurst.subtletungsten.league.squad.Injuries;
+import org.merrihurst.subtletungsten.league.cricket.Injuries;
 import org.merrihurst.subtletungsten.model.HeadToHead;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.ground.MatchGround;

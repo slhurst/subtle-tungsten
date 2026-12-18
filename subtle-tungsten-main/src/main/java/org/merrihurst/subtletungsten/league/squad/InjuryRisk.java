@@ -16,7 +16,7 @@ public enum InjuryRisk {
         return label;
     }
 
-    static InjuryRisk of(double chance) {
+    public static InjuryRisk of(double chance) {
         if (chance < 0.012) {
             return LOW;
         }

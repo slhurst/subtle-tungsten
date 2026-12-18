@@ -23,6 +23,7 @@ import java.util.stream.Collectors;
 @Component
 public final class CricketLineUp implements LineUp {
 
+    /** For tests and for callers outside Spring, which has its own; it holds nothing, so either serves. */
     public static final CricketLineUp INSTANCE = new CricketLineUp();
 
     @Override
@@ -64,7 +65,7 @@ public final class CricketLineUp implements LineUp {
         Map<Integer, Candidate> candidates = byId(roster);
         List<Integer> xi = selection.xi();
         List<Player> players = xi.stream().map(candidates::get)
-                .map(c -> Cricketer.player(c.player()).withForm(c.condition().matchForm(random)))
+                .map(c -> Cricketer.player(c.player()).withForm(CricketConditioning.INSTANCE.matchForm(c.condition(), random, 0)))
                 .toList();
         Team team = new Team(players, name, id, players.get(xi.indexOf(selection.keeperId())));
         return team.captainedBy(selection.captainId() == null ? Team.bestCaptain(players)
