@@ -16,10 +16,10 @@ import org.merrihurst.subtletungsten.league.finance.Sponsorship;
 import org.merrihurst.subtletungsten.league.finance.SponsorshipMarket;
 import org.merrihurst.subtletungsten.league.finance.WeekAccounts;
 import org.merrihurst.subtletungsten.league.groundspeople.Groundstaff;
+import org.merrihurst.subtletungsten.league.world.ClubDirectory;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.model.league.Contract;
 import org.merrihurst.subtletungsten.model.league.Division;
-import org.merrihurst.subtletungsten.league.world.ClubDirectory;
 
 import java.util.ArrayList;
 import java.util.Collection;

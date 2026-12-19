@@ -16,12 +16,12 @@ import org.merrihurst.subtletungsten.league.market.ComputerMarket;
 import org.merrihurst.subtletungsten.league.market.Deal;
 import org.merrihurst.subtletungsten.league.market.MarketAccounts;
 import org.merrihurst.subtletungsten.league.market.MarketBook;
+import org.merrihurst.subtletungsten.league.world.ClubDirectory;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
-import org.merrihurst.subtletungsten.league.world.ClubDirectory;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -36,6 +36,11 @@ final class WeeklyMoney implements WeeklyStep {
 
     /** A town club's staff, which it has none of. */
     static final StaffBudget NO_STAFF = new StaffBudget(0, 0, 0, 0);
+
+    /**
+     * How many of its latest crowds a club remembers.
+     */
+    static final int FILLS_KEPT = 8;
 
     private final ClubDirectory repository;
     private final IncomeSource income;
@@ -56,8 +61,15 @@ final class WeeklyMoney implements WeeklyStep {
                          Map<Long, FixtureResult> results, List<NewsItem> news) {
         int season = career.season();
         int week = career.week();
+        Map<Integer, Takings> takings = new HashMap<>(income.takings(career, clubs, fixtures, results, news));
         Map<Integer, List<Double>> fills = new HashMap<>(career.money().fills());
-        Map<Integer, Takings> takings = new HashMap<>(income.takings(career, clubs, fixtures, results, fills, news));
+        takings.forEach((clubId, club) -> {
+            if (!club.fills().isEmpty()) {
+                List<Double> recent = new ArrayList<>(fills.getOrDefault(clubId, List.of()));
+                recent.addAll(club.fills());
+                fills.put(clubId, recent.subList(Math.max(0, recent.size() - FILLS_KEPT), recent.size()));
+            }
+        });
         career = WomensMoney.opened(career);
         Map<Integer, Integer> towns = womensTakings(career, takings, fixtures);
         Map<Integer, ClubFinances> finances = new HashMap<>(career.money().finances());

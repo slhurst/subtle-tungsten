@@ -186,7 +186,7 @@ public class SquadController {
         SquadDesk.SquadView view = squad.squad(career);
         Optional<LeaguePlayer> clubCaptain = squad.clubCaptain(career, view);
         Clubs names = new Clubs(clubs, career);
-        SquadOrder order = SquadOrder.of(sort, CareerPages.STAT_BOOK);
+        SquadOrder order = SquadOrder.of(sort, career.sport().statBook());
         return PageModel.view("careerSquad", new SquadPage(CareerPages.menu(CareerPages.Page.SQUAD, career),
                 names.club(view.clubId()).name(), view.rows().stream().map(r -> row(career, r, false))
                 .sorted(order.comparator()).toList(),
@@ -195,7 +195,7 @@ public class SquadController {
                 view.wageBill() > view.wageBudget(), view.rows().size(), view.fullTime(),
                 view.next().map(f -> new Next(names.describe(f), f.id(), f.week())).orElse(null),
                 career.squads().academy().of(view.clubId()).size(),
-                "Players " + order.label(), CareerPages.STAT_BOOK.ratings(), CareerPages.STAT_BOOK.briefColumns(),
+                "Players " + order.label(), career.sport().statBook().ratings(), career.sport().statBook().briefColumns(),
                 clubCaptain.map(p -> p.name()).orElse(null), captains(view, clubCaptain.orElse(null))));
     }
 
@@ -242,10 +242,10 @@ public class SquadController {
         String contract = (r.contract().fullTime() ? "Full-time" : "Part-time") + " to " + r.contract().expirySeason()
                 + ", " + CareerPages.pounds(r.contract().annualWage()) + " a year";
         return new PlayerRow(p.id(), p.name(), MarketController.roleLabel(r.role()), p.age(), p.nationality(),
-                p.overseas(), r.ability(), CareerPages.STAT_BOOK.rate(p), contract, r.contract().fullTime(),
+                p.overseas(), r.ability(), career.sport().statBook().rate(p), contract, r.contract().fullTime(),
                 r.expiring(), r.borrowed(), lentOut,
                 String.format("%+d", r.form()), r.confidence(), morale(career, p.id()), r.tiredness(), r.risk().label(), status, !r.pickable(),
-                String.valueOf(total.matches()), CareerPages.STAT_BOOK.brief(total), r.contract().expirySeason());
+                String.valueOf(total.matches()), career.sport().statBook().brief(total), r.contract().expirySeason());
     }
 
     /**
@@ -316,9 +316,10 @@ public class SquadController {
         boolean mine = found.contract().clubId() == me;
         CareerRecord record = career.squads().records().getOrDefault(id, CareerRecord.NONE);
         return PageModel.view("careerPlayer", new PlayerPage(CareerPages.menu(CareerPages.Page.SQUAD, career),
-                PlayerPages.profile(found.player(), found.ability()),
+                PlayerPages.profile(career.sport().statBook(), found.player(), found.ability()),
                 row(career, found, mine && view.lentOut().stream().anyMatch(r -> r.player().id() == id)),
-                CareerPages.STAT_BOOK.figureColumns(), figures(record), seasons(record, new Clubs(clubs, career)), message, mine,
+                career.sport().statBook().figureColumns(), figures(career.sport().statBook(), record),
+                seasons(career.sport().statBook(), record, new Clubs(clubs, career)), message, mine,
                 mine ? terms(career, me, id) : null,
                 BackLink.of(from, new BackLink("/career/squad", "The squad")), PlayerPages.rivals(career, id),
                         PlayerPages.awards(career, id)));
@@ -349,31 +350,31 @@ public class SquadController {
         return choices;
     }
 
-    static List<Figures> figures(CareerRecord record) {
+    static List<Figures> figures(StatBook book, CareerRecord record) {
         List<Figures> lines = new ArrayList<>();
         for (CareerRecord.Entry entry : record.entries()) {
             String label = (entry.division() == null ? "Challenge Cup" : entry.division().label()) + ", "
                     + format(entry.format());
-            lines.add(figures(label, CricketLine.of(entry.line())));
+            lines.add(figures(book, label, CricketLine.of(entry.line())));
         }
         if (lines.size() > 1) {
-            lines.add(figures("Career", CricketLine.of(record.total())));
+            lines.add(figures(book, "Career", CricketLine.of(record.total())));
         }
         return lines;
     }
 
-    static List<SeasonFigures> seasons(CareerRecord record, Clubs names) {
+    static List<SeasonFigures> seasons(StatBook book, CareerRecord record, Clubs names) {
         return record.seasons().stream().map(s -> new SeasonFigures(s.season(),
                 String.join(", ", s.clubIds().stream().map(c -> names.club(c).name()).toList()),
-                figures(format(s.format()), CricketLine.of(s.line())))).toList();
+                figures(book, format(s.format()), CricketLine.of(s.line())))).toList();
     }
 
     static String format(CompetitionFormat format) {
         return format.name().replace('_', ' ').toLowerCase();
     }
 
-    private static Figures figures(String label, CricketLine l) {
-        return new Figures(label, l.matches(), CareerPages.STAT_BOOK.figures(l));
+    private static Figures figures(StatBook book, String label, CricketLine l) {
+        return new Figures(label, l.matches(), book.figures(l));
     }
 
     static String number(Double value) {

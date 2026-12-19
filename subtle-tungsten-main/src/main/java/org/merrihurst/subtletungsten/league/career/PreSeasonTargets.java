@@ -13,11 +13,11 @@ import org.merrihurst.subtletungsten.league.finance.Popularity;
 import org.merrihurst.subtletungsten.league.finance.Sponsorship;
 import org.merrihurst.subtletungsten.league.finance.TierEconomics;
 import org.merrihurst.subtletungsten.league.market.MarketBook;
+import org.merrihurst.subtletungsten.league.world.ClubDirectory;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
-import org.merrihurst.subtletungsten.league.world.ClubDirectory;
 
 import java.util.ArrayList;
 import java.util.HashMap;

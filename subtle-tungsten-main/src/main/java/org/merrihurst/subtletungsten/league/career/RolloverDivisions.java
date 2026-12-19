@@ -8,10 +8,10 @@ import org.merrihurst.subtletungsten.league.finance.ComputerClubPolicy;
 import org.merrihurst.subtletungsten.league.finance.FinanceEngine;
 import org.merrihurst.subtletungsten.league.finance.Popularity;
 import org.merrihurst.subtletungsten.league.finance.StaffBudget;
+import org.merrihurst.subtletungsten.league.world.ClubDirectory;
 import org.merrihurst.subtletungsten.model.league.Club;
 import org.merrihurst.subtletungsten.model.league.Contract;
 import org.merrihurst.subtletungsten.model.league.Division;
-import org.merrihurst.subtletungsten.league.world.ClubDirectory;
 
 import java.util.HashMap;
 import java.util.List;

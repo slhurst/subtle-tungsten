@@ -20,10 +20,10 @@ import org.merrihurst.subtletungsten.league.market.TransferWindow;
 import org.merrihurst.subtletungsten.league.market.Verdict;
 import org.merrihurst.subtletungsten.league.sport.Sport;
 import org.merrihurst.subtletungsten.league.sport.StatBook;
+import org.merrihurst.subtletungsten.league.world.ClubDirectory;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.model.league.Contract;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
-import org.merrihurst.subtletungsten.league.world.ClubDirectory;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
@@ -183,6 +183,13 @@ public final class UserMarket {
      */
     public boolean finer(String order) {
         return ratings.finer().stream().anyMatch(r -> r.key().equals(order));
+    }
+
+    /**
+     * @return the sport's ratings, which a search asks minimums of and may be in order of
+     */
+    public StatBook ratings() {
+        return ratings;
     }
 
     /**

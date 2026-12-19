@@ -7,12 +7,12 @@ import org.merrihurst.subtletungsten.league.career.Purpose;
 import org.merrihurst.subtletungsten.league.career.Streams;
 import org.merrihurst.subtletungsten.league.finance.Popularity;
 import org.merrihurst.subtletungsten.league.history.History;
+import org.merrihurst.subtletungsten.league.world.ClubDirectory;
 import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.Club;
 import org.merrihurst.subtletungsten.model.league.ClubSide;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Ground;
-import org.merrihurst.subtletungsten.league.world.ClubDirectory;
 import org.springframework.stereotype.Component;
 
 import java.util.HashMap;

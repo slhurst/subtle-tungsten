@@ -52,7 +52,7 @@ class SeasonFiguresViewTest {
         CareerRecord record = new CareerRecord(List.of(
                 new CareerRecord.Entry(2028, 18, CountyPyramid.ONE, CricketFormats.T20, line),
                 new CareerRecord.Entry(2028, 3, CountyPyramid.TWO, CricketFormats.T20, line)));
-        List<SquadController.SeasonFigures> seasons = SquadController.seasons(record, NAMES);
+        List<SquadController.SeasonFigures> seasons = SquadController.seasons(CricketStatBook.INSTANCE, record, NAMES);
         assertEquals(1, seasons.size());
         SquadController.SeasonFigures season = seasons.getFirst();
         assertEquals(2028, season.season());

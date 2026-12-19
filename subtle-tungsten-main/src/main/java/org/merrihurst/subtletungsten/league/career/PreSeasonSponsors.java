@@ -5,8 +5,8 @@ import org.merrihurst.subtletungsten.league.finance.SponsorOffer;
 import org.merrihurst.subtletungsten.league.finance.SponsorSlot;
 import org.merrihurst.subtletungsten.league.finance.Sponsorship;
 import org.merrihurst.subtletungsten.league.finance.SponsorshipMarket;
-import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.league.world.ClubDirectory;
+import org.merrihurst.subtletungsten.model.league.Division;
 
 import java.util.ArrayList;
 import java.util.HashMap;
