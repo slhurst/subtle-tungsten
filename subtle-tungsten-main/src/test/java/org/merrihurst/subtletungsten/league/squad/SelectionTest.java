@@ -19,7 +19,7 @@ class SelectionTest {
         Selection named = new Selection(SQUAD, XI, 1, 3);
         assertEquals(7, named.captainedBy(7).captainId(), "over whoever was named for the fixture");
         assertEquals(XI, named.captainedBy(7).xi());
-        assertEquals(1, named.captainedBy(7).keeperId());
+        assertEquals(1, named.captainedBy(7).specialistId());
     }
 
     @Test

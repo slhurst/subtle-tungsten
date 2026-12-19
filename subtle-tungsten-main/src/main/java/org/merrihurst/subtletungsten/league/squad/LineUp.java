@@ -3,6 +3,8 @@ package org.merrihurst.subtletungsten.league.squad;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 
 /**
  * A sport's rule for whom a club fields from its roster, as the computer's selectors pick. The career decides who is
@@ -18,4 +20,13 @@ public interface LineUp {
      * @throws IllegalStateException if the roster can't make a side the sport allows
      */
     Selection select(List<Candidate> roster, Fixture fixture);
+
+    /**
+     * @param players the club's candidates, by player id, each of the selection's among them
+     * @return why the sport wouldn't field a side the user picked, such as cricket's XI without a keeper, if it
+     * wouldn't; the career has already checked that each is fit and free
+     */
+    default Optional<String> refusal(Selection selection, Map<Integer, Candidate> players) {
+        return Optional.empty();
+    }
 }

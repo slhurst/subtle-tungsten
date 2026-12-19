@@ -9,10 +9,14 @@ import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.model.players.CaptaincyAttributes;
 
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.Random;
+import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class CricketLineUpTest {
 
@@ -34,11 +38,33 @@ class CricketLineUpTest {
     }
 
     @Test
+    void theComputersOwnSideIsNeverRefused() {
+        List<Candidate> roster = SquadFixtures.roster();
+        assertEquals(Optional.empty(), CricketLineUp.INSTANCE.refusal(picked(roster), byId(roster)));
+    }
+
+    @Test
+    void aSideWithoutAKeeperWhoKeepsWicketIsRefused() {
+        List<Candidate> roster = SquadFixtures.roster();
+        Selection selection = picked(roster);
+        int batter = selection.xi().stream().filter(id -> !id.equals(selection.specialistId())
+                && !Cricketer.player(byId(roster).get(id).player()).wicketkeeper()).findFirst().orElseThrow();
+        Selection noKeeper = new Selection(selection.squad(), selection.xi(), batter);
+        assertTrue(CricketLineUp.INSTANCE.refusal(noKeeper, byId(roster)).orElseThrow().contains("isn't a wicketkeeper"));
+        Selection none = new Selection(selection.squad(), selection.xi(), null);
+        assertEquals(Optional.of("An XI needs a wicketkeeper"), CricketLineUp.INSTANCE.refusal(none, byId(roster)));
+    }
+
+    private static Map<Integer, Candidate> byId(List<Candidate> roster) {
+        return roster.stream().collect(Collectors.toMap(c -> c.player().id(), c -> c));
+    }
+
+    @Test
     void theCaptainChosenCaptains() {
         List<Candidate> roster = SquadFixtures.roster();
         Selection selection = picked(roster);
         int chosen = selection.xi().getLast();
-        Selection captained = new Selection(selection.squad(), selection.xi(), selection.keeperId(), chosen);
+        Selection captained = new Selection(selection.squad(), selection.xi(), selection.specialistId(), chosen);
         assertEquals(chosen, CricketLineUp.captainIn(captained, roster));
     }
 

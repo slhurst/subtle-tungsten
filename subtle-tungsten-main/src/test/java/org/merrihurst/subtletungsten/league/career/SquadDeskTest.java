@@ -71,7 +71,7 @@ class SquadDeskTest {
         Selection suggested = DESK.suggest(career, fixture);
         // Bat the same eleven in the reverse order
         List<Integer> reversed = suggested.xi().reversed();
-        Career picked = DESK.pick(career, fixture.id(), reversed, Set.of(), suggested.keeperId());
+        Career picked = DESK.pick(career, fixture.id(), reversed, Set.of(), suggested.specialistId());
         Selection chosen = DESK.picked(picked, fixture).orElseThrow();
         assertEquals(reversed, chosen.xi());
         assertTrue(chosen.squad().size() >= 15);
@@ -89,7 +89,7 @@ class SquadDeskTest {
         Career week1 = Worlds.ENGINE.advance(career, UserEvents.NONE).career();
         Fixture first = DESK.nextFixture(week1).orElseThrow();
         Selection suggested = DESK.suggest(week1, first);
-        Career picked = DESK.pick(week1, first.id(), suggested.xi().reversed(), Set.of(), suggested.keeperId());
+        Career picked = DESK.pick(week1, first.id(), suggested.xi().reversed(), Set.of(), suggested.specialistId());
         OwnMatches.OwnMatch match = Worlds.own(Worlds.ENGINE).prepare(picked, first.id());
         Map<Integer, String> names = career.market().players().stream()
                 .collect(Collectors.toMap(p -> p.id(), p -> p.name()));
@@ -114,21 +114,21 @@ class SquadDeskTest {
                 () -> DESK.pick(career, id, xi, Set.of(), keeperless));
         assertTrue(refused.getMessage().contains("wicketkeeper"), refused.getMessage());
         assertThrows(IllegalArgumentException.class, () -> DESK.pick(career, id, xi, Set.of(), 0));
-        assertThrows(IllegalArgumentException.class, () -> DESK.pick(career, 999_999, xi, Set.of(), suggested.keeperId()));
+        assertThrows(IllegalArgumentException.class, () -> DESK.pick(career, 999_999, xi, Set.of(), suggested.specialistId()));
     }
 
     @Test
     void thoseInjuredOrAtWorkAreNotPicked() {
         Selection suggested = DESK.suggest(career, fixture);
-        int hurt = suggested.xi().stream().filter(id -> id != suggested.keeperId()).findFirst().orElseThrow();
+        int hurt = suggested.xi().stream().filter(id -> !id.equals(suggested.specialistId())).findFirst().orElseThrow();
         Map<Integer, PlayerCondition> conditions = new java.util.HashMap<>(career.squads().conditions());
         conditions.put(hurt, new PlayerCondition(0, 0, 0, 100, 0));
         Career injured = career.withSquads(career.squads().withConditions(conditions));
         IllegalArgumentException refused = assertThrows(IllegalArgumentException.class,
-                () -> DESK.pick(injured, fixture.id(), suggested.xi(), Set.of(), suggested.keeperId()));
+                () -> DESK.pick(injured, fixture.id(), suggested.xi(), Set.of(), suggested.specialistId()));
         assertTrue(refused.getMessage().contains("injured"), refused.getMessage());
         // A pick that was fine when made but is no longer is left to the selectors
-        Career picked = DESK.pick(career, fixture.id(), suggested.xi(), Set.of(), suggested.keeperId());
+        Career picked = DESK.pick(career, fixture.id(), suggested.xi(), Set.of(), suggested.specialistId());
         Career later = picked.withSquads(picked.squads().withConditions(conditions));
         assertTrue(DESK.picked(later, fixture).isEmpty());
         assertTrue(DESK.lapsed(later, fixture, DESK.candidates(later, fixture)).orElseThrow().contains("injured"),
@@ -150,7 +150,7 @@ class SquadDeskTest {
         List<Integer> outside = overseas.stream().filter(id -> !xi.contains(id)).sorted().toList();
         int swapped = 0;
         for (int i = 0; i < xi.size() && swapped < outside.size(); i++) {
-            if (!overseas.contains(xi.get(i)) && xi.get(i) != suggested.keeperId()
+            if (!overseas.contains(xi.get(i)) && !xi.get(i).equals(suggested.specialistId())
                     && overseas.size() - outside.size() + swapped < 3) {
                 xi.set(i, outside.get(swapped++));
             }
@@ -158,7 +158,7 @@ class SquadDeskTest {
         long count = xi.stream().filter(overseas::contains).count();
         org.junit.jupiter.api.Assumptions.assumeTrue(count > 2, "the club has overseas players to overdo it with");
         IllegalArgumentException refused = assertThrows(IllegalArgumentException.class,
-                () -> DESK.pick(career, fixture.id(), xi, Set.of(), suggested.keeperId()));
+                () -> DESK.pick(career, fixture.id(), xi, Set.of(), suggested.specialistId()));
         assertTrue(refused.getMessage().contains("overseas"), refused.getMessage());
     }
 
@@ -176,7 +176,7 @@ class SquadDeskTest {
         Selection suggested = DESK.suggest(week1, first);
         List<Candidate> roster = DESK.candidates(week1, first);
         int captain = suggested.xi().get(6);
-        Career picked = DESK.pick(week1, first.id(), suggested.xi(), Set.of(), suggested.keeperId(), captain);
+        Career picked = DESK.pick(week1, first.id(), suggested.xi(), Set.of(), suggested.specialistId(), captain);
         assertEquals(captain, CricketLineUp.captainIn(DESK.picked(picked, first).orElseThrow(), roster));
 
         Map<Integer, String> names = career.market().players().stream()
@@ -185,7 +185,7 @@ class SquadDeskTest {
         assertEquals(names.get(captain), match.playerTeam().captain().name());
 
         // Left to the selectors, whoever of the XI would best captain it does
-        Career theirs = DESK.pick(week1, first.id(), suggested.xi(), Set.of(), suggested.keeperId());
+        Career theirs = DESK.pick(week1, first.id(), suggested.xi(), Set.of(), suggested.specialistId());
         OwnMatches.OwnMatch selected = Worlds.own(Worlds.ENGINE).prepare(theirs, first.id());
         assertEquals(Team.bestCaptain(selected.playerTeam().players()), selected.playerTeam().captain());
         assertEquals(names.get(CricketLineUp.captainIn(suggested, roster)), selected.playerTeam().captain().name());
@@ -198,7 +198,7 @@ class SquadDeskTest {
         Selection suggested = DESK.suggest(career, fixture);
         int reserve = suggested.squad().getLast();
         assertThrows(IllegalArgumentException.class, () -> DESK.pick(career, fixture.id(), suggested.xi(), Set.of(),
-                suggested.keeperId(), reserve), "The captain must be in the XI");
+                suggested.specialistId(), reserve), "The captain must be in the XI");
     }
 
     /** The XI's member who would captain it least well, so that appointing them is seen to change who leads. */
@@ -228,12 +228,12 @@ class SquadDeskTest {
         // ...and the user's, even one saved naming another before the appointment
         int other = suggested.xi().stream().filter(id -> id != captain).findFirst().orElseThrow();
         Career pickedEarlier = DESK.appoint(DESK.pick(week1, first.id(), suggested.xi(), Set.of(),
-                suggested.keeperId(), other), captain);
+                suggested.specialistId(), other), captain);
         assertEquals(names.get(captain), Worlds.own(Worlds.ENGINE).prepare(pickedEarlier, first.id()).playerTeam().captain()
                 .name());
         // Naming another over them now is refused, as it would be ignored
         IllegalArgumentException refused = assertThrows(IllegalArgumentException.class, () -> DESK.pick(appointed,
-                first.id(), suggested.xi(), Set.of(), suggested.keeperId(), other));
+                first.id(), suggested.xi(), Set.of(), suggested.specialistId(), other));
         assertTrue(refused.getMessage().contains("club captain"), refused.getMessage());
     }
 
@@ -250,7 +250,7 @@ class SquadDeskTest {
         assertEquals(Team.bestCaptain(selectors.playerTeam().players()), selectors.playerTeam().captain());
         // A stand-in the user names for the match leads it
         int standIn = suggested.xi().get(6);
-        Career picked = DESK.pick(appointed, first.id(), suggested.xi(), Set.of(), suggested.keeperId(), standIn);
+        Career picked = DESK.pick(appointed, first.id(), suggested.xi(), Set.of(), suggested.specialistId(), standIn);
         Map<Integer, String> names = career.market().players().stream()
                 .collect(Collectors.toMap(p -> p.id(), p -> p.name()));
         assertEquals(names.get(standIn), Worlds.own(Worlds.ENGINE).prepare(picked, first.id()).playerTeam().captain().name());
@@ -282,7 +282,7 @@ class SquadDeskTest {
         int outside = roster.stream().filter(Candidate::available).map(c -> c.player().id())
                 .filter(id -> !suggested.xi().contains(id)).findFirst().orElseThrow();
         Career appointed = DESK.appoint(week1, outside);
-        Career picked = DESK.pick(appointed, first.id(), suggested.xi(), Set.of(), suggested.keeperId(),
+        Career picked = DESK.pick(appointed, first.id(), suggested.xi(), Set.of(), suggested.specialistId(),
                 suggested.xi().get(6));
         Career played = picked;
         for (int stop = 0; stop < 10 && played.squads().desk().picks().containsKey(first.id()); stop++) {
@@ -320,9 +320,9 @@ class SquadDeskTest {
         Selection suggested = DESK.suggest(back.career(), next);
         List<Integer> xi = new java.util.ArrayList<>(suggested.xi());
         if (!xi.contains(lent)) {
-            xi.set(xi.indexOf(xi.stream().filter(id -> id != suggested.keeperId()).toList().getLast()), lent);
+            xi.set(xi.indexOf(xi.stream().filter(id -> !id.equals(suggested.specialistId())).toList().getLast()), lent);
         }
-        Career picked = DESK.pick(back.career(), next.id(), xi, Set.of(), suggested.keeperId());
+        Career picked = DESK.pick(back.career(), next.id(), xi, Set.of(), suggested.specialistId());
         Selection played = new UserClubChoices(new ComputerChoices(Worlds.CLUBS, CricketLineUp.INSTANCE)).selection(picked, 18, next,
                 DESK.candidates(picked, next));
         assertEquals(lent, played.captainId());

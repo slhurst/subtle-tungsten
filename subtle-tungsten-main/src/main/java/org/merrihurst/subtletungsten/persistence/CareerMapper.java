@@ -58,8 +58,9 @@ public final class CareerMapper {
      * Version 21 saved a drawn cup round by its number, as the core's draw holds it.
      * Version 22 saved what the sport's structure carries over from a season (`carried`), not its four-day fixtures.
      * Version 23 saved the user's picked sides by club, in place of a home and an away XI.
+     * Version 24 saved a side's specialist (`specialistId`, `specialist`), not its keeper, as any sport's line-up has.
      */
-    public static final int FORMAT_VERSION = 23;
+    public static final int FORMAT_VERSION = 24;
 
     /**
      * What the user is told of a career saved by an older version of the app.

@@ -62,7 +62,7 @@ class FourDayCalibrationTest {
         Selection selection = SquadSelector.select(candidates, fixture);
         List<LeaguePlayer> xi = selection.xi().stream()
                 .map(id -> roster.players().stream().filter(p -> p.id() == id).findFirst().orElseThrow()).toList();
-        return new FixtureSide(clubId, name, xi, selection.keeperId());
+        return new FixtureSide(clubId, name, xi, selection.specialistId());
     }
 
     @Test
