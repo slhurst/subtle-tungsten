@@ -113,7 +113,7 @@ class WomensSeasonTest {
         assertTrue(women.results().isEmpty());
         assertFalse(women.fixtures().isEmpty());
         assertTrue(women.fixtures().stream().allMatch(f -> f.season() == career.season()));
-        assertFalse(women.lastFourDay().isEmpty());
+        assertFalse(women.carried().isEmpty());
     }
 
     @Test

@@ -50,6 +50,11 @@ final class Championship implements TableRules {
         }
 
         @Override
+        public int most(Fixture event) {
+            return pointsFor(1) + pointsFor(2);
+        }
+
+        @Override
         public int points(Fixture event, FixtureResult result, int team) {
             return result.performances().stream().filter(p -> p.clubId() == team)
                     .mapToInt(p -> ((RaceFigures) p.figures()).points()).sum();

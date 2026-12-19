@@ -56,9 +56,10 @@ public final class CareerMapper {
      * Version 19 saved a fixture's entrants in place of its home and away clubs.
      * Version 20 saved a market search's lowest figures and order by the sport's rating keys.
      * Version 21 saved a drawn cup round by its number, as the core's draw holds it.
-     * Version 22 saved the user's picked sides by club, in place of a home and an away XI.
+     * Version 22 saved what the sport's structure carries over from a season (`carried`), not its four-day fixtures.
+     * Version 23 saved the user's picked sides by club, in place of a home and an away XI.
      */
-    public static final int FORMAT_VERSION = 22;
+    public static final int FORMAT_VERSION = 23;
 
     /**
      * What the user is told of a career saved by an older version of the app.

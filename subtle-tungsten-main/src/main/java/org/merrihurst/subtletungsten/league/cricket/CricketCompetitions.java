@@ -112,11 +112,19 @@ public final class CricketCompetitions implements CompetitionStructure {
         return Math.max(wanted, (entrants + 1) / 2);
     }
 
+    /**
+     * Last season's four-day fixtures, whose home sides this season's swap.
+     */
+    @Override
+    public List<Fixture> carriedOver(List<Fixture> season) {
+        return season.stream().filter(f -> !f.isCup() && CricketFormats.FOUR_DAY.equals(f.format())).toList();
+    }
+
     @Override
     public List<Fixture> schedule(Category category, int season, Map<Division, List<Integer>> members,
-                                  List<Rivalry> rivalries, List<Fixture> lastFourDay, List<Fixture> alongside,
+                                  List<Rivalry> rivalries, List<Fixture> carried, List<Fixture> alongside,
                                   long firstFixtureId, RandomGenerator random) {
-        List<Fixture> fixtures = SCHEDULER.schedule(season, members, rivalries, lastFourDay, firstFixtureId, random);
+        List<Fixture> fixtures = SCHEDULER.schedule(season, members, rivalries, carried, firstFixtureId, random);
         // The men's fixtures are made first, and a women's fixture gives way to them where the two share a ground
         return category == Category.WOMEN ? SharedGrounds.arranged(fixtures, alongside) : fixtures;
     }

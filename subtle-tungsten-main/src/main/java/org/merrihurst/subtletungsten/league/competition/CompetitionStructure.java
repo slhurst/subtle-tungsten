@@ -31,21 +31,28 @@ import org.merrihurst.subtletungsten.model.league.Rivalry;
 public interface CompetitionStructure {
 
     /**
-     * @return how many rounds the cup has, the last being its final; none for a sport without one
+     * @return how many rounds the cup has, the last being its final; none for a sport without one, which then needn't
+     * say anything else of a cup
      */
-    int cupRounds();
+    default int cupRounds() {
+        return 0;
+    }
 
     /**
      * @return what the cup of the men's or the women's game is called, as "Challenge Cup"; a sport without a cup never
      * asks
      */
-    String cupName(Category category);
+    default String cupName(Category category) {
+        throw new IllegalStateException("There's no cup to name");
+    }
 
     /**
      * @param round the round's number, from 1
      * @return what the round is called, as "Quarter-finals"
      */
-    String cupRoundLabel(int round);
+    default String cupRoundLabel(int round) {
+        throw new IllegalStateException("There's no cup, so no round " + round);
+    }
 
     /**
      * @return whether the cup's round is its final
@@ -62,20 +69,31 @@ public interface CompetitionStructure {
      * @param members        the clubs in each division this season
      * @param firstFixtureId the id of the round's first tie; the rest count up from it
      */
-    CupRoundDraw drawCup(Category category, int round, int season, List<Integer> through, List<Integer> outside,
-                         Map<Division, List<Integer>> members, long firstFixtureId, RandomGenerator random);
+    default CupRoundDraw drawCup(Category category, int round, int season, List<Integer> through,
+                                 List<Integer> outside, Map<Division, List<Integer>> members, long firstFixtureId,
+                                 RandomGenerator random) {
+        throw new IllegalStateException("There's no cup to draw a round " + round + " of");
+    }
 
     /**
      * Makes a season's fixtures in the divisions.
      *
      * @param rivalries   the rivalries between clubs, which a schedule may set apart
-     * @param lastFourDay the last season's fixtures in the format the schedule follows from season to season
+     * @param carried     what the structure kept of last season's fixtures ({@link #carriedOver})
      * @param alongside   fixtures already made that these must fit around, as the women's give way to the men's at
      *                    a shared ground
      */
     List<Fixture> schedule(Category category, int season, Map<Division, List<Integer>> members,
-                           List<Rivalry> rivalries, List<Fixture> lastFourDay, List<Fixture> alongside,
+                           List<Rivalry> rivalries, List<Fixture> carried, List<Fixture> alongside,
                            long firstFixtureId, RandomGenerator random);
+
+    /**
+     * @return what of a season's fixtures the next season's schedule follows from, kept over the winter: none unless the
+     * sport's schedule follows on, as cricket's four-day home sides alternate from one season to the next
+     */
+    default List<Fixture> carriedOver(List<Fixture> season) {
+        return List.of();
+    }
 
     /**
      * Settles who moves between the divisions at the end of a season.
