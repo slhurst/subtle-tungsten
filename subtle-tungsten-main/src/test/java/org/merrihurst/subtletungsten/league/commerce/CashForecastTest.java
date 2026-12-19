@@ -1,6 +1,5 @@
 package org.merrihurst.subtletungsten.league.commerce;
 
-import org.merrihurst.subtletungsten.service.FinanceService;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.Worlds;
@@ -35,7 +34,7 @@ class CashForecastTest {
     void everyWeekUntilTheNextSeasonIsForecast() {
         Career career = withFinances(ClubFinances.opening(CLUB, 1_000_000)
                 .withLoans(List.of(BankLoan.of(500_000, 10))));
-        FinanceService.Report report = FinanceService.report(career);
+        FinanceDesk.Report report = FinanceDesk.report(career);
         List<CashForecast.Week> weeks = report.upcoming();
 
         assertEquals(Math.max(1, career.week()), weeks.getFirst().week());
@@ -66,9 +65,9 @@ class CashForecastTest {
 
     @Test
     void theLowestBalanceCountsNoMeritPayment() {
-        FinanceService.Report report = FinanceService.report(Worlds.endOfFirstSeason());
+        FinanceDesk.Report report = FinanceDesk.report(Worlds.endOfFirstSeason());
 
-        FinanceService.LowPoint low = report.lowPoint().orElseThrow();
+        FinanceDesk.LowPoint low = report.lowPoint().orElseThrow();
 
         long merit = report.upcoming().stream().mapToLong(CashForecast.Week::merit).sum();
         assertTrue(low.balance() <= report.spring() - merit);
@@ -82,7 +81,7 @@ class CashForecastTest {
                 .post(1900, 24, List.of(new Cash(LedgerCategory.MERIT, 500, "Merit payment")));
         ClubFinances finances = new ClubFinances(CLUB, ledger, List.of(), null, new Administration(1900, 30));
 
-        FinanceService.Insolvency insolvency = FinanceService.insolvency(finances, TIER).orElseThrow();
+        FinanceDesk.Insolvency insolvency = FinanceDesk.insolvency(finances, TIER).orElseThrow();
 
         assertEquals(-2_999_900, insolvency.balance());
         assertEquals(TIER.overdraft(), insolvency.overdraft());
@@ -99,7 +98,7 @@ class CashForecastTest {
                 .post(1900, 2, List.of(new Cash(LedgerCategory.CENTRAL, 100, "Central money"),
                         new Cash(LedgerCategory.WAGES, 250, "Wages")));
 
-        FinanceService.Week week = FinanceService.latestWeek(ledger).orElseThrow();
+        FinanceDesk.Week week = FinanceDesk.latestWeek(ledger).orElseThrow();
 
         assertEquals(2, week.week());
         assertEquals(-150, week.totals().profit());

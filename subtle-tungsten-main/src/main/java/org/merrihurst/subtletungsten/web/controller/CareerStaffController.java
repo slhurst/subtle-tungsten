@@ -1,5 +1,9 @@
 package org.merrihurst.subtletungsten.web.controller;
 
+import org.merrihurst.subtletungsten.league.commerce.CoachDesk;
+
+import org.merrihurst.subtletungsten.league.commerce.StaffDesk;
+
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.merrihurst.subtletungsten.league.career.Career;
@@ -85,14 +89,14 @@ public class CareerStaffController {
         if (career.userBusiness().isEmpty()) {
             return new ModelAndView("redirect:/career");
         }
-        StaffService.Report report = staff.report(career);
+        StaffDesk.Report report = StaffDesk.report(career);
         boolean coached = career.coaches().employs(career.userBusiness().getAsInt());
         List<LineView> lines = report.lines().stream()
                 .map(l -> new LineView(l.kind().label(), field(l.kind()), l.spending(),
                         CareerMoney.pounds(l.spending()), CareerMoney.pounds(l.standard()), l.most(), l.effects(),
-                        coached && l.kind() == StaffService.Kind.COACHING))
+                        coached && l.kind() == StaffDesk.Kind.COACHING))
                 .toList();
-        CoachService.Report coaching = CoachService.report(career);
+        CoachDesk.Report coaching = CoachDesk.report(career);
         List<PostView> posts = coaching.posts().stream().map(p -> {
             CoachView coach = p.current().map(c -> new CoachView(c.name(), c.age(), c.skill(),
                     CareerMoney.pounds(p.contract().orElseThrow().annualWage()),
@@ -119,9 +123,9 @@ public class CareerStaffController {
         return new ModelAndView(CareerNotices.Done.COACH.redirect("/career/staff"));
     }
 
-    private static String field(StaffService.Kind kind) {
+    private static String field(StaffDesk.Kind kind) {
         String name = kind.name().toLowerCase(Locale.ROOT);
-        return kind == StaffService.Kind.GROUND_STAFF ? "groundStaff" : name;
+        return kind == StaffDesk.Kind.GROUND_STAFF ? "groundStaff" : name;
     }
 
     @PostMapping("/career/staff")
