@@ -48,4 +48,12 @@ class FixtureTest {
         assertEquals(List.of(5, 3), new Fixture(1, 2000, 1, CompetitionFormat.T20, PyramidTest.LADDER.divisions().getFirst(), 0, 5, 3, false)
                 .entrants());
     }
+
+    @Test
+    void aClubPlaysEveryOtherEntrant() {
+        Fixture race = race(List.of(3, 1, 2));
+        assertEquals(List.of(3, 2), race.opponents(1));
+        assertEquals(List.of(1, 2), race.opponents(3));
+        assertThrows(IllegalArgumentException.class, () -> race.opponents(4));
+    }
 }

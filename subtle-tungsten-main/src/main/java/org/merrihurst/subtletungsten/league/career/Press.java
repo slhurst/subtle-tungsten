@@ -84,7 +84,7 @@ public final class Press {
         String them = names.club(opponent).name();
         String home = names.club(Sides.home(fixture)).name();
         String away = names.club(Sides.away(fixture)).name();
-        String ground = names.ground(Clubs.groundOwner(fixture)).name();
+        String ground = names.ground(names.groundOwner(fixture)).name();
         String cup = ClubIds.categoryOf(club) == Category.WOMEN ? "Women's Cup" : "Challenge Cup";
         String competition = fixture.isCup()
                 ? "the " + cup + " " + before.sport().structure().cupRoundLabel(fixture.cupRound()).toLowerCase(Locale.ROOT)
@@ -305,8 +305,7 @@ public final class Press {
             return null;
         }
         Map<Integer, Division> divisions = career.competition().divisions();
-        return divisions.get(Sides.home(fixture)) == fixture.division()
-                && divisions.get(Sides.away(fixture)) == fixture.division()
+        return fixture.entrants().stream().allMatch(club -> divisions.get(club) == fixture.division())
                 ? Tables.of(career, fixture.division()) : null;
     }
 

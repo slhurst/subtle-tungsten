@@ -105,9 +105,9 @@ final class HubDashboard {
     static FixtureDetail detail(Career career, Clubs names, Fixture fixture, int club) {
         boolean home = Sides.home(fixture) == club;
         int opponent = home ? Sides.away(fixture) : Sides.home(fixture);
-        String ground = names.ground(Clubs.groundOwner(fixture)).name();
+        String ground = names.ground(names.groundOwner(fixture)).name();
         // A home fixture can be played at another ground, such as a neutral one for a cup tie
-        String venue = (Clubs.groundOwner(fixture) == club ? "At home" : home ? "Your home fixture" : "Away") + ", at "
+        String venue = (names.groundOwner(fixture) == club ? "At home" : home ? "Your home fixture" : "Away") + ", at "
                 + ground;
         Division division = career.competition().divisions().get(club);
         String standing = null;

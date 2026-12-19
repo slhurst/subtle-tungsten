@@ -162,7 +162,7 @@ public class CareerFixturesController {
 
     private static OwnLine own(Career career, Fixture fixture, Line line) {
         int club = career.userClub().orElseThrow();
-        boolean askable = Sides.home(fixture) == club && Clubs.groundOwner(fixture) == club && !line.played()
+        boolean askable = career.sport().structure().hosts(fixture, club) && !line.played()
                 && fixture.week() >= career.week() && career.own().stream().noneMatch(o -> o.fixtureId() == fixture.id());
         if (!askable) {
             return new OwnLine(line, false, List.of());

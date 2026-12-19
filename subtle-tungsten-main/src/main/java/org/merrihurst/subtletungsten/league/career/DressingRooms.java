@@ -7,7 +7,6 @@ import org.merrihurst.subtletungsten.league.squad.DressingRoom;
 import org.merrihurst.subtletungsten.league.squad.PlayerCondition;
 import org.merrihurst.subtletungsten.league.squad.SeasonDays;
 import org.merrihurst.subtletungsten.league.squad.Selection;
-import org.merrihurst.subtletungsten.league.versus.Sides;
 import org.merrihurst.subtletungsten.model.league.Contract;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
@@ -60,12 +59,11 @@ final class DressingRooms {
         Integer clubCaptain = career.squads().desk().clubCaptain();
         boolean appointed = clubCaptain != null && squad.stream().anyMatch(m -> m.id() == clubCaptain.intValue());
         for (Fixture fixture : mine.stream().sorted(Comparator.comparingInt(SeasonDays::start)).toList()) {
-            int opponent = Sides.opponent(fixture, me);
             Set<Integer> played = results.get(fixture.id()).performances().stream()
                     .filter(p -> p.clubId() == me).map(PlayerPerformance::playerId).collect(Collectors.toSet());
             int day = SeasonDays.start(fixture);
             Set<Integer> available = matchmaking
-                    .candidates(me, opponent, fixture, career.squads().conditions()).stream()
+                    .candidates(me, fixture, career.squads().conditions()).stream()
                     .filter(c -> c.available() && fit(c, day)).map(c -> c.player().id()).collect(Collectors.toSet());
             Set<Integer> excused = new HashSet<>(squad.stream().map(DressingRoom.Member::id).toList());
             excused.removeAll(available);

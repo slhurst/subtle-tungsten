@@ -4,6 +4,8 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.OptionalInt;
+import java.util.function.IntFunction;
 import java.util.function.ToDoubleFunction;
 import java.util.random.RandomGenerator;
 
@@ -20,6 +22,7 @@ import org.merrihurst.subtletungsten.league.versus.PromotionRelegation;
 import org.merrihurst.subtletungsten.league.versus.RivalryHeat;
 import org.merrihurst.subtletungsten.league.versus.SeasonScheduler;
 import org.merrihurst.subtletungsten.league.versus.SharedGrounds;
+import org.merrihurst.subtletungsten.league.versus.Sides;
 import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.Club;
 import org.merrihurst.subtletungsten.model.league.Division;
@@ -137,5 +140,15 @@ public final class CricketCompetitions implements CompetitionStructure {
     public GroundRequirement requirementOf(Division division) {
         return (division.category() == Category.WOMEN ? GroundGrading.WOMEN : GroundGrading.STANDARD)
                 .requirementOf(division);
+    }
+
+    @Override
+    public OptionalInt host(Fixture fixture) {
+        return fixture.neutralVenue() ? OptionalInt.empty() : OptionalInt.of(Sides.home(fixture));
+    }
+
+    @Override
+    public String billing(Fixture fixture, IntFunction<String> names) {
+        return names.apply(Sides.home(fixture)) + " v " + names.apply(Sides.away(fixture));
     }
 }
