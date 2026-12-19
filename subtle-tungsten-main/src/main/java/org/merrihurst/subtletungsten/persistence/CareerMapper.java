@@ -127,6 +127,8 @@ public final class CareerMapper {
     }
 
     public static StoredSnapshot encode(Career career) {
+        // Through a tree, so that the sport's name sits beside the career's fields though the career doesn't write it;
+        // a save is written once a week, so the second pass costs little
         ObjectNode tree = JSON.valueToTree(career);
         tree.put("sport", career.sport().name());
         return new StoredSnapshot(career.season(), career.week(), career.week() == 0, FORMAT_VERSION,
@@ -140,6 +142,7 @@ public final class CareerMapper {
         refuseUnread(snapshot.formatVersion());
         try {
             JsonNode tree = JSON.readTree(decompress(snapshot.data()));
+            // An older save, which named no sport, was refused by its version above; one of this version must name it
             JsonNode sport = tree.get("sport");
             if (sport == null || !SPORT.name().equals(sport.asString())) {
                 throw new CareerStoreException(OTHER_SPORT);

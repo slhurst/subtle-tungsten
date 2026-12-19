@@ -75,9 +75,11 @@ class CareerMapperTest {
     void aCareerNamingNoSportIsRefused() throws Exception {
         StoredSnapshot snapshot = CareerMapper.encode(Worlds.founded());
         String json = json(snapshot).replace(",\"sport\":\"cricket\"", "");
+        assertFalse(json.contains("\"sport\""));
         StoredSnapshot other = new StoredSnapshot(snapshot.season(), snapshot.week(), snapshot.seasonStart(),
                 snapshot.formatVersion(), gzip(json));
-        assertThrows(CareerStoreException.class, () -> CareerMapper.decode(other));
+        CareerStoreException refused = assertThrows(CareerStoreException.class, () -> CareerMapper.decode(other));
+        assertEquals(CareerMapper.OTHER_SPORT, refused.getMessage());
     }
 
     @Test
