@@ -72,8 +72,10 @@ class MotorsportCareerTest {
         assertTrue(mine.stream().anyMatch(e -> e.category() == MotorsportLine.CAR_DEVELOPMENT));
         assertTrue(mine.stream().anyMatch(e -> e.category() == LedgerCategory.PRIZE));
         assertTrue(mine.stream().anyMatch(e -> e.category() == LedgerCategory.WAGES));
+        Career founded = Careers.founded();
         for (int team : season.competition().divisions().keySet()) {
-            assertNotEquals(Founding.OPENING_BALANCE, season.money().finances().get(team).balance(), "team " + team);
+            assertNotEquals(founded.money().finances().get(team).balance(), season.money().finances().get(team).balance(),
+                    "team " + team);
         }
     }
 
