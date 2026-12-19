@@ -14,7 +14,7 @@ import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.league.cricket.Role;
 import org.merrihurst.subtletungsten.league.cricket.SquadSelector;
 import org.merrihurst.subtletungsten.league.squad.Candidate;
-import org.merrihurst.subtletungsten.league.squad.CareerLine;
+import org.merrihurst.subtletungsten.league.cricket.CricketLine;
 import org.merrihurst.subtletungsten.league.squad.CareerRecord;
 import org.merrihurst.subtletungsten.league.squad.PlayerCondition;
 import org.merrihurst.subtletungsten.league.squad.SeasonDays;
@@ -188,8 +188,8 @@ public class SquadPickController {
         Map<Integer, CareerRecord> records = career.squads().records();
         Integer captainId = CricketLineUp.captainIn(shown, roster);
         List<Candidacy> candidates = roster.stream()
-                .map(c -> candidacy(c, shown, captainId, day, records.getOrDefault(c.player().id(), CareerRecord.NONE)
-                        .in(fixture.format())))
+                .map(c -> candidacy(c, shown, captainId, day, CricketLine.of(records.getOrDefault(c.player().id(),
+                        CareerRecord.NONE).in(fixture.format()))))
                 .sorted(Comparator.comparingInt((Candidacy c) -> position(shown, c.id()))
                         .thenComparing(Comparator.comparingInt(Candidacy::ability).reversed())).toList();
         return PageModel.view("careerPick", new PickPage(CareerPages.menu(CareerPages.Page.SQUAD, career), fixture.id(),
@@ -217,7 +217,7 @@ public class SquadPickController {
      * @param captainId who captains the side shown, or {@code null} if nobody does
      * @param figures   what they've done in the fixture's format
      */
-    static Candidacy candidacy(Candidate c, Selection shown, Integer captainId, int day, CareerLine figures) {
+    static Candidacy candidacy(Candidate c, Selection shown, Integer captainId, int day, CricketLine figures) {
         PlayerCondition condition = c.condition().restedTo(day);
         boolean fit = condition.fitOn(day);
         boolean pickable = fit && c.available();
@@ -283,7 +283,7 @@ public class SquadPickController {
                 + bowling.arm().description().toLowerCase(java.util.Locale.ROOT) + " " + bowling.style().description();
     }
 
-    private static String runs(CareerLine figures) {
+    private static String runs(CricketLine figures) {
         if (figures.innings() == 0) {
             return "-";
         }
@@ -291,7 +291,7 @@ public class SquadPickController {
                 : figures.runs() + " at " + SquadController.number(figures.battingAverage());
     }
 
-    private static String wickets(CareerLine figures) {
+    private static String wickets(CricketLine figures) {
         if (figures.ballsBowled() == 0) {
             return "-";
         }

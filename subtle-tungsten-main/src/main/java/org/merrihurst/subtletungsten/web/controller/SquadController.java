@@ -13,7 +13,7 @@ import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.league.market.PersonalTerms;
 import org.merrihurst.subtletungsten.league.market.PlayerLoan;
 import org.merrihurst.subtletungsten.league.sport.StatBook;
-import org.merrihurst.subtletungsten.league.squad.CareerLine;
+import org.merrihurst.subtletungsten.league.cricket.CricketLine;
 import org.merrihurst.subtletungsten.league.squad.CareerRecord;
 import org.merrihurst.subtletungsten.league.squad.DressingRoom;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
@@ -235,7 +235,8 @@ public class SquadController {
 
     private static PlayerRow row(Career career, SquadDesk.Row r, boolean lentOut) {
         LeaguePlayer p = r.player();
-        CareerLine total = career.squads().records().getOrDefault(p.id(), CareerRecord.NONE).total();
+        CricketLine total = CricketLine.of(career.squads().records().getOrDefault(p.id(), CareerRecord.NONE)
+                .total());
         String status = !r.fit() ? "Injured, " + r.weeksOut() + (r.weeksOut() == 1 ? " week" : " weeks")
                 : !r.available() ? "At work" : "Fit";
         String contract = (r.contract().fullTime() ? "Full-time" : "Part-time") + " to " + r.contract().expirySeason()
@@ -353,10 +354,10 @@ public class SquadController {
         for (CareerRecord.Entry entry : record.entries()) {
             String label = (entry.division() == null ? "Challenge Cup" : entry.division().label()) + ", "
                     + format(entry.format());
-            lines.add(figures(label, entry.line()));
+            lines.add(figures(label, CricketLine.of(entry.line())));
         }
         if (lines.size() > 1) {
-            lines.add(figures("Career", record.total()));
+            lines.add(figures("Career", CricketLine.of(record.total())));
         }
         return lines;
     }
@@ -364,14 +365,14 @@ public class SquadController {
     static List<SeasonFigures> seasons(CareerRecord record, Clubs names) {
         return record.seasons().stream().map(s -> new SeasonFigures(s.season(),
                 String.join(", ", s.clubIds().stream().map(c -> names.club(c).name()).toList()),
-                figures(format(s.format()), s.line()))).toList();
+                figures(format(s.format()), CricketLine.of(s.line())))).toList();
     }
 
     static String format(CompetitionFormat format) {
         return format.name().replace('_', ' ').toLowerCase();
     }
 
-    private static Figures figures(String label, CareerLine l) {
+    private static Figures figures(String label, CricketLine l) {
         return new Figures(label, l.matches(), CareerPages.STAT_BOOK.figures(l));
     }
 

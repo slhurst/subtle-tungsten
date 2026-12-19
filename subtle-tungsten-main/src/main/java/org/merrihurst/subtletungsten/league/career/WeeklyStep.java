@@ -1,6 +1,5 @@
 package org.merrihurst.subtletungsten.league.career;
 
-import org.merrihurst.subtletungsten.league.cricket.Pitches;
 import org.merrihurst.subtletungsten.league.market.MarketBook;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
@@ -34,10 +33,14 @@ public interface WeeklyStep {
      * @param results  every one of them played, by fixture id, with each player's figures
      * @param news     the week's news so far, which a step adds its own to, in order
      * @param arrivals what the user has come to so far, which a step adds to the same way
-     * @param pitches  how each fixture's pitch was ordered, by fixture id, as it was when the week's fixtures were set up
+     * @param start    the career as the week began, before its business, which is what the user's own fixtures were
+     *                 got ready from, as the pick page showed them
+     * @param setUp    the career the week's other fixtures were set up from, after its business, so that a step can
+     *                 work out again how a fixture was set up whatever the week changed afterwards. Both are only for
+     *                 that: a step acts on the career it's given, never on these
      */
     record Week(int season, int week, Clubs clubs, MarketBook book, List<Fixture> fixtures,
                 Map<Long, FixtureResult> results, List<NewsItem> news, List<Decision> arrivals,
-                Map<Long, Pitches.Order> pitches) {
+                Career start, Career setUp) {
     }
 }

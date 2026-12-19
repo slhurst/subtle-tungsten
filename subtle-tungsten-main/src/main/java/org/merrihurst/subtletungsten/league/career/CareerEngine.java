@@ -91,6 +91,8 @@ public final class CareerEngine {
     // every other fixture is the event player's, so that a test can stand in a quicker sport for those alone.
     private final FixtureSimulator simulator;
     private final EventPlayer events;
+    // What a week's events earn the clubs, which needs the app's data, so it's wired in beside the sport
+    private final IncomeSource income;
     private final Beginnings beginnings;
     private final ComputerChoices computer;
     private final UserClubChoices user;
@@ -98,14 +100,15 @@ public final class CareerEngine {
 
     @Autowired
     public CareerEngine(ClubRepository repository, YoungPlayers players, Sport sport, WorldGenerator worlds,
-                        FixtureSimulator simulator, EventPlayer events, Beginnings beginnings, ComputerChoices computer,
-                        UserClubChoices user) {
-        this(repository, players, sport, worlds, simulator, events, beginnings, computer, user, MoneyObserver.NONE);
+                        FixtureSimulator simulator, EventPlayer events, IncomeSource income, Beginnings beginnings,
+                        ComputerChoices computer, UserClubChoices user) {
+        this(repository, players, sport, worlds, simulator, events, income, beginnings, computer, user,
+                MoneyObserver.NONE);
     }
 
     private CareerEngine(ClubRepository repository, YoungPlayers players, Sport sport, WorldGenerator worlds,
-                         FixtureSimulator simulator, EventPlayer events, Beginnings beginnings, ComputerChoices computer,
-                         UserClubChoices user, MoneyObserver observer) {
+                         FixtureSimulator simulator, EventPlayer events, IncomeSource income, Beginnings beginnings,
+                         ComputerChoices computer, UserClubChoices user, MoneyObserver observer) {
         this.repository = repository;
         this.players = players;
         this.sport = sport;
@@ -113,6 +116,7 @@ public final class CareerEngine {
         this.worlds = worlds;
         this.simulator = simulator;
         this.events = events;
+        this.income = income;
         this.beginnings = beginnings;
         this.computer = computer;
         this.user = user;
@@ -124,15 +128,15 @@ public final class CareerEngine {
      * which is how the economy report sees what clubs earn and spend
      */
     public CareerEngine observing(MoneyObserver watcher) {
-        return new CareerEngine(repository, players, sport, worlds, simulator, events, beginnings, computer, user,
-                watcher);
+        return new CareerEngine(repository, players, sport, worlds, simulator, events, income, beginnings, computer,
+                user, watcher);
     }
 
     /**
      * The user makes their side's choices and, if it's a club's women's side, the club's business too, while the
      * computer picks the club's men's side.
      */
-    private Matchmaking.ClubChoicesFor choicesFor(Career career) {
+    private ClubChoicesFor choicesFor(Career career) {
         OptionalInt side = career.userClub();
         OptionalInt business = career.userBusiness();
         ClubChoices businessOnly = new BusinessChoices(user, computer);
@@ -211,7 +215,7 @@ public final class CareerEngine {
         career = career.withMarket(Treasury.sync(career));
         career = withStarsFollowing(career);
         Rollover rollover = new Rollover(repository, players, model,
-                new Weekly(repository, players, events, simulator, choicesFor(career), observer), choicesFor(career));
+                new Weekly(repository, players, events, income, choicesFor(career), observer), choicesFor(career));
         Career begun = UserFinance.withOffers(rollover.begin(career).career());
         return begun.withNews(List.of(new NewsItem(season, 0, "You are the new manager of "
                 + new Clubs(repository, begun).club(begun.userClub().orElseThrow()).name())));
@@ -340,8 +344,8 @@ public final class CareerEngine {
     }
 
     private Ticked week(Career career, boolean holdSeasonEnd) {
-        Matchmaking.ClubChoicesFor choices = choicesFor(career);
-        Weekly weekly = new Weekly(repository, players, events, simulator, choices, observer);
+        ClubChoicesFor choices = choicesFor(career);
+        Weekly weekly = new Weekly(repository, players, events, income, choices, observer);
         if (career.week() == 0) {
             return new Ticked(weekly.drawCup(professionalised(career).at(career.season(), 1)), List.of(), List.of());
         }
@@ -373,7 +377,7 @@ public final class CareerEngine {
                 .map(r -> new Advance.Result(career.season(), career.week(), r)).toList(), arrivals);
     }
 
-    private Rollover.Rolled roll(Career career, Weekly weekly, Matchmaking.ClubChoicesFor choices) {
+    private Rollover.Rolled roll(Career career, Weekly weekly, ClubChoicesFor choices) {
         Rollover.Rolled rolled = new Rollover(repository, players, model, weekly, choices)
                 .roll(career);
         // A career saved before there were women's sides gets them as its next season begins
@@ -493,7 +497,7 @@ public final class CareerEngine {
      */
     public List<DecidedFixture> decideAhead(Career career, BooleanSupplier cancelled) {
         Set<Long> waiting = own(career).stream().map(Fixture::id).collect(Collectors.toSet());
-        return new Weekly(repository, players, events, simulator, choicesFor(career), observer)
+        return new Weekly(repository, players, events, income, choicesFor(career), observer)
                 .decideAhead(career, waiting, cancelled);
     }
 

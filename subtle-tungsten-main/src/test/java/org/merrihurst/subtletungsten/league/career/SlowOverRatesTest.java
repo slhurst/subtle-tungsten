@@ -6,7 +6,7 @@ import org.merrihurst.subtletungsten.league.cricket.ScoreSummary;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.cricket.FixtureSetup;
 import org.merrihurst.subtletungsten.league.cricket.SideScore;
-import org.merrihurst.subtletungsten.league.event.EventPlayer;
+import org.merrihurst.subtletungsten.league.cricket.FixturePlayer;
 import org.merrihurst.subtletungsten.league.event.PlayedFixture;
 import org.merrihurst.subtletungsten.league.versus.Outcome;
 import org.merrihurst.subtletungsten.league.versus.Sides;
@@ -26,7 +26,7 @@ class SlowOverRatesTest {
     /**
      * Quick fixtures, in which every Championship home side is two overs short and every away side keeps up.
      */
-    private static final class SlowHosts implements EventPlayer {
+    private static final class SlowHosts implements FixturePlayer {
         private final QuickFixtures quick = new QuickFixtures();
 
         @Override

@@ -2,7 +2,7 @@ package org.merrihurst.subtletungsten.persistence;
 
 import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
-import org.merrihurst.subtletungsten.league.squad.CareerLine;
+import org.merrihurst.subtletungsten.league.cricket.CricketLine;
 import org.merrihurst.subtletungsten.league.squad.CareerRecord;
 import org.merrihurst.subtletungsten.model.Dismissals;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
@@ -22,7 +22,7 @@ import tools.jackson.databind.module.SimpleModule;
  * entry for each season, club, competition and format they played in, for good, so over a long career these are the
  * bulk of a save, and the names of an object's fields would be most of each.
  * <p>
- * The order of an entry's numbers (season, club, division, format, then {@link CareerLine}'s components in their
+ * The order of an entry's numbers (season, club, division, format, then {@link CricketLine}'s components in their
  * order) is the saved format, so a change to it, or a new component of the line, needs a new format version
  * ({@link CareerMapper#FORMAT_VERSION}). The line's last, the runs of the best figures, is written only where it's
  * known.
@@ -62,7 +62,7 @@ final class CompactRecords {
     private static final class EntryWriter extends ValueSerializer<CareerRecord.Entry> {
         @Override
         public void serialize(CareerRecord.Entry entry, JsonGenerator out, SerializationContext context) {
-            CareerLine l = entry.line();
+            CricketLine l = CricketLine.of(entry.line());
             out.writeStartArray();
             out.writeNumber(entry.season());
             out.writeNumber(entry.clubId());
@@ -107,7 +107,7 @@ final class CompactRecords {
                 return context.reportInputMismatch(this, "A player's figures have too many numbers");
             }
             return new CareerRecord.Entry(season, clubId, division, format,
-                    new CareerLine(n[0], n[1], n[2], n[3], n[4], n[5], n[6], n[7], n[8], n[9], n[10], n[11],
+                    new CricketLine(n[0], n[1], n[2], n[3], n[4], n[5], n[6], n[7], n[8], n[9], n[10], n[11],
                             bestRuns));
         }
 

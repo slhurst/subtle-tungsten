@@ -1,6 +1,5 @@
 package org.merrihurst.subtletungsten.league.career;
 
-import org.merrihurst.subtletungsten.league.cricket.Matchmaking;
 import org.merrihurst.subtletungsten.league.finance.ClubFinances;
 import org.merrihurst.subtletungsten.league.finance.ComputerClubPolicy;
 import org.merrihurst.subtletungsten.league.finance.Stadium;
@@ -14,9 +13,9 @@ import java.util.Map;
  */
 final class PreSeasonBuilding implements PreSeasonStep {
 
-    private final Matchmaking.ClubChoicesFor choices;
+    private final ClubChoicesFor choices;
 
-    PreSeasonBuilding(Matchmaking.ClubChoicesFor choices) {
+    PreSeasonBuilding(ClubChoicesFor choices) {
         this.choices = choices;
     }
 

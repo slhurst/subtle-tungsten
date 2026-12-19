@@ -1,7 +1,6 @@
 package org.merrihurst.subtletungsten.league.cricket;
 
 import org.merrihurst.subtletungsten.league.career.Career;
-import org.merrihurst.subtletungsten.league.squad.CareerLine;
 import org.merrihurst.subtletungsten.league.squad.CareerRecord;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.model.Category;
@@ -39,26 +38,26 @@ public final class SeasonStats {
      *
      * @param clubId the club they played most of these matches for
      */
-    public record Player(int playerId, int clubId, CareerLine line) {
+    public record Player(int playerId, int clubId, CricketLine line) {
     }
 
     /**
      * A table of leaders, in the order the page shows them.
      */
     public enum Board {
-        RUNS("Most runs", best(CareerLine::runs), l -> l.runs() > 0),
-        BATTING_AVERAGE("Batting average", best(CareerLine::battingAverage), l -> l.battingAverage() != null,
+        RUNS("Most runs", best(CricketLine::runs), l -> l.runs() > 0),
+        BATTING_AVERAGE("Batting average", best(CricketLine::battingAverage), l -> l.battingAverage() != null,
                 (l, q) -> l.innings() >= q),
-        STRIKE_RATE("Strike rate", best(CareerLine::strikeRate), l -> l.strikeRate() != null,
+        STRIKE_RATE("Strike rate", best(CricketLine::strikeRate), l -> l.strikeRate() != null,
                 (l, q) -> l.ballsFaced() >= q * BALLS_FACED_PER_STEP),
-        HIGH_SCORE("Highest score", best(CareerLine::highScore), l -> l.highScore() > 0),
-        WICKETS("Most wickets", best(CareerLine::wickets).thenComparingInt(p -> p.line().runsConceded()),
+        HIGH_SCORE("Highest score", best(CricketLine::highScore), l -> l.highScore() > 0),
+        WICKETS("Most wickets", best(CricketLine::wickets).thenComparingInt(p -> p.line().runsConceded()),
                 l -> l.wickets() > 0),
-        BOWLING_AVERAGE("Bowling average", least(CareerLine::bowlingAverage), l -> l.bowlingAverage() != null,
+        BOWLING_AVERAGE("Bowling average", least(CricketLine::bowlingAverage), l -> l.bowlingAverage() != null,
                 (l, q) -> l.wickets() >= q * WICKETS_PER_STEP),
-        ECONOMY("Economy", least(CareerLine::economy), l -> l.economy() != null,
+        ECONOMY("Economy", least(CricketLine::economy), l -> l.economy() != null,
                 (l, q) -> l.ballsBowled() >= q * BALLS_BOWLED_PER_STEP),
-        BEST_FIGURES("Best figures", best(CareerLine::bestWickets)
+        BEST_FIGURES("Best figures", best(CricketLine::bestWickets)
                 .thenComparingInt(p -> p.line().bestRuns() == null ? Integer.MAX_VALUE : p.line().bestRuns()),
                 l -> l.bestWickets() > 0),
         DISMISSALS("Catches and stumpings", best(l -> l.catches() + l.stumpings()),
@@ -66,15 +65,15 @@ public final class SeasonStats {
 
         private final String label;
         private final Comparator<Player> order;
-        private final Predicate<CareerLine> ranked;
-        private final BiPredicate<CareerLine, Integer> qualified;
+        private final Predicate<CricketLine> ranked;
+        private final BiPredicate<CricketLine, Integer> qualified;
 
-        Board(String label, Comparator<Player> order, Predicate<CareerLine> ranked) {
+        Board(String label, Comparator<Player> order, Predicate<CricketLine> ranked) {
             this(label, order, ranked, (_, _) -> true);
         }
 
-        Board(String label, Comparator<Player> order, Predicate<CareerLine> ranked,
-              BiPredicate<CareerLine, Integer> qualified) {
+        Board(String label, Comparator<Player> order, Predicate<CricketLine> ranked,
+              BiPredicate<CricketLine, Integer> qualified) {
             this.label = label;
             this.order = order;
             this.ranked = ranked;
@@ -100,12 +99,12 @@ public final class SeasonStats {
     /**
      * Only for figures that everyone being compared has.
      */
-    private static Comparator<Player> least(Function<CareerLine, Number> figure) {
+    private static Comparator<Player> least(Function<CricketLine, Number> figure) {
         ToDoubleFunction<Player> value = p -> figure.apply(p.line()).doubleValue();
         return Comparator.comparingDouble(value);
     }
 
-    private static Comparator<Player> best(Function<CareerLine, Number> figure) {
+    private static Comparator<Player> best(Function<CricketLine, Number> figure) {
         return least(figure).reversed();
     }
 
@@ -140,7 +139,7 @@ public final class SeasonStats {
         List<Player> players = new ArrayList<>();
         career.squads().records().entrySet().stream().sorted(Map.Entry.comparingByKey()).forEach(record -> {
             Map<Integer, Integer> clubs = new LinkedHashMap<>();
-            CareerLine line = CareerLine.NONE;
+            CricketLine line = CricketLine.NONE;
             for (CareerRecord.Entry entry : record.getValue().of(career.season())) {
                 if (wanted.test(entry)) {
                     clubs.merge(entry.clubId(), entry.line().matches(), Integer::sum);

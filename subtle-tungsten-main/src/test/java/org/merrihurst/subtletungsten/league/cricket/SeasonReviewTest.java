@@ -45,7 +45,8 @@ class SeasonReviewTest {
     private static Career playing(FixtureResult... results) {
         Map<Integer, CareerRecord> records = CAREER.squads().records();
         for (FixtureResult result : results) {
-            records = CareerRecord.after(records, fixture(result.fixtureId(), CountyPyramid.ONE), result);
+            records = CareerRecord.after(records, fixture(result.fixtureId(), CountyPyramid.ONE), result,
+                    CricketStatBook.INSTANCE);
         }
         return CAREER.withSquads(CAREER.squads().withRecords(records));
     }
@@ -143,7 +144,8 @@ class SeasonReviewTest {
         FixtureResult result = result(1, performance(a, 1, 40, 40, 0, 0));
         Fixture earlier = new Fixture(1, CAREER.season() - 1, 1, CricketFormats.ONE_DAY, CountyPyramid.ONE, 0, 1, 2,
                 false);
-        Career career = CAREER.withSquads(CAREER.squads().withRecords(CareerRecord.after(Map.of(), earlier, result)));
+        Career career = CAREER.withSquads(CAREER.squads().withRecords(CareerRecord.after(Map.of(), earlier, result,
+                CricketStatBook.INSTANCE)));
         SeasonReview review = SeasonReview.of(career, Map.of());
         assertTrue(review.awards().isEmpty());
         assertTrue(review.leaders().isEmpty());
@@ -156,10 +158,12 @@ class SeasonReviewTest {
         int c = player(2);
         PlayerPerformance catcher = new PlayerPerformance(c, 3, new CricketFigures(1, 1, 5, 10, 5, 0, 0, 0, 0, 4, 0));
         Map<Integer, CareerRecord> records = CareerRecord.after(Map.of(), fixture(1, CountyPyramid.TWO),
-                result(1, performance(a, 1, 80, 80, 0, 0), performance(b, 2, 20, 20, 4, 30), catcher));
+                result(1, performance(a, 1, 80, 80, 0, 0), performance(b, 2, 20, 20, 4, 30), catcher),
+                CricketStatBook.INSTANCE);
         records = CareerRecord.after(records, fixture(2, CountyPyramid.ONE),
-                result(2, performance(b, 2, 10, 10, 2, 40)));
-        records = CareerRecord.after(records, fixture(3, null), result(3, performance(a, 1, 30, 30, 1, 10)));
+                result(2, performance(b, 2, 10, 10, 2, 40)), CricketStatBook.INSTANCE);
+        records = CareerRecord.after(records, fixture(3, null), result(3, performance(a, 1, 30, 30, 1, 10)),
+                CricketStatBook.INSTANCE);
         SeasonReview review = SeasonReview.of(CAREER.withSquads(CAREER.squads().withRecords(records)), Map.of());
 
         assertEquals(java.util.Arrays.asList(CountyPyramid.ONE, CountyPyramid.TWO, null),

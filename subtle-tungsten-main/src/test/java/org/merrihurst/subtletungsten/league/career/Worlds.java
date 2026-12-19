@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.career;
 
+import org.merrihurst.subtletungsten.league.cricket.CricketLine;
 import org.merrihurst.subtletungsten.league.records.Records;
 import org.jooq.CloseableDSLContext;
 import org.jooq.impl.DSL;
@@ -11,7 +12,9 @@ import org.merrihurst.subtletungsten.league.cricket.CricketSport;
 import org.merrihurst.subtletungsten.league.cricket.FixtureSimulator;
 import org.merrihurst.subtletungsten.league.cricket.history.PreHistory;
 import org.merrihurst.subtletungsten.league.cricket.history.PreHistoryBeginnings;
-import org.merrihurst.subtletungsten.league.event.EventPlayer;
+import org.merrihurst.subtletungsten.league.cricket.CricketEvents;
+import org.merrihurst.subtletungsten.league.cricket.FixturePlayer;
+import org.merrihurst.subtletungsten.league.cricket.MatchDayTakings;
 import org.merrihurst.subtletungsten.league.records.RecordBook;
 import org.merrihurst.subtletungsten.league.records.RecordKind;
 import org.merrihurst.subtletungsten.league.squad.PlayerModel;
@@ -51,17 +54,18 @@ public final class Worlds {
      * The user's own fixtures are always summed up by the real simulator, as they're real matches; only the others
      * are the given player's.
      */
-    private static CareerEngine engine(PlayerGenerator players, ComputerChoices computer, EventPlayer events) {
+    private static CareerEngine engine(PlayerGenerator players, ComputerChoices computer, FixturePlayer events) {
+        FixtureSimulator simulator = new FixtureSimulator(new RainForecast());
         return new CareerEngine(CLUBS, new org.merrihurst.subtletungsten.league.world.YoungPlayers(players), CricketSport.SPORT,
                 new WorldGenerator(players),
-                new FixtureSimulator(new RainForecast()), events,
+                simulator, new CricketEvents(events), new MatchDayTakings(CLUBS, simulator),
                 new PreHistoryBeginnings(new PreHistory(players), CLUBS), computer, new UserClubChoices(computer));
     }
 
     /**
      * @return the same engine with other fixtures than the user's played by the given player
      */
-    static CareerEngine over(EventPlayer events) {
+    static CareerEngine over(FixturePlayer events) {
         PlayerGenerator players = new PlayerGenerator(CricketAthletes.INSTANCE);
         ComputerChoices computer = new ComputerChoices(CLUBS, CricketLineUp.INSTANCE);
         return engine(players, computer, events);
@@ -105,7 +109,7 @@ public final class Worlds {
             var holder = List.of(new RecordBook.Holder(player.getKey(),
                     names.getOrDefault(player.getKey(), "A former player")));
             for (var entry : player.getValue().entries()) {
-                var line = entry.line();
+                CricketLine line = CricketLine.of(entry.line());
                 var category = ClubIds.categoryOf(entry.clubId());
                 if (line.highScore() > 0) {
                     marks.add(new RecordBook.Mark(RecordKind.HIGHEST_SCORE, category, entry.format(), 0, 0,

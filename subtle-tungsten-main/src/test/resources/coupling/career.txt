@@ -17,8 +17,6 @@ league.career -> league.cricket.CricketFormats
 league.career -> league.cricket.Cricketer
 league.career -> league.cricket.FixtureSetup
 league.career -> league.cricket.FixtureSimulator
-league.career -> league.cricket.Injuries
-league.career -> league.cricket.MatchDayTakings
 league.career -> league.cricket.Matchmaking
 league.career -> league.cricket.Pitches
 league.career -> league.cricket.Press
@@ -51,7 +49,6 @@ league.career -> persistence.MatchMapper
 league.career -> persistence.MatchStore
 league.career -> repository.CareerRepository
 league.career -> repository.ClubRepository
-league.event -> league.cricket.FixtureSetup
 
 league.commerce -> engine.Groundkeeping
 league.commerce -> league.cricket.CricketFormats
@@ -81,6 +78,7 @@ league.market -> model.Difficulty
 league.records -> engine.moment.RecordBars
 league.records -> league.cricket.CricketFigures
 league.records -> league.cricket.CricketFormats
+league.records -> league.cricket.CricketLine
 league.records -> league.cricket.FixtureSimulator
 league.records -> league.cricket.InningsScore
 league.records -> league.cricket.ScoreSummary
@@ -98,7 +96,6 @@ league.records -> model.scorekeeping.Innings
 league.records -> model.scorekeeping.Over
 league.records -> model.scorekeeping.PartOver
 
-league.squad -> league.cricket.CricketFigures
 league.squad -> league.cricket.CricketFormats
 
 league.versus -> league.cricket.CountyPyramid

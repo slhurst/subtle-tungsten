@@ -1,11 +1,12 @@
 package org.merrihurst.subtletungsten.web.controller;
 
+import org.merrihurst.subtletungsten.model.league.PlayerPerformance;
+import org.merrihurst.subtletungsten.league.squad.CareerLine;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.cricket.CricketStatBook;
 import org.merrihurst.subtletungsten.league.sport.StatBook;
 import org.merrihurst.subtletungsten.league.sport.StatBook.Rated;
 import org.merrihurst.subtletungsten.league.sport.StatBook.Rating;
-import org.merrihurst.subtletungsten.league.squad.CareerLine;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 
 import com.samskivert.mustache.Mustache;
@@ -79,6 +80,11 @@ class SquadOrderTest {
         @Override
         public List<StatBook.Column> briefColumns() {
             return List.of();
+        }
+
+        @Override
+        public CareerLine line(PlayerPerformance performance) {
+            throw new UnsupportedOperationException("no fixtures are played here");
         }
 
         @Override

@@ -23,7 +23,6 @@ import org.merrihurst.subtletungsten.engine.Workload;
 import org.merrihurst.subtletungsten.engine.ball.AttributeBasedBallCalculator;
 import org.merrihurst.subtletungsten.engine.mind.MatchMinds;
 import org.merrihurst.subtletungsten.engine.mind.RulebookCaptain;
-import org.merrihurst.subtletungsten.league.event.EventPlayer;
 import org.merrihurst.subtletungsten.league.versus.Outcome;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.model.Match;
@@ -74,7 +73,7 @@ import java.util.stream.Stream;
  * It keeps nothing from one fixture to the next, so any number can be played at once.
  */
 @Component
-public class FixtureSimulator implements EventPlayer {
+public class FixtureSimulator implements FixturePlayer {
     /**
      * The chance that a cup tie washed out on both its days can still be settled by a super over.
      */

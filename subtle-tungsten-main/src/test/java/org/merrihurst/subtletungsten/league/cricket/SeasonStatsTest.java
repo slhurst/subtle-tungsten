@@ -3,7 +3,6 @@ package org.merrihurst.subtletungsten.league.cricket;
 import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.Worlds;
 import org.junit.jupiter.api.Test;
-import org.merrihurst.subtletungsten.league.squad.CareerLine;
 import org.merrihurst.subtletungsten.league.squad.CareerRecord;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 
@@ -16,7 +15,7 @@ class SeasonStatsTest {
 
     private static SeasonStats.Player player(int id, int matches, int innings, int dismissals, int runs, int faced,
                                              int balls, int conceded, int wickets, int best, Integer bestRuns) {
-        return new SeasonStats.Player(id, 1, new CareerLine(matches, innings, dismissals, runs, faced, runs, balls,
+        return new SeasonStats.Player(id, 1, new CricketLine(matches, innings, dismissals, runs, faced, runs, balls,
                 conceded, wickets, best, 0, 0, bestRuns));
     }
 
@@ -59,25 +58,25 @@ class SeasonStatsTest {
 
     @Test
     void bestFiguresAreTheMostWicketsThenTheFewestRuns() {
-        CareerLine four = new CareerLine(1, 0, 0, 0, 0, 0, 24, 30, 4, 4, 0, 0, 30);
-        CareerLine cheaper = new CareerLine(1, 0, 0, 0, 0, 0, 24, 20, 4, 4, 0, 0, 20);
-        CareerLine unknown = new CareerLine(1, 0, 0, 0, 0, 0, 24, 20, 4, 4, 0, 0);
-        CareerLine five = new CareerLine(1, 0, 0, 0, 0, 0, 24, 50, 5, 5, 0, 0, 50);
+        CricketLine four = new CricketLine(1, 0, 0, 0, 0, 0, 24, 30, 4, 4, 0, 0, 30);
+        CricketLine cheaper = new CricketLine(1, 0, 0, 0, 0, 0, 24, 20, 4, 4, 0, 0, 20);
+        CricketLine unknown = new CricketLine(1, 0, 0, 0, 0, 0, 24, 20, 4, 4, 0, 0);
+        CricketLine five = new CricketLine(1, 0, 0, 0, 0, 0, 24, 50, 5, 5, 0, 0, 50);
         assertEquals("4/20", four.plus(cheaper).bestFigures());
         assertEquals("4/20", cheaper.plus(four).bestFigures());
         assertEquals("4/30", unknown.plus(four).bestFigures());
         assertEquals("4/30", four.plus(unknown).bestFigures());
         assertEquals("5/50", cheaper.plus(five).bestFigures());
         assertEquals("4", unknown.bestFigures());
-        assertEquals("-", CareerLine.NONE.bestFigures());
+        assertEquals("-", CricketLine.NONE.bestFigures());
     }
 
     @Test
     void aSeasonsFiguresAreOnlyTheEntriesWanted() {
         Career founded = Worlds.founded();
         int season = founded.season();
-        CareerLine one = new CareerLine(1, 1, 1, 10, 10, 10, 0, 0, 0, 0, 0, 0);
-        CareerLine two = new CareerLine(2, 2, 2, 50, 40, 40, 0, 0, 0, 0, 0, 0);
+        CricketLine one = new CricketLine(1, 1, 1, 10, 10, 10, 0, 0, 0, 0, 0, 0);
+        CricketLine two = new CricketLine(2, 2, 2, 50, 40, 40, 0, 0, 0, 0, 0, 0);
         Career career = founded.withSquads(founded.squads().withRecords(Map.of(7, new CareerRecord(List.of(
                 new CareerRecord.Entry(season, 3, CountyPyramid.ONE, CricketFormats.T20, one),
                 new CareerRecord.Entry(season, 4, null, CricketFormats.T20, two),

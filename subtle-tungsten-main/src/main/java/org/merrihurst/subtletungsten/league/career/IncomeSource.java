@@ -9,7 +9,7 @@ import java.util.Map;
 /**
  * What a sport's events earn its clubs in a week: gates and what the crowds spend, shares of cup gates, prizes and
  * travel, before the career settles each club's accounts. Wages, sponsorship and central money are the career's own
- * and come from no source. Cricket's is {@link org.merrihurst.subtletungsten.league.cricket.MatchDayTakings}, which
+ * and come from no source. Cricket's is {@code MatchDayTakings}, which
  * works a two-sided fixture's crowd out at its home ground; a race's would pay prize money by finishing place and have
  * no gate of a team's own.
  */
