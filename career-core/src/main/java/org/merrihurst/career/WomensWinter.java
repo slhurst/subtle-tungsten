@@ -144,8 +144,8 @@ final class WomensWinter {
     private static Career contracts(Career career, ClubDirectory repository, YoungPlayers players,
                                     List<NewsItem> news) {
         Newcomers newcomers = Newcomers.women(career, repository, players);
-        SeasonEnd end = ComputerMarket.endSeason(WomensSeason.view(career).market(), career.userClubs(),
-                newcomers.stopgaps(WINTER_WEEK, 0), career.difficulty());
+        SeasonEnd end = ComputerMarket.endSeason(WomensSeason.view(career).market(), career.sport().squads(),
+                career.userClubs(), newcomers.stopgaps(WINTER_WEEK, 0), career.difficulty());
         Career signed = career.withWomen(career.women().withMarket(kept(end.state())))
                 .withSquads(career.squads().withAcademy(newcomers.academy()))
                 .withMoney(Treasury.postDeals(career.money(), end.deals(), career.season(), Weekly.SEASON_WEEKS));
@@ -183,7 +183,8 @@ final class WomensWinter {
     private static Career trade(Career career, int week, int round, ClubDirectory repository,
                                 YoungPlayers players) {
         Newcomers newcomers = Newcomers.women(career, repository, players);
-        MarketRound traded = ComputerMarket.trade(WomensSeason.view(career).market(), week, career.userClubs(),
+        MarketRound traded = ComputerMarket.trade(WomensSeason.view(career).market(), career.sport().squads(), week,
+                career.userClubs(),
                 Streams.of(career.seed(), Purpose.WOMEN, career.season(), MARKET, round(week, round)),
                 newcomers.stopgaps(week, round), career.difficulty());
         return career.withWomen(career.women().withMarket(kept(traded.state())))
@@ -194,7 +195,7 @@ final class WomensWinter {
     private static Career fill(Career career, int week, int round, ClubDirectory repository,
                                YoungPlayers players) {
         Newcomers newcomers = Newcomers.women(career, repository, players);
-        MarketBook book = MarketBook.open(WomensSeason.view(career).market(), week);
+        MarketBook book = MarketBook.open(WomensSeason.view(career).market(), career.sport().squads(), week);
         Stopgaps stopgaps = newcomers.stopgaps(week, round);
         for (var side : book.clubs()) {
             ComputerMarket.fillRoster(book, side.clubId(), stopgaps);

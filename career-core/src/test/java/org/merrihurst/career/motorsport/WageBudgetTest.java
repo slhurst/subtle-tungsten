@@ -16,7 +16,7 @@ import org.merrihurst.career.model.Contract;
 class WageBudgetTest {
 
     @Test
-    void atLeastHalfTheTeamsStartTheirFirstSeasonWithinTheirWageBudget() {
+    void atLeastThreeTeamsInFourStartTheirFirstSeasonWithinTheirWageBudget() {
         Career career = Careers.founded();
         List<Integer> teams = career.competition().divisions().keySet().stream().toList();
         long within = teams.stream().filter(id -> {
@@ -24,6 +24,6 @@ class WageBudgetTest {
                     .mapToLong(Contract::annualWage).sum();
             return bill <= career.management().targetsFor(id).orElseThrow().wageBudget();
         }).count();
-        assertTrue(within * 2 >= teams.size(), within + " of " + teams.size() + " teams are within budget");
+        assertTrue(within * 4 >= teams.size() * 3L, within + " of " + teams.size() + " teams are within budget");
     }
 }

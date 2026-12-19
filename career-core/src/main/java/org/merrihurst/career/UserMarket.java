@@ -700,7 +700,7 @@ public final class UserMarket {
     }
 
     private static MarketBook open(Career career) {
-        return MarketBook.open(Treasury.sync(career), career.week());
+        return MarketBook.open(Treasury.sync(career), career.sport().squads(), career.week());
     }
 
     private String name(Career career, int playerId) {

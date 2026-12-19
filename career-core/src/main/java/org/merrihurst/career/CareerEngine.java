@@ -212,7 +212,7 @@ public final class CareerEngine {
      */
     static Career withStarsFollowing(Career career) {
         // The off-season's book, which is the one founding hands to the pre-season window
-        MarketBook book = MarketBook.open(career.market(), 0);
+        MarketBook book = MarketBook.open(career.market(), career.sport().squads(), 0);
         Map<Integer, Popularity> popularity = new HashMap<>(career.money().popularity());
         for (var club : book.clubs()) {
             int stars = WeeklyBoards.stars(book, club.clubId(), club.division());
@@ -297,7 +297,7 @@ public final class CareerEngine {
         if (club.isEmpty() || career.userCategory() != Category.MEN) {
             return career;
         }
-        MarketBook book = MarketBook.open(Treasury.sync(career), 0);
+        MarketBook book = MarketBook.open(Treasury.sync(career), career.sport().squads(), 0);
         ComputerMarket.professionalise(book, club.getAsInt());
         if (book.deals().isEmpty()) {
             return career;

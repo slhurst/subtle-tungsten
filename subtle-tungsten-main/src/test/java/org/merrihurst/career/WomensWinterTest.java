@@ -1,12 +1,12 @@
 package org.merrihurst.career;
 
 import org.junit.jupiter.api.Test;
-import org.merrihurst.career.market.MarketRules;
 import org.merrihurst.career.model.Category;
 import org.merrihurst.career.model.ClubKind;
 import org.merrihurst.career.model.Contract;
 import org.merrihurst.career.model.LeaguePlayer;
 import org.merrihurst.career.world.ClubIds;
+import org.merrihurst.subtletungsten.league.cricket.CricketSport;
 import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 
 import java.util.HashSet;
@@ -52,7 +52,7 @@ class WomensWinterTest {
         Map<Integer, Long> squads = after.women().market().contracts().stream()
                 .collect(Collectors.groupingBy(Contract::clubId, Collectors.counting()));
         after.women().divisions().keySet().forEach(side ->
-                assertTrue(squads.getOrDefault(side, 0L) >= MarketRules.MIN_ROSTER, side + " has a squad"));
+                assertTrue(squads.getOrDefault(side, 0L) >= CricketSport.SQUADS.minimum(), side + " has a squad"));
         // Only the pyramid's sides sign anyone
         assertEquals(after.women().divisions().keySet(), squads.keySet());
     }

@@ -1,5 +1,6 @@
 package org.merrihurst.career;
 
+import org.merrihurst.subtletungsten.league.cricket.CricketSport;
 import org.merrihurst.subtletungsten.service.CareerService;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.engine.RainForecast;
@@ -91,7 +92,7 @@ class OwnMatchFidelityTest {
     @Test
     void goodPlayersMakeStarsOfAWeakerDivisionsClubs() {
         Career career = Worlds.founded();
-        var book = MarketBook.open(career.market(), 0);
+        var book = MarketBook.open(career.market(), CricketSport.SQUADS, 0);
         int club = book.clubs().getFirst().clubId();
 
         assertTrue(WeeklyBoards.stars(book, club, CountyPyramid.NATIONAL_NORTH) >= WeeklyBoards.stars(book, club, CountyPyramid.ONE));

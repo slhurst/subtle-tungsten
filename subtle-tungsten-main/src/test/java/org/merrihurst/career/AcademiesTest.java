@@ -100,7 +100,7 @@ class AcademiesTest {
         LeaguePlayer young = aged(model, next + 2, 17, 30);
         LeaguePlayer yours = aged(model, next + 3, Academy.LEAVING_AGE, 99);
         // Room for the promising one at the computer's club
-        MarketBook book = MarketBook.open(founded.market(), 0);
+        MarketBook book = MarketBook.open(founded.market(), CricketSport.SQUADS, 0);
         Set<Integer> dropped = new HashSet<>(book.ownPlayers(computer).stream().skip(20).map(LeaguePlayer::id)
                 .toList());
         MarketState market = founded.market();
@@ -132,7 +132,7 @@ class AcademiesTest {
         Career founded = Worlds.founded();
         int computer = founded.competition().divisions().keySet().stream().filter(id -> id != KENT).sorted()
                 .findFirst().orElseThrow();
-        MarketBook book = MarketBook.open(founded.market(), 0);
+        MarketBook book = MarketBook.open(founded.market(), CricketSport.SQUADS, 0);
         LeaguePlayer best = book.ownPlayers(computer).stream()
                 .max(java.util.Comparator.comparingInt(p -> PlayerValuation.ability(p))).orElseThrow();
         LeaguePlayer prodigy = aged(best, PlayerIds.nextMan(founded), 18, 99);
@@ -170,7 +170,7 @@ class AcademiesTest {
         List<Contract> contracts = new ArrayList<>(state.contracts());
         int have = (int) contracts.stream().filter(c -> c.clubId() == KENT).count();
         int id = PlayerIds.nextMan(founded) + 100;
-        for (int i = have; i < org.merrihurst.career.market.MarketRules.MAX_ROSTER; i++, id++) {
+        for (int i = have; i < CricketSport.SQUADS.maximum(); i++, id++) {
             players.add(aged(youngster, id, 25, 60));
             contracts.add(new Contract(id, KENT, 10_000, state.season() + 1, true));
         }

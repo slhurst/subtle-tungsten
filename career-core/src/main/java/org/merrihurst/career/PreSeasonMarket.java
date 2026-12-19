@@ -36,7 +36,7 @@ final class PreSeasonMarket implements PreSeasonStep {
         for (int round = 0; round < Rollover.PRE_SEASON_ROUNDS; round++) {
             MarketState state = Treasury.sync(current);
             Newcomers newcomers = new Newcomers(current, repository, players);
-            MarketRound traded = ComputerMarket.trade(state, 0, current.userClubs(),
+            MarketRound traded = ComputerMarket.trade(state, career.sport().squads(), 0, current.userClubs(),
                     Streams.of(current.seed(), Purpose.MARKET, current.season(), 0, round),
                     newcomers.stopgaps(0, round), current.difficulty());
             Career moved = current.withMarket(traded.state())
@@ -45,7 +45,7 @@ final class PreSeasonMarket implements PreSeasonStep {
             approaches.addAll(traded.approaches());
             current = moved.withMoney(Treasury.postDeals(current.money(), traded.deals(), current.season(), 0));
         }
-        MarketBook book = MarketBook.open(Treasury.sync(current), 0);
+        MarketBook book = MarketBook.open(Treasury.sync(current), career.sport().squads(), 0);
         Newcomers newcomers = new Newcomers(current, repository, players);
         Stopgaps stopgaps = newcomers.stopgaps(0, Rollover.PRE_SEASON_ROUNDS);
         for (var club : book.clubs()) {

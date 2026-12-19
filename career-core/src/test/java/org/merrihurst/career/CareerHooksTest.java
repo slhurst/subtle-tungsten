@@ -57,7 +57,7 @@ class CareerHooksTest {
     private static Sport with(List<CareerHooks> hooks) {
         Sport sport = FOUNDED.sport();
         return new Sport(sport.name(), sport.pyramid(), sport.formats(), sport.structure(), sport.table(),
-                sport.points(), sport.championship(), sport.players(), sport.conditioning(), sport.lineUp(),
+                sport.points(), sport.championship(), sport.players(), sport.conditioning(), sport.lineUp(), sport.squads(),
                 sport.athletes(), sport.statBook(), sport.glossary(), sport.coachRoles(), sport.sponsorSlots(), sport.extensions(),
                 sport.weeklySteps(), sport.honours(), hooks);
     }

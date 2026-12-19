@@ -92,7 +92,7 @@ public final class Treasury {
                     ClubFinances finances = career.money().finances().get(ClubIds.clubOf(clubId));
                     long budget = career.management().targetsFor(clubId)
                             .map(t -> t.wageBudget())
-                            .orElse(PlayerValuation.averageWage(division) * 22);
+                            .orElse(PlayerValuation.averageWage(division) * career.sport().squads().target());
                     return new MarketClub(clubId, division, budget, finances == null ? 0 : finances.balance(),
                             finances != null && finances.embargoed());
                 })

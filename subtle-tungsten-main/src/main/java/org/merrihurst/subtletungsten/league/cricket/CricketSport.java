@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.league.cricket;
 import java.util.List;
 
 import org.merrihurst.career.competition.PlayerChampionship;
+import org.merrihurst.career.market.SquadSizes;
 import org.merrihurst.career.sport.Sport;
 import org.merrihurst.subtletungsten.league.cricket.PointsSystem;
 import org.merrihurst.subtletungsten.league.cricket.groundspeople.Groundstaff;
@@ -25,10 +26,17 @@ public class CricketSport {
      * the instances here needn't be the beans other classes are given. {@code CareerMapper} gives this constant, not the
      * bean, to every career it reads, so a test that swaps the bean still reads careers back as cricket's.
      */
+    /**
+     * A county's squad: an XI and two more who travel, a roster of 18 to 28, of whom the computer's clubs keep 22, at
+     * least nine of them home players so that an XI with its two overseas players can always be picked, and fifteen on
+     * full-time contracts in the League.
+     */
+    public static final SquadSizes SQUADS = new SquadSizes(11, 13, 18, 22, 28, 9, 15);
+
     public static final Sport SPORT = new Sport("cricket", CountyPyramid.PYRAMID, CricketFormats.ALL,
             CricketCompetitions.INSTANCE, CricketTable.RULES, PointsSystem.STANDARD,
             PlayerChampionship.NONE, new CricketPlayerModel(), CricketConditioning.INSTANCE,
-            CricketLineUp.INSTANCE, CricketAthletes.INSTANCE,
+            CricketLineUp.INSTANCE, SQUADS, CricketAthletes.INSTANCE,
             CricketStatBook.INSTANCE, CricketGlossary.GLOSSARY, CricketCoaches.ROLES, CricketSponsors.SLOTS,
             List.of(Groundstaff.EXTENSION, RecordBook.EXTENSION, Matchups.EXTENSION, Feats.EXTENSION),
             List.of(new WeeklyPitches(), new WeeklyOverRates(), new ResultsNews()), CricketHonours.INSTANCE,

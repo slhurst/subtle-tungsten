@@ -8,6 +8,7 @@ import java.util.Objects;
 
 import org.merrihurst.career.coaches.CoachRoles;
 import org.merrihurst.career.finance.SponsorSlots;
+import org.merrihurst.career.market.SquadSizes;
 import org.merrihurst.career.competition.CompetitionStructure;
 import org.merrihurst.career.competition.PlayerChampionship;
 import org.merrihurst.career.competition.PointsRule;
@@ -41,6 +42,8 @@ import org.merrihurst.career.model.Pyramid;
  * @param players    how a player develops and ages
  * @param conditioning what playing does to a player's form, tiredness and fitness
  * @param lineUp     whom a side fields
+ * @param squads     how big its squads are, which the market's limits go by: cricket's are some two dozen for an XI,
+ *                   a motorsport's a handful of drivers for its two cars
  * @param athletes   how a new player's attributes are made up
  * @param statBook   which of a player's figures the pages show
  * @param glossary   the words the pages borrow
@@ -56,7 +59,7 @@ import org.merrihurst.career.model.Pyramid;
  */
 public record Sport(String name, Pyramid pyramid, List<CompetitionFormat> formats, CompetitionStructure structure,
                     TableRules table, PointsRule points, PlayerChampionship championship,
-                    PlayerModel players, Conditioning conditioning, LineUp lineUp,
+                    PlayerModel players, Conditioning conditioning, LineUp lineUp, SquadSizes squads,
                     AthleteGenerator athletes, StatBook statBook, Glossary glossary, CoachRoles coachRoles,
                     SponsorSlots sponsorSlots,
                     List<Extension<?>> extensions, List<WeeklyStep> weeklySteps,
@@ -73,6 +76,11 @@ public record Sport(String name, Pyramid pyramid, List<CompetitionFormat> format
         Objects.requireNonNull(players, "players");
         Objects.requireNonNull(conditioning, "conditioning");
         Objects.requireNonNull(lineUp, "lineUp");
+        Objects.requireNonNull(squads, "squads");
+        if (squads.side() != lineUp.size()) {
+            throw new IllegalArgumentException("A squad's side of " + squads.side() + " isn't the line-up's "
+                    + lineUp.size());
+        }
         Objects.requireNonNull(athletes, "athletes");
         Objects.requireNonNull(statBook, "statBook");
         Objects.requireNonNull(glossary, "glossary");

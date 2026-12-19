@@ -57,8 +57,6 @@ public final class WomensSeason {
     private static final int SCHEDULE = 1;
     private static final int FORM = 2;
     private static final int CUP_DRAW = 4;
-    /** How many players' average wages a side's wage budget is, as the treasury gives a club without a target. */
-    private static final int SQUAD = 22;
 
     private WomensSeason() {
     }
@@ -91,7 +89,7 @@ public final class WomensSeason {
                     int club = ClubIds.clubOf(entry.getKey());
                     ClubFinances finances = career.money().finances().get(club);
                     long budget = career.management().targetsFor(entry.getKey()).map(t -> t.wageBudget())
-                            .orElse(PlayerValuation.averageWage(entry.getValue()) * SQUAD);
+                            .orElse(PlayerValuation.averageWage(entry.getValue()) * career.sport().squads().target());
                     return new MarketClub(entry.getKey(), entry.getValue(), budget,
                             finances == null ? 0 : Math.round(finances.balance() * cashShare(career, entry)),
                             finances != null && finances.embargoed());
@@ -300,7 +298,7 @@ public final class WomensSeason {
             this.career = career;
             Career view = view(career);
             matchday = events.matchday(view, new Clubs(repository, view),
-                    MarketBook.open(view.market(), career.week()), choices);
+                    MarketBook.open(view.market(), career.sport().squads(), career.week()), choices);
             view.market().players().forEach(p -> everyone.put(p.id(), p));
             career.women().outside().forEach(r -> r.players().forEach(p -> everyone.put(p.id(), p)));
             view.competition().divisions().forEach((side, division) -> {

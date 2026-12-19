@@ -2,6 +2,7 @@ package org.merrihurst.career;
 
 import org.merrihurst.career.honours.Honour;
 import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
+import org.merrihurst.subtletungsten.league.cricket.CricketSport;
 import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.league.cricket.OwnMatches;
 import org.merrihurst.subtletungsten.model.MatchWeather;
@@ -445,7 +446,7 @@ class CareerEngineTest {
         ordinary.put(outside, Popularity.ORDINARY);
         Career career = founded.withMoney(founded.money().withPopularity(ordinary));
         Career settled = CareerEngine.withStarsFollowing(career);
-        MarketBook book = MarketBook.open(career.market(), 0);
+        MarketBook book = MarketBook.open(career.market(), CricketSport.SQUADS, 0);
         for (var club : book.clubs()) {
             int stars = WeeklyBoards.stars(book, club.clubId(), club.division());
             assertEquals(Popularity.ORDINARY.established(stars), settled.money().popularity().get(club.clubId()));
