@@ -7,13 +7,13 @@ import org.merrihurst.subtletungsten.league.market.MarketRound;
 import org.merrihurst.subtletungsten.league.market.MarketState;
 import org.merrihurst.subtletungsten.league.market.SeasonEnd;
 import org.merrihurst.subtletungsten.league.market.Stopgaps;
-import org.merrihurst.subtletungsten.league.squad.PlayerModel;
 import org.merrihurst.subtletungsten.league.squad.PlayerCondition;
+import org.merrihurst.subtletungsten.league.squad.PlayerModel;
+import org.merrihurst.subtletungsten.league.world.ClubDirectory;
 import org.merrihurst.subtletungsten.league.world.YoungPlayers;
 import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.Contract;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
-import org.merrihurst.subtletungsten.repository.ClubRepository;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -73,7 +73,7 @@ final class WomensWinter {
      * @param coaching what each women's side's coaches did for it over the season, by side id
      * @param news     what the user is told of their own players
      */
-    static Career winter(Career career, Map<Integer, Coaching> coaching, ClubRepository repository,
+    static Career winter(Career career, Map<Integer, Coaching> coaching, ClubDirectory repository,
                          YoungPlayers players, PlayerModel model, List<NewsItem> news) {
         if (career.women().divisions().isEmpty()) {
             return career;
@@ -88,7 +88,7 @@ final class WomensWinter {
      * her club's coaching and pavilion, and some retire or, long without a side, drift out of the game. The sides
      * outside the pyramid stand still, as the men's amateurs do.
      */
-    static Career develop(Career career, Map<Integer, Coaching> coaching, ClubRepository repository,
+    static Career develop(Career career, Map<Integer, Coaching> coaching, ClubDirectory repository,
                           PlayerModel model, List<NewsItem> news) {
         Clubs clubs = new Clubs(repository, WomensSeason.view(career));
         RandomGenerator random = Streams.of(career.seed(), Purpose.WOMEN, career.season(), DEVELOPMENT);
@@ -141,7 +141,7 @@ final class WomensWinter {
      * Contracts that run out, and the renewals and free signings of the sides that must have a roster, then the
      * academies' leavers, promoted or let go.
      */
-    private static Career contracts(Career career, ClubRepository repository, YoungPlayers players,
+    private static Career contracts(Career career, ClubDirectory repository, YoungPlayers players,
                                     List<NewsItem> news) {
         Newcomers newcomers = Newcomers.women(career, repository, players);
         SeasonEnd end = ComputerMarket.endSeason(WomensSeason.view(career).market(), career.userClubs(),
@@ -157,7 +157,7 @@ final class WomensWinter {
      * The pre-season window, after the men's: a few rounds of the computer sides' business, then signing for any side
      * short of one.
      */
-    static Career preSeason(Career career, ClubRepository repository, YoungPlayers players) {
+    static Career preSeason(Career career, ClubDirectory repository, YoungPlayers players) {
         if (career.women().divisions().isEmpty()) {
             return career;
         }
@@ -172,7 +172,7 @@ final class WomensWinter {
      * A week's business before the women's play, as the men's is ({@link WeeklyMarket#business}): the mid-season
      * window's rounds, and signing for any side that can't field one.
      */
-    static Career business(Career career, int week, ClubRepository repository, YoungPlayers players) {
+    static Career business(Career career, int week, ClubDirectory repository, YoungPlayers players) {
         if (career.women().divisions().isEmpty()) {
             return career;
         }
@@ -180,7 +180,7 @@ final class WomensWinter {
         return fill(traded, week, 1, repository, players);
     }
 
-    private static Career trade(Career career, int week, int round, ClubRepository repository,
+    private static Career trade(Career career, int week, int round, ClubDirectory repository,
                                 YoungPlayers players) {
         Newcomers newcomers = Newcomers.women(career, repository, players);
         MarketRound traded = ComputerMarket.trade(WomensSeason.view(career).market(), week, career.userClubs(),
@@ -191,7 +191,7 @@ final class WomensWinter {
                 .withMoney(Treasury.postDeals(career.money(), traded.deals(), career.season(), week));
     }
 
-    private static Career fill(Career career, int week, int round, ClubRepository repository,
+    private static Career fill(Career career, int week, int round, ClubDirectory repository,
                                YoungPlayers players) {
         Newcomers newcomers = Newcomers.women(career, repository, players);
         MarketBook book = MarketBook.open(WomensSeason.view(career).market(), week);

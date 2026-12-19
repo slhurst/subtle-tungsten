@@ -16,12 +16,12 @@ import org.merrihurst.subtletungsten.league.market.ComputerMarket;
 import org.merrihurst.subtletungsten.league.market.Deal;
 import org.merrihurst.subtletungsten.league.market.MarketAccounts;
 import org.merrihurst.subtletungsten.league.market.MarketBook;
+import org.merrihurst.subtletungsten.league.world.ClubDirectory;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
-import org.merrihurst.subtletungsten.repository.ClubRepository;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -42,11 +42,11 @@ final class WeeklyMoney implements WeeklyStep {
      */
     static final int FILLS_KEPT = 8;
 
-    private final ClubRepository repository;
+    private final ClubDirectory repository;
     private final IncomeSource income;
     private final MoneyObserver observer;
 
-    WeeklyMoney(ClubRepository repository, IncomeSource income, MoneyObserver observer) {
+    WeeklyMoney(ClubDirectory repository, IncomeSource income, MoneyObserver observer) {
         this.repository = repository;
         this.income = income;
         this.observer = observer;

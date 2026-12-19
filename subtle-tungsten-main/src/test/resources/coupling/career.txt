@@ -22,7 +22,6 @@ league.career -> model.pitch.PitchType
 league.career -> model.players.Squad
 league.career -> org.springframework.beans.factory.annotation.Autowired
 league.career -> org.springframework.stereotype.Component
-league.career -> repository.ClubRepository
 
 league.commerce -> league.cricket.CricketFormats
 

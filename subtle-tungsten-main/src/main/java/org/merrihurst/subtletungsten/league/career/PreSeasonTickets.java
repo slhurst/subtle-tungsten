@@ -2,7 +2,7 @@ package org.merrihurst.subtletungsten.league.career;
 
 import org.merrihurst.subtletungsten.league.finance.FinanceEngine;
 import org.merrihurst.subtletungsten.league.finance.TicketPrices;
-import org.merrihurst.subtletungsten.repository.ClubRepository;
+import org.merrihurst.subtletungsten.league.world.ClubDirectory;
 
 import java.util.HashMap;
 import java.util.List;
@@ -13,10 +13,10 @@ import java.util.Map;
  */
 final class PreSeasonTickets implements PreSeasonStep {
 
-    private final ClubRepository repository;
+    private final ClubDirectory repository;
     private final ClubChoicesFor choices;
 
-    PreSeasonTickets(ClubRepository repository, ClubChoicesFor choices) {
+    PreSeasonTickets(ClubDirectory repository, ClubChoicesFor choices) {
         this.repository = repository;
         this.choices = choices;
     }

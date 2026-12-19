@@ -1,7 +1,7 @@
 package org.merrihurst.subtletungsten.league.career;
 
-import org.merrihurst.subtletungsten.league.cricket.Matchmaking;
 import org.merrihurst.subtletungsten.league.cricket.Cricketer;
+import org.merrihurst.subtletungsten.league.cricket.Matchmaking;
 import org.merrihurst.subtletungsten.league.cricket.Role;
 import org.merrihurst.subtletungsten.league.cricket.SquadSelector;
 import org.merrihurst.subtletungsten.league.market.MarketBook;
@@ -13,11 +13,11 @@ import org.merrihurst.subtletungsten.league.squad.InjuryRisk;
 import org.merrihurst.subtletungsten.league.squad.PlayerCondition;
 import org.merrihurst.subtletungsten.league.squad.SeasonDays;
 import org.merrihurst.subtletungsten.league.squad.Selection;
+import org.merrihurst.subtletungsten.league.world.ClubDirectory;
 import org.merrihurst.subtletungsten.model.league.Contract;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.model.players.Squad;
-import org.merrihurst.subtletungsten.repository.ClubRepository;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
@@ -50,9 +50,9 @@ public final class SquadDesk {
     /** The confidence, either way, at which a player is called confident or out of touch rather than steady. */
     private static final double CONFIDENT = 1.0 / 3;
 
-    private final ClubRepository repository;
+    private final ClubDirectory repository;
 
-    public SquadDesk(ClubRepository repository) {
+    public SquadDesk(ClubDirectory repository) {
         this.repository = repository;
     }
 
