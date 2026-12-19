@@ -45,7 +45,9 @@ public record LeagueTable(Division division, List<Standing> standings) {
             withResults.add(new TableRules.Counted(fixture, result));
             fixture.entrants().forEach(club -> tallies.get(club).add(fixture.format(), result.classification()));
         }
-        TableRules.Counting counting = rules.count(clubIds, withResults, system);
+        // The table pays from the whole result, so that a rule can read more of an event than its order
+        PointsRule paid = (event, finish, entrant) -> system.points(event, played.get(event.id()), entrant);
+        TableRules.Counting counting = rules.count(clubIds, withResults, paid);
         Map<Integer, Integer> deducted = new HashMap<>();
         for (PointsDeduction deduction : deductions) {
             if (tallies.containsKey(deduction.clubId())) {
@@ -53,7 +55,7 @@ public record LeagueTable(Division division, List<Standing> standings) {
             }
         }
 
-        Standings table = Standings.of(clubIds, events, system, deducted, counting.tieBreaks(), lots);
+        Standings table = Standings.of(clubIds, events, paid, deducted, counting.tieBreaks(), lots);
 
         List<Standing> standings = new ArrayList<>();
         for (int club : table.order()) {

@@ -27,7 +27,7 @@ These were decided by Sam on 2026-12-18 and shouldn't be reopened without asking
 | 6. Extensions | Done | #413, #416 |
 | 7. Module split | Not started | |
 | 8. Web | In progress: no cricket word left on the core's pages; cricket's own pages move in phase 7 | #425, #426, #433, #435, #437 |
-| 9. Proof: a minimal motorsport | Not started | |
+| 9. Proof: a minimal motorsport | In progress: the sport and its seasons played seam by seam; founding a career with it waits for phase 5 | |
 
 ## Where the code stood when this was written
 
@@ -434,3 +434,48 @@ Add what later phases need to know here: where a seam ended up different from th
   motorsport's `Beginnings` would make up past champions from a ladder of series. `ClubMove` and `SeasonMovement` (a
   club's move between divisions, and a season's) are the core's `competition`'s, since a ladder moves too; the rule
   that settles them (`PromotionRelegation`) is the versus layer's.
+
+### The proof (phase 9, before a career can be founded with it)
+
+- **The motorsport is in the test tree**, `league.motorsport` under `subtle-tungsten-main/src/test`, to move to the
+  core's tests in phase 7. `Motorsport.SPORT` is a `Sport` of a ladder of three series (`Ladder`), one format (a race
+  that always has a winner), a calendar of races at circuits with every team of a series in each and no cup
+  (`RaceCalendar`), the constructors' championship as a division's table (`Championship`), drivers who improve while
+  young and fade past thirty-three (`DriverModel`, `Drivers`), form and crash injuries (`Fitness`), two cars and a
+  reserve (`Cockpits`), a driver's pace and racecraft for the pages (`Timing`), and the car's development as an
+  extension (`Garage`, with its cost on its own ledger line, `MotorsportLine.CAR_DEVELOPMENT`). `Race` plays a race
+  over many entrants from the drivers, the cars and chance. `MotorsportSeasonsTest` plays three seasons through the
+  sport's seams alone and checks the tables, both championships, the money, the cars and the ladder.
+- **The guard rail is `CouplingTest.MOTORSPORT`.** The motorsport may use only the core: not cricket, the versus layer,
+  the cricket-leaning packages or the app. `motorsport.txt` lists what the core still forces on it (only
+  `model.Category`, which phase 7 moves).
+- **A table pays from the whole result.** `PointsRule` saw only the classification, but a constructors' points are its
+  cars', which only the result's performances hold. It now has a second method, given the `FixtureResult`, which by
+  default asks the classification as before; `LeagueTable` asks that one. Cricket's tables are as they were.
+- **What fitted as planned.** A fixture of many entrants and its `Classification`; payloads for a race's detail
+  (`Grid`) and a driver's figures (`RaceFigures`); `Standings` for the drivers' championship over a classification of
+  drivers the sport builds from the payload; `TableRules` for wins and podiums; a structure with no cup and no
+  movement of teams; and the car as an extension slot with its own `LedgerLine`.
+- **What didn't, still open:**
+  - **A career can't be founded with it yet.** `EventPlayer` takes cricket's `FixtureSetup`, which the weekly loop
+    builds with cricket's `Matchmaking`, so a race isn't an `EventPlayer` and the proof plays its seasons itself.
+    `CareerEngine.found` also reads the static county clubs (`ClubRepository`), generates a cricket world
+    (`WorldGenerator`, `Academies`) and founds the women's sides. The weekly and pre-season steps aren't open to a
+    sport, so the car's weekly step has nowhere to go in the career's week. The first and the last are phase 5's
+    remaining work; founding goes with phase 7's clubs behind an interface.
+  - **A career's points are cricket's.** `Tables.of` counts a division with the `PointsSystem` on `Competition`, which
+    is cricket's per format, not the sport's.
+  - **The drivers' championship is the sport's own.** A fixture's entrants are clubs, so the core's table is the
+    constructors'; a standing of players is `Standings` over the sport's own classification, with nowhere on the
+    career to keep it or a page to show it.
+  - **Players don't climb.** The structure moves clubs (`ClubMove`); a driver moving up the ladder is a transfer, which
+    the proof does by its own rule. In a career it would be the market's, and the market knows nothing of a ladder.
+  - **Cricket's shape in the seams:** `Selection.keeperId` makes the lead driver stand in as a keeper;
+    `AthleteGenerator` is given a `PlayerBrief` with cricket's `PlayerRole`, which the motorsport ignores;
+    `CareerLine` is cricket's figures, so `Timing`'s brief and full figures are empty; `CompetitionStructure.schedule`
+    is given last season's four-day fixtures, and `drawCup` and `cupRoundLabel` have to refuse for a sport without a
+    cup; `IncomeSource` needs a whole `Career` and the app's `Clubs`, so the proof pays its sponsors and prize money on
+    the career's own `SPONSORSHIP` and `PRIZE` lines directly.
+- **`QuickFixtures` stays** the stand-in sport for the career's tests until a career can be founded with the
+  motorsport: it stands in for cricket's fixtures inside the cricket career's loop, which the motorsport can't run.
+
