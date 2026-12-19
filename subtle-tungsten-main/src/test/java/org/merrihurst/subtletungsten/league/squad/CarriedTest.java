@@ -5,6 +5,7 @@ import org.merrihurst.subtletungsten.league.cricket.AfterFixture;
 import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.cricket.CricketConditioning;
 import org.merrihurst.subtletungsten.league.cricket.CricketFigures;
+import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.league.cricket.SquadSelector;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Fixture;
@@ -33,9 +34,9 @@ class CarriedTest {
         Map<Integer, PlayerCondition> good = Map.of();
         Map<Integer, PlayerCondition> bad = Map.of();
         for (int i = 0; i < 4; i++) {
-            good = AfterFixture.conditions(good, PLAYERS, SquadFixtures.fixture(CompetitionFormat.FOUR_DAY),
+            good = AfterFixture.conditions(good, PLAYERS, SquadFixtures.fixture(CricketFormats.FOUR_DAY),
                     SquadFixtures.result(4, SquadFixtures.performance(1, 2, 2, 150, 0, 0, 0)));
-            bad = AfterFixture.conditions(bad, PLAYERS, SquadFixtures.fixture(CompetitionFormat.FOUR_DAY),
+            bad = AfterFixture.conditions(bad, PLAYERS, SquadFixtures.fixture(CricketFormats.FOUR_DAY),
                     SquadFixtures.result(4, SquadFixtures.performance(1, 2, 2, 0, 0, 0, 0)));
         }
         assertTrue(good.get(1).confidence() > 0.5, "good " + good.get(1));
@@ -53,7 +54,7 @@ class CarriedTest {
 
     @Test
     void goodPerformancesRaiseFormAndBadOnesLowerIt() {
-        for (CompetitionFormat format : CompetitionFormat.values()) {
+        for (CompetitionFormat format : CricketFormats.ALL) {
             Map<Integer, PlayerCondition> good = after(format, 200, 20, 8);
             Map<Integer, PlayerCondition> bad = after(format, 0, 220, 0);
             assertTrue(good.get(1).form() > 0 && bad.get(1).form() < 0, format.toString());
@@ -64,7 +65,7 @@ class CarriedTest {
     @Test
     void aSmallNotOutDoesNoHarm() {
         Map<Integer, PlayerCondition> conditions = AfterFixture.conditions(Map.of(), PLAYERS,
-                SquadFixtures.fixture(CompetitionFormat.T20),
+                SquadFixtures.fixture(CricketFormats.T20),
                 SquadFixtures.result(1, SquadFixtures.performance(1, 1, 0, 2, 0, 0, 0),
                         SquadFixtures.performance(2, 0, 0, 0, 0, 0, 0)));
         assertEquals(0, conditions.get(1).form());
@@ -73,7 +74,7 @@ class CarriedTest {
 
     @Test
     void bowlingTiresAndRestRecovers() {
-        PlayerCondition tired = after(CompetitionFormat.FOUR_DAY, 10, 50, 2).get(2);
+        PlayerCondition tired = after(CricketFormats.FOUR_DAY, 10, 50, 2).get(2);
         assertEquals(20, tired.load(), 1e-9);
         assertEquals(3, tired.asOfDay());
         assertEquals(20, CricketConditioning.tiredness(tired).workload(), 1e-9);
@@ -84,7 +85,7 @@ class CarriedTest {
     @Test
     void medicalSpendingLightensWhatAMatchLeaves() {
         var result = SquadFixtures.result(4, SquadFixtures.performance(2, 0, 0, 0, 120, 50, 2));
-        Fixture fixture = SquadFixtures.fixture(CompetitionFormat.FOUR_DAY);
+        Fixture fixture = SquadFixtures.fixture(CricketFormats.FOUR_DAY);
         // The performances are club 1's
         assertEquals(20, AfterFixture.conditions(Map.of(), PLAYERS, fixture, result, Map.of(1, 1.0)).get(2).load(),
                 1e-9);
@@ -103,9 +104,9 @@ class CarriedTest {
 
     @Test
     void aSecondFixtureAddsToTheFirst() {
-        Map<Integer, PlayerCondition> first = after(CompetitionFormat.FOUR_DAY, 10, 50, 2);
+        Map<Integer, PlayerCondition> first = after(CricketFormats.FOUR_DAY, 10, 50, 2);
         Map<Integer, PlayerCondition> second = AfterFixture.conditions(first, PLAYERS,
-                SquadFixtures.fixture(CompetitionFormat.T20),
+                SquadFixtures.fixture(CricketFormats.T20),
                 SquadFixtures.result(1, SquadFixtures.performance(2, 0, 0, 0, 24, 30, 1)));
         assertTrue(second.get(2).load() > 20);
         assertEquals(2, second.get(2).appearances());
@@ -114,7 +115,7 @@ class CarriedTest {
 
     @Test
     void unknownPlayersAreRejected() {
-        Fixture fixture = SquadFixtures.fixture(CompetitionFormat.T20);
+        Fixture fixture = SquadFixtures.fixture(CricketFormats.T20);
         var result = SquadFixtures.result(1, SquadFixtures.performance(9, 0, 0, 0, 0, 0, 0));
         assertThrows(IllegalArgumentException.class,
                 () -> AfterFixture.conditions(Map.of(), PLAYERS, fixture, result));
@@ -122,14 +123,14 @@ class CarriedTest {
 
     @Test
     void daysFollowTheWeeksSlots() {
-        Fixture semiPro = new Fixture(3, 2030, 2, CompetitionFormat.FOUR_DAY, CountyPyramid.NATIONAL_NORTH, 0, 1, 2, false);
+        Fixture semiPro = new Fixture(3, 2030, 2, CricketFormats.FOUR_DAY, CountyPyramid.NATIONAL_NORTH, 0, 1, 2, false);
         assertEquals(11, SeasonDays.start(semiPro));
         assertEquals(14, SeasonDays.end(semiPro, 4));
         assertEquals(11, SeasonDays.end(semiPro, 0));
-        assertEquals(12, SeasonDays.start(new Fixture(3, 2030, 2, CompetitionFormat.T20, CountyPyramid.NATIONAL_SOUTH, 0,
+        assertEquals(12, SeasonDays.start(new Fixture(3, 2030, 2, CricketFormats.T20, CountyPyramid.NATIONAL_SOUTH, 0,
                 1, 2, false)));
-        assertEquals(4, SeasonDays.start(SquadFixtures.fixture(CompetitionFormat.T20)));
-        assertEquals(6, SeasonDays.start(SquadFixtures.fixture(CompetitionFormat.ONE_DAY)));
+        assertEquals(4, SeasonDays.start(SquadFixtures.fixture(CricketFormats.T20)));
+        assertEquals(6, SeasonDays.start(SquadFixtures.fixture(CricketFormats.ONE_DAY)));
         assertEquals(9, SeasonDays.start(SquadFixtures.cupTie(2)));
     }
 
@@ -158,17 +159,17 @@ class CarriedTest {
     @Test
     void careersAreKeptByCompetitionAndFormat() {
         var result = SquadFixtures.result(1, SquadFixtures.performance(1, 1, 1, 40, 12, 10, 2));
-        Fixture league = SquadFixtures.fixture(CompetitionFormat.ONE_DAY);
+        Fixture league = SquadFixtures.fixture(CricketFormats.ONE_DAY);
         Map<Integer, CareerRecord> careers = CareerRecord.after(Map.of(), league, result);
         careers = CareerRecord.after(careers, league, result);
         careers = CareerRecord.after(careers, SquadFixtures.cupTie(1), result);
-        careers = CareerRecord.after(careers, SquadFixtures.fixture(CompetitionFormat.T20), result);
+        careers = CareerRecord.after(careers, SquadFixtures.fixture(CricketFormats.T20), result);
 
         CareerRecord record = careers.get(1);
         assertEquals(4, record.total().matches());
-        assertEquals(3, record.in(CompetitionFormat.ONE_DAY).matches());
-        assertEquals(2, record.in(CountyPyramid.ONE, CompetitionFormat.ONE_DAY).matches());
-        assertEquals(1, record.inCup(CompetitionFormat.ONE_DAY).matches());
+        assertEquals(3, record.in(CricketFormats.ONE_DAY).matches());
+        assertEquals(2, record.in(CountyPyramid.ONE, CricketFormats.ONE_DAY).matches());
+        assertEquals(1, record.inCup(CricketFormats.ONE_DAY).matches());
         assertEquals(40, record.total().battingAverage());
         assertEquals(50, record.total().strikeRate());
         assertEquals(5, record.total().bowlingAverage());
@@ -184,28 +185,28 @@ class CarriedTest {
     @Test
     void eachSeasonIsKeptApartAndShownByFormat() {
         var result = SquadFixtures.result(1, SquadFixtures.performance(1, 1, 1, 40, 12, 10, 2));
-        Fixture league = SquadFixtures.fixture(CompetitionFormat.ONE_DAY);
-        Fixture nextSeason = new Fixture(9, league.season() + 1, 1, CompetitionFormat.ONE_DAY, CountyPyramid.TWO, 0, 1, 2,
+        Fixture league = SquadFixtures.fixture(CricketFormats.ONE_DAY);
+        Fixture nextSeason = new Fixture(9, league.season() + 1, 1, CricketFormats.ONE_DAY, CountyPyramid.TWO, 0, 1, 2,
                 false);
         Map<Integer, CareerRecord> careers = CareerRecord.after(Map.of(), league, result);
         careers = CareerRecord.after(careers, SquadFixtures.cupTie(1), result);
-        careers = CareerRecord.after(careers, SquadFixtures.fixture(CompetitionFormat.T20), result);
+        careers = CareerRecord.after(careers, SquadFixtures.fixture(CricketFormats.T20), result);
         careers = CareerRecord.after(careers, nextSeason, result);
         CareerRecord moved = careers.get(1).plus(nextSeason, new PlayerPerformance(1, 7, new CricketFigures(1, 0, 10,
                 10, 10, 0, 0, 0, 0, 0, 0)));
         CareerRecord old = new CareerRecord(List.of(new CareerRecord.Entry(0, 0, CountyPyramid.ONE,
-                CompetitionFormat.FOUR_DAY, CareerLine.of(result.performances().getFirst()))));
+                CricketFormats.FOUR_DAY, CareerLine.of(result.performances().getFirst()))));
         CareerRecord record = new CareerRecord(java.util.stream.Stream.concat(old.entries().stream(),
                 moved.entries().stream()).toList());
 
-        assertEquals(2, record.of(league.season()).stream().filter(e -> e.format() == CompetitionFormat.ONE_DAY)
+        assertEquals(2, record.of(league.season()).stream().filter(e -> CricketFormats.ONE_DAY.equals(e.format()))
                 .count(), "the cup and the league apart");
         List<CareerRecord.SeasonLine> seasons = record.seasons();
         assertEquals(List.of(league.season() + 1, league.season(), league.season()),
                 seasons.stream().map(CareerRecord.SeasonLine::season).toList(), "latest first, without the old");
         assertEquals(List.of(1, 7), seasons.getFirst().clubIds(), "moved during the season");
         assertEquals(50, seasons.getFirst().line().runs());
-        assertEquals(List.of(CompetitionFormat.ONE_DAY, CompetitionFormat.T20),
+        assertEquals(List.of(CricketFormats.ONE_DAY, CricketFormats.T20),
                 seasons.subList(1, 3).stream().map(CareerRecord.SeasonLine::format).toList());
         assertEquals(2, seasons.get(1).line().matches(), "league and cup together");
         assertEquals(6, record.total().matches(), "the old figures still count to the career");
@@ -214,7 +215,7 @@ class CarriedTest {
     @Test
     void stateSurvivesJson() {
         JsonMapper json = JsonMapper.builder().build();
-        Map<Integer, PlayerCondition> conditions = after(CompetitionFormat.T20, 30, 30, 1);
+        Map<Integer, PlayerCondition> conditions = after(CricketFormats.T20, 30, 30, 1);
         assertEquals(conditions, json.readValue(json.writeValueAsString(conditions),
                 new TypeReference<Map<Integer, PlayerCondition>>() {
                 }));
@@ -224,7 +225,7 @@ class CarriedTest {
                 new TypeReference<Map<Integer, CareerRecord>>() {
                 }));
         Selection selection = SquadSelector.select(SquadFixtures.roster(),
-                SquadFixtures.fixture(CompetitionFormat.T20));
+                SquadFixtures.fixture(CricketFormats.T20));
         assertEquals(selection, json.readValue(json.writeValueAsString(selection), Selection.class));
     }
 }

@@ -44,7 +44,7 @@ class DewTossCalibrationTest {
     @Test
     void theTossDoesNotSettleMatchesWithDew() {
         int fixtures = Integer.getInteger("calibration.dew", 300);
-        for (CompetitionFormat format : List.of(CompetitionFormat.ONE_DAY, CompetitionFormat.T20)) {
+        for (CompetitionFormat format : List.of(CricketFormats.ONE_DAY, CricketFormats.T20)) {
             // Won by the toss winner, and decided, with dew and without
             int[] won = new int[2];
             int[] decided = new int[2];
@@ -70,7 +70,7 @@ class DewTossCalibrationTest {
     }
 
     private List<Match> play(CompetitionFormat format, int fixtures) {
-        Random random = new Random(17L * format.ordinal() + 3);
+        Random random = new Random(17L * format.rank() + 3);
         List<FixtureSetup> setups = new ArrayList<>();
         long id = 1;
         while (setups.size() < fixtures) {

@@ -10,6 +10,7 @@ import java.util.Random;
 
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
+import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.model.league.Classification;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Fixture;
@@ -36,7 +37,7 @@ class StandingsTest {
 
     private void race(int... order) {
         // An event's ids are a fixture's for now; a race has no home side, so the first two are taken for its own
-        Fixture event = new Fixture(races.size(), 2027, races.size() + 1, CompetitionFormat.T20, CountyPyramid.ONE, 0,
+        Fixture event = new Fixture(races.size(), 2027, races.size() + 1, CricketFormats.T20, CountyPyramid.ONE, 0,
                 order[0], order[1], true);
         races.add(new Standings.Counted(event, Classification.finished(order)));
     }

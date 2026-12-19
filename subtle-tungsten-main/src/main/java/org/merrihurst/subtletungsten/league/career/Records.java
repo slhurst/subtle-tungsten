@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.career;
 
+import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.league.records.Achievement;
 import org.merrihurst.subtletungsten.league.records.Achievements;
 import org.merrihurst.subtletungsten.league.records.ClubLeaders;
@@ -160,11 +161,7 @@ public final class Records {
      */
     static String describe(RecordBook.Mark mark, Clubs clubs) {
         String game = (mark.category() == Category.WOMEN ? "women's " : "")
-                + switch (mark.format()) {
-            case FOUR_DAY -> "four-day";
-            case ONE_DAY -> "one-day";
-            case T20 -> "T20";
-        };
+                + CricketFormats.pick(mark.format(), "four-day", "one-day", "T20");
         String who = mark.holders().stream().map(RecordBook.Holder::name).collect(Collectors.joining(" and "));
         String side = clubs.club(mark.clubId()).name();
         return switch (mark.kind()) {

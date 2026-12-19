@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.league.career;
 
 import org.merrihurst.subtletungsten.league.cricket.CricketFigures;
+import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.league.cricket.FixtureSetup;
 import org.merrihurst.subtletungsten.league.cricket.FixtureSide;
 import org.merrihurst.subtletungsten.league.cricket.ScoreSummary;
@@ -28,7 +29,7 @@ final class QuickFixtures implements EventPlayer {
     @Override
     public PlayedFixture play(FixtureSetup setup) {
         SplittableRandom random = new SplittableRandom(setup.seed());
-        boolean fourDay = setup.fixture().format() == CompetitionFormat.FOUR_DAY;
+        boolean fourDay = CricketFormats.FOUR_DAY.equals(setup.fixture().format());
         double roll = random.nextDouble();
         Outcome outcome;
         if (roll < 0.45) {

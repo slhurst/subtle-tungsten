@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.league.finance;
 
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
+import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Contract;
 import org.merrihurst.subtletungsten.model.league.Division;
@@ -52,9 +53,9 @@ class FinanceEngineTest {
     @Test
     void homeDaysBringGateConcessionsAndHospitality() {
         ClubFinances after = FinanceEngine.settle(ClubFinances.opening(1, 0), week(1)
-                .withCricket(List.of(new HomeDay(1_000, 12, false, CompetitionFormat.ONE_DAY, null),
-                        new HomeDay(2_000, 12, true, CompetitionFormat.ONE_DAY, null),
-                        new HomeDay(0, 12, false, CompetitionFormat.ONE_DAY, null)), 2)).finances();
+                .withCricket(List.of(new HomeDay(1_000, 12, false, CricketFormats.ONE_DAY, null),
+                        new HomeDay(2_000, 12, true, CricketFormats.ONE_DAY, null),
+                        new HomeDay(0, 12, false, CricketFormats.ONE_DAY, null)), 2)).finances();
         TierEconomics tier = TierEconomics.of(CountyPyramid.FOUR);
         assertEquals(12_000, after.ledger().total(1900, LedgerCategory.GATE));
         assertEquals(Math.round(3_000 * tier.cateringPerHead()), after.ledger().total(1900, LedgerCategory.CATERING));

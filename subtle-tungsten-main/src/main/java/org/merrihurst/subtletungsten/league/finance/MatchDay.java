@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.finance;
 
+import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.model.Weather;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 
@@ -43,11 +44,7 @@ public record MatchDay(CompetitionFormat format, Support home, Support away, int
      * @return an ordinary day in the format's usual slot, dry and under cloud, between clubs that aren't rivals
      */
     public static MatchDay of(CompetitionFormat format, Support home, Support away, long ticketPrice, int capacity) {
-        DayOfWeek usual = switch (format) {
-            case FOUR_DAY -> DayOfWeek.TUESDAY;
-            case ONE_DAY -> DayOfWeek.SUNDAY;
-            case T20 -> DayOfWeek.FRIDAY;
-        };
+        DayOfWeek usual = CricketFormats.pick(format, DayOfWeek.TUESDAY, DayOfWeek.SUNDAY, DayOfWeek.FRIDAY);
         return new MatchDay(format, home, away, 0, false, false, usual, false, 0, false, true, Weather.Sky.CLOUDY,
                 0, false, ticketPrice, capacity, false);
     }

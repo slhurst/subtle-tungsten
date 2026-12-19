@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.competition;
 
+import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.model.league.Classification;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Fixture;
@@ -29,11 +30,7 @@ public record PointsSystem(FormatPoints fourDay, FormatPoints oneDay, FormatPoin
     }
 
     public FormatPoints of(CompetitionFormat format) {
-        return switch (format) {
-            case FOUR_DAY -> fourDay;
-            case ONE_DAY -> oneDay;
-            case T20 -> t20;
-        };
+        return CricketFormats.pick(format, fourDay, oneDay, t20);
     }
 
     @Override

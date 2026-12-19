@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.league.squad;
 
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
+import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
@@ -53,11 +54,11 @@ class TemperamentTest {
     void seasonsAtAClubAreCountedOnce() {
         CareerLine line = new CareerLine(1, 1, 0, 10, 12, 0, 0, 0, 0, 0, 0, 0);
         CareerRecord record = new CareerRecord(List.of(
-                new CareerRecord.Entry(2027, 5, CountyPyramid.TWO, CompetitionFormat.T20, line),
-                new CareerRecord.Entry(2027, 5, CountyPyramid.TWO, CompetitionFormat.FOUR_DAY, line),
-                new CareerRecord.Entry(2028, 5, CountyPyramid.TWO, CompetitionFormat.T20, line),
-                new CareerRecord.Entry(2029, 6, CountyPyramid.ONE, CompetitionFormat.T20, line),
-                new CareerRecord.Entry(0, 5, CountyPyramid.TWO, CompetitionFormat.T20, line)));
+                new CareerRecord.Entry(2027, 5, CountyPyramid.TWO, CricketFormats.T20, line),
+                new CareerRecord.Entry(2027, 5, CountyPyramid.TWO, CricketFormats.FOUR_DAY, line),
+                new CareerRecord.Entry(2028, 5, CountyPyramid.TWO, CricketFormats.T20, line),
+                new CareerRecord.Entry(2029, 6, CountyPyramid.ONE, CricketFormats.T20, line),
+                new CareerRecord.Entry(0, 5, CountyPyramid.TWO, CricketFormats.T20, line)));
         assertEquals(2, Temperament.seasonsAt(record, 5));
         assertEquals(1, Temperament.seasonsAt(record, 6));
         assertEquals(0, Temperament.seasonsAt(CareerRecord.NONE, 5));

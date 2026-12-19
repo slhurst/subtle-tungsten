@@ -406,7 +406,7 @@ public class FixtureSimulator implements EventPlayer {
     private static FixtureResult result(FixtureSetup setup, Match match, Team home, Team away, Verdict verdict,
                                         int daysPlayed) {
         List<PlayerPerformance> performances = Scoring.performances(match, setup.home(), setup.away());
-        boolean championship = setup.fixture().format() == CompetitionFormat.FOUR_DAY && !setup.fixture().isCup();
+        boolean championship = CricketFormats.FOUR_DAY.equals(setup.fixture().format()) && !setup.fixture().isCup();
         ScoreSummary card = new ScoreSummary(Scoring.score(match, home), Scoring.score(match, away),
                 Scoring.innings(match, setup.home(), setup.away()),
                 championship ? oversShort(match, home) : 0, championship ? oversShort(match, away) : 0);

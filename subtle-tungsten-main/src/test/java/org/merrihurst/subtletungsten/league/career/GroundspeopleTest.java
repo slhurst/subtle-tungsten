@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.league.career;
 
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.league.finance.Administration;
 import org.merrihurst.subtletungsten.league.finance.Cash;
 import org.merrihurst.subtletungsten.league.finance.ClubFinances;
@@ -95,7 +96,7 @@ class GroundspeopleTest {
     @Test
     void aSingleRequestLapsesAtTheWinterAndAStandingOneStays() {
         Career founded = Worlds.founded();
-        PitchRequests requests = PitchRequests.NONE.withStanding(1, CompetitionFormat.T20, PitchType.ROAD)
+        PitchRequests requests = PitchRequests.NONE.withStanding(1, CricketFormats.T20, PitchType.ROAD)
                 .withSingle(7L, PitchType.DUSTBOWL);
         Career asked = founded.withExtension(Groundstaff.EXTENSION,
                 founded.extension(Groundstaff.EXTENSION).withRequests(requests));

@@ -9,6 +9,7 @@ import org.merrihurst.subtletungsten.engine.RainForecast;
 import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.cricket.CricketAthletes;
 import org.merrihurst.subtletungsten.league.cricket.CricketConditioning;
+import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.league.cricket.FixtureSetup;
 import org.merrihurst.subtletungsten.league.cricket.FixtureSide;
 import org.merrihurst.subtletungsten.league.cricket.FixtureSimulator;
@@ -132,7 +133,7 @@ class MomentRateCalibrationTest {
 
     @Test
     void aFourDayMatchHasAboutOneBigMomentASession() {
-        Count count = play(CompetitionFormat.FOUR_DAY);
+        Count count = play(CricketFormats.FOUR_DAY);
         int session = MatchType.FOUR_DAY.getOversPerDay() / 3;
         double big = count.perOvers(MomentThreshold.BIG_MOMENTS, session);
         double all = count.perOvers(MomentThreshold.EVERY_WICKET_AND_SIX, session);
@@ -146,7 +147,7 @@ class MomentRateCalibrationTest {
 
     @Test
     void aT20InningsHasThreeOrFourBigMoments() {
-        Count count = play(CompetitionFormat.T20);
+        Count count = play(CricketFormats.T20);
         double big = count.perInnings(MomentThreshold.BIG_MOMENTS);
         double all = count.perInnings(MomentThreshold.EVERY_WICKET_AND_SIX);
         System.out.printf("Moment calibration, %d T20 matches: %.2f an innings by default (%s), %.2f with every"
