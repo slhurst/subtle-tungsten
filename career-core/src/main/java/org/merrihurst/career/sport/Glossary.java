@@ -16,23 +16,43 @@ import java.util.function.DoubleFunction;
  * @param groundStaff what spending on the ground staff does, given the spending as a share of the standard (1 being
  *                    the standard): sentences for the staff page. Motorsport, whose circuits aren't its teams': the
  *                    plain line, that they keep the team's base in order.
+ * @param sponsorLines the sport's lines among those that say who a sponsor is on the sponsors page
  */
-public record Glossary(String coaching, DoubleFunction<List<String>> groundStaff) {
+public record Glossary(String coaching, DoubleFunction<List<String>> groundStaff, SponsorLines sponsorLines) {
 
     /** What a sport whose ground staff change nothing says of them. */
     public static final DoubleFunction<List<String>> PLAIN_GROUND_STAFF =
             _ -> List.of("They keep the club's ground in order.");
 
     /**
+     * The lines about a sponsor that are about the sport, which follow its kind of business and town on the sponsors
+     * page, as in "a Leeds brewery, keen to be seen at the cricket".
+     *
+     * @param fan     about a sponsor keen on the sport. Motorsport: "keen to be seen at the races"
+     * @param founder about a sponsor whose founder took part in the sport, with {@code %d} for the year. Motorsport:
+     *                "its founder raced in %d"
+     */
+    public record SponsorLines(String fan, String founder) {
+        public SponsorLines {
+            Objects.requireNonNull(fan, "fan");
+            Objects.requireNonNull(founder, "founder");
+            if (!founder.contains("%d")) {
+                throw new IllegalArgumentException("founder names a year, as %d: " + founder);
+            }
+        }
+    }
+
+    /**
      * A sport whose ground staff change nothing on the day.
      */
-    public Glossary(String coaching) {
-        this(coaching, PLAIN_GROUND_STAFF);
+    public Glossary(String coaching, SponsorLines sponsorLines) {
+        this(coaching, PLAIN_GROUND_STAFF, sponsorLines);
     }
 
     public Glossary {
         Objects.requireNonNull(coaching, "coaching");
         Objects.requireNonNull(groundStaff, "groundStaff");
+        Objects.requireNonNull(sponsorLines, "sponsorLines");
         if (!coaching.strip().endsWith(".")) {
             throw new IllegalArgumentException("coaching is a sentence, which the page follows with the next: " + coaching);
         }

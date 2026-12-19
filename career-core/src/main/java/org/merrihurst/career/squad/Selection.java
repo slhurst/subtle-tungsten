@@ -7,7 +7,7 @@ import java.util.List;
  * {@code CricketLineUp}).
  *
  * @param squad    the match squad's player ids, the XI first
- * @param xi       the XI's player ids, in batting order
+ * @param xi       the XI's player ids, in the order the sport plays them, as cricket's batting order
  * @param specialistId the one player the sport's line-up needs in a place of their own, as cricket's keeps wicket, or
  *                     {@code null} for a sport whose line-up has none
  * @param captainId who captains, or {@code null} for whoever of the XI would best captain it, as the computer's

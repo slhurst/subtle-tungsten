@@ -13,7 +13,8 @@ public final class CricketGlossary {
     public static final Glossary GLOSSARY = new Glossary(
             "The batting and bowling coaches bring on what they coach, and the head coach the fielding and keeping, "
                     + "and the side's form in every match.",
-            share -> groundEffects(Groundkeeping.of(share)));
+            share -> groundEffects(Groundkeeping.of(share)),
+            new Glossary.SponsorLines("keen to be seen at the cricket", "its founder played for the county in %d"));
 
     private CricketGlossary() {
     }

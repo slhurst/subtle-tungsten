@@ -7,7 +7,7 @@ import org.merrihurst.career.model.Division;
  * are for one club.
  *
  * @param crowdFactor     how much of a club's support turns out at this level
- * @param ticketPrice     the going rate for a day's limited-overs cricket
+ * @param ticketPrice     the going rate for a day of the yardstick format, in cricket a limited-overs match
  * @param centralMoney    the share of the League's broadcasting deal
  * @param meritStep       the merit payment for each place finished above bottom
  * @param averageWage     the starting point for a player's wage

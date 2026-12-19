@@ -8,7 +8,7 @@ import java.util.List;
  * One club's row in a league table.
  *
  * @param position from 1 at the top
- * @param noResult matches with no result, including those abandoned without a ball bowled
+ * @param noResult matches with no result, including those abandoned before any play
  * @param points   after any deduction
  * @param deducted the points taken off
  * @param detail   what the sport's table shows of the club beyond these, which the core keeps without opening

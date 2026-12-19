@@ -8,12 +8,20 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class GlossaryTest {
 
+    private static final Glossary.SponsorLines LINES = CricketGlossary.GLOSSARY.sponsorLines();
+
     @Test
     void aSentenceEntryMustEndAsOne() {
         // The staff page follows the coaching entry with its next sentence, so one without a full stop would run on
-        assertThrows(IllegalArgumentException.class, () -> new Glossary("The driver coach brings on racecraft"));
-        assertThrows(NullPointerException.class, () -> new Glossary(null));
-        assertDoesNotThrow(() -> new Glossary(CricketGlossary.GLOSSARY.coaching()));
-        assertDoesNotThrow(() -> new Glossary("The driver coach brings on racecraft. "), "a space after it is still one");
+        assertThrows(IllegalArgumentException.class, () -> new Glossary("The driver coach brings on racecraft", LINES));
+        assertThrows(NullPointerException.class, () -> new Glossary(null, LINES));
+        assertDoesNotThrow(() -> new Glossary(CricketGlossary.GLOSSARY.coaching(), LINES));
+        assertDoesNotThrow(() -> new Glossary("The driver coach brings on racecraft. ", LINES), "a space after it is still one");
+    }
+
+    @Test
+    void aSponsorsFounderLineNamesAYear() {
+        assertThrows(IllegalArgumentException.class, () -> new Glossary.SponsorLines("keen", "its founder raced"));
+        assertThrows(NullPointerException.class, () -> new Glossary.SponsorLines(null, "its founder raced in %d"));
     }
 }

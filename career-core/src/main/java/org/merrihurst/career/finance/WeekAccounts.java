@@ -16,8 +16,8 @@ import java.util.Objects;
  * @param contracts    its players' contracts, loaned-in players' excluded
  * @param ground       its ground, with every stand, closed or not
  * @param sponsorships its deals
- * @param hostedDays     the days of cricket at its ground this week
- * @param travelDays   the days of cricket it played away
+ * @param hostedDays     the days of its sport's events at its ground this week
+ * @param travelDays   the days of events it played away
  * @param other        money from elsewhere: transfer and loan fees, cup prize money and gate shares, memberships,
  *                     merit payments and sponsors' bonuses
  * @param assets       the players it could be made to sell
@@ -44,7 +44,7 @@ public record WeekAccounts(int season, int week, Division division, List<Contrac
     }
 
     /**
-     * @return a week with no cricket and no one signed
+     * @return a week with no events and no one signed
      */
     public static WeekAccounts of(int season, int week, Division division, Ground ground) {
         return new WeekAccounts(season, week, division, List.of(), StaffBudget.standard(division), ground, List.of(),
@@ -66,7 +66,7 @@ public record WeekAccounts(int season, int week, Division division, List<Contrac
                 travelDays, other, assets, groundsperson, popularity);
     }
 
-    public WeekAccounts withCricket(List<HostedDay> newHostedDays, int newTravelDays) {
+    public WeekAccounts withDays(List<HostedDay> newHostedDays, int newTravelDays) {
         return new WeekAccounts(season, week, division, contracts, staff, ground, sponsorships, newHostedDays,
                 newTravelDays, other, assets, groundsperson, popularity);
     }

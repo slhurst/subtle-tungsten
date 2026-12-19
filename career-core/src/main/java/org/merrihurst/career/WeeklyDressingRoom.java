@@ -1,7 +1,7 @@
 package org.merrihurst.career;
 
 /**
- * The week in the user's dressing room, after the market's business and the cricket have had their say.
+ * The week in the user's dressing room, after the market's business and the week's events have had their say.
  */
 final class WeeklyDressingRoom implements WeeklyStep {
 

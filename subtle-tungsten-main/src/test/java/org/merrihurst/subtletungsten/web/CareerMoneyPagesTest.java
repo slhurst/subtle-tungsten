@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.web;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.career.finance.Concessions;
 import org.merrihurst.career.finance.SponsorProfile;
+import org.merrihurst.subtletungsten.league.cricket.CricketGlossary;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 
@@ -124,7 +125,7 @@ class CareerMoneyPagesTest {
         String sponsors = get("/career/sponsors");
         String offer = first(sponsors, "name=\"offer\" value=\"([^\"]+)\"").replace("&#39;", "'");
         String sponsor = offer.substring(offer.lastIndexOf('|') + 1);
-        assertTrue(sponsors.contains((SponsorProfile.of(sponsor).description() + ".").replace("'", "&#39;")), sponsors);
+        assertTrue(sponsors.contains((SponsorProfile.of(sponsor).description(CricketGlossary.GLOSSARY.sponsorLines()) + ".").replace("'", "&#39;")), sponsors);
         assertTrue(sponsors.contains("class=\"st-sponsor-badge"), sponsors);
         // A sponsor that would sell its food or drink at the ground says so
         assertTrue(!Concessions.caterer(sponsor) || sponsors.contains("more on food and drink"), sponsors);

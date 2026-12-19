@@ -13,7 +13,8 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * The market's part of a week, which comes before the cricket so that clubs play with the players they have signed.
+ * The market's part of a week, which comes before the week's events so that clubs play with the players they have
+ * signed.
  */
 final class WeeklyMarket {
 

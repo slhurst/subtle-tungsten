@@ -13,8 +13,9 @@ import java.util.Set;
 import java.util.random.RandomGenerator;
 
 /**
- * Makes up a club's whole roster. Its keepers are always home players, and there are enough home bowlers among the
- * rest that a legal XI can always be picked.
+ * Makes up a club's whole roster, starting from the roles its sport says every roster has
+ * ({@link AthleteGenerator#roster}), so that a legal side can always be picked. Its specialists, as cricket's keepers,
+ * are always home players.
  */
 final class RosterGenerator {
     private static final int LONGEST_CONTRACT = 4;

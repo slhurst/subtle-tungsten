@@ -53,7 +53,7 @@ class FinanceEngineTest {
     @Test
     void homeDaysBringGateConcessionsAndHospitality() {
         ClubFinances after = FinanceEngine.settle(ClubFinances.opening(1, 0), week(1)
-                .withCricket(List.of(new HostedDay(1_000, 12, false, CricketFormats.ONE_DAY, null),
+                .withDays(List.of(new HostedDay(1_000, 12, false, CricketFormats.ONE_DAY, null),
                         new HostedDay(2_000, 12, true, CricketFormats.ONE_DAY, null),
                         new HostedDay(0, 12, false, CricketFormats.ONE_DAY, null)), 2)).finances();
         TierEconomics tier = TierEconomics.of(CountyPyramid.FOUR);

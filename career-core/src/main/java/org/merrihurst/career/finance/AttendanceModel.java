@@ -43,7 +43,7 @@ public final class AttendanceModel {
     static final double MEMBERS_PER_SPECTATOR = 0.25;
 
     /**
-     * A season's membership costs as much as this many limited-overs tickets.
+     * A season's membership costs as much as this many of the yardstick format's tickets.
      */
     static final int TICKETS_PER_MEMBERSHIP = 6;
 

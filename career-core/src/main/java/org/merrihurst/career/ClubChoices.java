@@ -36,7 +36,7 @@ public interface ClubChoices {
 
     /**
      * @param roster everyone the club can pick from for the fixture, with their condition
-     * @return who plays, and who keeps wicket
+     * @return who plays, and the one player the sport's line-up marks out
      */
     Selection selection(Career career, int clubId, Fixture fixture, List<Candidate> roster);
 }

@@ -17,7 +17,7 @@ public interface Stopgaps {
     Stopgaps NONE = (_, _, _) -> Optional.empty();
 
     /**
-     * @param keeper whether the club needs a wicketkeeper
+     * @param keeper whether the club needs the specialist its sport's line-up marks out, as cricket's wicketkeeper
      * @param floor  the ability below which the club would rather not sign a free agent, from its division
      * @return a home player for the club to sign, not yet in the market, or empty if there is none
      */
@@ -26,7 +26,7 @@ public interface Stopgaps {
     /**
      * A club makes up its numbers from its own academy before it looks to the market.
      *
-     * @param keeper whether the club needs a wicketkeeper
+     * @param keeper whether the club needs the specialist its sport's line-up marks out, as cricket's wicketkeeper
      * @return a youngster of the club's academy to promote, who is no longer in it, or empty if there is none suitable
      */
     default Optional<LeaguePlayer> academy(int clubId, boolean keeper) {

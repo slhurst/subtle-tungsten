@@ -41,10 +41,10 @@ class AcademyTest {
 
     @Test
     void aYearInAnAcademyIsWorthMoreCricketTheMoreItIsBacked() {
-        assertEquals(0, Academy.cricket(0, 24));
-        assertEquals(12, Academy.cricket(1, 24));
-        assertEquals(24, Academy.cricket(2, 24));
-        assertEquals(24, Academy.cricket(5, 24));
+        assertEquals(0, Academy.appearances(0, 24));
+        assertEquals(12, Academy.appearances(1, 24));
+        assertEquals(24, Academy.appearances(2, 24));
+        assertEquals(24, Academy.appearances(5, 24));
     }
 
     @Test
