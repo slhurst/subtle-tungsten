@@ -7,7 +7,6 @@ import org.merrihurst.subtletungsten.league.coaches.Coaching;
 import org.merrihurst.subtletungsten.league.competition.ClubMove;
 import org.merrihurst.subtletungsten.league.competition.LeagueTable;
 import org.merrihurst.subtletungsten.league.competition.SeasonMovement;
-import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.league.cricket.SeasonAwards;
 import org.merrihurst.subtletungsten.league.cricket.SeasonReview;
 import org.merrihurst.subtletungsten.league.finance.Ledger;
@@ -161,8 +160,7 @@ final class Rollover {
         // Added after the rest of the winter's, as the latest news is what's read first
         news.addAll(developed.news());
 
-        List<Fixture> fourDay = career.competition().fixtures().stream()
-                .filter(f -> !f.isCup() && CricketFormats.FOUR_DAY.equals(f.format())).toList();
+        List<Fixture> followed = start.sport().structure().carriedOver(career.competition().fixtures());
         List<SeasonDeduction> carried = career.competition().deductions().stream()
                 .filter(d -> d.season() > season).toList();
         List<Honour> honours = new ArrayList<>(career.competition().honours());
@@ -172,7 +170,7 @@ final class Rollover {
                 start.competition().results(), divisions);
         clubDivisions.rivalryNews(start, career, rivalries, news);
         Competition competition = new Competition(divisions, List.of(), List.of(), carried, CupState.start(),
-                fourDay, career.competition().nextFixtureId(), honours, rivalries);
+                followed, career.competition().nextFixtureId(), honours, rivalries);
         career = career.withCompetition(competition).withOwn(List.of()).at(season + 1, 0);
         career = RolloverWinter.freshConditions(career);
         career = career.withNews(news);

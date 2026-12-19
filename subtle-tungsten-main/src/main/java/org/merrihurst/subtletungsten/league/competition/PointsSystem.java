@@ -34,6 +34,11 @@ public record PointsSystem(FormatPoints fourDay, FormatPoints oneDay, FormatPoin
     }
 
     @Override
+    public int most(Fixture event) {
+        return of(event.format()).win();
+    }
+
+    @Override
     public int points(Fixture event, Classification finish, int entrant) {
         if (!finish.includes(entrant)) {
             return 0;

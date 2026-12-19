@@ -2,7 +2,6 @@ package org.merrihurst.subtletungsten.league.career;
 
 import org.merrihurst.subtletungsten.league.competition.LeagueTable;
 import org.merrihurst.subtletungsten.league.competition.PointsDeduction;
-import org.merrihurst.subtletungsten.league.competition.PointsSystem;
 import org.merrihurst.subtletungsten.league.competition.Standing;
 import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.Division;
@@ -21,11 +20,6 @@ import java.util.stream.IntStream;
  * The season's tables, worked out from the fixtures and results as they stand.
  */
 public final class Tables {
-
-    /**
-     * What each result is worth in a career's tables, which the tables page shows too.
-     */
-    public static final PointsSystem POINTS = PointsSystem.STANDARD;
 
     private Tables() {
     }
@@ -81,7 +75,7 @@ public final class Tables {
                 .toList();
         // Lots are drawn from the same generator each time, so a table never reorders between looks
         return LeagueTable.of(division, competition.members(career.sport().pyramid()).get(division), competition.fixtures(),
-                results, deductions, POINTS, career.sport().table(),
+                results, deductions, career.sport().points(), career.sport().table(),
                 Streams.of(career.seed(), Purpose.LOTS, career.season(), 0));
     }
 

@@ -23,7 +23,7 @@ final class PreSeasonFixtures implements PreSeasonStep {
         Competition competition = career.competition();
         List<Fixture> fixtures = career.sport().structure().schedule(Category.MEN, season,
                 competition.members(career.sport().pyramid()), new Clubs(repository, career).rivalries(),
-                competition.lastFourDay(), List.of(), competition.nextFixtureId(),
+                competition.carried(), List.of(), competition.nextFixtureId(),
                 Streams.of(career.seed(), Purpose.SCHEDULE, season, 0));
         return career.withCompetition(competition.withFixtures(fixtures)
                 .withNextFixtureId(competition.nextFixtureId() + fixtures.size()));

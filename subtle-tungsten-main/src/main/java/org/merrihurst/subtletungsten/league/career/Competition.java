@@ -18,22 +18,22 @@ import java.util.stream.Collectors;
  *
  * @param divisions     each club's division, for the clubs of the pyramid
  * @param fixtures      the season's league fixtures, and the cup ties drawn so far
- * @param lastFourDay   last season's four-day fixtures, which the home sides of this season's follow from
+ * @param carried       what the sport's structure kept of last season's fixtures, which this season's follow from
  * @param nextFixtureId the id the next fixture drawn or scheduled gets, which is never reused
  * @param honours       each past season's honours, oldest first
  * @param rivalries     how the seasons have changed the clubs' rivalries from geography's
  */
 public record Competition(Map<Integer, Division> divisions, List<Fixture> fixtures, List<FixtureResult> results,
-                          List<SeasonDeduction> deductions, CupState cup, List<Fixture> lastFourDay,
+                          List<SeasonDeduction> deductions, CupState cup, List<Fixture> carried,
                           long nextFixtureId, List<Honour> honours, Rivalries rivalries) {
 
     /**
      * A competition whose rivalries are still geography's.
      */
     public Competition(Map<Integer, Division> divisions, List<Fixture> fixtures, List<FixtureResult> results,
-                       List<SeasonDeduction> deductions, CupState cup, List<Fixture> lastFourDay, long nextFixtureId,
+                       List<SeasonDeduction> deductions, CupState cup, List<Fixture> carried, long nextFixtureId,
                        List<Honour> honours) {
-        this(divisions, fixtures, results, deductions, cup, lastFourDay, nextFixtureId, honours,
+        this(divisions, fixtures, results, deductions, cup, carried, nextFixtureId, honours,
                 Rivalries.GEOGRAPHIC);
     }
 
@@ -44,7 +44,7 @@ public record Competition(Map<Integer, Division> divisions, List<Fixture> fixtur
         fixtures = List.copyOf(fixtures);
         results = List.copyOf(results);
         deductions = List.copyOf(deductions);
-        lastFourDay = List.copyOf(lastFourDay);
+        carried = List.copyOf(carried);
         honours = List.copyOf(honours);
     }
 
@@ -64,46 +64,46 @@ public record Competition(Map<Integer, Division> divisions, List<Fixture> fixtur
     }
 
     public Competition withFixtures(List<Fixture> newFixtures) {
-        return new Competition(divisions, newFixtures, results, deductions, cup, lastFourDay, nextFixtureId,
+        return new Competition(divisions, newFixtures, results, deductions, cup, carried, nextFixtureId,
                 honours, rivalries);
     }
 
     public Competition withResults(List<FixtureResult> newResults) {
-        return new Competition(divisions, fixtures, newResults, deductions, cup, lastFourDay, nextFixtureId,
+        return new Competition(divisions, fixtures, newResults, deductions, cup, carried, nextFixtureId,
                 honours, rivalries);
     }
 
     public Competition withDeductions(List<SeasonDeduction> newDeductions) {
-        return new Competition(divisions, fixtures, results, newDeductions, cup, lastFourDay, nextFixtureId,
+        return new Competition(divisions, fixtures, results, newDeductions, cup, carried, nextFixtureId,
                 honours, rivalries);
     }
 
     public Competition withCup(CupState newCup) {
-        return new Competition(divisions, fixtures, results, deductions, newCup, lastFourDay, nextFixtureId,
+        return new Competition(divisions, fixtures, results, deductions, newCup, carried, nextFixtureId,
                 honours, rivalries);
     }
 
     public Competition withNextFixtureId(long next) {
-        return new Competition(divisions, fixtures, results, deductions, cup, lastFourDay, next, honours, rivalries);
+        return new Competition(divisions, fixtures, results, deductions, cup, carried, next, honours, rivalries);
     }
 
     public Competition withDivisions(Map<Integer, Division> newDivisions) {
-        return new Competition(newDivisions, fixtures, results, deductions, cup, lastFourDay, nextFixtureId,
+        return new Competition(newDivisions, fixtures, results, deductions, cup, carried, nextFixtureId,
                 honours, rivalries);
     }
 
-    public Competition withLastFourDay(List<Fixture> fixtures4) {
-        return new Competition(divisions, fixtures, results, deductions, cup, fixtures4, nextFixtureId, honours,
+    public Competition withCarried(List<Fixture> kept) {
+        return new Competition(divisions, fixtures, results, deductions, cup, kept, nextFixtureId, honours,
                 rivalries);
     }
 
     public Competition withHonours(List<Honour> newHonours) {
-        return new Competition(divisions, fixtures, results, deductions, cup, lastFourDay, nextFixtureId,
+        return new Competition(divisions, fixtures, results, deductions, cup, carried, nextFixtureId,
                 newHonours, rivalries);
     }
 
     public Competition withRivalries(Rivalries newRivalries) {
-        return new Competition(divisions, fixtures, results, deductions, cup, lastFourDay, nextFixtureId, honours,
+        return new Competition(divisions, fixtures, results, deductions, cup, carried, nextFixtureId, honours,
                 newRivalries);
     }
 }

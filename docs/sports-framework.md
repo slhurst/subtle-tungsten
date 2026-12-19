@@ -463,8 +463,6 @@ Add what later phases need to know here: where a seam ended up different from th
     (`WorldGenerator`, `Academies`) and founds the women's sides. The weekly and pre-season steps aren't open to a
     sport, so the car's weekly step has nowhere to go in the career's week. The first and the last are phase 5's
     remaining work; founding goes with phase 7's clubs behind an interface.
-  - **A career's points are cricket's.** `Tables.of` counts a division with the `PointsSystem` on `Competition`, which
-    is cricket's per format, not the sport's.
   - **The drivers' championship is the sport's own.** A fixture's entrants are clubs, so the core's table is the
     constructors'; a standing of players is `Standings` over the sport's own classification, with nowhere on the
     career to keep it or a page to show it.
@@ -472,10 +470,18 @@ Add what later phases need to know here: where a seam ended up different from th
     the proof does by its own rule. In a career it would be the market's, and the market knows nothing of a ladder.
   - **Cricket's shape in the seams:** `Selection.keeperId` makes the lead driver stand in as a keeper;
     `AthleteGenerator` is given a `PlayerBrief` with cricket's `PlayerRole`, which the motorsport ignores;
-    `CareerLine` is cricket's figures, so `Timing`'s brief and full figures are empty; `CompetitionStructure.schedule`
-    is given last season's four-day fixtures, and `drawCup` and `cupRoundLabel` have to refuse for a sport without a
-    cup; `IncomeSource` needs a whole `Career` and the app's `Clubs`, so the proof pays its sponsors and prize money on
+    `CareerLine` is cricket's figures, so `Timing`'s brief and full figures are empty; `IncomeSource` needs a whole `Career` and the app's `Clubs`, so the proof pays its sponsors and prize money on
     the career's own `SPONSORSHIP` and `PRIZE` lines directly.
+- **Fixed since:**
+  - **A career's points are the sport's** (`Sport.points`, a `PointsRule`), which `Tables` counts a division by;
+    cricket's is `PointsSystem.STANDARD`, as `Tables.POINTS` was. A run-in asks the rule for the most an event pays
+    (`PointsRule.most`), not cricket's win. `PointsSystem` itself, a field for each of cricket's formats, is still in
+    `competition` and still held by `History`'s seasons, which save it.
+  - **The cup is optional.** `CompetitionStructure.cupRounds` is none unless a sport says otherwise, and then
+    `cupRoundLabel` and `drawCup` needn't be written; the board's report leaves the cup out.
+  - **What a schedule follows on from is the structure's.** It says what of a season's fixtures to keep over the
+    winter (`carriedOver`: cricket's four-day fixtures, none for a race calendar), which `Competition.carried` saves
+    (format 22) and `schedule` is given back.
 - **`QuickFixtures` stays** the stand-in sport for the career's tests until a career can be founded with the
   motorsport: it stands in for cricket's fixtures inside the cricket career's loop, which the motorsport can't run.
 

@@ -72,6 +72,10 @@ public record BoardReport(int confidence, SeasonTargets targets, int position, i
                 : crowd >= 1 ? "Better than the club usually draws" : "Smaller than the club usually draws",
                 standing.played() == 0 ? 0 : crowd > 1.05 ? 1 : crowd < 0.95 ? -1 : 0));
         CompetitionStructure structure = career.sport().structure();
+        if (structure.cupRounds() == 0) {
+            return Optional.of(new BoardReport(held.get().confidence(), targets, standing.position(), clubs,
+                    standing.played(), wages, factors));
+        }
         String target = structure.cupRoundLabel(Math.clamp(targets.cupRound(), 1, structure.cupRounds())).toLowerCase();
         factors.add(new Factor("Cup", cup == 0 ? "They'd like to reach the " + target
                 : "Reached the " + structure.cupRoundLabel(Math.clamp(cup, 1, structure.cupRounds())).toLowerCase()
