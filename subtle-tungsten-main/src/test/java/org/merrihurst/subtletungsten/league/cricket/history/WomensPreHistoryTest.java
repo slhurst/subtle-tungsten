@@ -3,6 +3,9 @@ package org.merrihurst.subtletungsten.league.cricket.history;
 import org.jooq.CloseableDSLContext;
 import org.jooq.impl.DSL;
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.league.career.Beginnings;
+import org.merrihurst.subtletungsten.league.career.Purpose;
+import org.merrihurst.subtletungsten.league.career.Streams;
 import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.competition.ClubMove;
 import org.merrihurst.subtletungsten.league.history.History;
@@ -109,5 +112,16 @@ class WomensPreHistoryTest {
         WomensPreHistory.Played played = WomensPreHistory.play(SIDES, 1930, new SplittableRandom(1), CLUBS.northing());
         assertEquals(SIDES.keySet().stream().filter(s -> s.startingDivision() != null && s.founded() <= 1930).count(),
                 played.startingDivisions().size());
+    }
+
+    @Test
+    void theCareersBeginningPlaysTheWomensHistoryOnItsOwnStream() {
+        PreHistoryBeginnings beginnings = new PreHistoryBeginnings(null, CLUBS);
+        Beginnings.Women women = beginnings.women(42, 2027);
+        WomensPreHistory.Played played = WomensPreHistory.play(SIDES, 2026,
+                Streams.of(42, Purpose.WOMEN, 2027, 10), CLUBS.northing());
+        assertEquals(played.startingDivisions(), women.startingDivisions());
+        assertEquals(played.seasons().stream().map(PreHistoryBeginnings::honour).toList(), women.honours());
+        assertEquals(women, beginnings.women(42, 2027));
     }
 }

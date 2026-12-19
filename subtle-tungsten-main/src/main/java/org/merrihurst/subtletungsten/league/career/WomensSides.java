@@ -76,10 +76,9 @@ final class WomensSides {
         players.addAll(made.freeAgents());
         MarketState market = new MarketState(career.season(), players, List.of(),
                 pyramid.stream().flatMap(r -> r.contracts().stream()).toList(), List.of());
-        return WomensMoney.fitted(career.withWomen(new Women(Women.competition(divisions, history.honours()), market, outside)),
-                repository);
+        Women women = new Women(Women.competition(divisions, history.honours()), market, outside);
+        return WomensMoney.fitted(career.withWomen(women), repository);
     }
-
 
     /**
      * Gives the Women's Cup its amateur sides, if the career's women have none: one for each of the first

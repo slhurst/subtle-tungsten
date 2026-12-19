@@ -28,6 +28,9 @@ import java.util.Set;
 @Component
 public final class PreHistoryBeginnings implements Beginnings {
 
+    /** The women's generator's second argument after the season, for the Women's League's history. */
+    private static final int WOMENS_HISTORY = 10;
+
     private final PreHistory history;
     private final ClubRepository clubs;
 
@@ -79,14 +82,11 @@ public final class PreHistoryBeginnings implements Beginnings {
                 played.grounds(), honours, Optional.of(played));
     }
 
-    public static Honour honour(History.Season season) {
+    static Honour honour(History.Season season) {
         Map<Division, Integer> champions = new HashMap<>();
         season.tables().forEach((division, order) -> champions.put(division, order.getFirst()));
         return new Honour(season.year(), champions, season.cupWinner(), season.moves());
     }
-
-    /** The women's generator's second argument after the season, for the Women's League's history. */
-    private static final int WOMENS_HISTORY = 10;
 
     @Override
     public Women women(long seed, int firstSeason) {
@@ -99,5 +99,4 @@ public final class PreHistoryBeginnings implements Beginnings {
         return new Women(played.startingDivisions(),
                 played.seasons().stream().map(PreHistoryBeginnings::honour).toList());
     }
-
 }

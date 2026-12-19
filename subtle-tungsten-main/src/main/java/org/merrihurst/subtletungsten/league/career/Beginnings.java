@@ -19,6 +19,8 @@ public interface Beginnings {
     Beginning begin(List<Club> clubs, long seed);
 
     /**
+     * Plays out the women's pyramid's history, which places its sides, so it's no cheaper than {@link #begin}.
+     *
      * @param seed        the career's, as for {@link #begin}
      * @param firstSeason the career's first season, the one after the women's pyramid's history ends
      * @return where the women's pyramid's history leaves its sides
