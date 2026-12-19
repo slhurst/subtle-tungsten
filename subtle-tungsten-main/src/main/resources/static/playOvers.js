@@ -32,9 +32,14 @@ function createOverRun(options) {
         return n + (n === 1 ? " over" : " overs");
     }
 
-    // Text from the server starts with a capital, as it's written to stand alone
+    // Text from the server starts with a capital, as it's written to stand alone, and follows a colon here. What it
+    // sends leads with an ordinary word ("Bowling change: …", "Lunch on day 1", "Rain stopped play"). A player's name
+    // keeps its capitals: the server writes one as two words or more, each capitalised ("John Smith"), or with
+    // initials ("JM Anderson")
     function lowerFirst(text) {
-        return text.charAt(0).toLowerCase() + text.slice(1);
+        var words = text.split(/[\s:]+/);
+        var name = words[0].length > 1 && words[0] === words[0].toUpperCase() || /^[A-Z]/.test(words[1] || "");
+        return name ? text : text.charAt(0).toLowerCase() + text.slice(1);
     }
 
     function wicketsDown() {

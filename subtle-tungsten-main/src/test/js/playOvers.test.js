@@ -185,8 +185,24 @@ describe("stopping a run", () => {
     test("stops at a bowling change when that's the stretch", () => {
         const { run, status, click } = setUp({ mode: "change" });
         click();
-        run.overShown({ wickets: 0, controls: { bowlingChange: "Smith comes on" } });
-        assert.equal(status(), "Stopped after 1 over: smith comes on");
+        run.overShown({ wickets: 0, controls: { bowlingChange: "Bowling change: JM Anderson replaces SCJ Broad" } });
+        assert.equal(status(), "Stopped after 1 over: bowling change: JM Anderson replaces SCJ Broad");
+    });
+
+    test("keeps the capitals of a reason that starts with a player's name", () => {
+        for (const name of ["JM Anderson", "John Smith"]) {
+            const { run, status, click } = setUp({ mode: "change" });
+            click();
+            run.overShown({ wickets: 0, controls: { bowlingChange: name + " comes on" } });
+            assert.equal(status(), "Stopped after 1 over: " + name + " comes on");
+        }
+    });
+
+    test("lowers the first word of a stoppage", () => {
+        const { run, status, click } = setUp({ mode: "break" });
+        click();
+        run.overShown({ wickets: 0, intervalTitle: "Bad light stopped play" });
+        assert.equal(status(), "Stopped after 1 over: bad light stopped play");
     });
 
     test("sees the over under way through when the user stops it", () => {
