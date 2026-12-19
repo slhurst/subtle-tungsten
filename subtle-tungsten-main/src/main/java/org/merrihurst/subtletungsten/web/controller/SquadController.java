@@ -437,7 +437,7 @@ public class SquadController {
         try {
             return call.get();
         } catch (IllegalStateException | IllegalArgumentException e) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, String.valueOf(e.getMessage()));
+            throw Refusals.conflict(e);
         }
     }
 
@@ -450,7 +450,7 @@ public class SquadController {
                     () -> new IllegalArgumentException("Your club has no fixture to pick a side for"))
                     : squad.upcoming(career, fixtureId);
         } catch (IllegalArgumentException e) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, e.getMessage());
+            throw Refusals.notFound(e);
         }
     }
 }

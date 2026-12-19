@@ -5,8 +5,6 @@ import org.merrihurst.career.commerce.TicketDesk;
 import org.merrihurst.career.Career;
 import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.career.finance.TicketPrices;
-import org.springframework.http.HttpStatus;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
@@ -76,7 +74,7 @@ final class CareerMoney {
         try {
             return change.get();
         } catch (IllegalStateException | IllegalArgumentException e) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, String.valueOf(e.getMessage()));
+            throw Refusals.conflict(e);
         }
     }
 }
