@@ -23,7 +23,7 @@ These were decided by Sam on 2026-12-18 and shouldn't be reopened without asking
 | 2. Drop save compatibility | Done | #410 |
 | 3. Generalise the event | In progress: phase 5's part left | #412, #417, #421, #422, #424, #427, #429, #430, #432 |
 | 4. Player and line-up seams | Seams and divisions done; `CompetitionFormat` as data, and the move of `Category` and `Difficulty`, left | #408, #414, #418, #419, #420, #423, #436 |
-| 5. Separate the versus layer | In progress | #412 (package), #428, #431, #434, #438, #439 |
+| 5. Separate the versus layer | In progress: only `Sides` left in the core | #412 (package), #428, #431, #434, #438, #439, #441, RIVALRIES_PR |
 | 6. Extensions | Done | #413, #416 |
 | 7. Module split | Not started | |
 | 8. Web | In progress: no cricket word left on the core's pages; cricket's own pages move in phase 7 | #425, #426, #433, #435, #437 |
@@ -385,15 +385,37 @@ Add what later phases need to know here: where a seam ended up different from th
   `Takings.evenings` (where a double-header's halves are) is cricket's and wants a holder on cricket's side, and the
   source writes the week's fills and news into maps it's given rather than returning them.
 - **`StadiumService` is the versus layer's.** A ground graded against the division above is a two-sided club's.
-- **What's left** (`versus.txt`): the weekly loop's cup (`WeeklyCup`, `CupState`), the rollover's promotion and
-  relegation (`RolloverDivisions`, `RolloverVerdicts`, `ClubMove`, `SeasonMovement`), the fixture list
-  (`PreSeasonFixtures`, `SeasonScheduler`), rivalries and shared grounds read by the press, the stakes and the women's
-  season, and the pre-history. These want one interface the core is founded with, the competition's structure
-  (schedule a season, play a week's cup round, move clubs between seasons, make up a pre-history), with the versus
-  layer's implementation holding today's classes. It's the `Sport` value phase 4's notes propose, or one part of it, and
-  the core's records that name a cup round or a club move (`Honour`, the press's wording) have to become the layer's
-  payload first, as phase 3 did with a result's scorecard. Deciding whether `history` is the core's or the versus
-  layer's (an open question) comes first, since most of its lines go with that choice.
+- **A career is founded with its `Sport`** (`league.sport.Sport`, #439): the rules the core asks a sport, its pyramid,
+  competition structure, table rules, player model, conditioning, line-up, athlete generator, stat book, glossary and
+  extension slots. Only rules that keep nothing between calls: what plays events (`EventPlayer`) or earns money
+  (`IncomeSource`) needs the app's data and is wired into the engine beside it. A career carries its sport
+  (`Career.sport`), threaded once rather than through every step, and it isn't saved: `CareerMapper` ignores it on
+  write and gives a career it reads back the app's (`withSport`). Cricket's is `league.cricket.CricketSport.SPORT`,
+  also the Spring bean. The web layer still takes cricket's book, glossary and table rules from `CareerPages`'
+  constants; it can take them from the career's sport.
+- **The competition's structure is the sport's** (`league.competition.CompetitionStructure`, on the `Sport`, #441):
+  the season's fixtures, the cup's rounds, names and draws, who moves between divisions, what a division asks of a
+  ground, and what a season does to the rivalries. It takes and gives plain data, so it knows no `Career`, and each
+  call names the men's or the women's game. Cricket's (`league.cricket.CricketCompetitions`) is built from the versus
+  layer's rules, and holds the Women's Cup's format. What the core keeps of them is its own: a round's draw
+  (`competition.CupRoundDraw`, by the round's number) and a career's rivalries (`competition.Rivalries`, the heat on
+  geography's pairs; how a season heats them is the versus layer's `RivalryHeat`, which reads cricket's scores).
+  Still cricket-shaped: `drawCup` and `schedule` are asked per `Category`, `schedule` takes last season's four-day
+  fixtures and the fixtures the women's give way to, and the cup's name ("Challenge Cup") is in the news and the
+  press. A motorsport's structure would schedule a calendar of races with every team in each, have no cup
+  (`cupRounds` of none), move no team, and heat no rivalries or heat them from close finishes on track.
+- **What's left** (`versus.txt`): only `Sides`, in `career` (about 45 calls in 17 classes) and `commerce`
+  (`CashForecast`). Most of them are cricket's own match-day code still living in the core's `career` package:
+  building a fixture's sides and pitches (`Matchmaking`, `Pitches`, `WeeklyPitches`, `Groundspeople`), the user's own
+  match (`CareerEngine`), its 3D occasion (`CareerOccasions`), over rates (`WeeklyOverRates`) and the pick page
+  (`SquadDesk`). They want to move to `league.cricket`, reached through the sport, which needs the weekly and
+  pre-season steps (`WeeklyStep`, `PreSeasonStep`, `Week`, which holds cricket's `Pitches.Order`) opened to a sport.
+  The rest ask who hosts (`Clubs.venue`, `CashForecast`, `PreSeasonTargets`) or who the opponent is (`Press`,
+  `Records`, `DressingRooms`): the first wants a neutral host on the structure (an event may be at an entrant's ground
+  or at a venue of its own), and the second only makes sense of two sides, so belongs to the two-sided press and
+  records. Phase 3 is done when these go. The cheap follow-ups are still open: `Takings.evenings` is cricket's, the
+  income source writes fills and news into maps rather than returning them, and the gate, cup and grounds ledger
+  lines are still `LedgerCategory`'s.
 - **The pre-history is the sport's; its record is the core's.** `history.History` (the seasons before a career, as the
   honours board and the records show them) and `career.Beginnings` (the seam a career's start comes from) stay in the
   core. Making those seasons up is the sport's, so cricket's `PreHistory`, `WomensPreHistory`, `Era`, `ResultOdds` and
