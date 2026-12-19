@@ -1,9 +1,12 @@
 package org.merrihurst.subtletungsten.league.cricket;
 
+import org.merrihurst.subtletungsten.league.finance.TicketPrices;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 
 import java.time.DayOfWeek;
 import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 
 /**
  * Cricket's three formats, in the order they're listed and played: the one place a format is named. The names are
@@ -58,5 +61,12 @@ public final class CricketFormats {
             return t20;
         }
         throw new IllegalArgumentException(format + " isn't a cricket format");
+    }
+
+    /**
+     * @return a club's prices for a day of each of cricket's formats, as the tickets page sets them
+     */
+    public static TicketPrices prices(long fourDay, long oneDay, long t20) {
+        return new TicketPrices(new TreeMap<>(Map.of(FOUR_DAY, fourDay, ONE_DAY, oneDay, T20, t20)));
     }
 }

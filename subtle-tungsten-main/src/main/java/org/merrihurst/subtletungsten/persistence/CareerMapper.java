@@ -63,8 +63,9 @@ public final class CareerMapper {
      * Version 24 saved a side's specialist (`specialistId`, `specialist`), not its keeper, as any sport's line-up has.
      * Version 25 names the career's sport ({@code sport}), and a career of a sport this app doesn't play is refused
      * ({@link #OTHER_SPORT}).
+     * Version 26 saved a club's ticket prices by format ({@code byFormat}), not in a field for each of cricket's.
      */
-    public static final int FORMAT_VERSION = 25;
+    public static final int FORMAT_VERSION = 26;
 
     /**
      * What the user is told of a career saved by an older version of the app.

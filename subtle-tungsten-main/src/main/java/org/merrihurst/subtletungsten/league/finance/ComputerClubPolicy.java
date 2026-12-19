@@ -1,10 +1,12 @@
 package org.merrihurst.subtletungsten.league.finance;
 
+import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Ground;
 import org.merrihurst.subtletungsten.model.league.Stand;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
@@ -73,9 +75,10 @@ public final class ComputerClubPolicy {
      * there are seats to spare, and more where the club's following is bigger than its ground.
      *
      * @param capacity the ground's open seats
+     * @param formats  the sport's formats, each of which is priced
      */
-    public static TicketPrices ticketPrices(Support support, int capacity) {
-        TicketPrices usual = TicketPrices.usual(support.division());
+    public static TicketPrices ticketPrices(Support support, int capacity, Collection<CompetitionFormat> formats) {
+        TicketPrices usual = TicketPrices.usual(support.division(), formats);
         Concessions spend = Concessions.of(support);
         return usual.map((format, price) -> capacity <= 0 ? price
                 : AttendanceModel.bestPrice(AttendanceModel.typicalDay(format, support, price, capacity),

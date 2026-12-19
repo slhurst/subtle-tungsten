@@ -128,16 +128,16 @@ class UserFinanceTest {
     void ticketPricesAreSetForEachFormatWithinRange() {
         var report = TicketDesk.report(START, new Clubs(Worlds.CLUBS, START));
         assertFalse(report.chosen());
-        TicketPrices usual = TicketPrices.usual(START.competition().divisions().get(CLUB));
+        TicketPrices usual = TicketPrices.usual(START.competition().divisions().get(CLUB), CricketFormats.ALL);
         assertEquals(START.money().ticketPrices().get(CLUB), report.prices(), "the club's rule set them");
-        assertTrue(usual.fourDay() < usual.t20(), "a day of four-day cricket costs less");
+        assertTrue(usual.price(CricketFormats.FOUR_DAY) < usual.price(CricketFormats.T20), "a day of four-day cricket costs less");
         TicketPrices doubled = usual.map((_, price) -> price * 2);
         Career set = TicketDesk.set(START, doubled);
         assertEquals(doubled, set.money().ticketPrices().get(CLUB));
         assertEquals(doubled, set.money().commerce().chosenPrices().get(CLUB));
         assertTrue(TicketDesk.report(set, new Clubs(Worlds.CLUBS, set)).chosen());
         assertThrows(IllegalArgumentException.class,
-                () -> TicketDesk.set(START, usual.with(CricketFormats.ONE_DAY, usual.oneDay() * 10)));
+                () -> TicketDesk.set(START, usual.with(CricketFormats.ONE_DAY, usual.price(CricketFormats.ONE_DAY) * 10)));
         assertThrows(IllegalArgumentException.class,
                 () -> TicketDesk.set(START, usual.with(CricketFormats.FOUR_DAY, 0)));
         assertEquals(CricketFormats.ALL,
@@ -158,14 +158,14 @@ class UserFinanceTest {
 
     @Test
     void aChosenTicketPriceIsKeptWithinWhatTheDivisionAllows() {
-        TicketPrices dearest = TicketPrices.usual(START.competition().divisions().get(CLUB))
+        TicketPrices dearest = TicketPrices.usual(START.competition().divisions().get(CLUB), CricketFormats.ALL)
                 .map((_, price) -> price * 3);
         Career set = TicketDesk.set(START, dearest);
         Map<Integer, org.merrihurst.subtletungsten.model.league.Division> divisions = new HashMap<>(
                 set.competition().divisions());
         divisions.put(CLUB, org.merrihurst.subtletungsten.league.cricket.CountyPyramid.NATIONAL_NORTH);
         Career relegated = set.withCompetition(set.competition().withDivisions(divisions));
-        assertTrue(TicketLimits.clamped(relegated, CLUB, dearest).t20() < dearest.t20());
+        assertTrue(TicketLimits.clamped(relegated, CLUB, dearest).price(CricketFormats.T20) < dearest.price(CricketFormats.T20));
         var choices = new org.merrihurst.subtletungsten.league.career.UserClubChoices(
                 new org.merrihurst.subtletungsten.league.career.ComputerChoices(Worlds.CLUBS,
                         org.merrihurst.subtletungsten.league.cricket.CricketLineUp.INSTANCE));
@@ -270,7 +270,7 @@ class UserFinanceTest {
 
     @Test
     void whatTheUserChoseSurvivesASave() {
-        Career set = TicketDesk.set(START, new TicketPrices(15, 30, 30));
+        Career set = TicketDesk.set(START, CricketFormats.prices(15, 30, 30));
         Career decoded = CareerMapper.decode(CareerMapper.encode(set));
         assertEquals(set.money().commerce(), decoded.money().commerce());
     }

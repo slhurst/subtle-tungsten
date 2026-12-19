@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.career;
 
+import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.league.cricket.OwnMatches;
 import org.merrihurst.subtletungsten.model.MatchWeather;
@@ -107,7 +108,7 @@ class CareerEngineTest {
             // The user's club has offers waiting for them instead (see UserFinance)
             assertTrue(club == KENT ? !career.money().commerce().offersFor(club).isEmpty()
                     : !career.money().sponsorships().get(club).isEmpty(), club + " has a sponsor");
-            assertTrue(career.money().ticketPrices().get(club).fourDay() > 0);
+            assertTrue(career.money().ticketPrices().get(club).price(CricketFormats.FOUR_DAY) > 0);
             assertTrue(career.management().targetsFor(club).isPresent());
         }
         Set<Integer> ids = new HashSet<>();

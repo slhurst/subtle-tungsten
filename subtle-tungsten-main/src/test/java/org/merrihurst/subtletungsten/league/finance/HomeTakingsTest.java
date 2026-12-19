@@ -18,7 +18,7 @@ class HomeTakingsTest {
 
     private static long takings(double popularity, int capacity) {
         Support support = new Support(1_000_000, new Popularity(popularity), CountyPyramid.TWO);
-        return HomeTakings.expected(support, TicketPrices.usual(CountyPyramid.TWO), capacity,
+        return HomeTakings.expected(support, TicketPrices.usual(CountyPyramid.TWO, CricketFormats.ALL), capacity,
                 Concessions.of(CountyPyramid.TWO, support.popularity(), List.of(), 1900), SEASON);
     }
 
@@ -36,7 +36,7 @@ class HomeTakingsTest {
     @Test
     void noHomeDaysTakeNothing() {
         Support support = new Support(1_000_000, Popularity.ORDINARY, CountyPyramid.TWO);
-        assertEquals(0, HomeTakings.expected(support, TicketPrices.usual(CountyPyramid.TWO), 10_000,
+        assertEquals(0, HomeTakings.expected(support, TicketPrices.usual(CountyPyramid.TWO, CricketFormats.ALL), 10_000,
                 Concessions.of(support), Map.of()));
     }
 }

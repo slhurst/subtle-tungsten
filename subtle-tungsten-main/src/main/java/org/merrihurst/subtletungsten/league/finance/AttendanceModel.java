@@ -152,7 +152,7 @@ public final class AttendanceModel {
     public static long fairPrice(MatchDay match) {
         Support priced = match.neutralVenue() && match.away().tier() < match.home().tier()
                 ? match.away() : match.home();
-        return TicketPrices.usual(priced.division()).price(match.format());
+        return TicketPrices.usualPrice(priced.division(), match.format());
     }
 
     /**
@@ -166,8 +166,8 @@ public final class AttendanceModel {
      * @return what a season's membership costs, which a club banks as {@code members * membershipPrice}
      */
     public static long membershipPrice(Support support) {
-        // Priced at limited-overs tickets, as a membership always has been
-        return TicketPrices.usual(support.division()).t20() * TICKETS_PER_MEMBERSHIP;
+        // Priced at the yardstick format's tickets, in cricket limited-overs ones, as a membership always has been
+        return TicketPrices.basePrice(support.division()) * TICKETS_PER_MEMBERSHIP;
     }
 
     private static double core(Support support) {

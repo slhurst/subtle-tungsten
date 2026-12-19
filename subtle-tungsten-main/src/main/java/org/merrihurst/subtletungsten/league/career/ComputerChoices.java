@@ -66,7 +66,8 @@ public final class ComputerChoices implements ClubChoices {
     @Override
     public TicketPrices ticketPrices(Career career, int clubId) {
         Clubs clubs = new Clubs(repository, career);
-        return ComputerClubPolicy.ticketPrices(clubs.support(clubId), clubs.capacity(clubId));
+        return ComputerClubPolicy.ticketPrices(clubs.support(clubId), clubs.capacity(clubId),
+                career.sport().formats());
     }
 
     @Override

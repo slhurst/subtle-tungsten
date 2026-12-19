@@ -109,7 +109,7 @@ public final class CashForecast {
         Division division = career.competition().divisions().get(club);
         TierEconomics tier = TierEconomics.of(division);
         Stadium stadium = career.money().stadiums().get(club);
-        TicketPrices prices = career.money().ticketPrices(club, division);
+        TicketPrices prices = career.money().ticketPrices(club, division, career.sport().formats());
         Concessions spend = Concessions.of(division,
                 career.money().popularity().getOrDefault(club, Popularity.ORDINARY),
                 career.money().sponsorships().getOrDefault(club, List.of()), career.season());

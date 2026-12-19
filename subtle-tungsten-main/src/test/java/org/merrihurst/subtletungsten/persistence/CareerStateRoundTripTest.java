@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.persistence;
 
+import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.league.cricket.CricketFigures;
 import org.merrihurst.subtletungsten.league.cricket.ScoreSummary;
 import org.junit.jupiter.api.Test;
@@ -66,7 +67,7 @@ class CareerStateRoundTripTest {
                 new BankLoan(1, 1_000_000, 10_000, 40, 900_000), new BankLoan(2, 1_000_000, 10_000, 40, 900_000))));
         SponsorOffer offer = new SponsorOffer(new SponsorSlot(SlotType.STAND_NAME, "Pavilion End"), "Acme", 3,
                 50_000, 5_000, 2_000, 10, true);
-        Commerce commerce = new Commerce(Map.of(club, new TicketPrices(19, 25, 25)), List.of(
+        Commerce commerce = new Commerce(Map.of(club, CricketFormats.prices(19, 25, 25)), List.of(
                 new Commerce.OpenOffer(club, season.season(), 3, offer, true)), List.of(new Commerce.Declined(club,
                         season.season(), offer.slot())),
                 Map.of(9L, new Commerce.Crowd(800, 1_000, List.of(900, 700))));

@@ -56,7 +56,7 @@ final class PreSeasonTargets implements PreSeasonStep {
             Concessions spend = Concessions.of(division,
                     career.money().popularity().getOrDefault(clubId, Popularity.ORDINARY),
                     career.money().sponsorships().getOrDefault(clubId, List.of()), career.season());
-            long gates = HomeTakings.expected(clubs.support(clubId), career.money().ticketPrices(clubId, division),
+            long gates = HomeTakings.expected(clubs.support(clubId), career.money().ticketPrices(clubId, division, career.sport().formats()),
                     clubs.capacity(clubId), spend, days.getOrDefault(clubId, Map.of()));
             long members = FinanceEngine.memberships(clubs.support(clubId)).amount();
             outlooks.add(new ClubOutlook(clubId, division, book.wageBill(clubId),
@@ -89,7 +89,7 @@ final class PreSeasonTargets implements PreSeasonStep {
             Concessions spend = Concessions.of(division,
                     career.money().popularity().getOrDefault(club, Popularity.ORDINARY),
                     career.money().sponsorships().getOrDefault(club, List.of()), career.season());
-            long gates = HomeTakings.expected(clubs.support(side), view.money().ticketPrices(side, division),
+            long gates = HomeTakings.expected(clubs.support(side), view.money().ticketPrices(side, division, career.sport().formats()),
                     clubs.capacity(side), spend, days.getOrDefault(side, usualHostedDays(view, division)));
             outlooks.add(new ClubOutlook(side, division, book.wageBill(side), TierEconomics.of(division).centralMoney()
                     + commercial.getOrDefault(division.standing(), 0L) + gates,

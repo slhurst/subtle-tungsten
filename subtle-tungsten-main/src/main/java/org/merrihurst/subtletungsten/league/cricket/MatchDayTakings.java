@@ -154,9 +154,10 @@ public final class MatchDayTakings implements IncomeSource {
     public static long ticketPrice(Career career, Clubs clubs, Fixture fixture) {
         int home = Sides.home(fixture);
         CompetitionFormat format = fixture.format();
-        return fixture.neutralVenue() ? TicketPrices.usual(CountyPyramid.ONE).price(format)
-                : clubs.amateur(home) ? TicketPrices.usual(CountyPyramid.NATIONAL_NORTH).price(format) / 2
-                : career.money().ticketPrices(home, career.competition().divisions().get(home)).price(format);
+        return fixture.neutralVenue() ? TicketPrices.usualPrice(CountyPyramid.ONE, format)
+                : clubs.amateur(home) ? TicketPrices.usualPrice(CountyPyramid.NATIONAL_NORTH, format) / 2
+                : career.money().ticketPrices(home, career.competition().divisions().get(home),
+                        career.sport().formats()).price(format);
     }
 
     /**

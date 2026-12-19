@@ -8,8 +8,10 @@ import org.merrihurst.subtletungsten.league.finance.Sponsorship;
 import org.merrihurst.subtletungsten.league.finance.Stadium;
 import org.merrihurst.subtletungsten.league.finance.StaffBudget;
 import org.merrihurst.subtletungsten.league.finance.TicketPrices;
+import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Division;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -49,9 +51,9 @@ public record Money(Map<Integer, ClubFinances> finances, Map<Integer, List<Spons
     /**
      * @return what the club charges, or what a club at its level usually does if it hasn't set a price yet
      */
-    public TicketPrices ticketPrices(int clubId, Division division) {
+    public TicketPrices ticketPrices(int clubId, Division division, Collection<CompetitionFormat> formats) {
         TicketPrices prices = ticketPrices.get(clubId);
-        return prices != null ? prices : TicketPrices.usual(division);
+        return prices != null ? prices : TicketPrices.usual(division, formats);
     }
 
     public Money withFinances(Map<Integer, ClubFinances> newFinances) {

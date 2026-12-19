@@ -55,7 +55,8 @@ final class CareerMoney {
      * @return what the club charges for a ticket in each format, in a line
      */
     static String ticketPrices(Career career, int club) {
-        TicketPrices prices = career.money().ticketPrices(club, career.competition().divisions().get(club));
+        TicketPrices prices = career.money().ticketPrices(club, career.competition().divisions().get(club),
+                career.sport().formats());
         return CricketFormats.ALL.stream()
                 .map(f -> TicketDesk.label(f) + " " + pounds(prices.price(f)))
                 .collect(Collectors.joining(", "));
