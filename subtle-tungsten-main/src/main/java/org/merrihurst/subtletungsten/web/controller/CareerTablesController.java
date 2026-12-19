@@ -1,6 +1,5 @@
 package org.merrihurst.subtletungsten.web.controller;
 
-import org.merrihurst.subtletungsten.league.cricket.CricketTable;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.merrihurst.subtletungsten.league.career.Career;
@@ -15,6 +14,7 @@ import org.merrihurst.subtletungsten.league.competition.Standing;
 import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.finance.Cash;
 import org.merrihurst.subtletungsten.league.finance.PrizeMoney;
+import org.merrihurst.subtletungsten.league.sport.StatBook;
 import org.merrihurst.subtletungsten.league.squad.SeasonDays;
 import org.merrihurst.subtletungsten.league.versus.Outcome;
 import org.merrihurst.subtletungsten.league.versus.Sides;
@@ -69,10 +69,11 @@ public class CareerTablesController {
      * @param deduction whether any points were taken off, since Mustache shows a section for an int even when it's 0
      * @param zone      the row's class if it's in a promotion or relegation place, or {@code null}
      * @param form      the club's last five league results, oldest first, each in a letter or two
+     * @param cells     the club's entries in the sport's own columns ({@link TablesPage#columns()})
      */
     public record Row(int position, int clubId, String club, boolean mine, int played, int won, int lost, int tied,
-                      int drawn, int noResult, int fourDayWins, int points, boolean deduction, int deducted,
-                      String netRunRate, String zone, List<FormView> form, String link) {
+                      int drawn, int noResult, List<StatBook.Cell> cells, int points, boolean deduction, int deducted,
+                      String zone, List<FormView> form, String link) {
     }
 
     /**
@@ -113,8 +114,11 @@ public class CareerTablesController {
      * @param paid       whether the division's clubs are paid prize money, which the women's aren't yet
      * @param chart      the user's club's place week by week, on its own division's table once it has played
      * @param promotionPrize what going up is worth on top, or null for the top division
+     * @param columns    the sport's own columns, between the results every sport has and the points
+     * @param tieBreaks  how clubs level on points are separated, a sentence
      */
-    record TablesPage(CareerPages.Menu menu, String title, List<Row> rows, List<Choice> categories,
+    record TablesPage(CareerPages.Menu menu, String title, List<Row> rows, List<StatBook.Column> columns,
+                      String tieBreaks, List<Choice> categories,
                       List<Choice> divisions, List<Scoring> scoring, List<Prize> prizes, String promotionPrize,
                       boolean othersPending, boolean tabbed, boolean paid, PositionChart chart) {
     }
@@ -156,7 +160,8 @@ public class CareerTablesController {
                         d.category() == shown.category())).toList();
         // The women's sides aren't paid prize money until the women's money is kept
         return PageModel.view("careerTables", new TablesPage(CareerPages.menu(CareerPages.Page.TABLES, whole),
-                shown.label(), rows, categories, CountyPyramid.PYRAMID.of(shown.category()).stream()
+                shown.label(), rows, CareerPages.TABLE_RULES.columns(), CareerPages.TABLE_RULES.tieBreaks(),
+                categories, CountyPyramid.PYRAMID.of(shown.category()).stream()
                 .map(d -> new Choice(d.name(), d.label(), d == shown)).toList(), scoring(Tables.POINTS),
                 women ? List.of() : prizes(shown, rows.size()),
                 women || PrizeMoney.promotion(shown) == 0 ? null : PrizeMoney.pounds(PrizeMoney.promotion(shown)),
@@ -192,11 +197,10 @@ public class CareerTablesController {
     }
 
     static Row row(Standing s, Clubs names, OptionalInt mine, String zone, List<FormView> form) {
-        CricketTable.Row cricket = CricketTable.Row.of(s);
         return new Row(s.position(), s.clubId(), names.club(s.clubId()).name(),
                 mine.isPresent() && mine.getAsInt() == s.clubId(), s.played(), s.won(), s.lost(), s.tied(), s.drawn(),
-                s.noResult(), cricket.fourDayWins(), s.points(), s.deducted() != 0, s.deducted(),
-                cricket.netRunRate() == null ? "" : String.format("%+.2f", cricket.netRunRate()), zone, form, link(s.clubId()));
+                s.noResult(), s.detail().cells(), s.points(), s.deducted() != 0, s.deducted(), zone, form,
+                link(s.clubId()));
     }
 
     /**

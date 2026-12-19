@@ -1,5 +1,9 @@
 package org.merrihurst.subtletungsten.league.competition;
 
+import org.merrihurst.subtletungsten.league.sport.StatBook;
+
+import java.util.List;
+
 /**
  * One club's row in a league table.
  *
@@ -17,5 +21,12 @@ public record Standing(int position, int clubId, int played, int won, int lost, 
      * saved; anything that does write one must map this to the sport's type, as a save maps a result's detail.
      */
     public interface Detail {
+
+        /**
+         * @return the row's entry in each of its rules' {@link TableRules#columns()}, in the same order
+         */
+        default List<StatBook.Cell> cells() {
+            return List.of();
+        }
     }
 }

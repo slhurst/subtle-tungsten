@@ -43,9 +43,8 @@
         {{/-first}}
                 <h3 class="h6 mt-3">{{competition}}</h3>
                 <div class="row g-3">
-                    <div class="col-md-4"><h4 class="small text-body-secondary mb-1">Runs</h4><ol class="small mb-0">{{#runs}}<li{{#mine}} class="fw-semibold"{{/mine}}>{{player}}{{#club}} ({{club}}){{/club}}: {{value}}{{#average}}, avg {{average}}{{/average}}</li>{{/runs}}</ol>{{^runs}}<p class="small mb-0">None.</p>{{/runs}}</div>
-                    <div class="col-md-4"><h4 class="small text-body-secondary mb-1">Wickets</h4><ol class="small mb-0">{{#wickets}}<li{{#mine}} class="fw-semibold"{{/mine}}>{{player}}{{#club}} ({{club}}){{/club}}: {{value}}{{#average}}, avg {{average}}{{/average}}</li>{{/wickets}}</ol>{{^wickets}}<p class="small mb-0">None.</p>{{/wickets}}</div>
-                    <div class="col-md-4"><h4 class="small text-body-secondary mb-1">Catches</h4><ol class="small mb-0">{{#catches}}<li{{#mine}} class="fw-semibold"{{/mine}}>{{player}}{{#club}} ({{club}}){{/club}}: {{value}}</li>{{/catches}}</ol>{{^catches}}<p class="small mb-0">None.</p>{{/catches}}</div>
+                    {{#boards}}<div class="col-md-4"><h4 class="small text-body-secondary mb-1">{{heading}}</h4><ol class="small mb-0">{{#leaders}}<li{{#mine}} class="fw-semibold"{{/mine}}>{{player}}{{#club}} ({{club}}){{/club}}: {{value}}{{#average}}, avg {{average}}{{/average}}</li>{{/leaders}}</ol>{{^leaders}}<p class="small mb-0">None.</p>{{/leaders}}</div>
+                    {{/boards}}
                 </div>
         {{#-last}}
             </div>
@@ -73,7 +72,7 @@
                 <h2 class="h5" id="retirementsTitle">Retirements</h2>
                 <ul class="mb-0">
         {{/-first}}
-                    <li{{#mine}} class="fw-semibold"{{/mine}}>{{player}}, {{age}}{{#club}} ({{club}}){{/club}}: {{matches}} matches, {{runs}} runs, {{wickets}} wickets</li>
+                    <li{{#mine}} class="fw-semibold"{{/mine}}>{{player}}, {{age}}{{#club}} ({{club}}){{/club}}: {{figures}}</li>
         {{#-last}}
                 </ul>
             </div>

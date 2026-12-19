@@ -5,8 +5,10 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.CareerEngine;
 import org.merrihurst.subtletungsten.league.career.CareerService;
+import org.merrihurst.subtletungsten.league.competition.TableRules;
 import org.merrihurst.subtletungsten.league.cricket.CricketGlossary;
 import org.merrihurst.subtletungsten.league.cricket.CricketStatBook;
+import org.merrihurst.subtletungsten.league.cricket.CricketTable;
 import org.merrihurst.subtletungsten.league.sport.Glossary;
 import org.merrihurst.subtletungsten.league.sport.StatBook;
 import org.merrihurst.subtletungsten.web.ClientSession;
@@ -103,6 +105,12 @@ final class CareerPages {
      * The sport's ratings for the career's pages, cricket's for now as the {@link #GLOSSARY} is.
      */
     static final StatBook STAT_BOOK = CricketStatBook.INSTANCE;
+
+    /**
+     * The sport's rules for a division's table, which say what its own columns are and how it breaks ties, cricket's
+     * for now as the {@link #GLOSSARY} is.
+     */
+    static final TableRules TABLE_RULES = CricketTable.RULES;
 
     private CareerPages() {
     }

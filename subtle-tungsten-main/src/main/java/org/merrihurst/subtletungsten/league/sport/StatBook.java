@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.sport;
 
+import org.merrihurst.subtletungsten.league.squad.CareerLine;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 
 import java.util.List;
@@ -60,6 +61,14 @@ public interface StatBook {
          */
         public boolean sorts() {
             return key != null;
+        }
+
+        /**
+         * @return whether the heading is short for its title, which a page that orders nothing by it shows as an
+         * abbreviation; asked for the same reason as {@link #sorts()}
+         */
+        public boolean abbreviated() {
+            return title != null;
         }
     }
 
@@ -128,4 +137,27 @@ public interface StatBook {
         return Stream.concat(searched().stream(), finer().stream())
                 .filter(r -> r.key().equals(key)).findFirst();
     }
+
+    /**
+     * @return the columns of a player's figures in brief, as a squad's table shows them after the matches each has
+     * played, such as cricket's runs and wickets. Motorsport's might be wins and points
+     */
+    List<Column> briefColumns();
+
+    /**
+     * @return the line's entry in each of {@link #briefColumns()}, in the same order
+     */
+    List<Cell> brief(CareerLine line);
+
+    /**
+     * @return the columns of a line of a player's figures in full, after the matches it counts, as their own page
+     * shows one for each competition and each season. Motorsport's might be starts' wins, podiums, poles, fastest laps
+     * and points
+     */
+    List<Column> figureColumns();
+
+    /**
+     * @return the line's entry in each of {@link #figureColumns()}, in the same order
+     */
+    List<Cell> figures(CareerLine line);
 }
