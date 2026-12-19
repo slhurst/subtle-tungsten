@@ -1,6 +1,6 @@
 package org.merrihurst.subtletungsten.web.controller;
 
-import org.merrihurst.subtletungsten.league.versus.StadiumDesk;
+import org.merrihurst.subtletungsten.league.cricket.StadiumDesk;
 
 import org.merrihurst.subtletungsten.league.commerce.GroundstaffDesk;
 

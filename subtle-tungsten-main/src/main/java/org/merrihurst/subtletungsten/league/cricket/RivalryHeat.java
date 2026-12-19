@@ -1,5 +1,6 @@
-package org.merrihurst.subtletungsten.league.versus;
+package org.merrihurst.subtletungsten.league.cricket;
 
+import org.merrihurst.subtletungsten.league.versus.Sides;
 import org.merrihurst.subtletungsten.league.competition.LeagueTable;
 import org.merrihurst.subtletungsten.league.competition.Rivalries;
 import org.merrihurst.subtletungsten.league.competition.Standing;

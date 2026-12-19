@@ -1,4 +1,4 @@
-package org.merrihurst.subtletungsten.league.versus;
+package org.merrihurst.subtletungsten.league.cricket;
 
 import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.finance.GroundRequirement;

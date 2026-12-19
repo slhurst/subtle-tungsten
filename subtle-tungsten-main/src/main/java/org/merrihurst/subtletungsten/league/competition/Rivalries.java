@@ -11,7 +11,7 @@ import java.util.Map;
 /**
  * A career's rivalries, as its seasons have made them. Every career starts from geography, the static data's
  * rivalries, and each season's competition adds heat to a pair of clubs or lets it cool (how is the sport's,
- * {@link CompetitionStructure#afterSeason}; cricket's is the versus layer's {@code RivalryHeat}): a race for a
+ * {@link CompetitionStructure#afterSeason}; cricket's is {@code RivalryHeat}): a race for a
  * title, promotion or survival, close finishes between them and meetings in the cup's later rounds warm it, and the warmth fades over a
  * few seasons unless it's kept up. Neighbours who end up far apart in the pyramid drift apart too, though never by more
  * than half of what geography gave them. Only the change from geography is kept, so a career saved before rivalries

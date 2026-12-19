@@ -19,8 +19,6 @@ import org.merrihurst.subtletungsten.league.finance.MatchDay;
 import org.merrihurst.subtletungsten.league.finance.PrizeMoney;
 import org.merrihurst.subtletungsten.league.finance.TicketPrices;
 import org.merrihurst.subtletungsten.league.squad.SeasonDays;
-import org.merrihurst.subtletungsten.league.versus.CupRound;
-import org.merrihurst.subtletungsten.league.versus.SharedGrounds;
 import org.merrihurst.subtletungsten.league.versus.Sides;
 import org.merrihurst.subtletungsten.league.world.ClubDirectory;
 import org.merrihurst.subtletungsten.league.world.ClubIds;

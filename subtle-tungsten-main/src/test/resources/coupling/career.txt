@@ -59,11 +59,6 @@ league.records -> model.scorekeeping.Innings
 league.records -> model.scorekeeping.Over
 league.records -> model.scorekeeping.PartOver
 league.squad -> league.cricket.CricketFormats
-league.versus -> league.cricket.CountyPyramid
-league.versus -> league.cricket.CricketFormats
-league.versus -> league.cricket.InningsScore
-league.versus -> league.cricket.ScoreSummary
-league.versus -> model.Category
 league.world -> model.Category
 league.world -> model.pitch.PitchType
 league.world -> org.springframework.stereotype.Component

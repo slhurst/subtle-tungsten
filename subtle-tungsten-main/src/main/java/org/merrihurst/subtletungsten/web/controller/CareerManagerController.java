@@ -165,9 +165,9 @@ public class CareerManagerController {
         return new Report(true, r.confidence(),
                 org.merrihurst.subtletungsten.league.board.Board.mood(r.confidence()),
                 BoardReport.ordinal(r.targets().targetFinish()), CareerPages.pounds(r.targets().wageBudget()),
-                CareerPages.pounds(r.wageBill()), org.merrihurst.subtletungsten.league.versus.CupRound
+                CareerPages.pounds(r.wageBill()), org.merrihurst.subtletungsten.league.cricket.CupRound
                 .of(Math.clamp(r.targets().cupRound(), 1,
-                        org.merrihurst.subtletungsten.league.versus.CupRound.values().length)).label()
+                        org.merrihurst.subtletungsten.league.cricket.CupRound.values().length)).label()
                 .toLowerCase(java.util.Locale.UK),
                 r.factors().stream().map(f -> new FactorView(f.name(), f.detail(), f.mood() > 0, f.mood() < 0))
                         .toList());

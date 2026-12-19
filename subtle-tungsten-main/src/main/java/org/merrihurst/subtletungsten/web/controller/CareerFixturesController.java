@@ -186,7 +186,7 @@ public class CareerFixturesController {
     static Line line(Fixture fixture, Clubs names, Map<Long, FixtureResult> results, OptionalInt mine) {
         FixtureResult result = results.get(fixture.id());
         String competition = fixture.isCup()
-                ? org.merrihurst.subtletungsten.league.versus.CupRound.of(fixture.cupRound()).label()
+                ? org.merrihurst.subtletungsten.league.cricket.CupRound.of(fixture.cupRound()).label()
                 : fixture.division().label();
         return new Line(fixture.id(), fixture.week(), competition, fixture.format().name().replace('_', ' ').toLowerCase(),
                 names.club(Sides.home(fixture)).name(), names.club(Sides.away(fixture)).name(),
