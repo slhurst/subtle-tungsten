@@ -25,7 +25,7 @@ These were decided by Sam on 2026-12-18 and shouldn't be reopened without asking
 | 4. Player and line-up seams | Done; the move of `Category` and `Difficulty` waits for phase 7 | #408, #414, #418, #419, #420, #423, #436, #440 |
 | 5. Separate the versus layer | Done: the core imports nothing from `league.versus` | #412 (package), #428, #431, #434, #438, #439, #441, #442, #443, #445 |
 | 6. Extensions | Done | #413, #416 |
-| 7. Module split | Preparing: cutting the core's cricket allowances | #453, #455, #456, #457 |
+| 7. Module split | Preparing: cutting the core's cricket allowances | #453, #455, #456, #457, #459, #460, #461 |
 | 8. Web | In progress: no cricket word left on the core's pages; cricket's own pages move in phase 7 | #425, #426, #433, #435, #437 |
 | 9. Proof: a minimal motorsport | In progress: the sport and its seasons played seam by seam; its seams fixed (#447 to #454); founding a career with it waits for a core-only `EventPlayer` and the clubs behind an interface | #444, #447, #449, #451, #452, #454 |
 
@@ -441,6 +441,37 @@ Add what later phases need to know here: where a seam ended up different from th
   motorsport's `Beginnings` would make up past champions from a ladder of series. `ClubMove` and `SeasonMovement` (a
   club's move between divisions, and a season's) are the core's `competition`'s, since a ladder moves too; the rule
   that settles them (`PromotionRelegation`) is the versus layer's.
+
+### Preparing the module split (phase 7)
+
+- **What moved.** The career's `EventPlayer` sets up a day's fixtures (cricket's `CricketEvents`, #453); the user's
+  own match is told to the engine through `UserEvents`, with cricket's `OwnMatches` behind it, so `CareerEngine`
+  holds no simulator (#455); the app's request services are in `service`, and only lock a client's career to make
+  the core's desks' rules (`commerce.*Desk`, `career.UserEdit`; #456, #459); the pages take the book and the table
+  rules from the career's sport, and `Takings` keeps what cricket's income set aside (#457); the rules written for
+  the county pyramid (cup rounds and draw, fixture list, promotion and relegation, ground grading, shared grounds,
+  rivalry heat, the stadium) are cricket's, which leaves `league.versus` with `Sides` and `Outcome` (#460); and a
+  fixture's venue and groundkeeping are worked out on cricket's side (`cricket.Venues`, #461).
+- **Phase 7's own to settle**, as `career.txt` lists them: `Category` (career, competition, finance, world,
+  `model.league`) and `Difficulty` (career, market), which a sport may share or not; the static clubs, seen through
+  `ClubDirectory` (#458) but still carrying cricket's `PitchType` and `Boundary` in `model.league.Ground`
+  (`model.league`, `world`); and Spring's `@Component` and `@Autowired` in `career` and `world`.
+- **Cricket still in the core:**
+  - `CricketFormats` (career, commerce, competition, finance, squad, groundspeople, records): the money tables
+    (`TicketPrices`, `AttendanceModel`, `Concessions`, `MatchDay`), the calendar's weeks, `PointsSystem`,
+    `Availability`, `SeasonDays`, `PreSeasonTargets` and `CashForecast` pick by cricket's three formats. They want
+    each format's traits (days long, draw, spending, usual day, points) given by the sport, and `TicketPrices` and
+    `PointsSystem` keyed by format, which changes the save.
+  - `model.Weather` in finance (a day's sky in `MatchDay`, `HostedDay` and `Concessions`) goes with those tables.
+  - `SeasonAwards` and `SeasonReview` in `Rollover` and `Honour`, which the phase 9 work is putting behind the sport.
+  - `PitchType` in career (`Groundspeople`, which uses the career's own transfers and treasury) and commerce
+    (`GroundstaffDesk`, and `Groundkeeping` for `StaffDesk`'s words on the groundstaff line).
+  - `Squad`, `Cricketer`, `Role` and `Matchmaking` in career (`SquadDesk`), left to the motorsport work.
+- **`records` and `groundspeople` stay where they are** until the core stops calling them: `Records` from `Weekly`,
+  `WomensSeason`, `Rollover` and `RolloverVerdicts`, `PlayerOfTheMatch` from `Accolade`, and `Groundstaff` from the
+  money (`WeeklyMoney`, `RolloverMoney`, `CashForecast`) and the name lists of new staff. Moved under
+  `league.cricket` before then, every one of those calls would be a new allowance; behind weekly steps, rollover
+  hooks and the extension's own wage, they can go.
 
 ### The proof (phase 9, before a career can be founded with it)
 
