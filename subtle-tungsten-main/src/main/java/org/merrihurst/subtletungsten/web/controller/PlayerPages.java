@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.web.controller;
 
+import org.merrihurst.subtletungsten.league.sport.StatBook;
 import org.merrihurst.subtletungsten.league.records.Records;
 import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.cricket.Cricketer;
@@ -86,11 +87,11 @@ final class PlayerPages {
                    String speciality, List<String> summary, int potential, String stage) implements PageModel.Part {
     }
 
-    static Profile profile(LeaguePlayer league, int ability) {
+    static Profile profile(StatBook book, LeaguePlayer league, int ability) {
         Player player = Cricketer.player(league);
         return new Profile(player.name(), MarketController.roleLabel(Role.of(player)), league.age(), league.nationality(),
-                league.overseas(), ability, CareerPages.STAT_BOOK.speciality(league),
-                CareerPages.STAT_BOOK.summary(league), league.potential(), stage(league));
+                league.overseas(), ability, book.speciality(league),
+                book.summary(league), league.potential(), stage(league));
     }
 
     /** How many of a player's head-to-heads of each kind a page lists. */

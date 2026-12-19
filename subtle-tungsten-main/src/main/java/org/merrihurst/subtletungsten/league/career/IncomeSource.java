@@ -16,12 +16,11 @@ import java.util.Map;
 public interface IncomeSource {
 
     /**
-     * @param fills  the clubs' latest grounds' fills, by club id, which the source adds the week's to
      * @param news   the week's news so far, which the source may add to, in order
      * @return each club's takings from the week's fixtures, by club id
      */
     Map<Integer, Takings> takings(Career career, Clubs clubs, List<Fixture> fixtures, Map<Long, FixtureResult> results,
-                                  Map<Integer, List<Double>> fills, List<NewsItem> news);
+                                  List<NewsItem> news);
 
     /**
      * The women's week, taken once the men's is and the women's money is open for the season.

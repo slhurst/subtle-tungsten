@@ -92,7 +92,7 @@ public class AcademyController {
         long contracted = career.market().contracts().stream().filter(c -> c.clubId() == me).count()
                 + career.market().loans().stream()
                 .filter(l -> l.borrowingClubId() == me && l.untilWeek() >= career.week()).count();
-        List<Youngster> players = academy.of(me).stream().map(AcademyController::row)
+        List<Youngster> players = academy.of(me).stream().map(p -> row(career.sport().statBook(), p))
                 .sorted(Comparator.comparingInt(Youngster::potential).reversed()
                         .thenComparing(Comparator.comparingInt(Youngster::ability).reversed()))
                 .toList();
@@ -100,16 +100,16 @@ public class AcademyController {
                 : notice.substring(0, Math.min(notice.length(), SquadController.LONGEST_NOTICE));
         long wage = PlayerValuation.youthWage(division);
         return PageModel.view("careerAcademy", new AcademyPage(CareerPages.menu(CareerPages.Page.ACADEMY, career),
-                new Clubs(clubs, career).club(me).name(), players, CareerPages.STAT_BOOK.ratings(),
+                new Clubs(clubs, career).club(me).name(), players, career.sport().statBook().ratings(),
                 academy.founded(me), players.size(), Academy.MOST,
                 (int) contracted, (int) Math.max(0, MarketRules.MAX_ROSTER - contracted), CareerPages.pounds(wage),
                 MarketRules.YOUTH_CONTRACT_SEASONS, division.professional(),
                 CareerPages.pounds(career.money().staff().get(ClubIds.clubOf(me)).youth()), message));
     }
 
-    private static Youngster row(LeaguePlayer player) {
+    private static Youngster row(StatBook book, LeaguePlayer player) {
         return new Youngster(player.id(), player.name(), MarketController.roleLabel(Role.of(Cricketer.player(player))),
-                player.age(), PlayerValuation.ability(player), player.potential(), CareerPages.STAT_BOOK.rate(player),
+                player.age(), PlayerValuation.ability(player), player.potential(), book.rate(player),
                 player.age() + 1 >= Academy.LEAVING_AGE);
     }
 

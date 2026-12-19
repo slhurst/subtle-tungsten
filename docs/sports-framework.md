@@ -25,7 +25,7 @@ These were decided by Sam on 2026-12-18 and shouldn't be reopened without asking
 | 4. Player and line-up seams | Done; the move of `Category` and `Difficulty` waits for phase 7 | #408, #414, #418, #419, #420, #423, #436, #440 |
 | 5. Separate the versus layer | Done: the core imports nothing from `league.versus` | #412 (package), #428, #431, #434, #438, #439, #441, #442, #443, #445 |
 | 6. Extensions | Done | #413, #416 |
-| 7. Module split | Preparing: cutting the core's cricket allowances | #453, #455 |
+| 7. Module split | Preparing: cutting the core's cricket allowances | #453, #455, #456 |
 | 8. Web | In progress: no cricket word left on the core's pages; cricket's own pages move in phase 7 | #425, #426, #433, #435, #437 |
 | 9. Proof: a minimal motorsport | In progress: the sport and its seasons played seam by seam; founding a career with it waits for phase 5 | #444, #447, #449, #451, #452 |
 
@@ -306,9 +306,9 @@ Add what later phases need to know here: where a seam ended up different from th
   page shows of every player and a player's in each; a player's speciality and their ratings in words, for their own
   page; and what a market searches by (with a lowest figure each), orders by (the finer ratings too), and shows in its
   results' columns. A rating can mean nothing for a player (`scout` is empty, as for a non-keeper's keeping), which a
-  search with a minimum for it doesn't find and an order by it puts last. Both reach the pages from `CareerPages`
-  (`GLOSSARY` on every page's `Menu`, `STAT_BOOK` where a page lists ratings), and `UserMarket` holds the book its
-  searches go by, all cricket's for now: once a career is founded with a `Sport`, they're its.
+  search with a minimum for it doesn't find and an order by it puts last. The pages take both from the career's sport
+  (the glossary on every page's `Menu`, the book where a page lists ratings), and `UserMarket` holds the book its
+  searches go by, the `Sport` bean's.
 - **A market search is keyed by the sport's ratings.** `UserMarket.Search` holds a lowest figure per rating key and an
   order that's `ABILITY`, `POTENTIAL`, `AGE` or a rating's key, so a saved filter is the sport's too. The page's
   parameters are derived from the ratings (`minBatting` from batting's noun), so links and saved searches read as
@@ -329,9 +329,8 @@ Add what later phases need to know here: where a seam ended up different from th
   column of it is a batter's or a bowler's from cricket's `SeasonStats`; a sport's statistics page would be its own
   too, rather than a `StatBook` of every statistic a sport keeps.
 - **Words still in the controllers.** Moving words out of a template doesn't make the controller that builds the page
-  neutral: `SquadController`, `CareerTablesController` and `CareerHistoryController` reach the book, the rules and
-  the review through `CareerPages` (`STAT_BOOK`, `TABLE_RULES`, cricket's for now) or cricket's own records, and go
-  with a career founded with a `Sport`.
+  neutral: `SquadController`, `CareerTablesController` and `CareerHistoryController` take the book and the rules from
+  the career's sport, but still reach cricket's own records and review.
 - **Still cricket's in the market:** `Role` (the search's role and a row's), which is cricket's `PlayerType`-like
   classification, and the captaincy column.
 
@@ -392,17 +391,17 @@ Add what later phases need to know here: where a seam ended up different from th
   Cricket's is `league.cricket.MatchDayTakings`, which holds everything that knew a fixture's home ground, its days and
   its weather, the cup's shared gates and prizes and the double-headers. `FinanceEngine` still turns a home day into
   its gate, food, merchandise and boxes, and posts the grounds lines, so `HomeDay` and those lines are still the core's.
-  `Takings.evenings` (where a double-header's halves are) is cricket's and wants a holder on cricket's side, and the
-  source writes the week's fills and news into maps it's given rather than returning them.
-- **`StadiumService` is the versus layer's.** A ground graded against the division above is a two-sided club's.
+  A club's `Takings` keep where each fixture's home days start (`firstDay`), which cricket shares a double-header's
+  crowd by, and the week's fills, which the core keeps the latest of (`WeeklyMoney.FILLS_KEPT`); the source still
+  adds its news to a list it's given.
+- **`StadiumService`'s rules are the versus layer's** (it is now in the app's `service` package, with the career's other request services). A ground graded against the division above is a two-sided club's.
 - **A career is founded with its `Sport`** (`league.sport.Sport`, #439): the rules the core asks a sport, its pyramid,
   competition structure, table rules, player model, conditioning, line-up, athlete generator, stat book, glossary and
   extension slots. Only rules that keep nothing between calls: what plays events (`EventPlayer`) or earns money
   (`IncomeSource`) needs the app's data and is wired into the engine beside it. A career carries its sport
   (`Career.sport`), threaded once rather than through every step, and it isn't saved: `CareerMapper` ignores it on
   write and gives a career it reads back the app's (`withSport`). Cricket's is `league.cricket.CricketSport.SPORT`,
-  also the Spring bean. The web layer still takes cricket's book, glossary and table rules from `CareerPages`'
-  constants; it can take them from the career's sport.
+  also the Spring bean. The web layer takes the book, the glossary and the table rules from the career's sport.
 - **The competition's structure is the sport's** (`league.competition.CompetitionStructure`, on the `Sport`, #441):
   the season's fixtures, the cup's rounds, names and draws, who moves between divisions, what a division asks of a
   ground, and what a season does to the rivalries. It takes and gives plain data, so it knows no `Career`, and each
@@ -430,10 +429,8 @@ Add what later phases need to know here: where a seam ended up different from th
   (`OwnFixture.Pick`) rather than a home and an away XI (save format 23); the days a club stages are `HostedDay`s and
   the cost of going to one it doesn't is `TierEconomics.trip`; and `Matchmaking.Made.userFirst` puts the user's team
   first, so `CareerEngine` no longer reads home or away. The cup's name is the structure's (`cupName`), for the news
-  and the press. Still open: `Takings.evenings` is cricket's double-headers;
-  the income source still writes into maps; the gate, cup and grounds lines are still `LedgerCategory`'s; and the
-  pages take the stat book and table rules from `CareerPages`' constants (the menu now asks the career's sport), which
-  wants the career threaded into their static helpers.
+  and the press. Still open: the gate, cup and grounds lines are still `LedgerCategory`'s. The
+  pages take the stat book and table rules from the career's sport, passed into their static helpers.
 - **The pre-history is the sport's; its record is the core's.** `history.History` (the seasons before a career, as the
   honours board and the records show them) and `career.Beginnings` (the seam a career's start comes from) stay in the
   core. Making those seasons up is the sport's, so cricket's `PreHistory`, `WomensPreHistory`, `Era`, `ResultOdds` and
