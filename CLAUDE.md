@@ -126,7 +126,9 @@ ball calculator profiles.
   pays its staff through the sport's `league.career.CareerHooks` (`Sport.hooks`), so the core never names it.
   A career is founded with a `league.sport.Sport` (cricket's is `league.cricket.CricketSport.SPORT`, also the Spring bean)
   holding the sport's rules, and the core asks `career.sport()` for them rather than naming cricket's: among them
-  its `CompetitionStructure` (fixtures, the cup, promotion, rivalries), cricket's built from its own rules in `league.cricket`. The sport isn't
+  its `CompetitionStructure` (fixtures, the cup, promotion, rivalries, which days an event takes), cricket's built from
+  its own rules in `league.cricket` (its calendar is `CricketCalendar`). A format carries what the money and calendar
+  ask of it (`CompetitionFormat.Traits`), so those rules name no sport's formats. The sport isn't
   saved: `CareerMapper` gives a career it reads back the app's.
   A career's player (`LeaguePlayer`) holds an `Athlete` the career doesn't look inside; cricket's is
   `league.cricket.Cricketer`, and cricket's code reaches the `Player` through `Cricketer.player`. `league.cricket` is

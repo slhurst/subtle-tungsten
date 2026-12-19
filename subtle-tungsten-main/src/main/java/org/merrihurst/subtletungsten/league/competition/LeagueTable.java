@@ -94,7 +94,7 @@ public record LeagueTable(Division division, List<Standing> standings) {
         }
 
         /**
-         * Counts a match in the table's columns. Its points are the {@link PointsSystem}'s to give.
+         * Counts a match in the table's columns. Its points are the sport's points rule's to give.
          */
         private void add(CompetitionFormat format, Classification finish) {
             played++;

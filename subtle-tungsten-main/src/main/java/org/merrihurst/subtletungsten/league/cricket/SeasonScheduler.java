@@ -1,7 +1,6 @@
 package org.merrihurst.subtletungsten.league.cricket;
 
 import org.merrihurst.subtletungsten.league.versus.Sides;
-import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
 import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
@@ -80,8 +79,8 @@ public class SeasonScheduler {
                                       Map<Pair, Integer> homes, List<Rivalry> rivalries, RandomGenerator random) {
         List<List<Pair>> rounds = circle(shuffled(clubs, random));
         Collections.shuffle(rounds, random);
-        List<Integer> weeks = SeasonCalendar.leagueWeeks(format, division.professional());
-        List<Integer> holidays = weeks.stream().filter(SeasonCalendar.holidayWeeks()::contains).toList();
+        List<Integer> weeks = CricketCalendar.leagueWeeks(format, division.professional());
+        List<Integer> holidays = weeks.stream().filter(CricketCalendar.holidayWeeks()::contains).toList();
 
         // The sort is stable, so rounds with equal derbies stay in their shuffled order.
         rounds.sort(Comparator.comparingInt((List<Pair> round) -> derbies(round, rivalries)).reversed());

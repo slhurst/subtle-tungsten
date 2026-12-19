@@ -1,14 +1,14 @@
 package org.merrihurst.subtletungsten.league.career;
 
+import org.merrihurst.subtletungsten.league.cricket.CricketCalendar;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.cricket.CricketCompetitions;
 import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.league.cricket.CupRound;
-import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
 import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.cricket.SharedGrounds;
 import org.merrihurst.subtletungsten.league.cricket.history.WomensPreHistory;
-import org.merrihurst.subtletungsten.league.squad.SeasonDays;
+import org.merrihurst.subtletungsten.league.cricket.SeasonDays;
 import org.merrihurst.subtletungsten.league.versus.Sides;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.model.Category;
@@ -121,7 +121,7 @@ class WomensSeasonTest {
         Map<Integer, Set<Integer>> mens = new HashMap<>();
         Map<Integer, Set<Integer>> evenings = new HashMap<>();
         career.competition().fixtures().forEach(f -> {
-            mens.computeIfAbsent(Sides.home(f), _ -> new HashSet<>()).addAll(SeasonCalendar.days(f));
+            mens.computeIfAbsent(Sides.home(f), _ -> new HashSet<>()).addAll(CricketCalendar.days(f));
             if (SharedGrounds.doubleHeader(f)) {
                 evenings.computeIfAbsent(Sides.home(f), _ -> new HashSet<>()).add(SeasonDays.start(f));
             }
@@ -131,9 +131,9 @@ class WomensSeasonTest {
             int home = ClubIds.clubOf(Sides.home(f));
             if (SharedGrounds.doubleHeader(f) && evenings.getOrDefault(home, Set.of()).contains(SeasonDays.start(f))) {
                 doubleHeaders++;
-            } else if (SeasonCalendar.days(f).stream().anyMatch(mens.getOrDefault(home, Set.of())::contains)) {
+            } else if (CricketCalendar.days(f).stream().anyMatch(mens.getOrDefault(home, Set.of())::contains)) {
                 Set<Integer> away = mens.getOrDefault(ClubIds.clubOf(Sides.away(f)), Set.of());
-                assertTrue(SeasonCalendar.days(f).stream().anyMatch(away::contains), f + " could have moved");
+                assertTrue(CricketCalendar.days(f).stream().anyMatch(away::contains), f + " could have moved");
             }
         }
         assertTrue(doubleHeaders > 0);
@@ -142,7 +142,7 @@ class WomensSeasonTest {
     @Test
     void noTwoWomensFixturesShareAGroundOnADay() {
         Set<List<Integer>> used = new HashSet<>();
-        Worlds.founded().women().competition().fixtures().forEach(f -> SeasonCalendar.days(f).forEach(day ->
+        Worlds.founded().women().competition().fixtures().forEach(f -> CricketCalendar.days(f).forEach(day ->
                 assertTrue(used.add(List.of(ClubIds.clubOf(Sides.home(f)), day)), f + " shares its ground")));
     }
 }

@@ -18,7 +18,7 @@ import org.merrihurst.subtletungsten.league.career.WomensSeason;
 import org.merrihurst.subtletungsten.league.competition.Standing;
 import org.merrihurst.subtletungsten.league.finance.ClubFinances;
 import org.merrihurst.subtletungsten.league.finance.SlotType;
-import org.merrihurst.subtletungsten.league.squad.SeasonDays;
+import org.merrihurst.subtletungsten.league.cricket.SeasonDays;
 import org.merrihurst.subtletungsten.league.versus.Outcome;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.model.league.Division;

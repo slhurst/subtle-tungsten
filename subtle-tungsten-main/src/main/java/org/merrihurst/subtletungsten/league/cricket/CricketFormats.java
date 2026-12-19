@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.league.cricket;
 
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 
+import java.time.DayOfWeek;
 import java.util.List;
 
 /**
@@ -10,9 +11,14 @@ import java.util.List;
  */
 public final class CricketFormats {
 
-    public static final CompetitionFormat FOUR_DAY = new CompetitionFormat("FOUR_DAY", 0, true);
-    public static final CompetitionFormat ONE_DAY = new CompetitionFormat("ONE_DAY", 1, false);
-    public static final CompetitionFormat T20 = new CompetitionFormat("T20", 2, false);
+    // A day of four-day cricket is a quiet crowd that brings its own sandwiches; a T20 an evening out with a bar and the
+    // most children to sell a shirt to, so it's the yardstick the others are measured against
+    public static final CompetitionFormat FOUR_DAY = new CompetitionFormat("FOUR_DAY", 0, true,
+            new CompetitionFormat.Traits("Four-day", 4, DayOfWeek.TUESDAY, DayOfWeek.TUESDAY, 0.25, 0.75, 0.8, 0.6));
+    public static final CompetitionFormat ONE_DAY = new CompetitionFormat("ONE_DAY", 1, false,
+            new CompetitionFormat.Traits("One-day", 1, DayOfWeek.SUNDAY, DayOfWeek.SUNDAY, 0.7, 1, 1.0, 1.0));
+    public static final CompetitionFormat T20 = new CompetitionFormat("T20", 2, false,
+            new CompetitionFormat.Traits("T20", 1, DayOfWeek.FRIDAY, DayOfWeek.SATURDAY, 1.0, 1, 1.3, 1.2));
 
     /**
      * All three, in their order.

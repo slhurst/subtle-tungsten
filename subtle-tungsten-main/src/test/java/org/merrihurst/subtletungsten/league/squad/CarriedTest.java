@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.squad;
 
+import org.merrihurst.subtletungsten.league.cricket.SeasonDays;
 import org.merrihurst.subtletungsten.league.cricket.CricketStatBook;
 import org.merrihurst.subtletungsten.league.cricket.CricketLine;
 import org.junit.jupiter.api.Test;

@@ -10,7 +10,6 @@ import org.merrihurst.subtletungsten.engine.moment.Stakes;
 import org.merrihurst.subtletungsten.engine.moment.Stands;
 import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.Clubs;
-import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
 import org.merrihurst.subtletungsten.league.finance.AttendanceModel;
 import org.merrihurst.subtletungsten.league.finance.BuildingProject;
 import org.merrihurst.subtletungsten.league.finance.BuildingWork;
@@ -170,7 +169,7 @@ public class CareerOccasions implements Occasions {
         int away = Sides.away(fixture);
         Ground ground = names.ground(neutral ? 0 : home);
         boolean professional = !fixture.isCup() && fixture.division().professional();
-        boolean dayNight = ground.floodlights() && SeasonCalendar.matchDays(fixture, professional).evening();
+        boolean dayNight = ground.floodlights() && CricketCalendar.matchDays(fixture, professional).evening();
 
         // The first day's crowd, as it's expected: the gate is drawn with a little chance once the fixture is over
         int capacity = MatchDayTakings.capacity(names, fixture);

@@ -7,7 +7,7 @@ import org.merrihurst.subtletungsten.league.career.OwnFixture;
 import org.merrihurst.subtletungsten.league.career.Tables;
 import org.merrihurst.subtletungsten.league.career.WomensSeason;
 import org.merrihurst.subtletungsten.league.competition.LeagueTable;
-import org.merrihurst.subtletungsten.league.squad.SeasonDays;
+import org.merrihurst.subtletungsten.league.cricket.SeasonDays;
 import org.merrihurst.subtletungsten.league.competition.Rivalries;
 import org.merrihurst.subtletungsten.league.versus.Sides;
 import org.merrihurst.subtletungsten.league.world.ClubIds;

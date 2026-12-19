@@ -4,7 +4,6 @@ import org.merrihurst.subtletungsten.league.versus.Outcome;
 import org.merrihurst.subtletungsten.league.versus.Sides;
 import org.merrihurst.subtletungsten.league.competition.CupRoundDraw;
 import org.merrihurst.subtletungsten.league.competition.Leagues;
-import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
 import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.league.cricket.ScoreSummary;
 import org.merrihurst.subtletungsten.league.cricket.SideScore;
@@ -43,7 +42,7 @@ class CupDrawTest {
                 assertEquals(nextId++, tie.id());
                 assertEquals(round.number(), tie.cupRound());
                 assertEquals(round, CupRound.of(tie.cupRound()));
-                assertEquals(SeasonCalendar.cupWeek(round.number()), tie.week());
+                assertEquals(CricketCalendar.cupWeek(round.number()), tie.week());
                 assertEquals(CricketFormats.ONE_DAY, tie.format());
                 assertEquals(round == CupRound.FINAL, tie.neutralVenue());
                 assertTrue(drawn.add(Sides.home(tie)));

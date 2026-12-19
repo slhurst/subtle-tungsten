@@ -3,7 +3,6 @@ package org.merrihurst.subtletungsten.league.finance;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
-import org.merrihurst.subtletungsten.model.Weather;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 
 import java.time.DayOfWeek;
@@ -77,9 +76,9 @@ class AttendanceModelTest {
     @Test
     void badWeatherAndHighPricesKeepPeopleAway() {
         double plain = demand(t20());
-        assertTrue(demand(t20().withWeather(Weather.Sky.CLEAR, 0, false)) > plain);
-        assertTrue(demand(t20().withWeather(Weather.Sky.OVERCAST, 0, false)) < plain);
-        assertTrue(demand(t20().withWeather(Weather.Sky.CLOUDY, 0.5, false)) < plain);
+        assertTrue(demand(t20().withWeather(Sky.CLEAR, 0, false)) > plain);
+        assertTrue(demand(t20().withWeather(Sky.OVERCAST, 0, false)) < plain);
+        assertTrue(demand(t20().withWeather(Sky.CLOUDY, 0.5, false)) < plain);
         assertTrue(demand(t20().withTicketPrice(40)) < plain);
         assertTrue(demand(t20().withTicketPrice(15)) > plain);
     }
@@ -88,7 +87,7 @@ class AttendanceModelTest {
     void washoutTakesTheGateButDrawsAsUsual() {
         Random random = new Random(1);
         Random other = new Random(1);
-        assertEquals(0, AttendanceModel.attendance(t20().withWeather(Weather.Sky.OVERCAST, 1, true), random).crowd());
+        assertEquals(0, AttendanceModel.attendance(t20().withWeather(Sky.OVERCAST, 1, true), random).crowd());
         AttendanceModel.attendance(t20(), other);
         assertEquals(other.nextLong(), random.nextLong());
     }

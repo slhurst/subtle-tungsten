@@ -1,4 +1,4 @@
-package org.merrihurst.subtletungsten.league.competition;
+package org.merrihurst.subtletungsten.league.cricket;
 
 import java.time.DayOfWeek;
 import java.util.Objects;

@@ -1,4 +1,4 @@
-package org.merrihurst.subtletungsten.league.competition;
+package org.merrihurst.subtletungsten.league.cricket;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 

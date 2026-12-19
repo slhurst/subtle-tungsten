@@ -4,7 +4,6 @@ import org.merrihurst.subtletungsten.league.board.JobMarket;
 import org.merrihurst.subtletungsten.league.board.ManagementState;
 import org.merrihurst.subtletungsten.league.competition.CompetitionStructure;
 import org.merrihurst.subtletungsten.league.competition.CupRoundDraw;
-import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
 import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
@@ -77,7 +76,7 @@ final class WeeklyCup implements WeeklyStep {
             return career;
         }
         int round = cup.nextRound();
-        if (SeasonCalendar.cupWeek(round) != career.week()) {
+        if (structure.cupWeek(round) != career.week()) {
             return career;
         }
         List<Integer> amateurs = career.world().amateurClubs().stream().map(c -> c.id()).toList();

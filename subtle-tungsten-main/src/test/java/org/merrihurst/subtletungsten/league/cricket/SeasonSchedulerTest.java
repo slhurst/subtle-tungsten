@@ -62,7 +62,7 @@ class SeasonSchedulerTest {
         List<Fixture> fixtures = season(3);
         Set<String> slots = new HashSet<>();
         for (Fixture fixture : fixtures) {
-            assertTrue(SeasonCalendar.leagueWeeks(fixture.format(), fixture.division().professional())
+            assertTrue(CricketCalendar.leagueWeeks(fixture.format(), fixture.division().professional())
                     .contains(fixture.week()));
             String slot = fixture.format() + " " + fixture.week() + " ";
             assertTrue(slots.add(slot + Sides.home(fixture)));
@@ -73,18 +73,18 @@ class SeasonSchedulerTest {
     @Test
     void theCalendarHasNoClashes() {
         for (CompetitionFormat format : CricketFormats.ALL) {
-            assertEquals(11, SeasonCalendar.leagueWeeks(format, true).size());
-            assertEquals(11, SeasonCalendar.leagueWeeks(format, false).size());
+            assertEquals(11, CricketCalendar.leagueWeeks(format, true).size());
+            assertEquals(11, CricketCalendar.leagueWeeks(format, false).size());
         }
-        Set<Integer> midweek = new HashSet<>(SeasonCalendar.leagueWeeks(CricketFormats.FOUR_DAY, true));
+        Set<Integer> midweek = new HashSet<>(CricketCalendar.leagueWeeks(CricketFormats.FOUR_DAY, true));
         for (CupRound round : CupRound.values()) {
-            assertTrue(midweek.add(SeasonCalendar.cupWeek(round.number())));
+            assertTrue(midweek.add(CricketCalendar.cupWeek(round.number())));
         }
-        SeasonCalendar.reserveWeeks().forEach(week -> assertTrue(midweek.add(week)));
+        CricketCalendar.reserveWeeks().forEach(week -> assertTrue(midweek.add(week)));
         assertEquals(SeasonCalendar.WEEKS, midweek.size());
-        List<Integer> semiProFourDay = SeasonCalendar.leagueWeeks(CricketFormats.FOUR_DAY, false);
+        List<Integer> semiProFourDay = CricketCalendar.leagueWeeks(CricketFormats.FOUR_DAY, false);
         for (CompetitionFormat format : List.of(CricketFormats.ONE_DAY, CricketFormats.T20)) {
-            assertTrue(Collections.disjoint(semiProFourDay, SeasonCalendar.leagueWeeks(format, false)));
+            assertTrue(Collections.disjoint(semiProFourDay, CricketCalendar.leagueWeeks(format, false)));
         }
     }
 
@@ -175,7 +175,7 @@ class SeasonSchedulerTest {
                         && CricketFormats.FOUR_DAY.equals(fixture.format());
                 if (!semiProFourDay && derbies.stream()
                         .anyMatch(rivalry -> rivalry.between(Sides.home(fixture), Sides.away(fixture)))) {
-                    assertTrue(SeasonCalendar.holidayWeeks().contains(fixture.week()), fixture.toString());
+                    assertTrue(CricketCalendar.holidayWeeks().contains(fixture.week()), fixture.toString());
                 }
             }
         }
@@ -200,13 +200,13 @@ class SeasonSchedulerTest {
         Fixture t20 = new Fixture(2, 2027, 8, CricketFormats.T20, CountyPyramid.ONE, 0, 1, 2, false);
         Fixture oneDay = new Fixture(3, 2027, 1, CricketFormats.ONE_DAY, CountyPyramid.ONE, 0, 1, 2, false);
         Fixture cup = new Fixture(4, 2027, 3, CricketFormats.ONE_DAY, null, 1, 1, 2, false);
-        assertEquals(DayOfWeek.MONDAY, SeasonCalendar.matchDays(fourDay, true).first());
-        assertEquals(DayOfWeek.FRIDAY, SeasonCalendar.matchDays(fourDay, false).first());
-        assertEquals(4, SeasonCalendar.matchDays(fourDay, false).days());
-        assertEquals(DayOfWeek.FRIDAY, SeasonCalendar.matchDays(t20, true).first());
-        assertEquals(DayOfWeek.SATURDAY, SeasonCalendar.matchDays(t20, false).first());
-        assertTrue(SeasonCalendar.matchDays(t20, false).evening());
-        assertEquals(DayOfWeek.SUNDAY, SeasonCalendar.matchDays(oneDay, true).first());
-        assertEquals(DayOfWeek.WEDNESDAY, SeasonCalendar.matchDays(cup, false).first());
+        assertEquals(DayOfWeek.MONDAY, CricketCalendar.matchDays(fourDay, true).first());
+        assertEquals(DayOfWeek.FRIDAY, CricketCalendar.matchDays(fourDay, false).first());
+        assertEquals(4, CricketCalendar.matchDays(fourDay, false).days());
+        assertEquals(DayOfWeek.FRIDAY, CricketCalendar.matchDays(t20, true).first());
+        assertEquals(DayOfWeek.SATURDAY, CricketCalendar.matchDays(t20, false).first());
+        assertTrue(CricketCalendar.matchDays(t20, false).evening());
+        assertEquals(DayOfWeek.SUNDAY, CricketCalendar.matchDays(oneDay, true).first());
+        assertEquals(DayOfWeek.WEDNESDAY, CricketCalendar.matchDays(cup, false).first());
     }
 }

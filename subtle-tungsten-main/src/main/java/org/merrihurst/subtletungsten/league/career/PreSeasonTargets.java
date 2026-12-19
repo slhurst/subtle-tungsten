@@ -4,7 +4,6 @@ import org.merrihurst.subtletungsten.league.board.Board;
 import org.merrihurst.subtletungsten.league.board.ClubOutlook;
 import org.merrihurst.subtletungsten.league.board.JobMarket;
 import org.merrihurst.subtletungsten.league.board.SeasonTargets;
-import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.league.finance.ClubFinances;
 import org.merrihurst.subtletungsten.league.finance.Concessions;
 import org.merrihurst.subtletungsten.league.finance.FinanceEngine;
@@ -108,15 +107,15 @@ final class PreSeasonTargets implements PreSeasonStep {
         long sides = career.competition().divisions().values().stream().filter(d -> d == division).count();
         int home = (int) ((sides - 1) / 2);
         Map<CompetitionFormat, Integer> days = new TreeMap<>();
-        for (CompetitionFormat format : CricketFormats.ALL) {
-            days.put(format, CricketFormats.FOUR_DAY.equals(format) ? 4 * home : home);
+        for (CompetitionFormat format : career.sport().formats()) {
+            days.put(format, format.traits().days() * home);
         }
         return days;
     }
 
     /**
-     * @return the days of league cricket each club has at home this season, by format, counting four for a four-day
-     * match
+     * @return the days of league cricket each club has at home this season, by format, counting each of a
+     * longer event's days
      */
     private static Map<Integer, Map<CompetitionFormat, Integer>> hostedDays(Career career) {
         Map<Integer, Map<CompetitionFormat, Integer>> days = new HashMap<>();
@@ -126,7 +125,7 @@ final class PreSeasonTargets implements PreSeasonStep {
             }
             career.sport().structure().host(fixture).ifPresent(host -> days
                     .computeIfAbsent(host, _ -> new TreeMap<>())
-                    .merge(fixture.format(), CricketFormats.FOUR_DAY.equals(fixture.format()) ? 4 : 1, Integer::sum));
+                    .merge(fixture.format(), fixture.format().traits().days(), Integer::sum));
         }
         return days;
     }

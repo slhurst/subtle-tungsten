@@ -67,4 +67,49 @@ class CricketFormatsTest {
         assertEquals(CricketFormats.T20.hashCode(), new CompetitionFormat("T20", 7, true).hashCode());
         assertEquals("T20", CricketFormats.T20.toString());
     }
+
+    @Test
+    void onlyTheFourDayMatchLastsMoreThanADay() {
+        assertTrue(CricketFormats.FOUR_DAY.traits().multiDay());
+        assertEquals(4, CricketFormats.FOUR_DAY.traits().days());
+        assertFalse(CricketFormats.ONE_DAY.traits().multiDay());
+        assertFalse(CricketFormats.T20.traits().multiDay());
+    }
+
+    @Test
+    void theT20IsTheYardstickTheOthersAreMeasuredAgainst() {
+        CompetitionFormat.Traits t20 = CricketFormats.T20.traits();
+        assertEquals(1.0, t20.crowdDraw());
+        assertEquals(1.0, t20.priceShare());
+        assertTrue(CricketFormats.FOUR_DAY.traits().crowdDraw() < CricketFormats.ONE_DAY.traits().crowdDraw());
+        assertTrue(CricketFormats.FOUR_DAY.traits().priceShare() < 1);
+    }
+
+    @Test
+    void aFormatWithNoTraitsGivenIsADayOnASundayAtTheYardstick() {
+        CompetitionFormat.Traits plain = RACE.traits();
+        assertEquals("RACE", plain.label());
+        assertEquals(1, plain.days());
+        assertEquals(java.time.DayOfWeek.SUNDAY, plain.usualDay());
+        assertEquals(1.0, plain.crowdDraw());
+        assertThrows(IllegalArgumentException.class, () -> new CompetitionFormat.Traits("Never", 0,
+                java.time.DayOfWeek.SUNDAY, java.time.DayOfWeek.SUNDAY, 1, 1, 1, 1));
+    }
+
+    @Test
+    void aFormatsSharesMustBeFiniteAndNotNegative() {
+        assertThrows(IllegalArgumentException.class, () -> new CompetitionFormat.Traits("Odd", 1,
+                java.time.DayOfWeek.SUNDAY, java.time.DayOfWeek.SUNDAY, -0.1, 1, 1, 1));
+        assertThrows(IllegalArgumentException.class, () -> new CompetitionFormat.Traits("Odd", 1,
+                java.time.DayOfWeek.SUNDAY, java.time.DayOfWeek.SUNDAY, 1, Double.NaN, 1, 1));
+    }
+
+    @Test
+    void everySkyOfCricketsWeatherIsOneTheMoneyKnows() {
+        // MatchDayTakings hands a day's sky to the money by name
+        for (org.merrihurst.subtletungsten.model.Weather.Sky sky
+                : org.merrihurst.subtletungsten.model.Weather.Sky.values()) {
+            assertEquals(sky.name(), org.merrihurst.subtletungsten.league.finance.Sky.valueOf(sky.name()).name());
+        }
+    }
 }

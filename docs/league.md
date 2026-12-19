@@ -181,7 +181,7 @@ The season has room. It needs 11 four-day weeks and 9 cup weeks: two qualifying 
 quarter-finals, the semi-finals and the final. That's 20 of the 24 weeks. The other four are for reserve days and
 rearranged washouts.
 
-A template (`SeasonCalendar`), the same every year, fixes which weeks carry which formats:
+A template (`league.cricket.CricketCalendar`), the same every year, fixes which weeks carry which formats:
 
 | What | Weeks |
 |------|-------|
@@ -302,7 +302,7 @@ At most two overseas players play in an XI.
 
 `league.squad` holds this. Carried load is in overs of a fast bowler's effort and loses about half in five days. It is
 handed to a match as each player's starting tiredness (`Workload.of(match, atStart)`). A fixture's day of the week
-follows from the calendar's slots (`SeasonDays`).
+follows from the calendar's slots (`league.cricket.SeasonDays`, and in the core the structure's `days`).
 
 ### Development
 

@@ -6,7 +6,7 @@ import org.merrihurst.subtletungsten.model.league.FixtureResult;
 
 /**
  * What one of a standing's entrants takes from an event towards it. Cricket pays by how the match ended and its format
- * ({@link PointsSystem}); a race pays by place; and a constructors' standing, whose entrants are teams that aren't in a
+ * ({@code league.cricket.PointsSystem}); a race pays by place; and a constructors' standing, whose entrants are teams that aren't in a
  * race's classification themselves, adds up their drivers' points.
  */
 @FunctionalInterface

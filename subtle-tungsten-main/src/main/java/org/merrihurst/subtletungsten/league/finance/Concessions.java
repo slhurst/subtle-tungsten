@@ -1,7 +1,5 @@
 package org.merrihurst.subtletungsten.league.finance;
 
-import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
-import org.merrihurst.subtletungsten.model.Weather;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Division;
 
@@ -79,14 +77,14 @@ public record Concessions(double foodAndDrink, double merchandise, boolean cater
     }
 
     /**
-     * A T20 is an evening out with a bar, and a day of four-day cricket a quieter crowd that brings its own sandwiches.
-     * The sun sells drink, and a grey day sends people home early.
+     * What a format's crowd spends is the format's own ({@link CompetitionFormat.Traits#foodAndDrink}). The sun sells
+     * drink, and a grey day sends people home early.
      *
      * @param sky the day's forecast, or {@code null} for a typical day
      * @return a spectator's spend on food and drink
      */
-    public double foodAndDrink(CompetitionFormat format, Weather.Sky sky) {
-        double day = CricketFormats.pick(format, 0.8, 1.0, 1.3);
+    public double foodAndDrink(CompetitionFormat format, Sky sky) {
+        double day = format.traits().foodAndDrink();
         double weather = sky == null ? 1 : switch (sky) {
             case CLEAR -> 1.15;
             case CLOUDY -> 1;
@@ -96,13 +94,12 @@ public record Concessions(double foodAndDrink, double merchandise, boolean cater
     }
 
     /**
-     * A T20 crowd has the most children and casual fans to sell a shirt to; a four-day day sells a programme and little
-     * else.
+     * Some formats' crowds buy more than others' ({@link CompetitionFormat.Traits#merchandise}).
      *
      * @return a spectator's spend on programmes and in the shop
      */
     public double merchandise(CompetitionFormat format) {
-        return merchandise * CricketFormats.pick(format, 0.6, 1.0, 1.2);
+        return merchandise * format.traits().merchandise();
     }
 
     /**

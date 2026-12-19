@@ -2,8 +2,8 @@ package org.merrihurst.subtletungsten.league.cricket.history;
 
 import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.league.cricket.GroundGrading;
-import org.merrihurst.subtletungsten.league.competition.PointsSystem;
-import org.merrihurst.subtletungsten.league.competition.PointsSystem.FormatPoints;
+import org.merrihurst.subtletungsten.league.cricket.PointsSystem;
+import org.merrihurst.subtletungsten.league.cricket.PointsSystem.FormatPoints;
 import org.merrihurst.subtletungsten.league.finance.GroundRequirement;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Division;

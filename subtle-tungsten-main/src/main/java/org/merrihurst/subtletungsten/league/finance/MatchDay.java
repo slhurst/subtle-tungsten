@@ -1,7 +1,5 @@
 package org.merrihurst.subtletungsten.league.finance;
 
-import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
-import org.merrihurst.subtletungsten.model.Weather;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 
 import java.time.DayOfWeek;
@@ -26,7 +24,7 @@ import java.util.Objects;
  */
 public record MatchDay(CompetitionFormat format, Support home, Support away, int rivalry, boolean cup,
                        boolean neutralVenue, DayOfWeek day, boolean holiday, int dayOfMatch, boolean lastDay,
-                       boolean resultPossible, Weather.Sky forecast, double rainChance, boolean washedOut, long ticketPrice, int capacity,
+                       boolean resultPossible, Sky forecast, double rainChance, boolean washedOut, long ticketPrice, int capacity,
                        boolean floodlights) {
 
     public MatchDay {
@@ -44,8 +42,7 @@ public record MatchDay(CompetitionFormat format, Support home, Support away, int
      * @return an ordinary day in the format's usual slot, dry and under cloud, between clubs that aren't rivals
      */
     public static MatchDay of(CompetitionFormat format, Support home, Support away, long ticketPrice, int capacity) {
-        DayOfWeek usual = CricketFormats.pick(format, DayOfWeek.TUESDAY, DayOfWeek.SUNDAY, DayOfWeek.FRIDAY);
-        return new MatchDay(format, home, away, 0, false, false, usual, false, 0, false, true, Weather.Sky.CLOUDY,
+        return new MatchDay(format, home, away, 0, false, false, format.traits().usualDay(), false, 0, false, true, Sky.CLOUDY,
                 0, false, ticketPrice, capacity, false);
     }
 
@@ -74,7 +71,7 @@ public record MatchDay(CompetitionFormat format, Support home, Support away, int
                 forecast, rainChance, washedOut, ticketPrice, capacity, floodlights);
     }
 
-    public MatchDay withWeather(Weather.Sky sky, double chance, boolean lost) {
+    public MatchDay withWeather(Sky sky, double chance, boolean lost) {
         return new MatchDay(format, home, away, rivalry, cup, neutralVenue, day, holiday, dayOfMatch, lastDay,
                 resultPossible, sky, chance, lost, ticketPrice, capacity, floodlights);
     }
