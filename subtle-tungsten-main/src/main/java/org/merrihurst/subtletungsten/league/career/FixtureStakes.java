@@ -1,7 +1,7 @@
 package org.merrihurst.subtletungsten.league.career;
 
 import org.merrihurst.subtletungsten.engine.moment.Stakes;
-import org.merrihurst.subtletungsten.league.versus.CupRound;
+import org.merrihurst.subtletungsten.league.competition.CompetitionStructure;
 import org.merrihurst.subtletungsten.league.competition.LeagueTable;
 import org.merrihurst.subtletungsten.league.competition.PointsSystem;
 import org.merrihurst.subtletungsten.league.competition.Standing;
@@ -47,11 +47,11 @@ final class FixtureStakes {
 
     static Stakes of(Career career, Fixture fixture) {
         if (fixture.isCup()) {
-            return switch (CupRound.of(fixture.cupRound())) {
-                case FINAL -> CUP_FINAL;
-                case SEMI_FINAL -> CUP_SEMI_FINAL;
-                default -> CUP_TIE;
-            };
+            CompetitionStructure structure = career.sport().structure();
+            if (structure.isFinal(fixture.cupRound())) {
+                return CUP_FINAL;
+            }
+            return structure.isFinal(fixture.cupRound() + 1) ? CUP_SEMI_FINAL : CUP_TIE;
         }
         Stakes stakes = Stakes.NONE;
         for (int club : fixture.entrants()) {

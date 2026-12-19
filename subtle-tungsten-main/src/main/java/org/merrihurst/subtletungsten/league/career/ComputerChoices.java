@@ -1,6 +1,5 @@
 package org.merrihurst.subtletungsten.league.career;
 
-import org.merrihurst.subtletungsten.league.versus.GroundGrading;
 import org.merrihurst.subtletungsten.league.finance.BuildingPlan;
 import org.merrihurst.subtletungsten.league.finance.ClubFinances;
 import org.merrihurst.subtletungsten.league.finance.ComputerClubPolicy;
@@ -59,7 +58,7 @@ public final class ComputerChoices implements ClubChoices {
         }
         long wages = career.market().contracts().stream().filter(c -> c.clubId() == clubId)
                 .mapToLong(Contract::annualWage).sum();
-        GroundRequirement requirement = GroundGrading.STANDARD.requirementOf(aimedAt(division));
+        GroundRequirement requirement = career.sport().structure().requirementOf(aimedAt(division));
         return ComputerClubPolicy.building(career.money().stadiums().get(clubId), finances, division, wages,
                 career.money().fills().getOrDefault(clubId, List.of()), requirement);
     }
