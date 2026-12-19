@@ -86,17 +86,4 @@ final class RaceCalendar implements CompetitionStructure {
     public GroundRequirement requirementOf(Division division) {
         return GroundRequirement.NONE;
     }
-
-    /**
-     * A race is at a circuit of the calendar's, which belongs to no team.
-     */
-    @Override
-    public OptionalInt host(Fixture fixture) {
-        return OptionalInt.empty();
-    }
-
-    @Override
-    public String billing(Fixture fixture, IntFunction<String> names) {
-        return "Round " + fixture.week() + ", a field of " + fixture.entrants().size();
-    }
 }
