@@ -61,7 +61,9 @@ class Element {
 }
 
 // Selectors as jQuery takes them, as far as the scripts use them: lists, descendants, tags, ids, classes, attributes
-// (with or without a value) and the :visible, :enabled, :checked and :not() pseudo-classes
+// (with or without a value) and the :visible, :enabled, :checked and :not() pseudo-classes. A selector is cut at its
+// commas and spaces before anything else, so a list inside :not() or a value holding either is refused, as are the
+// child and sibling combinators
 const SIMPLE = /^(?:([a-z]+)|#([\w-]+)|\.([\w-]+)|\[([a-z-]+)(?:=(?:"([^"]*)"|([\w-]+)))?\]|:(visible|enabled|checked)|:not\(([^)]*)\))/;
 
 // Only form controls can be enabled, as in a browser
@@ -209,7 +211,8 @@ class Query {
     }
 
     eq(index) {
-        return new Query(this.elements.slice(index, index + 1));
+        const at = index < 0 ? this.elements.length + index : index;
+        return new Query(at < 0 ? [] : this.elements.slice(at, at + 1));
     }
 
     find(selector) {
@@ -380,6 +383,7 @@ function fakePage() {
             // An element removed from the page, as the "nothing yet" line is, is no longer found
             return new Query(ids.map((m) => element(m[1])).filter((e) => !e.removed));
         }
+        // Unlike an id, these find only what's on the page, as a browser's would
         return new Query(descendants(document).filter((e) => matches(e, target)));
     }
 
