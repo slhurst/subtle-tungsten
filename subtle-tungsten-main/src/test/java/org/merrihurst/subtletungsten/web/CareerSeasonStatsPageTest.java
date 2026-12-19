@@ -53,7 +53,7 @@ class CareerSeasonStatsPageTest {
         Career career = Worlds.afterFirstSeason();
         int season = career.season() - 1;
         int club = career.userClub().orElseThrow();
-        SeasonReview review = career.competition().honours().getLast().review();
+        SeasonReview review = SeasonReview.of(career.competition().honours().getLast());
         assertEquals(CountyPyramid.PYRAMID.of(Category.MEN).size() + 1, review.leaders().size(), "every division and the cup");
         assertTrue(review.leaders().stream().allMatch(l -> l.runs().size() == SeasonReview.LEADERS));
         assertFalse(review.awards().isEmpty());
@@ -85,7 +85,7 @@ class CareerSeasonStatsPageTest {
                 List.of(new SeasonReview.Leader(1, "Never Out", club, 3, 140, null)), List.of(),
                 List.of(new SeasonReview.Leader(2, "Long Gone", 0, 3, 9, null)));
         honours.add(new Honour(last.season(), last.champions(), last.cupWinner(), last.moves(),
-                new SeasonReview(last.review().tables(), List.of(), List.of(leaders), List.of())));
+                new SeasonReview(SeasonReview.of(last).tables(), List.of(), List.of(leaders), List.of())));
         UUID client = UUID.randomUUID();
         careers.start(client, career.withCompetition(career.competition().withHonours(honours)));
 

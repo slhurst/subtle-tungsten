@@ -8,7 +8,6 @@ import org.merrihurst.subtletungsten.league.finance.TicketPrices;
 import org.merrihurst.subtletungsten.league.squad.Candidate;
 import org.merrihurst.subtletungsten.league.squad.Selection;
 import org.merrihurst.subtletungsten.model.league.Fixture;
-import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.Optional;
@@ -18,7 +17,6 @@ import java.util.Optional;
  * computer's rules make them, so that the world moves without anyone asking. The pages that let the user choose
  * sponsors, the stadium or ticket prices take over here too, each falling back to {@link ComputerChoices}.
  */
-@Component
 public final class UserClubChoices implements ClubChoices {
 
     private final ComputerChoices computer;

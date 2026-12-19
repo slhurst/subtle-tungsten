@@ -10,7 +10,6 @@ import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.model.league.Region;
 import org.merrihurst.subtletungsten.model.league.Stand;
 import org.merrihurst.subtletungsten.model.pitch.PitchType;
-import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -24,7 +23,6 @@ import java.util.random.RandomGenerator;
  * Makes up the part of a career's world that isn't in the static data. The same clubs, divisions, season and generator
  * seed give the same world.
  */
-@Component
 public final class WorldGenerator {
     public static final int AMATEUR_CLUBS = 60;
     private static final int WELSH_AMATEUR_CLUBS = 10;

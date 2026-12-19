@@ -233,7 +233,7 @@ public class SquadPickController {
         }
         Player player = Cricketer.player(c.player());
         boolean canKeep = player.wicketkeeper();
-        return new Candidacy(id, player.name(), MarketController.roleLabel(Role.of(player)), style(player), styleInFull(player),
+        return new Candidacy(id, player.name(), Role.of(player).label(), style(player), styleInFull(player),
                 c.player().age(),
                 c.player().overseas(), Cricketer.ability(player), player.battingAttributes().overallRating(),
                 player.bowlingAttributes().overallRating(), String.format("%+d", Math.round(condition.form())),

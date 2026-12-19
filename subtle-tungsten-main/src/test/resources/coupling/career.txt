@@ -7,22 +7,13 @@
 # coupling goes; add one only when the coupling belongs, and say why in the PR. A fully qualified name counts wherever
 # it is, even in a comment or a string, so name a type in prose without its package.
 
-league.career -> league.cricket.Cricketer
-league.career -> league.cricket.Matchmaking
-league.career -> league.cricket.Role
-league.career -> league.cricket.SeasonReview
 league.career -> model.Category
 league.career -> model.Difficulty
-league.career -> model.players.Squad
-league.career -> org.springframework.beans.factory.annotation.Autowired
-league.career -> org.springframework.stereotype.Component
-league.commerce -> engine.Groundkeeping
 league.competition -> model.Category
 league.finance -> model.Category
 league.market -> model.Difficulty
 league.world -> model.Category
 league.world -> model.pitch.PitchType
-league.world -> org.springframework.stereotype.Component
 model.league -> model.Category
 model.league -> model.ground.Boundary
 model.league -> model.pitch.PitchType

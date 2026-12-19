@@ -99,6 +99,37 @@ public interface StatBook {
     String speciality(LeaguePlayer player);
 
     /**
+     * A part a player plays in a side, worked out from their ratings, as the pages show it and the market searches by
+     * it: cricket's keepers, batters, all-rounders and bowlers, or a motorsport's one kind of driver.
+     *
+     * @param key   what a search or a link names it by, which a saved search keeps
+     * @param label what a page calls it
+     */
+    record Part(String key, String label) {
+        public Part {
+            Objects.requireNonNull(key, "key");
+            Objects.requireNonNull(label, "label");
+        }
+    }
+
+    /**
+     * @return every part a player can play, in the order the market offers them to search by
+     */
+    List<Part> parts();
+
+    /**
+     * @return the part the player plays as their ratings stand, one of {@link #parts()}
+     */
+    Part part(LeaguePlayer player);
+
+    /**
+     * @return the part with the key, if the sport has one
+     */
+    default Optional<Part> part(String key) {
+        return parts().stream().filter(p -> p.key().equals(key)).findFirst();
+    }
+
+    /**
      * @return what a page says of the player's ratings after their ability, each a few words: their figure in each of
      * {@link #ratings()}, with whatever else the sport says of their game among them, such as "batting 61",
      * "bowling 40", "medium pace", "keeping 70"

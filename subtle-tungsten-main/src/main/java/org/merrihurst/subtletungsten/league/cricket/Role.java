@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.cricket;
 
+import org.merrihurst.subtletungsten.league.sport.StatBook;
 import org.merrihurst.subtletungsten.model.players.Player;
 
 /**
@@ -11,12 +12,33 @@ import org.merrihurst.subtletungsten.model.players.Player;
  * how a player's ratings balance, not how good either is.
  */
 public enum Role {
-    KEEPER, BATTER, BATTING_ALL_ROUNDER, TRUE_ALL_ROUNDER, BOWLING_ALL_ROUNDER, PACE, SPIN;
+    KEEPER("Keeper"), BATTER("Batter"), BATTING_ALL_ROUNDER("Batting all-rounder"), TRUE_ALL_ROUNDER("All-rounder"),
+    BOWLING_ALL_ROUNDER("Bowling all-rounder"), PACE("Pace bowler"), SPIN("Spin bowler");
 
     /** The share of the stronger rating the weaker needs for a player to be equally either. */
     static final double TRUE_ALL_ROUNDER_SHARE = 0.9;
     /** The share of the stronger rating the weaker needs for a player to be an all-rounder at all. */
     static final double ALL_ROUNDER_SHARE = 0.7;
+
+    private final String label;
+
+    Role(String label) {
+        this.label = label;
+    }
+
+    /**
+     * @return what a page calls the role
+     */
+    public String label() {
+        return label;
+    }
+
+    /**
+     * @return the role as the career's pages and market know it
+     */
+    public StatBook.Part part() {
+        return new StatBook.Part(name(), label);
+    }
 
     public static Role of(Player player) {
         if (player.wicketkeeper()) {

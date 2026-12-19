@@ -108,7 +108,7 @@ public class AcademyController {
     }
 
     private static Youngster row(StatBook book, LeaguePlayer player) {
-        return new Youngster(player.id(), player.name(), MarketController.roleLabel(Role.of(Cricketer.player(player))),
+        return new Youngster(player.id(), player.name(), Role.of(Cricketer.player(player)).label(),
                 player.age(), PlayerValuation.ability(player), player.potential(), book.rate(player),
                 player.age() + 1 >= Academy.LEAVING_AGE);
     }

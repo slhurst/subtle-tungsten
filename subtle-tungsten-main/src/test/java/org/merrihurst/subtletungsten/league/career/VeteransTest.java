@@ -44,7 +44,7 @@ class VeteransTest {
     @Test
     void theReviewNamesThoseWhoRetiredAndTheyAreGone() {
         Career next = Worlds.afterFirstSeason();
-        SeasonReview review = next.competition().honours().getLast().review();
+        SeasonReview review = SeasonReview.of(next.competition().honours().getLast());
         assertFalse(review.retirements().isEmpty());
         List<String> names = next.market().players().stream().map(p -> p.name()).toList();
         assertTrue(review.retirements().stream().noneMatch(r -> names.contains(r.player())));
@@ -77,7 +77,7 @@ class VeteransTest {
 
         assertTrue(next.news().stream().anyMatch(n -> n.text().equals(retiring + " has retired, aged 51")),
                 next.news().toString());
-        assertTrue(next.competition().honours().getLast().review().retirements().stream()
+        assertTrue(SeasonReview.of(next.competition().honours().getLast()).retirements().stream()
                 .anyMatch(r -> r.player().equals(retiring) && r.clubId() == club));
         // The fast bowler either faded or gave up, and either way the user hears of it
         String quick = players.stream().filter(p -> p.id() == own.get(1)).findFirst().orElseThrow().name();

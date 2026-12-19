@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.league.cricket;
 
 import org.merrihurst.subtletungsten.league.career.Career;
+import org.merrihurst.subtletungsten.league.career.Honour;
 import org.merrihurst.subtletungsten.league.competition.LeagueTable;
 import org.merrihurst.subtletungsten.league.competition.Standing;
 import org.merrihurst.subtletungsten.league.squad.CareerRecord;
@@ -37,7 +38,15 @@ import java.util.function.ToIntFunction;
  *                season reviewed before there were any
  */
 public record SeasonReview(Map<Division, List<Row>> tables, List<Award> awards, List<Leaders> leaders,
-                           List<Retirement> retirements, List<DivisionAwards> divisionAwards) {
+                           List<Retirement> retirements, List<DivisionAwards> divisionAwards)
+        implements Honour.Review {
+
+    /**
+     * @return the review a season's honours keep, or null for a season of the pre-history, which kept none
+     */
+    public static SeasonReview of(Honour honour) {
+        return honour.review() instanceof SeasonReview review ? review : null;
+    }
 
     /**
      * @param figure what they did in the division, e.g. {@code 812 runs, 14 wickets}

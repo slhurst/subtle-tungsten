@@ -1,7 +1,6 @@
 package org.merrihurst.subtletungsten.league.career;
 
 import org.merrihurst.subtletungsten.league.competition.LeagueTable;
-import org.merrihurst.subtletungsten.league.cricket.SeasonReview;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 
@@ -34,7 +33,7 @@ public interface SeasonHonours {
         }
 
         @Override
-        public SeasonReview review(Career start, Map<Division, LeagueTable> tables, List<LeaguePlayer> retired) {
+        public Honour.Review review(Career start, Map<Division, LeagueTable> tables, List<LeaguePlayer> retired) {
             return null;
         }
     };
@@ -69,9 +68,8 @@ public interface SeasonHonours {
          * @param start   the career as the winter begins, before anyone has moved
          * @param tables  the season's final tables
          * @param retired the players who retired over the winter
-         * @return the review the honours board keeps of the season, or null for a sport that keeps none. It's
-         * cricket's for now, as the save can't yet hold another sport's (see docs/sports-framework.md, phase 9)
+         * @return the review the honours board keeps of the season, or null for a sport that keeps none
          */
-        SeasonReview review(Career start, Map<Division, LeagueTable> tables, List<LeaguePlayer> retired);
+        Honour.Review review(Career start, Map<Division, LeagueTable> tables, List<LeaguePlayer> retired);
     }
 }

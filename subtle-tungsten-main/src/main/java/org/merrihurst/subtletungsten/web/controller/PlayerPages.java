@@ -89,7 +89,7 @@ final class PlayerPages {
 
     static Profile profile(StatBook book, LeaguePlayer league, int ability) {
         Player player = Cricketer.player(league);
-        return new Profile(player.name(), MarketController.roleLabel(Role.of(player)), league.age(), league.nationality(),
+        return new Profile(player.name(), Role.of(player).label(), league.age(), league.nationality(),
                 league.overseas(), ability, book.speciality(league),
                 book.summary(league), league.potential(), stage(league));
     }
