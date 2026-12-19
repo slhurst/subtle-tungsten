@@ -1,7 +1,6 @@
 package org.merrihurst.subtletungsten.league.commerce;
 
 import org.merrihurst.subtletungsten.league.career.Career;
-import org.merrihurst.subtletungsten.model.league.Contract;
 import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
 import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.league.finance.AttendanceModel;
@@ -19,6 +18,7 @@ import org.merrihurst.subtletungsten.league.finance.TierEconomics;
 import org.merrihurst.subtletungsten.league.groundspeople.Groundstaff;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
+import org.merrihurst.subtletungsten.model.league.Contract;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 

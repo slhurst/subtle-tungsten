@@ -13,12 +13,12 @@ public final class TicketLimits {
     /**
      * The cheapest a ticket may be, as a share of the usual price.
      */
-    static final double CHEAPEST = 0.5;
+    private static final double CHEAPEST = 0.5;
 
     /**
      * The dearest a ticket may be, as a multiple of the usual price.
      */
-    static final double DEAREST = 3;
+    private static final double DEAREST = 3;
 
     private TicketLimits() {
     }

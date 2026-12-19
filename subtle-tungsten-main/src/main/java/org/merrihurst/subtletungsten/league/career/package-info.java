@@ -4,4 +4,3 @@
  * {@code CareerService.continueCareer} is the one way the world moves.
  */
 package org.merrihurst.subtletungsten.league.career;
-
