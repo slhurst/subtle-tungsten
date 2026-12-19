@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.league.career;
 
 import org.merrihurst.subtletungsten.league.cricket.CareerOccasions;
+import org.merrihurst.subtletungsten.league.cricket.OwnMatches;
 import com.google.common.collect.ImmutableList;
 import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.league.cricket.MatchDayTakings;
@@ -26,7 +27,6 @@ import org.merrihurst.subtletungsten.league.finance.Sponsorship;
 import org.merrihurst.subtletungsten.league.finance.Stadium;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.league.Club;
-import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.ground.Boundary;
 import org.merrihurst.subtletungsten.model.ground.MatchGround;
 import org.merrihurst.subtletungsten.model.players.Teams;
@@ -97,17 +97,17 @@ class CareerOccasionsTest {
     private final UUID client = UUID.randomUUID();
 
     /** The founded career in its first week, when the user has a fixture to play. */
-    private final Career weekOne = Worlds.ENGINE.advance(Worlds.founded(), _ -> Optional.empty()).career();
+    private final Career weekOne = Worlds.ENGINE.advance(Worlds.founded(), UserEvents.NONE).career();
 
     /** The career with the fixture being played in match {@value #MATCH_ID}, and the match. */
     private record Played(Career career, Fixture fixture, Match match) {
     }
 
     private Played play(Career career, Fixture fixture) {
-        CareerEngine.OwnMatch prepared = Worlds.ENGINE.prepareOwn(career, fixture.id());
+        OwnMatches.OwnMatch prepared = Worlds.own(Worlds.ENGINE).prepare(career, fixture.id());
         Match match = new Match(MATCH_ID, ImmutableList.of(), prepared.playerTeam(), prepared.opposition(),
                 prepared.type(), null, prepared.weather()).withGround(prepared.ground());
-        return new Played(Worlds.ENGINE.linked(career, prepared, MATCH_ID), fixture, match);
+        return new Played(Worlds.ENGINE.linked(career, prepared.link(), MATCH_ID), fixture, match);
     }
 
     private Played playFirst(Career career) {
@@ -231,7 +231,7 @@ class CareerOccasionsTest {
             for (Fixture own : Worlds.ENGINE.own(later)) {
                 later = Worlds.ENGINE.simulateOwn(later, own.id());
             }
-            later = Worlds.ENGINE.advance(later, _ -> Optional.empty()).career();
+            later = Worlds.ENGINE.advance(later, UserEvents.NONE).career();
         }
         assertTrue(finished(later, fixture));
         return later;

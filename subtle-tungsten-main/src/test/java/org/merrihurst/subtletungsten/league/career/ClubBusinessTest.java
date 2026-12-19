@@ -11,7 +11,6 @@ import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -27,7 +26,7 @@ class ClubBusinessTest {
     private static final int KENT = 18;
 
     private static Advance carryOn(Career career) {
-        return ENGINE.advance(career, _ -> Optional.empty());
+        return ENGINE.advance(career, UserEvents.NONE);
     }
 
     private static Advance carryOnSimulating(Career start) {

@@ -33,7 +33,7 @@ class DecisionStopsTest {
     private static Career clearOwn(Career career) {
         Career current = career;
         for (int i = 0; i < 4; i++) {
-            Optional<Decision> pending = Worlds.QUICK.pending(current, _ -> Optional.empty());
+            Optional<Decision> pending = Worlds.QUICK.pending(current, UserEvents.NONE);
             if (pending.isEmpty()) {
                 return current;
             }
@@ -48,7 +48,7 @@ class DecisionStopsTest {
     }
 
     private static Career atFirstFixture() {
-        Advance advance = Worlds.QUICK.advance(Worlds.founded(), _ -> Optional.empty());
+        Advance advance = Worlds.QUICK.advance(Worlds.founded(), UserEvents.NONE);
         assertInstanceOf(Decision.OwnFixture.class, advance.decision());
         return advance.career();
     }
@@ -56,14 +56,14 @@ class DecisionStopsTest {
     @Test
     void ownFixturesAreClearedBySimulatingThem() {
         Career cleared = clearOwn(atFirstFixture());
-        assertTrue(Worlds.QUICK.pending(cleared, _ -> Optional.empty()).isEmpty());
+        assertTrue(Worlds.QUICK.pending(cleared, UserEvents.NONE).isEmpty());
     }
 
     @Test
     void continueStopsOnceTheUsersWeekIsPlayedBeforeGoingOnToTheNextMatch() {
         Career cleared = clearOwn(atFirstFixture());
         int week = cleared.week();
-        Advance advance = Worlds.QUICK.advance(cleared, _ -> Optional.empty());
+        Advance advance = Worlds.QUICK.advance(cleared, UserEvents.NONE);
         assertEquals(new Decision.OwnWeekPlayed(cleared.season(), week), advance.decision());
         assertEquals(week + 1, advance.career().week(), "only the user's week is played");
         int club = cleared.userClub().orElseThrow();
@@ -74,12 +74,12 @@ class DecisionStopsTest {
     @Test
     void anUnfinishedMatchBlocksUntilTheFixtureIsGivenUp() {
         Career start = atFirstFixture();
-        Fixture fixture = ((Decision.OwnFixture) Worlds.QUICK.pending(start, _ -> Optional.empty()).orElseThrow())
+        Fixture fixture = ((Decision.OwnFixture) Worlds.QUICK.pending(start, UserEvents.NONE).orElseThrow())
                 .fixture();
         Career playing = start.withOwn(List.of(new OwnFixture(fixture.id(), 99, List.of(), null)));
         assertInstanceOf(Decision.AwaitingMatch.class,
-                Worlds.QUICK.pending(playing, _ -> Optional.empty()).orElseThrow());
-        assertTrue(Worlds.QUICK.pending(clearOwn(playing), _ -> Optional.empty()).isEmpty());
+                Worlds.QUICK.pending(playing, UserEvents.NONE).orElseThrow());
+        assertTrue(Worlds.QUICK.pending(clearOwn(playing), UserEvents.NONE).isEmpty());
     }
 
     @Test
@@ -109,9 +109,9 @@ class DecisionStopsTest {
         assertTrue(held.competition().results().stream().anyMatch(r -> held.competition().fixtures().stream()
                 .anyMatch(f -> f.id() == r.fixtureId() && f.week() == 24 && f.involves(club))),
                 "the season's results are still there for the hub");
-        assertEquals(Optional.empty(), Worlds.QUICK.pending(held, _ -> Optional.empty()));
+        assertEquals(Optional.empty(), Worlds.QUICK.pending(held, UserEvents.NONE));
 
-        Advance ended = Worlds.QUICK.advance(held, _ -> Optional.empty());
+        Advance ended = Worlds.QUICK.advance(held, UserEvents.NONE);
         assertEquals(new Decision.NewSeason(held.season() + 1), ended.decision());
         assertEquals(0, ended.career().week());
         assertTrue(ended.played().isEmpty(), "nothing more was played");

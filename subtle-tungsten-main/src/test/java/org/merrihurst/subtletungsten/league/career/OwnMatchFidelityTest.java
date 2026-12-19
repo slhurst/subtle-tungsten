@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.league.career;
 
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.engine.RainForecast;
+import org.merrihurst.subtletungsten.league.cricket.OwnMatches;
 import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.cricket.FixtureSetup;
 import org.merrihurst.subtletungsten.league.cricket.FixtureSimulator;
@@ -15,7 +16,6 @@ import org.merrihurst.subtletungsten.model.Weather;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -25,10 +25,10 @@ class OwnMatchFidelityTest {
 
     @Test
     void aFixtureTheUserPlaysHasTheSimulationsWeatherPitchCoinAndType() {
-        Career career = ENGINE.advance(Worlds.founded(), _ -> Optional.empty()).career();
+        Career career = ENGINE.advance(Worlds.founded(), UserEvents.NONE).career();
         Fixture fixture = ENGINE.own(career).getFirst();
-        CareerEngine.OwnMatch prepared = ENGINE.prepareOwn(career, fixture.id());
-        FixtureSetup setup = ENGINE.setup(career, fixture, prepared.link());
+        OwnMatches.OwnMatch prepared = Worlds.own(ENGINE).prepare(career, fixture.id());
+        FixtureSetup setup = Worlds.own(ENGINE).setup(career, fixture, prepared.link());
 
         Match simulated = new FixtureSimulator(new RainForecast())
                 .simulate(setup).match();
@@ -47,9 +47,9 @@ class OwnMatchFidelityTest {
         boolean home = false;
         boolean away = false;
         for (int week = 0; week < 6 && !(home && away); week++) {
-            career = ENGINE.advance(career, _ -> Optional.empty()).career();
+            career = ENGINE.advance(career, UserEvents.NONE).career();
             for (Fixture fixture : ENGINE.own(career)) {
-                CareerEngine.OwnMatch prepared = ENGINE.prepareOwn(career, fixture.id());
+                OwnMatches.OwnMatch prepared = Worlds.own(ENGINE).prepare(career, fixture.id());
                 assertEquals(user, prepared.playerTeam().id());
                 assertEquals(fixture.opponents(user).getFirst().intValue(), prepared.opposition().id());
                 if (fixture.entrants().getFirst() == user) {

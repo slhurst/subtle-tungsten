@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.persistence;
 
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.Properties;
+import org.merrihurst.subtletungsten.league.career.UserEvents;
 import org.merrihurst.subtletungsten.Slow;
 import org.merrihurst.subtletungsten.league.career.Advance;
 import org.merrihurst.subtletungsten.league.career.Career;
@@ -34,7 +35,7 @@ class CareerSavePropertiesTest {
                     random.nextLong());
             int firstSeason = career.season();
             for (int stop = 0; stop < STOPS; stop++) {
-                Advance advance = Worlds.QUICK.advance(career, _ -> Optional.empty());
+                Advance advance = Worlds.QUICK.advance(career, UserEvents.NONE);
                 career = advance.career();
                 for (Advance.Result result : advance.played()) {
                     checkResult(career, result.result());

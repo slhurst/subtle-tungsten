@@ -15,6 +15,7 @@ import org.merrihurst.subtletungsten.league.cricket.history.PreHistoryBeginnings
 import org.merrihurst.subtletungsten.league.cricket.CricketEvents;
 import org.merrihurst.subtletungsten.league.cricket.FixturePlayer;
 import org.merrihurst.subtletungsten.league.cricket.MatchDayTakings;
+import org.merrihurst.subtletungsten.league.cricket.OwnMatches;
 import org.merrihurst.subtletungsten.league.records.RecordBook;
 import org.merrihurst.subtletungsten.league.records.RecordKind;
 import org.merrihurst.subtletungsten.league.squad.PlayerModel;
@@ -58,8 +59,16 @@ public final class Worlds {
         FixtureSimulator simulator = new FixtureSimulator(new RainForecast());
         return new CareerEngine(CLUBS, new org.merrihurst.subtletungsten.league.world.YoungPlayers(players), CricketSport.SPORT,
                 new WorldGenerator(players),
-                simulator, new CricketEvents(events), new MatchDayTakings(CLUBS, simulator),
+                new CricketEvents(events), new MatchDayTakings(CLUBS, simulator),
                 new PreHistoryBeginnings(new PreHistory(players), CLUBS), computer, new UserClubChoices(computer));
+    }
+
+    /**
+     * @return the user's own matches as the engine makes and takes them, summed up by the real simulator, as they're
+     * real matches
+     */
+    static OwnMatches own(CareerEngine engine) {
+        return new OwnMatches(CLUBS, new FixtureSimulator(new RainForecast()), engine);
     }
 
     /**
@@ -148,7 +157,7 @@ public final class Worlds {
             Career held = null;
             int windows = 0;
             while (career.season() == founded().season()) {
-                Advance advance = QUICK.advance(career, _ -> java.util.Optional.empty());
+                Advance advance = QUICK.advance(career, UserEvents.NONE);
                 career = advance.career();
                 STOPS.add(new Stop(advance.decision(), career.season(), career.week()));
                 if (CareerEngine.seasonPlayed(career)) {

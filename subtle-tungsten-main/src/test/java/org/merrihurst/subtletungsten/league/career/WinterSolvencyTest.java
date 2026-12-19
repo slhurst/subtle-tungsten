@@ -28,7 +28,7 @@ class WinterSolvencyTest {
         all.put(CLUB, new ClubFinances(CLUB, new org.merrihurst.subtletungsten.league.finance.Ledger(balance,
                 before.ledger().entries()), List.of(), null, null));
         Career career = HELD.withMoney(HELD.money().withFinances(all));
-        return Worlds.QUICK.advance(career, _ -> java.util.Optional.empty()).career().money().finances().get(CLUB);
+        return Worlds.QUICK.advance(career, UserEvents.NONE).career().money().finances().get(CLUB);
     }
 
     @Test

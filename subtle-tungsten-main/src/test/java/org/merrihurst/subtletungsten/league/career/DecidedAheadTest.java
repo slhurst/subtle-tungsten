@@ -23,7 +23,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class DecidedAheadTest {
 
     private static Career atFirstFixture() {
-        Advance advance = Worlds.QUICK.advance(Worlds.founded(), _ -> Optional.empty());
+        Advance advance = Worlds.QUICK.advance(Worlds.founded(), UserEvents.NONE);
         assertInstanceOf(Decision.OwnFixture.class, advance.decision());
         return decidedAhead(advance.career());
     }
@@ -79,7 +79,7 @@ class DecidedAheadTest {
     @Test
     void continuingWhileTheUserWaitsDecidesNothingAgain() {
         Career waiting = atFirstFixture();
-        Advance again = Worlds.QUICK.advance(waiting, _ -> Optional.empty());
+        Advance again = Worlds.QUICK.advance(waiting, UserEvents.NONE);
         assertEquals(waiting, again.career());
     }
 
@@ -88,7 +88,7 @@ class DecidedAheadTest {
         Career career = Worlds.founded();
         boolean someWaitedOnAnother = false;
         for (int stop = 0; stop < 40 && career.week() <= 10; stop++) {
-            Advance advance = Worlds.QUICK.advance(career, _ -> Optional.empty());
+            Advance advance = Worlds.QUICK.advance(career, UserEvents.NONE);
             career = decidedAhead(advance.career());
             if (!(advance.decision() instanceof Decision.OwnFixture own)) {
                 continue;
@@ -100,9 +100,9 @@ class DecidedAheadTest {
             someWaitedOnAnother |= mens(ahead).size() < others;
 
             Advance decided = Worlds.QUICK.advance(Worlds.QUICK.simulateOwn(ahead, own.fixture().id()),
-                    _ -> Optional.empty());
+                    UserEvents.NONE);
             Advance afresh = Worlds.QUICK.advance(Worlds.QUICK.simulateOwn(ahead.withoutDecided(), own.fixture().id()),
-                    _ -> Optional.empty());
+                    UserEvents.NONE);
             assertEquals(afresh.played(), decided.played(), "week " + ahead.week());
             // Another fixture of the user's may hold the week up, and then the others still want deciding ahead of it
             Career compared = decided.career().week() == ahead.week() ? decidedAhead(afresh.career()) : afresh.career();
@@ -120,7 +120,7 @@ class DecidedAheadTest {
     void aFixtureAfterTheUsersOnTheSameDayIsDecidedAhead() {
         Career career = Worlds.founded();
         for (int stop = 0; stop < 40 && career.week() <= 10; stop++) {
-            Advance advance = Worlds.QUICK.advance(career, _ -> Optional.empty());
+            Advance advance = Worlds.QUICK.advance(career, UserEvents.NONE);
             career = decidedAhead(advance.career());
             if (!(advance.decision() instanceof Decision.OwnFixture own)) {
                 continue;

@@ -15,7 +15,6 @@ import org.merrihurst.subtletungsten.model.players.Players;
 
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -33,7 +32,7 @@ class VeteransTest {
     private static Career playSeason(Career start) {
         Career career = start;
         while (career.season() == start.season()) {
-            Advance advance = Worlds.QUICK.advance(career, _ -> Optional.empty());
+            Advance advance = Worlds.QUICK.advance(career, UserEvents.NONE);
             career = advance.career();
             if (advance.decision() instanceof Decision.OwnFixture own) {
                 career = Worlds.QUICK.simulateOwn(career, own.fixture().id());

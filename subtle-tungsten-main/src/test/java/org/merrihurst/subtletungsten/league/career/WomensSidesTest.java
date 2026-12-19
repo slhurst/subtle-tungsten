@@ -12,12 +12,10 @@ import org.merrihurst.subtletungsten.league.world.PlayerGenerator;
 import org.merrihurst.subtletungsten.league.world.WorldGenerator;
 import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.Contract;
-import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.model.players.BowlingStyle;
 
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -96,10 +94,10 @@ class WomensSidesTest {
     @Test
     void aCareerWithoutWomenGetsThemAsItsNextSeasonBeginsAndTheMensLeagueIsTheSame() {
         Career held = Worlds.endOfFirstSeason();
-        Career rolled = Worlds.QUICK.advance(held.withWomen(Women.NONE), _ -> Optional.empty()).career();
+        Career rolled = Worlds.QUICK.advance(held.withWomen(Women.NONE), UserEvents.NONE).career();
         assertEquals(held.season() + 1, rolled.season());
         assertTrue(rolled.women().founded());
-        Career withWomen = Worlds.QUICK.advance(held, _ -> Optional.empty()).career();
+        Career withWomen = Worlds.QUICK.advance(held, UserEvents.NONE).career();
         // The clubs' money, and so the men's market and who goes into administration over the winter, isn't: their
         // women's sides' prizes and winter wages are posted
         assertEquals(withWomen.competition().divisions(), rolled.competition().divisions());

@@ -16,7 +16,6 @@ import org.merrihurst.subtletungsten.model.league.FixtureResult;
 import org.merrihurst.subtletungsten.model.pitch.PitchType;
 
 import java.util.List;
-import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -63,7 +62,7 @@ class PitchInspectionTest {
         }
         int season = career.season();
         while (career.week() < Weekly.SEASON_WEEKS) {
-            Advance advance = engine.advance(career, _ -> Optional.empty(), 1);
+            Advance advance = engine.advance(career, UserEvents.NONE, 1);
             career = advance.career();
             if (advance.decision() instanceof Decision.OwnFixture own) {
                 career = engine.simulateOwn(career, own.fixture().id());

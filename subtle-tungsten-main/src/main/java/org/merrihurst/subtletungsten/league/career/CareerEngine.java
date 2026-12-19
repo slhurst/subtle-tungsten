@@ -1,16 +1,11 @@
 package org.merrihurst.subtletungsten.league.career;
 
-import org.merrihurst.subtletungsten.league.cricket.Matchmaking;
-import org.merrihurst.subtletungsten.league.cricket.Pitches;
 import org.merrihurst.subtletungsten.league.records.Records;
-import org.merrihurst.subtletungsten.engine.Groundkeeping;
 import org.merrihurst.subtletungsten.league.board.JobMarket;
 import org.merrihurst.subtletungsten.league.board.JobUpdate;
 import org.merrihurst.subtletungsten.league.board.ManagementState;
 import org.merrihurst.subtletungsten.league.commerce.UserFinance;
 import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
-import org.merrihurst.subtletungsten.league.cricket.FixtureSetup;
-import org.merrihurst.subtletungsten.league.cricket.FixtureSimulator;
 import org.merrihurst.subtletungsten.league.event.EventPlayer;
 import org.merrihurst.subtletungsten.league.event.PlayedFixture;
 import org.merrihurst.subtletungsten.league.finance.ClubFinances;
@@ -30,21 +25,12 @@ import org.merrihurst.subtletungsten.league.world.GeneratedWorld;
 import org.merrihurst.subtletungsten.league.world.WorldGenerator;
 import org.merrihurst.subtletungsten.league.world.YoungPlayers;
 import org.merrihurst.subtletungsten.model.Category;
-import org.merrihurst.subtletungsten.model.Match;
-import org.merrihurst.subtletungsten.model.MatchFitness;
-import org.merrihurst.subtletungsten.model.MatchType;
-import org.merrihurst.subtletungsten.model.MatchWeather;
-import org.merrihurst.subtletungsten.model.Reserves;
-import org.merrihurst.subtletungsten.model.Toss;
-import org.merrihurst.subtletungsten.model.ground.MatchGround;
 import org.merrihurst.subtletungsten.model.league.Club;
 import org.merrihurst.subtletungsten.model.league.Contract;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
-import org.merrihurst.subtletungsten.model.pitch.PitchSurface;
-import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.repository.ClubRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
@@ -59,7 +45,6 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.OptionalInt;
 import java.util.function.BooleanSupplier;
-import java.util.function.LongFunction;
 import java.util.random.RandomGenerator;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -87,9 +72,7 @@ public final class CareerEngine {
     private final Sport sport;
     private final PlayerModel model;
     private final WorldGenerator worlds;
-    // The user's own fixtures are cricket matches played in the app, which the simulator sums up and forecasts, while
-    // every other fixture is the event player's, so that a test can stand in a quicker sport for those alone.
-    private final FixtureSimulator simulator;
+    // Plays every fixture but the user's own, which they play in the app, so a test can stand in a quicker sport
     private final EventPlayer events;
     // What a week's events earn the clubs, which needs the app's data, so it's wired in beside the sport
     private final IncomeSource income;
@@ -100,21 +83,20 @@ public final class CareerEngine {
 
     @Autowired
     public CareerEngine(ClubRepository repository, YoungPlayers players, Sport sport, WorldGenerator worlds,
-                        FixtureSimulator simulator, EventPlayer events, IncomeSource income, Beginnings beginnings,
+                        EventPlayer events, IncomeSource income, Beginnings beginnings,
                         ComputerChoices computer, UserClubChoices user) {
-        this(repository, players, sport, worlds, simulator, events, income, beginnings, computer, user,
+        this(repository, players, sport, worlds, events, income, beginnings, computer, user,
                 MoneyObserver.NONE);
     }
 
     private CareerEngine(ClubRepository repository, YoungPlayers players, Sport sport, WorldGenerator worlds,
-                         FixtureSimulator simulator, EventPlayer events, IncomeSource income, Beginnings beginnings,
+                         EventPlayer events, IncomeSource income, Beginnings beginnings,
                          ComputerChoices computer, UserClubChoices user, MoneyObserver observer) {
         this.repository = repository;
         this.players = players;
         this.sport = sport;
         this.model = sport.players();
         this.worlds = worlds;
-        this.simulator = simulator;
         this.events = events;
         this.income = income;
         this.beginnings = beginnings;
@@ -128,7 +110,7 @@ public final class CareerEngine {
      * which is how the economy report sees what clubs earn and spend
      */
     public CareerEngine observing(MoneyObserver watcher) {
-        return new CareerEngine(repository, players, sport, worlds, simulator, events, income, beginnings, computer,
+        return new CareerEngine(repository, players, sport, worlds, events, income, beginnings, computer,
                 user, watcher);
     }
 
@@ -136,7 +118,7 @@ public final class CareerEngine {
      * The user makes their side's choices and, if it's a club's women's side, the club's business too, while the
      * computer picks the club's men's side.
      */
-    private ClubChoicesFor choicesFor(Career career) {
+    public ClubChoicesFor choicesFor(Career career) {
         OptionalInt side = career.userClub();
         OptionalInt business = career.userBusiness();
         ClubChoices businessOnly = new BusinessChoices(user, computer);
@@ -243,17 +225,17 @@ public final class CareerEngine {
     /**
      * Moves the world on until the next thing the user must decide, or has arrived at.
      *
-     * @param matches finds a match the user is playing by its id
+     * @param matches what the user has played of their own fixtures
      */
-    public Advance advance(Career start, LongFunction<Optional<Match>> matches) {
+    public Advance advance(Career start, UserEvents matches) {
         return advance(start, matches, MOST_TICKS);
     }
 
     /**
-     * Like {@link #advance(Career, LongFunction)}, but stops after at most so many weeks, which lets the economy report
+     * Like {@link #advance(Career, UserEvents)}, but stops after at most so many weeks, which lets the economy report
      * look at a career between them.
      */
-    public Advance advance(Career start, LongFunction<Optional<Match>> matches, int mostTicks) {
+    public Advance advance(Career start, UserEvents matches, int mostTicks) {
         Career career = start;
         List<Advance.Result> played = new ArrayList<>();
         for (int tick = 0; tick < mostTicks; tick++) {
@@ -398,7 +380,7 @@ public final class CareerEngine {
     /**
      * @return what's holding Continue up, if anything, without changing the career
      */
-    public Optional<Decision> pending(Career career, LongFunction<Optional<Match>> matches) {
+    public Optional<Decision> pending(Career career, UserEvents matches) {
         return Optional.ofNullable(blocked(career, matches).decision());
     }
 
@@ -410,7 +392,7 @@ public final class CareerEngine {
      *
      * @return the career with each such fixture waiting to be played again
      */
-    public Career withReserveDays(Career career, LongFunction<Optional<Match>> matches) {
+    public Career withReserveDays(Career career, UserEvents matches) {
         if (career.userClub().isEmpty() || career.week() < 1) {
             return career;
         }
@@ -420,10 +402,11 @@ public final class CareerEngine {
                     .filter(o -> o.fixtureId() == fixture.id() && fixture.isCup() && !o.isSimulated()
                             && o.result() == null && o.washedOutDays() == null)
                     .findFirst();
-            Optional<Match> match = own.flatMap(o -> matches.apply(o.matchId()))
-                    .filter(m -> m.isComplete() && m.result().noResult());
-            if (match.isPresent()) {
-                PlayedFixture first = simulator.playedOf(setup(updated, fixture, own.get()), match.get());
+            Career before = updated;
+            Optional<UserEvents.Ended> washedOut = own.flatMap(o -> matches.ended(before, fixture, o))
+                    .filter(UserEvents.Ended::washedOut);
+            if (washedOut.isPresent()) {
+                PlayedFixture first = washedOut.get().played();
                 OwnFixture waiting = own.get().washedOut(first.result().daysPlayed(), first.injured());
                 updated = updated.withOwn(updated.own().stream()
                         .map(o -> o.fixtureId() == fixture.id() ? waiting : o)
@@ -443,7 +426,7 @@ public final class CareerEngine {
     /**
      * Whether the user's own fixtures this week hold things up, taking in the result of one whose match is over.
      */
-    private Blocked blocked(Career start, LongFunction<Optional<Match>> matches) {
+    private Blocked blocked(Career start, UserEvents matches) {
         Career career = withReserveDays(start, matches);
         OptionalInt club = career.userClub();
         if (club.isEmpty() || career.week() < 1) {
@@ -461,14 +444,11 @@ public final class CareerEngine {
             if (own.awaitsReserveDay()) {
                 return new Blocked(career, new Decision.OwnFixture(fixture));
             }
-            Optional<Match> match = matches.apply(own.matchId());
-            if (match.isEmpty() || !match.get().isComplete()) {
+            Optional<UserEvents.Ended> ended = matches.ended(career, fixture, own);
+            if (ended.isEmpty()) {
                 return new Blocked(career, new Decision.AwaitingMatch(fixture, own.matchId()));
             }
-            PlayedFixture played = own.washedOutDays() == null
-                    ? simulator.playedOf(setup(career, fixture, own), match.get())
-                    : simulator.playedOnReserveDay(setup(career, fixture, own), match.get(), own.washedOutDays(),
-                            own.injured());
+            PlayedFixture played = ended.get().played();
             career = career.withOwn(career.own().stream()
                     .map(o -> o.fixtureId() == fixture.id() ? o.withResult(played.result(), played.injured()) : o)
                     .toList());
@@ -552,78 +532,9 @@ public final class CareerEngine {
     }
 
     /**
-     * The sides picked for the user's fixture, and what a match needs to be made of them.
-     *
-     * @param playerTeam the user's club's team, in the form it takes into the match
-     * @param opposition the other's
-     * @param weather    the fixture's weather, which its simulation would draw
-     * @param surface    the pitch the ground prepares for it
-     * @param coin       which way the coin lands, if the user tosses it
-     * @param fitness    the players' carried tiredness and chances of injury, as a simulation would have them
-     * @param ground     where it's played
-     * @param reserves   who each side can bring on for a concussed batter
-     */
-    public record OwnMatch(Fixture fixture, Team playerTeam, Team opposition, MatchType type, MatchWeather weather,
-                           PitchSurface surface, Toss.Coin coin, OwnFixture link, MatchFitness fitness,
-                           MatchGround ground, Reserves reserves) {
-    }
-
-    /**
-     * The weather and pitch a fixture starts in.
-     */
-    public record Conditions(MatchType type, MatchWeather weather, PitchSurface surface) {
-    }
-
-    /**
-     * @return the weather and pitch the fixture will start in, whether the user plays it or it's simulated: they come
-     * from the fixture's seed alone, so they're known before the sides are picked and don't depend on who's picked
-     */
-    public Conditions conditionsOf(Career whole, Fixture fixture) {
-        Career career = WomensSeason.forUser(whole);
-        int seed = FixtureSimulator.seedFor(career.seed(), fixture.id());
-        MatchType type = FixtureSetup.matchType(fixture.format());
-        Clubs clubs = new Clubs(repository, career);
-        Groundkeeping keeping = clubs.groundkeeping(fixture);
-        MatchWeather weather = isReserveDay(career, fixture.id())
-                ? simulator.reserveDayWeatherOf(type, keeping, seed) : simulator.weatherOf(type, keeping, seed);
-        return new Conditions(type, weather,
-                Pitches.of(career, clubs, fixture).surface(seed));
-    }
-
-    /**
-     * Picks the sides for the user's fixture, so that it can be played as a {@link Match}. Nothing is changed until
-     * {@link #linked} says what match was made.
-     */
-    public OwnMatch prepareOwn(Career whole, long fixtureId) {
-        Fixture fixture = requireOwn(whole, fixtureId);
-        Career career = WomensSeason.forUser(whole);
-        int mine = career.userClub().orElseThrow();
-        Clubs clubs = new Clubs(repository, career);
-        MarketBook book = MarketBook.open(career.market(), career.week());
-        Matchmaking matchmaking = new Matchmaking(career, clubs, book, choicesFor(career)::of);
-        RandomGenerator form = Streams.of(career.seed(), Purpose.FORM, career.season(), career.week(),
-                Math.toIntExact(fixture.id()));
-        // The carried form is drawn as in Matchmaking, then the match's own, away side first, as in a simulation: so
-        // the user plays the fixture a simulation would have
-        Matchmaking.Made made = matchmaking.make(fixture, mine, career.squads().conditions(), form);
-        int seed = FixtureSimulator.seedFor(career.seed(), fixture.id());
-        List<Team> teams = made.userFirst(seed);
-        MatchType type = FixtureSetup.matchType(fixture.format());
-        OwnFixture link = new OwnFixture(fixtureId, 1, made.picks(), null);
-        boolean reserveDay = isReserveDay(career, fixtureId);
-        Conditions conditions = conditionsOf(whole, fixture);
-        FixtureSetup setup = matchmaking.setup(fixture, made.home(), made.away(), career.squads().conditions());
-        return new OwnMatch(fixture, teams.get(0), teams.get(1), type,
-                conditions.weather(), conditions.surface(),
-                reserveDay ? FixtureSimulator.reserveDayCoinOf(seed) : FixtureSimulator.coinOf(seed), link,
-                FixtureSimulator.fitnessOf(setup), clubs.venue(fixture), FixtureSimulator.reservesOf(setup));
-    }
-
-    /**
      * Records that the user is playing their fixture in a match.
      */
-    public Career linked(Career career, OwnMatch prepared, long matchId) {
-        OwnFixture link = prepared.link();
+    public Career linked(Career career, OwnFixture link, long matchId) {
         List<OwnFixture> own = new ArrayList<>(career.own().stream()
                 .filter(o -> o.fixtureId() != link.fixtureId()).toList());
         // What the washed-out attempt left is kept for the reserve day
@@ -634,21 +545,13 @@ public final class CareerEngine {
         return career.withOwn(own);
     }
 
-    private Fixture requireOwn(Career career, long fixtureId) {
+    /**
+     * @return the user's fixture of this week with the id
+     * @throws IllegalArgumentException if it isn't one
+     */
+    public Fixture requireOwn(Career career, long fixtureId) {
         return own(career).stream().filter(f -> f.id() == fixtureId).findFirst().orElseThrow(
                 () -> new IllegalArgumentException("Fixture " + fixtureId + " isn't one of your club's this week"));
-    }
-
-    /**
-     * The setup of a fixture the user played, from the XIs picked when its match was made.
-     */
-    FixtureSetup setup(Career whole, Fixture fixture, OwnFixture own) {
-        Career career = WomensSeason.forUser(whole);
-        Clubs clubs = new Clubs(repository, career);
-        Map<Integer, LeaguePlayer> everyone = new HashMap<>();
-        career.market().players().forEach(p -> everyone.put(p.id(), p));
-        career.world().amateurRosters().forEach(r -> r.players().forEach(p -> everyone.put(p.id(), p)));
-        return Matchmaking.played(career, clubs, fixture, own, everyone);
     }
 
     // The user's job
