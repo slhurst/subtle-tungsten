@@ -65,6 +65,9 @@ final class RosterGenerator {
         List<Role> roles = new ArrayList<>(athletes.roster());
         RosterSize made = athletes.rosterSize(standard);
         int size = Draws.between(made.smallest(), made.largest(), random);
+        if (size < roles.size()) {
+            throw new IllegalStateException("A roster of " + size + " is smaller than its sport's " + roles.size());
+        }
         while (roles.size() < size) {
             roles.add(athletes.filling(random));
         }

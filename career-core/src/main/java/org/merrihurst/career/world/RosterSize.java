@@ -3,7 +3,7 @@ package org.merrihurst.career.world;
 /**
  * How big a club's roster is made at a standard, and how many of it come from overseas, each drawn between its bounds.
  *
- * @param smallest       the fewest players, at least the sport's {@link AthleteGenerator#roster} and one more
+ * @param smallest       the fewest players, at least as many as the sport's {@link AthleteGenerator#roster}
  * @param largest        the most players
  * @param fewestOverseas the fewest from overseas
  * @param mostOverseas   the most from overseas, who are never the roster's specialists

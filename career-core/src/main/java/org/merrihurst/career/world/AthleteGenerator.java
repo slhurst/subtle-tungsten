@@ -37,7 +37,7 @@ public interface AthleteGenerator {
 
     /**
      * @return how big a club's roster at the standard is made, and how many of it from overseas: never fewer than the
-     * {@link #roster} and one more, nor more from overseas than there are players past its {@link #specialists}
+     * {@link #roster}, nor more from overseas than there are players past its {@link #specialists}
      */
     RosterSize rosterSize(Standard standard);
 
