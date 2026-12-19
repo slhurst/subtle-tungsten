@@ -5,7 +5,7 @@ import org.merrihurst.subtletungsten.league.versus.CupRound;
 import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
 import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.versus.SharedGrounds;
-import org.merrihurst.subtletungsten.league.history.WomensPreHistory;
+import org.merrihurst.subtletungsten.league.cricket.history.WomensPreHistory;
 import org.merrihurst.subtletungsten.league.squad.SeasonDays;
 import org.merrihurst.subtletungsten.league.versus.Sides;
 import org.merrihurst.subtletungsten.league.world.ClubIds;

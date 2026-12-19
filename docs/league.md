@@ -944,7 +944,7 @@ past greats it invents are generated players, checked against the same list of n
 
 ### How the pre-history is built
 
-`league.history.PreHistory.play(clubs, rivalries, grounds, careerSeed)` returns an immutable `History` that saves as
+`league.cricket.history.PreHistory.play(clubs, rivalries, grounds, careerSeed)` returns an immutable `History` that saves as
 JSON. A second overload takes names for the past greats to avoid, such as the career's own players'. It runs on one
 thread with generators split from the seed in a fixed order, so the same seed always gives the same history, and plays
 all 137 seasons (1890 to 2026) in about 0.1 to 0.3 seconds.

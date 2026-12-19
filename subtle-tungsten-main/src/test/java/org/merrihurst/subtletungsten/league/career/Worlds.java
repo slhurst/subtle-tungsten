@@ -7,6 +7,8 @@ import org.merrihurst.subtletungsten.league.cricket.CricketAthletes;
 import org.merrihurst.subtletungsten.league.cricket.CricketLineUp;
 import org.merrihurst.subtletungsten.league.cricket.CricketPlayerModel;
 import org.merrihurst.subtletungsten.league.cricket.FixtureSimulator;
+import org.merrihurst.subtletungsten.league.cricket.history.PreHistory;
+import org.merrihurst.subtletungsten.league.cricket.history.PreHistoryBeginnings;
 import org.merrihurst.subtletungsten.league.event.EventPlayer;
 import org.merrihurst.subtletungsten.league.records.RecordBook;
 import org.merrihurst.subtletungsten.league.records.RecordKind;
@@ -51,7 +53,7 @@ public final class Worlds {
         return new CareerEngine(CLUBS, new org.merrihurst.subtletungsten.league.world.YoungPlayers(players), MODEL,
                 new WorldGenerator(players),
                 new FixtureSimulator(new RainForecast()), events,
-                new PreHistoryBeginnings(new org.merrihurst.subtletungsten.league.history.PreHistory(players), CLUBS), computer, new UserClubChoices(computer));
+                new PreHistoryBeginnings(new PreHistory(players), CLUBS), computer, new UserClubChoices(computer));
     }
 
     /**

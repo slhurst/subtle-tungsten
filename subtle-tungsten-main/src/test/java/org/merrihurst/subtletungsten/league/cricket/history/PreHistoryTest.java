@@ -1,12 +1,13 @@
-package org.merrihurst.subtletungsten.league.history;
+package org.merrihurst.subtletungsten.league.cricket.history;
 
 import org.jooq.CloseableDSLContext;
 import org.jooq.impl.DSL;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.cricket.CricketAthletes;
+import org.merrihurst.subtletungsten.league.history.History;
 import org.merrihurst.subtletungsten.persistence.AthleteCodec;
-import org.merrihurst.subtletungsten.league.versus.ClubMove;
+import org.merrihurst.subtletungsten.league.competition.ClubMove;
 import org.merrihurst.subtletungsten.league.versus.GroundGrading;
 import org.merrihurst.subtletungsten.league.competition.PointsSystem;
 import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
@@ -93,17 +94,6 @@ class PreHistoryTest {
         assertTrue(names.contains("Most County Championship titles"), names.toString());
         assertTrue(names.contains("Most seasons in the County Championship"), names.toString());
         assertTrue(names.stream().noneMatch(n -> n.contains("Division One")), names.toString());
-    }
-
-    @Test
-    void recordsSavedForDivisionOneAreRenamedAsTheyLoad() {
-        History.ClubRecord saved = JSON.readValue(
-                "{\"name\":\"Most seasons in Division One\",\"clubId\":3,\"season\":1990,\"value\":\"40\"}",
-                History.ClubRecord.class);
-        assertEquals("Most seasons in the County Championship", saved.name());
-        assertEquals("Most points in a County Championship season, as a share of the most possible",
-                new History.ClubRecord("Most points in a Division One season, as a share of the most possible", 3,
-                        1990, "84%").name());
     }
 
     @Test

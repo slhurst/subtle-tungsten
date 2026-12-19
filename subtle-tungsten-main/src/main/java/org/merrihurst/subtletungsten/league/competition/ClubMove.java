@@ -1,4 +1,4 @@
-package org.merrihurst.subtletungsten.league.versus;
+package org.merrihurst.subtletungsten.league.competition;
 
 import org.merrihurst.subtletungsten.model.league.Division;
 

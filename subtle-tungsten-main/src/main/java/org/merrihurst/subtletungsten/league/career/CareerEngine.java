@@ -184,7 +184,7 @@ public final class CareerEngine {
         // A women's side the user starts at is put among the clubs, and the rest are given managers once they exist
         Map<Integer, Division> start = new HashMap<>(beginning.divisions());
         if (club.isPresent() && ClubIds.categoryOf(club.getAsInt()) == Category.WOMEN) {
-            Division side = WomensSides.history(repository, seed, season).startingDivisions().get(club.getAsInt());
+            Division side = beginnings.women(seed, season).startingDivisions().get(club.getAsInt());
             if (side == null) {
                 throw new IllegalArgumentException("No side " + club.getAsInt());
             }
@@ -206,7 +206,7 @@ public final class CareerEngine {
         career = CoachingStaff.found(career);
         career = Academies.found(career, repository, players, model);
         career = WomensMoney.opened(WomensSides.managed(WomensSides.amateurs(WomensSides.found(career, repository,
-                worlds), worlds)));
+                worlds, beginnings), worlds)));
         career = career.withMarket(Treasury.sync(career));
         career = withStarsFollowing(career);
         Rollover rollover = new Rollover(repository, players, model,
@@ -377,7 +377,7 @@ public final class CareerEngine {
                 .roll(career);
         // A career saved before there were women's sides gets them as its next season begins
         Career next = WomensSeason.begin(WomensSides.managed(WomensSides.amateurs(
-                WomensSides.found(rolled.career(), repository, worlds), worlds)), repository);
+                WomensSides.found(rolled.career(), repository, worlds, beginnings), worlds)), repository);
         return new Rollover.Rolled(next, rolled.arrivals());
     }
 

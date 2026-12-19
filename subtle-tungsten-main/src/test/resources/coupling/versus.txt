@@ -4,32 +4,21 @@
 # that only makes visible a coupling that was already there; anything else only shrinks the list.
 
 # The pre-history makes up two-sided results from odds of a home win, an away win and the rest
-league.history -> league.versus.Outcome
 
 # The weekly loop and the rollover still run the cup, promotion and relegation, the fixture list and the rivalries
 # themselves, rather than through a layer a sport plugs in
-league.career -> league.versus.ClubMove
 league.career -> league.versus.CupDraw
 league.career -> league.versus.CupRound
 league.career -> league.versus.CupRoundDraw
 league.career -> league.versus.GroundGrading
 league.career -> league.versus.PromotionRelegation
 league.career -> league.versus.Rivalries
-league.career -> league.versus.SeasonMovement
 league.career -> league.versus.SeasonScheduler
 league.career -> league.versus.SharedGrounds
 
 # The pre-history plays out seasons of the cup and the pyramid before the career starts
-league.history -> league.versus.ClubMove
-league.history -> league.versus.CupDraw
-league.history -> league.versus.CupRound
-league.history -> league.versus.CupRoundDraw
-league.history -> league.versus.GroundGrading
-league.history -> league.versus.PromotionRelegation
-league.history -> league.versus.SeasonMovement
 
 # Home and away: who hosts (the ground, the gate, the pitch), who the opponent is, and cricket's scorecard read as
 # the home side's and the away side's. A fixture lists its entrants and only Sides says which is at home
 league.career -> league.versus.Sides
 league.commerce -> league.versus.Sides
-league.history -> league.versus.Sides

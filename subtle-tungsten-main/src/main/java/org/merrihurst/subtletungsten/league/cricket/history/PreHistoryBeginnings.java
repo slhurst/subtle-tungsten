@@ -1,9 +1,15 @@
-package org.merrihurst.subtletungsten.league.career;
+package org.merrihurst.subtletungsten.league.cricket.history;
 
+import org.merrihurst.subtletungsten.league.career.Beginning;
+import org.merrihurst.subtletungsten.league.career.Beginnings;
+import org.merrihurst.subtletungsten.league.career.Honour;
+import org.merrihurst.subtletungsten.league.career.Purpose;
+import org.merrihurst.subtletungsten.league.career.Streams;
 import org.merrihurst.subtletungsten.league.finance.Popularity;
 import org.merrihurst.subtletungsten.league.history.History;
-import org.merrihurst.subtletungsten.league.history.PreHistory;
+import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.Club;
+import org.merrihurst.subtletungsten.model.league.ClubSide;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Ground;
 import org.merrihurst.subtletungsten.repository.ClubRepository;
@@ -21,6 +27,9 @@ import java.util.Set;
  */
 @Component
 public final class PreHistoryBeginnings implements Beginnings {
+
+    /** The women's generator's second argument after the season, for the Women's League's history. */
+    private static final int WOMENS_HISTORY = 10;
 
     private final PreHistory history;
     private final ClubRepository clubs;
@@ -77,5 +86,17 @@ public final class PreHistoryBeginnings implements Beginnings {
         Map<Division, Integer> champions = new HashMap<>();
         season.tables().forEach((division, order) -> champions.put(division, order.getFirst()));
         return new Honour(season.year(), champions, season.cupWinner(), season.moves());
+    }
+
+    @Override
+    public Women women(long seed, int firstSeason) {
+        Map<ClubSide, Club> sides = new HashMap<>();
+        for (ClubSide side : clubs.sides(Category.WOMEN)) {
+            sides.put(side, clubs.club(side.clubId()));
+        }
+        WomensPreHistory.Played played = WomensPreHistory.play(sides, firstSeason - 1,
+                Streams.of(seed, Purpose.WOMEN, firstSeason, WOMENS_HISTORY), clubs.northing());
+        return new Women(played.startingDivisions(),
+                played.seasons().stream().map(PreHistoryBeginnings::honour).toList());
     }
 }

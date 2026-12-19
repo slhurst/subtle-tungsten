@@ -20,10 +20,9 @@ import org.merrihurst.subtletungsten.league.versus.CupRound;
 import org.merrihurst.subtletungsten.league.versus.CupRoundDraw;
 import org.merrihurst.subtletungsten.league.versus.GroundGrading;
 import org.merrihurst.subtletungsten.league.versus.PromotionRelegation;
-import org.merrihurst.subtletungsten.league.versus.SeasonMovement;
+import org.merrihurst.subtletungsten.league.competition.SeasonMovement;
 import org.merrihurst.subtletungsten.league.versus.SeasonScheduler;
 import org.merrihurst.subtletungsten.league.versus.SharedGrounds;
-import org.merrihurst.subtletungsten.league.versus.Sides;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.league.world.ClubRoster;
 import org.merrihurst.subtletungsten.league.world.YoungPlayers;
@@ -278,13 +277,6 @@ public final class WomensSeason {
             }
         }
         return decided;
-    }
-
-    /**
-     * @return where each of the pyramid's women's sides starts a career founded with the seed, by side id
-     */
-    public static Map<Integer, Division> startingSides(ClubRepository repository, long seed, int firstSeason) {
-        return WomensSides.history(repository, seed, firstSeason).startingDivisions();
     }
 
     /**

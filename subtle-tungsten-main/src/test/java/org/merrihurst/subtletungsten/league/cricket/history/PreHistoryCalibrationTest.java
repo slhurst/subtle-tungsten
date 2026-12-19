@@ -1,4 +1,4 @@
-package org.merrihurst.subtletungsten.league.history;
+package org.merrihurst.subtletungsten.league.cricket.history;
 
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.Slow;
