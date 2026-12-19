@@ -120,7 +120,7 @@ class SquadDeskTest {
     @Test
     void thoseInjuredOrAtWorkAreNotPicked() {
         Selection suggested = DESK.suggest(career, fixture);
-        int hurt = suggested.xi().stream().filter(id -> id != suggested.specialistId()).findFirst().orElseThrow();
+        int hurt = suggested.xi().stream().filter(id -> !id.equals(suggested.specialistId())).findFirst().orElseThrow();
         Map<Integer, PlayerCondition> conditions = new java.util.HashMap<>(career.squads().conditions());
         conditions.put(hurt, new PlayerCondition(0, 0, 0, 100, 0));
         Career injured = career.withSquads(career.squads().withConditions(conditions));
@@ -150,7 +150,7 @@ class SquadDeskTest {
         List<Integer> outside = overseas.stream().filter(id -> !xi.contains(id)).sorted().toList();
         int swapped = 0;
         for (int i = 0; i < xi.size() && swapped < outside.size(); i++) {
-            if (!overseas.contains(xi.get(i)) && xi.get(i) != suggested.specialistId()
+            if (!overseas.contains(xi.get(i)) && !xi.get(i).equals(suggested.specialistId())
                     && overseas.size() - outside.size() + swapped < 3) {
                 xi.set(i, outside.get(swapped++));
             }
@@ -320,7 +320,7 @@ class SquadDeskTest {
         Selection suggested = DESK.suggest(back.career(), next);
         List<Integer> xi = new java.util.ArrayList<>(suggested.xi());
         if (!xi.contains(lent)) {
-            xi.set(xi.indexOf(xi.stream().filter(id -> id != suggested.specialistId()).toList().getLast()), lent);
+            xi.set(xi.indexOf(xi.stream().filter(id -> !id.equals(suggested.specialistId())).toList().getLast()), lent);
         }
         Career picked = DESK.pick(back.career(), next.id(), xi, Set.of(), suggested.specialistId());
         Selection played = new UserClubChoices(new ComputerChoices(Worlds.CLUBS, CricketLineUp.INSTANCE)).selection(picked, 18, next,

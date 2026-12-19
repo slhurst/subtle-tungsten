@@ -33,13 +33,16 @@ public final class CricketLineUp implements LineUp {
     }
 
     /**
-     * Refuses an XI with more overseas players than the limit, or whose keeper doesn't keep wicket.
+     * Refuses an XI with more overseas players than the limit, or without a keeper who keeps wicket.
      */
     @Override
     public Optional<String> refusal(Selection selection, Map<Integer, Candidate> players) {
         if (selection.xi().stream().filter(id -> players.get(id).player().overseas()).count()
                 > SquadSelector.MAX_OVERSEAS) {
             return Optional.of("An XI has at most " + SquadSelector.MAX_OVERSEAS + " overseas players");
+        }
+        if (selection.specialistId() == null) {
+            return Optional.of("An XI needs a wicketkeeper");
         }
         LeaguePlayer keeper = players.get(selection.specialistId()).player();
         if (!Cricketer.player(keeper).wicketkeeper()) {

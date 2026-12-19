@@ -25,7 +25,6 @@ league.career -> league.cricket.Press
 league.career -> league.cricket.Role
 league.career -> league.cricket.SeasonAwards
 league.career -> league.cricket.SeasonReview
-league.career -> league.cricket.SquadSelector
 league.career -> match.MatchService
 league.career -> match.MatchSetup
 league.career -> model.Category
