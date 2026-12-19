@@ -297,8 +297,10 @@ The script is what the Java and the JavaScript agree on, so its shape is fixed h
   paths from `static/moments3d/`: `sums.js`, `script.js` (reading a script), `ground.js`, `figures.js` (the bat and a
   figure), `poses.js`, `actions.js` (who does what, and when), `season.js`, `cameras.js` and `tracking.js`
   (ball-tracking). Static files are served as they are, with no bundling or versioned paths, so a new part is only
-  a new file there. The stage is imported on the first moment, not with the page, so a match with moments off never
-  downloads it.
+  a new file there. So that a deploy can't leave a browser pairing a new `moments3d.js` with an old part it kept,
+  every static file is served `no-cache`, with an ETag hashed from its content (`web.StaticRevalidation`): the
+  browser checks each with the server and gets a 304 for what hasn't changed. The stage is imported on the first
+  moment, not with the page, so a match with moments off never downloads it.
 - **Stage.** One renderer and one scene per page, built once and reused: the outfield, the square, the pitch with its
   visible marks (the rough and cracks the pitch map already draws), stumps, creases, the rope, and the stands. The
   pixel ratio is capped, the crowd is instanced, and rendering stops when no moment is playing or the tab is hidden.
