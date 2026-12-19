@@ -25,7 +25,7 @@ These were decided by Sam on 2026-12-18 and shouldn't be reopened without asking
 | 4. Player and line-up seams | Done; the move of `Category` and `Difficulty` waits for phase 7 | #408, #414, #418, #419, #420, #423, #436, #440 |
 | 5. Separate the versus layer | Done: the core imports nothing from `league.versus` | #412 (package), #428, #431, #434, #438, #439, #441, #442, #443, #445 |
 | 6. Extensions | Done | #413, #416 |
-| 7. Module split | Preparing: cutting the core's cricket allowances | #453, #455, #456, #457, #459, #460, #461 |
+| 7. Module split | Preparing: cutting the core's cricket allowances | #453, #455, #456, #457, #459, #461, #462 |
 | 8. Web | In progress: no cricket word left on the core's pages; cricket's own pages move in phase 7 | #425, #426, #433, #435, #437 |
 | 9. Proof: a minimal motorsport | In progress: the sport and its seasons played seam by seam; its seams fixed (#447 to #454); founding a career with it waits for a core-only `EventPlayer` and the clubs behind an interface | #444, #447, #449, #451, #452, #454 |
 
@@ -450,8 +450,8 @@ Add what later phases need to know here: where a seam ended up different from th
   the core's desks' rules (`commerce.*Desk`, `career.UserEdit`; #456, #459); the pages take the book and the table
   rules from the career's sport, and `Takings` keeps what cricket's income set aside (#457); the rules written for
   the county pyramid (cup rounds and draw, fixture list, promotion and relegation, ground grading, shared grounds,
-  rivalry heat, the stadium) are cricket's, which leaves `league.versus` with `Sides` and `Outcome` (#460); and a
-  fixture's venue and groundkeeping are worked out on cricket's side (`cricket.Venues`, #461).
+  rivalry heat, the stadium) are cricket's, which leaves `league.versus` with `Sides` and `Outcome` (#461); and a
+  fixture's venue and groundkeeping are worked out on cricket's side (`cricket.Venues`, #462).
 - **Phase 7's own to settle**, as `career.txt` lists them: `Category` (career, competition, finance, world,
   `model.league`) and `Difficulty` (career, market), which a sport may share or not; the static clubs, seen through
   `ClubDirectory` (#458) but still carrying cricket's `PitchType` and `Boundary` in `model.league.Ground`
