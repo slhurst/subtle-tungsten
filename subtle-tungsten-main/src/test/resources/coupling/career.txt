@@ -6,6 +6,7 @@
 # org.merrihurst.subtletungsten; a nested type or static member counts as its top-level type. Remove a line when its
 # coupling goes; add one only when the coupling belongs, and say why in the PR. A fully qualified name counts wherever
 # it is, even in a comment or a string, so name a type in prose without its package.
+
 league.career -> engine.Groundkeeping
 league.career -> league.cricket.CricketFormats
 league.career -> league.cricket.Cricketer
