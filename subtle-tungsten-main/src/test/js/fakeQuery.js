@@ -9,6 +9,7 @@ class Element {
         this.childNodes = [];
         this.attributes = {};
         this.classes = new Set();
+        this.handlers = [];
     }
 
     // As a browser's, for data- attributes of one word
@@ -28,6 +29,10 @@ class Element {
 
     appendChild(child) {
         if (typeof child !== "string") {
+            // Moved, as a browser moves an element appended elsewhere
+            if (child.parent) {
+                child.parent.childNodes.splice(child.parent.childNodes.indexOf(child), 1);
+            }
             child.parent = this;
         }
         this.childNodes.push(child);
@@ -55,14 +60,119 @@ class Element {
     }
 }
 
-function matches(element, selector) {
-    const parts = selector.match(/^([a-z]*)((?:\[[a-z-]+="[^"]*"\])*)$/);
-    if (!parts) {
-        throw new Error("Unsupported selector: " + selector);
+// Selectors as jQuery takes them, as far as the scripts use them: lists, descendants, tags, ids, classes, attributes
+// (with or without a value) and the :visible, :enabled, :checked and :not() pseudo-classes
+const SIMPLE = /^(?:([a-z]+)|#([\w-]+)|\.([\w-]+)|\[([a-z-]+)(?:=(?:"([^"]*)"|([\w-]+)))?\]|:(visible|enabled|checked)|:not\(([^)]*)\))/;
+
+// Only form controls can be enabled, as in a browser
+const CONTROLS = new Set(["button", "input", "select", "textarea", "option", "fieldset"]);
+
+function visible(element) {
+    for (let e = element; e; e = e.parent) {
+        if (e.hidden) {
+            return false;
+        }
     }
-    return (!parts[1] || element.tag === parts[1])
-        && [...parts[2].matchAll(/\[([a-z-]+)="([^"]*)"\]/g)]
-            .every(([, name, value]) => element.attributes[name] === value);
+    return true;
+}
+
+function matchesCompound(element, compound) {
+    let rest = compound;
+    while (rest) {
+        const part = rest.match(SIMPLE);
+        if (!part) {
+            throw new Error("Unsupported selector: " + compound);
+        }
+        const [all, tag, id, cls, attribute, quoted, bare, pseudo, not] = part;
+        const value = quoted ?? bare;
+        const ok = tag ? element.tag === tag
+            : id ? element.id === id
+            : cls ? element.classes.has(cls)
+            : attribute ? (value === undefined ? attribute in element.attributes
+                : element.attributes[attribute] === value)
+            : pseudo === "visible" ? visible(element)
+            : pseudo === "enabled" ? CONTROLS.has(element.tag) && !element.disabled
+            : pseudo === "checked" ? Boolean(element.checked)
+            : !matchesCompound(element, not);
+        if (!ok) {
+            return false;
+        }
+        rest = rest.slice(all.length);
+    }
+    return true;
+}
+
+// A descendant selector matches when its last part does and each earlier part matches some ancestor, in order
+function matchesComplex(element, complex) {
+    const compounds = complex.trim().split(/\s+/);
+    if (!matchesCompound(element, compounds.pop())) {
+        return false;
+    }
+    let ancestor = element.parent;
+    while (compounds.length) {
+        while (ancestor && !matchesCompound(ancestor, compounds[compounds.length - 1])) {
+            ancestor = ancestor.parent;
+        }
+        if (!ancestor) {
+            return false;
+        }
+        compounds.pop();
+        ancestor = ancestor.parent;
+    }
+    return true;
+}
+
+function matches(element, selector) {
+    return selector.split(",").some((complex) => matchesComplex(element, complex));
+}
+
+function descendants(element) {
+    return element.elements().flatMap((child) => [child, ...descendants(child)]);
+}
+
+function closest(element, selector, before = null) {
+    for (let e = element; e && e !== before; e = e.parent) {
+        if (matches(e, selector)) {
+            return e;
+        }
+    }
+    return null;
+}
+
+function unique(elements) {
+    return [...new Set(elements)];
+}
+
+// Runs the handlers for an event on the target and then on each of its ancestors, as a browser bubbles it. Focusing
+// an element makes it the document's active element. props: what else the event carries, such as a key
+function dispatch(target, type, props = {}) {
+    let stopped = false;
+    const event = {
+        type, target, originalEvent: {}, defaultPrevented: false,
+        preventDefault() {
+            this.defaultPrevented = true;
+        },
+        stopPropagation() {
+            stopped = true;
+        },
+        ...props
+    };
+    if (type === "focus") {
+        let top = target;
+        while (top.parent) {
+            top = top.parent;
+        }
+        top.activeElement = target;
+    }
+    for (let node = target; node && !stopped; node = node.parent) {
+        node.handlers.filter((h) => h.type === type).forEach((h) => {
+            const at = h.selector ? closest(target, h.selector, node) : node;
+            if (at) {
+                h.fn.call(at, event);
+            }
+        });
+    }
+    return event;
 }
 
 class Query {
@@ -86,8 +196,32 @@ class Query {
         return new Query(this.elements.slice(0, 1));
     }
 
-    filter(fn) {
-        return new Query(this.elements.filter((e, i) => fn.call(e, i, e)));
+    filter(test) {
+        return new Query(this.elements.filter((e, i) => typeof test === "string" ? matches(e, test) : test.call(e, i, e)));
+    }
+
+    not(selector) {
+        return new Query(this.elements.filter((e) => !matches(e, selector)));
+    }
+
+    is(selector) {
+        return this.elements.some((e) => matches(e, selector));
+    }
+
+    eq(index) {
+        return new Query(this.elements.slice(index, index + 1));
+    }
+
+    find(selector) {
+        return new Query(unique(this.elements.flatMap((e) => descendants(e).filter((d) => matches(d, selector)))));
+    }
+
+    parent() {
+        return new Query(unique(this.elements.map((e) => e.parent).filter(Boolean)));
+    }
+
+    closest(selector) {
+        return new Query(unique(this.elements.map((e) => closest(e, selector)).filter(Boolean)));
     }
 
     text(value) {
@@ -127,8 +261,50 @@ class Query {
         return this.each((_, e) => e.detach());
     }
 
+    // As a browser's, a list emptied of its options has no value until given new ones
     empty() {
-        return this.each((_, e) => e.childNodes = []);
+        return this.each((_, e) => {
+            e.childNodes = [];
+            delete e.value;
+        });
+    }
+
+    // Properties are kept on the element itself, as a browser's are
+    prop(name, value) {
+        if (value === undefined) {
+            return this.elements.length ? this.elements[0][name] : undefined;
+        }
+        return this.each((_, e) => e[name] = value);
+    }
+
+    // A list of options has the value of the one chosen, or of its first if none is
+    val(value) {
+        if (value === undefined) {
+            const e = this.elements[0];
+            if (!e) {
+                return undefined;
+            }
+            const options = e.elements().filter((o) => o.tag === "option").map((o) => o.value);
+            return options.length && !options.includes(e.value) ? options[0] : e.value;
+        }
+        return this.each((_, e) => e.value = String(value));
+    }
+
+    // A test gives an element its width, as layout would; one with none isn't shown
+    width() {
+        return this.elements.length ? this.elements[0].width || 0 : undefined;
+    }
+
+    // Handlers are kept by the event's name, without a namespace, and may be delegated to the descendants a selector
+    // matches
+    on(events, selector, handler) {
+        const [delegate, fn] = handler ? [selector, handler] : [null, selector];
+        return this.each((_, e) => events.split(" ").forEach((name) =>
+            e.handlers.push({ type: name.split(".")[0], selector: delegate, fn })));
+    }
+
+    trigger(type) {
+        return this.each((_, e) => dispatch(e, type));
     }
 
     addClass(names) {
@@ -140,7 +316,7 @@ class Query {
     }
 
     toggleClass(name, on) {
-        return this.each((_, e) => on ? e.classes.add(name) : e.classes.delete(name));
+        return this.each((_, e) => name.split(" ").forEach((n) => on ? e.classes.add(n) : e.classes.delete(n)));
     }
 
     hasClass(name) {
@@ -148,25 +324,48 @@ class Query {
     }
 
     attr(name, value) {
+        if (typeof name === "string" && value === undefined) {
+            return this.elements.length ? this.elements[0].getAttribute(name) : undefined;
+        }
         const values = typeof name === "object" ? name : { [name]: value };
         return this.each((_, e) => Object.entries(values).forEach(([n, v]) => e.setAttribute(n, v)));
     }
 }
 
-// A page holding an empty element for each id asked for, made when first asked for
+// A page holding an empty element for each id asked for, made when first asked for, under the document. A test can
+// add elements of its own, of the tag a script expects, with add.
 function fakePage() {
     const byId = new Map();
+    const document = new Element("html");
+    document.getElementById = element;
+    document.createElementNS = (_, tag) => new Element(tag);
+    document.createTextNode = (text) => String(text);
 
     function element(id) {
         if (!byId.has(id)) {
-            byId.set(id, new Element("div", id));
+            byId.set(id, document.appendChild(new Element("div", id)));
         }
         return byId.get(id);
     }
 
+    // properties: given to the element, such as hidden, disabled or checked; attributes and classes too
+    function add(tag, id, parent = document, { attributes = {}, classes = [], ...properties } = {}) {
+        const made = new Element(tag, id);
+        Object.entries(attributes).forEach(([name, value]) => made.setAttribute(name, value));
+        classes.forEach((name) => made.classes.add(name));
+        Object.assign(made, properties);
+        if (id) {
+            byId.set(id, made);
+        }
+        return parent.appendChild(made);
+    }
+
+    const ready = [];
+
     function $(target) {
         if (typeof target === "function") {
-            // Nothing waits for the document to be ready in these tests
+            // Nothing waits for the document to be ready in these tests, unless a test runs what was waiting
+            ready.push(target);
             return undefined;
         }
         if (target instanceof Element) {
@@ -181,13 +380,13 @@ function fakePage() {
             // An element removed from the page, as the "nothing yet" line is, is no longer found
             return new Query(ids.map((m) => element(m[1])).filter((e) => !e.removed));
         }
-        if (target === ".chart[data-chart]") {
-            return new Query([]);
-        }
-        throw new Error("Unsupported selector: " + target);
+        return new Query(descendants(document).filter((e) => matches(e, target)));
     }
 
-    return { $, element, Element };
+    return {
+        $, element, add, document, Element, dispatch,
+        ready: () => ready.splice(0).forEach((fn) => fn())
+    };
 }
 
 module.exports = { fakePage };
