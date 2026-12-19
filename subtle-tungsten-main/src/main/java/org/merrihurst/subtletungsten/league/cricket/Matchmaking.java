@@ -152,7 +152,7 @@ public final class Matchmaking {
         FixtureSide away = side(clubs, own.pickOf(Sides.away(fixture)), everyone);
         Pitches.Order pitch = Pitches.of(career, clubs, fixture);
         return pitch.onto(FixtureSetup.of(fixture, home, away, pitch.leaning(),
-                FixtureSimulator.seedFor(career.seed(), fixture.id()))).withGround(clubs.venue(fixture));
+                FixtureSimulator.seedFor(career.seed(), fixture.id()))).withGround(Venues.venue(clubs, fixture));
     }
 
     private static FixtureSide side(Clubs clubs, OwnFixture.Pick pick, Map<Integer, LeaguePlayer> everyone) {
@@ -204,7 +204,7 @@ public final class Matchmaking {
                 .concat(homeSide.xi().stream(), awaySide.xi().stream()).toList()) : HeadToHead.NONE;
         return pitch.onto(FixtureSetup.of(fixture, homeSide, awaySide, pitch.leaning(),
                         FixtureSimulator.seedFor(career.seed(), fixture.id())))
-                .withTiredness(tiredness).withInjuries(Injuries.ON).withGround(clubs.venue(fixture))
+                .withTiredness(tiredness).withInjuries(Injuries.ON).withGround(Venues.venue(clubs, fixture))
                 .withNerves(nerves(fixture, homeSide, awaySide)).withConfidence(confidence).withHistory(history);
     }
 

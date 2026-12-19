@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.career;
 
+import org.merrihurst.subtletungsten.league.cricket.Venues;
 import org.merrihurst.subtletungsten.league.cricket.FixtureStakes;
 import org.merrihurst.subtletungsten.league.cricket.CareerOccasions;
 import org.merrihurst.subtletungsten.league.cricket.OwnMatches;
@@ -458,7 +459,7 @@ class CareerOccasionsTest {
                 occasion.ground().stands().stream().map(MomentStand::name).toList());
         assertEquals(0.5, occasion.ground().crowd().homeShare());
         assertEquals(FixtureStakes.CUP_FINAL, occasion.stakes());
-        MatchGround venue = new Clubs(Worlds.CLUBS, career).venue(cupFinal);
+        MatchGround venue = Venues.venue(new Clubs(Worlds.CLUBS, career), cupFinal);
         assertEquals(headquarters.name(), venue.name());
         assertEquals(OptionalLong.empty(), venue.homeTeamId(), "headquarters is neither side's ground");
     }

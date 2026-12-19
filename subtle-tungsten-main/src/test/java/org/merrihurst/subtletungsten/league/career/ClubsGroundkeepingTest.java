@@ -1,5 +1,7 @@
 package org.merrihurst.subtletungsten.league.career;
 
+import org.merrihurst.subtletungsten.league.cricket.Venues;
+
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.engine.Groundkeeping;
 import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
@@ -25,10 +27,10 @@ class ClubsGroundkeepingTest {
 
     @Test
     void theHomeClubsSpendingKeepsItsGround() {
-        assertSame(Groundkeeping.STANDARD, new Clubs(Worlds.CLUBS, START).groundkeeping(FIRST));
+        assertSame(Groundkeeping.STANDARD, Venues.groundkeeping(new Clubs(Worlds.CLUBS, START), FIRST));
         Division division = START.competition().divisions().get(Sides.home(FIRST));
         long twice = StaffBudget.standard(division).groundStaff() * 2;
-        assertEquals(2, new Clubs(Worlds.CLUBS, spending(twice)).groundkeeping(FIRST).reliability());
+        assertEquals(2, Venues.groundkeeping(new Clubs(Worlds.CLUBS, spending(twice)), FIRST).reliability());
     }
 
     @Test
@@ -36,10 +38,10 @@ class ClubsGroundkeepingTest {
         Career lavish = spending(10_000_000);
         Fixture neutral = new Fixture(FIRST.id(), FIRST.season(), FIRST.week(), CricketFormats.ONE_DAY, null, 9,
                 Sides.home(FIRST), Sides.away(FIRST), true);
-        assertSame(Groundkeeping.STANDARD, new Clubs(Worlds.CLUBS, lavish).groundkeeping(neutral));
+        assertSame(Groundkeeping.STANDARD, Venues.groundkeeping(new Clubs(Worlds.CLUBS, lavish), neutral));
         var staff = new HashMap<>(START.money().staff());
         staff.remove(Sides.home(FIRST));
         Career unbudgeted = START.withMoney(START.money().withStaff(staff));
-        assertSame(Groundkeeping.STANDARD, new Clubs(Worlds.CLUBS, unbudgeted).groundkeeping(FIRST));
+        assertSame(Groundkeeping.STANDARD, Venues.groundkeeping(new Clubs(Worlds.CLUBS, unbudgeted), FIRST));
     }
 }

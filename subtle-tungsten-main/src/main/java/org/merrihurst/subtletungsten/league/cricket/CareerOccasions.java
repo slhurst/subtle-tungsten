@@ -142,7 +142,7 @@ public class CareerOccasions implements Occasions {
                 .filter(fixture -> Sides.home(fixture) == home && !fixture.neutralVenue()
                         && finished.contains(fixture.id()) && between(career, names, fixture, match)
                         // The rope the scripts are made for is the match's, so the ground must still have it
-                        && names.venue(fixture).equals(match.ground()))
+                        && Venues.venue(names, fixture).equals(match.ground()))
                 .max(Comparator.comparingInt(Fixture::week))
                 .map(fixture -> of(career, names, fixture, match, Stakes.NONE));
     }

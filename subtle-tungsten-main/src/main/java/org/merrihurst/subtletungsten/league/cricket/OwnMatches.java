@@ -105,7 +105,7 @@ public final class OwnMatches {
         int seed = FixtureSimulator.seedFor(career.seed(), fixture.id());
         MatchType type = FixtureSetup.matchType(fixture.format());
         Clubs clubs = new Clubs(repository, career);
-        Groundkeeping keeping = clubs.groundkeeping(fixture);
+        Groundkeeping keeping = Venues.groundkeeping(clubs, fixture);
         MatchWeather weather = engine.isReserveDay(career, fixture.id())
                 ? simulator.reserveDayWeatherOf(type, keeping, seed) : simulator.weatherOf(type, keeping, seed);
         return new Conditions(type, weather,
@@ -138,7 +138,7 @@ public final class OwnMatches {
         return new OwnMatch(fixture, teams.get(0), teams.get(1), type,
                 conditions.weather(), conditions.surface(),
                 reserveDay ? FixtureSimulator.reserveDayCoinOf(seed) : FixtureSimulator.coinOf(seed), link,
-                FixtureSimulator.fitnessOf(setup), clubs.venue(fixture), FixtureSimulator.reservesOf(setup));
+                FixtureSimulator.fitnessOf(setup), Venues.venue(clubs, fixture), FixtureSimulator.reservesOf(setup));
     }
 
     /**

@@ -1,6 +1,5 @@
 package org.merrihurst.subtletungsten.league.finance;
 
-import org.merrihurst.subtletungsten.engine.Groundkeeping;
 import org.merrihurst.subtletungsten.model.league.Division;
 
 /**
@@ -43,15 +42,6 @@ public record StaffBudget(long coaching, long medical, long youth, long groundSt
      */
     public long total() {
         return coaching + medical + youth + groundStaff;
-    }
-
-    /**
-     * @return how well a club at this level keeps its ground with this budget: its groundstaff spending against the
-     * division's standard, which is {@link Groundkeeping#STANDARD}
-     */
-    public Groundkeeping groundkeeping(Division division) {
-        // Every division's standard is above nothing (StaffBudgetTest checks), so this is a number
-        return Groundkeeping.of((double) groundStaff / standard(division).groundStaff());
     }
 
     /**

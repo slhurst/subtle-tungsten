@@ -70,7 +70,7 @@ public final class Pitches {
     private static Order of(Career career, Clubs clubs, Fixture fixture, Supplier<Map<Integer, List<Player>>> squads) {
         int owner = clubs.groundOwner(fixture);
         PitchType leaning = clubs.ground(owner).pitchLeaning();
-        Groundkeeping keeping = clubs.groundkeeping(fixture);
+        Groundkeeping keeping = Venues.groundkeeping(clubs, fixture);
         boolean neutral = fixture.neutralVenue();
         Groundsperson groundsperson = neutral ? null : career.extension(Groundstaff.EXTENSION).employedBy(owner).orElse(null);
         if (groundsperson == null) {

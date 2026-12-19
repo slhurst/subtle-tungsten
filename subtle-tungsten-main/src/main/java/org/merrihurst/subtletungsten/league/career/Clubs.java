@@ -1,16 +1,13 @@
 package org.merrihurst.subtletungsten.league.career;
 
-import org.merrihurst.subtletungsten.engine.Groundkeeping;
 import org.merrihurst.subtletungsten.league.competition.Rivalries;
 import org.merrihurst.subtletungsten.league.finance.Catchments;
 import org.merrihurst.subtletungsten.league.finance.Popularity;
 import org.merrihurst.subtletungsten.league.finance.Stadium;
-import org.merrihurst.subtletungsten.league.finance.StaffBudget;
 import org.merrihurst.subtletungsten.league.finance.Support;
 import org.merrihurst.subtletungsten.league.world.ClubDirectory;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.model.Category;
-import org.merrihurst.subtletungsten.model.ground.MatchGround;
 import org.merrihurst.subtletungsten.model.league.Club;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
@@ -22,7 +19,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.OptionalInt;
-import java.util.OptionalLong;
 
 /**
  * The clubs of a career as they stand in one week: the pyramid's from the static data and the cup's amateurs from the
@@ -104,26 +100,12 @@ public final class Clubs {
     }
 
     /**
-     * @return the ground a fixture is played at, as its match keeps it: the home club's, or the cup's headquarters,
-     * which belongs to neither side, for a fixture at a neutral venue
+     * @return the career these clubs are as of
      */
-    public MatchGround venue(Fixture fixture) {
-        Ground ground = ground(groundOwner(fixture));
-        MatchGround venue = new MatchGround(ground.name(), ground.boundary(),
-                career.sport().structure().host(fixture).stream().mapToLong(id -> id).findFirst());
-        return ClubIds.categoryOf(fixture.entrants().getFirst()) == Category.WOMEN ? venue.forWomen() : venue;
+    public Career career() {
+        return career;
     }
 
-    /**
-     * @return how well the ground a fixture is played at is kept, by what its club spends on groundstaff against its
-     * division's standard. Headquarters and an amateur club's ground are kept as usual, as they have no budget
-     */
-    public Groundkeeping groundkeeping(Fixture fixture) {
-        int owner = groundOwner(fixture);
-        StaffBudget staff = career.money().staff().get(ClubIds.clubOf(owner));
-        Division division = career.competition().divisions().get(owner);
-        return staff == null || division == null ? Groundkeeping.STANDARD : staff.groundkeeping(division);
-    }
 
     /**
      * @return how many can get in: a stand being built closes
