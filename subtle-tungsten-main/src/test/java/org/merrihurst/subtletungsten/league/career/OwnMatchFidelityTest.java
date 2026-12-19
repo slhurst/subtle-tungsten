@@ -41,6 +41,29 @@ class OwnMatchFidelityTest {
     }
 
     @Test
+    void theUsersTeamComesFirstWhetherTheyreAtHomeOrAway() {
+        Career career = Worlds.founded();
+        int user = career.userClub().getAsInt();
+        boolean home = false;
+        boolean away = false;
+        for (int week = 0; week < 6 && !(home && away); week++) {
+            career = ENGINE.advance(career, _ -> Optional.empty()).career();
+            for (Fixture fixture : ENGINE.own(career)) {
+                CareerEngine.OwnMatch prepared = ENGINE.prepareOwn(career, fixture.id());
+                assertEquals(user, prepared.playerTeam().id());
+                assertEquals(fixture.opponents(user).getFirst().intValue(), prepared.opposition().id());
+                if (fixture.entrants().getFirst() == user) {
+                    home = true;
+                } else {
+                    away = true;
+                }
+            }
+            career = career.withOwn(ENGINE.own(career).stream().map(f -> OwnFixture.simulated(f.id())).toList());
+        }
+        assertTrue(home && away, "The user played no fixture " + (home ? "away" : "at home"));
+    }
+
+    @Test
     void careersOfTheSameSeedDontShareMatches() {
         Career one = Worlds.founded().withId(UUID.randomUUID());
         Career other = Worlds.founded().withId(UUID.randomUUID());

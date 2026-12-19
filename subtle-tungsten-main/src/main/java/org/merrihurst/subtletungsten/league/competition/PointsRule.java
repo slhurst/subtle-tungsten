@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.league.competition;
 
 import org.merrihurst.subtletungsten.model.league.Classification;
 import org.merrihurst.subtletungsten.model.league.Fixture;
+import org.merrihurst.subtletungsten.model.league.FixtureResult;
 
 /**
  * What one of a standing's entrants takes from an event towards it. Cricket pays by how the match ended and its format
@@ -15,4 +16,13 @@ public interface PointsRule {
      * @param entrant one of the standing's entrants, who needn't be in the event, and then usually takes nothing
      */
     int points(Fixture event, Classification finish, int entrant);
+
+    /**
+     * What an entrant of a division's table takes from one of its events, which the table asks with the whole result.
+     * A rule paid by the classification alone, as cricket's is, needn't say; one whose entrants share a result's
+     * performances, as a team's cars share a race's points, reads them here.
+     */
+    default int points(Fixture event, FixtureResult result, int entrant) {
+        return points(event, result.classification(), entrant);
+    }
 }

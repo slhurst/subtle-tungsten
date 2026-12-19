@@ -63,6 +63,20 @@ class CouplingTest {
 
     static final List<Rule> RULES = List.of(CAREER, VERSUS);
 
+    /**
+     * The proof's motorsport (phase 9), in the test tree, kept to the core: off cricket, the versus layer and the app,
+     * as a sport using the core as a library would be. Its list holds what the core still forces on it.
+     */
+    static final Rule MOTORSPORT = new Rule("motorsport",
+            List.of("league.motorsport"),
+            List.of(),
+            List.of("Application", "api", "engine", "match", "model", "persistence", "repository", "simulate", "web",
+                    "org.springframework", "org.jooq", "league.cricket", "league.versus", "league.groundspeople",
+                    "league.records"),
+            List.of("league", "model.league"));
+
+    private static final List<Path> TEST_SOURCES = List.of(Path.of("src/test/java"));
+
     private static final List<Path> SOURCES = List.of(
             Path.of("src/main/java"),
             Path.of("../subtle-tungsten-api/src/main/java"));
@@ -88,6 +102,18 @@ class CouplingTest {
                 Coupling.allowances(Files.readAllLines(list, StandardCharsets.UTF_8)));
         assertTrue(problems.isEmpty(), () -> "Dependencies forbidden by the " + rule.name() + " rule differ from "
                 + list + ". Remove what's no longer used; add what's new only if it belongs there:\n"
+                + String.join("\n", problems));
+    }
+
+    @Test
+    void theMotorsportUsesOnlyTheCore() throws IOException {
+        Path list = allowances(MOTORSPORT);
+        SortedSet<Dependency> inTests = Coupling.of(TEST_SOURCES);
+        assertTrue(inTests.stream().anyMatch(d -> MOTORSPORT.watches(d.from())), "The motorsport wasn't found");
+        List<String> problems = Coupling.problems(MOTORSPORT, inTests,
+                Coupling.allowances(Files.readAllLines(list, StandardCharsets.UTF_8)));
+        assertTrue(problems.isEmpty(), () -> "The motorsport's dependencies differ from " + list
+                + ". Remove what's no longer used; add what's new only if the core still forces it:\n"
                 + String.join("\n", problems));
     }
 
