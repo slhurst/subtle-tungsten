@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.league.squad;
 
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 
 import java.util.Random;
@@ -14,7 +15,7 @@ class AvailabilityTest {
     @Test
     void professionalsAreAlwaysFreeAndPartTimersMostly() {
         Random random = new Random(1);
-        for (CompetitionFormat format : CompetitionFormat.values()) {
+        for (CompetitionFormat format : CricketFormats.ALL) {
             var fixture = SquadFixtures.fixture(format);
             assertTrue(Availability.free(true, fixture, random));
             long free = IntStream.range(0, 1000).filter(_ -> Availability.free(false, fixture, random)).count();

@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.event;
 
+import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.league.cricket.ScoreSummary;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.cricket.FixtureSetup;
@@ -24,7 +25,7 @@ class EventPlayerTest {
                 Outcome.HOME_WIN.classify(setup.fixture()), List.of(), "", 1,
                 new ScoreSummary(new SideScore(1, 0, 1), new SideScore(0, 0, 1))), Set.of());
         List<FixtureSetup> setups = LongStream.of(3, 1, 2)
-                .mapToObj(id -> LeagueFixtures.setup(id, CompetitionFormat.T20, PitchType.BALANCED, 0)).toList();
+                .mapToObj(id -> LeagueFixtures.setup(id, CricketFormats.T20, PitchType.BALANCED, 0)).toList();
         assertEquals(List.of(3L, 1L, 2L),
                 byId.playAll(setups).stream().map(p -> p.result().fixtureId()).toList());
     }

@@ -130,17 +130,13 @@ public final class SquadSelector {
 
     private static double batting(Candidate candidate, CompetitionFormat format) {
         Player player = Cricketer.player(candidate.player());
-        int style = switch (format) {
-            case FOUR_DAY -> player.battingAttributes().defensiveAbility();
-            case ONE_DAY -> player.battingAttributes().overallRating();
-            case T20 -> player.battingAttributes().aggressiveAbility();
-        };
+        int style = CricketFormats.pick(format, player.battingAttributes().defensiveAbility(), player.battingAttributes().overallRating(), player.battingAttributes().aggressiveAbility());
         return (player.battingAttributes().overallRating() + style) / 2.0 + candidate.condition().form();
     }
 
     private static double bowling(Candidate candidate, CompetitionFormat format) {
         // A T20 spell is too short to wear anyone out much, so tiredness counts for less there
-        double weight = format == CompetitionFormat.T20 ? 0.5 : 1;
+        double weight = CricketFormats.T20.equals(format) ? 0.5 : 1;
         BowlingAttributes bowling = Cricketer.player(candidate.player()).bowlingAttributes();
         return bowling.overallRating() + style(bowling, format) + candidate.condition().form()
                 - weight * Math.max(0, candidate.condition().load() - REST_FROM) * RATING_PER_LOAD;
@@ -152,9 +148,9 @@ public final class SquadSelector {
      * overs' share of the innings
      */
     static double style(BowlingAttributes bowling, CompetitionFormat format) {
-        return switch (format) {
-            case FOUR_DAY -> (bowling.stamina() - bowling.overallRating()) * STAMINA_SHARE;
-            case ONE_DAY, T20 -> (bowling.death() - bowling.overallRating()) * DEATH_SHARE;
-        };
+        // A long spell wants stamina, and a limited-overs side someone to bowl at the death
+        return format.equals(CricketFormats.FOUR_DAY)
+                ? (bowling.stamina() - bowling.overallRating()) * STAMINA_SHARE
+                : (bowling.death() - bowling.overallRating()) * DEATH_SHARE;
     }
 }

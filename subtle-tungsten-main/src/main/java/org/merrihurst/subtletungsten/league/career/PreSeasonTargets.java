@@ -4,6 +4,7 @@ import org.merrihurst.subtletungsten.league.board.Board;
 import org.merrihurst.subtletungsten.league.board.ClubOutlook;
 import org.merrihurst.subtletungsten.league.board.JobMarket;
 import org.merrihurst.subtletungsten.league.board.SeasonTargets;
+import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.league.finance.ClubFinances;
 import org.merrihurst.subtletungsten.league.finance.Concessions;
 import org.merrihurst.subtletungsten.league.finance.FinanceEngine;
@@ -19,10 +20,10 @@ import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.repository.ClubRepository;
 
 import java.util.ArrayList;
-import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 
 /**
  * The boards' targets for the season, and the wage budgets they set.
@@ -106,9 +107,9 @@ final class PreSeasonTargets implements PreSeasonStep {
     private static Map<CompetitionFormat, Integer> usualHomeDays(Career career, Division division) {
         long sides = career.competition().divisions().values().stream().filter(d -> d == division).count();
         int home = (int) ((sides - 1) / 2);
-        Map<CompetitionFormat, Integer> days = new EnumMap<>(CompetitionFormat.class);
-        for (CompetitionFormat format : CompetitionFormat.values()) {
-            days.put(format, format == CompetitionFormat.FOUR_DAY ? 4 * home : home);
+        Map<CompetitionFormat, Integer> days = new TreeMap<>();
+        for (CompetitionFormat format : CricketFormats.ALL) {
+            days.put(format, CricketFormats.FOUR_DAY.equals(format) ? 4 * home : home);
         }
         return days;
     }
@@ -124,8 +125,8 @@ final class PreSeasonTargets implements PreSeasonStep {
                 continue;
             }
             career.sport().structure().host(fixture).ifPresent(host -> days
-                    .computeIfAbsent(host, _ -> new EnumMap<>(CompetitionFormat.class))
-                    .merge(fixture.format(), fixture.format() == CompetitionFormat.FOUR_DAY ? 4 : 1, Integer::sum));
+                    .computeIfAbsent(host, _ -> new TreeMap<>())
+                    .merge(fixture.format(), CricketFormats.FOUR_DAY.equals(fixture.format()) ? 4 : 1, Integer::sum));
         }
         return days;
     }

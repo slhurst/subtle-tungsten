@@ -1,0 +1,70 @@
+package org.merrihurst.subtletungsten.league.cricket;
+
+import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class CricketFormatsTest {
+
+    private static final CompetitionFormat RACE = new CompetitionFormat("RACE", 0, false);
+
+    @Test
+    void formatsSortAsTheEnumsDid() {
+        List<CompetitionFormat> shuffled = new ArrayList<>(CricketFormats.ALL);
+        Collections.reverse(shuffled);
+        Collections.sort(shuffled);
+        assertEquals(CricketFormats.ALL, shuffled);
+    }
+
+    @Test
+    void aSortedMapIteratesInTheEnumsOrder() {
+        Map<CompetitionFormat, Integer> map = new TreeMap<>();
+        map.put(CricketFormats.T20, 3);
+        map.put(CricketFormats.FOUR_DAY, 1);
+        map.put(CricketFormats.ONE_DAY, 2);
+        assertEquals(CricketFormats.ALL, List.copyOf(map.keySet()));
+    }
+
+    @Test
+    void onlyTheFourDayMatchCanBeDrawn() {
+        assertTrue(CricketFormats.FOUR_DAY.canBeDrawn());
+        assertFalse(CricketFormats.ONE_DAY.canBeDrawn());
+        assertFalse(CricketFormats.T20.canBeDrawn());
+    }
+
+    @Test
+    void aFormatIsFoundByName() {
+        assertSame(CricketFormats.T20, CricketFormats.named("T20"));
+        assertThrows(IllegalArgumentException.class, () -> CricketFormats.named("RACE"));
+    }
+
+    @Test
+    void pickingChoosesTheFormatsOwnValue() {
+        assertEquals("four", CricketFormats.pick(CricketFormats.FOUR_DAY, "four", "one", "twenty"));
+        assertEquals("one", CricketFormats.pick(CricketFormats.ONE_DAY, "four", "one", "twenty"));
+        assertEquals("twenty", CricketFormats.pick(CricketFormats.T20, "four", "one", "twenty"));
+    }
+
+    @Test
+    void aFormatThatIsntCricketsHasNoValueToPick() {
+        assertThrows(IllegalArgumentException.class, () -> CricketFormats.pick(RACE, 1, 2, 3));
+    }
+
+    @Test
+    void formatsAreEqualByName() {
+        assertEquals(CricketFormats.T20, new CompetitionFormat("T20", 7, true));
+        assertEquals(CricketFormats.T20.hashCode(), new CompetitionFormat("T20", 7, true).hashCode());
+        assertEquals("T20", CricketFormats.T20.toString());
+    }
+}

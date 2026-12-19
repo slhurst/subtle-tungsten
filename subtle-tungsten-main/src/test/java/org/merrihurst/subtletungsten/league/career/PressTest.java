@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.league.career;
 
 import org.merrihurst.subtletungsten.league.cricket.Press;
 import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
+import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.league.cricket.ScoreSummary;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.versus.CupRound;
@@ -33,7 +34,7 @@ class PressTest {
     private long nextId = 1;
 
     private Fixture fixture(int week, int home, int away) {
-        Fixture fixture = new Fixture(nextId++, founded.season(), week, CompetitionFormat.T20, CountyPyramid.TWO, 0, home,
+        Fixture fixture = new Fixture(nextId++, founded.season(), week, CricketFormats.T20, CountyPyramid.TWO, 0, home,
                 away, false);
         fixtures.add(fixture);
         return fixture;
@@ -124,7 +125,7 @@ class PressTest {
 
     @Test
     void aCupTiesReactionSaysWhetherTheRunGoesOn() {
-        Fixture tie = new Fixture(99, founded.season(), 3, CompetitionFormat.ONE_DAY, null,
+        Fixture tie = new Fixture(99, founded.season(), 3, CricketFormats.ONE_DAY, null,
                 CupRound.FIRST.number(), us, them, false);
         fixtures.add(tie);
 
@@ -138,7 +139,7 @@ class PressTest {
 
     @Test
     void aCupFinalIsForTheCup() {
-        Fixture last = new Fixture(98, founded.season(), 24, CompetitionFormat.ONE_DAY, null,
+        Fixture last = new Fixture(98, founded.season(), 24, CricketFormats.ONE_DAY, null,
                 CupRound.FINAL.number(), us, them, true);
         fixtures.add(last);
 
@@ -151,13 +152,13 @@ class PressTest {
 
     @Test
     void theNewsOfAResultEndsWithTheReaction() {
-        Fixture tie = new Fixture(99, founded.season(), 3, CompetitionFormat.ONE_DAY, null,
+        Fixture tie = new Fixture(99, founded.season(), 3, CricketFormats.ONE_DAY, null,
                 CupRound.FIRST.number(), us, them, false);
         fixtures.add(tie);
         result(tie, Outcome.HOME_WIN);
         Career career = career().withManagement(founded.management()).at(founded.season(), 3);
         int mine = career.userClub().orElseThrow();
-        fixtures.set(0, new Fixture(99, founded.season(), 3, CompetitionFormat.ONE_DAY, null,
+        fixtures.set(0, new Fixture(99, founded.season(), 3, CricketFormats.ONE_DAY, null,
                 CupRound.FIRST.number(), mine, them, false));
         results.set(0, new FixtureResult(99, Outcome.HOME_WIN.classify(fixtures.getFirst()), List.of(), "A result", 1,
                 new ScoreSummary(SideScore.NONE, SideScore.NONE)));

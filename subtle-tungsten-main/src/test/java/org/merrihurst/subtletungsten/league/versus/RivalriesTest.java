@@ -4,6 +4,7 @@ import org.merrihurst.subtletungsten.league.competition.Rivalries;
 import org.merrihurst.subtletungsten.league.competition.LeagueTable;
 import org.merrihurst.subtletungsten.league.competition.Standing;
 import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
+import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.league.cricket.ScoreSummary;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
@@ -53,7 +54,7 @@ class RivalriesTest {
     }
 
     private static Fixture cup(long id, CupRound round, int home, int away) {
-        return new Fixture(id, 2027, 5, CompetitionFormat.ONE_DAY, null, round.number(), home, away, false);
+        return new Fixture(id, 2027, 5, CricketFormats.ONE_DAY, null, round.number(), home, away, false);
     }
 
     /** A result whose home side batted first and made {@code homeRuns}, the away side replying with its wickets. */
@@ -136,8 +137,8 @@ class RivalriesTest {
 
     @Test
     void closeFinishesAndLateCupTiesWarmAPair() {
-        Fixture narrow = league(1, 5, 6, CompetitionFormat.T20);
-        Fixture thrashing = league(2, 7, 8, CompetitionFormat.T20);
+        Fixture narrow = league(1, 5, 6, CricketFormats.T20);
+        Fixture thrashing = league(2, 7, 8, CricketFormats.T20);
         Fixture semi = cup(3, CupRound.SEMI_FINAL, 9, 10);
         Fixture early = cup(4, CupRound.FIRST, 11, 12);
         Rivalries after = RivalryHeat.afterSeason(Rivalries.GEOGRAPHIC, GEOGRAPHY, List.of(),
@@ -155,8 +156,8 @@ class RivalriesTest {
 
     @Test
     void aWinIsCloseByWicketsInHandOrRuns() {
-        Fixture t20 = league(1, 5, 6, CompetitionFormat.T20);
-        Fixture fourDay = league(2, 5, 6, CompetitionFormat.FOUR_DAY);
+        Fixture t20 = league(1, 5, 6, CricketFormats.T20);
+        Fixture fourDay = league(2, 5, 6, CricketFormats.FOUR_DAY);
         assertTrue(RivalryHeat.close(t20, result(t20, Outcome.AWAY_WIN, 150, 151, 8)));
         assertFalse(RivalryHeat.close(t20, result(t20, Outcome.AWAY_WIN, 150, 151, 7)));
         assertTrue(RivalryHeat.close(t20, result(t20, Outcome.HOME_WIN, 150, 135, 10)));

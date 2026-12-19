@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.finance;
 
+import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Contract;
 import org.merrihurst.subtletungsten.model.league.Division;
@@ -67,16 +68,16 @@ final class TypicalSeason {
             // Seventeen weeks of cricket at home and away: 6 T20s, 5 one-day matches and 5 four-day matches of each
             if (week <= FinanceEngine.SEASON_WEEKS) {
                 if (week % 4 == 0) {
-                    days.add(day(CompetitionFormat.T20, 0, support, ground, random));
+                    days.add(day(CricketFormats.T20, 0, support, ground, random));
                     travel++;
                 }
                 if (week % 5 == 0 || week == 3) {
-                    days.add(day(CompetitionFormat.ONE_DAY, 0, support, ground, random));
+                    days.add(day(CricketFormats.ONE_DAY, 0, support, ground, random));
                     travel++;
                 }
                 if (week % 5 == 1) {
                     for (int i = 0; i < 4; i++) {
-                        days.add(day(CompetitionFormat.FOUR_DAY, i, support, ground, random));
+                        days.add(day(CricketFormats.FOUR_DAY, i, support, ground, random));
                     }
                     travel += 4;
                 }

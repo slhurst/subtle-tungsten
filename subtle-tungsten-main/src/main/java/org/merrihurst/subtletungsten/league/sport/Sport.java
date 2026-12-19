@@ -11,6 +11,7 @@ import org.merrihurst.subtletungsten.league.squad.Conditioning;
 import org.merrihurst.subtletungsten.league.squad.LineUp;
 import org.merrihurst.subtletungsten.league.squad.PlayerModel;
 import org.merrihurst.subtletungsten.league.world.AthleteGenerator;
+import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Pyramid;
 
 /**
@@ -25,6 +26,8 @@ import org.merrihurst.subtletungsten.model.league.Pyramid;
  *
  * @param name       what the sport is called, for messages
  * @param pyramid    the divisions a career's clubs play in
+ * @param formats    the formats its competitions are played in, in their order: a race (and perhaps a sprint) for a
+ *                   motorsport
  * @param structure  how its competitions are made up: the season's fixtures, the cup, and moving between divisions
  * @param table      how a division's table is counted and its ties broken
  * @param players    how a player develops and ages
@@ -38,13 +41,15 @@ import org.merrihurst.subtletungsten.model.league.Pyramid;
  *                    cricket's marks down poor pitches and slow over rates, where a motorsport's would spend on
  *                    its cars' development
  */
-public record Sport(String name, Pyramid pyramid, CompetitionStructure structure, TableRules table,
-                    PlayerModel players, Conditioning conditioning, LineUp lineUp, AthleteGenerator athletes, StatBook statBook, Glossary glossary,
+public record Sport(String name, Pyramid pyramid, List<CompetitionFormat> formats, CompetitionStructure structure,
+                    TableRules table, PlayerModel players, Conditioning conditioning, LineUp lineUp,
+                    AthleteGenerator athletes, StatBook statBook, Glossary glossary,
                     List<Extension<?>> extensions, List<WeeklyStep> weeklySteps) {
 
     public Sport {
         Objects.requireNonNull(name, "name");
         Objects.requireNonNull(pyramid, "pyramid");
+        formats = List.copyOf(formats);
         Objects.requireNonNull(structure, "structure");
         Objects.requireNonNull(table, "table");
         Objects.requireNonNull(players, "players");

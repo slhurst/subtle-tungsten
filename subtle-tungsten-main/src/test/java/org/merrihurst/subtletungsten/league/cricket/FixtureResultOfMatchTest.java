@@ -43,7 +43,7 @@ class FixtureResultOfMatchTest {
 
     private final FixtureSimulator simulator = new FixtureSimulator(new RainForecast());
 
-    private final FixtureSetup oneDay = LeagueFixtures.setup(1, CompetitionFormat.ONE_DAY, PitchType.BALANCED, 0);
+    private final FixtureSetup oneDay = LeagueFixtures.setup(1, CricketFormats.ONE_DAY, PitchType.BALANCED, 0);
     private final Team kent = oneDay.home().team();
     private final Team essex = oneDay.away().team();
 
@@ -228,7 +228,7 @@ class FixtureResultOfMatchTest {
 
     @Test
     void aDrawnFourDayMatchCountsTheDaysPlayed() {
-        FixtureSetup fourDay = LeagueFixtures.setup(1, CompetitionFormat.FOUR_DAY, PitchType.BALANCED, 0);
+        FixtureSetup fourDay = LeagueFixtures.setup(1, CricketFormats.FOUR_DAY, PitchType.BALANCED, 0);
         MatchType type = MatchType.FOUR_DAY;
         Match match = match(type, innings(essex, type, 400, 10, 150), innings(kent, type, 450, 10, 150),
                 innings(essex, type, 100, 2, 80));
@@ -243,7 +243,7 @@ class FixtureResultOfMatchTest {
 
     @Test
     void aTiedCupTieGoesToASuperOver() {
-        FixtureSetup cup = LeagueFixtures.setup(1, CompetitionFormat.ONE_DAY, PitchType.BALANCED, 1);
+        FixtureSetup cup = LeagueFixtures.setup(1, CricketFormats.ONE_DAY, PitchType.BALANCED, 1);
         Match match = match(MatchType.FIFTY_OVER, innings(kent, MatchType.FIFTY_OVER, 180, 4, 50),
                 innings(essex, MatchType.FIFTY_OVER, 180, 6, 50));
 

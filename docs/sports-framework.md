@@ -22,7 +22,7 @@ These were decided by Sam on 2026-12-18 and shouldn't be reopened without asking
 | 1. Guard rails | Done | #409 |
 | 2. Drop save compatibility | Done | #410 |
 | 3. Generalise the event | In progress: phase 5's part left | #412, #417, #421, #422, #424, #427, #429, #430, #432 |
-| 4. Player and line-up seams | Seams and divisions done; `CompetitionFormat` as data, and the move of `Category` and `Difficulty`, left | #408, #414, #418, #419, #420, #423, #436 |
+| 4. Player and line-up seams | Done; the move of `Category` and `Difficulty` waits for phase 7 | #408, #414, #418, #419, #420, #423, #436, #440 |
 | 5. Separate the versus layer | Done: the core imports nothing from `league.versus` | #412 (package), #428, #431, #434, #438, #439, #441, #442, #443, #PRB |
 | 6. Extensions | Done | #413, #416 |
 | 7. Module split | Not started | |
@@ -366,10 +366,20 @@ Add what later phases need to know here: where a seam ended up different from th
   division answers as the men's it stands with. The levels are a shared scale (`Division.REGIONAL_LEVEL` is the
   semi-professional one), which a motorsport ladder would use too. Divisions sort by rank and are equal by name, so
   sorted maps iterate as the enum's did; saves keep the name (`persistence.Divisions`).
-- **Left of phase 4:** `career`, `versus` and the pre-history still list cricket's pyramid (`CountyPyramid`), until a
-  career is founded with a `Sport` holding it. `CompetitionFormat` is still an enum: it's the axis of the money tables
-  (`TicketPrices`, `AttendanceModel`, `Concessions`), which want to be cricket's before the format can be data. Moving
-  `Category` and `Difficulty` to the core waits for phase 7's root.
+- **Formats are data** (#440). `model.league.CompetitionFormat` is a record (name, rank, whether it can be drawn),
+  equal by name and sorted by rank (then name) as divisions are, and cricket's three are
+  `league.cricket.CricketFormats`'s, which the `Sport` holds (`Sport.formats`); saves keep the name, read back from the
+  sport's formats (`persistence.Formats`), so the save didn't change. A switch over the enum became
+  `CricketFormats.pick(format, fourDay, oneDay, t20)`, which refuses a format that isn't cricket's, so every rule that
+  keeps a number or word for each format still keeps it where it was, and each package that does has one allowance
+  on `CricketFormats`: `career`, `commerce`, `competition`, `finance`, `squad`, and cricket-leaning `groundspeople`,
+  `records` and `versus`. The money tables (`TicketPrices`, `AttendanceModel`, `Concessions`, `MatchDay`) and
+  `PointsSystem`, `SeasonCalendar` and `Availability` are those rules. They go with the format axis: a table held by
+  format (`TicketPrices` and `PointsSystem` hold a field for each of cricket's three, so that's a save change), or the
+  number moved onto the sport's side behind `IncomeSource` and a `Sport`.
+- **Left of phase 4:** `career`, `versus` and the pre-history still list cricket's pyramid (`CountyPyramid`), and the
+  packages above cricket's formats, until a career is founded with a `Sport` holding them. Moving `Category` and
+  `Difficulty` to the core waits for phase 7's root.
 
 ### The versus layer (phase 5)
 

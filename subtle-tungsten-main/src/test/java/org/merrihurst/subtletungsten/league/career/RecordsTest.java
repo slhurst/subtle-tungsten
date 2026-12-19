@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.league.career;
 
 import org.merrihurst.subtletungsten.league.records.Records;
 import org.merrihurst.subtletungsten.league.cricket.Matchmaking;
+import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.league.cricket.CricketLineUp;
 import org.merrihurst.subtletungsten.league.cricket.FixtureSetup;
 import org.merrihurst.subtletungsten.league.cricket.FixtureSimulator;
@@ -41,12 +42,12 @@ class RecordsTest {
     }
 
     private static CareerRecord runs(int club, int runs) {
-        return new CareerRecord(List.of(new CareerRecord.Entry(2027, club, null, CompetitionFormat.T20,
+        return new CareerRecord(List.of(new CareerRecord.Entry(2027, club, null, CricketFormats.T20,
                 new CareerLine(20, 20, 20, runs, runs, 50, 0, 0, 0, 0, 0, 0))));
     }
 
     private static RecordBook.Mark score(int value, int club) {
-        return new RecordBook.Mark(RecordKind.HIGHEST_SCORE, Category.MEN, CompetitionFormat.T20, 0, 0, value, 1,
+        return new RecordBook.Mark(RecordKind.HIGHEST_SCORE, Category.MEN, CricketFormats.T20, 0, 0, value, 1,
                 List.of(new RecordBook.Holder(7, "A Batter")), club, 0, 2027, 1);
     }
 
@@ -80,7 +81,7 @@ class RecordsTest {
     }
 
     private static RecordBook.Mark stand(int value, int club) {
-        return new RecordBook.Mark(RecordKind.PARTNERSHIP, Category.MEN, CompetitionFormat.T20, 0, 1, value, 0,
+        return new RecordBook.Mark(RecordKind.PARTNERSHIP, Category.MEN, CricketFormats.T20, 0, 1, value, 0,
                 List.of(new RecordBook.Holder(7, "A"), new RecordBook.Holder(8, "B")), club, 0, 2027, 1);
     }
 

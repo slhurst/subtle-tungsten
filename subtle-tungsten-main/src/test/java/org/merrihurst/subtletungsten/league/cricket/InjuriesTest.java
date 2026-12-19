@@ -84,7 +84,7 @@ class InjuriesTest {
         Map<Integer, LeaguePlayer> players = Map.of(2, OLD_QUICK);
         FixtureResult result = SquadFixtures.result(1, SquadFixtures.performance(2, 0, 0, 0, 600, 0, 0));
         Map<Integer, PlayerCondition> conditions = AfterFixture.conditions(Map.of(), players,
-                SquadFixtures.fixture(CompetitionFormat.T20), result);
+                SquadFixtures.fixture(CricketFormats.T20), result);
         int hurt = 0;
         for (int i = 0; i < 100; i++) {
             PlayerCondition condition = Injuries.ON.afterFixture(conditions, players, result, Map.of(), random).get(2);
@@ -101,7 +101,7 @@ class InjuriesTest {
         Map<Integer, LeaguePlayer> players = Map.of(2, OLD_QUICK);
         FixtureResult result = SquadFixtures.result(1, SquadFixtures.performance(2, 0, 0, 0, 6, 0, 0));
         Map<Integer, PlayerCondition> conditions = AfterFixture.conditions(Map.of(), players,
-                SquadFixtures.fixture(CompetitionFormat.T20), result);
+                SquadFixtures.fixture(CricketFormats.T20), result);
         Random random = new Random(5);
         for (int i = 0; i < 20; i++) {
             PlayerCondition condition = Injuries.ON.afterFixture(conditions, players, result, Set.of(2),

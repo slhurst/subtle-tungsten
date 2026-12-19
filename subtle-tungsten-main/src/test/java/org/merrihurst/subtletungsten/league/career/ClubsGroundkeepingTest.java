@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.league.career;
 
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.engine.Groundkeeping;
+import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.league.finance.StaffBudget;
 import org.merrihurst.subtletungsten.league.versus.Sides;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
@@ -34,7 +35,7 @@ class ClubsGroundkeepingTest {
     @Test
     void headquartersAndClubsWithNoBudgetAreKeptAsUsual() {
         Career lavish = spending(10_000_000);
-        Fixture neutral = new Fixture(FIRST.id(), FIRST.season(), FIRST.week(), CompetitionFormat.ONE_DAY, null, 9,
+        Fixture neutral = new Fixture(FIRST.id(), FIRST.season(), FIRST.week(), CricketFormats.ONE_DAY, null, 9,
                 Sides.home(FIRST), Sides.away(FIRST), true);
         assertSame(Groundkeeping.STANDARD, new Clubs(Worlds.CLUBS, lavish).groundkeeping(neutral));
         var staff = new HashMap<>(START.money().staff());

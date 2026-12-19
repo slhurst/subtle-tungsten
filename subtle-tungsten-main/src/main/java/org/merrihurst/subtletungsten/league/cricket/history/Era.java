@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.cricket.history;
 
+import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.league.versus.GroundGrading;
 import org.merrihurst.subtletungsten.league.competition.PointsSystem;
 import org.merrihurst.subtletungsten.league.competition.PointsSystem.FormatPoints;
@@ -70,10 +71,10 @@ record Era(boolean threeDay, List<CompetitionFormat> formats, int longLegs, Poin
 
     static Era of(int season) {
         List<CompetitionFormat> formats = season >= T20_FROM
-                ? List.of(CompetitionFormat.FOUR_DAY, CompetitionFormat.ONE_DAY, CompetitionFormat.T20)
+                ? List.of(CricketFormats.FOUR_DAY, CricketFormats.ONE_DAY, CricketFormats.T20)
                 : season >= ONE_DAY_FROM
-                ? List.of(CompetitionFormat.FOUR_DAY, CompetitionFormat.ONE_DAY)
-                : List.of(CompetitionFormat.FOUR_DAY);
+                ? List.of(CricketFormats.FOUR_DAY, CricketFormats.ONE_DAY)
+                : List.of(CricketFormats.FOUR_DAY);
         PointsSystem points = season >= STANDARD_FROM ? PointsSystem.STANDARD
                 : season >= FOUR_DAY_FROM ? POST_WAR
                 : season >= T20_FROM ? WAR_YEARS
@@ -92,6 +93,6 @@ record Era(boolean threeDay, List<CompetitionFormat> formats, int longLegs, Poin
      * @return the format the cup was played in: the long match until the one-day game came in
      */
     CompetitionFormat cupFormat() {
-        return formats.contains(CompetitionFormat.ONE_DAY) ? CompetitionFormat.ONE_DAY : CompetitionFormat.FOUR_DAY;
+        return formats.contains(CricketFormats.ONE_DAY) ? CricketFormats.ONE_DAY : CricketFormats.FOUR_DAY;
     }
 }

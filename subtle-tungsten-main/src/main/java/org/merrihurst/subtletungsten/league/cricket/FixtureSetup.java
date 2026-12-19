@@ -166,10 +166,6 @@ public record FixtureSetup(Fixture fixture, FixtureSide home, FixtureSide away, 
     }
 
     public static MatchType matchType(CompetitionFormat format) {
-        return switch (format) {
-            case FOUR_DAY -> MatchType.FOUR_DAY;
-            case ONE_DAY -> MatchType.FIFTY_OVER;
-            case T20 -> MatchType.TWENTY_OVER;
-        };
+        return CricketFormats.pick(format, MatchType.FOUR_DAY, MatchType.FIFTY_OVER, MatchType.TWENTY_OVER);
     }
 }

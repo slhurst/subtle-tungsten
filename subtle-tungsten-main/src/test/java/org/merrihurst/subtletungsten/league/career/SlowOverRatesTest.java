@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.league.career;
 
 import org.merrihurst.subtletungsten.league.cricket.WeeklyOverRates;
+import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.league.cricket.ScoreSummary;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.cricket.FixtureSetup;
@@ -31,7 +32,7 @@ class SlowOverRatesTest {
         @Override
         public PlayedFixture play(FixtureSetup setup) {
             PlayedFixture quick = this.quick.play(setup);
-            if (setup.fixture().format() != CompetitionFormat.FOUR_DAY || setup.fixture().isCup()) {
+            if (!CricketFormats.FOUR_DAY.equals(setup.fixture().format()) || setup.fixture().isCup()) {
                 return quick;
             }
             FixtureResult r = quick.result();
@@ -63,7 +64,7 @@ class SlowOverRatesTest {
             assertEquals(2, d.deduction().points());
             // Only the home sides were slow
             assertTrue(played.competition().fixtures().stream().anyMatch(f -> Sides.home(f) == d.deduction().clubId()
-                    && f.format() == CompetitionFormat.FOUR_DAY));
+                    && CricketFormats.FOUR_DAY.equals(f.format())));
         });
         assertTrue(career.news().stream().anyMatch(n -> n.text().endsWith("docked 2 points for a slow over rate")));
     }

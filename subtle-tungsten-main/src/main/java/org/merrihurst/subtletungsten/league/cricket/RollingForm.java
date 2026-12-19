@@ -43,11 +43,7 @@ final class RollingForm {
      * @return from -1 for nothing to 1 for twice what was expected or better, summed over the innings
      */
     private static double batting(Player player, CompetitionFormat format, CricketFigures performance) {
-        double scale = switch (format) {
-            case FOUR_DAY -> 1;
-            case ONE_DAY -> 0.9;
-            case T20 -> 0.6;
-        };
+        double scale = CricketFormats.pick(format, 1.0, 0.9, 0.6);
         double perInnings = scale * (10 + Math.max(0, player.battingAttributes().overallRating() - 30) * 0.6);
         double expected = perInnings * performance.innings();
         double score = Math.clamp((performance.runs() - expected) / expected, -1, 1);
@@ -61,19 +57,15 @@ final class RollingForm {
     private static double bowling(Player player, CompetitionFormat format, CricketFigures performance) {
         double strikeRate;
         double runsPerBall;
-        switch (format) {
-            case FOUR_DAY -> {
-                strikeRate = 60;
-                runsPerBall = 0.55;
-            }
-            case ONE_DAY -> {
-                strikeRate = 38;
-                runsPerBall = 0.9;
-            }
-            default -> {
-                strikeRate = 22;
-                runsPerBall = 1.3;
-            }
+        if (format.equals(CricketFormats.FOUR_DAY)) {
+            strikeRate = 60;
+            runsPerBall = 0.55;
+        } else if (format.equals(CricketFormats.ONE_DAY)) {
+            strikeRate = 38;
+            runsPerBall = 0.9;
+        } else {
+            strikeRate = 22;
+            runsPerBall = 1.3;
         }
         int balls = performance.ballsBowled();
         double worse = 1 - Math.clamp((player.bowlingAttributes().overallRating() - 60) / 100.0, -0.4, 0.4);
