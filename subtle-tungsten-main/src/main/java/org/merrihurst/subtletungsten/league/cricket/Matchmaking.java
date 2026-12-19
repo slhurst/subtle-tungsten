@@ -120,6 +120,15 @@ public final class Matchmaking {
      */
     public record Made(Picked home, Picked away, Team homeTeam, Team awayTeam, boolean userAtHome,
                        List<OwnFixture.Pick> picks) {
+
+        /**
+         * @param seed the fixture's seed, which draws the match's own form as a simulation would
+         * @return the two teams ready to play, the user's first
+         */
+        public List<Team> userFirst(int seed) {
+            List<Team> formed = FixtureSimulator.formed(homeTeam, awayTeam, seed);
+            return userAtHome ? formed : List.of(formed.get(1), formed.get(0));
+        }
     }
 
     /**

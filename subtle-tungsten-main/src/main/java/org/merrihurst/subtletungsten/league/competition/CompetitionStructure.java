@@ -36,6 +36,12 @@ public interface CompetitionStructure {
     int cupRounds();
 
     /**
+     * @return what the cup of the men's or the women's game is called, as "Challenge Cup"; a sport without a cup never
+     * asks
+     */
+    String cupName(Category category);
+
+    /**
      * @param round the round's number, from 1
      * @return what the round is called, as "Quarter-finals"
      */

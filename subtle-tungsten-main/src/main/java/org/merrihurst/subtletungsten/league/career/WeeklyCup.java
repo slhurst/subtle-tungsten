@@ -53,7 +53,8 @@ final class WeeklyCup implements WeeklyStep {
         if (structure.isFinal(round)) {
             winner = through.getFirst();
             management = JobMarket.cupRun(management, winner, round, true);
-            news.add(new NewsItem(career.season(), career.week(), clubs.club(winner).name() + " have won the Challenge Cup"));
+            news.add(new NewsItem(career.season(), career.week(), clubs.club(winner).name() + " have won the "
+                    + structure.cupName(Category.MEN)));
         }
         OptionalInt user = career.userClub();
         if (user.isPresent() && drawn.ties().stream().anyMatch(t -> t.involves(user.getAsInt()))
