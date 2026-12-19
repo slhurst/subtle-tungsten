@@ -41,7 +41,7 @@ public record Coaches(List<Coach> people, List<CoachContract> contracts) {
             if (coach == null) {
                 throw new IllegalArgumentException("No coach " + contract.coachId());
             }
-            if (!posts.add(contract.clubId() + " " + coach.role())) {
+            if (!posts.add(contract.clubId() + " " + coach.role().key())) {
                 throw new IllegalArgumentException("Club " + contract.clubId() + " has two of " + coach.role());
             }
             if (!employed.add(contract.coachId())) {
@@ -63,7 +63,7 @@ public record Coaches(List<Coach> people, List<CoachContract> contracts) {
      */
     public Optional<CoachContract> contract(int clubId, CoachRole role) {
         return contracts.stream().filter(c -> c.clubId() == clubId)
-                .filter(c -> person(c.coachId()).map(Coach::role).orElse(null) == role).findFirst();
+                .filter(c -> person(c.coachId()).map(Coach::role).filter(role::equals).isPresent()).findFirst();
     }
 
     /**
@@ -92,7 +92,7 @@ public record Coaches(List<Coach> people, List<CoachContract> contracts) {
      */
     public List<Coach> pool(CoachRole role) {
         Set<Integer> employed = contracts.stream().map(CoachContract::coachId).collect(Collectors.toSet());
-        return people.stream().filter(p -> p.role() == role && !employed.contains(p.id()))
+        return people.stream().filter(p -> p.role().equals(role) && !employed.contains(p.id()))
                 .sorted(Comparator.comparingInt(Coach::skill).reversed().thenComparingInt(Coach::id))
                 .toList();
     }

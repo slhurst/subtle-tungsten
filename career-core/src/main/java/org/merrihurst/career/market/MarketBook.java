@@ -374,8 +374,9 @@ public final class MarketBook {
             refuse("They're out on loan");
         }
         if (!canSpare(contract.clubId(), playerId)) {
-            refuse("The club can't spare them: it needs at least " + MarketRules.MIN_ROSTER
-                    + " players, a wicketkeeper and " + MarketRules.MIN_HOME_PLAYERS + " home players");
+            refuse("The club can't spare them: it needs at least " + MarketRules.MIN_ROSTER + " players, "
+                    + MarketRules.MIN_HOME_PLAYERS + " of them home players, and any specialist its side can't do"
+                    + " without");
         }
         return contract;
     }

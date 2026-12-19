@@ -200,7 +200,7 @@ class SquadDeskTest {
         Selection suggested = DESK.suggest(career, fixture);
         int reserve = suggested.squad().getLast();
         assertThrows(IllegalArgumentException.class, () -> DESK.pick(career, fixture.id(), suggested.xi(), Set.of(),
-                suggested.specialistId(), reserve), "The captain must be in the XI");
+                suggested.specialistId(), reserve), "The captain must be in the side");
     }
 
     /** The XI's member who would captain it least well, so that appointing them is seen to change who leads. */

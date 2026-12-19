@@ -1,6 +1,7 @@
 package org.merrihurst.career;
 
 import org.merrihurst.career.coaches.CoachMarket;
+import org.merrihurst.career.coaches.CoachRoles;
 import org.merrihurst.career.coaches.Coaches;
 import org.merrihurst.career.coaches.Coaching;
 import org.merrihurst.career.finance.Cash;
@@ -14,7 +15,6 @@ import org.merrihurst.career.model.Division;
 import org.merrihurst.career.model.LeaguePlayer;
 import org.merrihurst.career.world.ClubIds;
 
-import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -49,8 +49,8 @@ public final class CoachingStaff {
             return career;
         }
         RandomGenerator random = Streams.of(career.seed(), Purpose.COACHES, career.season(), FOUNDING_WEEK);
-        return paid(career.withCoaches(CoachMarket.found(career.competition().divisions(), career.season(),
-                taken(career), random)));
+        return paid(career.withCoaches(CoachMarket.found(career.competition().divisions(), roles(career),
+                career.season(), taken(career), random)));
     }
 
     /**
@@ -63,9 +63,10 @@ public final class CoachingStaff {
         Map<Integer, Division> divisions = career.competition().divisions();
         RandomGenerator random = Streams.of(career.seed(), Purpose.COACHES, season, WINTER_WEEK);
         Set<String> taken = taken(career);
-        CoachMarket.Winter winter = CoachMarket.winter(career.coaches(), divisions, businesses(career), season, taken,
-                random);
-        CoachMarket.Filled filled = CoachMarket.fill(winter.coaches(), divisions, season + 1, taken, random);
+        CoachRoles roles = roles(career);
+        CoachMarket.Winter winter = CoachMarket.winter(career.coaches(), roles, divisions, businesses(career), season,
+                taken, random);
+        CoachMarket.Filled filled = CoachMarket.fill(winter.coaches(), roles, divisions, season + 1, taken, random);
         OptionalInt user = career.userBusiness();
         if (user.isPresent()) {
             int club = user.getAsInt();
@@ -102,7 +103,7 @@ public final class CoachingStaff {
             throw new IllegalArgumentException("The club can't afford " + name(coaches, current) + "'s severance of "
                     + Transfers.pounds(severance));
         }
-        Coaches hired = CoachMarket.hire(coaches, clubId, coachId, wage, seasons,
+        Coaches hired = CoachMarket.hire(coaches, roles(career), clubId, coachId, wage, seasons,
                 career.competition().divisions().get(clubId), career.season());
         Money money = Treasury.post(career.money(), clubId, career.season(), career.week(),
                 List.of(new Cash(LedgerCategory.SEVERANCE, severance, "Severance for " + name(coaches, current))));
@@ -150,17 +151,24 @@ public final class CoachingStaff {
         Map<Integer, Map<CoachRole, Integer>> skills = new HashMap<>();
         for (CoachContract contract : career.coaches().contracts()) {
             Coach coach = byId.get(contract.coachId());
-            skills.computeIfAbsent(contract.clubId(), _ -> new EnumMap<>(CoachRole.class))
+            skills.computeIfAbsent(contract.clubId(), _ -> new HashMap<>())
                     .put(coach.role(), coach.skill());
         }
         Map<Integer, Coaching> coaching = new HashMap<>();
         sides.forEach((side, division) -> {
             Map<CoachRole, Integer> bySkill = skills.get(ClubIds.clubOf(side));
             if (bySkill != null) {
-                coaching.put(side, Coaching.of(bySkill, division));
+                coaching.put(side, Coaching.of(bySkill, roles(career), division));
             }
         });
         return coaching;
+    }
+
+    /**
+     * @return the coaches the career's sport has its clubs employ
+     */
+    public static CoachRoles roles(Career career) {
+        return career.sport().coachRoles();
     }
 
     /**

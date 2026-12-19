@@ -13,12 +13,15 @@ import java.util.function.DoubleFunction;
  * @param coaching what the coaches each bring on, after the page has said that each is judged against the usual. A
  *                 sentence. Motorsport: "The driver coach brings on the drivers' racecraft, and the team manager the
  *                 side's form at every race."
+ * @param tired    who carries a match's tiredness into the next, whom the medical staff look after, as the subject of
+ *                 the staff page's sentence about it, with a capital: "Bowlers". Motorsport: "Drivers"
  * @param groundStaff what spending on the ground staff does, given the spending as a share of the standard (1 being
  *                    the standard): sentences for the staff page. Motorsport, whose circuits aren't its teams': the
  *                    plain line, that they keep the team's base in order.
  * @param sponsorLines the sport's lines among those that say who a sponsor is on the sponsors page
  */
-public record Glossary(String coaching, DoubleFunction<List<String>> groundStaff, SponsorLines sponsorLines) {
+public record Glossary(String coaching, String tired, DoubleFunction<List<String>> groundStaff,
+                       SponsorLines sponsorLines) {
 
     /** What a sport whose ground staff change nothing says of them. */
     public static final DoubleFunction<List<String>> PLAIN_GROUND_STAFF =
@@ -45,12 +48,13 @@ public record Glossary(String coaching, DoubleFunction<List<String>> groundStaff
     /**
      * A sport whose ground staff change nothing on the day.
      */
-    public Glossary(String coaching, SponsorLines sponsorLines) {
-        this(coaching, PLAIN_GROUND_STAFF, sponsorLines);
+    public Glossary(String coaching, String tired, SponsorLines sponsorLines) {
+        this(coaching, tired, PLAIN_GROUND_STAFF, sponsorLines);
     }
 
     public Glossary {
         Objects.requireNonNull(coaching, "coaching");
+        Objects.requireNonNull(tired, "tired");
         Objects.requireNonNull(groundStaff, "groundStaff");
         Objects.requireNonNull(sponsorLines, "sponsorLines");
         if (!coaching.strip().endsWith(".")) {

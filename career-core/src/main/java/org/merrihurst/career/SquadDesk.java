@@ -271,7 +271,7 @@ public final class SquadDesk {
             }
         }
         if (captain != null && !xi.contains(captain)) {
-            throw new IllegalArgumentException("The captain must be in the XI");
+            throw new IllegalArgumentException("The captain must be in the side");
         }
         // A club captain captains whenever they play, so naming another over them would be ignored: say so instead
         Integer clubCaptain = career.squads().desk().clubCaptain();

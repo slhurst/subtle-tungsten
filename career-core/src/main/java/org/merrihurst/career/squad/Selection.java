@@ -18,10 +18,10 @@ public record Selection(List<Integer> squad, List<Integer> xi, Integer specialis
         squad = List.copyOf(squad);
         xi = List.copyOf(xi);
         if (specialistId != null && !xi.contains(specialistId)) {
-            throw new IllegalArgumentException("The specialist " + specialistId + " isn't in the XI");
+            throw new IllegalArgumentException("The specialist " + specialistId + " isn't in the side");
         }
         if (captainId != null && !xi.contains(captainId)) {
-            throw new IllegalArgumentException("The captain " + captainId + " isn't in the XI");
+            throw new IllegalArgumentException("The captain " + captainId + " isn't in the side");
         }
     }
 

@@ -102,7 +102,7 @@ public class CareerStaffController {
                     CareerMoney.pounds(p.contract().orElseThrow().annualWage()),
                     p.contract().orElseThrow().expirySeason(), CareerMoney.pounds(p.severance()), p.effect()))
                     .orElse(null);
-            return new PostView(p.role().label(), p.role().name().toLowerCase(Locale.ROOT), p.usualSkill(), coach,
+            return new PostView(p.role().label(), p.role().key().toLowerCase(Locale.ROOT), p.usualSkill(), coach,
                     coach != null, p.pool().stream().map(c -> new CandidateView(c.coach().id(), c.coach().name(),
                     c.coach().age(), c.coach().skill(), CareerMoney.pounds(c.demand()), c.demand(), c.effect()))
                     .toList());

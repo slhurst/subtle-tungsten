@@ -2,15 +2,18 @@ package org.merrihurst.career.commerce;
 
 import org.merrihurst.career.Career;
 import org.merrihurst.career.UserEdit;
+import org.merrihurst.career.coaches.CoachRoles;
 import org.merrihurst.career.finance.StaffBudget;
 import org.merrihurst.career.model.Division;
 import org.merrihurst.career.sport.Glossary;
+import org.merrihurst.career.sport.Sport;
 import org.merrihurst.career.squad.Medical;
 import org.merrihurst.career.squad.YouthIntake;
 
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 
 /**
@@ -54,7 +57,7 @@ public final class StaffDesk {
             // Coaches can cost more than any line may be set to, as what they're paid isn't set here
             long most = kind == Kind.COACHING ? Math.max(usual * MOST, spending) : usual * MOST;
             lines.add(new Line(kind, spending, usual, most, effects(kind, spending, usual, division,
-                    career.sport().glossary())));
+                    career.sport())));
         }
         Optional<Long> headroom = headroom(career, club);
         return new Report(List.copyOf(lines), budget.total(), standard.total(), ceiling(standard, headroom), headroom);
@@ -63,15 +66,15 @@ public final class StaffDesk {
     /**
      * @return what spending this on a line does, against its standard
      */
-    public static List<String> effects(Kind kind, long spending, long standard, Division division,
-                                       Glossary glossary) {
+    public static List<String> effects(Kind kind, long spending, long standard, Division division, Sport sport) {
+        Glossary glossary = sport.glossary();
         return switch (kind) {
-            case COACHING -> List.of("Pays the head, batting and bowling coaches, so it follows whom the club hires."
+            case COACHING -> List.of("Pays the " + coaches(sport.coachRoles()) + ", so it follows whom the club hires."
                     + " Better coaches bring players on faster and keep them in better form.");
             case MEDICAL -> List.of("An injury keeps a player out " + percent(Medical.layOffSaving(spending))
                     + "% less long than it would with no medical staff ("
                     + percent(Medical.layOffSaving(standard)) + "% at the standard).",
-                    tiredness(Medical.loadKept((double) spending / standard)));
+                    tiredness(glossary.tired(), Medical.loadKept((double) spending / standard)));
             case YOUTH -> {
                 int places = YouthIntake.places(spending) - YouthIntake.places(standard);
                 long gain = Math.round(YouthIntake.potentialGain(standard, spending));
@@ -88,12 +91,21 @@ public final class StaffDesk {
         };
     }
 
-    private static String tiredness(double kept) {
+    /**
+     * @return the coaches, as "head coach, batting coach and bowling coach"
+     */
+    private static String coaches(CoachRoles roles) {
+        List<String> labels = roles.all().stream().map(r -> r.label().toLowerCase(Locale.UK)).toList();
+        return labels.size() == 1 ? labels.getFirst()
+                : String.join(", ", labels.subList(0, labels.size() - 1)) + " and " + labels.getLast();
+    }
+
+    private static String tiredness(String tired, double kept) {
         long change = percent(Math.abs(1 - kept));
         if (change == 0) {
-            return "Bowlers carry a match's tiredness into the next as usual.";
+            return tired + " carry a match's tiredness into the next as usual.";
         }
-        return "Bowlers carry " + change + "% " + (kept < 1 ? "less" : "more")
+        return tired + " carry " + change + "% " + (kept < 1 ? "less" : "more")
                 + " of a match's tiredness into the next than usual.";
     }
 
