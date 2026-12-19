@@ -12,7 +12,6 @@ import org.merrihurst.subtletungsten.league.market.MarketBook;
 import org.merrihurst.subtletungsten.league.market.MarketClub;
 import org.merrihurst.subtletungsten.league.market.MarketState;
 import org.merrihurst.subtletungsten.league.market.PlayerValuation;
-import org.merrihurst.subtletungsten.league.records.Records;
 import org.merrihurst.subtletungsten.league.squad.Accolade;
 import org.merrihurst.subtletungsten.league.squad.CareerRecord;
 import org.merrihurst.subtletungsten.league.squad.PlayerCondition;
@@ -214,7 +213,11 @@ public final class WomensSeason {
         Women women = career.women();
         Competition competition = settleCup(career.sport().structure(), women.competition().withResults(results),
                 fixtures);
-        Career played = Records.after(career, fixtures, full)
+        Career recorded = career;
+        for (CareerHooks hook : career.sport().hooks()) {
+            recorded = hook.afterFixtures(recorded, fixtures, full);
+        }
+        Career played = recorded
                 .withSquads(career.squads().withConditions(conditions).withRecords(records)
                         .withAccolades(accolades))
                 .withWomen(new Women(competition, women.market(), women.outside()));

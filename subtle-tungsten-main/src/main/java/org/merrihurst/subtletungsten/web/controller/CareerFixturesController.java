@@ -11,7 +11,7 @@ import org.merrihurst.subtletungsten.league.commerce.Commerce;
 import org.merrihurst.subtletungsten.service.GroundstaffService;
 import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
 import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
-import org.merrihurst.subtletungsten.league.groundspeople.Groundstaff;
+import org.merrihurst.subtletungsten.league.cricket.groundspeople.Groundstaff;
 import org.merrihurst.subtletungsten.league.versus.Sides;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;

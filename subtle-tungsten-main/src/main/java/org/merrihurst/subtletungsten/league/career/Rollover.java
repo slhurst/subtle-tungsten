@@ -7,7 +7,6 @@ import org.merrihurst.subtletungsten.league.competition.LeagueTable;
 import org.merrihurst.subtletungsten.league.competition.Rivalries;
 import org.merrihurst.subtletungsten.league.competition.SeasonMovement;
 import org.merrihurst.subtletungsten.league.finance.Ledger;
-import org.merrihurst.subtletungsten.league.records.Records;
 import org.merrihurst.subtletungsten.league.squad.PlayerModel;
 import org.merrihurst.subtletungsten.league.world.ClubDirectory;
 import org.merrihurst.subtletungsten.league.world.YoungPlayers;
@@ -144,7 +143,9 @@ final class Rollover {
         Honour honour = new Honour(season, champions, cup.winner(), movement.moves(),
                 awards.review(start, tables, developed.retired()));
         career = developed.career();
-        career = Groundspeople.winter(career, news);
+        for (CareerHooks hook : career.sport().hooks()) {
+            career = hook.winter(career, news);
+        }
         career = CoachingStaff.winter(career, news);
         career = Academies.winter(career, divisions, repository, players, model);
         // Before the contracts, whose wages the season's awards raise
@@ -172,7 +173,10 @@ final class Rollover {
         career = career.withCompetition(competition).withOwn(List.of()).at(season + 1, 0);
         career = RolloverWinter.freshConditions(career);
         career = career.withNews(news);
-        Rolled begun = begin(Records.remembering(start, career));
+        for (CareerHooks hook : career.sport().hooks()) {
+            career = hook.newSeason(start, career);
+        }
+        Rolled begun = begin(career);
         arrivals.add(new Decision.NewSeason(season + 1));
         return new Rolled(begun.career(), arrivals);
     }

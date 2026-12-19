@@ -121,6 +121,7 @@ class PlayerMovesTest {
     private static Sport with(Sport sport, PlayerChampionship championship) {
         return new Sport(sport.name(), sport.pyramid(), sport.formats(), sport.structure(), sport.table(),
                 sport.points(), championship, sport.players(), sport.conditioning(), sport.lineUp(), sport.athletes(),
-                sport.statBook(), sport.glossary(), sport.extensions(), sport.weeklySteps(), sport.honours());
+                sport.statBook(), sport.glossary(), sport.extensions(), sport.weeklySteps(), sport.honours(),
+                sport.hooks());
     }
 }

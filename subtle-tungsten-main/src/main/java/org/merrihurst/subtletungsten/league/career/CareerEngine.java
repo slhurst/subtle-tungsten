@@ -14,7 +14,6 @@ import org.merrihurst.subtletungsten.league.finance.StaffBudget;
 import org.merrihurst.subtletungsten.league.market.ComputerMarket;
 import org.merrihurst.subtletungsten.league.market.MarketBook;
 import org.merrihurst.subtletungsten.league.market.MarketState;
-import org.merrihurst.subtletungsten.league.records.Records;
 import org.merrihurst.subtletungsten.league.sport.Sport;
 import org.merrihurst.subtletungsten.league.squad.PlayerCondition;
 import org.merrihurst.subtletungsten.league.squad.PlayerModel;
@@ -188,7 +187,9 @@ public final class CareerEngine {
                         beginning.honours()),
                 // Nulls for what a new career starts without, which Career fills in, and its id and staff come later
                 money, management, List.of(), List.of(), null, List.of(), null, null, null, null, sport);
-        career = Groundspeople.found(career);
+        for (CareerHooks hook : career.sport().hooks()) {
+            career = hook.founded(career);
+        }
         career = CoachingStaff.found(career);
         career = Academies.found(career, repository, players, model);
         career = WomensMoney.opened(WomensSides.managed(WomensSides.amateurs(WomensSides.found(career, repository,

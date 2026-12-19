@@ -1,6 +1,6 @@
 package org.merrihurst.subtletungsten.web.controller;
 
-import org.merrihurst.subtletungsten.league.records.Records;
+import org.merrihurst.subtletungsten.league.cricket.records.Records;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.merrihurst.subtletungsten.league.career.Career;
@@ -8,9 +8,9 @@ import org.merrihurst.subtletungsten.service.CareerService;
 import org.merrihurst.subtletungsten.league.career.Clubs;
 import org.merrihurst.subtletungsten.league.career.WomensSeason;
 import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
-import org.merrihurst.subtletungsten.league.records.ClubLeaders;
-import org.merrihurst.subtletungsten.league.records.RecordBook;
-import org.merrihurst.subtletungsten.league.records.RecordKind;
+import org.merrihurst.subtletungsten.league.cricket.records.ClubLeaders;
+import org.merrihurst.subtletungsten.league.cricket.records.RecordBook;
+import org.merrihurst.subtletungsten.league.cricket.records.RecordKind;
 import org.merrihurst.subtletungsten.league.cricket.CricketLine;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.model.Category;

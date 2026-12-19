@@ -4,7 +4,6 @@ import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
 import org.merrihurst.subtletungsten.league.event.EventPlayer;
 import org.merrihurst.subtletungsten.league.event.PlayedFixture;
 import org.merrihurst.subtletungsten.league.market.MarketBook;
-import org.merrihurst.subtletungsten.league.records.Records;
 import org.merrihurst.subtletungsten.league.sport.Sport;
 import org.merrihurst.subtletungsten.league.squad.Accolade;
 import org.merrihurst.subtletungsten.league.squad.CareerRecord;
@@ -161,7 +160,9 @@ final class Weekly {
                         .toList())
                 .withDecided(List.of());
 
-        career = Records.after(career, fixtures, full);
+        for (CareerHooks hook : career.sport().hooks()) {
+            career = hook.afterFixtures(career, fixtures, full);
+        }
         career = DressingRooms.afterFixtures(career, repository, events, fixtures, full, start.squads().desk().picks());
 
         // The women play before the steps, so that the week's money has their crowds
@@ -177,7 +178,9 @@ final class Weekly {
         for (WeeklyStep step : steps) {
             career = step.apply(career, thisWeek);
         }
-        news.addAll(Records.news(start, career, clubs));
+        for (CareerHooks hook : career.sport().hooks()) {
+            news.addAll(hook.weekNews(start, career, clubs));
+        }
         return new Played(career.at(season, week + 1).withNews(news), List.copyOf(full.values()), arrivals);
     }
 

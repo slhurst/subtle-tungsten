@@ -16,7 +16,7 @@ import org.merrihurst.subtletungsten.league.finance.BuildingWork;
 import org.merrihurst.subtletungsten.league.finance.SlotType;
 import org.merrihurst.subtletungsten.league.finance.SponsorProfile;
 import org.merrihurst.subtletungsten.league.finance.Stadium;
-import org.merrihurst.subtletungsten.league.records.RecordBook;
+import org.merrihurst.subtletungsten.league.cricket.records.RecordBook;
 import org.merrihurst.subtletungsten.league.versus.Sides;
 import org.merrihurst.subtletungsten.league.world.ClubDirectory;
 import org.merrihurst.subtletungsten.league.world.ClubIds;

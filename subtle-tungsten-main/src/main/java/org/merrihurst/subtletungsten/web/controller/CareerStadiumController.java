@@ -2,7 +2,7 @@ package org.merrihurst.subtletungsten.web.controller;
 
 import org.merrihurst.subtletungsten.league.cricket.StadiumDesk;
 
-import org.merrihurst.subtletungsten.league.commerce.GroundstaffDesk;
+import org.merrihurst.subtletungsten.league.cricket.GroundstaffDesk;
 
 import org.merrihurst.subtletungsten.league.commerce.TicketDesk;
 
@@ -18,7 +18,7 @@ import org.merrihurst.subtletungsten.service.StadiumService;
 import org.merrihurst.subtletungsten.league.finance.BankLoan;
 import org.merrihurst.subtletungsten.league.finance.BuildingPlan;
 import org.merrihurst.subtletungsten.league.finance.BuildingProject;
-import org.merrihurst.subtletungsten.league.groundspeople.GroundspersonMarket;
+import org.merrihurst.subtletungsten.league.cricket.groundspeople.GroundspersonMarket;
 import org.merrihurst.subtletungsten.league.market.MarketRules;
 import org.merrihurst.subtletungsten.model.league.Groundsperson;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;

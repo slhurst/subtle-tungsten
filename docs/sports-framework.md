@@ -25,7 +25,7 @@ These were decided by Sam on 2026-12-18 and shouldn't be reopened without asking
 | 4. Player and line-up seams | Done; the move of `Category` and `Difficulty` waits for phase 7 | #408, #414, #418, #419, #420, #423, #436, #440 |
 | 5. Separate the versus layer | Done: the core imports nothing from `league.versus` | #412 (package), #428, #431, #434, #438, #439, #441, #442, #443, #445 |
 | 6. Extensions | Done | #413, #416 |
-| 7. Module split | Preparing: cutting the core's cricket allowances | #453, #455, #456, #457, #459, #461, #462, #464 |
+| 7. Module split | Preparing: cutting the core's cricket allowances | #453, #455, #456, #457, #459, #461, #462, #463, #464 |
 | 8. Web | In progress: no cricket word left on the core's pages; cricket's own pages move in phase 7 | #425, #426, #433, #435, #437 |
 | 9. Proof: a minimal motorsport | Done as far as it can be before phase 7: a career is founded with it and plays whole seasons through `CareerEngine`, with the market, the board and the money running; the core it runs on still holds the cricket allowances phase 7 cuts | #444, #447, #449, #451, #452, #454, #458, #460 |
 
@@ -459,10 +459,9 @@ Add what later phases need to know here: where a seam ended up different from th
 - **Cricket still in the core:**
   - `CricketFormats` in finance: `TicketPrices`, which holds a field for each of cricket's three formats, so keying
     it by format changes the save. The rest of the format axis is done (see "A format's traits are the sport's"
-    below); `groundspeople` and `records` still pick by cricket's formats, as cricket's own packages.
+    below).
   - `SeasonAwards` and `SeasonReview` in `Rollover` and `Honour`, which the phase 9 work is putting behind the sport.
-  - `PitchType` in career (`Groundspeople`, which uses the career's own transfers and treasury) and commerce
-    (`GroundstaffDesk`, and `Groundkeeping` for `StaffDesk`'s words on the groundstaff line).
+  - `Groundkeeping` in commerce, for `StaffDesk`'s words on the groundstaff line.
   - `Squad`, `Cricketer`, `Role` and `Matchmaking` in career (`SquadDesk`), left to the motorsport work.
 - **A format's traits are the sport's** (`CompetitionFormat.Traits`): its label, how many days it lasts, its usual day
   and the day its tickets are judged by, and what it draws, costs and sells against the sport's yardstick format. So
@@ -472,11 +471,19 @@ Add what later phases need to know here: where a seam ended up different from th
   cricket's calendar is `league.cricket.CricketCalendar` (its weeks and days, the cup's weeks), reached through the
   structure (`days`, `startDay`, `cupWeek`); `SeasonCalendar` keeps only the season's length. `PointsSystem`,
   `Availability` and `SeasonDays` moved to `league.cricket`. The motorsport's race keeps `Traits.plain`.
-- **`records` and `groundspeople` stay where they are** until the core stops calling them: `Records` from `Weekly`,
-  `WomensSeason`, `Rollover` and `RolloverVerdicts`, `PlayerOfTheMatch` from `Accolade`, and `Groundstaff` from the
-  money (`WeeklyMoney`, `RolloverMoney`, `CashForecast`) and the name lists of new staff. Moved under
-  `league.cricket` before then, every one of those calls would be a new allowance; behind weekly steps, rollover
-  hooks and the extension's own wage, they can go.
+- **`records` and `groundspeople` are cricket's** (`league.cricket.records`, `league.cricket.groundspeople`). The core
+  reaches them through `league.career.CareerHooks`, a sport's list on `Sport.hooks`: what its own features do when a
+  career is founded, after each day's fixtures, at the week's end, with the season's verdicts, over the winter and
+  as a new season begins, and what their staff cost and are called. The engine calls every hook at each point where
+  it called the feature before, so nothing moved in time. Cricket's are `Chronicle` (the record book, matchups and
+  feats, and the achievements' news) and `Groundskeepers` (the head groundspeople, whose rules, `Groundspeople` and
+  `GroundstaffDesk`, moved to `league.cricket` with them). `Treasury.post` is public, so a sport's feature can post
+  what it costs.
+- **The manager's achievements stay cricket's for now.** `Achievement` lists the season's (a title, promotion, the
+  cup) beside the match's (an innings victory, a double hundred), and its season's name cricket's pyramid ("from the
+  National League"). The season's kind is any sport's, but lifting it into the core means an achievement a sport
+  supplies, with the feats' save and the achievements page keyed by it; that waits until a second sport wants
+  achievements of its own.
 
 ### The proof (phase 9, before a career can be founded with it)
 
