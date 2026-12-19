@@ -11,7 +11,6 @@ import org.merrihurst.subtletungsten.league.career.Scouting;
 import org.merrihurst.subtletungsten.league.career.UserMarket;
 import org.merrihurst.subtletungsten.league.career.WomensSeason;
 import org.merrihurst.subtletungsten.league.cricket.Cricketer;
-import org.merrihurst.subtletungsten.league.cricket.Role;
 import org.merrihurst.subtletungsten.league.market.PersonalTerms;
 import org.merrihurst.subtletungsten.league.market.Verdict;
 import org.merrihurst.subtletungsten.league.sport.StatBook;
@@ -430,10 +429,6 @@ public class MarketController {
 
     private static String capitalised(String words) {
         return Character.toUpperCase(words.charAt(0)) + words.substring(1);
-    }
-
-    static String roleLabel(Role role) {
-        return role.label();
     }
 
     static String windowText(Career career) {

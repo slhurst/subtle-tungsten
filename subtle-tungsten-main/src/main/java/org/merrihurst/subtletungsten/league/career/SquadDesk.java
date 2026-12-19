@@ -59,8 +59,8 @@ public final class SquadDesk {
      * @param weeksOut  how many weeks they're out injured as of the next fixture, or 0
      * @param confidence how sure of themselves their form has made them, in words (see {@link #confidence(double)})
      */
-    public record Row(LeaguePlayer player, Contract contract, StatBook.Part role, int ability, boolean borrowed, boolean expiring,
-                      int form, String tiredness, InjuryRisk risk, boolean available, int weeksOut,
+    public record Row(LeaguePlayer player, Contract contract, StatBook.Part role, int ability, boolean borrowed,
+                      boolean expiring, int form, String tiredness, InjuryRisk risk, boolean available, int weeksOut,
                       String confidence) {
 
         public boolean fit() {
@@ -256,12 +256,14 @@ public final class SquadDesk {
         List<Candidate> roster = candidates(career, fixture);
         Set<Integer> reserve = new HashSet<>(reserves);
         reserve.removeAll(batting);
-        Selection computer = career.sport().lineUp().select(roster, fixture);
+        LineUp lineUp = career.sport().lineUp();
+        Selection computer = lineUp.select(roster, fixture);
         List<Integer> squad = new ArrayList<>(batting);
         squad.addAll(roster.stream().map(c -> c.player().id()).filter(reserve::contains).toList());
         // The squad needs a minimum, which the computer's order of those ready to play makes up
+        int fewest = lineUp.squadMinimum();
         for (int id : computer.squad()) {
-            if (squad.size() >= career.sport().lineUp().squadMinimum()) {
+            if (squad.size() >= fewest) {
                 break;
             }
             if (!squad.contains(id)) {
@@ -280,7 +282,8 @@ public final class SquadDesk {
         }
         Selection selection;
         try {
-            selection = new Selection(squad.stream().limit(career.sport().lineUp().squadMaximum()).toList(), batting, keeper, captain);
+            List<Integer> named = squad.stream().limit(lineUp.squadMaximum()).toList();
+            selection = new Selection(named, batting, keeper, captain);
         } catch (IllegalArgumentException e) {
             // The specialist or captain isn't in the XI, which the selection says
             throw new IllegalArgumentException(e.getMessage(), e);

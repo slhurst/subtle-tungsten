@@ -2,17 +2,31 @@ package org.merrihurst.subtletungsten.league.cricket;
 
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.sport.StatBook.Cell;
+import org.merrihurst.subtletungsten.league.sport.StatBook.Part;
 import org.merrihurst.subtletungsten.league.sport.StatBook.Rated;
 import org.merrihurst.subtletungsten.league.squad.SquadFixtures;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.model.players.BowlingStyle;
 import org.merrihurst.subtletungsten.model.players.Player;
 
+import java.util.Arrays;
 import java.util.List;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class CricketStatBookTest {
+
+    @Test
+    void aPlayersPartIsTheirRoleAndEveryRoleCanBeSearchedFor() {
+        LeaguePlayer keeper = SquadFixtures.player(2, 50, 10, BowlingStyle.MEDIUM, true, 26, false);
+        assertEquals(new Part("KEEPER", "Keeper"), CricketStatBook.INSTANCE.part(keeper));
+        assertEquals(Role.of(Cricketer.player(keeper)).part(), CricketStatBook.INSTANCE.part(keeper));
+        assertEquals(Arrays.stream(Role.values()).map(Role::name).toList(),
+                CricketStatBook.INSTANCE.parts().stream().map(Part::key).toList());
+        assertEquals(Optional.of(new Part("SPIN", "Spin bowler")), CricketStatBook.INSTANCE.part("SPIN"));
+        assertEquals(Optional.empty(), CricketStatBook.INSTANCE.part("DRIVER"));
+    }
 
     @Test
     void aCricketerIsRatedForBattingThenBowling() {
