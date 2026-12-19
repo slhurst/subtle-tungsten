@@ -1,0 +1,34 @@
+package org.merrihurst.subtletungsten.league.cricket;
+
+import java.util.List;
+
+import org.merrihurst.subtletungsten.league.groundspeople.Groundstaff;
+import org.merrihurst.subtletungsten.league.records.Feats;
+import org.merrihurst.subtletungsten.league.records.Matchups;
+import org.merrihurst.subtletungsten.league.records.RecordBook;
+import org.merrihurst.subtletungsten.league.sport.Sport;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+/**
+ * Cricket as the career's core asks it ({@link Sport}): the county pyramid, the three formats, cricket's tables,
+ * players, line-ups and figures, and its extensions (the groundspeople, the record book, the matchups and the feats).
+ */
+@Configuration(proxyBeanMethods = false)
+public class CricketSport {
+
+    /**
+     * Cricket's rules, for code outside Spring; the bean is this same value. Each rule keeps nothing between calls, so
+     * the instances here needn't be the beans other classes are given. {@code CareerMapper} gives this constant, not the
+     * bean, to every career it reads, so a test that swaps the bean still reads careers back as cricket's.
+     */
+    public static final Sport SPORT = new Sport("cricket", CountyPyramid.PYRAMID, CricketFormats.ALL, CricketTable.RULES,
+            new CricketPlayerModel(), CricketConditioning.INSTANCE, CricketLineUp.INSTANCE, CricketAthletes.INSTANCE,
+            CricketStatBook.INSTANCE, CricketGlossary.GLOSSARY,
+            List.of(Groundstaff.EXTENSION, RecordBook.EXTENSION, Matchups.EXTENSION, Feats.EXTENSION));
+
+    @Bean
+    public Sport sport() {
+        return SPORT;
+    }
+}

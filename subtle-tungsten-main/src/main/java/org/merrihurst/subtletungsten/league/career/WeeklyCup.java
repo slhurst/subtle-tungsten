@@ -80,7 +80,7 @@ final class WeeklyCup implements WeeklyStep {
             return career;
         }
         List<Integer> amateurs = career.world().amateurClubs().stream().map(c -> c.id()).toList();
-        List<Integer> entrants = cupDraw.entrants(round, cup.through(), career.competition().members(), amateurs);
+        List<Integer> entrants = cupDraw.entrants(round, cup.through(), career.competition().members(career.sport().pyramid()), amateurs);
         CupRoundDraw draw = cupDraw.draw(round, career.season(), entrants, career.competition().nextFixtureId(),
                 Streams.of(career.seed(), Purpose.CUP_DRAW, career.season(), career.week()));
         List<Fixture> fixtures = new ArrayList<>(career.competition().fixtures());

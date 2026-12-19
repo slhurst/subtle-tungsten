@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.league.career;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.cricket.CricketAthletes;
+import org.merrihurst.subtletungsten.league.cricket.CricketSport;
 import org.merrihurst.subtletungsten.league.market.MarketBook;
 import org.merrihurst.subtletungsten.league.market.MarketState;
 import org.merrihurst.subtletungsten.league.market.PlayerValuation;
@@ -153,7 +154,7 @@ class AcademiesTest {
     @Test
     void theUserPromotesOnlyIntoARosterWithRoom() {
         Career founded = Worlds.founded();
-        UserMarket market = new UserMarket(Worlds.CLUBS);
+        UserMarket market = new UserMarket(Worlds.CLUBS, CricketSport.SPORT);
         LeaguePlayer youngster = founded.squads().academy().of(KENT).getFirst();
         UserMarket.Outcome promoted = market.promote(founded, youngster.id());
         assertTrue(promoted.done(), promoted.message());
@@ -183,7 +184,7 @@ class AcademiesTest {
     @Test
     void aYoungsterLetGoIsAFreeAgentAndTheNewsSaysSo() {
         Career founded = Worlds.founded();
-        UserMarket market = new UserMarket(Worlds.CLUBS);
+        UserMarket market = new UserMarket(Worlds.CLUBS, CricketSport.SPORT);
         LeaguePlayer youngster = founded.squads().academy().of(KENT).getFirst();
         UserMarket.Outcome gone = market.letGo(founded, youngster.id());
         assertTrue(gone.done());

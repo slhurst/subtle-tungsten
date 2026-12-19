@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.league.career;
 
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.cricket.CricketLineUp;
+import org.merrihurst.subtletungsten.league.cricket.CricketSport;
 import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.league.market.ComputerMarket;
 import org.merrihurst.subtletungsten.league.market.PersonalTerms;
@@ -60,7 +61,7 @@ class DressingRoomsTest {
     void aPlayerWhoWantsToLeaveWontRenew() {
         int id = squad().getFirst();
         Career unsettled = career.withSquads(career.squads().withDressingRoom(unhappy(List.of(id), true)));
-        var market = new UserMarket(Worlds.CLUBS);
+        var market = new UserMarket(Worlds.CLUBS, CricketSport.SPORT);
         var outcome = market.renew(unsettled, id, new PersonalTerms(10_000_000, 2, true));
         assertFalse(outcome.done());
         assertTrue(outcome.message().contains("want to leave"), outcome.message());
@@ -105,7 +106,7 @@ class DressingRoomsTest {
         assertEquals(id, appointed.squads().dressingRoom().captain());
         assertSame(appointed, DressingRooms.forgetLeavers(appointed, appointed), "while they're still at the club");
 
-        var released = new UserMarket(Worlds.CLUBS).release(appointed, id);
+        var released = new UserMarket(Worlds.CLUBS, CricketSport.SPORT).release(appointed, id);
         assertTrue(released.done(), released.message());
         Career gone = DressingRooms.forgetLeavers(released.career(), released.career());
         assertNull(gone.squads().desk().clubCaptain(), "the appointment goes with them");

@@ -23,7 +23,7 @@ These were decided by Sam on 2026-12-18 and shouldn't be reopened without asking
 | 2. Drop save compatibility | Done | #410 |
 | 3. Generalise the event | In progress: phase 5's part left | #412, #417, #421, #422, #424, #427, #429, #430, #432 |
 | 4. Player and line-up seams | Done; the move of `Category` and `Difficulty` waits for phase 7 | #408, #414, #418, #419, #420, #423, #436, #440 |
-| 5. Separate the versus layer | In progress | #412 (package), #428, #431, #434, #438 |
+| 5. Separate the versus layer | In progress | #412 (package), #428, #431, #434, #438, #439 |
 | 6. Extensions | Done | #413, #416 |
 | 7. Module split | Not started | |
 | 8. Web | In progress: no cricket word left on the core's pages; cricket's own pages move in phase 7 | #425, #426, #433, #435, #437 |
@@ -287,7 +287,7 @@ Add what later phases need to know here: where a seam ended up different from th
   the wage lines in `WeeklyMoney` and `RolloverMoney`, and `Pitches` in a fixture's setup. A registry of hooks would
   only have moved the same fixed order, which the determinism pins and the news both depend on, somewhere less
   readable.
-- **A sport lists its slots.** `CricketExtensions.ALL` is cricket's, and a save reads back only the slots listed, as
+- **A sport lists its slots.** `Sport.extensions` (cricket's in `CricketSport`) are the slots, and a save reads back only the slots listed, as
   the type each says (`persistence.ExtensionStates`). A save with a slot the game doesn't know is refused. A slot's
   state must be value-equal, as a record is, because a slot given its initial state back holds nothing.
 - **Car development fits.** An `Extension<Garage>` would hold each team's car rating and budget; a weekly step spends
@@ -367,8 +367,9 @@ Add what later phases need to know here: where a seam ended up different from th
   semi-professional one), which a motorsport ladder would use too. Divisions sort by rank and are equal by name, so
   sorted maps iterate as the enum's did; saves keep the name (`persistence.Divisions`).
 - **Formats are data** (#440). `model.league.CompetitionFormat` is a record (name, rank, whether it can be drawn),
-  equal by name and sorted by rank as divisions are, and cricket's three are `league.cricket.CricketFormats`'s; saves
-  keep the name (`persistence.Formats`), so the save didn't change. A switch over the enum became
+  equal by name and sorted by rank (then name) as divisions are, and cricket's three are
+  `league.cricket.CricketFormats`'s, which the `Sport` holds (`Sport.formats`); saves keep the name, read back from the
+  sport's formats (`persistence.Formats`), so the save didn't change. A switch over the enum became
   `CricketFormats.pick(format, fourDay, oneDay, t20)`, which refuses a format that isn't cricket's, so every rule that
   keeps a number or word for each format still keeps it where it was, and each package that does has one allowance
   on `CricketFormats`: `career`, `commerce`, `competition`, `finance`, `squad`, and cricket-leaning `groundspeople`,

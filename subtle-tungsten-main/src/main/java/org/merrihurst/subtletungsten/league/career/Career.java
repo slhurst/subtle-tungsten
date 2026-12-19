@@ -6,6 +6,7 @@ import org.merrihurst.subtletungsten.league.coaches.Coaches;
 import org.merrihurst.subtletungsten.league.extension.Extension;
 import org.merrihurst.subtletungsten.league.extension.Extensions;
 import org.merrihurst.subtletungsten.league.market.MarketState;
+import org.merrihurst.subtletungsten.league.sport.Sport;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.Difficulty;
@@ -37,11 +38,13 @@ import java.util.UUID;
  * @param difficulty    how hard the computer is to beat. A career saved before there was a choice reads as
  *                    normal, which is how it played
  * @param extensions  the state of the features only its sport has, such as cricket's groundspeople and record book
+ * @param sport       the sport the career plays, which isn't saved (see {@link #sport})
  */
 public record Career(long seed, int season, int week, String userName, World world, MarketState market,
                      Squads squads, Competition competition, Money money, ManagementState management,
                      List<NewsItem> news, List<OwnFixture> own, UUID id, List<DecidedFixture> decided,
-                     Coaches coaches, Women women, Difficulty difficulty, Extensions extensions) {
+                     Coaches coaches, Women women, Difficulty difficulty, Extensions extensions,
+                     Sport sport) {
 
     /**
      * How many items of news a career keeps.
@@ -58,14 +61,34 @@ public record Career(long seed, int season, int week, String userName, World wor
         extensions = extensions == null ? Extensions.NONE : extensions;
     }
 
+    /**
+     * @return the sport the career plays, which isn't saved: a career read from a save is given it back
+     * ({@link #withSport}) before anything asks
+     */
+    @Override
+    public Sport sport() {
+        if (sport == null) {
+            throw new IllegalStateException("Career " + id + " hasn't been given its sport");
+        }
+        return sport;
+    }
+
+    /**
+     * @return the career playing the sport, as one read from a save is given the sport the app plays
+     */
+    public Career withSport(Sport newSport) {
+        return new Career(seed, season, week, userName, world, market, squads, competition, money, management, news,
+                own, id, decided, coaches, women, difficulty, extensions, newSport);
+    }
+
     public Career withId(UUID newId) {
         return new Career(seed, season, week, userName, world, market, squads, competition, money, management, news,
-                own, newId, decided, coaches, women, difficulty, extensions);
+                own, newId, decided, coaches, women, difficulty, extensions, sport);
     }
 
     public Career withDifficulty(Difficulty newDifficulty) {
         return new Career(seed, season, week, userName, world, market, squads, competition, money, management,
-                news, own, id, decided, coaches, women, newDifficulty, extensions);
+                news, own, id, decided, coaches, women, newDifficulty, extensions, sport);
     }
 
     /**
@@ -110,27 +133,27 @@ public record Career(long seed, int season, int week, String userName, World wor
 
     public Career at(int newSeason, int newWeek) {
         return new Career(seed, newSeason, newWeek, userName, world, market, squads, competition, money, management,
-                news, own, id, decided, coaches, women, difficulty, extensions);
+                news, own, id, decided, coaches, women, difficulty, extensions, sport);
     }
 
     public Career withMarket(MarketState newMarket) {
         return new Career(seed, season, week, userName, world, newMarket, squads, competition, money, management,
-                news, own, id, decided, coaches, women, difficulty, extensions);
+                news, own, id, decided, coaches, women, difficulty, extensions, sport);
     }
 
     public Career withSquads(Squads newSquads) {
         return new Career(seed, season, week, userName, world, market, newSquads, competition, money, management,
-                news, own, id, decided, coaches, women, difficulty, extensions);
+                news, own, id, decided, coaches, women, difficulty, extensions, sport);
     }
 
     public Career withCompetition(Competition newCompetition) {
         return new Career(seed, season, week, userName, world, market, squads, newCompetition, money, management,
-                news, own, id, decided, coaches, women, difficulty, extensions);
+                news, own, id, decided, coaches, women, difficulty, extensions, sport);
     }
 
     public Career withMoney(Money newMoney) {
         return new Career(seed, season, week, userName, world, market, squads, competition, newMoney, management,
-                news, own, id, decided, coaches, women, difficulty, extensions);
+                news, own, id, decided, coaches, women, difficulty, extensions, sport);
     }
 
     /**
@@ -147,12 +170,12 @@ public record Career(long seed, int season, int week, String userName, World wor
                     .withDressingRoom(org.merrihurst.subtletungsten.league.squad.DressingRoom.EMPTY);
         }
         return new Career(seed, season, week, userName, world, market, kept, competition, money, newManagement,
-                news, own, id, decided, coaches, women, difficulty, extensions);
+                news, own, id, decided, coaches, women, difficulty, extensions, sport);
     }
 
     public Career withOwn(List<OwnFixture> newOwn) {
         return new Career(seed, season, week, userName, world, market, squads, competition, money, management,
-                news, newOwn, id, decided, coaches, women, difficulty, extensions);
+                news, newOwn, id, decided, coaches, women, difficulty, extensions, sport);
     }
 
     /**
@@ -175,7 +198,7 @@ public record Career(long seed, int season, int week, String userName, World wor
 
     public Career withDecided(List<DecidedFixture> newDecided) {
         return new Career(seed, season, week, userName, world, market, squads, competition, money, management,
-                news, own, id, newDecided, coaches, women, difficulty, extensions);
+                news, own, id, newDecided, coaches, women, difficulty, extensions, sport);
     }
 
     /**
@@ -188,22 +211,22 @@ public record Career(long seed, int season, int week, String userName, World wor
     public <S> Career withExtension(Extension<S> extension, S state) {
         return new Career(seed, season, week, userName, world, market, squads, competition, money, management,
                 news, own, id, decided, coaches, women, difficulty,
-                extensions.with(extension, state));
+                extensions.with(extension, state), sport);
     }
 
     public Career withWorld(World newWorld) {
         return new Career(seed, season, week, userName, newWorld, market, squads, competition, money, management, news,
-                own, id, decided, coaches, women, difficulty, extensions);
+                own, id, decided, coaches, women, difficulty, extensions, sport);
     }
 
     public Career withWomen(Women newWomen) {
         return new Career(seed, season, week, userName, world, market, squads, competition, money, management, news,
-                own, id, decided, coaches, newWomen, difficulty, extensions);
+                own, id, decided, coaches, newWomen, difficulty, extensions, sport);
     }
 
     public Career withCoaches(Coaches newCoaches) {
         return new Career(seed, season, week, userName, world, market, squads, competition, money, management,
-                news, own, id, decided, newCoaches, women, difficulty, extensions);
+                news, own, id, decided, newCoaches, women, difficulty, extensions, sport);
     }
 
     /**
@@ -217,6 +240,6 @@ public record Career(long seed, int season, int week, String userName, World wor
         all.addAll(news);
         return new Career(seed, season, week, userName, world, market, squads, competition, money, management,
                 all.stream().limit(NEWS_KEPT).toList(), own, id, decided, coaches, women,
-                difficulty, extensions);
+                difficulty, extensions, sport);
     }
 }
