@@ -3,9 +3,6 @@
 # two sides at a home ground. Code moved into league.versus may add a line for each core class that still uses it, as
 # that only makes visible a coupling that was already there; anything else only shrinks the list.
 
-# The rivalries are kept on the core's competition, which the rollover updates and the press reads
-league.career -> league.versus.Rivalries
-
 # Home and away: who hosts (the ground, the gate, the pitch), who the opponent is, and cricket's scorecard read as
 # the home side's and the away side's. A fixture lists its entrants and only Sides says which is at home
 league.career -> league.versus.Sides
