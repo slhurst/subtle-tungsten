@@ -11,7 +11,7 @@ import org.merrihurst.subtletungsten.league.world.YoungPlayers;
 import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.Club;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
-import org.merrihurst.subtletungsten.repository.ClubRepository;
+import org.merrihurst.subtletungsten.league.world.ClubDirectory;
 
 import java.util.Comparator;
 import java.util.HashSet;
@@ -48,18 +48,18 @@ final class Newcomers {
             .thenComparingInt(LeaguePlayer::age).thenComparingInt(p -> -p.id());
 
     private final Career career;
-    private final ClubRepository repository;
+    private final ClubDirectory repository;
     private final YoungPlayers players;
     private final Category category;
     private Academy academy;
     private Set<String> names;
     private int nextId;
 
-    Newcomers(Career career, ClubRepository repository, YoungPlayers players) {
+    Newcomers(Career career, ClubDirectory repository, YoungPlayers players) {
         this(career, repository, players, Category.MEN);
     }
 
-    private Newcomers(Career career, ClubRepository repository, YoungPlayers players, Category category) {
+    private Newcomers(Career career, ClubDirectory repository, YoungPlayers players, Category category) {
         this.career = career;
         this.repository = repository;
         this.players = players;
@@ -71,7 +71,7 @@ final class Newcomers {
      * @param career the whole career, not the women's view of it, so that the women's names are apart from the men's
      * @return the newcomers to the women's sides
      */
-    static Newcomers women(Career career, ClubRepository repository, YoungPlayers players) {
+    static Newcomers women(Career career, ClubDirectory repository, YoungPlayers players) {
         return new Newcomers(career, repository, players, Category.WOMEN);
     }
 

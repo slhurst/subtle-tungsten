@@ -12,7 +12,7 @@ import org.merrihurst.subtletungsten.model.league.Contract;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
 import org.merrihurst.subtletungsten.model.league.PlayerPerformance;
-import org.merrihurst.subtletungsten.repository.ClubRepository;
+import org.merrihurst.subtletungsten.league.world.ClubDirectory;
 
 import java.util.Comparator;
 import java.util.HashSet;
@@ -38,7 +38,7 @@ public final class DressingRooms {
      * @param results  their results, by fixture id, with each player's figures
      * @param picks    what the user had picked, by fixture id
      */
-    static Career afterFixtures(Career career, ClubRepository repository, List<Fixture> fixtures,
+    static Career afterFixtures(Career career, ClubDirectory repository, List<Fixture> fixtures,
                                 Map<Long, FixtureResult> results, Map<Long, Selection> picks) {
         OptionalInt club = career.userClub();
         if (club.isEmpty()) {

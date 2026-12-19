@@ -31,7 +31,7 @@ import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
-import org.merrihurst.subtletungsten.repository.ClubRepository;
+import org.merrihurst.subtletungsten.league.world.ClubDirectory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
@@ -67,7 +67,7 @@ public final class CareerEngine {
      */
     static final int RENEWALS_FROM = 22;
 
-    private final ClubRepository repository;
+    private final ClubDirectory repository;
     private final YoungPlayers players;
     private final Sport sport;
     private final PlayerModel model;
@@ -82,14 +82,14 @@ public final class CareerEngine {
     private final MoneyObserver observer;
 
     @Autowired
-    public CareerEngine(ClubRepository repository, YoungPlayers players, Sport sport, WorldGenerator worlds,
+    public CareerEngine(ClubDirectory repository, YoungPlayers players, Sport sport, WorldGenerator worlds,
                         EventPlayer events, IncomeSource income, Beginnings beginnings,
                         ComputerChoices computer, UserClubChoices user) {
         this(repository, players, sport, worlds, events, income, beginnings, computer, user,
                 MoneyObserver.NONE);
     }
 
-    private CareerEngine(ClubRepository repository, YoungPlayers players, Sport sport, WorldGenerator worlds,
+    private CareerEngine(ClubDirectory repository, YoungPlayers players, Sport sport, WorldGenerator worlds,
                          EventPlayer events, IncomeSource income, Beginnings beginnings,
                          ComputerChoices computer, UserClubChoices user, MoneyObserver observer) {
         this.repository = repository;

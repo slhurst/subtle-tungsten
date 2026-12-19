@@ -199,7 +199,8 @@ Done when `Career` has no component that only cricket uses.
 
 - Create the Maven modules of the target shape, with the core's packages under a root of their own.
 - Make the save store an interface of the core, with SQLite in the app.
-- Supply the static clubs to the core through an interface, not `ClubRepository`.
+- Supply the static clubs to the core through an interface, not `ClubRepository`. Done early, for phase 9: the core
+  asks a `league.world.ClubDirectory`, which `ClubRepository` implements.
 
 The coverage and SpotBugs gates apply to each module, so tests move with their code and a module can fall under a
 gate that the whole passed.

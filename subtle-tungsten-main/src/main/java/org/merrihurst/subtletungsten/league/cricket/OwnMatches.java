@@ -22,7 +22,7 @@ import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.model.pitch.PitchSurface;
 import org.merrihurst.subtletungsten.model.players.Team;
-import org.merrihurst.subtletungsten.repository.ClubRepository;
+import org.merrihurst.subtletungsten.league.world.ClubDirectory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
@@ -41,12 +41,12 @@ import java.util.random.RandomGenerator;
 @Component
 public final class OwnMatches {
 
-    private final ClubRepository repository;
+    private final ClubDirectory repository;
     private final FixtureSimulator simulator;
     private final CareerEngine engine;
 
     @Autowired
-    public OwnMatches(ClubRepository repository, FixtureSimulator simulator, CareerEngine engine) {
+    public OwnMatches(ClubDirectory repository, FixtureSimulator simulator, CareerEngine engine) {
         this.repository = repository;
         this.simulator = simulator;
         this.engine = engine;

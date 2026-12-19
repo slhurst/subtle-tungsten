@@ -15,7 +15,7 @@ import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.Ground;
 import org.merrihurst.subtletungsten.model.league.Rivalry;
-import org.merrihurst.subtletungsten.repository.ClubRepository;
+import org.merrihurst.subtletungsten.league.world.ClubDirectory;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -31,11 +31,11 @@ import java.util.OptionalLong;
  */
 public final class Clubs {
 
-    private final ClubRepository repository;
+    private final ClubDirectory repository;
     private final Career career;
     private final Map<Integer, Integer> people = new HashMap<>();
 
-    public Clubs(ClubRepository repository, Career career) {
+    public Clubs(ClubDirectory repository, Career career) {
         this.repository = repository;
         this.career = career;
         Map<Integer, List<Club>> cities = new HashMap<>();
@@ -85,7 +85,7 @@ public final class Clubs {
             // A women's side plays at its club's ground
             return ground(ClubIds.clubOf(clubId));
         }
-        if (clubId == ClubRepository.HEADQUARTERS) {
+        if (clubId == ClubDirectory.HEADQUARTERS) {
             return repository.headquarters();
         }
         if (amateur(clubId)) {
@@ -96,11 +96,11 @@ public final class Clubs {
     }
 
     /**
-     * @return whose ground a fixture is played at: the home club's, or {@link ClubRepository#HEADQUARTERS} for a
+     * @return whose ground a fixture is played at: the home club's, or {@link ClubDirectory#HEADQUARTERS} for a
      * fixture at a neutral venue
      */
     public int groundOwner(Fixture fixture) {
-        return career.sport().structure().host(fixture).orElse(ClubRepository.HEADQUARTERS);
+        return career.sport().structure().host(fixture).orElse(ClubDirectory.HEADQUARTERS);
     }
 
     /**
@@ -172,7 +172,7 @@ public final class Clubs {
         return career.competition().rivalries().of(clubId, repository.rivalries());
     }
 
-    public ClubRepository repository() {
+    public ClubDirectory repository() {
         return repository;
     }
 }

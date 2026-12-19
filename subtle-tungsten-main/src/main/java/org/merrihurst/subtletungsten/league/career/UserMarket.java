@@ -23,7 +23,7 @@ import org.merrihurst.subtletungsten.league.sport.StatBook;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.model.league.Contract;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
-import org.merrihurst.subtletungsten.repository.ClubRepository;
+import org.merrihurst.subtletungsten.league.world.ClubDirectory;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
@@ -65,14 +65,14 @@ public final class UserMarket {
      */
     public static final int MOST_LISTED = 40;
 
-    private final ClubRepository repository;
+    private final ClubDirectory repository;
 
     /**
      * The sport's ratings, which a search asks for and orders by.
      */
     private final StatBook ratings;
 
-    public UserMarket(ClubRepository repository, Sport sport) {
+    public UserMarket(ClubDirectory repository, Sport sport) {
         this.repository = repository;
         this.ratings = sport.statBook();
     }

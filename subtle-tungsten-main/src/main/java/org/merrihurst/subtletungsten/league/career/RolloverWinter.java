@@ -11,7 +11,7 @@ import org.merrihurst.subtletungsten.league.squad.PlayerCondition;
 import org.merrihurst.subtletungsten.league.world.YoungPlayers;
 import org.merrihurst.subtletungsten.model.league.Contract;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
-import org.merrihurst.subtletungsten.repository.ClubRepository;
+import org.merrihurst.subtletungsten.league.world.ClubDirectory;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -39,10 +39,10 @@ final class RolloverWinter {
     /** The week after the season's last, whose generators the winter's business draws from. */
     private static final int WINTER_WEEK = Weekly.SEASON_WEEKS + 1;
 
-    private final ClubRepository repository;
+    private final ClubDirectory repository;
     private final YoungPlayers players;
 
-    RolloverWinter(ClubRepository repository, YoungPlayers players) {
+    RolloverWinter(ClubDirectory repository, YoungPlayers players) {
         this.repository = repository;
         this.players = players;
     }

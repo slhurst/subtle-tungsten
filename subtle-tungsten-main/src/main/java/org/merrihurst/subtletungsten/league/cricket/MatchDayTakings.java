@@ -29,7 +29,7 @@ import org.merrihurst.subtletungsten.model.Stoppage;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
-import org.merrihurst.subtletungsten.repository.ClubRepository;
+import org.merrihurst.subtletungsten.league.world.ClubDirectory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
@@ -58,11 +58,11 @@ public final class MatchDayTakings implements IncomeSource {
     /** How much bigger a double-header's crowd is than the bigger of its two matches' would be. */
     static final double DOUBLE_HEADER_CROWD = 1.1;
 
-    private final ClubRepository repository;
+    private final ClubDirectory repository;
     private final FixtureSimulator simulator;
 
     @Autowired
-    public MatchDayTakings(ClubRepository repository, FixtureSimulator simulator) {
+    public MatchDayTakings(ClubDirectory repository, FixtureSimulator simulator) {
         this.repository = repository;
         this.simulator = simulator;
     }

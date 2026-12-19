@@ -21,7 +21,7 @@ import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
-import org.merrihurst.subtletungsten.repository.ClubRepository;
+import org.merrihurst.subtletungsten.league.world.ClubDirectory;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -37,11 +37,11 @@ final class WeeklyMoney implements WeeklyStep {
     /** A town club's staff, which it has none of. */
     static final StaffBudget NO_STAFF = new StaffBudget(0, 0, 0, 0);
 
-    private final ClubRepository repository;
+    private final ClubDirectory repository;
     private final IncomeSource income;
     private final MoneyObserver observer;
 
-    WeeklyMoney(ClubRepository repository, IncomeSource income, MoneyObserver observer) {
+    WeeklyMoney(ClubDirectory repository, IncomeSource income, MoneyObserver observer) {
         this.repository = repository;
         this.income = income;
         this.observer = observer;

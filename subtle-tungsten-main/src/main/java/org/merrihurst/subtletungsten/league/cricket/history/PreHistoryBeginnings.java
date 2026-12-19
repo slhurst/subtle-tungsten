@@ -12,7 +12,7 @@ import org.merrihurst.subtletungsten.model.league.Club;
 import org.merrihurst.subtletungsten.model.league.ClubSide;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Ground;
-import org.merrihurst.subtletungsten.repository.ClubRepository;
+import org.merrihurst.subtletungsten.league.world.ClubDirectory;
 import org.springframework.stereotype.Component;
 
 import java.util.HashMap;
@@ -32,9 +32,9 @@ public final class PreHistoryBeginnings implements Beginnings {
     private static final int WOMENS_HISTORY = 10;
 
     private final PreHistory history;
-    private final ClubRepository clubs;
+    private final ClubDirectory clubs;
 
-    public PreHistoryBeginnings(PreHistory history, ClubRepository clubs) {
+    public PreHistoryBeginnings(PreHistory history, ClubDirectory clubs) {
         this.history = history;
         this.clubs = clubs;
     }

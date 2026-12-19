@@ -13,7 +13,7 @@ import org.merrihurst.subtletungsten.model.league.Club;
 import org.merrihurst.subtletungsten.model.league.ClubSide;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
-import org.merrihurst.subtletungsten.repository.ClubRepository;
+import org.merrihurst.subtletungsten.league.world.ClubDirectory;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -47,7 +47,7 @@ final class WomensSides {
      * Founds the career's women's sides if it has none: a new career's when it's founded, and one saved before there
      * were any at the end of its season, ready for the next.
      */
-    static Career found(Career career, ClubRepository repository, WorldGenerator worlds, Beginnings beginnings) {
+    static Career found(Career career, ClubDirectory repository, WorldGenerator worlds, Beginnings beginnings) {
         // A career is founded with women's sides whenever the static data has any, so one without is one saved before
         if (career.women().founded()) {
             return career;

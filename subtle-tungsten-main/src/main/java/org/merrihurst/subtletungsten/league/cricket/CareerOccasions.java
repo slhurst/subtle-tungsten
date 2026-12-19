@@ -32,7 +32,7 @@ import org.merrihurst.subtletungsten.model.league.Ground;
 import org.merrihurst.subtletungsten.model.league.Stand;
 import org.merrihurst.subtletungsten.persistence.CareerStore;
 import org.merrihurst.subtletungsten.repository.CareerRepository;
-import org.merrihurst.subtletungsten.repository.ClubRepository;
+import org.merrihurst.subtletungsten.league.world.ClubDirectory;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -68,10 +68,10 @@ public class CareerOccasions implements Occasions {
             SlotType.GROUND_NAME, SlotType.T20_SHIRT, SlotType.KIT);
 
     private final CareerRepository careers;
-    private final ClubRepository clubs;
+    private final ClubDirectory clubs;
     private final StandaloneGrounds standalone;
 
-    public CareerOccasions(CareerRepository careers, ClubRepository clubs) {
+    public CareerOccasions(CareerRepository careers, ClubDirectory clubs) {
         this.careers = careers;
         this.clubs = clubs;
         this.standalone = new StandaloneGrounds(clubs);

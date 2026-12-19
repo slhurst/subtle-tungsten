@@ -17,7 +17,7 @@ import org.merrihurst.subtletungsten.model.league.Contract;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.model.players.Squad;
-import org.merrihurst.subtletungsten.repository.ClubRepository;
+import org.merrihurst.subtletungsten.league.world.ClubDirectory;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
@@ -50,9 +50,9 @@ public final class SquadDesk {
     /** The confidence, either way, at which a player is called confident or out of touch rather than steady. */
     private static final double CONFIDENT = 1.0 / 3;
 
-    private final ClubRepository repository;
+    private final ClubDirectory repository;
 
-    public SquadDesk(ClubRepository repository) {
+    public SquadDesk(ClubDirectory repository) {
         this.repository = repository;
     }
 

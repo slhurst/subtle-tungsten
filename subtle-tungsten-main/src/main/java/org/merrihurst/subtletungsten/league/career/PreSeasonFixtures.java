@@ -2,7 +2,7 @@ package org.merrihurst.subtletungsten.league.career;
 
 import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.Fixture;
-import org.merrihurst.subtletungsten.repository.ClubRepository;
+import org.merrihurst.subtletungsten.league.world.ClubDirectory;
 
 import java.util.List;
 
@@ -11,9 +11,9 @@ import java.util.List;
  */
 final class PreSeasonFixtures implements PreSeasonStep {
 
-    private final ClubRepository repository;
+    private final ClubDirectory repository;
 
-    PreSeasonFixtures(ClubRepository repository) {
+    PreSeasonFixtures(ClubDirectory repository) {
         this.repository = repository;
     }
 

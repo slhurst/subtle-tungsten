@@ -101,7 +101,7 @@ public final class PreHistory {
     }
 
     /**
-     * @param northing how far north a club is, such as {@code ClubRepository.northing()}, which picks the club that
+     * @param northing how far north a club is, such as {@code ClubDirectory.northing()}, which picks the club that
      *                 crosses the border between the National League's regions when they're uneven. The other
      *                 overloads place a club by its region only, so that the club that crosses is an arbitrary one
      */

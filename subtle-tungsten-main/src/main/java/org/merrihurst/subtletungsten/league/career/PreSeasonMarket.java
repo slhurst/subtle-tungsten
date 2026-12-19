@@ -7,7 +7,7 @@ import org.merrihurst.subtletungsten.league.market.MarketRound;
 import org.merrihurst.subtletungsten.league.market.MarketState;
 import org.merrihurst.subtletungsten.league.market.Stopgaps;
 import org.merrihurst.subtletungsten.league.world.YoungPlayers;
-import org.merrihurst.subtletungsten.repository.ClubRepository;
+import org.merrihurst.subtletungsten.league.world.ClubDirectory;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -17,10 +17,10 @@ import java.util.List;
  */
 final class PreSeasonMarket implements PreSeasonStep {
 
-    private final ClubRepository repository;
+    private final ClubDirectory repository;
     private final YoungPlayers players;
 
-    PreSeasonMarket(ClubRepository repository, YoungPlayers players) {
+    PreSeasonMarket(ClubDirectory repository, YoungPlayers players) {
         this.repository = repository;
         this.players = players;
     }

@@ -16,7 +16,7 @@ import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
-import org.merrihurst.subtletungsten.repository.ClubRepository;
+import org.merrihurst.subtletungsten.league.world.ClubDirectory;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -53,7 +53,7 @@ final class Weekly {
     record Played(Career career, List<FixtureResult> played, List<Decision> arrivals) {
     }
 
-    private final ClubRepository repository;
+    private final ClubDirectory repository;
     private final YoungPlayers players;
     private final EventPlayer events;
     private final ClubChoicesFor choices;
@@ -67,7 +67,7 @@ final class Weekly {
      */
     private final List<WeeklyStep> steps;
 
-    Weekly(ClubRepository repository, YoungPlayers players, EventPlayer events, IncomeSource income,
+    Weekly(ClubDirectory repository, YoungPlayers players, EventPlayer events, IncomeSource income,
            ClubChoicesFor choices, MoneyObserver observer) {
         this.repository = repository;
         this.players = players;
