@@ -2,7 +2,7 @@ package org.merrihurst.subtletungsten.web;
 
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.career.Career;
-import org.merrihurst.subtletungsten.league.career.CareerService;
+import org.merrihurst.subtletungsten.service.CareerService;
 import org.merrihurst.subtletungsten.league.career.OwnFixture;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.league.career.Worlds;

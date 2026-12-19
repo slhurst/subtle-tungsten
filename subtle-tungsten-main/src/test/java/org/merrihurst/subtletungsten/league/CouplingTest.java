@@ -38,8 +38,8 @@ class CouplingTest {
     static final Rule CAREER = new Rule("career",
             List.of("league", "model.league"),
             List.of("league.cricket"),
-            List.of("Application", "api", "engine", "match", "model", "persistence", "repository", "simulate", "web",
-                    "org.springframework", "org.jooq", "league.cricket"),
+            List.of("Application", "api", "engine", "match", "model", "persistence", "repository", "service", "simulate",
+                    "web", "org.springframework", "org.jooq", "league.cricket"),
             List.of("league", "model.league"));
 
     /**
@@ -70,8 +70,8 @@ class CouplingTest {
     static final Rule MOTORSPORT = new Rule("motorsport",
             List.of("league.motorsport"),
             List.of(),
-            List.of("Application", "api", "engine", "match", "model", "persistence", "repository", "simulate", "web",
-                    "org.springframework", "org.jooq", "league.cricket", "league.versus", "league.groundspeople",
+            List.of("Application", "api", "engine", "match", "model", "persistence", "repository", "service", "simulate",
+                    "web", "org.springframework", "org.jooq", "league.cricket", "league.versus", "league.groundspeople",
                     "league.records"),
             List.of("league", "model.league"));
 

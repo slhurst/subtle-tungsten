@@ -1,6 +1,6 @@
 package org.merrihurst.subtletungsten.web.controller;
 
-import org.merrihurst.subtletungsten.league.career.CareerService;
+import org.merrihurst.subtletungsten.service.CareerService;
 import org.merrihurst.subtletungsten.web.ClientSession;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.web.bind.annotation.ControllerAdvice;

@@ -7,38 +7,21 @@
 # coupling goes; add one only when the coupling belongs, and say why in the PR. A fully qualified name counts wherever
 # it is, even in a comment or a string, so name a type in prose without its package.
 
-league.career -> api.dto.toclient.MomentScript
 league.career -> engine.Groundkeeping
-league.career -> engine.moment.SeasonDirector
-league.career -> engine.moment.SeasonScene
-league.career -> engine.moment.Stakes
-league.career -> league.cricket.CareerOccasions
 league.career -> league.cricket.CricketFormats
 league.career -> league.cricket.Cricketer
 league.career -> league.cricket.Matchmaking
-league.career -> league.cricket.OwnMatches
-league.career -> league.cricket.Press
 league.career -> league.cricket.Role
 league.career -> league.cricket.SeasonAwards
 league.career -> league.cricket.SeasonReview
 league.career -> league.cricket.SquadSelector
-league.career -> match.MatchService
-league.career -> match.MatchSetup
 league.career -> model.Category
 league.career -> model.Difficulty
-league.career -> model.Match
 league.career -> model.ground.MatchGround
 league.career -> model.pitch.PitchType
 league.career -> model.players.Squad
 league.career -> org.springframework.beans.factory.annotation.Autowired
-league.career -> org.springframework.beans.factory.annotation.Value
 league.career -> org.springframework.stereotype.Component
-league.career -> persistence.CareerFile
-league.career -> persistence.CareerFileKey
-league.career -> persistence.CareerMapper
-league.career -> persistence.CareerStore
-league.career -> persistence.MatchMapper
-league.career -> persistence.MatchStore
 league.career -> repository.CareerRepository
 league.career -> repository.ClubRepository
 

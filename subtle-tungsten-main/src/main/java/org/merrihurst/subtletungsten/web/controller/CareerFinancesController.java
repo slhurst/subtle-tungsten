@@ -10,7 +10,7 @@ import org.merrihurst.subtletungsten.league.finance.LedgerCategory;
 import org.merrihurst.subtletungsten.league.finance.LedgerLine;
 import org.merrihurst.subtletungsten.league.finance.SeasonSummary;
 import org.merrihurst.subtletungsten.league.career.Career;
-import org.merrihurst.subtletungsten.league.career.CareerService;
+import org.merrihurst.subtletungsten.service.CareerService;
 import org.merrihurst.subtletungsten.league.commerce.FinanceService;
 import org.merrihurst.subtletungsten.league.commerce.Labels;
 import org.merrihurst.subtletungsten.web.ClientSession;

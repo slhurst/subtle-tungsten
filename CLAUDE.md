@@ -83,7 +83,7 @@ ball calculator profiles.
   for a match) and each division's season awards (`league.cricket.SeasonAwards`), which raise `LeaguePlayer.acclaim` and
   through it values and wages.
 - A career has moments that aren't balls: a title, a cup or promotion, celebrated on the hub in the pre-season that
-  follows. `SeasonMoments` (`league.career`) finds them from the user's CV, so nothing is saved for them, and
+  follows. `SeasonMoments` (`league.cricket`) finds them from the user's CV, so nothing is saved for them, and
   dresses the ground as `CareerOccasions` does; `SeasonDirector` (`engine.moment`) scripts the club's side
   (`squad1` to `squad11`) and the trophy; `/career/moment` serves the script and `static/seasonMoments.js` plays
   it once, remembering in `localStorage` that it has.
@@ -101,7 +101,7 @@ ball calculator profiles.
   cup draw, shared grounds, rivalries), which
   the core packages may use only as `CouplingTest` allows; and `career` joins them. A `Career` is an immutable
   aggregate (world, competition, money, squads, market, management), `CareerEngine.advance` moves it on a week at a
-  time (`Weekly`, `Rollover`) until a `Decision` needs the user, and `CareerService` is what the web pages
+  time (`Weekly`, `Rollover`) until a `Decision` needs the user, and `service.CareerService` (with `CareerFiles` and `DecidingAhead`, the app's and not the career's) is what the web pages
   call. The user's side has a dressing room (`squad.DressingRoom`, `docs/dressing-room.md`): leaving players out,
   underpaying them or taking the captaincy away unsettles them, which `Matchmaking` turns into form for their side
   only, so a content side and every computer side play as if there were none. The user's club's choices go through `ClubChoices` (`UserClubChoices`, falling back to `ComputerChoices`), and `Career.userClubs()` is the set of clubs the computer's market and renewals

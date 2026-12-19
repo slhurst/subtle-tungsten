@@ -5,7 +5,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.merrihurst.subtletungsten.league.competition.Rivalries;
 import org.merrihurst.subtletungsten.league.career.WomensSeason;
 import org.merrihurst.subtletungsten.league.career.Career;
-import org.merrihurst.subtletungsten.league.career.CareerService;
+import org.merrihurst.subtletungsten.service.CareerService;
 import org.merrihurst.subtletungsten.league.career.Clubs;
 import org.merrihurst.subtletungsten.league.commerce.Commerce;
 import org.merrihurst.subtletungsten.league.commerce.GroundstaffService;

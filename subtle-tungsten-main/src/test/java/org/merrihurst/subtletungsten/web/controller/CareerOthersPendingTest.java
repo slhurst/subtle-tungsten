@@ -2,7 +2,7 @@ package org.merrihurst.subtletungsten.web.controller;
 
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.career.Career;
-import org.merrihurst.subtletungsten.league.career.CareerService;
+import org.merrihurst.subtletungsten.service.CareerService;
 import org.merrihurst.subtletungsten.league.career.Worlds;
 import org.merrihurst.subtletungsten.web.ClientSession;
 import org.springframework.web.servlet.ModelAndView;

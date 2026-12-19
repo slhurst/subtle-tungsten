@@ -2,7 +2,6 @@ package org.merrihurst.subtletungsten.league.cricket;
 
 import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.Clubs;
-import org.merrihurst.subtletungsten.league.career.FixtureStakes;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Brand;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Crowd;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Floodlights;
@@ -27,7 +26,6 @@ import org.merrihurst.subtletungsten.match.Occasions;
 import org.merrihurst.subtletungsten.match.StandaloneGrounds;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.league.Club;
-import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
 import org.merrihurst.subtletungsten.model.league.Ground;

@@ -1,5 +1,12 @@
-package org.merrihurst.subtletungsten.league.career;
+package org.merrihurst.subtletungsten.service;
 
+import org.merrihurst.subtletungsten.league.cricket.FixtureStakes;
+import org.merrihurst.subtletungsten.league.career.UserEvents;
+import org.merrihurst.subtletungsten.league.career.Advance;
+import org.merrihurst.subtletungsten.league.career.Decision;
+import org.merrihurst.subtletungsten.league.career.OwnFixture;
+import org.merrihurst.subtletungsten.league.career.CareerEngine;
+import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.engine.moment.Stakes;
 import org.merrihurst.subtletungsten.league.cricket.OwnMatches;
 import org.merrihurst.subtletungsten.match.MatchService;
@@ -249,7 +256,7 @@ public class CareerService {
      * @return what identifies the match of a fixture of this career, so that asking again finds it, but another career
      * of the same seed never does
      */
-    static UUID tokenFor(Career career, long fixtureId) {
+    public static UUID tokenFor(Career career, long fixtureId) {
         // The career's own id, as another career of the same seed has the same fixture ids
         return UUID.nameUUIDFromBytes(("career " + career.seed() + " " + career.id() + " fixture " + fixtureId)
                 .getBytes(StandardCharsets.UTF_8));

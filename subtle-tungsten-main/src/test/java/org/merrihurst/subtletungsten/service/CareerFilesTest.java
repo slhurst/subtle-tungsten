@@ -1,4 +1,4 @@
-package org.merrihurst.subtletungsten.league.career;
+package org.merrihurst.subtletungsten.service;
 
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.persistence.CareerStore.StoredResult;

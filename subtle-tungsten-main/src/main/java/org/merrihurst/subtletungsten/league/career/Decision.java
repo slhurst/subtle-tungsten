@@ -5,7 +5,7 @@ import org.merrihurst.subtletungsten.model.league.Fixture;
 /**
  * Why the world stopped: the next thing the user has to decide, or has arrived at. Continuing is only possible once any
  * decision that blocks it has been made. A later feature that needs the user's say adds a case here, and a rule in
- * {@link CareerService} for when it comes up, without changing how the world moves.
+ * {@code CareerService} for when it comes up, without changing how the world moves.
  */
 public sealed interface Decision {
 

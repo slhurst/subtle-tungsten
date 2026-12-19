@@ -13,7 +13,7 @@ import java.util.Optional;
 
 /**
  * The decisions a club makes that the user may make for their own: the ones where a feature will want to ask. Every
- * club is asked, each time, through {@link CareerService}, which gives the user's club to {@link UserClubChoices} and
+ * club is asked, each time, through {@code CareerService}, which gives the user's club to {@link UserClubChoices} and
  * the rest to {@link ComputerChoices}. So a feature that lets the user decide changes {@code UserClubChoices} (or its
  * replacement) and leaves how the world moves alone.
  */
