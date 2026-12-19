@@ -20,8 +20,10 @@ class StaffRolloverTest {
         int user = held.userClub().orElseThrow();
         List<Integer> others = held.competition().divisions().keySet().stream().filter(c -> c != user).sorted()
                 .toList();
+        assertTrue(others.size() >= 2, "the test needs two computer clubs");
         int computer = others.get(0);
-        // A computer club with money to spare, which it spends on its staff
+        // A computer club with money to spare, which it spends on its staff. No motorsport team has a surplus after
+        // a season of its own, so it's given one, far more than its rule needs to raise its staff to the most.
         int rich = others.get(1);
         Division userWas = held.competition().divisions().get(user);
         StaffBudget chosen = StaffBudget.standard(userWas)
