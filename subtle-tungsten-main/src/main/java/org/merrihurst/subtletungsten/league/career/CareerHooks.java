@@ -20,13 +20,15 @@ import java.util.stream.Stream;
 public interface CareerHooks {
 
     /**
-     * @return the newly founded career, with the feature's starting state
+     * @param career the career just founded, before its coaches, academies and women's sides
+     * @return the career with the feature's starting state
      */
     default Career founded(Career career) {
         return career;
     }
 
     /**
+     * @param career   the career once the fixtures' results are in its competition
      * @param fixtures the fixtures just played, men's or women's
      * @param results  their full results, by fixture id
      * @return the career once the feature has taken in the results
@@ -38,6 +40,7 @@ public interface CareerHooks {
     /**
      * @param start  the career as the week began
      * @param career the career once the week has been played
+     * @param clubs  the clubs, for their names
      * @return the news of what the week did to the feature, added last so it's read first
      */
     default List<NewsItem> weekNews(Career start, Career career, Clubs clubs) {
@@ -47,6 +50,8 @@ public interface CareerHooks {
     /**
      * @param start  the career before the boards judged the season
      * @param career the career once they have, with the user's season on their record
+     * @param season the season judged
+     * @param week   the week its news is dated
      * @return the news of what the user's season earned them
      */
     default List<NewsItem> verdictNews(Career start, Career career, int season, int week) {
@@ -54,7 +59,8 @@ public interface CareerHooks {
     }
 
     /**
-     * @param news where the winter's news goes
+     * @param career the career once the players have developed over the winter
+     * @param news   where the winter's news goes
      * @return the career once the feature has seen out the winter
      */
     default Career winter(Career career, List<NewsItem> news) {
@@ -62,8 +68,8 @@ public interface CareerHooks {
     }
 
     /**
-     * @param ended  the career as the season ended
-     * @param career the career in the new season's off-season
+     * @param ended  the career at the end of the season just played, its women's season settled
+     * @param career the career in the new season's off-season, before its pre-season
      * @return the new season's career, keeping what the feature remembers of the last
      */
     default Career newSeason(Career ended, Career career) {
@@ -71,6 +77,7 @@ public interface CareerHooks {
     }
 
     /**
+     * @param clubId the club paying
      * @return what the feature's staff at the club cost it a year, which the club's accounts pay week by week
      */
     default long annualWage(Career career, int clubId) {
