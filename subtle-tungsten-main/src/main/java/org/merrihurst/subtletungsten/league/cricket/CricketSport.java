@@ -4,10 +4,10 @@ import java.util.List;
 
 import org.merrihurst.subtletungsten.league.competition.PlayerChampionship;
 import org.merrihurst.subtletungsten.league.competition.PointsSystem;
-import org.merrihurst.subtletungsten.league.groundspeople.Groundstaff;
-import org.merrihurst.subtletungsten.league.records.Feats;
-import org.merrihurst.subtletungsten.league.records.Matchups;
-import org.merrihurst.subtletungsten.league.records.RecordBook;
+import org.merrihurst.subtletungsten.league.cricket.groundspeople.Groundstaff;
+import org.merrihurst.subtletungsten.league.cricket.records.Feats;
+import org.merrihurst.subtletungsten.league.cricket.records.Matchups;
+import org.merrihurst.subtletungsten.league.cricket.records.RecordBook;
 import org.merrihurst.subtletungsten.league.sport.Sport;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -31,7 +31,8 @@ public class CricketSport {
             CricketLineUp.INSTANCE, CricketAthletes.INSTANCE,
             CricketStatBook.INSTANCE, CricketGlossary.GLOSSARY,
             List.of(Groundstaff.EXTENSION, RecordBook.EXTENSION, Matchups.EXTENSION, Feats.EXTENSION),
-            List.of(new WeeklyPitches(), new WeeklyOverRates(), new ResultsNews()), CricketHonours.INSTANCE);
+            List.of(new WeeklyPitches(), new WeeklyOverRates(), new ResultsNews()), CricketHonours.INSTANCE,
+            List.of(Chronicle.INSTANCE, Groundskeepers.INSTANCE));
 
     @Bean
     public Sport sport() {

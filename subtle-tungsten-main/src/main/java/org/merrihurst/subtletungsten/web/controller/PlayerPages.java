@@ -1,12 +1,12 @@
 package org.merrihurst.subtletungsten.web.controller;
 
 import org.merrihurst.subtletungsten.league.sport.StatBook;
-import org.merrihurst.subtletungsten.league.records.Records;
+import org.merrihurst.subtletungsten.league.cricket.records.Records;
 import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.league.cricket.Role;
 import org.merrihurst.subtletungsten.league.market.MarketRules;
-import org.merrihurst.subtletungsten.league.records.Matchups;
+import org.merrihurst.subtletungsten.league.cricket.records.Matchups;
 import org.merrihurst.subtletungsten.league.squad.Accolade;
 import org.merrihurst.subtletungsten.league.cricket.Ageing;
 import org.merrihurst.subtletungsten.model.Dismissals;

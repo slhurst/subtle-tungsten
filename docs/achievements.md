@@ -1,7 +1,7 @@
 # Achievements
 
 Goals that reward a manager for trying things, listed on `/career/achievements` (History) with those earned, and told
-of in the news when first earned. Each is earned once. The list, and each one's rule, is `league.records.Achievement`
+of in the news when first earned. Each is earned once. The list, and each one's rule, is `league.cricket.records.Achievement`
 and `Achievements`.
 
 ## Where they come from

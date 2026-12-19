@@ -1,12 +1,10 @@
 package org.merrihurst.subtletungsten.league.career;
 
-import org.merrihurst.subtletungsten.league.records.Records;
 import org.merrihurst.subtletungsten.league.board.JobMarket;
 import org.merrihurst.subtletungsten.league.board.JobUpdate;
 import org.merrihurst.subtletungsten.league.board.SeasonOutcome;
 import org.merrihurst.subtletungsten.league.competition.LeagueTable;
 import org.merrihurst.subtletungsten.league.competition.Standing;
-import org.merrihurst.subtletungsten.league.records.Achievements;
 import org.merrihurst.subtletungsten.league.competition.ClubMove;
 import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.Division;
@@ -74,8 +72,9 @@ final class RolloverVerdicts {
         // The user's season is judged in the division they played it in, which for a women's side has changed already
         career = career.withManagement(CareerCv.afterSeason(start.withWomen(ended.women()), career.management(),
                 outcomes));
-        news.addAll(Records.achievementNews(Achievements.fromSeasons(start.management().seasons()),
-                Achievements.fromSeasons(career.management().seasons()), season, Weekly.SEASON_WEEKS));
+        for (CareerHooks hook : career.sport().hooks()) {
+            news.addAll(hook.verdictNews(start, career, season, Weekly.SEASON_WEEKS));
+        }
         return career;
     }
 

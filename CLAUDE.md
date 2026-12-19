@@ -42,7 +42,7 @@ ball calculator profiles.
 - `model.Difficulty` (on `Match` and `Career`) makes the computer's captain miss more of those calls, or none, and
   computer clubs judge players worse or better (`MarketJudgement`). It never touches the odds, and `NORMAL` must play
   exactly as before. `docs/difficulty.md` has the design.
-- A career remembers who has got whom out in the user's side's matches (`league.records.Matchups`), which a match
+- A career remembers who has got whom out in the user's side's matches (`league.cricket.records.Matchups`), which a match
   is given as `MatchFitness.history`: the bowler chooser (through `MatchStage`) and a bowler's mind go by it, and no
   ball's odds do. `docs/head-to-head.md` has the design.
 - `engine.moment` decides which balls are worth stopping for: `MomentRule` gives each ball of an innings a
@@ -76,10 +76,10 @@ ball calculator profiles.
 - A finished match's end page plays its moments again as a reel (`match.Highlights`, `HighlightsController`,
   `static/highlights.js`). A highlight is rebuilt by `InningsView.overBalls`, which also describes the over being
   played, so whatever changes how a ball or its moment is described changes both alike.
-- A manager's achievements (`league.records.Achievements`, `docs/achievements.md`): those of a season are found from the
-  CV; those of a match are saved in `league.records.Feats` (a slot on the career) as a week is played, since a
+- A manager's achievements (`league.cricket.records.Achievements`, `docs/achievements.md`): those of a season are found from the
+  CV; those of a match are saved in `league.cricket.records.Feats` (a slot on the career) as a week is played, since a
   season's matches aren't kept.
-- `docs/awards.md` has the awards: a player of the match (`league.records.PlayerOfTheMatch`, worked out, never saved
+- `docs/awards.md` has the awards: a player of the match (`league.cricket.records.PlayerOfTheMatch`, worked out, never saved
   for a match) and each division's season awards (`league.cricket.SeasonAwards`), which raise `LeaguePlayer.acclaim` and
   through it values and wages.
 - A career has moments that aren't balls: a title, a cup or promotion, celebrated on the hub in the pre-season that
@@ -87,7 +87,8 @@ ball calculator profiles.
   dresses the ground as `CareerOccasions` does; `SeasonDirector` (`engine.moment`) scripts the club's side
   (`squad1` to `squad11`) and the trophy; `/career/moment` serves the script and `static/seasonMoments.js` plays
   it once, remembering in `localStorage` that it has.
-- A career's record book is `league.records.RecordBook`, offered each week's full results (`Weekly`, `WomensSeason`);
+- A career's record book is `league.cricket.records.RecordBook`, offered each day's full results by cricket's
+  `CareerHooks` (`league.cricket.Chronicle`);
   what a ball must pass to break a record reaches `MomentRule` as `Occasion.records`. `docs/record-books.md` has the
   design.
 - `docs/league.md` plans an alternate-history county pyramid: divisions, promotion and relegation, an open cup,
@@ -120,7 +121,9 @@ ball calculator profiles.
   (`CareerPages.Menu.glossary`), and its ratings, figures and table columns from the sport's `StatBook` and
   `TableRules`; `CareerWordsTest` fails on any cricket word in such a page's template. A feature only
   cricket has keeps its state in a slot of the career's (`league.extension.Extension`, `Career.extension`), not in a
-  component of its own; a save reads back only the slots its sport lists.
+  component of its own; a save reads back only the slots its sport lists. It acts at the fixed points of the
+  career's year (founding, each day's results, the week's end, the season's verdicts, the winter, a new season) and
+  pays its staff through the sport's `league.career.CareerHooks` (`Sport.hooks`), so the core never names it.
   A career is founded with a `league.sport.Sport` (cricket's is `league.cricket.CricketSport.SPORT`, also the Spring bean)
   holding the sport's rules, and the core asks `career.sport()` for them rather than naming cricket's: among them
   its `CompetitionStructure` (fixtures, the cup, promotion, rivalries), cricket's built from its own rules in `league.cricket`. The sport isn't

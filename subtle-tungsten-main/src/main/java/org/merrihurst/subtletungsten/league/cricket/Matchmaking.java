@@ -11,7 +11,7 @@ import org.merrihurst.subtletungsten.league.career.Purpose;
 import org.merrihurst.subtletungsten.league.career.Streams;
 import org.merrihurst.subtletungsten.league.coaches.Coaching;
 import org.merrihurst.subtletungsten.league.market.MarketBook;
-import org.merrihurst.subtletungsten.league.records.Matchups;
+import org.merrihurst.subtletungsten.league.cricket.records.Matchups;
 import org.merrihurst.subtletungsten.league.squad.Availability;
 import org.merrihurst.subtletungsten.league.squad.Candidate;
 import org.merrihurst.subtletungsten.league.squad.CareerRecord;

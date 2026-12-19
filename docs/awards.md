@@ -2,7 +2,7 @@
 
 ## Player of the match
 
-`league.records.PlayerOfTheMatch` chooses it from what each player did: runs, wickets (worth 22), catches (8) and
+`league.cricket.records.PlayerOfTheMatch` chooses it from what each player did: runs, wickets (worth 22), catches (8) and
 stumpings (10), with quick scoring and tight bowling counting in limited overs, and a fifth more for the winning side.
 It's worked out from the figures, so nothing is drawn or saved for the page at the end of a match or a career's
 scorecard, which come to the same choice. A career counts each player's awards as its weeks are played.

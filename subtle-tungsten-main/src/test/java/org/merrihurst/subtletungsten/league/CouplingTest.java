@@ -58,8 +58,7 @@ class CouplingTest {
      * core and so mustn't watch. {@code history} is the core's record of the seasons before a career; how a sport makes
      * them up is its own ({@code league.cricket.history}).
      */
-    private static final List<String> NOT_CORE = List.of("league.cricket", "league.groundspeople", "league.records",
-            "league.versus");
+    private static final List<String> NOT_CORE = List.of("league.cricket", "league.versus");
 
     static final List<Rule> RULES = List.of(CAREER, VERSUS);
 
@@ -71,8 +70,7 @@ class CouplingTest {
             List.of("league.motorsport"),
             List.of(),
             List.of("Application", "api", "engine", "match", "model", "persistence", "repository", "service", "simulate",
-                    "web", "org.springframework", "org.jooq", "league.cricket", "league.versus", "league.groundspeople",
-                    "league.records"),
+                    "web", "org.springframework", "org.jooq", "league.cricket", "league.versus"),
             List.of("league", "model.league"));
 
     private static final List<Path> TEST_SOURCES = List.of(Path.of("src/test/java"));
