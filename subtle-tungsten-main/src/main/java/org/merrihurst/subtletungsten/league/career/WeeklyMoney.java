@@ -38,6 +38,11 @@ final class WeeklyMoney implements WeeklyStep {
     static final StaffBudget NO_STAFF = new StaffBudget(0, 0, 0, 0);
 
     private final ClubRepository repository;
+    /**
+     * How many of its latest crowds a club remembers.
+     */
+    static final int FILLS_KEPT = 8;
+
     private final IncomeSource income;
     private final MoneyObserver observer;
 
@@ -56,8 +61,15 @@ final class WeeklyMoney implements WeeklyStep {
                          Map<Long, FixtureResult> results, List<NewsItem> news) {
         int season = career.season();
         int week = career.week();
+        Map<Integer, Takings> takings = new HashMap<>(income.takings(career, clubs, fixtures, results, news));
         Map<Integer, List<Double>> fills = new HashMap<>(career.money().fills());
-        Map<Integer, Takings> takings = new HashMap<>(income.takings(career, clubs, fixtures, results, fills, news));
+        takings.forEach((clubId, club) -> {
+            if (!club.fills().isEmpty()) {
+                List<Double> recent = new ArrayList<>(fills.getOrDefault(clubId, List.of()));
+                recent.addAll(club.fills());
+                fills.put(clubId, recent.subList(Math.max(0, recent.size() - FILLS_KEPT), recent.size()));
+            }
+        });
         career = WomensMoney.opened(career);
         Map<Integer, Integer> towns = womensTakings(career, takings, fixtures);
         Map<Integer, ClubFinances> finances = new HashMap<>(career.money().finances());

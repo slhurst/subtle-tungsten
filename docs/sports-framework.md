@@ -391,9 +391,10 @@ Add what later phases need to know here: where a seam ended up different from th
   Cricket's is `league.cricket.MatchDayTakings`, which holds everything that knew a fixture's home ground, its days and
   its weather, the cup's shared gates and prizes and the double-headers. `FinanceEngine` still turns a home day into
   its gate, food, merchandise and boxes, and posts the grounds lines, so `HomeDay` and those lines are still the core's.
-  `Takings.evenings` (where a double-header's halves are) is cricket's and wants a holder on cricket's side, and the
-  source writes the week's fills and news into maps it's given rather than returning them.
-- **`StadiumService` is the versus layer's.** A ground graded against the division above is a two-sided club's.
+  A club's `Takings` keep where each fixture's home days start (`firstDay`), which cricket shares a double-header's
+  crowd by, and the week's fills, which the core keeps the latest of (`WeeklyMoney.FILLS_KEPT`); the source still
+  adds its news to a list it's given.
+- **`StadiumService`'s rules are the versus layer's** (it is now in the app's `service` package, with the career's other request services). A ground graded against the division above is a two-sided club's.
 - **A career is founded with its `Sport`** (`league.sport.Sport`, #439): the rules the core asks a sport, its pyramid,
   competition structure, table rules, player model, conditioning, line-up, athlete generator, stat book, glossary and
   extension slots. Only rules that keep nothing between calls: what plays events (`EventPlayer`) or earns money
@@ -428,8 +429,7 @@ Add what later phases need to know here: where a seam ended up different from th
   (`OwnFixture.Pick`) rather than a home and an away XI (save format 23); the days a club stages are `HostedDay`s and
   the cost of going to one it doesn't is `TierEconomics.trip`; and `Matchmaking.Made.userFirst` puts the user's team
   first, so `CareerEngine` no longer reads home or away. The cup's name is the structure's (`cupName`), for the news
-  and the press. Still open: `Takings.evenings` is cricket's double-headers;
-  the income source still writes into maps; and the gate, cup and grounds lines are still `LedgerCategory`'s. The
+  and the press. Still open: the gate, cup and grounds lines are still `LedgerCategory`'s. The
   pages take the stat book and table rules from the career's sport, passed into their static helpers.
 - **The pre-history is the sport's; its record is the core's.** `history.History` (the seasons before a career, as the
   honours board and the records show them) and `career.Beginnings` (the seam a career's start comes from) stay in the

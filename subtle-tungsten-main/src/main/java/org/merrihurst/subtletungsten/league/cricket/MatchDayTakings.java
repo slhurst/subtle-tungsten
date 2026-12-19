@@ -49,10 +49,6 @@ import java.util.random.RandomGenerator;
 @Component
 public final class MatchDayTakings implements IncomeSource {
 
-    /**
-     * How many of its latest crowds a club remembers.
-     */
-    private static final int FILLS_KEPT = 8;
     /** The women's generator's second argument after the season, for the women's crowds; the week comes after. */
     private static final int WOMENS_CROWDS = 11;
     /** How much bigger a double-header's crowd is than the bigger of its two matches' would be. */
@@ -69,12 +65,11 @@ public final class MatchDayTakings implements IncomeSource {
 
     @Override
     public Map<Integer, Takings> takings(Career career, Clubs clubs, List<Fixture> fixtures,
-                                         Map<Long, FixtureResult> results, Map<Integer, List<Double>> fills,
-                                         List<NewsItem> news) {
+                                         Map<Long, FixtureResult> results, List<NewsItem> news) {
         RandomGenerator crowds = Streams.of(career.seed(), Purpose.CROWDS, career.season(), career.week());
         Map<Integer, Takings> takings = new HashMap<>();
         for (Fixture fixture : fixtures) {
-            gate(career, clubs, fixture, results.get(fixture.id()), crowds, takings, fills);
+            gate(career, clubs, fixture, results.get(fixture.id()), crowds, takings);
             if (fixture.isCup()) {
                 cupPrizeNews(career, clubs, fixture, results.get(fixture.id()), news);
             }
@@ -93,8 +88,8 @@ public final class MatchDayTakings implements IncomeSource {
         Map<Integer, Takings> sides = new HashMap<>();
         women.competition().fixtures().stream().filter(f -> f.week() == career.week() && results.containsKey(f.id()))
                 .sorted(Comparator.comparingLong(Fixture::id))
-                // A women's crowd isn't one of the fills a club's prices are judged by
-                .forEach(f -> gate(women, clubs, f, results.get(f.id()), crowds, sides, new HashMap<>()));
+                // A women's crowd isn't one of the fills a club's prices are judged by, so the sides' are left unread
+                .forEach(f -> gate(women, clubs, f, results.get(f.id()), crowds, sides));
         doubleHeaders(women, takings, sides, mens);
         return sides;
     }
@@ -115,12 +110,12 @@ public final class MatchDayTakings implements IncomeSource {
                     Fixture men = evenings.get(List.of(ClubIds.clubOf(Sides.home(f)), SeasonDays.start(f)));
                     Takings side = sides.get(Sides.home(f));
                     Takings club = men == null ? null : takings.get(Sides.home(men));
-                    if (side == null || club == null || !side.evenings().containsKey(f.id())
-                            || !club.evenings().containsKey(men.id())) {
+                    if (side == null || club == null || side.firstDay(f.id()).isEmpty()
+                            || club.firstDay(men.id()).isEmpty()) {
                         return;
                     }
-                    int w = side.evenings().get(f.id());
-                    int m = club.evenings().get(men.id());
+                    int w = side.firstDay(f.id()).getAsInt();
+                    int m = club.firstDay(men.id()).getAsInt();
                     int[] shared = sharedCrowd(club.hostedDays().get(m).crowd(), side.hostedDays().get(w).crowd());
                     club.hostedDays().set(m, club.hostedDays().get(m).withCrowd(shared[0]));
                     side.hostedDays().set(w, side.hostedDays().get(w).withCrowd(shared[1]));
@@ -227,7 +222,7 @@ public final class MatchDayTakings implements IncomeSource {
      * Works out a fixture's crowds, its cup money and its travel, and adds them to the clubs' takings.
      */
     private void gate(Career career, Clubs clubs, Fixture fixture, FixtureResult result, RandomGenerator random,
-                      Map<Integer, Takings> takings, Map<Integer, List<Double>> fills) {
+                      Map<Integer, Takings> takings) {
         int home = Sides.home(fixture);
         int away = Sides.away(fixture);
         boolean neutral = fixture.neutralVenue();
@@ -255,12 +250,8 @@ public final class MatchDayTakings implements IncomeSource {
             gate += attendance.crowd() * price;
             if (!neutral) {
                 Takings into = takings.computeIfAbsent(home, _ -> new Takings());
-                if (SharedGrounds.doubleHeader(fixture)) {
-                    into.evenings().put(fixture.id(), into.hostedDays().size());
-                }
-                into.hostedDays()
-                        .add(new HostedDay(attendance.crowd(), price, fixture.isCup(), fixture.format(),
-                                matchDay.forecast()));
+                into.host(fixture.id(), new HostedDay(attendance.crowd(), price, fixture.isCup(), fixture.format(),
+                        matchDay.forecast()));
             }
         }
         // Only the user's own crowds are read, so only they are kept
@@ -290,9 +281,7 @@ public final class MatchDayTakings implements IncomeSource {
                         .add(new Cash(LedgerCategory.CUP_PRIZE, round.loserPrize(), round.label()));
             }
         } else if (!neutral && !washedOut) {
-            List<Double> recent = new ArrayList<>(fills.getOrDefault(home, List.of()));
-            recent.add(fillTotal / daysHeld);
-            fills.put(home, recent.subList(Math.max(0, recent.size() - FILLS_KEPT), recent.size()));
+            takings.computeIfAbsent(home, _ -> new Takings()).fills().add(fillTotal / daysHeld);
         }
     }
 }
