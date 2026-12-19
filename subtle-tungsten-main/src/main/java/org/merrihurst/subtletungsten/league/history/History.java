@@ -1,7 +1,6 @@
 package org.merrihurst.subtletungsten.league.history;
 
 import org.merrihurst.subtletungsten.league.competition.ClubMove;
-import org.merrihurst.subtletungsten.league.competition.PointsSystem;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Ground;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
@@ -52,14 +51,12 @@ public record History(int firstSeason, int lastSeason, List<Season> seasons, Map
      * @param moves            the clubs that went up and down at the end of the season, and across the National
      *                         League's regions. Before the war the clubs elected into the League and voted out of it
      *                         are recorded as promoted from, and relegated to, the National League
-     * @param points           what the League's results were worth that year
      * @param daysPerLongMatch three or four
      */
     public record Season(int year, Map<Division, List<Integer>> tables, int cupWinner, int cupRunnerUp,
-                         List<ClubMove> moves, PointsSystem points, int daysPerLongMatch) {
+                         List<ClubMove> moves, int daysPerLongMatch) {
 
         public Season {
-            Objects.requireNonNull(points, "points");
             Map<Division, List<Integer>> copy = new TreeMap<>();
             tables.forEach((division, order) -> copy.put(division, List.copyOf(order)));
             tables = Collections.unmodifiableMap(copy);

@@ -23,7 +23,7 @@ import java.util.stream.Stream;
 public final class SquadSelector {
     public static final int MAX_OVERSEAS = 2;
 
-    private static final int XI = 11;
+    static final int XI = 11;
     private static final int BOWLERS = 5;
 
     /** Carried load a bowler is picked through without a thought; beyond it they're marked down, so get rested. */

@@ -6,8 +6,6 @@ import org.merrihurst.subtletungsten.league.competition.ClubMove;
 import org.merrihurst.subtletungsten.league.competition.LeagueTable;
 import org.merrihurst.subtletungsten.league.competition.Rivalries;
 import org.merrihurst.subtletungsten.league.competition.SeasonMovement;
-import org.merrihurst.subtletungsten.league.cricket.SeasonAwards;
-import org.merrihurst.subtletungsten.league.cricket.SeasonReview;
 import org.merrihurst.subtletungsten.league.finance.Ledger;
 import org.merrihurst.subtletungsten.league.records.Records;
 import org.merrihurst.subtletungsten.league.squad.PlayerModel;
@@ -98,7 +96,7 @@ final class Rollover {
         List<NewsItem> news = new ArrayList<>();
         List<Decision> arrivals = new ArrayList<>();
         // Judged on the season as it was played, with those who played it at the ages they were
-        List<SeasonReview.DivisionAwards> awards = SeasonAwards.of(ended);
+        SeasonHonours.Awarded awards = ended.sport().honours().award(ended);
         Clubs before = new Clubs(repository, start);
 
         Map<Division, LeagueTable> tables = Tables.all(start);
@@ -139,22 +137,20 @@ final class Rollover {
         List<SeasonOutcome> outcomes = RolloverVerdicts.outcomes(ended, start, tables, awards, promoted, relegated);
         career = RolloverVerdicts.judge(career, ended, start, clubs, outcomes, divisions, news, arrivals);
 
-        SeasonReview review = SeasonReview.of(start, tables)
-                .withDivisionAwards(SeasonAwards.of(awards, Category.MEN));
         // From here on the clubs are in the divisions they'll play in next season
         career = career.withCompetition(career.competition().withDivisions(divisions));
         career = RolloverWinter.building(career);
         RolloverWinter.Developed developed = RolloverWinter.develop(career, clubs, coaching, model);
         Honour honour = new Honour(season, champions, cup.winner(), movement.moves(),
-                review.withRetirements(SeasonReview.retirements(start, developed.retired())));
+                awards.review(start, tables, developed.retired()));
         career = developed.career();
         career = Groundspeople.winter(career, news);
         career = CoachingStaff.winter(career, news);
         career = Academies.winter(career, divisions, repository, players, model);
         // Before the contracts, whose wages the season's awards raise
-        career = SeasonAwards.honour(career, awards);
+        career = awards.honour(career);
         if (career.userClub().isPresent()) {
-            news.addAll(SeasonAwards.news(awards, career.userClub().getAsInt(), season));
+            news.addAll(awards.news(career.userClub().getAsInt(), season));
         }
         career = winter.contracts(career, news);
         career = Academies.leave(career, news);

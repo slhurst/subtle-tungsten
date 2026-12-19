@@ -14,7 +14,6 @@ import org.merrihurst.subtletungsten.league.sport.StatBook;
 import org.merrihurst.subtletungsten.model.league.Classification;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
-import org.merrihurst.subtletungsten.model.league.PlayerPerformance;
 
 /**
  * The motorsport's two championships from the same races. A division's table is the constructors': each team takes
@@ -73,8 +72,7 @@ final class Championship implements TableRules {
 
         @Override
         public int points(Fixture event, FixtureResult result, int team) {
-            return result.performances().stream().filter(p -> p.clubId() == team)
-                    .mapToInt(p -> ((RaceFigures) p.figures()).points()).sum();
+            return Grid.of(result).cars().stream().filter(c -> c.teamId() == team).mapToInt(Grid.Car::points).sum();
         }
     };
 
@@ -94,13 +92,12 @@ final class Championship implements TableRules {
         Map<Integer, Integer> wins = new HashMap<>();
         Map<Integer, Integer> podiums = new HashMap<>();
         for (Counted counted : events) {
-            for (PlayerPerformance p : counted.result().performances()) {
-                int place = ((RaceFigures) p.figures()).place();
-                if (place == 1) {
-                    wins.merge(p.clubId(), 1, Integer::sum);
+            for (Grid.Car car : Grid.of(counted.result()).cars()) {
+                if (car.place() == 1) {
+                    wins.merge(car.teamId(), 1, Integer::sum);
                 }
-                if (place >= 1 && place <= 3) {
-                    podiums.merge(p.clubId(), 1, Integer::sum);
+                if (car.place() >= 1 && car.place() <= 3) {
+                    podiums.merge(car.teamId(), 1, Integer::sum);
                 }
             }
         }

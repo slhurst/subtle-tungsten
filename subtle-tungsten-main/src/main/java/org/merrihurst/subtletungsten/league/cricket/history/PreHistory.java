@@ -240,7 +240,7 @@ public final class PreHistory {
             Map<Division, List<Integer>> tables = new TreeMap<>();
             played.forEach((division, table) -> tables.put(division, table.clubIds()));
             honour(era, season, played, cup);
-            History.Season record = new History.Season(season, tables, cup[0], cup[1], moves, era.points(),
+            History.Season record = new History.Season(season, tables, cup[0], cup[1], moves,
                     era.threeDay() ? 3 : 4);
             evolve(era, season, moves, cup[0]);
             return record;

@@ -16,6 +16,7 @@ import org.merrihurst.subtletungsten.league.competition.CompetitionStructure;
 import org.merrihurst.subtletungsten.league.competition.LeagueTable;
 import org.merrihurst.subtletungsten.league.competition.PlayerMove;
 import org.merrihurst.subtletungsten.league.competition.Rivalries;
+import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
 import org.merrihurst.subtletungsten.league.competition.SeasonMovement;
 import org.merrihurst.subtletungsten.league.competition.Standings;
 import org.merrihurst.subtletungsten.league.finance.GroundRequirement;
@@ -37,9 +38,11 @@ final class RaceCalendar implements CompetitionStructure {
     static final RaceCalendar INSTANCE = new RaceCalendar();
 
     /**
-     * Races in a season, one a week from the first.
+     * Races in a season, a fortnight apart, the last in the season's last week, so that a season ends with its title
+     * decided on the road.
      */
     static final int ROUNDS = 10;
+    static final int WEEKS_APART = 2;
 
     @Override
     public List<Fixture> schedule(Category category, int season, Map<Division, List<Integer>> members,
@@ -51,7 +54,8 @@ final class RaceCalendar implements CompetitionStructure {
             for (Division series : Ladder.PYRAMID.of(category)) {
                 List<Integer> teams = members.getOrDefault(series, List.of()).stream().sorted().toList();
                 if (teams.size() >= 2) {
-                    fixtures.add(new Fixture(id++, season, round, Ladder.GRAND_PRIX, series, 0, teams, true));
+                    int week = SeasonCalendar.WEEKS - WEEKS_APART * (ROUNDS - round);
+                    fixtures.add(new Fixture(id++, season, week, Ladder.GRAND_PRIX, series, 0, teams, true));
                 }
             }
         }

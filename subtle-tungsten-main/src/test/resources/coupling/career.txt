@@ -12,7 +12,6 @@ league.career -> league.cricket.CricketFormats
 league.career -> league.cricket.Cricketer
 league.career -> league.cricket.Matchmaking
 league.career -> league.cricket.Role
-league.career -> league.cricket.SeasonAwards
 league.career -> league.cricket.SeasonReview
 league.career -> model.Category
 league.career -> model.Difficulty

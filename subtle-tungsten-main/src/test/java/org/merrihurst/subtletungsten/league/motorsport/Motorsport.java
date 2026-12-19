@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.league.motorsport;
 
 import java.util.List;
 
+import org.merrihurst.subtletungsten.league.career.SeasonHonours;
 import org.merrihurst.subtletungsten.league.sport.Glossary;
 import org.merrihurst.subtletungsten.league.sport.Sport;
 
@@ -16,7 +17,7 @@ final class Motorsport {
             DriverModel.INSTANCE, Fitness.INSTANCE, Cockpits.INSTANCE,
             Drivers.INSTANCE, Timing.INSTANCE,
             new Glossary("The engineers work on each driver's racecraft and set the car up for the next circuit."),
-            List.of(Garage.SLOT), List.of());
+            List.of(Garage.SLOT), List.of(new Workshop()), SeasonHonours.NONE);
 
     private Motorsport() {
     }

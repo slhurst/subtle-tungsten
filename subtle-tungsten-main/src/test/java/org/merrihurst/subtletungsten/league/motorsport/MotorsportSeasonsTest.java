@@ -22,6 +22,7 @@ import org.merrihurst.subtletungsten.league.competition.PlayerMove;
 import org.merrihurst.subtletungsten.league.sport.StatBook;
 import org.merrihurst.subtletungsten.league.squad.CareerLine;
 import org.merrihurst.subtletungsten.league.squad.CareerRecord;
+import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
 import org.merrihurst.subtletungsten.league.competition.SeasonMovement;
 import org.merrihurst.subtletungsten.league.competition.Standing;
 import org.merrihurst.subtletungsten.league.competition.Standings;
@@ -121,7 +122,7 @@ class MotorsportSeasonsTest {
                     List.of(), fixtureId, random);
             fixtureId += races.size();
             Map<Long, FixtureResult> results = new HashMap<>();
-            for (int week = 1; week <= SPORT.players().fullSeason(); week++) {
+            for (int week = 1; week <= SeasonCalendar.WEEKS; week++) {
                 playWeek(season, week, races, results, random);
             }
             Map<Division, LeagueTable> tables = new HashMap<>();
@@ -347,7 +348,8 @@ class MotorsportSeasonsTest {
             assertEquals(OPENING_BALANCE + posted, ledger.balance());
             assertTrue(ledger.entries().stream().anyMatch(e -> e.category() == MotorsportLine.CAR_DEVELOPMENT));
             long developed = -ledger.total(FIRST_SEASON, MotorsportLine.CAR_DEVELOPMENT);
-            assertEquals(RaceCalendar.ROUNDS * extensions.get(Garage.SLOT).budgets().get(team), developed);
+            // The car is developed every week, races or none
+            assertEquals(SeasonCalendar.WEEKS * extensions.get(Garage.SLOT).budgets().get(team), developed);
         });
     }
 

@@ -54,11 +54,30 @@ class CareerMapperTest {
     }
 
     @Test
-    void aCareersSportIsntSavedButGivenBack() {
+    void aCareersSportIsSavedByName() {
         Career career = Worlds.founded();
         StoredSnapshot snapshot = CareerMapper.encode(career);
-        assertFalse(CareerMapper.decompress(snapshot.data()).contains("\"sport\""));
+        assertTrue(CareerMapper.decompress(snapshot.data()).contains("\"sport\":\"cricket\""));
         assertSame(CricketSport.SPORT, CareerMapper.decode(snapshot).sport());
+    }
+
+    @Test
+    void aCareerOfAnotherSportIsRefused() throws Exception {
+        StoredSnapshot snapshot = CareerMapper.encode(Worlds.founded());
+        String json = json(snapshot).replace("\"sport\":\"cricket\"", "\"sport\":\"motorsport\"");
+        StoredSnapshot other = new StoredSnapshot(snapshot.season(), snapshot.week(), snapshot.seasonStart(),
+                snapshot.formatVersion(), gzip(json));
+        CareerStoreException refused = assertThrows(CareerStoreException.class, () -> CareerMapper.decode(other));
+        assertEquals(CareerMapper.OTHER_SPORT, refused.getMessage());
+    }
+
+    @Test
+    void aCareerNamingNoSportIsRefused() throws Exception {
+        StoredSnapshot snapshot = CareerMapper.encode(Worlds.founded());
+        String json = json(snapshot).replace(",\"sport\":\"cricket\"", "");
+        StoredSnapshot other = new StoredSnapshot(snapshot.season(), snapshot.week(), snapshot.seasonStart(),
+                snapshot.formatVersion(), gzip(json));
+        assertThrows(CareerStoreException.class, () -> CareerMapper.decode(other));
     }
 
     @Test

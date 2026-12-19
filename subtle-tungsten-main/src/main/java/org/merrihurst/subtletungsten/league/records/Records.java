@@ -49,6 +49,10 @@ public final class Records {
      * @param results the full results of the week's fixtures, by fixture id
      */
     public static Career after(Career career, List<Fixture> fixtures, Map<Long, FixtureResult> results) {
+        // The record book, the feats and the matchups are slots a sport keeps only if it lists them
+        if (!career.sport().extensions().contains(RecordBook.EXTENSION)) {
+            return career;
+        }
         RecordBook book = career.extension(RecordBook.EXTENSION);
         // In a settled order, as the first to do something keeps the record from those who only equal it
         for (Fixture fixture : fixtures.stream().sorted(Comparator.comparingLong(Fixture::id)).toList()) {
@@ -106,6 +110,9 @@ public final class Records {
      * @return the records broken in the week that the user would hear of (see {@link #toldOf}), and any new leading run scorer or wicket taker of the user's side
      */
     public static List<NewsItem> news(Career before, Career after, Clubs clubs) {
+        if (!after.sport().extensions().contains(RecordBook.EXTENSION)) {
+            return List.of();
+        }
         List<NewsItem> news = new ArrayList<>();
         for (RecordBook.Mark mark : RecordBook.broken(before.extension(RecordBook.EXTENSION),
                 after.extension(RecordBook.EXTENSION))) {

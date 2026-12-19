@@ -18,6 +18,11 @@ final class Cockpits implements LineUp {
     static final int CARS = 2;
 
     @Override
+    public int size() {
+        return CARS;
+    }
+
+    @Override
     public Selection select(List<Candidate> roster, Fixture fixture) {
         List<Integer> fastest = roster.stream().filter(Candidate::available)
                 .sorted(Comparator.comparingInt((Candidate c) -> c.player().athlete().ability()).reversed()

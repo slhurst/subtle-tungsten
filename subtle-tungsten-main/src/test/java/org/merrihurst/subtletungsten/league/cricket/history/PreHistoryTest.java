@@ -140,9 +140,10 @@ class PreHistoryTest {
     void theFormatsAndPointsChangeThroughTime() {
         assertEquals(3, season(1945).daysPerLongMatch());
         assertEquals(4, season(1946).daysPerLongMatch());
-        assertEquals(PointsSystem.STANDARD, season(2026).points());
-        assertNotEquals(PointsSystem.STANDARD, season(1960).points());
-        assertEquals(2, season(1890).points().fourDay().win());
+        // The points a season's results were worth are its era's, which the history doesn't keep
+        assertEquals(PointsSystem.STANDARD, Era.of(2026).points());
+        assertNotEquals(PointsSystem.STANDARD, Era.of(1960).points());
+        assertEquals(2, Era.of(1890).points().fourDay().win());
         // The one-day game and the T20 join the table when they are invented, and then count in it
         assertEquals(0, Era.of(1904).formats().stream().filter(f -> !CricketFormats.FOUR_DAY.equals(f)).count());
         assertEquals(List.of(CricketFormats.FOUR_DAY, CricketFormats.ONE_DAY), Era.of(1905).formats());

@@ -1,6 +1,8 @@
 package org.merrihurst.subtletungsten.league.sport;
 
 import org.merrihurst.subtletungsten.league.squad.CareerLine;
+import org.merrihurst.subtletungsten.model.league.Fixture;
+import org.merrihurst.subtletungsten.model.league.FixtureResult;
 import org.merrihurst.subtletungsten.model.league.PlayerPerformance;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 
@@ -143,6 +145,14 @@ public interface StatBook {
      * @return a player's figures from one fixture, as a line their career's are added up from
      */
     CareerLine line(PlayerPerformance performance);
+
+    /**
+     * @return who stood out in a fixture, whom a player's accolades count as its player of the match, or empty if
+     * nobody did or the sport names nobody; none unless a sport says otherwise
+     */
+    default Optional<PlayerPerformance> standout(Fixture fixture, FixtureResult result) {
+        return Optional.empty();
+    }
 
     /**
      * @return the columns of a player's figures in brief, as a squad's table shows them after the matches each has
