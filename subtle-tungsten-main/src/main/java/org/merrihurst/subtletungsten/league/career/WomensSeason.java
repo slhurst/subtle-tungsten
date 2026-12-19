@@ -4,7 +4,6 @@ import org.merrihurst.subtletungsten.league.competition.LeagueTable;
 import org.merrihurst.subtletungsten.league.competition.CompetitionStructure;
 import org.merrihurst.subtletungsten.league.competition.CupRoundDraw;
 import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
-import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.league.event.EventPlayer;
 import org.merrihurst.subtletungsten.league.event.PlayedFixture;
 import org.merrihurst.subtletungsten.league.finance.ClubFinances;
@@ -154,7 +153,7 @@ public final class WomensSeason {
         });
         // The men's fixtures are made first, and the women's fit around them
         List<Fixture> fixtures = career.sport().structure().schedule(Category.WOMEN, career.season(), members,
-                new Clubs(repository, view(career)).rivalries(), competition.lastFourDay(),
+                new Clubs(repository, view(career)).rivalries(), competition.carried(),
                 career.competition().fixtures(), competition.nextFixtureId(),
                 Streams.of(career.seed(), Purpose.WOMEN, career.season(), SCHEDULE));
         // Each woman starts the season as the men do, in a form of her own
@@ -415,11 +414,10 @@ public final class WomensSeason {
         Competition competition = women.competition();
         List<Honour> honours = new ArrayList<>(competition.honours());
         honours.add(new Honour(career.season(), champions, competition.cup().winner(), movement.moves()));
-        List<Fixture> fourDay = competition.fixtures().stream()
-                .filter(f -> !f.isCup() && CricketFormats.FOUR_DAY.equals(f.format())).toList();
+        List<Fixture> followed = career.sport().structure().carriedOver(competition.fixtures());
         // A side that went into administration late on starts the next season down
         Competition next = new Competition(divisions, List.of(), List.of(), competition.deductions().stream()
-                .filter(d -> d.season() > career.season()).toList(), CupState.start(), fourDay,
+                .filter(d -> d.season() > career.season()).toList(), CupState.start(), followed,
                 competition.nextFixtureId(), honours, competition.rivalries());
         Career ended = WomensMoney.prizes(career.withWomen(new Women(next, women.market(), women.outside())), tables,
                 movement.moves());

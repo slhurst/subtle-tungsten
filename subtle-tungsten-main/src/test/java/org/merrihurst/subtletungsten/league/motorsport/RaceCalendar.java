@@ -8,7 +8,6 @@ import java.util.function.ToDoubleFunction;
 import java.util.random.RandomGenerator;
 
 import org.merrihurst.subtletungsten.league.competition.CompetitionStructure;
-import org.merrihurst.subtletungsten.league.competition.CupRoundDraw;
 import org.merrihurst.subtletungsten.league.competition.LeagueTable;
 import org.merrihurst.subtletungsten.league.competition.Rivalries;
 import org.merrihurst.subtletungsten.league.competition.SeasonMovement;
@@ -23,7 +22,8 @@ import org.merrihurst.subtletungsten.model.league.Rivalry;
 
 /**
  * The motorsport's competitions: a calendar of races at circuits of their own, with every team of a series in each, no
- * cup, and no team moving between series.
+ * cup, which it needn't say anything of, and no team moving between series. Nothing carries over from one season's
+ * calendar to the next.
  */
 final class RaceCalendar implements CompetitionStructure {
 
@@ -35,25 +35,8 @@ final class RaceCalendar implements CompetitionStructure {
     static final int ROUNDS = 10;
 
     @Override
-    public int cupRounds() {
-        return 0;
-    }
-
-    @Override
-    public String cupRoundLabel(int round) {
-        throw new IllegalArgumentException("A motorsport has no cup");
-    }
-
-    @Override
-    public CupRoundDraw drawCup(Category category, int round, int season, List<Integer> through,
-                                List<Integer> outside, Map<Division, List<Integer>> members, long firstFixtureId,
-                                RandomGenerator random) {
-        throw new UnsupportedOperationException("A motorsport has no cup");
-    }
-
-    @Override
     public List<Fixture> schedule(Category category, int season, Map<Division, List<Integer>> members,
-                                  List<Rivalry> rivalries, List<Fixture> lastFourDay, List<Fixture> alongside,
+                                  List<Rivalry> rivalries, List<Fixture> carried, List<Fixture> alongside,
                                   long firstFixtureId, RandomGenerator random) {
         List<Fixture> fixtures = new ArrayList<>();
         long id = firstFixtureId;

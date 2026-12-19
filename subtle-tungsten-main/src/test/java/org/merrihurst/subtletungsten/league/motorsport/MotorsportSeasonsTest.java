@@ -332,7 +332,8 @@ class MotorsportSeasonsTest {
     @Test
     void aMotorsportHasNoCup() {
         assertEquals(0, SPORT.structure().cupRounds());
-        assertThrows(UnsupportedOperationException.class, () -> SPORT.structure().drawCup(Category.MEN, 1,
+        assertEquals(List.of(), SPORT.structure().carriedOver(PLAYED.getFirst().races()));
+        assertThrows(IllegalStateException.class, () -> SPORT.structure().drawCup(Category.MEN, 1,
                 FIRST_SEASON, List.of(), List.of(), Map.of(), 1, new SplittableRandom(1)));
     }
 }
