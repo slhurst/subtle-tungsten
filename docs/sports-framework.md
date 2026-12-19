@@ -516,12 +516,17 @@ Add what later phases need to know here: where a seam ended up different from th
   the templates, in the app.
 - **Tests.** A test of a core package that needs no sport moved to the core's tests (the motorsport, and the pure
   rules, whose divisions are a made-up pyramid on every level, `model.Tiers`, and the tests of a career's rules that
-  hold for any sport, which found their careers with the motorsport's `career.motorsport.Careers`); one that plays cricket's career, or asserts what only the county pyramid has (the cup,
-  cricket's wages against the board's budgets, which `WageBudgetTest` holds and the motorsport's drivers' wages don't
-  meet), or times cricket's matches (`ContinueSpeedTest`), stayed in `subtle-tungsten-main` under its core package, which on the
+  hold for any sport, which found their careers with the motorsport's `career.motorsport.Careers`); one that plays cricket's career, or asserts what only the county pyramid has (the cup),
+  or times cricket's matches (`ContinueSpeedTest`), stayed in `subtle-tungsten-main` under its core package, which on the
   class path still sees what's package-private (which a `module-info` would forbid, so the modules have none). So the core's own tests cover only about 60% of its lines: the core's
   coverage is checked by `subtle-tungsten-main`, against the core's classes, with both modules' tests (JaCoCo's Ant
   `check`, at every module's limits), and `career-core` checks none of its own.
+- **Squads are cricket's size.** The market's roster limits (`MarketRules.MIN_ROSTER` and `MAX_ROSTER`), the size a
+  computer club fills to and the eleven starters it judges signings by (`ComputerMarket`), and the squads a world is
+  made with (`world.Standard`) are cricket's, so the motorsport's teams carry some 28 drivers for their two cars. Its
+  teams are founded rich (`Founding.OPENING_BALANCES`), their owners' money paying for those drivers, so that the board's
+  wage budget covers most teams' bills as it does cricket's clubs' (each sport has a `WageBudgetTest`). A sport's squad
+  sizes would be a seam of their own.
 - **The cricket side stays as it was, for now.** The target's `cricket-engine` (model, engine, match, simulate),
   `cricket-career` (`league.cricket`) and app are still `subtle-tungsten-api` and `subtle-tungsten-main`. Splitting
   them is cricket's own tidying and changes nothing for a second sport, and it waits on: `engine.InningsCalculator`
