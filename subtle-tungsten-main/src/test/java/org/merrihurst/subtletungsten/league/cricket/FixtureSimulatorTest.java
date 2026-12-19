@@ -55,7 +55,7 @@ class FixtureSimulatorTest {
     private final FixtureSimulator simulator = new FixtureSimulator(new RainForecast());
 
     private static FixtureSetup t20(long id) {
-        return LeagueFixtures.setup(id, CompetitionFormat.T20, PitchType.BALANCED, 0);
+        return LeagueFixtures.setup(id, CricketFormats.T20, PitchType.BALANCED, 0);
     }
 
     /**
@@ -88,7 +88,7 @@ class FixtureSimulatorTest {
 
     @Test
     void fixturesPlayedInParallelComeOutAsTheyDoOneByOne() {
-        List<FixtureSetup> setups = Stream.of(CompetitionFormat.values())
+        List<FixtureSetup> setups = CricketFormats.ALL.stream()
                 .flatMap(format -> LongStream.range(0, 4)
                         .mapToObj(id -> LeagueFixtures.setup(id, format, PitchType.GREEN_SEAMER, 0)))
                 .toList();
@@ -100,7 +100,7 @@ class FixtureSimulatorTest {
 
     @Test
     void theMatchIsAtTheSetupsGroundAndOnlyAHomeSideChangesHowItPlays() {
-        FixtureSetup neutral = LeagueFixtures.setup(1, CompetitionFormat.ONE_DAY, PitchType.BALANCED, 0);
+        FixtureSetup neutral = LeagueFixtures.setup(1, CricketFormats.ONE_DAY, PitchType.BALANCED, 0);
         MatchGround home = new MatchGround("Kent's ground", Boundary.REFERENCE, OptionalLong.of(LeagueFixtures.KENT));
         MatchGround neitherSides = new MatchGround("Lord's", Boundary.REFERENCE, OptionalLong.empty());
 
@@ -116,7 +116,7 @@ class FixtureSimulatorTest {
 
     @Test
     void aDerbysNervesChangeHowItPlaysAndNoneChangeNothing() {
-        FixtureSetup setup = LeagueFixtures.setup(1, CompetitionFormat.ONE_DAY, PitchType.BALANCED, 0);
+        FixtureSetup setup = LeagueFixtures.setup(1, CricketFormats.ONE_DAY, PitchType.BALANCED, 0);
         Map<Integer, Double> nervous = new HashMap<>();
         Stream.concat(setup.home().xi().stream(), setup.away().xi().stream())
                 .forEach(p -> nervous.put(p.id(), Temperament.MOST_NERVES));
@@ -134,7 +134,7 @@ class FixtureSimulatorTest {
 
     @Test
     void confidenceFromEarlierMatchesChangesHowItPlaysAndNoneChangesNothing() {
-        FixtureSetup setup = LeagueFixtures.setup(1, CompetitionFormat.ONE_DAY, PitchType.BALANCED, 0);
+        FixtureSetup setup = LeagueFixtures.setup(1, CricketFormats.ONE_DAY, PitchType.BALANCED, 0);
         Map<Integer, Double> confidence = new HashMap<>();
         setup.home().xi().forEach(p -> confidence.put(p.id(), 0.8));
         setup.away().xi().forEach(p -> confidence.put(p.id(), 0.0));
@@ -153,7 +153,7 @@ class FixtureSimulatorTest {
 
     @Test
     void aShortRopeChangesHowItPlaysThoughItsNeitherSides() {
-        FixtureSetup neutral = LeagueFixtures.setup(1, CompetitionFormat.ONE_DAY, PitchType.BALANCED, 0);
+        FixtureSetup neutral = LeagueFixtures.setup(1, CricketFormats.ONE_DAY, PitchType.BALANCED, 0);
         MatchGround small = new MatchGround("The Rec", Boundary.round(62), OptionalLong.empty());
 
         FixtureSimulator.Simulation atSmall = simulator.simulate(neutral.withGround(small));
@@ -165,7 +165,7 @@ class FixtureSimulatorTest {
 
     @Test
     void aFixturesGroundIsTheHomeClubsOrNeitherSides() {
-        FixtureSetup setup = LeagueFixtures.setup(1, CompetitionFormat.ONE_DAY, PitchType.BALANCED, 0);
+        FixtureSetup setup = LeagueFixtures.setup(1, CricketFormats.ONE_DAY, PitchType.BALANCED, 0);
         MatchGround visitors = new MatchGround("Essex's ground", Boundary.round(70),
                 OptionalLong.of(LeagueFixtures.ESSEX));
 
@@ -183,7 +183,7 @@ class FixtureSimulatorTest {
 
     @Test
     void thePerformancesAddUpToTheScores() {
-        FixtureSetup setup = LeagueFixtures.setup(3, CompetitionFormat.FOUR_DAY, PitchType.ROAD, 0);
+        FixtureSetup setup = LeagueFixtures.setup(3, CricketFormats.FOUR_DAY, PitchType.ROAD, 0);
 
         FixtureSimulator.Simulation simulation = simulator.simulate(setup);
         FixtureResult result = simulation.played().result();
@@ -216,7 +216,7 @@ class FixtureSimulatorTest {
         // The computer's captain declares for both sides, whichever the match calls its player team, as a captain who
         // never declared would leave one side batting on in every fixture
         for (int clubId : new int[]{LeagueFixtures.KENT, LeagueFixtures.ESSEX}) {
-            FixtureSimulator.Simulation declared = first(CompetitionFormat.FOUR_DAY, 0,
+            FixtureSimulator.Simulation declared = first(CricketFormats.FOUR_DAY, 0,
                     s -> s.match().inningses().stream()
                             .anyMatch(i -> i.isDeclared() && i.getBattingTeam().id() == clubId));
             assertNotNull(declared, "club " + clubId);
@@ -225,7 +225,7 @@ class FixtureSimulatorTest {
 
     @Test
     void eachInningsIsKeptWithItsBestBattingAndBowling() {
-        FixtureSetup setup = LeagueFixtures.setup(3, CompetitionFormat.FOUR_DAY, PitchType.ROAD, 0);
+        FixtureSetup setup = LeagueFixtures.setup(3, CricketFormats.FOUR_DAY, PitchType.ROAD, 0);
 
         FixtureSimulator.Simulation simulation = simulator.simulate(setup);
         FixtureResult result = simulation.played().result();
@@ -298,7 +298,7 @@ class FixtureSimulatorTest {
                         .bowling(1, BowlingArm.RIGHT, Cricketer.player(p).bowlingAttributes().style())
                         .keeper(Cricketer.player(p).wicketkeeper()).build()),
                 p.age(), p.nationality(), p.overseas(), p.potential())).toList();
-        FixtureSetup base = LeagueFixtures.setup(1, CompetitionFormat.FOUR_DAY, PitchType.BALANCED, 0);
+        FixtureSetup base = LeagueFixtures.setup(1, CricketFormats.FOUR_DAY, PitchType.BALANCED, 0);
         FixtureSetup setup = new FixtureSetup(base.fixture(), base.home(),
                 new FixtureSide(LeagueFixtures.ESSEX, "Essex", rabbits, null), PitchType.BALANCED, base.seed(),
                 new Influences(false, false, false, true), Map.of(), Injuries.OFF, MatchGround.NEUTRAL,
@@ -327,7 +327,7 @@ class FixtureSimulatorTest {
 
     @Test
     void anInjuryLastsThroughTheMatch() {
-        FixtureSetup setup = LeagueFixtures.setup(2, CompetitionFormat.FOUR_DAY, PitchType.BALANCED, 0);
+        FixtureSetup setup = LeagueFixtures.setup(2, CricketFormats.FOUR_DAY, PitchType.BALANCED, 0);
         // Essex's strike bowler, who is sure to break down in his first over
         int id = LeagueFixtures.ESSEX * 100 + 9;
 
@@ -354,7 +354,7 @@ class FixtureSimulatorTest {
         // The risk is raised so that a handful of matches is enough to tell tired from fresh. The slow test below
         // checks that the real risk is rare.
         Injuries likely = Injuries.withOverRiskTimes(PROBE_RISK);
-        FixtureSetup setup = LeagueFixtures.setup(7, CompetitionFormat.FOUR_DAY, PitchType.BALANCED, 0);
+        FixtureSetup setup = LeagueFixtures.setup(7, CricketFormats.FOUR_DAY, PitchType.BALANCED, 0);
 
         long usual = injuredIn(setup, likely, Map.of(), PROBE_MATCHES);
         long tired = injuredIn(setup, likely, tiredBowlers(), PROBE_MATCHES);
@@ -366,7 +366,7 @@ class FixtureSimulatorTest {
     @Test
     @Slow
     void injuriesAreRareButHappenAndTheOlderAndTiredAreHurtMore() {
-        FixtureSetup setup = LeagueFixtures.setup(7, CompetitionFormat.FOUR_DAY, PitchType.BALANCED, 0);
+        FixtureSetup setup = LeagueFixtures.setup(7, CricketFormats.FOUR_DAY, PitchType.BALANCED, 0);
         long usual = LongStream.range(0, 100)
                 .filter(i -> !simulator.play(withSeed(setup, (int) i).withInjuries(Injuries.ON)).injured().isEmpty())
                 .count();
@@ -414,7 +414,7 @@ class FixtureSimulatorTest {
 
     @Test
     void battersRetireHurtAndThoseWhoCantComeBackAreInjured() {
-        FixtureSetup setup = withReserves(LeagueFixtures.setup(3, CompetitionFormat.FOUR_DAY, PitchType.BALANCED, 0))
+        FixtureSetup setup = withReserves(LeagueFixtures.setup(3, CricketFormats.FOUR_DAY, PitchType.BALANCED, 0))
                 .withInjuries(Injuries.withKnockRiskTimes(60));
 
         FixtureSimulator.Simulation simulation = simulator.simulate(setup);
@@ -437,7 +437,7 @@ class FixtureSimulatorTest {
     @Test
     @Slow
     void aBatterRetiresHurtOnlyEveryFewFourDayMatches() {
-        FixtureSetup setup = LeagueFixtures.setup(7, CompetitionFormat.FOUR_DAY, PitchType.BALANCED, 0);
+        FixtureSetup setup = LeagueFixtures.setup(7, CricketFormats.FOUR_DAY, PitchType.BALANCED, 0);
         int matches = 40;
         long retirements = LongStream.range(0, matches)
                 .map(i -> simulator.simulate(withSeed(setup, (int) i).withInjuries(Injuries.ON)).match().inningses()
@@ -453,7 +453,7 @@ class FixtureSimulatorTest {
     @Test
     void aSidesReservesLeaveOutAnyoneNamedLikeAPlayer() {
         Reserves reserves = FixtureSimulator.reservesOf(withReserves(
-                LeagueFixtures.setup(3, CompetitionFormat.FOUR_DAY, PitchType.BALANCED, 0)));
+                LeagueFixtures.setup(3, CricketFormats.FOUR_DAY, PitchType.BALANCED, 0)));
 
         assertEquals(List.of("Kent 12"), reserves.sides().get((long) LeagueFixtures.KENT).stream()
                 .map(Player::name).toList());
@@ -487,7 +487,7 @@ class FixtureSimulatorTest {
     @Test
     void aTiredBowlerBowlsLess() {
         int id = LeagueFixtures.ESSEX * 100 + 9;
-        FixtureSetup setup = LeagueFixtures.setup(6, CompetitionFormat.FOUR_DAY, PitchType.BALANCED, 0)
+        FixtureSetup setup = LeagueFixtures.setup(6, CricketFormats.FOUR_DAY, PitchType.BALANCED, 0)
                 .withInfluences(Influences.NONE);
 
         long fresh = oversBy(simulator.simulate(setup), "Essex 10");
@@ -508,7 +508,7 @@ class FixtureSimulatorTest {
 
     @Test
     void rainCanWashOutAMatch() {
-        PlayedFixture washedOut = first(CompetitionFormat.T20, 0,
+        PlayedFixture washedOut = first(CricketFormats.T20, 0,
                 s -> s.played().result().classification().status() == Classification.Status.NOT_STARTED).played();
 
         assertEquals(0, washedOut.result().daysPlayed());
@@ -517,7 +517,7 @@ class FixtureSimulatorTest {
 
     @Test
     void rainCanLeaveAMatchWithoutAResult() {
-        PlayedFixture noResult = first(CompetitionFormat.ONE_DAY, 0,
+        PlayedFixture noResult = first(CricketFormats.ONE_DAY, 0,
                 s -> s.played().result().classification().status() == Classification.Status.UNFINISHED).played();
 
         assertEquals("No result", noResult.result().summary());
@@ -526,7 +526,7 @@ class FixtureSimulatorTest {
 
     @Test
     void rainCanReviseATarget() {
-        Match match = first(CompetitionFormat.T20, 0,
+        Match match = first(CricketFormats.T20, 0,
                 s -> s.played().result().summary().contains("(DLS method)")).match();
 
         assertTrue(match.isComplete());
@@ -539,10 +539,10 @@ class FixtureSimulatorTest {
         // short in the league may yet finish in the cup, and the reserve day may be washed out too. The first played
         // on both days counts both
         FixtureSimulator.Simulation cup = LongStream.range(0, 3000)
-                .mapToObj(id -> simulator.simulate(LeagueFixtures.setup(id, CompetitionFormat.ONE_DAY,
+                .mapToObj(id -> simulator.simulate(LeagueFixtures.setup(id, CricketFormats.ONE_DAY,
                         PitchType.BALANCED, 0)))
                 .filter(s -> s.played().result().classification().status() == Classification.Status.UNFINISHED)
-                .map(s -> LeagueFixtures.setup(s.match().id(), CompetitionFormat.ONE_DAY, PitchType.BALANCED, 1))
+                .map(s -> LeagueFixtures.setup(s.match().id(), CricketFormats.ONE_DAY, PitchType.BALANCED, 1))
                 .map(setup -> Map.entry(setup, simulator.simulate(setup)))
                 .filter(e -> e.getValue().match().weather().equals(simulator.reserveDayWeatherOf(
                         MatchType.FIFTY_OVER, e.getKey().groundkeeping(), e.getKey().seed()))
@@ -558,7 +558,7 @@ class FixtureSimulatorTest {
     @Test
     void theGroundsPitchFollowsItsLeaning() {
         long dustbowls = LongStream.range(0, 20)
-                .mapToObj(id -> simulator.simulate(LeagueFixtures.setup(id, CompetitionFormat.T20,
+                .mapToObj(id -> simulator.simulate(LeagueFixtures.setup(id, CricketFormats.T20,
                         PitchType.DUSTBOWL, 0)).match().surface().type())
                 .filter(PitchType.DUSTBOWL::equals)
                 .count();
@@ -568,9 +568,9 @@ class FixtureSimulatorTest {
 
     @Test
     void theReserveDaysWeatherAndCoinAreTheOnesASimulationDraws() {
-        FixtureSimulator.Simulation league = first(CompetitionFormat.ONE_DAY, 0,
+        FixtureSimulator.Simulation league = first(CricketFormats.ONE_DAY, 0,
                 s -> s.played().result().classification().status() == Classification.Status.NOT_STARTED);
-        FixtureSetup cup = LeagueFixtures.setup(league.match().id(), CompetitionFormat.ONE_DAY, PitchType.BALANCED, 1);
+        FixtureSetup cup = LeagueFixtures.setup(league.match().id(), CricketFormats.ONE_DAY, PitchType.BALANCED, 1);
 
         Match replayed = simulator.simulate(cup).match();
 
@@ -583,9 +583,9 @@ class FixtureSimulatorTest {
 
     @Test
     void aWashoutOnTheReserveDayIsStillSettled() {
-        FixtureSimulator.Simulation league = first(CompetitionFormat.ONE_DAY, 0,
+        FixtureSimulator.Simulation league = first(CricketFormats.ONE_DAY, 0,
                 s -> s.played().result().classification().status() == Classification.Status.NOT_STARTED);
-        FixtureSetup cup = LeagueFixtures.setup(league.match().id(), CompetitionFormat.ONE_DAY, PitchType.BALANCED, 1);
+        FixtureSetup cup = LeagueFixtures.setup(league.match().id(), CricketFormats.ONE_DAY, PitchType.BALANCED, 1);
         int hurt = cup.home().xi().getFirst().id();
 
         PlayedFixture played = simulator.playedOnReserveDay(cup, league.match(), 1, Set.of(hurt));
@@ -597,7 +597,7 @@ class FixtureSimulatorTest {
 
     @Test
     void everyWicketTheBowlerIsCreditedWithIsKeptForTheHeadToHead() {
-        FixtureSetup setup = LeagueFixtures.setup(3, CompetitionFormat.FOUR_DAY, PitchType.ROAD, 0);
+        FixtureSetup setup = LeagueFixtures.setup(3, CricketFormats.FOUR_DAY, PitchType.ROAD, 0);
 
         FixtureResult result = simulator.simulate(setup).played().result();
 

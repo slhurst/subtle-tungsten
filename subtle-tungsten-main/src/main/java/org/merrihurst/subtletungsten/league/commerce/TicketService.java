@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.league.commerce;
 
 import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.Clubs;
+import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.league.finance.AttendanceModel;
 import org.merrihurst.subtletungsten.league.finance.Concessions;
 import org.merrihurst.subtletungsten.league.finance.MatchDay;
@@ -81,7 +82,7 @@ public class TicketService {
         int capacity = names.capacity(club);
         List<Double> fills = career.money().fills().getOrDefault(club, List.of());
         List<FormatReport> formats = new ArrayList<>();
-        for (CompetitionFormat format : CompetitionFormat.values()) {
+        for (CompetitionFormat format : CricketFormats.ALL) {
             formats.add(formatReport(format, prices.price(format), usual.price(format), support, capacity));
         }
         return new Report(prices, career.money().commerce().chosenPrices().containsKey(club),
@@ -152,7 +153,7 @@ public class TicketService {
     static Career set(Career career, TicketPrices prices) {
         int club = Edits.club(career);
         TicketPrices usual = TicketPrices.usual(career.competition().divisions().get(club));
-        for (CompetitionFormat format : CompetitionFormat.values()) {
+        for (CompetitionFormat format : CricketFormats.ALL) {
             long price = prices.price(format);
             long cheapest = cheapest(usual.price(format));
             long dearest = dearest(usual.price(format));
@@ -171,11 +172,7 @@ public class TicketService {
      * @return the format's name as it starts a sentence
      */
     public static String label(CompetitionFormat format) {
-        return switch (format) {
-            case FOUR_DAY -> "Four-day";
-            case ONE_DAY -> "One-day";
-            case T20 -> "T20";
-        };
+        return CricketFormats.pick(format, "Four-day", "One-day", "T20");
     }
 
     /**

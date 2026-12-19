@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.simulate;
 
+import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.league.cricket.CricketTable;
 import org.jooq.CloseableDSLContext;
 import org.jooq.impl.DSL;
@@ -47,10 +48,10 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.TreeMap;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.stream.IntStream;
 
 /**
@@ -273,18 +274,18 @@ public final class EconomyRunner {
             }
             Map<Integer, double[]> points = new HashMap<>();
             members.forEach(club -> points.put(club, new double[3]));
-            for (CompetitionFormat format : CompetitionFormat.values()) {
+            for (CompetitionFormat format : CricketFormats.ALL) {
                 List<Fixture> fixtures = career.competition().fixtures().stream()
                         .filter(f -> f.format() == format).toList();
                 LeagueTable table = LeagueTable.of(division, members, fixtures, results, List.of(),
                         PointsSystem.STANDARD, CricketTable.RULES, new java.util.Random(0));
                 for (Standing standing : table.standings()) {
-                    points.get(standing.clubId())[format.ordinal()] = standing.points();
+                    points.get(standing.clubId())[format.rank()] = standing.points();
                 }
             }
             shares.add(EconomyReport.sharesOf(points.values().stream()
-                    .map(p -> new EconomyReport.FormatPoints(p[CompetitionFormat.FOUR_DAY.ordinal()],
-                            p[CompetitionFormat.ONE_DAY.ordinal()], p[CompetitionFormat.T20.ordinal()])).toList()));
+                    .map(p -> new EconomyReport.FormatPoints(p[CricketFormats.FOUR_DAY.rank()],
+                            p[CricketFormats.ONE_DAY.rank()], p[CricketFormats.T20.rank()])).toList()));
         });
         return EconomyReport.average(shares);
     }

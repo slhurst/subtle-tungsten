@@ -5,6 +5,7 @@ import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.Clubs;
 import org.merrihurst.subtletungsten.league.career.Worlds;
 import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
+import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.league.cricket.CricketStatBook;
 import org.merrihurst.subtletungsten.league.cricket.SeasonReview;
 import org.merrihurst.subtletungsten.league.sport.StatBook;
@@ -49,8 +50,8 @@ class SeasonFiguresViewTest {
     void aSeasonLineNamesEveryClubAndCountsTheOvers() {
         CareerLine line = new CareerLine(4, 6, 4, 200, 300, 90, 125, 80, 5, 3, 2, 0);
         CareerRecord record = new CareerRecord(List.of(
-                new CareerRecord.Entry(2028, 18, CountyPyramid.ONE, CompetitionFormat.T20, line),
-                new CareerRecord.Entry(2028, 3, CountyPyramid.TWO, CompetitionFormat.T20, line)));
+                new CareerRecord.Entry(2028, 18, CountyPyramid.ONE, CricketFormats.T20, line),
+                new CareerRecord.Entry(2028, 3, CountyPyramid.TWO, CricketFormats.T20, line)));
         List<SquadController.SeasonFigures> seasons = SquadController.seasons(record, NAMES);
         assertEquals(1, seasons.size());
         SquadController.SeasonFigures season = seasons.getFirst();

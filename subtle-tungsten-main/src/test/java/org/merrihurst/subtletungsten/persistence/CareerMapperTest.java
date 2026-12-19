@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.persistence;
 
 import org.merrihurst.subtletungsten.league.cricket.CricketFigures;
+import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.league.cricket.ScoreSummary;
 import org.merrihurst.subtletungsten.league.records.Feats;
@@ -86,15 +87,15 @@ class CareerMapperTest {
     @Test
     void playersFiguresReadBackAsTheyWere() {
         Career career = withRecords(Map.of(7, new CareerRecord(List.of(
-                new CareerRecord.Entry(2027, 4, CountyPyramid.TWO, CompetitionFormat.T20, LINE),
-                new CareerRecord.Entry(2028, 5, null, CompetitionFormat.FOUR_DAY, LINE)))));
+                new CareerRecord.Entry(2027, 4, CountyPyramid.TWO, CricketFormats.T20, LINE),
+                new CareerRecord.Entry(2028, 5, null, CricketFormats.FOUR_DAY, LINE)))));
         assertEquals(career.squads().records(), CareerMapper.decode(CareerMapper.encode(career)).squads().records());
     }
 
     @Test
     void playersFiguresAreSavedAsBareNumbers() throws Exception {
         Career career = withRecords(Map.of(7, new CareerRecord(List.of(
-                new CareerRecord.Entry(2027, 4, null, CompetitionFormat.T20, LINE)))));
+                new CareerRecord.Entry(2027, 4, null, CricketFormats.T20, LINE)))));
         String json = json(CareerMapper.encode(career));
         assertTrue(json.contains("[2027,4,null,\"T20\",3,4,2,120,150,70,60,45,3,2,1,1]"), "an entry is an array");
     }
@@ -103,7 +104,7 @@ class CareerMapperTest {
     void theRunsOfTheBestFiguresFollowTheOtherNumbersWhereKnown() throws Exception {
         CareerLine known = new CareerLine(3, 4, 2, 120, 150, 70, 60, 45, 3, 2, 1, 1, 17);
         Career career = withRecords(Map.of(7, new CareerRecord(List.of(
-                new CareerRecord.Entry(2027, 4, null, CompetitionFormat.T20, known)))));
+                new CareerRecord.Entry(2027, 4, null, CricketFormats.T20, known)))));
         StoredSnapshot saved = CareerMapper.encode(career);
         assertTrue(json(saved).contains("[2027,4,null,\"T20\",3,4,2,120,150,70,60,45,3,2,1,1,17]"));
         assertEquals(career.squads().records(), CareerMapper.decode(saved).squads().records());
@@ -123,7 +124,7 @@ class CareerMapperTest {
     @Test
     void figuresWithTooManyNumbersAreRefused() throws Exception {
         Career career = withRecords(Map.of(7, new CareerRecord(List.of(
-                new CareerRecord.Entry(2027, 4, null, CompetitionFormat.T20, LINE)))));
+                new CareerRecord.Entry(2027, 4, null, CricketFormats.T20, LINE)))));
         String json = json(CareerMapper.encode(career));
         for (String damaged : new String[]{json.replace("3,2,1,1]", "3,2,1,1,9,9]"), json.replace("3,2,1,1]", "3,2,1]"),
                 json.replace("[2027,4,null,\"T20\",3", "[2027,4,null,\"T20\",\"x\""),
@@ -232,7 +233,7 @@ class CareerMapperTest {
     @Test
     void figuresThatArentAnArrayAreRefused() throws Exception {
         Career career = withRecords(Map.of(7, new CareerRecord(List.of(
-                new CareerRecord.Entry(2027, 4, CountyPyramid.ONE, CompetitionFormat.T20, LINE)))));
+                new CareerRecord.Entry(2027, 4, CountyPyramid.ONE, CricketFormats.T20, LINE)))));
         String json = json(CareerMapper.encode(career));
         String objects = json.replace("[2027,4,\"ONE\",\"T20\",3,4,2,120,150,70,60,45,3,2,1,1]",
                 "{\"division\":\"ONE\",\"format\":\"T20\",\"line\":{\"matches\":3}}");

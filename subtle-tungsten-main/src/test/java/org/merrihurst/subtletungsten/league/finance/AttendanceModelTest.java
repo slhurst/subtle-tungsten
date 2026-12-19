@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.league.finance;
 
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
+import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.model.Weather;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 
@@ -16,7 +17,7 @@ class AttendanceModelTest {
     private static final Support AWAY = new Support(500_000, Popularity.ORDINARY, CountyPyramid.ONE);
 
     private static MatchDay t20() {
-        return MatchDay.of(CompetitionFormat.T20, HOME, AWAY, 25, 30_000);
+        return MatchDay.of(CricketFormats.T20, HOME, AWAY, 25, 30_000);
     }
 
     private static double demand(MatchDay match) {
@@ -26,23 +27,23 @@ class AttendanceModelTest {
     @Test
     void shortFormatsDrawTheMost() {
         double t20 = demand(t20());
-        double oneDay = demand(MatchDay.of(CompetitionFormat.ONE_DAY, HOME, AWAY, 25, 30_000)
+        double oneDay = demand(MatchDay.of(CricketFormats.ONE_DAY, HOME, AWAY, 25, 30_000)
                 .withDay(DayOfWeek.FRIDAY, false));
-        double fourDay = demand(MatchDay.of(CompetitionFormat.FOUR_DAY, HOME, AWAY, 19, 30_000)
+        double fourDay = demand(MatchDay.of(CricketFormats.FOUR_DAY, HOME, AWAY, 19, 30_000)
                 .withDay(DayOfWeek.FRIDAY, false));
         assertTrue(t20 > oneDay && oneDay > fourDay);
     }
 
     @Test
     void deadLastDayDrawsFewer() {
-        MatchDay day = MatchDay.of(CompetitionFormat.FOUR_DAY, HOME, AWAY, 19, 30_000);
+        MatchDay day = MatchDay.of(CricketFormats.FOUR_DAY, HOME, AWAY, 19, 30_000);
         assertEquals(demand(day), demand(day.asLastDay(true)), 0.001);
         assertTrue(demand(day.asLastDay(false)) < demand(day.asLastDay(true)));
     }
 
     @Test
     void aFourDayMatchsCrowdThinsAsItWearsOn() {
-        MatchDay day = MatchDay.of(CompetitionFormat.FOUR_DAY, HOME, AWAY, 19, 30_000);
+        MatchDay day = MatchDay.of(CricketFormats.FOUR_DAY, HOME, AWAY, 19, 30_000);
         double total = 0;
         for (int d = 0; d < 4; d++) {
             total += demand(day.withDayOfMatch(d));
@@ -58,7 +59,7 @@ class AttendanceModelTest {
 
     @Test
     void aMatchOverEarlyEndsOnItsOwnLastDay() {
-        MatchDay second = MatchDay.of(CompetitionFormat.FOUR_DAY, HOME, AWAY, 19, 30_000).withDayOfMatch(1);
+        MatchDay second = MatchDay.of(CricketFormats.FOUR_DAY, HOME, AWAY, 19, 30_000).withDayOfMatch(1);
         assertEquals(demand(second), demand(second.asLastDay(true)), 0.001, "a result on the second day");
         assertEquals(demand(second) * AttendanceModel.DEAD_LAST_DAY, demand(second.asLastDay(false)), 0.001);
         assertThrows(IllegalArgumentException.class, () -> second.withDayOfMatch(-1));
@@ -94,7 +95,7 @@ class AttendanceModelTest {
 
     @Test
     void crowdIsCappedAtTheGround() {
-        Attendance small = AttendanceModel.attendance(MatchDay.of(CompetitionFormat.T20, HOME, AWAY, 25, 100),
+        Attendance small = AttendanceModel.attendance(MatchDay.of(CricketFormats.T20, HOME, AWAY, 25, 100),
                 new Random(1));
         assertEquals(100, small.crowd());
         assertTrue(small.soldOut());
@@ -106,17 +107,17 @@ class AttendanceModelTest {
     @Test
     void villageDrawnAgainstTheTopTierPacksItsGreen() {
         Support village = new Support(3_000, Popularity.ORDINARY, null);
-        MatchDay big = MatchDay.of(CompetitionFormat.ONE_DAY, village, HOME, 6, 100_000).asCupTie(false);
-        MatchDay local = MatchDay.of(CompetitionFormat.ONE_DAY, village, village, 6, 100_000).asCupTie(false);
+        MatchDay big = MatchDay.of(CricketFormats.ONE_DAY, village, HOME, 6, 100_000).asCupTie(false);
+        MatchDay local = MatchDay.of(CricketFormats.ONE_DAY, village, village, 6, 100_000).asCupTie(false);
         assertTrue(demand(big) > 3 * demand(local));
     }
 
     @Test
     void neutralGroundDrawsFromBothSidesAtTheHigherPrice() {
         Support lower = new Support(1_000_000, Popularity.ORDINARY, CountyPyramid.FOUR);
-        MatchDay fin = MatchDay.of(CompetitionFormat.ONE_DAY, lower, HOME, 25, 100_000).asCupTie(true);
+        MatchDay fin = MatchDay.of(CricketFormats.ONE_DAY, lower, HOME, 25, 100_000).asCupTie(true);
         assertEquals(25, AttendanceModel.fairPrice(fin));
-        MatchDay other = MatchDay.of(CompetitionFormat.ONE_DAY, HOME, lower, 25, 100_000).asCupTie(true);
+        MatchDay other = MatchDay.of(CricketFormats.ONE_DAY, HOME, lower, 25, 100_000).asCupTie(true);
         assertEquals(demand(fin), demand(other), 0.001);
     }
 
@@ -142,11 +143,11 @@ class AttendanceModelTest {
     @Test
     void theBestPriceIsTheGoingOneWithSeatsToSpareAndDearerWithoutThem() {
         assertEquals(25, AttendanceModel.bestPrice(t20(), 0, 13, 75), 1);
-        MatchDay small = MatchDay.of(CompetitionFormat.T20, HOME, AWAY, 25, 5_000);
+        MatchDay small = MatchDay.of(CricketFormats.T20, HOME, AWAY, 25, 5_000);
         long best = AttendanceModel.bestPrice(small, 0, 13, 75);
         assertTrue(best > 30, "a small ground charges more: " + best);
         assertTrue(AttendanceModel.sellOutChance(small) > 0.9);
         assertEquals(0, AttendanceModel.sellOutChance(t20()));
-        assertEquals(0, AttendanceModel.sellOutChance(MatchDay.of(CompetitionFormat.T20, HOME, AWAY, 25, 0)));
+        assertEquals(0, AttendanceModel.sellOutChance(MatchDay.of(CricketFormats.T20, HOME, AWAY, 25, 0)));
     }
 }

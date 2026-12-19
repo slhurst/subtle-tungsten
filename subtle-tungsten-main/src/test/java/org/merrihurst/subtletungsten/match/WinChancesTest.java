@@ -8,6 +8,7 @@ import org.merrihurst.subtletungsten.engine.chance.Chance;
 import org.merrihurst.subtletungsten.engine.moment.MomentRule;
 import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.cricket.CricketAthletes;
+import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.league.cricket.FixtureSetup;
 import org.merrihurst.subtletungsten.league.cricket.FixtureSide;
 import org.merrihurst.subtletungsten.league.cricket.FixtureSimulator;
@@ -76,7 +77,7 @@ class WinChancesTest {
 
     @Test
     void chancesAreTheSameEveryTimeAndLeaveTheMatchAsItWas() {
-        Match match = match(CompetitionFormat.T20, 3);
+        Match match = match(CricketFormats.T20, 3);
         String before = match.inningses().toString();
         Chance first = chances.at(match, 0, 8);
         assertAddsUp(first);
@@ -86,7 +87,7 @@ class WinChancesTest {
 
     @Test
     void theFinishedMatchHasItsResult() {
-        Match match = match(CompetitionFormat.T20, 3);
+        Match match = match(CricketFormats.T20, 3);
         MatchResult result = match.result();
         int last = match.inningses().size() - 1;
         Chance end = chances.at(match, last, balls(match.inningses().get(last)));
@@ -96,7 +97,7 @@ class WinChancesTest {
 
     @Test
     void anyBallOfEveryFormatCanBePlayedOnFrom() {
-        for (CompetitionFormat format : CompetitionFormat.values()) {
+        for (CompetitionFormat format : CricketFormats.ALL) {
             Match match = match(format, 11);
             WinChances few = new WinChances(2);
             for (int i = 0; i < match.inningses().size(); i++) {
@@ -112,7 +113,7 @@ class WinChancesTest {
     @Slow
     @Test
     void theReportChartsTheMatchAndNamesItsTurningPoint() {
-        for (CompetitionFormat format : CompetitionFormat.values()) {
+        for (CompetitionFormat format : CricketFormats.ALL) {
             Match match = match(format, 5);
             ChanceReport report = chances.report(match);
             assertEquals(match.playerTeam().name(), report.us());
@@ -124,7 +125,7 @@ class WinChancesTest {
 
     @Test
     void movesAreDescribedForTheSideThatGained() {
-        Match match = match(CompetitionFormat.T20, 3);
+        Match match = match(CricketFormats.T20, 3);
         Chance level = new Chance(0.5, 0, 0.5);
         assertEquals("Club 1's win chance: 50% to 80%", WinChances.describe(match, level, new Chance(0.8, 0, 0.2)));
         assertEquals("Club 2's win chance: 50% to 80%", WinChances.describe(match, level, new Chance(0.2, 0, 0.8)));
@@ -133,7 +134,7 @@ class WinChancesTest {
 
     @Test
     void switchedOffItWorksNothingOut() {
-        Match match = match(CompetitionFormat.T20, 3);
+        Match match = match(CricketFormats.T20, 3);
         assertNull(WinChances.NONE.moved(match, 0, 0));
         assertFalse(WinChances.NONE.swings(match, 0).swung(0, 0));
         assertSame(MomentRule.Swings.NONE, WinChances.NONE.swings(match, 0));
@@ -142,7 +143,7 @@ class WinChancesTest {
 
     @Test
     void aSwingIsAskedForByOverAndBall() {
-        Match match = match(CompetitionFormat.T20, 3);
+        Match match = match(CricketFormats.T20, 3);
         // The last ball of a finished match settles nothing it hadn't, or everything: either way it's answered
         Innings chase = match.getLatestInnings();
         int over = chase.getOvers().size() - 1;
@@ -162,7 +163,7 @@ class WinChancesTest {
 
     @Test
     void aPositionThatHasNotBeenReachedIsRefused() {
-        Match match = match(CompetitionFormat.T20, 3);
+        Match match = match(CricketFormats.T20, 3);
         int beyond = balls(match.inningses().getFirst()) + 1;
 
         assertThrows(IllegalArgumentException.class, () -> chances.at(match, 0, beyond));

@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.league.career;
 
 import org.merrihurst.subtletungsten.league.cricket.Pitches;
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.league.cricket.FixtureSimulator;
 import org.merrihurst.subtletungsten.league.groundspeople.Groundstaff;
 import org.merrihurst.subtletungsten.league.versus.Sides;
@@ -111,7 +112,7 @@ class PitchesTest {
         int club = career.userClub().orElseThrow();
         Fixture fixture = home(career, club);
         career = Groundspeople.askFor(career, club, fixture.id(), PitchType.ROAD);
-        career = Groundspeople.askStanding(career, club, CompetitionFormat.FOUR_DAY, PitchType.DUSTBOWL);
+        career = Groundspeople.askStanding(career, club, CricketFormats.FOUR_DAY, PitchType.DUSTBOWL);
         while (career.week() <= fixture.week()) {
             Advance advance = Worlds.QUICK.advance(career, _ -> Optional.empty(), 1);
             career = advance.career();
@@ -125,6 +126,6 @@ class PitchesTest {
                 record.toString());
         assertTrue(career.extension(Groundstaff.EXTENSION).requests().single().isEmpty());
         assertEquals(PitchType.DUSTBOWL,
-                career.extension(Groundstaff.EXTENSION).requests().standing(club, CompetitionFormat.FOUR_DAY));
+                career.extension(Groundstaff.EXTENSION).requests().standing(club, CricketFormats.FOUR_DAY));
     }
 }

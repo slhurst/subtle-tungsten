@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.league.records;
 
 import org.merrihurst.subtletungsten.league.cricket.CricketFigures;
+import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchResult;
@@ -51,11 +52,7 @@ public final class PlayerOfTheMatch {
         }
 
         double score(CompetitionFormat format, boolean won) {
-            double par = switch (format) {
-                case FOUR_DAY -> 0;
-                case ONE_DAY -> 0.9;
-                case T20 -> 1.3;
-            };
+            double par = CricketFormats.pick(format, 0.0, 0.9, 1.3);
             double score = runs + wickets * WICKET + catches * CATCH + stumpings * STUMPING;
             if (par > 0) {
                 score += RATE_WEIGHT * (runs - ballsFaced * par + ballsBowled * par - runsConceded);
@@ -165,9 +162,9 @@ public final class PlayerOfTheMatch {
 
     private static CompetitionFormat format(MatchType type) {
         if (type.isMultiDay()) {
-            return CompetitionFormat.FOUR_DAY;
+            return CricketFormats.FOUR_DAY;
         }
-        return type.maxBalls() <= MatchType.TWENTY_OVER.maxBalls() ? CompetitionFormat.T20 : CompetitionFormat.ONE_DAY;
+        return type.maxBalls() <= MatchType.TWENTY_OVER.maxBalls() ? CricketFormats.T20 : CricketFormats.ONE_DAY;
     }
 
     private static String describe(Figures figures) {

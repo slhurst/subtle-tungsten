@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.league.career;
 
 import org.merrihurst.subtletungsten.league.cricket.CareerOccasions;
 import com.google.common.collect.ImmutableList;
+import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.league.cricket.MatchDayTakings;
 import org.merrihurst.subtletungsten.league.versus.Sides;
 import org.junit.jupiter.api.Test;
@@ -322,7 +323,7 @@ class CareerOccasionsTest {
                 deal(SlotType.BOUNDARY_BOARDS, "Heronfold Insurance", season)));
         deals.put(away, List.of(deal(SlotType.SHIRT, "Amberholt Cider", season)));
         Career sponsored = weekOne.withMoney(weekOne.money().withSponsorships(deals));
-        boolean t20 = fixture.format() == CompetitionFormat.T20;
+        boolean t20 = CricketFormats.T20.equals(fixture.format());
         Played played = play(sponsored, fixture);
 
         Occasion occasion = occasions.of(played.career(), played.match()).orElseThrow();
@@ -411,7 +412,7 @@ class CareerOccasionsTest {
         Played played = playFirst(weekOne);
         Fixture first = played.fixture();
         // The same clubs meet in a league T20, at a ground that has had floodlights put up
-        Fixture t20 = new Fixture(first.id(), first.season(), first.week(), CompetitionFormat.T20, first.division(),
+        Fixture t20 = new Fixture(first.id(), first.season(), first.week(), CricketFormats.T20, first.division(),
                 0, Sides.home(first), Sides.away(first), false);
         List<Fixture> fixtures = new ArrayList<>(played.career().competition().fixtures());
         fixtures.replaceAll(fixture -> fixture.id() == first.id() ? t20 : fixture);
@@ -442,7 +443,7 @@ class CareerOccasionsTest {
     void aCupFinalIsAtHeadquartersWithBothClubsSupporters() {
         Played played = playFirst(weekOne);
         Fixture first = played.fixture();
-        Fixture cupFinal = new Fixture(first.id(), first.season(), first.week(), CompetitionFormat.ONE_DAY, null, 9,
+        Fixture cupFinal = new Fixture(first.id(), first.season(), first.week(), CricketFormats.ONE_DAY, null, 9,
                 Sides.home(first), Sides.away(first), true);
         List<Fixture> fixtures = new ArrayList<>(played.career().competition().fixtures());
         fixtures.replaceAll(fixture -> fixture.id() == first.id() ? cupFinal : fixture);

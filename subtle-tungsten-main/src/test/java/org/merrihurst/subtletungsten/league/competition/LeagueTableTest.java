@@ -14,7 +14,7 @@ import tools.jackson.databind.module.SimpleModule;
 import java.util.*;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.merrihurst.subtletungsten.model.league.CompetitionFormat.*;
+import static org.merrihurst.subtletungsten.league.cricket.CricketFormats.*;
 import static org.merrihurst.subtletungsten.league.versus.Outcome.*;
 
 class LeagueTableTest {

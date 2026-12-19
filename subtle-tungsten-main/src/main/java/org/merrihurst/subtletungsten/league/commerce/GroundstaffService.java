@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.league.commerce;
 
 import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.Groundspeople;
+import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.league.groundspeople.GroundspersonMarket;
 import org.merrihurst.subtletungsten.league.groundspeople.Groundstaff;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
@@ -62,7 +63,7 @@ public class GroundstaffService {
     public void askStanding(UUID clientId, Map<CompetitionFormat, PitchType> requests) {
         Edits.edit(careers, clientId, career -> {
             Career asked = career;
-            for (CompetitionFormat format : CompetitionFormat.values()) {
+            for (CompetitionFormat format : CricketFormats.ALL) {
                 asked = Groundspeople.askStanding(asked, Edits.club(asked), format, requests.get(format));
             }
             Groundstaff staff = asked.extension(Groundstaff.EXTENSION);

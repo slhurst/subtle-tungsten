@@ -7,6 +7,7 @@ import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.CareerService;
 import org.merrihurst.subtletungsten.league.career.Clubs;
 import org.merrihurst.subtletungsten.league.career.WomensSeason;
+import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.league.records.ClubLeaders;
 import org.merrihurst.subtletungsten.league.records.RecordBook;
 import org.merrihurst.subtletungsten.league.records.RecordKind;
@@ -124,7 +125,7 @@ public class CareerRecordsController {
         List<Leader> runs = leaders(career, players, chosen, format, CareerLine::runs);
         List<Leader> wickets = leaders(career, players, chosen, format, CareerLine::wickets);
 
-        List<CareerStatsController.Choice> formats = Arrays.stream(CompetitionFormat.values())
+        List<CareerStatsController.Choice> formats = CricketFormats.ALL.stream()
                 .map(f -> new CareerStatsController.Choice("/career/records?category=" + category + "&format=" + f
                         + "&club=" + chosen, SquadController.format(f), f == format))
                 .toList();
@@ -183,10 +184,10 @@ public class CareerRecordsController {
 
     private static CompetitionFormat format(String asked) {
         if (asked == null) {
-            return CompetitionFormat.FOUR_DAY;
+            return CricketFormats.FOUR_DAY;
         }
         try {
-            return CompetitionFormat.valueOf(asked);
+            return CricketFormats.named(asked);
         } catch (IllegalArgumentException e) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No format " + asked);
         }

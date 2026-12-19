@@ -80,6 +80,7 @@ public final class CareerMapper {
             .disable(DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES)
             .addModule(CompactRecords.module())
             .addModule(Divisions.module(SPORT.pyramid()))
+            .addModule(Formats.module(SPORT.formats()))
             .addModule(AthleteCodec.cricket())
             .addModule(ExtensionStates.module(SPORT.extensions()))
             // Cricket brings no ledger lines of its own yet, so the career's are all there are

@@ -17,7 +17,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 class CricketLineUpTest {
 
     private static Selection picked(List<Candidate> roster) {
-        return CricketLineUp.INSTANCE.select(roster, SquadFixtures.fixture(CompetitionFormat.ONE_DAY));
+        return CricketLineUp.INSTANCE.select(roster, SquadFixtures.fixture(CricketFormats.ONE_DAY));
     }
 
     /** The roster with the given player rated as a fine captain. */

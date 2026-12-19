@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.groundspeople;
 
+import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.league.cricket.ScoreSummary;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.competition.PointsDeduction;
@@ -36,40 +37,40 @@ class PitchInspectorTest {
     @Test
     void aFourDayMatchWonInsideTwoDaysOnAPreparedPitchCostsTheHomeClub() {
         assertEquals(Optional.of(new PointsDeduction(7, PitchInspector.FOUR_DAY_POINTS, PitchInspector.REASON)),
-                PitchInspector.inspect(fixture(CompetitionFormat.FOUR_DAY), result(Outcome.AWAY_WIN, 2),
+                PitchInspector.inspect(fixture(CricketFormats.FOUR_DAY), result(Outcome.AWAY_WIN, 2),
                         PitchType.DUSTBOWL, 0));
-        assertEquals(Optional.empty(), PitchInspector.inspect(fixture(CompetitionFormat.FOUR_DAY),
+        assertEquals(Optional.empty(), PitchInspector.inspect(fixture(CricketFormats.FOUR_DAY),
                 result(Outcome.HOME_WIN, 3), PitchType.DUSTBOWL, 0));
         // A washout isn't the pitch's fault
-        assertEquals(Optional.empty(), PitchInspector.inspect(fixture(CompetitionFormat.FOUR_DAY),
+        assertEquals(Optional.empty(), PitchInspector.inspect(fixture(CricketFormats.FOUR_DAY),
                 result(Outcome.DRAW, 1), PitchType.GREEN_SEAMER, 0));
     }
 
     @Test
     void aSecondOffenceCostsTwiceAsMuch() {
-        assertEquals(2 * PitchInspector.FOUR_DAY_POINTS, PitchInspector.inspect(fixture(CompetitionFormat.FOUR_DAY),
+        assertEquals(2 * PitchInspector.FOUR_DAY_POINTS, PitchInspector.inspect(fixture(CricketFormats.FOUR_DAY),
                 result(Outcome.HOME_WIN, 2), PitchType.GREEN_SEAMER, 1).orElseThrow().points());
-        assertEquals(2 * PitchInspector.LIMITED_OVERS_POINTS, PitchInspector.inspect(fixture(CompetitionFormat.T20),
+        assertEquals(2 * PitchInspector.LIMITED_OVERS_POINTS, PitchInspector.inspect(fixture(CricketFormats.T20),
                 result(Outcome.HOME_WIN, 1, innings(80, 10)), PitchType.ROAD, 3).orElseThrow().points());
     }
 
     @Test
     void aLimitedOversFirstInningsBowledOutCheaplyIsLookedAt() {
-        assertEquals(PitchInspector.LIMITED_OVERS_POINTS, PitchInspector.inspect(fixture(CompetitionFormat.ONE_DAY),
+        assertEquals(PitchInspector.LIMITED_OVERS_POINTS, PitchInspector.inspect(fixture(CricketFormats.ONE_DAY),
                 result(Outcome.HOME_WIN, 1, innings(140, 10)), PitchType.DUSTBOWL, 0).orElseThrow().points());
-        assertEquals(Optional.empty(), PitchInspector.inspect(fixture(CompetitionFormat.ONE_DAY),
+        assertEquals(Optional.empty(), PitchInspector.inspect(fixture(CricketFormats.ONE_DAY),
                 result(Outcome.HOME_WIN, 1, innings(140, 9)), PitchType.DUSTBOWL, 0));
-        assertEquals(Optional.empty(), PitchInspector.inspect(fixture(CompetitionFormat.T20),
+        assertEquals(Optional.empty(), PitchInspector.inspect(fixture(CricketFormats.T20),
                 result(Outcome.HOME_WIN, 1, innings(120, 10)), PitchType.DUSTBOWL, 0));
-        assertEquals(Optional.empty(), PitchInspector.inspect(fixture(CompetitionFormat.T20),
+        assertEquals(Optional.empty(), PitchInspector.inspect(fixture(CricketFormats.T20),
                 result(Outcome.HOME_WIN, 1), PitchType.DUSTBOWL, 0));
     }
 
     @Test
     void aBalancedPitchAndACupTieAreNeverMarkedDown() {
-        assertEquals(Optional.empty(), PitchInspector.inspect(fixture(CompetitionFormat.FOUR_DAY),
+        assertEquals(Optional.empty(), PitchInspector.inspect(fixture(CricketFormats.FOUR_DAY),
                 result(Outcome.AWAY_WIN, 1), PitchType.BALANCED, 0));
-        Fixture cup = new Fixture(2, 1990, 5, CompetitionFormat.ONE_DAY, null, 1, 7, 8, false);
+        Fixture cup = new Fixture(2, 1990, 5, CricketFormats.ONE_DAY, null, 1, 7, 8, false);
         assertEquals(Optional.empty(), PitchInspector.inspect(cup, result(Outcome.HOME_WIN, 1, innings(60, 10)),
                 PitchType.DUSTBOWL, 0));
     }

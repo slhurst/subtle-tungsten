@@ -1,8 +1,9 @@
 package org.merrihurst.subtletungsten.simulate;
 
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.merrihurst.subtletungsten.engine.RainForecast;
+import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.league.cricket.FixtureSetup;
 import org.merrihurst.subtletungsten.league.cricket.FixtureSide;
@@ -24,8 +25,12 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  */
 class FixtureSimulatorParityTest {
 
+    static List<CompetitionFormat> formats() {
+        return CricketFormats.ALL;
+    }
+
     @ParameterizedTest
-    @EnumSource(CompetitionFormat.class)
+    @MethodSource("formats")
     void withNothingAddedItPlaysAsTheSimulatorDoes(CompetitionFormat format) {
         // The ground leans to another pitch than the one drawn, to show that its leaning is switched off
         FixtureSetup setup = LeagueFixtures.setup(7, format, PitchType.DUSTBOWL, 0).withInfluences(Influences.NONE);

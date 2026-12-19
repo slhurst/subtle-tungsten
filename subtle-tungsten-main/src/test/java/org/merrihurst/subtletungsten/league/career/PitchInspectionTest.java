@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.career;
 
+import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.league.cricket.ScoreSummary;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.cricket.FixtureSetup;
@@ -41,7 +42,7 @@ class PitchInspectionTest {
                 return quick;
             }
             FixtureResult result = quick.result();
-            boolean fourDay = setup.fixture().format() == CompetitionFormat.FOUR_DAY;
+            boolean fourDay = CricketFormats.FOUR_DAY.equals(setup.fixture().format());
             InningsScore collapse = new InningsScore(Sides.away(setup.fixture()), 90, 10, 150, false, List.of(),
                     List.of());
             return new PlayedFixture(new FixtureResult(result.fixtureId(), Outcome.HOME_WIN.classify(setup.fixture()),
@@ -57,7 +58,7 @@ class PitchInspectionTest {
         CareerEngine engine = Worlds.over(new Dustbowls());
         Career career = Worlds.founded();
         int club = career.userClub().orElseThrow();
-        for (CompetitionFormat format : CompetitionFormat.values()) {
+        for (CompetitionFormat format : CricketFormats.ALL) {
             career = Groundspeople.askStanding(career, club, format, PitchType.DUSTBOWL);
         }
         int season = career.season();
