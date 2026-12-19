@@ -14,7 +14,6 @@ league.career -> league.cricket.Matchmaking
 league.career -> league.cricket.Role
 league.career -> league.cricket.SeasonAwards
 league.career -> league.cricket.SeasonReview
-league.career -> league.cricket.SquadSelector
 league.career -> model.Category
 league.career -> model.Difficulty
 league.career -> model.ground.MatchGround
@@ -22,7 +21,6 @@ league.career -> model.pitch.PitchType
 league.career -> model.players.Squad
 league.career -> org.springframework.beans.factory.annotation.Autowired
 league.career -> org.springframework.stereotype.Component
-league.career -> repository.ClubRepository
 league.commerce -> engine.Groundkeeping
 league.commerce -> league.cricket.CricketFormats
 league.commerce -> model.pitch.PitchType

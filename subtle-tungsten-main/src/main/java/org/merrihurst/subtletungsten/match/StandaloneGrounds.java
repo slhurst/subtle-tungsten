@@ -8,12 +8,12 @@ import org.merrihurst.subtletungsten.engine.moment.MomentBall;
 import org.merrihurst.subtletungsten.engine.moment.Occasion;
 import org.merrihurst.subtletungsten.engine.moment.Stakes;
 import org.merrihurst.subtletungsten.engine.moment.Stands;
+import org.merrihurst.subtletungsten.league.world.ClubDirectory;
 import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.ground.MatchGround;
 import org.merrihurst.subtletungsten.model.league.Club;
 import org.merrihurst.subtletungsten.model.league.Ground;
-import org.merrihurst.subtletungsten.repository.ClubRepository;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
@@ -47,9 +47,9 @@ public class StandaloneGrounds {
     /** A crowd that favours neither side, as nobody is at home: stone and slate. */
     static final Crowd NEUTRAL_CROWD = new Crowd("#c8c2b4", "#5f6f84", 0.5);
 
-    private final ClubRepository clubs;
+    private final ClubDirectory clubs;
 
-    public StandaloneGrounds(ClubRepository clubs) {
+    public StandaloneGrounds(ClubDirectory clubs) {
         this.clubs = clubs;
     }
 
@@ -62,7 +62,7 @@ public class StandaloneGrounds {
         for (Club club : clubs.clubs()) {
             choices.add(choice(String.valueOf(club.id()), club.name(), clubs.ground(club.id())));
         }
-        choices.add(choice(String.valueOf(ClubRepository.HEADQUARTERS), "home of the cup final", clubs.headquarters()));
+        choices.add(choice(String.valueOf(ClubDirectory.HEADQUARTERS), "home of the cup final", clubs.headquarters()));
         return choices;
     }
 
@@ -122,7 +122,7 @@ public class StandaloneGrounds {
         } catch (NumberFormatException e) {
             return Optional.empty();
         }
-        if (id == ClubRepository.HEADQUARTERS) {
+        if (id == ClubDirectory.HEADQUARTERS) {
             return Optional.of(Venue.of(clubs.headquarters()));
         }
         return clubs.clubs().stream().filter(club -> club.id() == id).findFirst()

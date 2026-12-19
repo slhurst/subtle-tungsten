@@ -1,23 +1,23 @@
 package org.merrihurst.subtletungsten.league.career;
 
-import org.merrihurst.subtletungsten.league.cricket.Matchmaking;
 import org.merrihurst.subtletungsten.league.cricket.Cricketer;
+import org.merrihurst.subtletungsten.league.cricket.Matchmaking;
 import org.merrihurst.subtletungsten.league.cricket.Role;
-import org.merrihurst.subtletungsten.league.cricket.SquadSelector;
 import org.merrihurst.subtletungsten.league.market.MarketBook;
 import org.merrihurst.subtletungsten.league.market.PlayerValuation;
 import org.merrihurst.subtletungsten.league.squad.Candidate;
 import org.merrihurst.subtletungsten.league.squad.CareerRecord;
 import org.merrihurst.subtletungsten.league.squad.DressingRoom;
 import org.merrihurst.subtletungsten.league.squad.InjuryRisk;
+import org.merrihurst.subtletungsten.league.squad.LineUp;
 import org.merrihurst.subtletungsten.league.squad.PlayerCondition;
 import org.merrihurst.subtletungsten.league.squad.SeasonDays;
 import org.merrihurst.subtletungsten.league.squad.Selection;
+import org.merrihurst.subtletungsten.league.world.ClubDirectory;
 import org.merrihurst.subtletungsten.model.league.Contract;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.model.players.Squad;
-import org.merrihurst.subtletungsten.repository.ClubRepository;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
@@ -50,9 +50,9 @@ public final class SquadDesk {
     /** The confidence, either way, at which a player is called confident or out of touch rather than steady. */
     private static final double CONFIDENT = 1.0 / 3;
 
-    private final ClubRepository repository;
+    private final ClubDirectory repository;
 
-    public SquadDesk(ClubRepository repository) {
+    public SquadDesk(ClubDirectory repository) {
         this.repository = repository;
     }
 
@@ -193,15 +193,16 @@ public final class SquadDesk {
 
     /**
      * The user's pick for a fixture, if there is one and it can still be played: everyone in it is on the roster, fit and
-     * free that day, and the overseas limit holds. A change since it was picked (a signing, an injury) can spoil it, in
-     * which case the computer picks, rather than the match failing.
+     * free that day, and the sport would field it (cricket's overseas limit, say). A change since it was picked (a
+     * signing, an injury) can spoil it, in which case the computer picks, rather than the match failing.
      */
     static Optional<Selection> chosen(Career career, Fixture fixture, List<Candidate> roster) {
         Selection selection = career.squads().desk().picks().get(fixture.id());
         if (selection == null) {
             return Optional.empty();
         }
-        return problem(selection, roster, fixture).isEmpty() ? Optional.of(selection) : Optional.empty();
+        return problem(selection, roster, fixture, career.sport().lineUp()).isEmpty() ? Optional.of(selection)
+                : Optional.empty();
     }
 
     /**
@@ -209,10 +210,11 @@ public final class SquadDesk {
      */
     public Optional<String> lapsed(Career career, Fixture fixture, List<Candidate> roster) {
         return Optional.ofNullable(career.squads().desk().picks().get(fixture.id()))
-                .flatMap(selection -> problem(selection, roster, fixture));
+                .flatMap(selection -> problem(selection, roster, fixture, career.sport().lineUp()));
     }
 
-    private static Optional<String> problem(Selection selection, List<Candidate> roster, Fixture fixture) {
+    private static Optional<String> problem(Selection selection, List<Candidate> roster, Fixture fixture,
+                                            LineUp lineUp) {
         int day = SeasonDays.start(fixture);
         Map<Integer, Candidate> byId = roster.stream().collect(Collectors.toMap(c -> c.player().id(), c -> c));
         if (selection.xi().size() != XI || new HashSet<>(selection.xi()).size() != XI) {
@@ -231,12 +233,9 @@ public final class SquadDesk {
                 return Optional.of(name + " can't get the time off work");
             }
         }
-        if (selection.xi().stream().filter(id -> byId.get(id).player().overseas()).count()
-                > SquadSelector.MAX_OVERSEAS) {
-            return Optional.of("An XI has at most " + SquadSelector.MAX_OVERSEAS + " overseas players");
-        }
-        if (!Cricketer.player(byId.get(selection.keeperId()).player()).wicketkeeper()) {
-            return Optional.of(byId.get(selection.keeperId()).player().name() + " isn't a wicketkeeper");
+        Optional<String> refused = lineUp.refusal(selection, byId);
+        if (refused.isPresent()) {
+            return refused;
         }
         return selection.squad().stream().allMatch(byId::containsKey) ? Optional.empty()
                 : Optional.of("A player in the squad has left the club");
@@ -291,9 +290,10 @@ public final class SquadDesk {
         try {
             selection = new Selection(squad.stream().limit(Squad.MAX_PLAYERS).toList(), batting, keeper, captain);
         } catch (IllegalArgumentException e) {
-            throw new IllegalArgumentException("The wicketkeeper must be in the XI");
+            // The specialist or captain isn't in the XI, which the selection says
+            throw new IllegalArgumentException(e.getMessage(), e);
         }
-        problem(selection, roster, fixture).ifPresent(why -> {
+        problem(selection, roster, fixture, career.sport().lineUp()).ifPresent(why -> {
             throw new IllegalArgumentException(why);
         });
         return career.withSquads(career.squads().withDesk(career.squads().desk().withPick(fixtureId, selection)));

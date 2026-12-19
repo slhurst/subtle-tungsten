@@ -16,10 +16,10 @@ import org.merrihurst.subtletungsten.league.finance.Sponsorship;
 import org.merrihurst.subtletungsten.league.finance.SponsorshipMarket;
 import org.merrihurst.subtletungsten.league.finance.WeekAccounts;
 import org.merrihurst.subtletungsten.league.groundspeople.Groundstaff;
+import org.merrihurst.subtletungsten.league.world.ClubDirectory;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.model.league.Contract;
 import org.merrihurst.subtletungsten.model.league.Division;
-import org.merrihurst.subtletungsten.repository.ClubRepository;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -39,10 +39,10 @@ import java.util.stream.Stream;
  */
 final class RolloverMoney {
 
-    private final ClubRepository repository;
+    private final ClubDirectory repository;
     private final Weekly weekly;
 
-    RolloverMoney(ClubRepository repository, Weekly weekly) {
+    RolloverMoney(ClubDirectory repository, Weekly weekly) {
         this.repository = repository;
         this.weekly = weekly;
     }

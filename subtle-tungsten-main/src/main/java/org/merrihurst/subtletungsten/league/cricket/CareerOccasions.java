@@ -1,7 +1,5 @@
 package org.merrihurst.subtletungsten.league.cricket;
 
-import org.merrihurst.subtletungsten.league.career.Career;
-import org.merrihurst.subtletungsten.league.career.Clubs;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Brand;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Crowd;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Floodlights;
@@ -10,6 +8,8 @@ import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.StandState;
 import org.merrihurst.subtletungsten.engine.moment.Occasion;
 import org.merrihurst.subtletungsten.engine.moment.Stakes;
 import org.merrihurst.subtletungsten.engine.moment.Stands;
+import org.merrihurst.subtletungsten.league.career.Career;
+import org.merrihurst.subtletungsten.league.career.Clubs;
 import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
 import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.league.cricket.MatchDayTakings;
@@ -21,6 +21,7 @@ import org.merrihurst.subtletungsten.league.finance.SponsorProfile;
 import org.merrihurst.subtletungsten.league.finance.Stadium;
 import org.merrihurst.subtletungsten.league.records.RecordBook;
 import org.merrihurst.subtletungsten.league.versus.Sides;
+import org.merrihurst.subtletungsten.league.world.ClubDirectory;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.match.Occasions;
 import org.merrihurst.subtletungsten.match.StandaloneGrounds;
@@ -32,7 +33,6 @@ import org.merrihurst.subtletungsten.model.league.Ground;
 import org.merrihurst.subtletungsten.model.league.Stand;
 import org.merrihurst.subtletungsten.persistence.CareerStore;
 import org.merrihurst.subtletungsten.repository.CareerRepository;
-import org.merrihurst.subtletungsten.repository.ClubRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -68,10 +68,10 @@ public class CareerOccasions implements Occasions {
             SlotType.GROUND_NAME, SlotType.T20_SHIRT, SlotType.KIT);
 
     private final CareerRepository careers;
-    private final ClubRepository clubs;
+    private final ClubDirectory clubs;
     private final StandaloneGrounds standalone;
 
-    public CareerOccasions(CareerRepository careers, ClubRepository clubs) {
+    public CareerOccasions(CareerRepository careers, ClubDirectory clubs) {
         this.careers = careers;
         this.clubs = clubs;
         this.standalone = new StandaloneGrounds(clubs);

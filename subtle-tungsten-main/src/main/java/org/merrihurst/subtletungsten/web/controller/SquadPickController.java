@@ -239,7 +239,7 @@ public class SquadPickController {
                 player.bowlingAttributes().overallRating(), String.format("%+d", Math.round(condition.form())),
                 CricketConditioning.INSTANCE.risk(c.player(), condition.load()).label(), SquadDesk.tiredness(condition.load()),
                 condition.appearances(), runs(figures), wickets(figures), pickable, why, canKeep,
-                canKeep && shown.keeperId() == id, place(shown, id), slots, captainId != null && captainId == id,
+                canKeep && Integer.valueOf(id).equals(shown.specialistId()), place(shown, id), slots, captainId != null && captainId == id,
                 player.captaincy().management() + "/" + player.captaincy().tactics(), captaincyInFull(player));
     }
 

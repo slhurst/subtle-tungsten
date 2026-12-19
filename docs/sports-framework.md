@@ -27,7 +27,7 @@ These were decided by Sam on 2026-12-18 and shouldn't be reopened without asking
 | 6. Extensions | Done | #413, #416 |
 | 7. Module split | Preparing: cutting the core's cricket allowances | #453, #455, #456, #457 |
 | 8. Web | In progress: no cricket word left on the core's pages; cricket's own pages move in phase 7 | #425, #426, #433, #435, #437 |
-| 9. Proof: a minimal motorsport | In progress: the sport and its seasons played seam by seam; founding a career with it waits for phase 5 | #444, #447, #449, #451, #452 |
+| 9. Proof: a minimal motorsport | In progress: the sport and its seasons played seam by seam; its seams fixed (#447 to #454); founding a career with it waits for a core-only `EventPlayer` and the clubs behind an interface | #444, #447, #449, #451, #452, #454 |
 
 ## Where the code stood when this was written
 
@@ -199,7 +199,8 @@ Done when `Career` has no component that only cricket uses.
 
 - Create the Maven modules of the target shape, with the core's packages under a root of their own.
 - Make the save store an interface of the core, with SQLite in the app.
-- Supply the static clubs to the core through an interface, not `ClubRepository`.
+- Supply the static clubs to the core through an interface, not `ClubRepository`. Done early, for phase 9: the core
+  asks a `league.world.ClubDirectory`, which `ClubRepository` implements.
 
 The coverage and SpotBugs gates apply to each module, so tests move with their code and a module can fall under a
 gate that the whole passed.
@@ -350,8 +351,7 @@ Add what later phases need to know here: where a seam ended up different from th
 - **Shared neutral rules stayed.** `PlayerCondition` keeps how a condition carries and fades, and `Medical` what
   medical spending saves, whatever the sport. A selection's ids (`Selection`) are the career's.
 - **Still cricket-shaped**, to change when a second sport needs it:
-  - `Selection.keeperId`, which is saved. It wants to become a list of essential places (`Athlete.essential`) or the
-    sport's own payload.
+  - `Selection.keeperId`, which is saved (since the line-up's specialist, see phase 9).
   - `PlayerRole`, `PlayerBrief.role` and the roster's make-up in `RosterGenerator` (since the sport's, see phase 9). A roster of drivers would have one
     role, so the roles and their mix belong to the `AthleteGenerator`.
   - `Athlete`'s captaincy, which is cricket's measure. A sport without captains answers it as unrated.
@@ -468,7 +468,7 @@ Add what later phases need to know here: where a seam ended up different from th
     (`WorldGenerator`, `Academies`) and founds the women's sides. The weekly and pre-season steps aren't open to a
     sport, so the car's weekly step has nowhere to go in the career's week. The first and the last are phase 5's
     remaining work; founding goes with phase 7's clubs behind an interface.
-  - **Cricket's shape in the seams:** `Selection.keeperId` makes the lead driver stand in as a keeper; `IncomeSource` needs a whole `Career` and the app's `Clubs`, so the proof pays its sponsors and prize money on
+  - **Cricket's shape in the seams:** `IncomeSource` needs a whole `Career` and the app's `Clubs`, so the proof pays its sponsors and prize money on
     the career's own `SPONSORSHIP` and `PRIZE` lines directly.
 - **Fixed since:**
   - **A career's points are the sport's** (`Sport.points`, a `PointsRule`), which `Tables` counts a division by;
@@ -496,6 +496,10 @@ Add what later phases need to know here: where a seam ended up different from th
     `league.cricket.CricketLine`, the record `CareerLine` was, which the save writes as it did (`CompactRecords`), so
     the save is unchanged; an empty record's total is `CareerLine.NONE`, which cricket reads as its own empty line.
     A driver's is starts, wins, podiums and points (`RaceLine`), which `Timing` shows. This was the last of phase 3.
+  - **A side's specialist is the sport's.** A `Selection` names the one player its line-up needs in a place of their
+    own (`specialistId`: cricket's keeper, none for a grid), as the user's picked side does (`OwnFixture.Pick`, save
+    format 24). Whether the sport would field a side the user picked is its `LineUp`'s (`refusal`: cricket's
+    overseas limit and a keeper who keeps wicket); the desk checks only that each player is fit and free.
   - **What a schedule follows on from is the structure's.** It says what of a season's fixtures to keep over the
     winter (`carriedOver`: cricket's four-day fixtures, none for a race calendar), which `Competition.carried` saves
     (format 22) and `schedule` is given back.

@@ -68,7 +68,7 @@ public final class SquadSelector {
         if (xi.isEmpty()) {
             throw new IllegalStateException("Nobody on the roster can keep wicket");
         }
-        int keeperId = xi.getFirst().player().id();
+        int specialistId = xi.getFirst().player().id();
 
         ToDoubleFunction<Candidate> bowling = c -> bowling(c, format);
         Predicate<Candidate> bowler = c -> PlayerType.of(Cricketer.player(c.player())).bowls();
@@ -97,7 +97,7 @@ public final class SquadSelector {
                 .limit(size)
                 .map(c -> c.player().id())
                 .toList();
-        return new Selection(squad, order.stream().map(c -> c.player().id()).toList(), keeperId);
+        return new Selection(squad, order.stream().map(c -> c.player().id()).toList(), specialistId);
     }
 
     /**

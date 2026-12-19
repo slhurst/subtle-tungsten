@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.repository;
 import com.google.common.base.Preconditions;
 import org.jooq.DSLContext;
 import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
+import org.merrihurst.subtletungsten.league.world.ClubDirectory;
 import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.ground.Boundary;
 import org.merrihurst.subtletungsten.model.league.Club;
@@ -35,10 +36,9 @@ import static org.merrihurst.subtletungsten.jooq.Tables.STAND;
  * Amateur clubs aren't here: each career generates its own.
  */
 @Component
-public final class ClubRepository {
+public final class ClubRepository implements ClubDirectory {
 
     /** The club id of the cup's headquarters ground, which belongs to no club. */
-    public static final int HEADQUARTERS = 0;
     private static final double NORTHERN = 53.5;
     private static final double SOUTHERN = 51.3;
 

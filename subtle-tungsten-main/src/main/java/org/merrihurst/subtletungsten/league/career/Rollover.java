@@ -1,16 +1,17 @@
 package org.merrihurst.subtletungsten.league.career;
 
-import org.merrihurst.subtletungsten.league.records.Records;
 import org.merrihurst.subtletungsten.league.board.SeasonOutcome;
 import org.merrihurst.subtletungsten.league.coaches.Coaching;
 import org.merrihurst.subtletungsten.league.competition.ClubMove;
 import org.merrihurst.subtletungsten.league.competition.LeagueTable;
+import org.merrihurst.subtletungsten.league.competition.Rivalries;
 import org.merrihurst.subtletungsten.league.competition.SeasonMovement;
 import org.merrihurst.subtletungsten.league.cricket.SeasonAwards;
 import org.merrihurst.subtletungsten.league.cricket.SeasonReview;
 import org.merrihurst.subtletungsten.league.finance.Ledger;
+import org.merrihurst.subtletungsten.league.records.Records;
 import org.merrihurst.subtletungsten.league.squad.PlayerModel;
-import org.merrihurst.subtletungsten.league.competition.Rivalries;
+import org.merrihurst.subtletungsten.league.world.ClubDirectory;
 import org.merrihurst.subtletungsten.league.world.YoungPlayers;
 import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.Club;
@@ -18,7 +19,6 @@ import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.Ground;
-import org.merrihurst.subtletungsten.repository.ClubRepository;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -52,7 +52,7 @@ final class Rollover {
      */
     static final int WINTER_WEEKS = Ledger.WEEKS - Weekly.SEASON_WEEKS;
 
-    private final ClubRepository repository;
+    private final ClubDirectory repository;
     private final YoungPlayers players;
     private final PlayerModel model;
     private final RolloverMoney money;
@@ -62,7 +62,7 @@ final class Rollover {
     /** What starts a season, in the order it happens. */
     private final List<PreSeasonStep> preSeason;
 
-    Rollover(ClubRepository repository, YoungPlayers players, PlayerModel model, Weekly weekly,
+    Rollover(ClubDirectory repository, YoungPlayers players, PlayerModel model, Weekly weekly,
              ClubChoicesFor choices) {
         this.repository = repository;
         this.players = players;

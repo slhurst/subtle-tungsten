@@ -27,7 +27,7 @@ final class Cockpits implements LineUp {
             throw new IllegalStateException("A team needs " + CARS + " fit drivers, not " + fastest);
         }
         List<Integer> cars = fastest.subList(0, CARS);
-        // A selection still names a keeper, which a motorsport doesn't have, so the lead driver stands in
-        return new Selection(fastest, cars, cars.getFirst());
+        // A grid has no specialist's place
+        return new Selection(fastest, cars, null);
     }
 }

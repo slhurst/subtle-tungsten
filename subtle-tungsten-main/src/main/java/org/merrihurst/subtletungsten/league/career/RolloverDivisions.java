@@ -8,10 +8,10 @@ import org.merrihurst.subtletungsten.league.finance.ComputerClubPolicy;
 import org.merrihurst.subtletungsten.league.finance.FinanceEngine;
 import org.merrihurst.subtletungsten.league.finance.Popularity;
 import org.merrihurst.subtletungsten.league.finance.StaffBudget;
+import org.merrihurst.subtletungsten.league.world.ClubDirectory;
 import org.merrihurst.subtletungsten.model.league.Club;
 import org.merrihurst.subtletungsten.model.league.Contract;
 import org.merrihurst.subtletungsten.model.league.Division;
-import org.merrihurst.subtletungsten.repository.ClubRepository;
 
 import java.util.HashMap;
 import java.util.List;
@@ -29,9 +29,9 @@ final class RolloverDivisions {
     /** How strong a rivalry has to become, or fall below, for the user to be told of it. */
     static final int NOTEWORTHY_RIVALRY = 3;
 
-    private final ClubRepository repository;
+    private final ClubDirectory repository;
 
-    RolloverDivisions(ClubRepository repository) {
+    RolloverDivisions(ClubDirectory repository) {
         this.repository = repository;
     }
 

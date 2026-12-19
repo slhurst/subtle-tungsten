@@ -10,11 +10,11 @@ import org.merrihurst.subtletungsten.league.finance.TicketPrices;
 import org.merrihurst.subtletungsten.league.squad.Candidate;
 import org.merrihurst.subtletungsten.league.squad.LineUp;
 import org.merrihurst.subtletungsten.league.squad.Selection;
+import org.merrihurst.subtletungsten.league.world.ClubDirectory;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.model.league.Contract;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
-import org.merrihurst.subtletungsten.repository.ClubRepository;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -28,10 +28,10 @@ import java.util.Optional;
 @Component
 public final class ComputerChoices implements ClubChoices {
 
-    private final ClubRepository repository;
+    private final ClubDirectory repository;
     private final LineUp lineUp;
 
-    public ComputerChoices(ClubRepository repository, LineUp lineUp) {
+    public ComputerChoices(ClubDirectory repository, LineUp lineUp) {
         this.repository = repository;
         this.lineUp = lineUp;
     }

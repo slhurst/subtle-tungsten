@@ -13,11 +13,11 @@ import org.merrihurst.subtletungsten.league.finance.Popularity;
 import org.merrihurst.subtletungsten.league.finance.Sponsorship;
 import org.merrihurst.subtletungsten.league.finance.TierEconomics;
 import org.merrihurst.subtletungsten.league.market.MarketBook;
+import org.merrihurst.subtletungsten.league.world.ClubDirectory;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
-import org.merrihurst.subtletungsten.repository.ClubRepository;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -30,9 +30,9 @@ import java.util.TreeMap;
  */
 final class PreSeasonTargets implements PreSeasonStep {
 
-    private final ClubRepository repository;
+    private final ClubDirectory repository;
 
-    PreSeasonTargets(ClubRepository repository) {
+    PreSeasonTargets(ClubDirectory repository) {
         this.repository = repository;
     }
 
@@ -74,7 +74,7 @@ final class PreSeasonTargets implements PreSeasonStep {
      * board reckons on its division's central money and the gates its side's following should bring; the club's
      * sponsors and members are counted once, with its men's side.
      */
-    static List<SeasonTargets> womensTargets(Career career, ClubRepository repository) {
+    static List<SeasonTargets> womensTargets(Career career, ClubDirectory repository) {
         if (career.women().divisions().isEmpty()) {
             return List.of();
         }

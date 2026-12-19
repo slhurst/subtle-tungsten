@@ -33,7 +33,7 @@ public record OwnFixture(long fixtureId, long matchId, List<Pick> picks, Fixture
      * @param players who played, in the order they were picked
      * @param keeper  the player the sport's line-up marks out, as cricket's wicketkeeper, or 0 if it marks out none
      */
-    public record Pick(int clubId, List<Integer> players, int keeper) {
+    public record Pick(int clubId, List<Integer> players, Integer specialist) {
         public Pick {
             players = List.copyOf(players);
         }

@@ -8,12 +8,12 @@ import org.merrihurst.subtletungsten.league.squad.Academy;
 import org.merrihurst.subtletungsten.league.squad.PlayerModel;
 import org.merrihurst.subtletungsten.league.squad.YoungPlayerGenerator;
 import org.merrihurst.subtletungsten.league.squad.YouthIntake;
+import org.merrihurst.subtletungsten.league.world.ClubDirectory;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.league.world.YoungPlayers;
 import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
-import org.merrihurst.subtletungsten.repository.ClubRepository;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -45,7 +45,7 @@ final class Academies {
      * Gives every club without an academy one, as if it had been running for years. A new career's clubs get theirs
      * when it's founded, and those of a career saved before there were academies in its next winter.
      */
-    static Career found(Career career, ClubRepository repository, YoungPlayers players, PlayerModel model) {
+    static Career found(Career career, ClubDirectory repository, YoungPlayers players, PlayerModel model) {
         return grow(career, career.competition().divisions(), repository, players, model, Category.MEN, false);
     }
 
@@ -55,7 +55,7 @@ final class Academies {
      *
      * @param divisions where each club will play next season
      */
-    static Career winter(Career career, Map<Integer, Division> divisions, ClubRepository repository,
+    static Career winter(Career career, Map<Integer, Division> divisions, ClubDirectory repository,
                          YoungPlayers players, PlayerModel model) {
         return grow(career, divisions, repository, players, model, Category.MEN, true);
     }
@@ -67,7 +67,7 @@ final class Academies {
      *
      * @param career the whole career, whose women's divisions are next season's already
      */
-    static Career womensWinter(Career career, ClubRepository repository, YoungPlayers players, PlayerModel model) {
+    static Career womensWinter(Career career, ClubDirectory repository, YoungPlayers players, PlayerModel model) {
         Map<Integer, Division> sides = new HashMap<>();
         career.women().divisions().forEach((side, division) -> {
             if (career.money().staff().containsKey(ClubIds.clubOf(side))) {
@@ -77,7 +77,7 @@ final class Academies {
         return grow(career, sides, repository, players, model, Category.WOMEN, true);
     }
 
-    private static Career grow(Career career, Map<Integer, Division> divisions, ClubRepository repository,
+    private static Career grow(Career career, Map<Integer, Division> divisions, ClubDirectory repository,
                                YoungPlayers players, PlayerModel model, Category category, boolean winter) {
         Clubs clubs = new Clubs(repository, career);
         boolean men = category == Category.MEN;

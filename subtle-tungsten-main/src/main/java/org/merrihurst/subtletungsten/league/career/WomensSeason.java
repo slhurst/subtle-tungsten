@@ -1,10 +1,10 @@
 package org.merrihurst.subtletungsten.league.career;
 
-import org.merrihurst.subtletungsten.league.records.Records;
-import org.merrihurst.subtletungsten.league.competition.LeagueTable;
 import org.merrihurst.subtletungsten.league.competition.CompetitionStructure;
 import org.merrihurst.subtletungsten.league.competition.CupRoundDraw;
+import org.merrihurst.subtletungsten.league.competition.LeagueTable;
 import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
+import org.merrihurst.subtletungsten.league.competition.SeasonMovement;
 import org.merrihurst.subtletungsten.league.event.EventPlayer;
 import org.merrihurst.subtletungsten.league.event.PlayedFixture;
 import org.merrihurst.subtletungsten.league.finance.ClubFinances;
@@ -13,11 +13,12 @@ import org.merrihurst.subtletungsten.league.market.MarketBook;
 import org.merrihurst.subtletungsten.league.market.MarketClub;
 import org.merrihurst.subtletungsten.league.market.MarketState;
 import org.merrihurst.subtletungsten.league.market.PlayerValuation;
+import org.merrihurst.subtletungsten.league.records.Records;
 import org.merrihurst.subtletungsten.league.squad.Accolade;
 import org.merrihurst.subtletungsten.league.squad.CareerRecord;
 import org.merrihurst.subtletungsten.league.squad.PlayerCondition;
 import org.merrihurst.subtletungsten.league.squad.SeasonDays;
-import org.merrihurst.subtletungsten.league.competition.SeasonMovement;
+import org.merrihurst.subtletungsten.league.world.ClubDirectory;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.league.world.ClubRoster;
 import org.merrihurst.subtletungsten.league.world.YoungPlayers;
@@ -29,7 +30,6 @@ import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
 import org.merrihurst.subtletungsten.model.league.Ground;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
-import org.merrihurst.subtletungsten.repository.ClubRepository;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -140,7 +140,7 @@ public final class WomensSeason {
     /**
      * Makes the women's fixtures for the season the career is starting, if it has women's sides and they have none yet.
      */
-    static Career begin(Career career, ClubRepository repository) {
+    static Career begin(Career career, ClubDirectory repository) {
         Women women = career.women();
         Competition competition = women.competition();
         if (women.divisions().isEmpty() || !competition.fixtures().isEmpty()) {
@@ -172,7 +172,7 @@ public final class WomensSeason {
      * The women's business of the career's week, done before anyone plays, men included, so that deciding the week
      * ahead comes to it too: the market's ({@link WomensWinter#business}) and the cup's draw.
      */
-    static Career prepare(Career career, ClubRepository repository, YoungPlayers players) {
+    static Career prepare(Career career, ClubDirectory repository, YoungPlayers players) {
         return drawCup(WomensWinter.business(career, career.week(), repository, players));
     }
 
@@ -182,7 +182,7 @@ public final class WomensSeason {
      *
      * @param decided those of the week's women's fixtures played ahead, which are taken as they are
      */
-    static Career play(Career career, ClubRepository repository, EventPlayer events,
+    static Career play(Career career, ClubDirectory repository, EventPlayer events,
                        ClubChoicesFor choices, List<DecidedFixture> decided) {
         List<Fixture> fixtures = fixtures(career);
         if (fixtures.isEmpty()) {
@@ -233,7 +233,7 @@ public final class WomensSeason {
      * @param cancelled asked before each day's play whether to give up
      * @return the fixtures decided, in the order they're played, or none if cancelled
      */
-    static List<DecidedFixture> decideAhead(Career career, ClubRepository repository, EventPlayer events,
+    static List<DecidedFixture> decideAhead(Career career, ClubDirectory repository, EventPlayer events,
                                             ClubChoicesFor choices, Set<Long> waiting,
                                             BooleanSupplier cancelled) {
         List<Fixture> fixtures = fixtures(career);
@@ -293,7 +293,7 @@ public final class WomensSeason {
         private final Map<Integer, Long> medical = new HashMap<>();
         private final Map<Integer, Double> shares = new HashMap<>();
 
-        Playing(Career career, ClubRepository repository, EventPlayer events, ClubChoicesFor choices) {
+        Playing(Career career, ClubDirectory repository, EventPlayer events, ClubChoicesFor choices) {
             this.career = career;
             Career view = view(career);
             matchday = events.matchday(view, new Clubs(repository, view),
@@ -389,7 +389,7 @@ public final class WomensSeason {
      * Ends the women's season: promotion and relegation, and the season's honours. The fixtures and results go, as
      * the men's do, but the four-day ones, which the next season's home sides follow.
      */
-    static Career end(Career career, ClubRepository repository) {
+    static Career end(Career career, ClubDirectory repository) {
         Women women = career.women();
         if (women.divisions().isEmpty()) {
             return career;

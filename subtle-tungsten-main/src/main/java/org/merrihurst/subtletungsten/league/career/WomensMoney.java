@@ -5,15 +5,15 @@ import org.merrihurst.subtletungsten.league.competition.LeagueTable;
 import org.merrihurst.subtletungsten.league.competition.Standing;
 import org.merrihurst.subtletungsten.league.finance.Cash;
 import org.merrihurst.subtletungsten.league.finance.ClubFinances;
-import org.merrihurst.subtletungsten.league.finance.LedgerCategory;
 import org.merrihurst.subtletungsten.league.finance.Ledger;
+import org.merrihurst.subtletungsten.league.finance.LedgerCategory;
 import org.merrihurst.subtletungsten.league.finance.PrizeMoney;
 import org.merrihurst.subtletungsten.league.finance.TierEconomics;
 import org.merrihurst.subtletungsten.league.market.MarketState;
+import org.merrihurst.subtletungsten.league.world.ClubDirectory;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.Contract;
-import org.merrihurst.subtletungsten.repository.ClubRepository;
 import org.merrihurst.subtletungsten.model.league.Division;
 
 import java.util.ArrayList;
@@ -127,7 +127,7 @@ final class WomensMoney {
      * side it can't pay for. A side's budget is reckoned from what a men's side of its standing would take in, so the
      * two games' money stays equal. No wage is cut below 100, so a side far over its budget may stay a little over.
      */
-    static Career fitted(Career career, ClubRepository repository) {
+    static Career fitted(Career career, ClubDirectory repository) {
         Map<Integer, Long> budgets = new HashMap<>();
         PreSeasonTargets.womensTargets(career, repository).forEach(t -> budgets.put(t.clubId(), t.wageBudget()));
         Map<Integer, Long> bills = career.women().market().contracts().stream()

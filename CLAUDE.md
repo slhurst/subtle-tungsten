@@ -92,7 +92,7 @@ ball calculator profiles.
   design.
 - `docs/league.md` plans an alternate-history county pyramid: divisions, promotion and relegation, an open cup,
   finances, transfers and a manager's career. Its shared records are in `model.league`. The clubs are static data
-  (`clubs.sql`, `ClubRepository`), whose ids must never change, and `league.world` generates a career's players and
+  (`clubs.sql`, `ClubRepository`, which the career sees only as a `league.world.ClubDirectory`), whose ids must never change, and `league.world` generates a career's players and
   amateur clubs. Under `org.merrihurst.subtletungsten.league`: the career's `event.EventPlayer` sets up and plays a
   day's fixtures but the user's own, never showing the core how (cricket's, `league.cricket.CricketEvents`, picks
   elevens with `Matchmaking` and has a `FixturePlayer`, `FixtureSimulator` in the app, play them); `competition` (calendar, tables and standings), `finance`, `squad`, `market` and `board` are pure rules over the shared records; `history` is
