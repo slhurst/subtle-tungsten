@@ -18,6 +18,10 @@ import org.springframework.web.filter.ShallowEtagHeaderFilter;
  * separately versioned files would still mix. Last-Modified can't be the validator: a webjar's entries carry a fixed
  * timestamp whatever its version, so three.js could be upgraded and still be answered with a 304. A hash of the
  * content can't be fooled that way.
+ * <p>
+ * The filter covers only scripts, styles and webjars, because {@code static/} holds nothing else. A static file of
+ * another kind (an image, a font) would be served {@code no-cache} with no validator, so downloaded on every use: add
+ * its pattern here with it.
  */
 @Configuration(proxyBeanMethods = false)
 public class StaticRevalidation {
