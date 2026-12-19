@@ -121,7 +121,7 @@ public final class OwnMatches {
         Career career = WomensSeason.forUser(whole);
         int mine = career.userClub().orElseThrow();
         Clubs clubs = new Clubs(repository, career);
-        MarketBook book = MarketBook.open(career.market(), career.week());
+        MarketBook book = MarketBook.open(career.market(), career.sport().squads(), career.week());
         Matchmaking matchmaking = new Matchmaking(career, clubs, book, engine.choicesFor(career));
         RandomGenerator form = Streams.of(career.seed(), Purpose.FORM, career.season(), career.week(),
                 Math.toIntExact(fixture.id()));

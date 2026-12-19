@@ -6,6 +6,8 @@ import org.merrihurst.career.world.AthleteGenerator;
 import org.merrihurst.career.world.Draws;
 import org.merrihurst.career.world.PlayerBrief;
 import org.merrihurst.career.world.Role;
+import org.merrihurst.career.world.RosterSize;
+import org.merrihurst.career.world.Standard;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
 import org.merrihurst.subtletungsten.model.players.BowlingArm;
@@ -154,6 +156,22 @@ public final class CricketAthletes implements AthleteGenerator {
     @Override
     public List<Role> roster() {
         return ROSTER;
+    }
+
+    /**
+     * A county squad of two dozen or so, the bigger the higher it plays, with a few overseas players in the top
+     * divisions and fewer below.
+     */
+    @Override
+    public RosterSize rosterSize(Standard standard) {
+        return switch (standard) {
+            case DIVISION_ONE -> new RosterSize(24, 28, 3, 4);
+            case DIVISION_TWO -> new RosterSize(22, 26, 2, 4);
+            case DIVISION_THREE -> new RosterSize(21, 25, 2, 3);
+            case DIVISION_FOUR -> new RosterSize(20, 24, 1, 3);
+            case NATIONAL -> new RosterSize(18, 22, 0, 2);
+            case AMATEUR -> new RosterSize(18, 20, 0, 1);
+        };
     }
 
     @Override

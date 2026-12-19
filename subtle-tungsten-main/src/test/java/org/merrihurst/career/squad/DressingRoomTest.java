@@ -2,6 +2,7 @@ package org.merrihurst.career.squad;
 
 import org.junit.jupiter.api.Test;
 import org.merrihurst.career.model.LeaguePlayer;
+import org.merrihurst.subtletungsten.league.cricket.CricketSport;
 import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
@@ -32,7 +33,7 @@ class DressingRoomTest {
 
     private static DressingRoom matches(DressingRoom room, int count) {
         for (int i = 0; i < count; i++) {
-            room = room.afterFixture(squad(), FIRST_ELEVEN, Set.of(), null).afterWeek(squad());
+            room = room.afterFixture(squad(), FIRST_ELEVEN, Set.of(), null, CricketSport.SQUADS).afterWeek(squad());
         }
         return room;
     }
@@ -64,7 +65,7 @@ class DressingRoomTest {
 
     @Test
     void theInjuredAndThoseAtWorkDontMindMissingAMatch() {
-        DressingRoom room = DressingRoom.EMPTY.afterFixture(squad(), FIRST_ELEVEN, Set.of(1), null);
+        DressingRoom room = DressingRoom.EMPTY.afterFixture(squad(), FIRST_ELEVEN, Set.of(1), null, CricketSport.SQUADS);
         assertEquals(0, room.mood(1).value());
     }
 
@@ -98,12 +99,12 @@ class DressingRoomTest {
 
     @Test
     void onlyNamingSomeoneElseTakesTheCaptaincyAway() {
-        DressingRoom room = DressingRoom.EMPTY.afterFixture(squad(), FIRST_ELEVEN, Set.of(), 2);
+        DressingRoom room = DressingRoom.EMPTY.afterFixture(squad(), FIRST_ELEVEN, Set.of(), 2, CricketSport.SQUADS);
         double before = room.mood(2).value();
-        DressingRoom left = room.afterFixture(squad(), FIRST_ELEVEN, Set.of(), null);
+        DressingRoom left = room.afterFixture(squad(), FIRST_ELEVEN, Set.of(), null, CricketSport.SQUADS);
         assertTrue(left.mood(2).value() > before);
         assertEquals(2, left.captain());
-        DressingRoom taken = left.afterFixture(squad(), FIRST_ELEVEN, Set.of(), 3);
+        DressingRoom taken = left.afterFixture(squad(), FIRST_ELEVEN, Set.of(), 3, CricketSport.SQUADS);
         assertEquals(DressingRoom.Grievance.CAPTAINCY, taken.mood(2).grievance());
         assertEquals("Unhappy", taken.describe(2));
     }
@@ -132,7 +133,7 @@ class DressingRoomTest {
 
     @Test
     void appointingAClubCaptainTakesItFromTheOneLastNamedForAFixture() {
-        DressingRoom named = DressingRoom.EMPTY.afterFixture(squad(), FIRST_ELEVEN, Set.of(), 4);
+        DressingRoom named = DressingRoom.EMPTY.afterFixture(squad(), FIRST_ELEVEN, Set.of(), 4, CricketSport.SQUADS);
         DressingRoom appointed = named.appointed(5, Set.of(4, 5));
         assertEquals(DressingRoom.Grievance.CAPTAINCY, appointed.mood(4).grievance());
     }

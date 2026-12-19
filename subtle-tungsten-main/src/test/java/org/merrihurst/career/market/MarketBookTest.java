@@ -5,6 +5,7 @@ import org.merrihurst.career.model.Contract;
 import org.merrihurst.career.model.Division;
 import org.merrihurst.career.model.LeaguePlayer;
 import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
+import org.merrihurst.subtletungsten.league.cricket.CricketSport;
 import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.league.cricket.Role;
 
@@ -139,7 +140,7 @@ class MarketBookTest {
         assertTrue(book.expireContracts().isEmpty());
         MarketState next = book.nextSeason();
         assertEquals(2001, next.season());
-        MarketBook following = MarketBook.open(next, MarketRules.SEASON_WEEKS);
+        MarketBook following = MarketBook.open(next, CricketSport.SQUADS, MarketRules.SEASON_WEEKS);
         assertEquals(59, following.expireContracts().size());
         assertEquals(1, following.ownPlayers(2).size());
         assertThrows(IllegalStateException.class, () -> following.release(1));
@@ -151,7 +152,7 @@ class MarketBookTest {
         book.release(3);
         book.release(4);
         IllegalStateException refused = assertThrows(IllegalStateException.class, () -> book.release(5));
-        assertTrue(refused.getMessage().contains("at least " + MarketRules.MIN_ROSTER + " players"));
+        assertTrue(refused.getMessage().contains("at least " + CricketSport.SQUADS.minimum() + " players"));
         MarketWorld world = world();
         world.signed(1, Role.BATTER, 70, 25);
         world.signed(1, Role.BATTER, 70, 25);
@@ -170,7 +171,7 @@ class MarketBookTest {
         // In a contract's last season only the rest of that year is owed
         MarketWorld last = world();
         last.season = 2001;
-        assertEquals((wage - wage * 23 / 52) / 2, MarketBook.open(last.state(), 24).severance(3));
+        assertEquals((wage - wage * 23 / 52) / 2, MarketBook.open(last.state(), CricketSport.SQUADS, 24).severance(3));
     }
 
     @Test
@@ -226,12 +227,12 @@ class MarketBookTest {
         assertThrows(IllegalStateException.class, () -> book.release(youngster.id()));
         assertThrows(IllegalStateException.class, () -> book.recall(youngster.id()));
 
-        MarketBook later = MarketBook.open(book.state(), 6);
+        MarketBook later = MarketBook.open(book.state(), CricketSport.SQUADS, 6);
         later.recall(youngster.id());
         assertEquals(20, later.roster(3).size());
 
         MarketBook over = MarketBook.open(new MarketState(2000, world.players, world.clubs, world.contracts,
-                List.of(new PlayerLoan(youngster.id(), 2, 3, 0, 8, 25, 0, false))), 9);
+                List.of(new PlayerLoan(youngster.id(), 2, 3, 0, 8, 25, 0, false))), CricketSport.SQUADS, 9);
         assertTrue(over.loanOf(youngster.id()).isEmpty());
         assertThrows(IllegalStateException.class, () -> over.recall(youngster.id()));
     }
@@ -243,7 +244,7 @@ class MarketBookTest {
         LeaguePlayer lent = world.signed(2, Role.PACE, 40, 19);
         LeaguePlayer youngster = world.signed(2, Role.BATTER, 40, 19);
         MarketBook book = MarketBook.open(new MarketState(world.season, world.players, world.clubs, world.contracts,
-                List.of(new PlayerLoan(lent.id(), 2, 3, 0, 24, 25, 0, true))), 12);
+                List.of(new PlayerLoan(lent.id(), 2, 3, 0, 24, 25, 0, true))), CricketSport.SQUADS, 12);
         assertSameAsOpenedAfresh(book);
 
         book.transfer(new Bid(1, FIRST_AT_TWO, book.askingPrice(FIRST_AT_TWO)), book.demand(FIRST_AT_TWO, 1));
@@ -277,7 +278,7 @@ class MarketBookTest {
      * compared, because a book values players against the divisions as they stood when it was opened.
      */
     private static void assertSameAsOpenedAfresh(MarketBook book) {
-        MarketBook afresh = MarketBook.open(book.state(), 12);
+        MarketBook afresh = MarketBook.open(book.state(), CricketSport.SQUADS, 12);
         for (int clubId = 1; clubId <= 3; clubId++) {
             assertEquals(afresh.ownPlayers(clubId), book.ownPlayers(clubId), "own players of " + clubId);
             assertEquals(afresh.roster(clubId), book.roster(clubId), "roster of " + clubId);
@@ -321,7 +322,7 @@ class MarketBookTest {
         MarketWorld world = new MarketWorld().club(1, CountyPyramid.FOUR).squad(1, 56);
         world.contracts.replaceAll(c -> new Contract(c.playerId(), 1, 8000, c.expirySeason(), false));
         MarketBook book = world.open(0);
-        assertEquals(MarketRules.FULL_TIME_MINIMUM, book.fullTimeShortfall(1));
+        assertEquals(CricketSport.SQUADS.fullTimeMinimum(), book.fullTimeShortfall(1));
         ComputerMarket.professionalise(book, 1);
         assertEquals(0, book.fullTimeShortfall(1));
         assertEquals(0, new MarketWorld().club(2, CountyPyramid.NATIONAL_SOUTH).open(0).fullTimeShortfall(2));

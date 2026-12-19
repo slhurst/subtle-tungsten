@@ -141,9 +141,10 @@ ball calculator profiles.
   cricket's side of the career's seams, so `CouplingTest` lets it use cricket. A mapper that reads a part of a career
   holding players needs `persistence.AthleteCodec`. What a sport decides about its players is a seam of its own:
   `squad.PlayerModel` (winters), `squad.LineUp` (who plays), `squad.Conditioning` (form, tiredness, injuries) and
-  `world.AthleteGenerator` (a new player's attributes), which cricket answers with `CricketPlayerModel`,
-  `CricketLineUp`, `CricketConditioning` and `CricketAthletes`; so cricket's rules for these go there, not in `squad`
-  or `world`.
+  `world.AthleteGenerator` (a new player's attributes, and how big a club's roster is made), which cricket answers
+  with `CricketPlayerModel`, `CricketLineUp`, `CricketConditioning` and `CricketAthletes`; so cricket's rules for these
+  go there, not in `squad` or `world`. How big a squad is, which the market's limits go by, is the sport's too
+  (`Sport.squads`, a `market.SquadSizes`; cricket's is `CricketSport.SQUADS`).
 - `docs/womens-cricket.md` plans women's cricket beside the men's: women's odds, a women's pyramid at shared clubs, and
   women in 3D. A match's `career.model.Category` (on `Match`, `Conditions` and `Delivery`) says whose game it is, and `MEN`
   must play exactly as every match did before.

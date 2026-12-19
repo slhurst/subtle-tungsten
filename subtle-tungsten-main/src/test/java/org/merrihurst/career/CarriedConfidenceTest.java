@@ -1,6 +1,7 @@
 package org.merrihurst.career;
 
 import org.merrihurst.career.choices.ComputerChoices;
+import org.merrihurst.subtletungsten.league.cricket.CricketSport;
 import org.merrihurst.subtletungsten.league.cricket.Matchmaking;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.cricket.CricketLineUp;
@@ -27,7 +28,7 @@ class CarriedConfidenceTest {
         ComputerChoices computer = new ComputerChoices(Worlds.CLUBS, CricketLineUp.INSTANCE);
         Fixture fixture = CAREER.competition().fixtures().getFirst();
         Map<Integer, PlayerCondition> conditions = CAREER.squads().conditions();
-        FixtureSetup setup = new Matchmaking(CAREER, clubs, MarketBook.open(CAREER.market(), CAREER.week()),
+        FixtureSetup setup = new Matchmaking(CAREER, clubs, MarketBook.open(CAREER.market(), CricketSport.SQUADS, CAREER.week()),
                 _ -> computer).setup(fixture, conditions);
 
         Stream.concat(setup.home().xi().stream(), setup.away().xi().stream()).forEach(player -> {

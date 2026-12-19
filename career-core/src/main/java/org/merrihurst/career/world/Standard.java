@@ -3,29 +3,22 @@ package org.merrihurst.career.world;
 import org.merrihurst.career.model.Division;
 
 /**
- * What a squad at each level is like: how strong, how big, how many from overseas and what they're paid.
+ * What a squad at each level is like: how strong and what they're paid. How big it is, and how many of it from
+ * overseas, is the sport's ({@link AthleteGenerator#rosterSize}).
  */
 public enum Standard {
-    DIVISION_ONE(72, 24, 28, 3, 4, 400_000),
-    DIVISION_TWO(64, 22, 26, 2, 4, 150_000),
-    DIVISION_THREE(57, 21, 25, 2, 3, 70_000),
-    DIVISION_FOUR(50, 20, 24, 1, 3, 40_000),
-    NATIONAL(42, 18, 22, 0, 2, 8_000),
-    AMATEUR(26, 18, 20, 0, 1, 0);
+    DIVISION_ONE(72, 400_000),
+    DIVISION_TWO(64, 150_000),
+    DIVISION_THREE(57, 70_000),
+    DIVISION_FOUR(50, 40_000),
+    NATIONAL(42, 8_000),
+    AMATEUR(26, 0);
 
     private final int strength;
-    private final int smallest;
-    private final int largest;
-    private final int fewestOverseas;
-    private final int mostOverseas;
     private final long averageWage;
 
-    Standard(int strength, int smallest, int largest, int fewestOverseas, int mostOverseas, long averageWage) {
+    Standard(int strength, long averageWage) {
         this.strength = strength;
-        this.smallest = smallest;
-        this.largest = largest;
-        this.fewestOverseas = fewestOverseas;
-        this.mostOverseas = mostOverseas;
         this.averageWage = averageWage;
     }
 
@@ -59,21 +52,5 @@ public enum Standard {
 
     public long averageWage() {
         return averageWage;
-    }
-
-    int smallest() {
-        return smallest;
-    }
-
-    int largest() {
-        return largest;
-    }
-
-    int fewestOverseas() {
-        return fewestOverseas;
-    }
-
-    int mostOverseas() {
-        return mostOverseas;
     }
 }

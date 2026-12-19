@@ -1,10 +1,10 @@
 package org.merrihurst.career;
 
+import org.merrihurst.subtletungsten.league.cricket.CricketSport;
 import org.merrihurst.subtletungsten.league.cricket.SeasonReview;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.Slow;
 import org.merrihurst.subtletungsten.league.cricket.Cricketer;
-import org.merrihurst.career.market.MarketRules;
 import org.merrihurst.career.market.MarketState;
 import org.merrihurst.career.model.Contract;
 import org.merrihurst.career.model.LeaguePlayer;
@@ -121,7 +121,7 @@ class VeteransTest {
             for (int club : career.competition().divisions().keySet()) {
                 List<LeaguePlayer> squad = career.market().contracts().stream().filter(c -> c.clubId() == club)
                         .map(c -> players.get(c.playerId())).toList();
-                assertTrue(squad.size() >= MarketRules.MIN_ROSTER, "club " + club + " has " + squad.size());
+                assertTrue(squad.size() >= CricketSport.SQUADS.minimum(), "club " + club + " has " + squad.size());
                 assertTrue(squad.stream().anyMatch(p -> Cricketer.player(p).wicketkeeper()), "no keeper at " + club);
             }
             assertEquals(0, career.market().players().stream().filter(p -> p.age() > 44).count());

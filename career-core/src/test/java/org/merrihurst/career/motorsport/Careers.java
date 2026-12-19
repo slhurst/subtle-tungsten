@@ -13,6 +13,7 @@ import org.merrihurst.career.UserEvents;
 import org.merrihurst.career.choices.ComputerChoices;
 import org.merrihurst.career.choices.UserClubChoices;
 import org.merrihurst.career.model.LeaguePlayer;
+import org.merrihurst.career.market.SquadSizes;
 import org.merrihurst.career.world.AthleteGenerator;
 import org.merrihurst.career.world.ClubDirectory;
 import org.merrihurst.career.world.GroundGenerator;
@@ -33,6 +34,8 @@ public final class Careers {
     public static final ClubDirectory CLUBS = Paddock.INSTANCE;
     /** How a new driver is made up, for a test of the core's world that needs a sport's players. */
     public static final AthleteGenerator ATHLETES = Drivers.INSTANCE;
+
+    public static final SquadSizes SQUADS = Motorsport.SQUADS;
     /** The team the user manages, at the top of the ladder. */
     public static final int USER_TEAM = 1;
 

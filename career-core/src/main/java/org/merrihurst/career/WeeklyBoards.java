@@ -106,7 +106,7 @@ final class WeeklyBoards implements WeeklyStep {
         }
         Career view = WomensSeason.view(career);
         Map<Division, LeagueTable> tables = Tables.all(view, Category.WOMEN);
-        MarketBook book = MarketBook.open(view.market(), week);
+        MarketBook book = MarketBook.open(view.market(), career.sport().squads(), week);
         List<ClubProgress> progress = new ArrayList<>();
         career.women().divisions().forEach((side, division) -> {
             LeagueTable table = tables.get(division);

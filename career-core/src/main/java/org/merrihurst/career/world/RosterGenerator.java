@@ -63,13 +63,21 @@ final class RosterGenerator {
         AthleteGenerator athletes = players.athletes();
         int specialists = athletes.specialists();
         List<Role> roles = new ArrayList<>(athletes.roster());
-        int size = Draws.between(standard.smallest(), standard.largest(), random);
+        RosterSize made = athletes.rosterSize(standard);
+        int size = Draws.between(made.smallest(), made.largest(), random);
+        if (size < roles.size()) {
+            throw new IllegalStateException("A roster of " + size + " is smaller than its sport's " + roles.size());
+        }
         while (roles.size() < size) {
             roles.add(athletes.filling(random));
         }
 
         boolean[] overseas = new boolean[size];
-        int imports = Draws.between(standard.fewestOverseas(), standard.mostOverseas(), random);
+        int imports = Draws.between(made.fewestOverseas(), made.mostOverseas(), random);
+        if (imports > size - specialists) {
+            throw new IllegalStateException(imports + " from overseas in a roster of " + size + " with " + specialists
+                    + " specialists");
+        }
         while (imports > 0) {
             int index = Draws.between(specialists, size - 1, random);
             if (!overseas[index]) {

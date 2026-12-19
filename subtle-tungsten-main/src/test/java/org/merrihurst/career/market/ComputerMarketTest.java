@@ -5,6 +5,7 @@ import org.merrihurst.career.model.Contract;
 import org.merrihurst.career.model.Division;
 import org.merrihurst.career.model.LeaguePlayer;
 import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
+import org.merrihurst.subtletungsten.league.cricket.CricketSport;
 import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.league.cricket.Role;
 import org.merrihurst.subtletungsten.persistence.AthleteCodec;
@@ -25,17 +26,17 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class ComputerMarketTest {
 
     private static void assertLegal(MarketState state, Set<Integer> except) {
-        MarketBook book = MarketBook.open(state, 0);
+        MarketBook book = MarketBook.open(state, CricketSport.SQUADS, 0);
         for (MarketClub club : state.clubs()) {
             if (except.contains(club.clubId())) {
                 continue;
             }
             List<LeaguePlayer> own = book.ownPlayers(club.clubId());
             String who = "club " + club.clubId() + " with " + own.size();
-            assertTrue(own.size() >= MarketRules.MIN_ROSTER, who);
-            assertTrue(book.roster(club.clubId()).size() <= MarketRules.MAX_ROSTER, who);
+            assertTrue(own.size() >= CricketSport.SQUADS.minimum(), who);
+            assertTrue(book.roster(club.clubId()).size() <= CricketSport.SQUADS.maximum(), who);
             assertTrue(own.stream().anyMatch(p -> Cricketer.player(p).wicketkeeper()), who);
-            assertTrue(own.stream().filter(p -> !p.overseas()).count() >= MarketRules.MIN_HOME_PLAYERS, who);
+            assertTrue(own.stream().filter(p -> !p.overseas()).count() >= CricketSport.SQUADS.homeMinimum(), who);
         }
     }
 
@@ -47,12 +48,12 @@ class ComputerMarketTest {
             List<DealType> seen = new ArrayList<>();
             for (int season = 0; season < 6; season++) {
                 for (int week : new int[]{0, 0, 0, 5, 12, 13}) {
-                    MarketRound round = ComputerMarket.trade(state, week, Set.of(), random);
+                    MarketRound round = ComputerMarket.trade(state, CricketSport.SQUADS, week, Set.of(), random);
                     state = round.state();
                     round.deals().forEach(d -> seen.add(d.type()));
                     assertLegal(state, Set.of());
                 }
-                SeasonEnd end = ComputerMarket.endSeason(state, Set.of());
+                SeasonEnd end = ComputerMarket.endSeason(state, CricketSport.SQUADS, Set.of());
                 state = end.state();
                 assertTrue(end.shortClubs().isEmpty());
                 assertTrue(state.loans().isEmpty());
@@ -69,8 +70,8 @@ class ComputerMarketTest {
     @Test
     void theSameGeneratorGivesTheSameBusiness() {
         MarketState state = MarketWorld.pyramid(7).state();
-        assertEquals(ComputerMarket.trade(state, 0, Set.of(1), new Random(3)),
-                ComputerMarket.trade(state, 0, Set.of(1), new Random(3)));
+        assertEquals(ComputerMarket.trade(state, CricketSport.SQUADS, 0, Set.of(1), new Random(3)),
+                ComputerMarket.trade(state, CricketSport.SQUADS, 0, Set.of(1), new Random(3)));
     }
 
     @Test
@@ -79,7 +80,7 @@ class ComputerMarketTest {
         List<Contract> mine = state.contracts().stream().filter(c -> c.clubId() == 7).toList();
         List<Bid> approaches = new ArrayList<>();
         for (int seed = 0; seed < 40; seed++) {
-            MarketRound round = ComputerMarket.trade(state, 0, Set.of(7), new Random(seed));
+            MarketRound round = ComputerMarket.trade(state, CricketSport.SQUADS, 0, Set.of(7), new Random(seed));
             assertEquals(mine, round.state().contracts().stream().filter(c -> c.clubId() == 7).toList());
             approaches.addAll(round.approaches());
         }
@@ -92,8 +93,8 @@ class ComputerMarketTest {
         MarketState state = MarketWorld.pyramid(2).state();
         int opening = 0;
         for (int seed = 0; seed < 40; seed++) {
-            opening += ComputerMarket.trade(state, 12, Set.of(7), new Random(seed)).approaches().size();
-            assertTrue(ComputerMarket.trade(state, 13, Set.of(7), new Random(seed)).approaches().isEmpty(),
+            opening += ComputerMarket.trade(state, CricketSport.SQUADS, 12, Set.of(7), new Random(seed)).approaches().size();
+            assertTrue(ComputerMarket.trade(state, CricketSport.SQUADS, 13, Set.of(7), new Random(seed)).approaches().isEmpty(),
                     "they'd come too late to answer");
         }
         assertTrue(opening > 0);
@@ -101,7 +102,7 @@ class ComputerMarketTest {
 
     @Test
     void aShutWindowDoesNoBusiness() {
-        MarketRound round = ComputerMarket.trade(MarketWorld.pyramid(1).state(), 5, Set.of(), new Random(1));
+        MarketRound round = ComputerMarket.trade(MarketWorld.pyramid(1).state(), CricketSport.SQUADS, 5, Set.of(), new Random(1));
         assertTrue(round.deals().isEmpty());
     }
 
@@ -110,7 +111,7 @@ class ComputerMarketTest {
         MarketWorld world = MarketWorld.pyramid(4);
         world.clubs.set(0, new MarketClub(1, CountyPyramid.ONE, 1, 0, false));
         // Spare players above the full-time minimum, so that there's someone to let go
-        MarketRound round = ComputerMarket.trade(world.state(), 0, Set.of(), new Random(1));
+        MarketRound round = ComputerMarket.trade(world.state(), CricketSport.SQUADS, 0, Set.of(), new Random(1));
         assertTrue(round.deals().stream().anyMatch(d -> d.fromClubId() == 1 && d.type() != DealType.LOAN));
         assertLegal(round.state(), Set.of());
     }
@@ -119,12 +120,12 @@ class ComputerMarketTest {
     void aClubOverItsBudgetReleasesOnlyThoseWhoseSeveranceItCanAfford() {
         MarketWorld poor = new MarketWorld().club(1, CountyPyramid.ONE).squad(1, 76);
         poor.clubs.set(0, new MarketClub(1, CountyPyramid.ONE, 1, 0, false));
-        MarketRound kept = ComputerMarket.trade(poor.state(), 0, Set.of(), new Random(1));
+        MarketRound kept = ComputerMarket.trade(poor.state(), CricketSport.SQUADS, 0, Set.of(), new Random(1));
         assertTrue(kept.deals().stream().noneMatch(d -> d.type() == DealType.RELEASE));
 
         MarketWorld rich = new MarketWorld().club(1, CountyPyramid.ONE).squad(1, 76);
         rich.clubs.set(0, new MarketClub(1, CountyPyramid.ONE, 1, 100_000_000, false));
-        MarketRound released = ComputerMarket.trade(rich.state(), 0, Set.of(), new Random(1));
+        MarketRound released = ComputerMarket.trade(rich.state(), CricketSport.SQUADS, 0, Set.of(), new Random(1));
         List<Deal> releases = released.deals().stream().filter(d -> d.type() == DealType.RELEASE).toList();
         assertFalse(releases.isEmpty());
         assertTrue(releases.stream().allMatch(d -> d.fee() > 0));
@@ -140,7 +141,7 @@ class ComputerMarketTest {
         assertTrue(book.deals().stream().allMatch(d -> d.type() == DealType.TRANSFER || d.type() == DealType.RELEASE));
         assertTrue(book.deals().stream().noneMatch(d -> d.toClubId() == 2));
         ComputerMarket.forcedSale(book, 1, 30, Set.of());
-        assertEquals(MarketRules.MIN_ROSTER, book.ownPlayers(1).size());
+        assertEquals(CricketSport.SQUADS.minimum(), book.ownPlayers(1).size());
         assertTrue(book.deals().stream().filter(d -> d.type() == DealType.RELEASE).allMatch(d -> d.fee() == 0),
                 "a club in administration pays no severance");
     }
@@ -149,7 +150,7 @@ class ComputerMarketTest {
     void aClubWithNobodyToSignIsReportedShort() {
         MarketWorld world = new MarketWorld().club(1, CountyPyramid.ONE).club(2, CountyPyramid.TWO).squad(2, 68);
         world.freeAgent(Role.KEEPER, 90, 25);
-        SeasonEnd end = ComputerMarket.endSeason(world.state(), Set.of());
+        SeasonEnd end = ComputerMarket.endSeason(world.state(), CricketSport.SQUADS, Set.of());
         assertEquals(List.of(1), end.shortClubs());
     }
 
@@ -158,8 +159,8 @@ class ComputerMarketTest {
         MarketWorld world = MarketWorld.pyramid(6);
         world.contracts.replaceAll(c -> c.clubId() == 1
                 ? new Contract(c.playerId(), 1, c.annualWage(), world.season, true) : c);
-        SeasonEnd end = ComputerMarket.endSeason(world.state(), Set.of(1));
-        MarketBook book = MarketBook.open(end.state(), 0);
+        SeasonEnd end = ComputerMarket.endSeason(world.state(), CricketSport.SQUADS, Set.of(1));
+        MarketBook book = MarketBook.open(end.state(), CricketSport.SQUADS, 0);
         assertTrue(book.ownPlayers(1).isEmpty());
         assertTrue(ComputerMarket.fillRoster(book, 1));
         assertLegal(book.state(), Set.of());
@@ -182,19 +183,19 @@ class ComputerMarketTest {
         MarketWorld world = MarketWorld.pyramid(6);
         world.contracts.replaceAll(c -> c.clubId() == 1
                 ? new Contract(c.playerId(), 1, c.annualWage(), world.season, true) : c);
-        SeasonEnd end = ComputerMarket.endSeason(world.state(), Set.of(1));
-        MarketBook book = MarketBook.open(end.state(), 0);
+        SeasonEnd end = ComputerMarket.endSeason(world.state(), CricketSport.SQUADS, Set.of(1));
+        MarketBook book = MarketBook.open(end.state(), CricketSport.SQUADS, 0);
         // Only those far below the club's level are left
         double floor = book.typicalAbility(book.club(1).division()) - ComputerMarket.STOPGAP_MARGIN;
         MarketState weak = book.state();
         MarketState left = new MarketState(weak.season(), weak.players().stream()
                 .filter(p -> book.contract(p.id()).isPresent() || PlayerValuation.ability(p) < floor - 10)
                 .toList(), weak.clubs(), weak.contracts(), weak.loans());
-        MarketBook short1 = MarketBook.open(left, 0);
+        MarketBook short1 = MarketBook.open(left, CricketSport.SQUADS, 0);
         List<Double> floors = new ArrayList<>();
         assertTrue(ComputerMarket.fillRoster(short1, 1, madeAtTheFloor(floors)));
         assertLegal(short1.state(), Set.of());
-        assertEquals(MarketRules.MIN_ROSTER, short1.ownPlayers(1).size());
+        assertEquals(CricketSport.SQUADS.minimum(), short1.ownPlayers(1).size());
         assertTrue(short1.ownPlayers(1).stream().allMatch(p -> p.id() >= 10_000));
         assertTrue(floors.stream().allMatch(f -> f == floor));
         assertTrue(short1.deals().stream().allMatch(d -> d.type() == DealType.FREE_SIGNING && d.toClubId() == 1));
@@ -204,10 +205,10 @@ class ComputerMarketTest {
     void aClubTakesAFreeAgentAtItsLevelBeforeAStopgap() {
         MarketWorld world = new MarketWorld().club(1, CountyPyramid.ONE).club(2, CountyPyramid.ONE).squad(2, 75);
         world.freeAgent(Role.KEEPER, 74, 27);
-        for (int i = 0; i < MarketRules.MIN_ROSTER - 1; i++) {
+        for (int i = 0; i < CricketSport.SQUADS.minimum() - 1; i++) {
             world.freeAgent(Role.BATTER, 73, 27);
         }
-        MarketBook book = MarketBook.open(world.state(), 0);
+        MarketBook book = MarketBook.open(world.state(), CricketSport.SQUADS, 0);
         List<Double> floors = new ArrayList<>();
         assertTrue(ComputerMarket.fillRoster(book, 1, madeAtTheFloor(floors)));
         assertTrue(floors.isEmpty());
@@ -217,22 +218,22 @@ class ComputerMarketTest {
     void withoutStopgapsAClubSignsWhoeverIsLeft() {
         MarketWorld world = new MarketWorld().club(1, CountyPyramid.ONE).club(2, CountyPyramid.ONE).squad(2, 75);
         world.freeAgent(Role.KEEPER, 30, 27);
-        for (int i = 0; i < MarketRules.MIN_ROSTER - 1; i++) {
+        for (int i = 0; i < CricketSport.SQUADS.minimum() - 1; i++) {
             world.freeAgent(Role.BATTER, 30, 27);
         }
-        MarketBook book = MarketBook.open(world.state(), 0);
+        MarketBook book = MarketBook.open(world.state(), CricketSport.SQUADS, 0);
         assertTrue(ComputerMarket.fillRoster(book, 1, Stopgaps.NONE));
-        assertEquals(MarketRules.MIN_ROSTER, book.ownPlayers(1).size());
+        assertEquals(CricketSport.SQUADS.minimum(), book.ownPlayers(1).size());
     }
 
     @Test
     void aStopgapNoBetterThanTheBestFreeAgentIsPassedOver() {
         MarketWorld world = new MarketWorld().club(1, CountyPyramid.ONE).club(2, CountyPyramid.ONE).squad(2, 75);
         world.freeAgent(Role.KEEPER, 60, 27);
-        for (int i = 0; i < MarketRules.MIN_ROSTER - 1; i++) {
+        for (int i = 0; i < CricketSport.SQUADS.minimum() - 1; i++) {
             world.freeAgent(Role.BATTER, 60, 27);
         }
-        MarketBook book = MarketBook.open(world.state(), 0);
+        MarketBook book = MarketBook.open(world.state(), CricketSport.SQUADS, 0);
         int[] ids = {10_000};
         // Made well below the floor
         Stopgaps poor = (_, keeper, floor) -> Optional.of(MarketWorld.player(ids[0]++,
@@ -244,10 +245,10 @@ class ComputerMarketTest {
     @Test
     void aClubMakesUpItsNumbersFromItsAcademyFirst() {
         MarketWorld world = new MarketWorld().club(1, CountyPyramid.ONE).club(2, CountyPyramid.ONE).squad(2, 75);
-        for (int i = 0; i < MarketRules.MIN_ROSTER; i++) {
+        for (int i = 0; i < CricketSport.SQUADS.minimum(); i++) {
             world.freeAgent(Role.BATTER, 74, 27);
         }
-        MarketBook book = MarketBook.open(world.state(), 0);
+        MarketBook book = MarketBook.open(world.state(), CricketSport.SQUADS, 0);
         List<LeaguePlayer> academy = new ArrayList<>();
         academy.add(MarketWorld.player(20_000, Role.KEEPER, 40, 18, false));
         academy.add(MarketWorld.player(20_001, Role.BATTER, 45, 19, false));
@@ -272,17 +273,17 @@ class ComputerMarketTest {
         assertTrue(contract.fullTime());
         // The rest came from the free agents, who were at the club's level
         assertTrue(floors.isEmpty());
-        assertEquals(MarketRules.MIN_ROSTER, book.ownPlayers(1).size());
+        assertEquals(CricketSport.SQUADS.minimum(), book.ownPlayers(1).size());
     }
 
     @Test
     void aYoungsterCannotBePromotedIntoAFullRosterOrTwice() {
         MarketWorld world = new MarketWorld().club(1, CountyPyramid.ONE).squad(1, 75);
-        for (int i = 0; i < MarketRules.MAX_ROSTER - 20; i++) {
+        for (int i = 0; i < CricketSport.SQUADS.maximum() - 20; i++) {
             world.signed(1, Role.BATTER, 60, 25);
         }
         LeaguePlayer free = world.freeAgent(Role.BATTER, 60, 27);
-        MarketBook book = MarketBook.open(world.state(), 0);
+        MarketBook book = MarketBook.open(world.state(), CricketSport.SQUADS, 0);
         assertThrows(IllegalStateException.class,
                 () -> book.promote(MarketWorld.player(20_000, Role.BATTER, 40, 18, false), 1));
         assertThrows(IllegalArgumentException.class, () -> book.promote(free, 1));
@@ -292,7 +293,7 @@ class ComputerMarketTest {
     void aStopgapCannotBeSomeoneAlreadyInTheMarket() {
         MarketWorld world = new MarketWorld().club(1, CountyPyramid.ONE).squad(1, 75);
         LeaguePlayer free = world.freeAgent(Role.BATTER, 60, 27);
-        MarketBook book = MarketBook.open(world.state(), 0);
+        MarketBook book = MarketBook.open(world.state(), CricketSport.SQUADS, 0);
         assertThrows(IllegalArgumentException.class, () -> book.signStopgap(free, 1));
     }
 
@@ -328,7 +329,7 @@ class ComputerMarketTest {
     }
 
     private static boolean starBought(MarketWorld world) {
-        MarketRound round = ComputerMarket.trade(world.state(), 0, Set.of(), new Random(1));
+        MarketRound round = ComputerMarket.trade(world.state(), CricketSport.SQUADS, 0, Set.of(), new Random(1));
         return round.deals().stream().anyMatch(d -> d.playerId() == star(world) && d.type() == DealType.TRANSFER);
     }
 
@@ -364,15 +365,15 @@ class ComputerMarketTest {
 
     @Test
     void freeAgentsTheClubDoesNotNeedAreLeftForTheUserBeforeTheSeason() {
-        MarketRound round = ComputerMarket.trade(fullSquadWithStarsFree(3).state(), 0, Set.of(), new Random(1));
+        MarketRound round = ComputerMarket.trade(fullSquadWithStarsFree(3).state(), CricketSport.SQUADS, 0, Set.of(), new Random(1));
         assertEquals(List.of(), freeSignings(round));
     }
 
     @Test
     void midSeasonAClubSignsOneFreeAgentBetterThanItsWeakestRegular() {
-        MarketRound round = ComputerMarket.trade(fullSquadWithStarsFree(3).state(), 12, Set.of(), new Random(1));
+        MarketRound round = ComputerMarket.trade(fullSquadWithStarsFree(3).state(), CricketSport.SQUADS, 12, Set.of(), new Random(1));
         assertEquals(1, freeSignings(round).size(), "one a round, however many it could afford");
-        assertEquals(2, MarketBook.open(round.state(), 12).freeAgents().size());
+        assertEquals(2, MarketBook.open(round.state(), CricketSport.SQUADS, 12).freeAgents().size());
     }
 
     @Test
@@ -381,15 +382,15 @@ class ComputerMarketTest {
         world.signed(1, Role.BATTER, 75, 25);
         world.signed(1, Role.PACE, 75, 25);
         world.freeAgent(Role.BATTER, 72, 26);
-        assertEquals(List.of(), freeSignings(ComputerMarket.trade(world.state(), 12, Set.of(), new Random(1))));
+        assertEquals(List.of(), freeSignings(ComputerMarket.trade(world.state(), CricketSport.SQUADS, 12, Set.of(), new Random(1))));
     }
 
     @Test
     void midSeasonAClubShortOfPlayersMakesUpItsNumbersFromTheFreeAgents() {
         MarketWorld world = new MarketWorld().club(1, CountyPyramid.ONE).squad(1, 75);
         world.freeAgent(Role.BATTER, 72, 26);
-        assertEquals(1, freeSignings(ComputerMarket.trade(world.state(), 12, Set.of(), new Random(1))).size());
-        assertEquals(List.of(), freeSignings(ComputerMarket.trade(world.state(), 0, Set.of(), new Random(1))),
+        assertEquals(1, freeSignings(ComputerMarket.trade(world.state(), CricketSport.SQUADS, 12, Set.of(), new Random(1))).size());
+        assertEquals(List.of(), freeSignings(ComputerMarket.trade(world.state(), CricketSport.SQUADS, 0, Set.of(), new Random(1))),
                 "but not before the user has had a look");
     }
 
@@ -401,7 +402,7 @@ class ComputerMarketTest {
         world.contracts.removeFirst();
         world.players.removeIf(p -> p.id() == keeper);
         LeaguePlayer gloves = world.freeAgent(Role.KEEPER, 74, 27);
-        List<Deal> signed = freeSignings(ComputerMarket.trade(world.state(), 0, Set.of(), new Random(1)));
+        List<Deal> signed = freeSignings(ComputerMarket.trade(world.state(), CricketSport.SQUADS, 0, Set.of(), new Random(1)));
         assertEquals(List.of(gloves.id()), signed.stream().map(Deal::playerId).toList());
     }
 
@@ -420,7 +421,7 @@ class ComputerMarketTest {
 
     @Test
     void theStateSurvivesJson() {
-        MarketState state = ComputerMarket.trade(MarketWorld.pyramid(1).state(), 0, Set.of(), new Random(1)).state();
+        MarketState state = ComputerMarket.trade(MarketWorld.pyramid(1).state(), CricketSport.SQUADS, 0, Set.of(), new Random(1)).state();
         JsonMapper mapper = JsonMapper.builder().addModule(Divisions.module(CountyPyramid.PYRAMID)).addModule(AthleteCodec.cricket()).build();
         assertEquals(state, mapper.readValue(mapper.writeValueAsString(state), MarketState.class));
     }
@@ -491,9 +492,9 @@ class ComputerMarketTest {
         for (int i = 0; i < 2; i++) {
             MarketWorld world = squadWithBudget(budgets[i]);
             world.contracts.replaceAll(c -> new Contract(c.playerId(), 1, c.annualWage(), world.season, true));
-            SeasonEnd end = ComputerMarket.endSeason(world.state(), Set.of());
+            SeasonEnd end = ComputerMarket.endSeason(world.state(), CricketSport.SQUADS, Set.of());
             assertTrue(end.deals().stream().anyMatch(d -> d.type() == DealType.RENEWAL));
-            bills[i] = MarketBook.open(end.state(), 0).wageBill(1);
+            bills[i] = MarketBook.open(end.state(), CricketSport.SQUADS, 0).wageBill(1);
         }
         assertTrue(bills[1] > (ComputerMarket.MOST_PREMIUM - 0.05) * bills[0], bills[1] + " against " + bills[0]);
     }
@@ -503,7 +504,7 @@ class ComputerMarketTest {
         for (double times : new double[]{1.2, 100}) {
             MarketWorld world = squadWithBudget(times).club(2, CountyPyramid.ONE).squad(2, 72);
             world.signed(2, Role.BATTER, 80, 31);
-            MarketRound round = ComputerMarket.trade(world.state(), 0, Set.of(), new Random(1));
+            MarketRound round = ComputerMarket.trade(world.state(), CricketSport.SQUADS, 0, Set.of(), new Random(1));
             boolean signed = round.deals().stream().anyMatch(d -> d.toClubId() == 1 && d.type() == DealType.TRANSFER);
             assertEquals(times > 1.2, signed, "budget " + times + " times the squad's asking");
         }

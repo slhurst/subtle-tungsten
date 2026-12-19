@@ -5,6 +5,7 @@ import org.merrihurst.career.model.Contract;
 import org.merrihurst.career.model.Division;
 import org.merrihurst.career.model.LeaguePlayer;
 import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
+import org.merrihurst.subtletungsten.league.cricket.CricketSport;
 import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.league.cricket.Role;
 import org.merrihurst.subtletungsten.model.players.BowlingArm;
@@ -96,6 +97,6 @@ class MarketWorld {
     }
 
     MarketBook open(int week) {
-        return MarketBook.open(state(), week);
+        return MarketBook.open(state(), CricketSport.SQUADS, week);
     }
 }

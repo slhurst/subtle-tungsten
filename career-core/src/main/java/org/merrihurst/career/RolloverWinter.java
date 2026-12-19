@@ -145,7 +145,7 @@ final class RolloverWinter {
     Career contracts(Career career, List<NewsItem> news) {
         // The user renews their own players, who go if they haven't
         Newcomers newcomers = new Newcomers(career, repository, players);
-        SeasonEnd end = ComputerMarket.endSeason(Treasury.sync(career), career.userClubs(),
+        SeasonEnd end = ComputerMarket.endSeason(Treasury.sync(career), career.sport().squads(), career.userClubs(),
                 newcomers.stopgaps(WINTER_WEEK, 0), career.difficulty());
         for (int club : end.shortClubs()) {
             news.add(new NewsItem(career.season(), 24, repository.club(club).name()

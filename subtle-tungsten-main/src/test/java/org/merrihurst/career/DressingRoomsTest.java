@@ -55,7 +55,7 @@ class DressingRoomsTest {
 
     private Matchmaking matchmaking(Career of) {
         return new Matchmaking(of, new Clubs(Worlds.CLUBS, of),
-                org.merrihurst.career.market.MarketBook.open(Treasury.sync(of), of.week()),
+                org.merrihurst.career.market.MarketBook.open(Treasury.sync(of), CricketSport.SQUADS, of.week()),
                 _ -> new ComputerChoices(Worlds.CLUBS, CricketLineUp.INSTANCE));
     }
 
@@ -73,10 +73,10 @@ class DressingRoomsTest {
     void thoseWhoWantToLeaveAreBidFor() {
         var state = Treasury.sync(career);
         Set<Integer> all = Set.copyOf(squad());
-        var bids = ComputerMarket.suitors(state, 12, Set.of(me), all, new SplittableRandom(1));
+        var bids = ComputerMarket.suitors(state, CricketSport.SQUADS, 12, Set.of(me), all, new SplittableRandom(1));
         assertFalse(bids.isEmpty());
         assertTrue(bids.stream().allMatch(b -> all.contains(b.playerId()) && b.buyerClubId() != me));
-        assertEquals(List.of(), ComputerMarket.suitors(state, 12, Set.of(me), Set.of(), new SplittableRandom(1)));
+        assertEquals(List.of(), ComputerMarket.suitors(state, CricketSport.SQUADS, 12, Set.of(me), Set.of(), new SplittableRandom(1)));
     }
 
     @Test

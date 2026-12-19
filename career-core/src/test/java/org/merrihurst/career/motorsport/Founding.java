@@ -19,10 +19,10 @@ final class Founding implements Beginnings {
     static final int FIRST_SEASON = 2030;
     /**
      * What each series' teams have in the bank, from the top: a team takes no gate and earns little from its races,
-     * so it's its owner's money that pays for its drivers, and the board's wage budget spends a share of it each season
-     * ({@code WageBudgetTest}). The top series' teams are the richest, as their drivers are the dearest.
+     * so it's its owner's money that pays for its handful of drivers, and the board's wage budget spends a share of it
+     * each season ({@code WageBudgetTest}). The top series' teams are the richest, as their drivers are the dearest.
      */
-    static final long[] OPENING_BALANCES = {40_000_000, 12_000_000, 5_000_000};
+    static final long[] OPENING_BALANCES = {15_000_000, 5_000_000, 2_500_000};
 
     @Override
     public Beginning begin(List<Club> clubs, long seed) {

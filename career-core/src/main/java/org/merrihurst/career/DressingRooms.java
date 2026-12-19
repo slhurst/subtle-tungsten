@@ -49,7 +49,7 @@ public final class DressingRooms {
             return career;
         }
         Career seen = WomensSeason.forUser(career);
-        MarketBook book = MarketBook.open(Treasury.sync(seen), career.week());
+        MarketBook book = MarketBook.open(Treasury.sync(seen), career.sport().squads(), career.week());
         List<DressingRoom.Member> squad = members(book, me);
         EventPlayer.Matchday matchday = events.matchday(seen, new Clubs(repository, seen), book, _ -> null);
         DressingRoom room = career.squads().dressingRoom();
@@ -69,7 +69,7 @@ public final class DressingRooms {
             excused.removeAll(available);
             Selection pick = picks.get(fixture.id());
             Integer named = appointed || pick == null ? null : pick.captainId();
-            room = room.afterFixture(squad, played, excused, named);
+            room = room.afterFixture(squad, played, excused, named, career.sport().squads());
         }
         return career.withSquads(career.squads().withDressingRoom(room));
     }
@@ -83,7 +83,8 @@ public final class DressingRooms {
             return career;
         }
         Career seen = WomensSeason.forUser(career);
-        List<DressingRoom.Member> squad = members(MarketBook.open(Treasury.sync(seen), career.week()),
+        List<DressingRoom.Member> squad = members(
+                MarketBook.open(Treasury.sync(seen), career.sport().squads(), career.week()),
                 club.getAsInt());
         DressingRoom before = career.squads().dressingRoom();
         DressingRoom after = before.afterWeek(squad);

@@ -25,7 +25,7 @@ class ScoutingTest {
     }
 
     private MarketBook book(Career c) {
-        return MarketBook.open(Treasury.sync(c), c.week());
+        return MarketBook.open(Treasury.sync(c), c.sport().squads(), c.week());
     }
 
     private List<LeaguePlayer> players() {

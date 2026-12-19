@@ -310,7 +310,7 @@ public final class EconomyRunner {
             if (slot < 0) {
                 return;
             }
-            MarketBook book = MarketBook.open(career.market(), career.week());
+            MarketBook book = MarketBook.open(career.market(), career.sport().squads(), career.week());
             int[] pool = pools.computeIfAbsent(career.season(), _ -> new int[3]);
             pool[slot] = atLeast(book, CountyPyramid.FOUR);
             if (slot == 0) {

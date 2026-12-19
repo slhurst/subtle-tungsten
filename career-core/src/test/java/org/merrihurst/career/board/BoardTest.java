@@ -3,6 +3,7 @@ package org.merrihurst.career.board;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.career.model.Division;
 import org.merrihurst.career.model.Tiers;
+import org.merrihurst.career.motorsport.Careers;
 
 import java.util.HashSet;
 import java.util.List;
@@ -21,7 +22,7 @@ class BoardTest {
                 new ClubOutlook(3, Tiers.FIRST, 7_000_000, 0, 0),
                 new ClubOutlook(4, Tiers.NORTH, 100_000, 100, 0),
                 new ClubOutlook(5, Tiers.SECOND, 1, 1, 0),
-                new ClubOutlook(6, Tiers.THIRD, 1, 1, 0)));
+                new ClubOutlook(6, Tiers.THIRD, 1, 1, 0)), Careers.SQUADS);
         assertTrue(targets.stream().allMatch(t -> t.raisedIn() == 0), "each season the budget can be asked about again");
         SeasonTargets richest = targets.stream().filter(t -> t.clubId() == 2).findFirst().orElseThrow();
         SeasonTargets poorest = targets.stream().filter(t -> t.clubId() == 1).findFirst().orElseThrow();

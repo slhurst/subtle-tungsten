@@ -1,5 +1,6 @@
 package org.merrihurst.career.squad;
 
+import org.merrihurst.career.market.SquadSizes;
 import org.merrihurst.career.model.LeaguePlayer;
 
 import java.util.ArrayList;
@@ -48,10 +49,6 @@ public record DressingRoom(Map<Integer, Mood> moods, Integer captain) {
     /** ...and after a winter. */
     static final double KEPT_PER_WINTER = 0.5;
 
-    /** How many of a squad, best first, expect to play... */
-    private static final int EXPECT_TO_PLAY = 11;
-    /** ...and how many more hope to, who mind half as much. */
-    private static final int HOPE_TO_PLAY = 13;
     /** A player this young minds being left out half as much. */
     private static final int YOUNG = 21;
 
@@ -166,8 +163,11 @@ public record DressingRoom(Map<Integer, Mood> moods, Integer captain) {
      * @param played    the ids of those who played
      * @param excused   the ids of those who couldn't have, injured, at work or lent out, who don't mind
      * @param named     the captain the user named for the fixture, or {@code null} if it was left to the selectors
+     * @param squads    how big the sport's squads are: as many of the best as its side expect to play, and those
+     *                  who travel with it hope to, minding half as much
      */
-    public DressingRoom afterFixture(List<Member> squad, Set<Integer> played, Set<Integer> excused, Integer named) {
+    public DressingRoom afterFixture(List<Member> squad, Set<Integer> played, Set<Integer> excused, Integer named,
+                                     SquadSizes squads) {
         List<Member> best = squad.stream()
                 .sorted(Comparator.comparingInt(Member::ability).reversed().thenComparingInt(Member::id)).toList();
         Map<Integer, Mood> updated = new HashMap<>(moods);
@@ -175,8 +175,8 @@ public record DressingRoom(Map<Integer, Mood> moods, Integer captain) {
             Member member = best.get(rank);
             if (played.contains(member.id())) {
                 move(updated, member.id(), PLAYED, null);
-            } else if (!excused.contains(member.id()) && rank < HOPE_TO_PLAY) {
-                double expected = (rank < EXPECT_TO_PLAY ? 1 : 0.5) * (member.player().age() <= YOUNG ? 0.5 : 1);
+            } else if (!excused.contains(member.id()) && rank < squads.hopefuls()) {
+                double expected = (rank < squads.side() ? 1 : 0.5) * (member.player().age() <= YOUNG ? 0.5 : 1);
                 move(updated, member.id(), -LEFT_OUT * expected, Grievance.LEFT_OUT);
             }
         }

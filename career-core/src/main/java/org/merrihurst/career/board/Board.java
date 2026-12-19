@@ -1,7 +1,7 @@
 package org.merrihurst.career.board;
 
-import org.merrihurst.career.market.MarketRules;
 import org.merrihurst.career.market.PlayerValuation;
+import org.merrihurst.career.market.SquadSizes;
 import org.merrihurst.career.model.Division;
 
 import java.util.Comparator;
@@ -60,8 +60,10 @@ public final class Board {
     /**
      * Sets every club's targets: to finish where its wage bill ranks in its division, to go as far in the cup as that
      * suggests, and to keep wages within what it can afford.
+     *
+     * @param squads how big the sport's squads are, the least of which even the poorest board pays for
      */
-    public static List<SeasonTargets> setTargets(List<ClubOutlook> clubs) {
+    public static List<SeasonTargets> setTargets(List<ClubOutlook> clubs, SquadSizes squads) {
         Map<Division, List<ClubOutlook>> divisions = clubs.stream().collect(Collectors.groupingBy(ClubOutlook::division,
                 () -> new TreeMap<>(), Collectors.toList()));
         return divisions.values().stream().flatMap(division -> {
@@ -72,7 +74,7 @@ public final class Board {
             return ranked.stream().map(club -> {
                 int finish = ranked.indexOf(club) + 1;
                 return new SeasonTargets(club.clubId(), finish, cupTarget(club.division(), finish, ranked.size()),
-                        wageBudget(club));
+                        wageBudget(club, squads));
             });
         }).toList();
     }
@@ -95,9 +97,9 @@ public final class Board {
         };
     }
 
-    private static long wageBudget(ClubOutlook club) {
+    private static long wageBudget(ClubOutlook club, SquadSizes squads) {
         // Even the poorest board pays for a roster at half the going rate
-        long floor = PlayerValuation.averageWage(club.division()) * MarketRules.MIN_ROSTER / 2;
+        long floor = PlayerValuation.averageWage(club.division()) * squads.minimum() / 2;
         if (club.expectedIncome() <= 0) {
             return Math.max(floor, club.wageBill() * 21 / 20);
         }
