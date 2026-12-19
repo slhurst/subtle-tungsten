@@ -2,15 +2,15 @@ package org.merrihurst.subtletungsten.repository;
 
 import com.google.common.base.Preconditions;
 import com.google.common.collect.ImmutableList;
+import org.merrihurst.career.model.Category;
 import org.merrihurst.subtletungsten.match.MatchService;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchFitness;
-import org.merrihurst.subtletungsten.model.Toss;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.MatchWeather;
 import org.merrihurst.subtletungsten.model.Reserves;
+import org.merrihurst.subtletungsten.model.Toss;
 import org.merrihurst.subtletungsten.model.ground.MatchGround;
-import org.merrihurst.subtletungsten.model.league.Category;
 import org.merrihurst.subtletungsten.model.pitch.PitchSurface;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;

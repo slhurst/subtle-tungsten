@@ -1,11 +1,11 @@
 package org.merrihurst.subtletungsten.match;
 
 import org.junit.jupiter.api.Test;
+import org.merrihurst.career.model.Ground;
 import org.merrihurst.subtletungsten.engine.PitchPreparation;
 import org.merrihurst.subtletungsten.model.ground.Boundary;
 import org.merrihurst.subtletungsten.model.ground.CricketGround;
 import org.merrihurst.subtletungsten.model.ground.MatchGround;
-import org.merrihurst.subtletungsten.model.league.Ground;
 import org.merrihurst.subtletungsten.model.pitch.PitchType;
 
 import java.util.List;

@@ -1,10 +1,10 @@
 package org.merrihurst.subtletungsten.league.cricket;
 
-import org.merrihurst.subtletungsten.league.squad.Candidate;
+import org.merrihurst.career.model.CompetitionFormat;
+import org.merrihurst.career.model.Fixture;
+import org.merrihurst.career.squad.Candidate;
+import org.merrihurst.career.squad.Selection;
 import org.merrihurst.subtletungsten.league.cricket.SeasonDays;
-import org.merrihurst.subtletungsten.league.squad.Selection;
-import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
-import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Squad;

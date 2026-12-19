@@ -1,9 +1,9 @@
 package org.merrihurst.subtletungsten.web.controller;
 
 import org.junit.jupiter.api.Test;
-import org.merrihurst.subtletungsten.league.career.Career;
+import org.merrihurst.career.Career;
+import org.merrihurst.career.Worlds;
 import org.merrihurst.subtletungsten.service.CareerService;
-import org.merrihurst.subtletungsten.league.career.Worlds;
 import org.merrihurst.subtletungsten.web.ClientSession;
 import org.springframework.web.servlet.ModelAndView;
 
@@ -49,7 +49,7 @@ class CareerOthersPendingTest {
     void theHubTablesAndFixturesSayWhenResultsAreStillComingIn() throws IOException {
         results(Worlds.founded());
 
-        assertSaysSo(new CareerHubController(session, careers, Worlds.CLUBS, new org.merrihurst.subtletungsten.league.career.SquadDesk(Worlds.CLUBS)).hub(null, null, null));
+        assertSaysSo(new CareerHubController(session, careers, Worlds.CLUBS, new org.merrihurst.career.SquadDesk(Worlds.CLUBS)).hub(null, null, null));
         assertSaysSo(new CareerTablesController(session, careers, Worlds.CLUBS).tables(null, null, null));
         assertSaysSo(new CareerFixturesController(session, careers, Worlds.CLUBS, null).fixtures(null, null, null, null));
     }

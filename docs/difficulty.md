@@ -1,6 +1,6 @@
 # Difficulty
 
-A setting for how hard the computer is to beat: Easy, Normal or Hard (`model.league.Difficulty`). It changes how well the
+A setting for how hard the computer is to beat: Easy, Normal or Hard (`career.model.Difficulty`). It changes how well the
 computer decides and never the odds of a ball, so calibration is untouched. Normal is how the computer has always
 played: it draws the same numbers and makes the same choices.
 
@@ -21,7 +21,7 @@ In a career it applies to the fixtures the user plays or has simulated; the othe
 
 ## Computer clubs' market sense
 
-`league.market.MarketJudgement` sets the order a computer club wants players in, when buying, renewing and trimming.
+`career.market.MarketJudgement` sets the order a computer club wants players in, when buying, renewing and trimming.
 Prices, budgets and who is willing to sign don't change.
 
 - **Easy:** a club is wrong about a player's ability by up to 8 either way, the same way each time it looks, and

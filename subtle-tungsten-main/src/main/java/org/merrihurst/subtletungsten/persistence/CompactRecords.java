@@ -1,12 +1,12 @@
 package org.merrihurst.subtletungsten.persistence;
 
+import org.merrihurst.career.model.CompetitionFormat;
+import org.merrihurst.career.model.Division;
+import org.merrihurst.career.squad.CareerRecord;
 import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.league.cricket.CricketLine;
-import org.merrihurst.subtletungsten.league.squad.CareerRecord;
 import org.merrihurst.subtletungsten.model.Dismissals;
-import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
-import org.merrihurst.subtletungsten.model.league.Division;
 import tools.jackson.core.JsonGenerator;
 import tools.jackson.core.JsonParser;
 import tools.jackson.core.JsonToken;

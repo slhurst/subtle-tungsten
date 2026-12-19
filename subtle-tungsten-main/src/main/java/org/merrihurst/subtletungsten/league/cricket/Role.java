@@ -1,6 +1,6 @@
 package org.merrihurst.subtletungsten.league.cricket;
 
-import org.merrihurst.subtletungsten.league.sport.StatBook;
+import org.merrihurst.career.sport.StatBook;
 import org.merrihurst.subtletungsten.model.players.Player;
 
 /**

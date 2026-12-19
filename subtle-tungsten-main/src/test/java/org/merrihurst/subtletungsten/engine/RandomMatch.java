@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.engine;
 
 import com.google.common.collect.ImmutableList;
+import org.merrihurst.career.model.Category;
 import org.merrihurst.subtletungsten.engine.ball.BallCalculator;
 import org.merrihurst.subtletungsten.engine.ball.Delivery;
 import org.merrihurst.subtletungsten.engine.mind.RulebookCaptain;
@@ -20,7 +21,6 @@ import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.field.FieldPreset;
 import org.merrihurst.subtletungsten.model.field.FieldSetting;
 import org.merrihurst.subtletungsten.model.ground.MatchGround;
-import org.merrihurst.subtletungsten.model.league.Category;
 import org.merrihurst.subtletungsten.model.pitch.PitchSurface;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.Player;

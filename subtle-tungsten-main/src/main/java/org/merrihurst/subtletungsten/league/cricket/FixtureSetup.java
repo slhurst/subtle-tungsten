@@ -1,13 +1,13 @@
 package org.merrihurst.subtletungsten.league.cricket;
 
+import org.merrihurst.career.model.CompetitionFormat;
+import org.merrihurst.career.model.Fixture;
+import org.merrihurst.career.model.LeaguePlayer;
+import org.merrihurst.career.versus.Sides;
 import org.merrihurst.subtletungsten.engine.Groundkeeping;
-import org.merrihurst.subtletungsten.league.versus.Sides;
 import org.merrihurst.subtletungsten.model.HeadToHead;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.ground.MatchGround;
-import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
-import org.merrihurst.subtletungsten.model.league.Fixture;
-import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.model.pitch.Groundsperson;
 import org.merrihurst.subtletungsten.model.pitch.PitchRequest;
 import org.merrihurst.subtletungsten.model.pitch.PitchType;

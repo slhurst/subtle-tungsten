@@ -1,8 +1,8 @@
 package org.merrihurst.subtletungsten.match;
 
 import org.junit.jupiter.api.Test;
-import org.merrihurst.subtletungsten.league.career.Worlds;
-import org.merrihurst.subtletungsten.persistence.CareerStore;
+import org.merrihurst.career.Worlds;
+import org.merrihurst.career.store.CareerStore;
 import org.merrihurst.subtletungsten.repository.CareerRepository;
 
 import java.time.Clock;

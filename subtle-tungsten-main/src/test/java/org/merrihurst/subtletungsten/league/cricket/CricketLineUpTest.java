@@ -1,11 +1,11 @@
 package org.merrihurst.subtletungsten.league.cricket;
 
 import org.junit.jupiter.api.Test;
-import org.merrihurst.subtletungsten.league.squad.Candidate;
-import org.merrihurst.subtletungsten.league.squad.Selection;
-import org.merrihurst.subtletungsten.league.squad.SquadFixtures;
-import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
-import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
+import org.merrihurst.career.model.CompetitionFormat;
+import org.merrihurst.career.model.LeaguePlayer;
+import org.merrihurst.career.squad.Candidate;
+import org.merrihurst.career.squad.Selection;
+import org.merrihurst.career.squad.SquadFixtures;
 import org.merrihurst.subtletungsten.model.players.CaptaincyAttributes;
 
 import java.util.List;

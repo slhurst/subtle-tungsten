@@ -1,7 +1,7 @@
 package org.merrihurst.subtletungsten.league.cricket;
 
-import org.merrihurst.subtletungsten.league.squad.PlayerModel;
-import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
+import org.merrihurst.career.model.LeaguePlayer;
+import org.merrihurst.career.squad.PlayerModel;
 import org.springframework.stereotype.Component;
 
 import java.util.random.RandomGenerator;

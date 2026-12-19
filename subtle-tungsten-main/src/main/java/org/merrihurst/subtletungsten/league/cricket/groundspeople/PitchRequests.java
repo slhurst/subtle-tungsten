@@ -1,6 +1,6 @@
 package org.merrihurst.subtletungsten.league.cricket.groundspeople;
 
-import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
+import org.merrihurst.career.model.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.pitch.PitchRequest;
 import org.merrihurst.subtletungsten.model.pitch.PitchType;
 

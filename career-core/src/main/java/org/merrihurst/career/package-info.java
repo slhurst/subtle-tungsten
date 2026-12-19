@@ -1,0 +1,6 @@
+/**
+ * A career: the world as it stands in one week, and what moves it on. {@link org.merrihurst.career.Career}
+ * is immutable and made of one slice for each subsystem, so a subsystem's own rules change its slice and nothing else.
+ * {@code CareerService.continueCareer} is the one way the world moves.
+ */
+package org.merrihurst.career;

@@ -1,11 +1,11 @@
 package org.merrihurst.subtletungsten.engine;
 
+import org.merrihurst.career.model.Category;
 import org.merrihurst.subtletungsten.model.HeadToHead;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.Weather;
 import org.merrihurst.subtletungsten.model.ground.Boundary;
-import org.merrihurst.subtletungsten.model.league.Category;
 import org.merrihurst.subtletungsten.model.pitch.Footmarks;
 import org.merrihurst.subtletungsten.model.pitch.PitchFeature;
 import org.merrihurst.subtletungsten.model.pitch.PitchSurface;

@@ -1,10 +1,10 @@
 package org.merrihurst.subtletungsten.web;
 
 import org.junit.jupiter.api.Test;
-import org.merrihurst.subtletungsten.league.career.Career;
-import org.merrihurst.subtletungsten.league.career.SeasonEnds;
-import org.merrihurst.subtletungsten.league.career.SeasonEnds.Did;
-import org.merrihurst.subtletungsten.league.career.Worlds;
+import org.merrihurst.career.Career;
+import org.merrihurst.career.SeasonEnds.Did;
+import org.merrihurst.career.SeasonEnds;
+import org.merrihurst.career.Worlds;
 import org.merrihurst.subtletungsten.repository.CareerRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;

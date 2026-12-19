@@ -1,9 +1,9 @@
 package org.merrihurst.subtletungsten.league.cricket;
 
-import org.merrihurst.subtletungsten.league.world.ClubIds;
-import org.merrihurst.subtletungsten.model.league.Category;
-import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
-import org.merrihurst.subtletungsten.model.league.Fixture;
+import org.merrihurst.career.model.Category;
+import org.merrihurst.career.model.CompetitionFormat;
+import org.merrihurst.career.model.Fixture;
+import org.merrihurst.career.world.ClubIds;
 
 import java.time.DayOfWeek;
 import java.util.List;

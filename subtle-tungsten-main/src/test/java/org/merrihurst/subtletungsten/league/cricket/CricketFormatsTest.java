@@ -1,7 +1,7 @@
 package org.merrihurst.subtletungsten.league.cricket;
 
 import org.junit.jupiter.api.Test;
-import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
+import org.merrihurst.career.model.CompetitionFormat;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -109,7 +109,7 @@ class CricketFormatsTest {
         // MatchDayTakings hands a day's sky to the money by name
         for (org.merrihurst.subtletungsten.model.Weather.Sky sky
                 : org.merrihurst.subtletungsten.model.Weather.Sky.values()) {
-            assertEquals(sky.name(), org.merrihurst.subtletungsten.league.finance.Sky.valueOf(sky.name()).name());
+            assertEquals(sky.name(), org.merrihurst.career.finance.Sky.valueOf(sky.name()).name());
         }
     }
 }

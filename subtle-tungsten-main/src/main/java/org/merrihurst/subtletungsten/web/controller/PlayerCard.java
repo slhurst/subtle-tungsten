@@ -1,6 +1,6 @@
 package org.merrihurst.subtletungsten.web.controller;
 
-import org.merrihurst.subtletungsten.league.career.SquadDesk;
+import org.merrihurst.career.SquadDesk;
 import org.merrihurst.subtletungsten.model.Dismissals;
 import org.merrihurst.subtletungsten.model.HeadToHead;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;

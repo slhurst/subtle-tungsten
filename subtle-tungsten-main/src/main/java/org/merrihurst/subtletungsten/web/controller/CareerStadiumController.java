@@ -4,26 +4,26 @@ import org.merrihurst.subtletungsten.league.cricket.StadiumDesk;
 
 import org.merrihurst.subtletungsten.league.cricket.GroundstaffDesk;
 
-import org.merrihurst.subtletungsten.league.commerce.TicketDesk;
+import org.merrihurst.career.commerce.TicketDesk;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.merrihurst.subtletungsten.engine.ball.GroundCondition;
-import org.merrihurst.subtletungsten.league.career.Career;
+import org.merrihurst.career.Career;
 import org.merrihurst.subtletungsten.model.ground.CricketGround;
 import org.merrihurst.subtletungsten.model.pitch.Groundsperson;
 import org.merrihurst.subtletungsten.service.CareerService;
 import org.merrihurst.subtletungsten.service.GroundstaffService;
-import org.merrihurst.subtletungsten.league.commerce.Labels;
+import org.merrihurst.career.commerce.Labels;
 import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.service.StadiumService;
-import org.merrihurst.subtletungsten.league.finance.BankLoan;
-import org.merrihurst.subtletungsten.league.finance.BuildingPlan;
-import org.merrihurst.subtletungsten.league.finance.BuildingProject;
+import org.merrihurst.career.finance.BankLoan;
+import org.merrihurst.career.finance.BuildingPlan;
+import org.merrihurst.career.finance.BuildingProject;
 import org.merrihurst.subtletungsten.league.cricket.groundspeople.GroundspersonMarket;
-import org.merrihurst.subtletungsten.league.market.MarketRules;
-import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
-import org.merrihurst.subtletungsten.model.league.Ground;
+import org.merrihurst.career.market.MarketRules;
+import org.merrihurst.career.model.CompetitionFormat;
+import org.merrihurst.career.model.Ground;
 import org.merrihurst.subtletungsten.model.pitch.PitchType;
 import org.merrihurst.subtletungsten.web.ClientSession;
 import org.springframework.http.HttpStatus;

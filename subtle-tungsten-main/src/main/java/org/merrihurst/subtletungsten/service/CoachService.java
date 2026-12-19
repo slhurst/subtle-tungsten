@@ -2,11 +2,11 @@ package org.merrihurst.subtletungsten.service;
 
 
 
+import org.merrihurst.career.commerce.CoachDesk;
 import org.merrihurst.subtletungsten.repository.CareerRepository;
-import org.merrihurst.subtletungsten.league.commerce.CoachDesk;
 import org.springframework.stereotype.Component;
 
-import static org.merrihurst.subtletungsten.league.commerce.CoachDesk.*;
+import static org.merrihurst.career.commerce.CoachDesk.*;
 
 import java.util.UUID;
 

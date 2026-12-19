@@ -1,8 +1,8 @@
 package org.merrihurst.subtletungsten.web;
 
 import org.junit.jupiter.api.Test;
-import org.merrihurst.subtletungsten.league.finance.Concessions;
-import org.merrihurst.subtletungsten.league.finance.SponsorProfile;
+import org.merrihurst.career.finance.Concessions;
+import org.merrihurst.career.finance.SponsorProfile;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 

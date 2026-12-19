@@ -1,14 +1,14 @@
 package org.merrihurst.subtletungsten.league.cricket;
 
-import org.merrihurst.subtletungsten.league.competition.ClubMove;
-import org.merrihurst.subtletungsten.league.competition.LeagueTable;
-import org.merrihurst.subtletungsten.league.competition.SeasonMovement;
+import org.merrihurst.career.competition.ClubMove;
+import org.merrihurst.career.competition.LeagueTable;
+import org.merrihurst.career.competition.SeasonMovement;
+import org.merrihurst.career.model.Category;
+import org.merrihurst.career.model.Club;
+import org.merrihurst.career.model.Division;
+import org.merrihurst.career.model.Ground;
+import org.merrihurst.career.model.Region;
 import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
-import org.merrihurst.subtletungsten.model.league.Category;
-import org.merrihurst.subtletungsten.model.league.Club;
-import org.merrihurst.subtletungsten.model.league.Division;
-import org.merrihurst.subtletungsten.model.league.Ground;
-import org.merrihurst.subtletungsten.model.league.Region;
 
 import java.util.*;
 import java.util.function.ToDoubleFunction;

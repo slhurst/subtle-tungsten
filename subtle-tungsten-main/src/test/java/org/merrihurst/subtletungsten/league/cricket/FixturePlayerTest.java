@@ -1,10 +1,10 @@
 package org.merrihurst.subtletungsten.league.cricket;
 
 import org.junit.jupiter.api.Test;
-import org.merrihurst.subtletungsten.league.event.PlayedFixture;
-import org.merrihurst.subtletungsten.league.versus.Outcome;
-import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
-import org.merrihurst.subtletungsten.model.league.FixtureResult;
+import org.merrihurst.career.event.PlayedFixture;
+import org.merrihurst.career.model.CompetitionFormat;
+import org.merrihurst.career.model.FixtureResult;
+import org.merrihurst.career.versus.Outcome;
 import org.merrihurst.subtletungsten.model.pitch.PitchType;
 
 import java.util.List;

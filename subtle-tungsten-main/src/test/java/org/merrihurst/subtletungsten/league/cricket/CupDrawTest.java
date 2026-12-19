@@ -1,14 +1,14 @@
 package org.merrihurst.subtletungsten.league.cricket;
 
-import org.merrihurst.subtletungsten.league.versus.Outcome;
-import org.merrihurst.subtletungsten.league.versus.Sides;
-import org.merrihurst.subtletungsten.league.competition.CupRoundDraw;
-import org.merrihurst.subtletungsten.league.competition.Leagues;
+import org.merrihurst.career.versus.Outcome;
+import org.merrihurst.career.versus.Sides;
+import org.merrihurst.career.competition.CupRoundDraw;
+import org.merrihurst.career.competition.Leagues;
 import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.league.cricket.ScoreSummary;
 import org.merrihurst.subtletungsten.league.cricket.SideScore;
 import org.junit.jupiter.api.Test;
-import org.merrihurst.subtletungsten.model.league.*;
+import org.merrihurst.career.model.*;
 
 import java.util.*;
 

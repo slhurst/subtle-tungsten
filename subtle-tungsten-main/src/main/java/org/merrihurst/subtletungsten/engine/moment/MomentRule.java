@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.engine.moment;
 
+import org.merrihurst.career.model.Category;
 import org.merrihurst.subtletungsten.engine.PartnershipTally;
 import org.merrihurst.subtletungsten.model.Appeal;
 import org.merrihurst.subtletungsten.model.BallResult;
@@ -7,7 +8,6 @@ import org.merrihurst.subtletungsten.model.Extra;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchResult;
 import org.merrihurst.subtletungsten.model.MatchType;
-import org.merrihurst.subtletungsten.model.league.Category;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;

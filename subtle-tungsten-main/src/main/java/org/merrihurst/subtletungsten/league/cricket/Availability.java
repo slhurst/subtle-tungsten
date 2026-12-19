@@ -1,6 +1,6 @@
 package org.merrihurst.subtletungsten.league.cricket;
 
-import org.merrihurst.subtletungsten.model.league.Fixture;
+import org.merrihurst.career.model.Fixture;
 
 import java.util.random.RandomGenerator;
 

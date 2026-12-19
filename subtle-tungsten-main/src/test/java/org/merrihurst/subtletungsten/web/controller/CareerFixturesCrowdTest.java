@@ -1,7 +1,7 @@
 package org.merrihurst.subtletungsten.web.controller;
 
 import org.junit.jupiter.api.Test;
-import org.merrihurst.subtletungsten.league.commerce.Commerce;
+import org.merrihurst.career.commerce.Commerce;
 
 import java.util.List;
 

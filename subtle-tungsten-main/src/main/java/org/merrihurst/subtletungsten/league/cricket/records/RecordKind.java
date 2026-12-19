@@ -1,7 +1,7 @@
 package org.merrihurst.subtletungsten.league.cricket.records;
 
+import org.merrihurst.career.model.CompetitionFormat;
 import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
-import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 
 /**
  * What a career keeps the best of. A record is only made news of once it's worth it (its {@link #floor}), or the first

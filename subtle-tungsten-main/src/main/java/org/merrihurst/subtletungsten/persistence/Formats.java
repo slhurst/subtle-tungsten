@@ -1,6 +1,6 @@
 package org.merrihurst.subtletungsten.persistence;
 
-import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
+import org.merrihurst.career.model.CompetitionFormat;
 import java.util.List;
 import tools.jackson.core.JsonGenerator;
 import tools.jackson.core.JsonParser;

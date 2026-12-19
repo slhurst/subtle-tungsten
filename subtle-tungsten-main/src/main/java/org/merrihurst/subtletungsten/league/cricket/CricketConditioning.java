@@ -1,13 +1,13 @@
 package org.merrihurst.subtletungsten.league.cricket;
 
+import org.merrihurst.career.model.Fixture;
+import org.merrihurst.career.model.FixtureResult;
+import org.merrihurst.career.model.LeaguePlayer;
+import org.merrihurst.career.squad.Conditioning;
+import org.merrihurst.career.squad.InjuryRisk;
+import org.merrihurst.career.squad.PlayerCondition;
 import org.merrihurst.subtletungsten.engine.Form;
 import org.merrihurst.subtletungsten.engine.Workload;
-import org.merrihurst.subtletungsten.league.squad.Conditioning;
-import org.merrihurst.subtletungsten.league.squad.InjuryRisk;
-import org.merrihurst.subtletungsten.league.squad.PlayerCondition;
-import org.merrihurst.subtletungsten.model.league.Fixture;
-import org.merrihurst.subtletungsten.model.league.FixtureResult;
-import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.springframework.stereotype.Component;
 
 import java.util.Map;

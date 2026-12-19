@@ -1,0 +1,38 @@
+package org.merrihurst.career.motorsport;
+
+import java.util.Comparator;
+import java.util.List;
+
+import org.merrihurst.career.model.Fixture;
+import org.merrihurst.career.squad.Candidate;
+import org.merrihurst.career.squad.LineUp;
+import org.merrihurst.career.squad.Selection;
+
+/**
+ * Whom a team fields: its two best fit drivers race, and the next is the reserve.
+ */
+final class Cockpits implements LineUp {
+
+    static final Cockpits INSTANCE = new Cockpits();
+
+    static final int CARS = 2;
+
+    @Override
+    public int size() {
+        return CARS;
+    }
+
+    @Override
+    public Selection select(List<Candidate> roster, Fixture fixture) {
+        List<Integer> fastest = roster.stream().filter(Candidate::available)
+                .sorted(Comparator.comparingInt((Candidate c) -> c.player().athlete().ability()).reversed()
+                        .thenComparingInt(c -> c.player().id()))
+                .map(c -> c.player().id()).limit(CARS + 1).toList();
+        if (fastest.size() < CARS) {
+            throw new IllegalStateException("A team needs " + CARS + " fit drivers, not " + fastest);
+        }
+        List<Integer> cars = fastest.subList(0, CARS);
+        // A grid has no specialist's place
+        return new Selection(fastest, cars, null);
+    }
+}

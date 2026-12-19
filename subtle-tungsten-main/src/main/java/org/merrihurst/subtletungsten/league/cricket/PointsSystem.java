@@ -1,9 +1,9 @@
 package org.merrihurst.subtletungsten.league.cricket;
 
-import org.merrihurst.subtletungsten.league.competition.PointsRule;
-import org.merrihurst.subtletungsten.model.league.Classification;
-import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
-import org.merrihurst.subtletungsten.model.league.Fixture;
+import org.merrihurst.career.competition.PointsRule;
+import org.merrihurst.career.model.Classification;
+import org.merrihurst.career.model.CompetitionFormat;
+import org.merrihurst.career.model.Fixture;
 
 import java.util.Objects;
 

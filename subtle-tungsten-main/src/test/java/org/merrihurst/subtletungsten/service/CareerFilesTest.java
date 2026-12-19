@@ -1,7 +1,7 @@
 package org.merrihurst.subtletungsten.service;
 
 import org.junit.jupiter.api.Test;
-import org.merrihurst.subtletungsten.persistence.CareerStore.StoredResult;
+import org.merrihurst.career.store.CareerStore.StoredResult;
 
 import java.util.List;
 

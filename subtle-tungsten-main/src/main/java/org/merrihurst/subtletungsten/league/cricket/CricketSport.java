@@ -2,13 +2,13 @@ package org.merrihurst.subtletungsten.league.cricket;
 
 import java.util.List;
 
-import org.merrihurst.subtletungsten.league.competition.PlayerChampionship;
+import org.merrihurst.career.competition.PlayerChampionship;
+import org.merrihurst.career.sport.Sport;
 import org.merrihurst.subtletungsten.league.cricket.PointsSystem;
 import org.merrihurst.subtletungsten.league.cricket.groundspeople.Groundstaff;
 import org.merrihurst.subtletungsten.league.cricket.records.Feats;
 import org.merrihurst.subtletungsten.league.cricket.records.Matchups;
 import org.merrihurst.subtletungsten.league.cricket.records.RecordBook;
-import org.merrihurst.subtletungsten.league.sport.Sport;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 

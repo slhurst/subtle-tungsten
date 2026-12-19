@@ -1,12 +1,12 @@
 package org.merrihurst.subtletungsten.web.controller;
 
-import org.merrihurst.subtletungsten.league.career.Career;
-import org.merrihurst.subtletungsten.service.CareerService;
-import org.merrihurst.subtletungsten.league.career.Clubs;
-import org.merrihurst.subtletungsten.league.career.Decision;
+import org.merrihurst.career.Career;
+import org.merrihurst.career.Clubs;
+import org.merrihurst.career.Decision;
 import org.merrihurst.subtletungsten.match.MatchService;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.repository.ClubRepository;
+import org.merrihurst.subtletungsten.service.CareerService;
 import org.springframework.stereotype.Component;
 
 import java.util.Comparator;

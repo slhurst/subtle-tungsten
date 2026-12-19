@@ -1,12 +1,12 @@
 package org.merrihurst.subtletungsten.service;
 
-import org.merrihurst.subtletungsten.league.career.UserEdit;
+import org.merrihurst.career.UserEdit;
 
-import org.merrihurst.subtletungsten.league.career.Career;
+import org.merrihurst.career.Career;
 import org.merrihurst.subtletungsten.league.cricket.Groundspeople;
 import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.league.cricket.groundspeople.Groundstaff;
-import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
+import org.merrihurst.career.model.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.pitch.PitchType;
 import org.merrihurst.subtletungsten.repository.CareerRepository;
 import org.springframework.stereotype.Component;

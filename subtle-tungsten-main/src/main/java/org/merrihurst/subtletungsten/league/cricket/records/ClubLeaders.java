@@ -1,8 +1,8 @@
 package org.merrihurst.subtletungsten.league.cricket.records;
 
+import org.merrihurst.career.model.CompetitionFormat;
+import org.merrihurst.career.squad.CareerRecord;
 import org.merrihurst.subtletungsten.league.cricket.CricketLine;
-import org.merrihurst.subtletungsten.league.squad.CareerRecord;
-import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 
 import java.util.Comparator;
 import java.util.List;

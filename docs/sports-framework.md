@@ -25,7 +25,7 @@ These were decided by Sam on 2026-12-18 and shouldn't be reopened without asking
 | 4. Player and line-up seams | Done; the move of `Category` and `Difficulty` waits for phase 7 | #408, #414, #418, #419, #420, #423, #436, #440 |
 | 5. Separate the versus layer | Done: the core imports nothing from `league.versus` | #412 (package), #428, #431, #434, #438, #439, #441, #442, #443, #445 |
 | 6. Extensions | Done | #413, #416 |
-| 7. Module split | Preparing: cutting the core's cricket allowances | #453, #455, #456, #457, #459, #461, #462, #463, #464, #465 |
+| 7. Module split | Done: `career-core` (see below for the cricket side) | #453, #455, #456, #457, #459, #461, #462, #463, #464, #465, #466, #467, #468, #469 |
 | 8. Web | In progress: no cricket word left on the core's pages; cricket's own pages move in phase 7 | #425, #426, #433, #435, #437 |
 | 9. Proof: a minimal motorsport | Done as far as it can be before phase 7: a career is founded with it and plays whole seasons through `CareerEngine`, with the market, the board and the money running; the core it runs on still holds the cricket allowances phase 7 cuts | #444, #447, #449, #451, #452, #454, #458, #460 |
 
@@ -484,11 +484,44 @@ Add what later phases need to know here: where a seam ended up different from th
   National League"). The season's kind is any sport's, but lifting it into the core means an achievement a sport
   supplies, with the feats' save and the achievements page keyed by it; that waits until a second sport wants
   achievements of its own.
+- **The last allowances went** (#466, #467, #468): a season's review is the sport's (`Honour.Review`); the
+  groundstaff line's words are the `Glossary`'s; a player's part (cricket's `Role`) is the `StatBook`'s
+  (`StatBook.Part`), and a squad's size and a user's candidates the `LineUp`'s; Spring is wired in the app
+  (`service.CareerBeans`); a ground holds how it plays as its sport's (`Ground.Playing`, cricket's `CricketGround`,
+  drawn for an amateur club by the sport's `GroundGenerator`; save format 27); and `Category` and `Difficulty` are the
+  core's.
+
+### The module split (phase 7)
+
+- **The core's root is `org.merrihurst.career`** (#469), not under `subtletungsten`, so that its name says it's no
+  game's in particular and a second sport's module can depend on it without taking on cricket's name. `league.career`
+  became the root package itself (the `Career` aggregate and its engine), each other core package keeps its name
+  under the root (`league.competition` is `career.competition`), `model.league` is `career.model`, and the save
+  store's interface is `career.store.CareerStore`, with SQLite's in the app. Names in the notes above are as they
+  were then.
+- **`career-core` is one module with the versus layer in it.** `career.versus` is two types (`Sides`, `Outcome`), and a
+  module of its own would hold nothing a sport could take or leave; `CouplingTest.VERSUS` keeps the rest of the core
+  off it, as Maven would between modules. If the layer grows, it can move out without touching the core.
+- **What Maven keeps and what `CouplingTest` still does.** `career-core` depends on no module of the project's, nor
+  on Spring, jOOQ or Guava, so the compiler refuses cricket's types in the core. `CouplingTest`, now in the core's
+  tests, keeps three rules: the core names nothing of cricket's or the app's even in a comment or a string; the core
+  doesn't use `career.versus`; and the motorsport, in the core's test tree, uses neither. `CareerWordsTest` stays with
+  the templates, in the app.
+- **Tests.** A test of a core package that needs no sport moved to the core's tests (the motorsport, and the pure
+  rules); one that plays cricket's career stayed in `subtle-tungsten-main` under its core package, which on the
+  class path still sees what's package-private. So the core's own tests cover only about 60% of its lines: the core's
+  coverage is checked by `subtle-tungsten-main`, against the core's classes, with both modules' tests (JaCoCo's Ant
+  `check`, at every module's limits), and `career-core` checks none of its own.
+- **The cricket side stays as it was, for now.** The target's `cricket-engine` (model, engine, match, simulate),
+  `cricket-career` (`league.cricket`) and app are still `subtle-tungsten-api` and `subtle-tungsten-main`. Splitting
+  them is cricket's own tidying and changes nothing for a second sport, and it waits on: `engine.InningsCalculator`
+  naming `match.MatchService`; `match` and `simulate` reading the static data through `repository` (jOOQ); `simulate`
+  playing careers through `league.cricket`; and Spring's stereotypes on the engine's calculators, chosen by profile.
 
 ### The proof (phase 9, before a career can be founded with it)
 
-- **The motorsport is in the test tree**, `league.motorsport` under `subtle-tungsten-main/src/test`, to move to the
-  core's tests in phase 7. `Motorsport.SPORT` is a `Sport` of a ladder of three series (`Ladder`), one format (a race
+- **The motorsport is in the test tree**, `league.motorsport` under `subtle-tungsten-main/src/test`, which moved to the
+  core's tests in phase 7 (`career.motorsport` in `career-core`). `Motorsport.SPORT` is a `Sport` of a ladder of three series (`Ladder`), one format (a race
   that always has a winner), a calendar of races at circuits with every team of a series in each and no cup
   (`RaceCalendar`), the constructors' championship as a division's table (`Championship`), drivers who improve while
   young and fade past thirty-three (`DriverModel`, `Drivers`), form and crash injuries (`Fitness`), two cars and a

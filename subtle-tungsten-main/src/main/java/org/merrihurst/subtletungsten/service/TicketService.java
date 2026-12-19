@@ -1,16 +1,16 @@
 package org.merrihurst.subtletungsten.service;
 
-import org.merrihurst.subtletungsten.league.career.UserEdit;
+import org.merrihurst.career.UserEdit;
 
-import org.merrihurst.subtletungsten.league.career.Career;
-import org.merrihurst.subtletungsten.league.career.Clubs;
-import org.merrihurst.subtletungsten.league.finance.TicketPrices;
+import org.merrihurst.career.Career;
+import org.merrihurst.career.Clubs;
+import org.merrihurst.career.finance.TicketPrices;
 import org.merrihurst.subtletungsten.repository.CareerRepository;
 import org.merrihurst.subtletungsten.repository.ClubRepository;
-import org.merrihurst.subtletungsten.league.commerce.TicketDesk;
+import org.merrihurst.career.commerce.TicketDesk;
 import org.springframework.stereotype.Component;
 
-import static org.merrihurst.subtletungsten.league.commerce.TicketDesk.*;
+import static org.merrihurst.career.commerce.TicketDesk.*;
 
 import java.util.UUID;
 

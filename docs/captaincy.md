@@ -209,7 +209,7 @@ nobody as captain, so nobody's captaincy grows.
 
 ## The market
 
-A good captain is worth more, and a computer club without one looks for one (`league.market`).
+A good captain is worth more, and a computer club without one looks for one (`career.market`).
 
 - **Value.** `PlayerValuation.worth` is a player's ability plus the points their captaincy adds, and a player's
   transfer value and wage are reckoned from it as they were from ability. Captaincy adds nothing up to an average

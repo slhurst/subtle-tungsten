@@ -1,14 +1,14 @@
 package org.merrihurst.subtletungsten.league.cricket;
 
-import org.merrihurst.subtletungsten.league.career.Career;
-import org.merrihurst.subtletungsten.league.career.ClubChoicesFor;
-import org.merrihurst.subtletungsten.league.career.Clubs;
-import org.merrihurst.subtletungsten.league.event.EventPlayer;
-import org.merrihurst.subtletungsten.league.event.PlayedFixture;
-import org.merrihurst.subtletungsten.league.market.MarketBook;
-import org.merrihurst.subtletungsten.league.squad.Candidate;
-import org.merrihurst.subtletungsten.league.squad.PlayerCondition;
-import org.merrihurst.subtletungsten.model.league.Fixture;
+import org.merrihurst.career.Career;
+import org.merrihurst.career.ClubChoicesFor;
+import org.merrihurst.career.Clubs;
+import org.merrihurst.career.event.EventPlayer;
+import org.merrihurst.career.event.PlayedFixture;
+import org.merrihurst.career.market.MarketBook;
+import org.merrihurst.career.model.Fixture;
+import org.merrihurst.career.squad.Candidate;
+import org.merrihurst.career.squad.PlayerCondition;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 

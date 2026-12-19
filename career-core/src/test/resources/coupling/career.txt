@@ -1,0 +1,8 @@
+# The career rule's allowances (CouplingTest.CAREER): what the career's core (org.merrihurst.career, the career-core
+# module) may name of cricket's or the app's (org.merrihurst.subtletungsten), Spring's or jOOQ's. The module depends on
+# none of them, so the compiler refuses their types in code; this rule sees a name in a comment or a string, which the
+# compiler doesn't. CouplingTest fails on a forbidden dependency missing from here and on a line here no longer used,
+# so the list can only shrink. A line is "package -> type", the project's named without org.merrihurst; a nested type
+# or static member counts as its top-level type. Add a line only when the coupling belongs, and say why in the PR. A
+# fully qualified name counts wherever it is, even in a comment or a string, so name a type in prose without its
+# package.

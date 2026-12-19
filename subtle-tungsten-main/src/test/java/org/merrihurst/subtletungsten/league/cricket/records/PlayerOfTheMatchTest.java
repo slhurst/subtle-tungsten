@@ -5,11 +5,11 @@ import org.merrihurst.subtletungsten.league.cricket.CricketFigures;
 import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.league.cricket.ScoreSummary;
 import org.junit.jupiter.api.Test;
-import org.merrihurst.subtletungsten.league.versus.Outcome;
-import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
-import org.merrihurst.subtletungsten.model.league.Fixture;
-import org.merrihurst.subtletungsten.model.league.FixtureResult;
-import org.merrihurst.subtletungsten.model.league.PlayerPerformance;
+import org.merrihurst.career.versus.Outcome;
+import org.merrihurst.career.model.CompetitionFormat;
+import org.merrihurst.career.model.Fixture;
+import org.merrihurst.career.model.FixtureResult;
+import org.merrihurst.career.model.PlayerPerformance;
 import org.merrihurst.subtletungsten.league.cricket.SideScore;
 
 import java.util.List;

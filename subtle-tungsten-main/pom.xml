@@ -15,8 +15,6 @@
         <db.driver>org.sqlite.JDBC</db.driver>
         <db.url>jdbc:sqlite:${basedir}/src/main/resources/db/static-data.db</db.url>
         <sqlite-jdbc.version>3.55.0.0</sqlite-jdbc.version>
-        <mutation.classes>org.merrihurst.subtletungsten.league.competition.*,org.merrihurst.subtletungsten.league.finance.*</mutation.classes>
-        <mutation.tests>org.merrihurst.subtletungsten.league.competition.*,org.merrihurst.subtletungsten.league.finance.*</mutation.tests>
     </properties>
 
     <build>
@@ -104,6 +102,57 @@
                     </execution>
                 </executions>
             </plugin>
+            <!-- The coverage gate for career-core, which depends on no sport and so has few tests of its own: its classes
+                 must be covered by its tests and this module's together, to the limits every module has. -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-antrun-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>career-core-coverage</id>
+                        <phase>verify</phase>
+                        <goals>
+                            <goal>run</goal>
+                        </goals>
+                        <configuration>
+                            <skip>${jacoco.skip}</skip>
+                            <target>
+                                <taskdef uri="antlib:org.jacoco.ant" resource="org/jacoco/ant/antlib.xml"
+                                         classpathref="maven.plugin.classpath"/>
+                                <jacoco:report xmlns:jacoco="antlib:org.jacoco.ant">
+                                    <executiondata>
+                                        <file file="${project.basedir}/../career-core/target/jacoco.exec"/>
+                                        <file file="${project.build.directory}/jacoco.exec"/>
+                                    </executiondata>
+                                    <structure name="career-core">
+                                        <classfiles>
+                                            <fileset dir="${project.basedir}/../career-core/target/classes"/>
+                                        </classfiles>
+                                        <sourcefiles encoding="UTF-8">
+                                            <fileset dir="${project.basedir}/../career-core/src/main/java"/>
+                                        </sourcefiles>
+                                    </structure>
+                                    <html destdir="${project.build.directory}/site/jacoco-career-core"/>
+                                    <csv destfile="${project.build.directory}/site/jacoco-career-core/jacoco.csv"/>
+                                    <check failonviolation="true">
+                                        <rule element="BUNDLE">
+                                            <limit counter="LINE" value="COVEREDRATIO" minimum="0.90"/>
+                                            <limit counter="BRANCH" value="COVEREDRATIO" minimum="0.85"/>
+                                        </rule>
+                                    </check>
+                                </jacoco:report>
+                            </target>
+                        </configuration>
+                    </execution>
+                </executions>
+                <dependencies>
+                    <dependency>
+                        <groupId>org.jacoco</groupId>
+                        <artifactId>org.jacoco.ant</artifactId>
+                        <version>${jacoco.version}</version>
+                    </dependency>
+                </dependencies>
+            </plugin>
             <plugin>
                 <artifactId>maven-assembly-plugin</artifactId>
                 <version>3.8.0</version>
@@ -127,6 +176,21 @@
     </build>
 
     <dependencies>
+        <dependency>
+            <groupId>org.merrihurst</groupId>
+            <artifactId>career-core</artifactId>
+        </dependency>
+        <!-- Test fixtures of the career's core, e.g. the pyramid the core's tests use -->
+        <dependency>
+            <groupId>org.merrihurst</groupId>
+            <artifactId>career-core</artifactId>
+            <type>test-jar</type>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.google.guava</groupId>
+            <artifactId>guava</artifactId>
+        </dependency>
         <dependency>
             <groupId>org.merrihurst</groupId>
             <artifactId>subtle-tungsten-api</artifactId>

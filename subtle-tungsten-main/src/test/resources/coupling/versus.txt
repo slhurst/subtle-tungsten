@@ -1,7 +1,0 @@
-# The versus rule's allowances (CouplingTest.VERSUS): what the career's core packages may use of league.versus, the
-# layer only two-sided sports need. The format is career.txt's. A line here is a piece of the core that still assumes
-# two sides at a home ground. Code moved into league.versus may add a line for each core class that still uses it, as
-# that only makes visible a coupling that was already there; anything else only shrinks the list.
-
-# None is left: a core package that needs who hosts asks CompetitionStructure.host, a club's opponents come from
-# Fixture.opponents, and what reads two sides as home and away is cricket's, in league.cricket.

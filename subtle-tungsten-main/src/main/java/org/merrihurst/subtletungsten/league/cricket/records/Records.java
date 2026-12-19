@@ -1,8 +1,8 @@
 package org.merrihurst.subtletungsten.league.cricket.records;
 
-import org.merrihurst.subtletungsten.league.career.Career;
-import org.merrihurst.subtletungsten.league.career.Clubs;
-import org.merrihurst.subtletungsten.league.career.NewsItem;
+import org.merrihurst.career.Career;
+import org.merrihurst.career.Clubs;
+import org.merrihurst.career.NewsItem;
 import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.league.cricket.records.Achievement;
 import org.merrihurst.subtletungsten.league.cricket.records.Achievements;
@@ -14,12 +14,12 @@ import java.util.Objects;
 import org.merrihurst.subtletungsten.league.cricket.records.Matchups;
 import org.merrihurst.subtletungsten.league.cricket.records.RecordKind;
 import org.merrihurst.subtletungsten.league.cricket.CricketLine;
-import org.merrihurst.subtletungsten.league.versus.Sides;
-import org.merrihurst.subtletungsten.league.world.ClubIds;
-import org.merrihurst.subtletungsten.model.league.Category;
-import org.merrihurst.subtletungsten.model.league.Fixture;
-import org.merrihurst.subtletungsten.model.league.FixtureResult;
-import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
+import org.merrihurst.career.versus.Sides;
+import org.merrihurst.career.world.ClubIds;
+import org.merrihurst.career.model.Category;
+import org.merrihurst.career.model.Fixture;
+import org.merrihurst.career.model.FixtureResult;
+import org.merrihurst.career.model.LeaguePlayer;
 
 import java.util.ArrayList;
 import java.util.Comparator;

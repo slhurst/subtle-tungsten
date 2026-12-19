@@ -1,9 +1,9 @@
 package org.merrihurst.subtletungsten.web.controller;
 
-import org.merrihurst.subtletungsten.league.career.Career;
-import org.merrihurst.subtletungsten.league.career.Clubs;
-import org.merrihurst.subtletungsten.league.career.UserMarket;
-import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
+import org.merrihurst.career.Career;
+import org.merrihurst.career.Clubs;
+import org.merrihurst.career.UserMarket;
+import org.merrihurst.career.competition.SeasonCalendar;
 
 import java.util.Comparator;
 import java.util.List;

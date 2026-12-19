@@ -24,7 +24,7 @@ after each, so totals stay realistic.
   loses them for weeks, earns a fee and reputation), and a manager with a strong CV can be offered a national job.
   `Team`s for nations already exist in `teams.sql`; nothing links them to a career's generated players.
 - **A5. Tournaments for standalone play.** A World Cup or a Test series of national sides outside a career: groups,
-  net run rate (already in `league.competition`), knockouts. Reuses `competition`'s scheduler and tables.
+  net run rate (already in `career.competition`), knockouts. Reuses `competition`'s scheduler and tables.
 - **A6. Two players on one match.** `UserCaptain` already answers for one side; let each side have one, by a second
   client id joining over the existing STOMP channel (`web.stompwebsocket`), or hot-seat on one screen.
 

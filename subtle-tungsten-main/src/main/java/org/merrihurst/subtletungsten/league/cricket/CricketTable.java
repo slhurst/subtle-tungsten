@@ -1,14 +1,14 @@
 package org.merrihurst.subtletungsten.league.cricket;
 
-import org.merrihurst.subtletungsten.league.competition.PointsRule;
-import org.merrihurst.subtletungsten.league.competition.Standing;
-import org.merrihurst.subtletungsten.league.competition.Standings;
-import org.merrihurst.subtletungsten.league.competition.TableRules;
-import org.merrihurst.subtletungsten.league.competition.TieBreak;
-import org.merrihurst.subtletungsten.league.sport.StatBook;
-import org.merrihurst.subtletungsten.league.versus.Sides;
-import org.merrihurst.subtletungsten.model.league.Classification;
-import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
+import org.merrihurst.career.competition.PointsRule;
+import org.merrihurst.career.competition.Standing;
+import org.merrihurst.career.competition.Standings;
+import org.merrihurst.career.competition.TableRules;
+import org.merrihurst.career.competition.TieBreak;
+import org.merrihurst.career.model.Classification;
+import org.merrihurst.career.model.CompetitionFormat;
+import org.merrihurst.career.sport.StatBook;
+import org.merrihurst.career.versus.Sides;
 
 import java.util.Comparator;
 import java.util.HashMap;

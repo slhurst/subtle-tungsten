@@ -1,7 +1,7 @@
 package org.merrihurst.subtletungsten.league.cricket;
 
-import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
-import org.merrihurst.subtletungsten.model.league.Fixture;
+import org.merrihurst.career.model.CompetitionFormat;
+import org.merrihurst.career.model.Fixture;
 
 /**
  * Numbers the days of a season, from 0 on the first Monday, so that rest between fixtures can be counted. A fixture

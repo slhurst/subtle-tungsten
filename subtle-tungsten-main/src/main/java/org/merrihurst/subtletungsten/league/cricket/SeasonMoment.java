@@ -1,7 +1,7 @@
 package org.merrihurst.subtletungsten.league.cricket;
 
+import org.merrihurst.career.model.Division;
 import org.merrihurst.subtletungsten.engine.moment.SeasonScene;
-import org.merrihurst.subtletungsten.model.league.Division;
 
 import java.util.Objects;
 

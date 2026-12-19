@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <parent>
+        <artifactId>subtle-tungsten</artifactId>
+        <groupId>org.merrihurst</groupId>
+        <version>1.0-SNAPSHOT</version>
+    </parent>
+    <modelVersion>4.0.0</modelVersion>
+    <!-- The career's core (docs/sports-framework.md): a manager's career in any sport, which names no sport's types and
+         depends on nothing of the project's, nor on Spring or jOOQ. Keep its dependencies to the JDK. -->
+    <artifactId>career-core</artifactId>
+    <properties>
+        <mutation.classes>org.merrihurst.career.competition.*,org.merrihurst.career.finance.*</mutation.classes>
+        <mutation.tests>org.merrihurst.career.competition.*,org.merrihurst.career.finance.*</mutation.tests>
+    </properties>
+    <dependencies>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+    <build>
+        <plugins>
+            <!-- The core's own tests are the motorsport and the rules that need no sport; most of the core is tested
+                 through cricket's career, in subtle-tungsten-main, which checks the core's coverage by both modules'
+                 tests together. So this module reports its own and checks none. -->
+            <plugin>
+                <groupId>org.jacoco</groupId>
+                <artifactId>jacoco-maven-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>check</id>
+                        <phase>none</phase>
+                    </execution>
+                </executions>
+            </plugin>
+            <!-- Publishes the test fixtures, e.g. the core's pyramid, for the cricket modules' tests -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-jar-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>test-jar</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+</project>

@@ -3,22 +3,22 @@ package org.merrihurst.subtletungsten.web.controller;
 import java.util.Arrays;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import org.merrihurst.subtletungsten.league.board.ManagementState;
-import org.merrihurst.subtletungsten.league.board.Reputation;
-import org.merrihurst.subtletungsten.league.board.UserJob;
-import org.merrihurst.subtletungsten.league.board.UserSeason;
-import org.merrihurst.subtletungsten.league.board.Vacancy;
-import org.merrihurst.subtletungsten.league.career.BoardReport;
-import org.merrihurst.subtletungsten.league.career.Career;
-import org.merrihurst.subtletungsten.model.league.Difficulty;
+import org.merrihurst.career.BoardReport;
+import org.merrihurst.career.Career;
+import org.merrihurst.career.Clubs;
+import org.merrihurst.career.NewsItem;
+import org.merrihurst.career.WomensSeason;
+import org.merrihurst.career.board.ManagementState;
+import org.merrihurst.career.board.Reputation;
+import org.merrihurst.career.board.UserJob;
+import org.merrihurst.career.board.UserSeason;
+import org.merrihurst.career.board.Vacancy;
+import org.merrihurst.career.model.Difficulty;
+import org.merrihurst.career.model.Division;
+import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
+import org.merrihurst.subtletungsten.repository.ClubRepository;
 import org.merrihurst.subtletungsten.service.CareerService;
 import org.merrihurst.subtletungsten.service.ClubService;
-import org.merrihurst.subtletungsten.league.career.Clubs;
-import org.merrihurst.subtletungsten.league.career.NewsItem;
-import org.merrihurst.subtletungsten.league.career.WomensSeason;
-import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
-import org.merrihurst.subtletungsten.model.league.Division;
-import org.merrihurst.subtletungsten.repository.ClubRepository;
 import org.merrihurst.subtletungsten.web.ClientSession;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
@@ -163,7 +163,7 @@ public class CareerManagerController {
 
     private static Report report(BoardReport r) {
         return new Report(true, r.confidence(),
-                org.merrihurst.subtletungsten.league.board.Board.mood(r.confidence()),
+                org.merrihurst.career.board.Board.mood(r.confidence()),
                 BoardReport.ordinal(r.targets().targetFinish()), CareerPages.pounds(r.targets().wageBudget()),
                 CareerPages.pounds(r.wageBill()), org.merrihurst.subtletungsten.league.cricket.CupRound
                 .of(Math.clamp(r.targets().cupRound(), 1,
@@ -204,7 +204,7 @@ public class CareerManagerController {
         }
         Career career = visit.career().get();
         Optional<UserJob> lost = career.management().jobs().stream()
-                .filter(j -> j.clubId() == clubId && j.ending() == org.merrihurst.subtletungsten.league.board.JobEvent.Type.SACKED)
+                .filter(j -> j.clubId() == clubId && j.ending() == org.merrihurst.career.board.JobEvent.Type.SACKED)
                 .reduce((_, later) -> later);
         if (lost.isEmpty()) {
             return new ModelAndView("redirect:/career/jobs");
@@ -293,7 +293,7 @@ public class CareerManagerController {
                             s.targetFinish() == 0 ? "" : "target " + BoardReport.ordinal(s.targetFinish()))).toList();
             views.add(new StintView(names.club(job.clubId()).name(), job.clubId(), when(job.fromSeason(), job.fromWeek()),
                     job.open() ? "now" : when(job.toSeason(), job.toWeek()),
-                    job.open() ? "Current job" : job.ending() == org.merrihurst.subtletungsten.league.board.JobEvent.Type.SACKED
+                    job.open() ? "Current job" : job.ending() == org.merrihurst.career.board.JobEvent.Type.SACKED
                             ? "Sacked" : "Resigned", seasons));
         }
         return views;

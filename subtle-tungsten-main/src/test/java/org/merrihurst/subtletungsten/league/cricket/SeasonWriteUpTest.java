@@ -1,12 +1,12 @@
 package org.merrihurst.subtletungsten.league.cricket;
 
-import org.merrihurst.subtletungsten.league.career.Career;
-import org.merrihurst.subtletungsten.league.career.Clubs;
-import org.merrihurst.subtletungsten.league.career.Honour;
-import org.merrihurst.subtletungsten.league.career.Worlds;
+import org.merrihurst.career.Career;
+import org.merrihurst.career.Clubs;
+import org.merrihurst.career.Honour;
+import org.merrihurst.career.Worlds;
 import org.junit.jupiter.api.Test;
-import org.merrihurst.subtletungsten.league.board.UserSeason;
-import org.merrihurst.subtletungsten.league.competition.ClubMove;
+import org.merrihurst.career.board.UserSeason;
+import org.merrihurst.career.competition.ClubMove;
 
 import java.util.List;
 import java.util.Map;

@@ -1,7 +1,7 @@
 package org.merrihurst.subtletungsten.web.controller;
 
 import org.junit.jupiter.api.Test;
-import org.merrihurst.subtletungsten.league.career.Tables;
+import org.merrihurst.career.Tables;
 
 import java.util.List;
 import java.util.stream.IntStream;

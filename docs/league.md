@@ -267,7 +267,7 @@ the cup.
 
 ### Generating them
 
-There are no real players. A seeded generator (`league.world`) makes about 1,600 professional and semi-professional
+There are no real players. A seeded generator (`career.world`) makes about 1,600 professional and semi-professional
 players and the amateur clubs' squads. Each player has:
 
 - a name, an age and a nationality;
@@ -300,7 +300,7 @@ At most two overseas players play in an XI.
   season. They're kept for good, so the save writes each entry as a bare array of numbers (`CompactRecords`), which
   costs a long career about 80 KB of compressed snapshot a season.
 
-`league.squad` holds this. Carried load is in overs of a fast bowler's effort and loses about half in five days. It is
+`career.squad` holds this. Carried load is in overs of a fast bowler's effort and loses about half in five days. It is
 handed to a match as each player's starting tiredness (`Workload.of(match, atStart)`). A fixture's day of the week
 follows from the calendar's slots (`league.cricket.SeasonDays`, and in the core the structure's `days`).
 
@@ -374,7 +374,7 @@ purpose, so neither touches anything else's draws.
 A club employs three named coaches: a head coach, a batting coach and a bowling coach. Better ones help players reach
 their potential sooner and keep them in better form. The coaching spending is what the coaches cost.
 
-**Who they are** (`Coach`, `CoachContract` in `model.league`):
+**Who they are** (`Coach`, `CoachContract` in `career.model`):
 
 - A name, an age, a role (`CoachRole`: head, batting or bowling) and a skill from 1 to 100. They're generated with
   the career, from their own generator (`Purpose.COACHES`), and their names are checked against the players' and the
@@ -418,7 +418,7 @@ renews the coach if their skill is still within 10 of the usual for its division
 another. So promotion or a coach's decline is put right within a few seasons, and the computer's coaching spending
 stays near the standard.
 
-`league.coaches` holds the rules (`Coaches`, `CoachMarket`, `Coaching`), and `CoachingStaff` joins them to the
+`career.coaches` holds the rules (`Coaches`, `CoachMarket`, `Coaching`), and `CoachingStaff` joins them to the
 career: founding, the winter (after the groundspeople's), hiring, and keeping the coaching line equal to the wages.
 
 **Saving.** The coaches (pool and contracts) are saved with the career. A career saved without coaches gets them
@@ -489,7 +489,7 @@ jumps. A good non-league side has to plan for promotion before it wins it.
 
 A club relegated from the County Championship gets parachute payments for two seasons.
 
-The money model is in `league.finance`. `FinanceEngine` settles a week at a time. A year is 52 weeks, the season's 24
+The money model is in `career.finance`. `FinanceEngine` settles a week at a time. A year is 52 weeks, the season's 24
 first, and every annual sum (wages, staff, central money, sponsorship, upkeep) is paid in weekly parts, so a club has
 money coming in through the off-season. `TierEconomics` holds the figures that depend on the division, tuned so that
 a club of typical popularity at each level pays its way, and its crowds decide whether it does better. A club can't pay its wages once it's further overdrawn than its
@@ -636,7 +636,7 @@ though never by less than half of what geography gave them.
 
 **What changes them.** The sport's structure (`CompetitionStructure.afterSeason`) is the rule, cricket's
 `league.cricket.RivalryHeat`, applied at the end of each season by `Rollover` to the career's
-`league.competition.Rivalries`:
+`career.competition.Rivalries`:
 
 - each pair's heat keeps three quarters of itself, so a rivalry built in one race fades over a few seasons;
 - clubs within two places of each other in a division's top three or bottom three (a race) gain 1.5, so a race kept up
@@ -657,7 +657,7 @@ instead: the crowd's demand (`MatchDay.rivalry`, unchanged in `AttendanceModel`)
 no career yet to have changed it.
 
 **Pressure.** A derby weighs on the players in it, most on those who have been at their club longest and are the
-sort to feel it. `league.squad.Temperament` works it out for each player in both XIs when `Matchmaking` sets a
+sort to feel it. `career.squad.Temperament` works it out for each player in both XIs when `Matchmaking` sets a
 fixture up:
 
 - loyalty is a quarter for a newcomer, and 0.15 more for each season they've played for the club (from their
@@ -1165,7 +1165,7 @@ doesn't. With it, the median County Championship balance levels off at about £5
 
 ### Where the code goes
 
-- **`model.league` (api).** `Club`, `Ground`, `Division`, `Fixture`, `LeagueTable`, `Ledger`, `Contract`, `Loan`,
+- **`career.model` (api).** `Club`, `Ground`, `Division`, `Fixture`, `LeagueTable`, `Ledger`, `Contract`, `Loan`,
   `Sponsorship`, `Career` and similar.
 - **`league` (main).** The services: `SeasonScheduler`, `CupDraw`, `FixtureSimulator`, `AttendanceModel`,
   `FinanceEngine`, `TransferMarket`, `PlayerDevelopment`, `Board` and `PreHistory`.

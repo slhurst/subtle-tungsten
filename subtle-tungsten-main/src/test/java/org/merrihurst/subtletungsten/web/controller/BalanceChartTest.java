@@ -1,7 +1,7 @@
 package org.merrihurst.subtletungsten.web.controller;
 
 import org.junit.jupiter.api.Test;
-import org.merrihurst.subtletungsten.league.commerce.CashForecast;
+import org.merrihurst.career.commerce.CashForecast;
 
 import java.util.ArrayList;
 import java.util.List;

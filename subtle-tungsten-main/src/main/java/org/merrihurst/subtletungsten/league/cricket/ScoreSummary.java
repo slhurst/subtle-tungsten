@@ -3,7 +3,7 @@ package org.merrihurst.subtletungsten.league.cricket;
 import java.util.List;
 import java.util.Objects;
 
-import org.merrihurst.subtletungsten.model.league.FixtureResult;
+import org.merrihurst.career.model.FixtureResult;
 
 /**
  * Cricket's account of a played fixture, which the career keeps with its result: each side's score and innings, and the

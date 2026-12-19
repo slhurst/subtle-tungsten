@@ -1,24 +1,24 @@
 package org.merrihurst.subtletungsten.simulate;
 
 import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
-import org.merrihurst.subtletungsten.league.career.UserEvents;
+import org.merrihurst.career.UserEvents;
 import org.merrihurst.subtletungsten.league.cricket.CricketGrounds;
 import org.merrihurst.subtletungsten.league.cricket.CricketTable;
 import org.jooq.CloseableDSLContext;
 import org.jooq.impl.DSL;
 import org.merrihurst.subtletungsten.engine.RainForecast;
-import org.merrihurst.subtletungsten.league.career.Advance;
-import org.merrihurst.subtletungsten.league.career.CareerEngine;
-import org.merrihurst.subtletungsten.league.career.ComputerChoices;
-import org.merrihurst.subtletungsten.league.career.Decision;
-import org.merrihurst.subtletungsten.league.career.Honour;
-import org.merrihurst.subtletungsten.league.career.MoneyObserver;
+import org.merrihurst.career.Advance;
+import org.merrihurst.career.CareerEngine;
+import org.merrihurst.career.ComputerChoices;
+import org.merrihurst.career.Decision;
+import org.merrihurst.career.Honour;
+import org.merrihurst.career.MoneyObserver;
 import org.merrihurst.subtletungsten.league.cricket.history.PreHistoryBeginnings;
-import org.merrihurst.subtletungsten.league.career.UserClubChoices;
-import org.merrihurst.subtletungsten.league.competition.LeagueTable;
+import org.merrihurst.career.UserClubChoices;
+import org.merrihurst.career.competition.LeagueTable;
 import org.merrihurst.subtletungsten.league.cricket.PointsSystem;
-import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
-import org.merrihurst.subtletungsten.league.competition.Standing;
+import org.merrihurst.career.competition.SeasonCalendar;
+import org.merrihurst.career.competition.Standing;
 import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.cricket.CricketAthletes;
 import org.merrihurst.subtletungsten.league.cricket.CricketEvents;
@@ -26,24 +26,24 @@ import org.merrihurst.subtletungsten.league.cricket.CricketLineUp;
 import org.merrihurst.subtletungsten.league.cricket.CricketSport;
 import org.merrihurst.subtletungsten.league.cricket.MatchDayTakings;
 import org.merrihurst.subtletungsten.league.cricket.FixtureSimulator;
-import org.merrihurst.subtletungsten.league.finance.Administration;
-import org.merrihurst.subtletungsten.league.finance.LedgerCategory;
-import org.merrihurst.subtletungsten.league.finance.LedgerLine;
-import org.merrihurst.subtletungsten.league.finance.LedgerEntry;
+import org.merrihurst.career.finance.Administration;
+import org.merrihurst.career.finance.LedgerCategory;
+import org.merrihurst.career.finance.LedgerLine;
+import org.merrihurst.career.finance.LedgerEntry;
 import org.merrihurst.subtletungsten.league.cricket.history.PreHistory;
-import org.merrihurst.subtletungsten.league.market.MarketBook;
-import org.merrihurst.subtletungsten.league.market.PlayerValuation;
-import org.merrihurst.subtletungsten.league.competition.ClubMove;
-import org.merrihurst.subtletungsten.league.world.ClubIds;
-import org.merrihurst.subtletungsten.league.world.PlayerGenerator;
-import org.merrihurst.subtletungsten.league.world.WorldGenerator;
-import org.merrihurst.subtletungsten.league.world.YoungPlayers;
-import org.merrihurst.subtletungsten.model.league.Category;
-import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
-import org.merrihurst.subtletungsten.model.league.Contract;
-import org.merrihurst.subtletungsten.model.league.Division;
-import org.merrihurst.subtletungsten.model.league.Fixture;
-import org.merrihurst.subtletungsten.model.league.FixtureResult;
+import org.merrihurst.career.market.MarketBook;
+import org.merrihurst.career.market.PlayerValuation;
+import org.merrihurst.career.competition.ClubMove;
+import org.merrihurst.career.world.ClubIds;
+import org.merrihurst.career.world.PlayerGenerator;
+import org.merrihurst.career.world.WorldGenerator;
+import org.merrihurst.career.world.YoungPlayers;
+import org.merrihurst.career.model.Category;
+import org.merrihurst.career.model.CompetitionFormat;
+import org.merrihurst.career.model.Contract;
+import org.merrihurst.career.model.Division;
+import org.merrihurst.career.model.Fixture;
+import org.merrihurst.career.model.FixtureResult;
 import org.merrihurst.subtletungsten.repository.ClubRepository;
 
 import java.util.ArrayList;
@@ -130,7 +130,7 @@ public final class EconomyRunner {
         final Set<String> administrations = new HashSet<>();
 
         @Override
-        public void weekSettled(int season, int week, org.merrihurst.subtletungsten.league.career.Money money) {
+        public void weekSettled(int season, int week, org.merrihurst.career.Money money) {
             money.finances().forEach((club, finances) -> {
                 int seen = lastSeen.getOrDefault(club, 0);
                 int newest = seen;
@@ -183,15 +183,15 @@ public final class EconomyRunner {
     public static EconomyReport.Career play(CareerEngine base, long seed, int seasons) {
         Ledgers ledgers = new Ledgers();
         CareerEngine engine = base.observing(ledgers);
-        org.merrihurst.subtletungsten.league.career.Career career = engine.found("Economy", OptionalInt.of(KENT), seed);
+        org.merrihurst.career.Career career = engine.found("Economy", OptionalInt.of(KENT), seed);
         List<Seen> seen = new ArrayList<>();
         FreeAgents freeAgents = new FreeAgents();
         // The season's last week, and the career before it, which the season is reported from once it has rolled over:
         // a tick may hold the season's end for the hub to show the user's last matches, and end it at the next
         List<FixtureResult> lastWeek = List.of();
-        org.merrihurst.subtletungsten.league.career.Career beforeLastWeek = career;
+        org.merrihurst.career.Career beforeLastWeek = career;
         while (seen.size() < seasons + 1) {
-            org.merrihurst.subtletungsten.league.career.Career before = career;
+            org.merrihurst.career.Career before = career;
             freeAgents.windowOpens(before);
             Advance advance = engine.advance(career, UserEvents.NONE, 1);
             career = advance.career();
@@ -221,7 +221,7 @@ public final class EconomyRunner {
         return new EconomyReport.Career(seed, played);
     }
 
-    private static Map<Integer, Long> balances(org.merrihurst.subtletungsten.league.career.Career career) {
+    private static Map<Integer, Long> balances(org.merrihurst.career.Career career) {
         Map<Integer, Long> balances = new HashMap<>();
         career.money().finances().forEach((club, finances) -> balances.put(club, finances.balance()));
         return balances;
@@ -230,19 +230,19 @@ public final class EconomyRunner {
     /**
      * @return each club's highest wage, which says what the best players cost
      */
-    private static Map<Integer, Long> bestPaid(org.merrihurst.subtletungsten.league.career.Career career) {
+    private static Map<Integer, Long> bestPaid(org.merrihurst.career.Career career) {
         Map<Integer, Long> best = new HashMap<>();
         career.market().contracts().forEach(c -> best.merge(c.clubId(), c.annualWage(), Math::max));
         return best;
     }
 
-    private static Map<Integer, Integer> capacities(org.merrihurst.subtletungsten.league.career.Career career) {
+    private static Map<Integer, Integer> capacities(org.merrihurst.career.Career career) {
         Map<Integer, Integer> capacities = new HashMap<>();
         career.money().stadiums().forEach((club, stadium) -> capacities.put(club, stadium.ground().capacity()));
         return capacities;
     }
 
-    private static Map<Integer, Double> popularity(org.merrihurst.subtletungsten.league.career.Career career) {
+    private static Map<Integer, Double> popularity(org.merrihurst.career.Career career) {
         Map<Integer, Double> scores = new HashMap<>();
         career.money().popularity().forEach((club, popularity) -> scores.put(club, popularity.score()));
         return scores;
@@ -251,7 +251,7 @@ public final class EconomyRunner {
     /**
      * @return the share of full-time clubs whose wage bill is within the budget the board gave the market
      */
-    private static double headroom(org.merrihurst.subtletungsten.league.career.Career career) {
+    private static double headroom(org.merrihurst.career.Career career) {
         Map<Integer, Long> bills = new HashMap<>();
         career.market().contracts().forEach(c -> bills.merge(c.clubId(), c.annualWage(), Long::sum));
         var clubs = career.market().clubs().stream().filter(c -> c.division().professional()).toList();
@@ -259,7 +259,7 @@ public final class EconomyRunner {
                 .count() / (double) clubs.size();
     }
 
-    private static double meanWage(org.merrihurst.subtletungsten.league.career.Career career) {
+    private static double meanWage(org.merrihurst.career.Career career) {
         return career.market().contracts().stream().filter(c -> c.fullTime()).mapToLong(Contract::annualWage)
                 .average().orElse(0);
     }
@@ -267,7 +267,7 @@ public final class EconomyRunner {
     /**
      * Each division's table by format, at the end of a season whose last week's results aren't in the career yet.
      */
-    private static EconomyReport.Shares shares(org.merrihurst.subtletungsten.league.career.Career career,
+    private static EconomyReport.Shares shares(org.merrihurst.career.Career career,
                                                List<FixtureResult> lastWeek) {
         List<FixtureResult> results = new ArrayList<>(career.competition().results());
         results.addAll(lastWeek);
@@ -305,7 +305,7 @@ public final class EconomyRunner {
         final Map<Integer, Set<Integer>> signingClubs = new HashMap<>();
         final Map<Integer, Integer> computerClubs = new HashMap<>();
 
-        void windowOpens(org.merrihurst.subtletungsten.league.career.Career career) {
+        void windowOpens(org.merrihurst.career.Career career) {
             int slot = career.week() == 0 ? 0 : career.week() == 12 ? 1 : -1;
             if (slot < 0) {
                 return;
@@ -328,8 +328,8 @@ public final class EconomyRunner {
             return (int) book.freeAgents().stream().filter(p -> PlayerValuation.ability(p) >= typical).count();
         }
 
-        void signed(org.merrihurst.subtletungsten.league.career.Career before,
-                    org.merrihurst.subtletungsten.league.career.Career after) {
+        void signed(org.merrihurst.career.Career before,
+                    org.merrihurst.career.Career after) {
             Map<Integer, Contract> was = new HashMap<>();
             before.market().contracts().forEach(c -> was.put(c.playerId(), c));
             Set<Integer> known = new HashSet<>();

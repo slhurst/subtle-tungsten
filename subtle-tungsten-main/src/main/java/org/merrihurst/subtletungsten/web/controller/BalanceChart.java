@@ -1,7 +1,7 @@
 package org.merrihurst.subtletungsten.web.controller;
 
-import org.merrihurst.subtletungsten.league.commerce.CashForecast;
-import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
+import org.merrihurst.career.commerce.CashForecast;
+import org.merrihurst.career.competition.SeasonCalendar;
 
 import java.util.ArrayList;
 import java.util.List;

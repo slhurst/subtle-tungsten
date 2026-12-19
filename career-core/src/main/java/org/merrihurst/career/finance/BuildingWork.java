@@ -1,0 +1,9 @@
+package org.merrihurst.career.finance;
+
+/**
+ * A project under way.
+ *
+ * @param weeksLeft the weeks until it's finished
+ */
+public record BuildingWork(BuildingProject project, int weeksLeft) {
+}

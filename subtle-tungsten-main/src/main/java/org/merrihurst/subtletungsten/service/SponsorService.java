@@ -1,11 +1,11 @@
 package org.merrihurst.subtletungsten.service;
 
 
+import org.merrihurst.career.commerce.SponsorDesk;
 import org.merrihurst.subtletungsten.repository.CareerRepository;
-import org.merrihurst.subtletungsten.league.commerce.SponsorDesk;
 import org.springframework.stereotype.Component;
 
-import static org.merrihurst.subtletungsten.league.commerce.SponsorDesk.*;
+import static org.merrihurst.career.commerce.SponsorDesk.*;
 
 import java.util.UUID;
 

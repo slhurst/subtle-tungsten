@@ -1,0 +1,50 @@
+package org.merrihurst.career;
+
+import org.merrihurst.subtletungsten.league.cricket.SeasonAwards;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+/**
+ * Pins what a season's rollover makes of a seeded career, so that a change that alters how random numbers are drawn
+ * (or in what order) shows up here and not as a career that quietly plays differently. The fixtures are
+ * {@link QuickFixtures}'s, so what's pinned is the engine's: the draws for the market, money, ageing, the youth intake,
+ * the cup and the movement of clubs. Change the values only when a change means to alter them.
+ */
+class SeasonRolloverDeterminismTest {
+
+    @Test
+    void aSeasonRolloverMakesTheSameWorldForTheSameSeed() {
+        Career next = Worlds.afterFirstSeason();
+        Honour honour = next.competition().honours().getLast();
+        assertEquals(PINNED_DIGEST, digest(next) + " " + honour.moves().size() + " " + honour.cupWinner() + " "
+                + new java.util.TreeMap<>(honour.champions()));
+    }
+
+    /**
+     * Figures that don't depend on how the career is written out, whose order can vary from one run to the next.
+     */
+    private static String digest(Career career) {
+        long balances = career.money().finances().values().stream().mapToLong(f -> f.balance()).sum();
+        long wages = career.market().contracts().stream().mapToLong(c -> c.annualWage()).sum();
+        return career.market().players().size() + " " + career.market().contracts().size() + " " + balances + " "
+                + wages + " " + career.news().size();
+    }
+
+    // Repinned when a founded world's clubs were given the following their stars bring (CareerEngine.withStarsFollowing),
+    // as an established club has: they take as much in their first season as later, and end it with more in the bank
+    // Repinned again when the women's money was posted to their clubs (WomensMoney)
+    // Repinned when the women's fixtures gave way to the men's at shared grounds and double-headers shared a crowd
+    // Repinned again when computer clubs with money to spare began paying above the going rate (ComputerMarket.premium)
+    // Repinned when computer clubs began spending a surplus on their grounds and staff, and paying their players up to
+    // two and a half times the going rate (ComputerClubPolicy.surplus, ComputerMarket.MOST_PREMIUM)
+    // Repinned when selection began weighing a bowler's stamina and death bowling (SquadSelector.style), which changes
+    // who plays and so who's kept on
+    // Repinned when wages rose more steeply for the best players (PlayerValuation.wage)
+    // Repinned when the computer clubs' owners began taking dividends (ComputerClubPolicy.dividend), which leaves less
+    // in the bank and so less in the boards' wage budgets
+    // Repinned when season awards began raising what their winners ask to be paid (SeasonAwards)
+    // Repinned when a good captain began to be worth more (PlayerValuation.worth) and clubs without one to look for one
+    // (ComputerMarket.seekCaptain)
+    private static final String PINNED_DIGEST = "1726 1573 366223397 225676500 40 16 4 {ONE=4, TWO=47, THREE=58, FOUR=15, NATIONAL_NORTH=45, NATIONAL_SOUTH=3}";
+}

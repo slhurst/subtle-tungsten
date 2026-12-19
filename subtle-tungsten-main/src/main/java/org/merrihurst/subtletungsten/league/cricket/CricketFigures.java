@@ -1,6 +1,6 @@
 package org.merrihurst.subtletungsten.league.cricket;
 
-import org.merrihurst.subtletungsten.model.league.PlayerPerformance;
+import org.merrihurst.career.model.PlayerPerformance;
 
 /**
  * What a cricketer did in one fixture, as a scorecard counts it.

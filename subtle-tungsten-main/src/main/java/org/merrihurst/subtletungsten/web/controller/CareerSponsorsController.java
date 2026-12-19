@@ -1,16 +1,16 @@
 package org.merrihurst.subtletungsten.web.controller;
 
-import org.merrihurst.subtletungsten.league.commerce.SponsorDesk;
+import org.merrihurst.career.commerce.SponsorDesk;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import org.merrihurst.subtletungsten.league.career.Career;
+import org.merrihurst.career.Career;
 import org.merrihurst.subtletungsten.service.CareerService;
-import org.merrihurst.subtletungsten.league.commerce.Labels;
+import org.merrihurst.career.commerce.Labels;
 import org.merrihurst.subtletungsten.service.SponsorService;
-import org.merrihurst.subtletungsten.league.finance.SponsorOffer;
-import org.merrihurst.subtletungsten.league.finance.SponsorProfile;
-import org.merrihurst.subtletungsten.model.league.Division;
+import org.merrihurst.career.finance.SponsorOffer;
+import org.merrihurst.career.finance.SponsorProfile;
+import org.merrihurst.career.model.Division;
 import org.merrihurst.subtletungsten.web.ClientSession;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;

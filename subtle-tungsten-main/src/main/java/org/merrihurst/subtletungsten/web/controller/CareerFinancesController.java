@@ -1,20 +1,20 @@
 package org.merrihurst.subtletungsten.web.controller;
 
-import org.merrihurst.subtletungsten.league.commerce.FinanceDesk;
+import org.merrihurst.career.commerce.FinanceDesk;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import org.merrihurst.subtletungsten.league.commerce.CashForecast;
-import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
-import org.merrihurst.subtletungsten.league.finance.Ledger;
-import org.merrihurst.subtletungsten.league.finance.BankLoan;
-import org.merrihurst.subtletungsten.league.finance.LedgerCategory;
-import org.merrihurst.subtletungsten.league.finance.LedgerLine;
-import org.merrihurst.subtletungsten.league.finance.SeasonSummary;
-import org.merrihurst.subtletungsten.league.career.Career;
+import org.merrihurst.career.commerce.CashForecast;
+import org.merrihurst.career.competition.SeasonCalendar;
+import org.merrihurst.career.finance.Ledger;
+import org.merrihurst.career.finance.BankLoan;
+import org.merrihurst.career.finance.LedgerCategory;
+import org.merrihurst.career.finance.LedgerLine;
+import org.merrihurst.career.finance.SeasonSummary;
+import org.merrihurst.career.Career;
 import org.merrihurst.subtletungsten.service.CareerService;
 import org.merrihurst.subtletungsten.service.FinanceService;
-import org.merrihurst.subtletungsten.league.commerce.Labels;
+import org.merrihurst.career.commerce.Labels;
 import org.merrihurst.subtletungsten.web.ClientSession;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;

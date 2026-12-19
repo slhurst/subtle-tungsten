@@ -1,8 +1,8 @@
 package org.merrihurst.subtletungsten.league.cricket;
 
-import org.merrihurst.subtletungsten.league.career.Career;
-import org.merrihurst.subtletungsten.league.career.CareerHooks;
-import org.merrihurst.subtletungsten.league.career.NewsItem;
+import org.merrihurst.career.Career;
+import org.merrihurst.career.CareerHooks;
+import org.merrihurst.career.NewsItem;
 import org.merrihurst.subtletungsten.league.cricket.groundspeople.Groundstaff;
 import org.merrihurst.subtletungsten.model.pitch.Groundsperson;
 

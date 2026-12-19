@@ -1,6 +1,6 @@
 package org.merrihurst.subtletungsten.league.cricket;
 
-import org.merrihurst.subtletungsten.model.league.SquadPlace;
+import org.merrihurst.career.model.SquadPlace;
 import org.merrihurst.subtletungsten.model.players.Player;
 
 import java.util.List;

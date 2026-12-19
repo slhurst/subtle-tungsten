@@ -1,10 +1,10 @@
 package org.merrihurst.subtletungsten.simulate;
 
-import org.merrihurst.subtletungsten.league.career.Advance;
-import org.merrihurst.subtletungsten.league.career.UserEvents;
-import org.merrihurst.subtletungsten.league.career.Career;
-import org.merrihurst.subtletungsten.league.career.CareerEngine;
-import org.merrihurst.subtletungsten.league.career.Decision;
+import org.merrihurst.career.Advance;
+import org.merrihurst.career.Career;
+import org.merrihurst.career.CareerEngine;
+import org.merrihurst.career.Decision;
+import org.merrihurst.career.UserEvents;
 
 import java.util.Locale;
 import java.util.Optional;

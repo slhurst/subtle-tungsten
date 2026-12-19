@@ -1,7 +1,7 @@
 package org.merrihurst.subtletungsten.league.cricket;
 
+import org.merrihurst.career.sport.Glossary;
 import org.merrihurst.subtletungsten.engine.Groundkeeping;
-import org.merrihurst.subtletungsten.league.sport.Glossary;
 
 import java.util.List;
 

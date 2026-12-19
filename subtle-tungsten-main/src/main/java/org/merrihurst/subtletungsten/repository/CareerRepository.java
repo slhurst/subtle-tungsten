@@ -1,10 +1,10 @@
 package org.merrihurst.subtletungsten.repository;
 
-import org.merrihurst.subtletungsten.league.career.Advance;
-import org.merrihurst.subtletungsten.league.career.Career;
-import org.merrihurst.subtletungsten.model.league.FixtureResult;
+import org.merrihurst.career.Advance;
+import org.merrihurst.career.Career;
+import org.merrihurst.career.model.FixtureResult;
+import org.merrihurst.career.store.CareerStore;
 import org.merrihurst.subtletungsten.persistence.CareerMapper;
-import org.merrihurst.subtletungsten.persistence.CareerStore;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;

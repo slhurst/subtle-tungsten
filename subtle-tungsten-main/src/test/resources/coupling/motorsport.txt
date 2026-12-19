@@ -1,4 +1,0 @@
-# The motorsport rule's allowances (CouplingTest.MOTORSPORT): what the proof's motorsport, in the test tree, may use
-# outside the core. The format is career.txt's. A line here is something the core still forces on a sport that isn't
-# cricket, so the list only shrinks: Category goes with phase 7's move of it to the core.
-

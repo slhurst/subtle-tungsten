@@ -1,13 +1,13 @@
 package org.merrihurst.subtletungsten.web.controller;
 
-import org.merrihurst.subtletungsten.league.commerce.FinanceDesk;
+import org.merrihurst.career.commerce.FinanceDesk;
 
-import org.merrihurst.subtletungsten.league.career.WomensSeason;
-import org.merrihurst.subtletungsten.league.career.Career;
-import org.merrihurst.subtletungsten.league.finance.ClubFinances;
-import org.merrihurst.subtletungsten.league.finance.TierEconomics;
+import org.merrihurst.career.WomensSeason;
+import org.merrihurst.career.Career;
+import org.merrihurst.career.finance.ClubFinances;
+import org.merrihurst.career.finance.TierEconomics;
 
-import org.merrihurst.subtletungsten.league.world.ClubIds;
+import org.merrihurst.career.world.ClubIds;
 import java.util.ArrayList;
 import java.util.List;
 
