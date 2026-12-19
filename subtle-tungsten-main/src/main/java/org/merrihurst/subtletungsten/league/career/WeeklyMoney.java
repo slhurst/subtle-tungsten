@@ -37,12 +37,12 @@ final class WeeklyMoney implements WeeklyStep {
     /** A town club's staff, which it has none of. */
     static final StaffBudget NO_STAFF = new StaffBudget(0, 0, 0, 0);
 
-    private final ClubRepository repository;
     /**
      * How many of its latest crowds a club remembers.
      */
     static final int FILLS_KEPT = 8;
 
+    private final ClubRepository repository;
     private final IncomeSource income;
     private final MoneyObserver observer;
 
