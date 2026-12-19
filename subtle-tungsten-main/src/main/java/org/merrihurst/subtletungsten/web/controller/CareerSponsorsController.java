@@ -5,7 +5,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.service.CareerService;
 import org.merrihurst.subtletungsten.league.commerce.Labels;
-import org.merrihurst.subtletungsten.league.commerce.SponsorService;
+import org.merrihurst.subtletungsten.service.SponsorService;
 import org.merrihurst.subtletungsten.league.finance.SponsorOffer;
 import org.merrihurst.subtletungsten.league.finance.SponsorProfile;
 import org.merrihurst.subtletungsten.model.league.Division;

@@ -1,4 +1,4 @@
-package org.merrihurst.subtletungsten.league.commerce;
+package org.merrihurst.subtletungsten.service;
 
 import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.CoachingStaff;

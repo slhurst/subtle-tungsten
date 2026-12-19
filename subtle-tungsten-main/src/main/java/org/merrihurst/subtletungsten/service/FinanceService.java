@@ -1,5 +1,7 @@
-package org.merrihurst.subtletungsten.league.commerce;
+package org.merrihurst.subtletungsten.service;
 
+import org.merrihurst.subtletungsten.league.commerce.UserFinance;
+import org.merrihurst.subtletungsten.league.commerce.CashForecast;
 import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.NewsItem;
 import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
@@ -15,7 +17,6 @@ import org.merrihurst.subtletungsten.league.finance.LedgerLine;
 import org.merrihurst.subtletungsten.league.finance.SeasonSummary;
 import org.merrihurst.subtletungsten.league.finance.TierEconomics;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
-import org.merrihurst.subtletungsten.model.league.Contract;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.repository.CareerRepository;
 import org.springframework.stereotype.Component;
@@ -136,7 +137,7 @@ public class FinanceService {
         ClubFinances finances = career.money().finances().get(ClubIds.clubOf(club));
         Division division = career.competition().divisions().get(club);
         TierEconomics tier = TierEconomics.of(division);
-        long wages = wageBill(career, club);
+        long wages = CashForecast.wageBill(career, club);
         List<Line> lines = new ArrayList<>();
         for (LedgerLine category : LedgerCategory.values()) {
             long now = finances.ledger().total(career.season(), category);
@@ -168,7 +169,7 @@ public class FinanceService {
     /**
      * @return the latest week the books were settled for, which every week's central money marks
      */
-    static Optional<Week> latestWeek(Ledger ledger) {
+    public static Optional<Week> latestWeek(Ledger ledger) {
         return ledger.entries().stream()
                 .filter(e -> e.category() == LedgerCategory.CENTRAL)
                 .max(Comparator.comparingInt(LedgerEntry::season).thenComparingInt(LedgerEntry::week))
@@ -219,11 +220,6 @@ public class FinanceService {
             return Standing.HEALTHY;
         }
         return -finances.balance() > tier.overdraft() / 2 ? Standing.DANGER : Standing.OVERDRAWN;
-    }
-
-    static long wageBill(Career career, int club) {
-        return career.market().contracts().stream().filter(c -> c.clubId() == club)
-                .mapToLong(Contract::annualWage).sum();
     }
 
     /**

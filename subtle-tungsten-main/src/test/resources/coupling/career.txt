@@ -22,15 +22,9 @@ league.career -> model.pitch.PitchType
 league.career -> model.players.Squad
 league.career -> org.springframework.beans.factory.annotation.Autowired
 league.career -> org.springframework.stereotype.Component
-league.career -> repository.CareerRepository
 league.career -> repository.ClubRepository
 
-league.commerce -> engine.Groundkeeping
 league.commerce -> league.cricket.CricketFormats
-league.commerce -> model.pitch.PitchType
-league.commerce -> org.springframework.stereotype.Component
-league.commerce -> repository.CareerRepository
-league.commerce -> repository.ClubRepository
 
 league.competition -> league.cricket.CricketFormats
 league.competition -> model.Category
@@ -78,8 +72,6 @@ league.versus -> league.cricket.CricketFormats
 league.versus -> league.cricket.InningsScore
 league.versus -> league.cricket.ScoreSummary
 league.versus -> model.Category
-league.versus -> org.springframework.stereotype.Component
-league.versus -> repository.CareerRepository
 
 league.world -> model.Category
 league.world -> model.pitch.PitchType

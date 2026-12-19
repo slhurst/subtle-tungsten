@@ -1,5 +1,6 @@
-package org.merrihurst.subtletungsten.league.commerce;
+package org.merrihurst.subtletungsten.service;
 
+import org.merrihurst.subtletungsten.league.commerce.TicketLimits;
 import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.Clubs;
 import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
@@ -27,8 +28,6 @@ import java.util.UUID;
 @Component
 public class TicketService {
 
-    static final double CHEAPEST = 0.5;
-    static final double DEAREST = 3;
     private static final double[] STEPS = {0.6, 0.8, 1, 1.2, 1.4, 1.7, 2};
 
     private final CareerRepository careers;
@@ -95,7 +94,7 @@ public class TicketService {
         double perHead = Concessions.of(support).perHead(format);
         MatchDay day = AttendanceModel.typicalDay(format, support, price, capacity);
         long best = capacity == 0 ? usual
-                : AttendanceModel.bestPrice(day, perHead, cheapest(usual), dearest(usual));
+                : AttendanceModel.bestPrice(day, perHead, TicketLimits.cheapest(usual), TicketLimits.dearest(usual));
         TreeSet<Long> prices = new TreeSet<>(List.of(price, best));
         for (double step : STEPS) {
             prices.add(Math.round(usual * step));
@@ -110,36 +109,13 @@ public class TicketService {
         MatchDay going = day.withTicketPrice(AttendanceModel.fairPrice(day));
         int interested = (int) Math.round(AttendanceModel.expectedDemand(going)
                 / AttendanceModel.buyingChance(going.ticketPrice(), going.ticketPrice()));
-        return new FormatReport(format, price, usual, cheapest(usual), dearest(usual), best, interested, projections);
+        return new FormatReport(format, price, usual, TicketLimits.cheapest(usual), TicketLimits.dearest(usual), best, interested, projections);
     }
 
     private static int percent(double share) {
         return (int) Math.round(100 * share);
     }
 
-    /**
-     * @return the prices kept within what the club's division allows
-     */
-    public static TicketPrices clamped(Career career, int club, TicketPrices prices) {
-        return clamped(career.competition().divisions().get(club), prices);
-    }
-
-    /**
-     * @return the prices kept within what a club in the division may charge
-     */
-    public static TicketPrices clamped(Division division, TicketPrices prices) {
-        TicketPrices usual = TicketPrices.usual(division);
-        return prices.map((format, price) -> Math.clamp(price, cheapest(usual.price(format)),
-                dearest(usual.price(format))));
-    }
-
-    static long cheapest(long usual) {
-        return Math.max(1, Math.round(usual * CHEAPEST));
-    }
-
-    static long dearest(long usual) {
-        return Math.round(usual * DEAREST);
-    }
 
     /**
      * Sets the club's ticket prices for every home day from now on.
@@ -155,8 +131,8 @@ public class TicketService {
         TicketPrices usual = TicketPrices.usual(career.competition().divisions().get(club));
         for (CompetitionFormat format : CricketFormats.ALL) {
             long price = prices.price(format);
-            long cheapest = cheapest(usual.price(format));
-            long dearest = dearest(usual.price(format));
+            long cheapest = TicketLimits.cheapest(usual.price(format));
+            long dearest = TicketLimits.dearest(usual.price(format));
             if (price < cheapest || price > dearest) {
                 throw new IllegalArgumentException(label(format) + " tickets must cost between £" + cheapest
                         + " and £" + dearest + " here");

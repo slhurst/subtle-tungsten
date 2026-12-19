@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.league.commerce;
 
 import org.merrihurst.subtletungsten.league.career.Career;
+import org.merrihurst.subtletungsten.model.league.Contract;
 import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
 import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.league.finance.AttendanceModel;
@@ -67,7 +68,7 @@ public final class CashForecast {
         long parachute = finances.parachute() == null ? 0 : finances.parachute().annual(season, division);
         List<Long> deals = career.money().sponsorships().getOrDefault(club, List.of()).stream()
                 .filter(d -> d.activeIn(season)).map(Sponsorship::annualFee).toList();
-        long wages = FinanceService.wageBill(career, club);
+        long wages = wageBill(career, club);
         var staff = career.money().staff().get(club);
         List<Long> running = new ArrayList<>();
         if (staff != null) {
@@ -148,5 +149,13 @@ public final class CashForecast {
             gates.merge(fixture.week(),
                     days * (Math.round(crowd * (prices.price(format) + spend.perHead(format))) + box), Long::sum);
         }
+    }
+
+    /**
+     * @return what the club pays its players a year, on the contracts it has now
+     */
+    public static long wageBill(Career career, int club) {
+        return career.market().contracts().stream().filter(c -> c.clubId() == club)
+                .mapToLong(Contract::annualWage).sum();
     }
 }

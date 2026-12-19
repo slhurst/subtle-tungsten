@@ -1,5 +1,11 @@
-package org.merrihurst.subtletungsten.league.career;
+package org.merrihurst.subtletungsten.service;
 
+import org.merrihurst.subtletungsten.league.career.UserMarket;
+import org.merrihurst.subtletungsten.league.career.SquadDesk;
+import org.merrihurst.subtletungsten.league.career.WomensSeason;
+import org.merrihurst.subtletungsten.league.career.DressingRooms;
+import org.merrihurst.subtletungsten.league.career.SavedFilter;
+import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.market.PersonalTerms;
 import org.merrihurst.subtletungsten.repository.CareerRepository;
 import org.merrihurst.subtletungsten.repository.CareerRepository.Change;

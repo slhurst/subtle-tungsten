@@ -8,7 +8,7 @@ import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.service.CareerService;
 import org.merrihurst.subtletungsten.league.career.Clubs;
 import org.merrihurst.subtletungsten.league.commerce.Commerce;
-import org.merrihurst.subtletungsten.league.commerce.GroundstaffService;
+import org.merrihurst.subtletungsten.service.GroundstaffService;
 import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
 import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.groundspeople.Groundstaff;
