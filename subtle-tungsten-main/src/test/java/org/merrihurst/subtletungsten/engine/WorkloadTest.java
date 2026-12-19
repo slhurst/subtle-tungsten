@@ -13,6 +13,7 @@ import org.merrihurst.subtletungsten.model.players.BowlingStyle;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Players;
 import org.merrihurst.subtletungsten.model.players.Team;
+import org.merrihurst.subtletungsten.model.players.Teams;
 import org.merrihurst.subtletungsten.model.scorekeeping.InningsFixtures;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 
@@ -128,9 +129,7 @@ class WorkloadTest {
     }
 
     private static Team team(String name, long id) {
-        return new Team(IntStream.range(0, 11)
-                .mapToObj(i -> Players.player(name + i))
-                .collect(ImmutableList.toImmutableList()), name, id);
+        return Teams.numbered(name, id, name);
     }
 
     @Test

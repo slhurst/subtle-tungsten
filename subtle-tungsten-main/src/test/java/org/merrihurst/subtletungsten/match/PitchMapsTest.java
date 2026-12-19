@@ -17,11 +17,10 @@ import org.merrihurst.subtletungsten.model.pitch.PitchSpot;
 import org.merrihurst.subtletungsten.model.pitch.PitchSurface;
 import org.merrihurst.subtletungsten.model.pitch.PitchType;
 import org.merrihurst.subtletungsten.model.pitch.Trajectory;
-import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
+import org.merrihurst.subtletungsten.model.players.Teams;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
-import org.merrihurst.subtletungsten.model.players.Players;
 
 import java.util.Collections;
 import java.util.List;
@@ -38,11 +37,7 @@ class PitchMapsTest {
             new PitchFeature.LowPatch(End.B, new PitchArea(spot, 1, 20))));
 
     private static Team team(String name, long id) {
-        ImmutableList.Builder<Player> players = ImmutableList.builder();
-        for (int i = 0; i < 11; i++) {
-            players.add(Players.named(name + i).keeper(i == 1).build());
-        }
-        return new Team(players.build(), name, id);
+        return Teams.numbered(name, id, name, (i, b) -> b.keeper(i == 2));
     }
 
     private Match match(Innings innings) {

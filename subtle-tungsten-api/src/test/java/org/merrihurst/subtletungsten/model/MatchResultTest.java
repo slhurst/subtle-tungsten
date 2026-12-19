@@ -1,20 +1,15 @@
 package org.merrihurst.subtletungsten.model;
 
-import com.google.common.collect.ImmutableList;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.model.players.Team;
-import org.merrihurst.subtletungsten.model.players.Players;
-
-import java.util.stream.IntStream;
+import org.merrihurst.subtletungsten.model.players.Teams;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class MatchResultTest {
 
     private static Team team(String name, long id) {
-        return new Team(IntStream.range(0, 11)
-                .mapToObj(i -> Players.player(name + i))
-                .collect(ImmutableList.toImmutableList()), name, id);
+        return Teams.numbered(name, id, name);
     }
 
     @Test

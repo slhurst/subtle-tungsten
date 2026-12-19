@@ -14,10 +14,9 @@ import org.merrihurst.subtletungsten.model.pitch.PitchSpot;
 import org.merrihurst.subtletungsten.model.pitch.PitchSurface;
 import org.merrihurst.subtletungsten.model.pitch.PitchType;
 import org.merrihurst.subtletungsten.model.players.Team;
-import org.merrihurst.subtletungsten.model.players.Players;
+import org.merrihurst.subtletungsten.model.players.Teams;
 
 import java.util.List;
-import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -26,9 +25,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class MatchStageTest {
 
     private static Team team(long id) {
-        return new Team(IntStream.range(0, 11)
-                .mapToObj(i -> Players.player(id + "-" + i))
-                .collect(ImmutableList.toImmutableList()), "Team " + id, id);
+        return Teams.numbered("Team " + id, id, id + "-");
     }
 
     private static MatchStage atStart(MatchType type) {

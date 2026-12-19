@@ -20,9 +20,9 @@ import org.merrihurst.subtletungsten.model.pitch.Trajectory;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
+import org.merrihurst.subtletungsten.model.players.Teams;
 import org.merrihurst.subtletungsten.model.players.Players;
 
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.List;
@@ -46,11 +46,7 @@ class StrokeplayTest {
     private static final FieldPlacement PLACEMENT = FieldPlacement.of(FIELD, TEAM, BOWLER);
 
     private static Team team() {
-        List<Player> players = new ArrayList<>();
-        for (int i = 0; i < 11; i++) {
-            players.add(Players.named("Player " + i).keeper(i == 1).build());
-        }
-        return new Team(players, "fielders", 1);
+        return Teams.numbered("fielders", 1, "Player ", (i, b) -> b.keeper(i == 2));
     }
 
     private static List<Shot> placed(BallResult ball, Zone towards) {

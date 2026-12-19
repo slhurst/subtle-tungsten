@@ -19,6 +19,7 @@ import org.merrihurst.subtletungsten.model.players.FieldingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Players;
 import org.merrihurst.subtletungsten.model.players.Team;
+import org.merrihurst.subtletungsten.model.players.Teams;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -40,16 +41,8 @@ class FieldingTest {
      * keeper of that rating in place of one of the nine.
      */
     private static Team team(int fielding, int star, int keeping) {
-        List<Player> players = new ArrayList<>();
-        players.add(player("Bowler", fielding, 0, false));
-        players.add(player("Star", star, 0, false));
-        if (keeping >= 0) {
-            players.add(player("Keeper", fielding, keeping, true));
-        }
-        while (players.size() < 11) {
-            players.add(player("Fielder " + players.size(), fielding, 0, false));
-        }
-        return new Team(players, "fielders", 1);
+        return Teams.numbered("fielders", 1, "Fielder ", (i, b) -> i == 2 ? b.fielding(star, 0)
+                : i == 3 && keeping >= 0 ? b.keeper().fielding(fielding, keeping) : b.fielding(fielding, 0));
     }
 
     private static BallResult chance(WicketType type) {
@@ -151,9 +144,9 @@ class FieldingTest {
         int other = 0;
         for (int i = 0; i < 20_000; i++) {
             Player fielder = fielding.field(chance(WicketType.RUN_OUT), team, team.players().getFirst()).fielder();
-            if (fielder.name().equals("Star")) {
+            if (fielder.equals(team.players().get(1))) {
                 star++;
-            } else if (fielder.name().equals("Fielder 5")) {
+            } else if (fielder.equals(team.players().get(5))) {
                 other++;
             }
         }
@@ -187,7 +180,7 @@ class FieldingTest {
     void theUnseededFieldingStillFields() {
         Team team = team(100, 100, 100);
         BallResult ball = Fielding.unseeded().field(chance(WicketType.STUMPED), team, team.players().getFirst());
-        assertEquals("Keeper", ball.fielder().name());
+        assertEquals(team.wicketkeeper(), ball.fielder());
     }
 
     private static final Field SLIPS = FieldPreset.ATTACKING.field(InningsPhase.NONE, BowlingStyle.FAST);
