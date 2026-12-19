@@ -230,7 +230,7 @@ ball calculator profiles.
   needs the user's confirmation. `DecidingAhead` plays the other clubs' fixtures of the user's week in the background:
   a job holds only an immutable snapshot, takes the career's lock only to apply its results
   (`CareerEngine.withDecided` drops them if the career has moved on), and `CareerService` waits for it before taking
-  that lock to end the week, never while holding it.
+  that lock to end the week, never while holding it. `docs/background-weeks.md` has the design.
 - **Matches in memory.** `MatchRepository` loads a client's matches the first time it sees the client, and
   `IdleClientEvictor` drops them once the client has been idle for a while and `MatchSaver` has nothing left to write
   for it. Don't keep a `Match` or `Innings` beyond a request: after an eviction it's no longer the one being saved.
@@ -252,7 +252,8 @@ ball calculator profiles.
   why and what to change before ever writing to it.
 - **Pages.** A page's Mustache model is a record, turned into the model by `PageModel` (a component per key, a null
   one left out, a `PageModel.Part` such as the career menu flattened into the page). Mustache shows a missing key as
-  blank, so a page put together key by key can lose part of itself without failing.
+  blank, so a page put together key by key can lose part of itself without failing. `docs/ui-polish.md` has the pages'
+  principles and what's left to do on them.
 - **Domain.** A part-over together with `needsBatter` means a wicket, or a batter retiring hurt, has stopped the over
   until the batting side chooses who goes in. A concussed batter's side first chooses a replacement from its reserves
   (`Match.reserves`), who takes their place in the side (`Innings.battingSide`, `Match.asItStands`), so an innings'

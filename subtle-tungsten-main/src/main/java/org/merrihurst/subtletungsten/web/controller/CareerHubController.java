@@ -357,7 +357,7 @@ public class CareerHubController {
         try {
             return new ModelAndView(since(CareerArrivals.destination(careers.continueCareer(clientId)), from));
         } catch (IllegalStateException e) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, e.getMessage());
+            throw Refusals.conflict(e);
         }
     }
 
@@ -379,7 +379,7 @@ public class CareerHubController {
             long matchId = careers.playOwn(clientId, fixtureId);
             return new ModelAndView("redirect:/match?matchId=" + matchId);
         } catch (IllegalStateException | IllegalArgumentException e) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, e.getMessage());
+            throw Refusals.conflict(e);
         }
     }
 
@@ -408,7 +408,7 @@ public class CareerHubController {
             // The week is played at once, so the browser goes where Continue would, where the hub has the result
             return new ModelAndView(since(CareerArrivals.destination(careers.simulateOwn(clientId, fixtureId)), from));
         } catch (IllegalStateException | IllegalArgumentException e) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, e.getMessage());
+            throw Refusals.conflict(e);
         }
     }
 
@@ -427,7 +427,7 @@ public class CareerHubController {
                 default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No such action " + action);
             }
         } catch (IllegalStateException | IllegalArgumentException e) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, String.valueOf(e.getMessage()));
+            throw Refusals.conflict(e);
         }
         String done = switch (action) {
             case "apply" -> CareerNotices.Done.APPLIED.redirectForClub("/career", clubId);

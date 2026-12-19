@@ -335,7 +335,7 @@ public class CareerManagerController {
                 default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No such action " + action);
             }
         } catch (IllegalStateException | IllegalArgumentException e) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, String.valueOf(e.getMessage()));
+            throw Refusals.conflict(e);
         }
         String done = switch (action) {
             case "apply" -> CareerNotices.Done.APPLIED.redirectForClub("/career/jobs", clubId);

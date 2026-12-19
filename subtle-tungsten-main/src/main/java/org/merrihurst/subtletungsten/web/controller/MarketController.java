@@ -565,7 +565,7 @@ public class MarketController {
         try {
             listing = market.listing(career, id);
         } catch (IllegalArgumentException e) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, e.getMessage());
+            throw Refusals.notFound(e);
         }
         int me = career.userClub().orElseThrow();
         if (listing.contract() != null && listing.contract().clubId() == me) {

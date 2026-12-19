@@ -67,6 +67,8 @@ only the main module, `./mvnw -pl subtle-tungsten-main -am install -DskipTests` 
 
 Then open http://localhost:8080.
 
+It runs only on your own machine for now; `docs/cloud.md` plans a hosted copy for a few testers.
+
 The app writes each change to a match to a SQLite file, `~/.subtle-tungsten/matches.db` by default
 (`subtletungsten.matches-db`), and reads it when it starts, so matches survive a restart. A failed save is tried again after the next change, or when
 you next open the match or the main menu. If saving a match fails 10 times in a row
