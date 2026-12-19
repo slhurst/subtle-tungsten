@@ -34,6 +34,7 @@ class PyramidTest {
         assertEquals(List.of(WOMENS), LADDER.of(Category.WOMEN));
         assertEquals(FORMULA, LADDER.top(Category.MEN));
         assertEquals(WOMENS, LADDER.top(Category.WOMEN));
+        assertThrows(IllegalArgumentException.class, () -> new Pyramid(List.of(FORMULA)).top(Category.WOMEN));
     }
 
     @Test

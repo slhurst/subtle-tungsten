@@ -54,6 +54,13 @@ class CountyPyramidTest {
     }
 
     @Test
+    void eachDivisionsLevelIsItsStandingsTier() {
+        assertEquals(List.of(1, 2, 3, 4, 5, 5, 1, 2, 5, 5), PYRAMID.divisions().stream().map(Division::level).toList());
+        assertEquals(List.of(true, false, false, false, false, false, true, false, false, false),
+                PYRAMID.divisions().stream().map(Division::top).toList());
+    }
+
+    @Test
     void theNamesAreThoseCareersAreSavedUnder() {
         assertEquals(List.of("ONE", "TWO", "THREE", "FOUR", "NATIONAL_NORTH", "NATIONAL_SOUTH", "WOMEN_PREMIER",
                 "WOMEN_CHAMPIONSHIP", "WOMEN_NORTH", "WOMEN_SOUTH"),

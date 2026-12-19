@@ -10,7 +10,8 @@ import java.util.Objects;
  * <p>
  * A division is known by its {@link #name()}, which is saved in careers, so a division is renamed by changing its
  * label, never its name. Two divisions are equal when their names are, and they sort by {@link #rank()}, their place in
- * the pyramid's listing, which is the order every table of divisions is shown and played in.
+ * the pyramid's listing, which is the order every table of divisions is shown and played in. The two agree within a
+ * pyramid, which refuses two divisions of one name or rank, so a sorted map of divisions holds one pyramid's alone.
  * <p>
  * A division's {@link #level()} is what the career's tables of money and standards go by: its own tier in a men's
  * division, and in a women's one the tier of the men's division it stands with ({@link #standing()}). In this world the
@@ -31,8 +32,9 @@ public record Division(String name, String label, String shortLabel, boolean tak
                        Division standing, Division above, int rank) implements Comparable<Division> {
 
     /**
-     * The tier of a pyramid's semi-professional regional leagues, below which no club gives its players full-time
-     * contracts.
+     * The level of a pyramid's semi-professional regional leagues, at which no club gives its players full-time
+     * contracts. Every sport's divisions are measured on the same levels, so that the career's tables of money and
+     * standards serve each; a sport with fewer tiers leaves some unused.
      */
     public static final int REGIONAL_LEVEL = 5;
 
