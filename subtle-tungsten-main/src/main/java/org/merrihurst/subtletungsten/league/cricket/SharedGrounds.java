@@ -1,5 +1,6 @@
-package org.merrihurst.subtletungsten.league.versus;
+package org.merrihurst.subtletungsten.league.cricket;
 
+import org.merrihurst.subtletungsten.league.versus.Sides;
 import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
 import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.league.world.ClubIds;

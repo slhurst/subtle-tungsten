@@ -635,7 +635,7 @@ cup come to mind each other, wherever they are; neighbours who end up far apart 
 though never by less than half of what geography gave them.
 
 **What changes them.** The sport's structure (`CompetitionStructure.afterSeason`) is the rule, cricket's
-`league.versus.RivalryHeat`, applied at the end of each season by `Rollover` to the career's
+`league.cricket.RivalryHeat`, applied at the end of each season by `Rollover` to the career's
 `league.competition.Rivalries`:
 
 - each pair's heat keeps three quarters of itself, so a rivalry built in one race fades over a few seasons;

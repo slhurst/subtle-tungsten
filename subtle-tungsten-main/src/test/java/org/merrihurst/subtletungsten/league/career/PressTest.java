@@ -7,7 +7,7 @@ import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.league.cricket.ScoreSummary;
 import org.junit.jupiter.api.Test;
-import org.merrihurst.subtletungsten.league.versus.CupRound;
+import org.merrihurst.subtletungsten.league.cricket.CupRound;
 import org.merrihurst.subtletungsten.league.competition.Rivalries;
 import org.merrihurst.subtletungsten.league.versus.Outcome;
 import org.merrihurst.subtletungsten.model.league.Fixture;

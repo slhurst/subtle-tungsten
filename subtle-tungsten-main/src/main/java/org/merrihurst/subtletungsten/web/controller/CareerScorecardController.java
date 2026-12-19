@@ -10,7 +10,7 @@ import org.merrihurst.subtletungsten.league.career.WomensSeason;
 import org.merrihurst.subtletungsten.league.cricket.InningsScore;
 import org.merrihurst.subtletungsten.league.cricket.ScoreSummary;
 import org.merrihurst.subtletungsten.league.records.PlayerOfTheMatch;
-import org.merrihurst.subtletungsten.league.versus.CupRound;
+import org.merrihurst.subtletungsten.league.cricket.CupRound;
 import org.merrihurst.subtletungsten.league.versus.Sides;
 import org.merrihurst.subtletungsten.model.league.Classification;
 import org.merrihurst.subtletungsten.model.league.Fixture;

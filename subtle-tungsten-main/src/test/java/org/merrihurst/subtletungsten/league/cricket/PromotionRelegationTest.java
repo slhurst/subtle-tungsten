@@ -1,4 +1,4 @@
-package org.merrihurst.subtletungsten.league.versus;
+package org.merrihurst.subtletungsten.league.cricket;
 
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.competition.ClubMove;

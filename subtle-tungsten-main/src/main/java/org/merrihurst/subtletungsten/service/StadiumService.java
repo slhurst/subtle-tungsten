@@ -3,10 +3,10 @@ package org.merrihurst.subtletungsten.service;
 
 import org.merrihurst.subtletungsten.service.Edits;
 import org.merrihurst.subtletungsten.repository.CareerRepository;
-import org.merrihurst.subtletungsten.league.versus.StadiumDesk;
+import org.merrihurst.subtletungsten.league.cricket.StadiumDesk;
 import org.springframework.stereotype.Component;
 
-import static org.merrihurst.subtletungsten.league.versus.StadiumDesk.*;
+import static org.merrihurst.subtletungsten.league.cricket.StadiumDesk.*;
 
 import java.util.UUID;
 

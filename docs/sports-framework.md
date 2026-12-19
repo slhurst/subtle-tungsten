@@ -260,7 +260,9 @@ Add what later phases need to know here: where a seam ended up different from th
   `TieBreaker`, `Influences` and `Verdict` moved there from the league root, and `PlayedFixture` (a result and who
   was hurt) to `league.event`, so the root holds nothing. `EventPlayer` still takes cricket's `FixtureSetup`, which
   the career builds itself until a sport's seams come with one `Sport` value; a race's setup would be its grid.
-- **The two-sided rules are in `league.versus`.** The fixture list, the cup, promotion and relegation, ground
+- **The two-sided rules were in `league.versus`** (in phase 7's preparation, those written for the county pyramid, the
+  cup's rounds and draw, the fixture list, promotion and relegation, ground grading, shared grounds, rivalries and the
+  stadium, moved on to `league.cricket`, leaving `Sides` and `Outcome`). The fixture list, the cup, promotion and relegation, ground
   grading, shared grounds and rivalries moved there, and `versus.txt` lists where the core still calls them: the
   weekly loop, the rollover and the pre-history, which phase 5 puts behind a layer.
 - **A fixture lists its entrants.** `Fixture.entrants` is any number of clubs; a two-sided sport lists the side at
@@ -394,7 +396,7 @@ Add what later phases need to know here: where a seam ended up different from th
   A club's `Takings` keep where each fixture's home days start (`firstDay`), which cricket shares a double-header's
   crowd by, and the week's fills, which the core keeps the latest of (`WeeklyMoney.FILLS_KEPT`); the source still
   adds its news to a list it's given.
-- **`StadiumService` only makes the versus layer's rules (`versus.StadiumDesk`) under the career's lock**, as the money services make the commerce desks' (`commerce.SponsorDesk`, `StaffDesk` and the rest). A ground graded against the division above is a two-sided club's.
+- **`StadiumService` only makes the versus layer's rules (`cricket.StadiumDesk`) under the career's lock**, as the money services make the commerce desks' (`commerce.SponsorDesk`, `StaffDesk` and the rest). A ground graded against the division above is a two-sided club's.
 - **A career is founded with its `Sport`** (`league.sport.Sport`, #439): the rules the core asks a sport, its pyramid,
   competition structure, table rules, player model, conditioning, line-up, athlete generator, stat book, glossary and
   extension slots. Only rules that keep nothing between calls: what plays events (`EventPlayer`) or earns money
