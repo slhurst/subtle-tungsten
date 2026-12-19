@@ -33,7 +33,7 @@ import org.merrihurst.subtletungsten.model.Reserves;
 import org.merrihurst.subtletungsten.model.Toss;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
-import org.merrihurst.subtletungsten.model.league.Groundsperson;
+import org.merrihurst.subtletungsten.model.pitch.Groundsperson;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.model.league.PlayerPerformance;
 import org.merrihurst.subtletungsten.model.pitch.PitchRequest;

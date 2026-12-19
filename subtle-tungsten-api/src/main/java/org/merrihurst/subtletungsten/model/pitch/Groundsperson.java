@@ -1,6 +1,5 @@
-package org.merrihurst.subtletungsten.model.league;
+package org.merrihurst.subtletungsten.model.pitch;
 
-import org.merrihurst.subtletungsten.model.pitch.PitchType;
 
 import java.util.Objects;
 import java.util.Optional;

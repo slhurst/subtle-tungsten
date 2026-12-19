@@ -13,7 +13,4 @@ league.competition -> model.Category
 league.finance -> model.Category
 league.market -> model.Difficulty
 league.world -> model.Category
-league.world -> model.pitch.PitchType
 model.league -> model.Category
-model.league -> model.ground.Boundary
-model.league -> model.pitch.PitchType

@@ -1,5 +1,7 @@
 package org.merrihurst.subtletungsten.match;
 
+import org.merrihurst.subtletungsten.model.ground.CricketGround;
+
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Crowd;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Floodlights;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.MomentGround;
@@ -68,7 +70,7 @@ public class StandaloneGrounds {
 
     private static Choice choice(String key, String whose, Ground ground) {
         return new Choice(key, ground.name() + ", " + whose + " (" + boundary(Venue.of(ground)) + ", tends to a "
-                + ground.pitchLeaning().label().toLowerCase(Locale.ROOT) + ")");
+                + CricketGround.of(ground).pitchLeaning().label().toLowerCase(Locale.ROOT) + ")");
     }
 
     private static String boundary(Venue venue) {
@@ -92,7 +94,7 @@ public class StandaloneGrounds {
         // A women's match has the rope brought in
         boolean women = match.category() == Category.WOMEN;
         return grounds().filter(g -> g.name().equals(ground.name())
-                && (women ? g.boundary().forWomen() : g.boundary()).equals(ground.boundary())).findFirst().map(g -> {
+                && (women ? CricketGround.of(g).boundary().forWomen() : CricketGround.of(g).boundary()).equals(ground.boundary())).findFirst().map(g -> {
             int rope = Math.max(MomentBall.MIN_BOUNDARY_M, (int) Math.round(ground.boundary().meanM()));
             List<Stands.Sized> stands = g.stands().stream()
                     .map(stand -> new Stands.Sized(stand.name(), stand.capacity(), StandState.OPEN, FILL)).toList();

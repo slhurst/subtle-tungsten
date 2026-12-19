@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.cricket;
 
+import org.merrihurst.subtletungsten.model.ground.CricketGround;
 import org.merrihurst.subtletungsten.league.career.Clubs;
 import org.merrihurst.subtletungsten.league.career.Worlds;
 import org.merrihurst.subtletungsten.league.career.SeasonEnds;
@@ -151,7 +152,7 @@ class SeasonMomentsTest {
 
         MomentScript script = SeasonMoments.script(champions, names, SeasonMoments.current(champions).getFirst());
 
-        assertEquals(home.boundaryMetres(), script.ground().boundaryM());
+        assertEquals(CricketGround.of(home).boundaryMetres(), script.ground().boundaryM());
         assertEquals(home.stands().stream().map(Stand::name).toList(),
                 script.ground().stands().stream().map(MomentStand::name).toList());
         assertTrue(script.ground().stands().stream()
@@ -173,7 +174,7 @@ class SeasonMomentsTest {
 
         MomentScript script = SeasonMoments.script(winners, names, SeasonMoments.current(winners).getFirst());
 
-        assertEquals(headquarters.boundaryMetres(), script.ground().boundaryM());
+        assertEquals(CricketGround.of(headquarters).boundaryMetres(), script.ground().boundaryM());
         assertEquals(headquarters.stands().size(), script.ground().stands().size());
         assertTrue(script.ground().stands().stream().allMatch(stand -> stand.fill() == 0.6));
         assertTrue(script.cues().stream().anyMatch(cue -> cue.kind() == CueKind.TROPHY && "CUP".equals(cue.detail())));

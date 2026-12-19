@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.match;
 
+import org.merrihurst.subtletungsten.model.ground.CricketGround;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.engine.PitchPreparation;
 import org.merrihurst.subtletungsten.model.ground.Boundary;
@@ -25,7 +26,7 @@ class VenueTest {
 
     @Test
     void aClubsGroundDrawsItsPitchFromItsLeaning() {
-        Venue venue = Venue.of(new Ground(4, "Fenside", List.of(), false, 2, 1, PitchType.ROAD, 66));
+        Venue venue = Venue.of(new Ground(4, "Fenside", List.of(), false, 2, 1, new CricketGround(PitchType.ROAD, 66)));
         for (long seed = 0; seed < 50; seed++) {
             assertEquals(PitchPreparation.draw(PitchType.ROAD, new SplittableRandom(seed)),
                     venue.prepare(new SplittableRandom(seed)));
@@ -34,7 +35,7 @@ class VenueTest {
 
     @Test
     void aClubsGroundIsNeitherSidesHome() {
-        Venue venue = Venue.of(new Ground(4, "Fenside", List.of(), false, 2, 1, PitchType.ROAD, 66));
+        Venue venue = Venue.of(new Ground(4, "Fenside", List.of(), false, 2, 1, new CricketGround(PitchType.ROAD, 66)));
         assertEquals(new MatchGround("Fenside", Boundary.round(66), OptionalLong.empty()), venue.ground());
         assertEquals(PitchType.ROAD, venue.leaning());
         assertThrows(IllegalArgumentException.class,

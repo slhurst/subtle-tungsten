@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.cricket;
 
+import org.merrihurst.subtletungsten.model.ground.CricketGround;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.competition.ClubMove;
 import org.merrihurst.subtletungsten.league.competition.LeagueTable;
@@ -51,7 +52,7 @@ class PromotionRelegationTest {
 
     private static Ground ground(int id, int capacity, boolean floodlights, int pavilion) {
         return new Ground(id, "Ground " + id, List.of(new Stand("Main", capacity)), floodlights, pavilion, 0,
-                PitchType.BALANCED, 70);
+                new CricketGround(PitchType.BALANCED, 70));
     }
 
     private SeasonMovement settle() {

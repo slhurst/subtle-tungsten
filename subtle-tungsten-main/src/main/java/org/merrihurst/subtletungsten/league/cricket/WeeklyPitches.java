@@ -11,7 +11,7 @@ import org.merrihurst.subtletungsten.league.cricket.groundspeople.PitchInspector
 import org.merrihurst.subtletungsten.league.versus.Sides;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
-import org.merrihurst.subtletungsten.model.league.Groundsperson;
+import org.merrihurst.subtletungsten.model.pitch.Groundsperson;
 import org.merrihurst.subtletungsten.model.pitch.PitchType;
 
 import java.util.ArrayList;

@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.career;
 
+import org.merrihurst.subtletungsten.model.ground.CricketGround;
 import com.google.common.collect.ImmutableList;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Brand;
@@ -131,8 +132,8 @@ class CareerOccasionsTest {
         Occasion occasion = occasions.of(played.career(), played.match()).orElseThrow();
         MomentGround ground = occasion.ground();
 
-        assertEquals(home.boundaryMetres(), ground.boundaryM());
-        assertEquals(home.boundaryMetres(), occasion.boundaryM());
+        assertEquals(CricketGround.of(home).boundaryMetres(), ground.boundaryM());
+        assertEquals(CricketGround.of(home).boundaryMetres(), occasion.boundaryM());
         assertEquals(home.stands().stream().map(Stand::name).toList(),
                 ground.stands().stream().map(MomentStand::name).toList());
         for (int i = 0; i < home.stands().size(); i++) {
@@ -157,7 +158,7 @@ class CareerOccasionsTest {
         MatchGround ground = played.match().ground();
 
         assertEquals(home.name(), ground.name());
-        assertEquals(home.boundary(), ground.boundary());
+        assertEquals(CricketGround.of(home).boundary(), ground.boundary());
         assertEquals(OptionalLong.of(Sides.home(played.fixture())), ground.homeTeamId());
     }
 
@@ -247,12 +248,12 @@ class CareerOccasionsTest {
     void aMatchOfItsOwnAtAClubsGroundIsDressedWithItsStands() {
         Played played = playFirst(weekOne);
         Ground tamar = Worlds.CLUBS.ground(6);
-        Match atTamar = played.match().withGround(new MatchGround(tamar.name(), tamar.boundary(),
+        Match atTamar = played.match().withGround(new MatchGround(tamar.name(), CricketGround.of(tamar).boundary(),
                 OptionalLong.empty()));
 
         Occasion occasion = occasions.of(UUID.randomUUID(), atTamar);
 
-        assertEquals(tamar.boundaryMetres(), occasion.boundaryM());
+        assertEquals(CricketGround.of(tamar).boundaryMetres(), occasion.boundaryM());
         assertEquals(tamar.stands().size(), occasion.ground().stands().size());
         assertEquals(0.5, occasion.ground().crowd().homeShare());
     }
@@ -421,7 +422,7 @@ class CareerOccasionsTest {
         Clubs clubs = new Clubs(Worlds.CLUBS, played.career());
         Ground ground = clubs.ground(Sides.home(first));
         Ground lit = new Ground(ground.clubId(), ground.name(), ground.stands(), true, ground.pavilion(),
-                ground.hospitalityBoxes(), ground.pitchLeaning(), ground.boundaryMetres());
+                ground.hospitalityBoxes(), ground.playing());
         Map<Integer, Stadium> stadiums = new HashMap<>(played.career().money().stadiums());
         stadiums.put(Sides.home(first), Stadium.of(lit));
         Career career = played.career().withCompetition(played.career().competition().withFixtures(fixtures))
@@ -433,8 +434,7 @@ class CareerOccasionsTest {
         assertEquals(Floodlights.ON, occasion.ground().floodlights());
 
         stadiums.put(Sides.home(first), Stadium.of(new Ground(ground.clubId(), ground.name(), ground.stands(),
-                false, ground.pavilion(), ground.hospitalityBoxes(), ground.pitchLeaning(),
-                ground.boundaryMetres())));
+                false, ground.pavilion(), ground.hospitalityBoxes(), ground.playing())));
         Occasion unlit = occasions.of(career.withMoney(career.money().withStadiums(stadiums)), played.match())
                 .orElseThrow();
         assertEquals(false, unlit.dayNight(), "without lights it's played by day");
@@ -454,7 +454,7 @@ class CareerOccasionsTest {
 
         Occasion occasion = occasions.of(career, played.match()).orElseThrow();
 
-        assertEquals(headquarters.boundaryMetres(), occasion.ground().boundaryM());
+        assertEquals(CricketGround.of(headquarters).boundaryMetres(), occasion.ground().boundaryM());
         assertEquals(headquarters.stands().stream().map(Stand::name).toList(),
                 occasion.ground().stands().stream().map(MomentStand::name).toList());
         assertEquals(0.5, occasion.ground().crowd().homeShare());

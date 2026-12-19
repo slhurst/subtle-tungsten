@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.cricket.history;
 
+import org.merrihurst.subtletungsten.model.ground.CricketGround;
 import org.jooq.CloseableDSLContext;
 import org.jooq.impl.DSL;
 import org.junit.jupiter.api.BeforeAll;
@@ -20,6 +21,7 @@ import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Ground;
 import org.merrihurst.subtletungsten.persistence.Divisions;
 import org.merrihurst.subtletungsten.repository.ClubRepository;
+import org.merrihurst.subtletungsten.persistence.CricketPayloads;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.util.Comparator;
@@ -36,7 +38,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class PreHistoryTest {
 
-    private static final JsonMapper JSON = JsonMapper.builder().addModule(Divisions.module(CountyPyramid.PYRAMID)).addModule(AthleteCodec.cricket()).build();
+    private static final JsonMapper JSON = JsonMapper.builder().addModule(CricketPayloads.module()).addModule(Divisions.module(CountyPyramid.PYRAMID)).addModule(AthleteCodec.cricket()).build();
     private static final PreHistory PRE_HISTORY = new PreHistory(new PlayerGenerator(CricketAthletes.INSTANCE));
 
     private static ClubRepository repository;
@@ -212,7 +214,7 @@ class PreHistoryTest {
             assertEquals(before.name(), ground.name());
             assertEquals(before.stands().stream().map(stand -> stand.name()).toList(),
                     ground.stands().stream().map(stand -> stand.name()).toList());
-            assertEquals(before.pitchLeaning(), ground.pitchLeaning());
+            assertEquals(CricketGround.of(before).pitchLeaning(), CricketGround.of(ground).pitchLeaning());
             assertTrue(ground.stands().stream().allMatch(stand -> stand.capacity() % 50 == 0));
         });
     }

@@ -12,6 +12,7 @@ import org.merrihurst.subtletungsten.league.sport.Sport;
 import org.merrihurst.subtletungsten.league.squad.LineUp;
 import org.merrihurst.subtletungsten.league.world.AthleteGenerator;
 import org.merrihurst.subtletungsten.league.world.ClubDirectory;
+import org.merrihurst.subtletungsten.league.world.GroundGenerator;
 import org.merrihurst.subtletungsten.league.world.PlayerGenerator;
 import org.merrihurst.subtletungsten.league.world.WorldGenerator;
 import org.merrihurst.subtletungsten.league.world.YoungPlayers;
@@ -36,8 +37,8 @@ public class CareerBeans {
     }
 
     @Bean
-    public WorldGenerator worldGenerator(PlayerGenerator players) {
-        return new WorldGenerator(players);
+    public WorldGenerator worldGenerator(PlayerGenerator players, GroundGenerator grounds) {
+        return new WorldGenerator(players, grounds);
     }
 
     @Bean

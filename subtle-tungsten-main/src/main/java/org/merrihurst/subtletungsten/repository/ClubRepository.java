@@ -6,6 +6,7 @@ import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.world.ClubDirectory;
 import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.ground.Boundary;
+import org.merrihurst.subtletungsten.model.ground.CricketGround;
 import org.merrihurst.subtletungsten.model.league.Club;
 import org.merrihurst.subtletungsten.model.league.ClubKind;
 import org.merrihurst.subtletungsten.model.league.ClubSide;
@@ -80,8 +81,8 @@ public final class ClubRepository implements ClubDirectory {
         grounds = create.selectFrom(GROUND).fetch().stream()
                 .map(r -> new Ground(Math.toIntExact(r.getClubId()), r.getName(),
                         stands.get(Math.toIntExact(r.getClubId())), r.getFloodlights() != 0, r.getPavilion(),
-                        r.getHospitalityBoxes(), PitchType.valueOf(r.getPitchType()),
-                        Boundary.shaped(r.getStraightMetres(), r.getSquareMetres(), r.getOffsetMetres())))
+                        r.getHospitalityBoxes(), new CricketGround(PitchType.valueOf(r.getPitchType()),
+                        Boundary.shaped(r.getStraightMetres(), r.getSquareMetres(), r.getOffsetMetres()))))
                 .collect(Collectors.toUnmodifiableMap(Ground::clubId, Function.identity()));
 
         rivalries = create.selectFrom(RIVALRY).orderBy(RIVALRY.CLUB_ID, RIVALRY.OTHER_CLUB_ID).fetch()

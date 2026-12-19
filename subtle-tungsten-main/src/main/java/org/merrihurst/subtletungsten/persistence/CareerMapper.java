@@ -1,15 +1,10 @@
 package org.merrihurst.subtletungsten.persistence;
 
 import org.merrihurst.subtletungsten.league.career.Career;
-import org.merrihurst.subtletungsten.league.career.Honour;
-import org.merrihurst.subtletungsten.league.cricket.CricketFigures;
 import org.merrihurst.subtletungsten.league.cricket.CricketSport;
-import org.merrihurst.subtletungsten.league.cricket.ScoreSummary;
-import org.merrihurst.subtletungsten.league.cricket.SeasonReview;
 import org.merrihurst.subtletungsten.league.finance.LedgerCategory;
 import org.merrihurst.subtletungsten.league.sport.Sport;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
-import org.merrihurst.subtletungsten.model.league.PlayerPerformance;
 import org.merrihurst.subtletungsten.persistence.CareerStore.CareerStoreException;
 import org.merrihurst.subtletungsten.persistence.CareerStore.StoredResult;
 import org.merrihurst.subtletungsten.persistence.CareerStore.StoredSnapshot;
@@ -17,7 +12,6 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
-import tools.jackson.databind.module.SimpleModule;
 import tools.jackson.databind.node.ObjectNode;
 
 import java.io.ByteArrayInputStream;
@@ -66,8 +60,10 @@ public final class CareerMapper {
      * Version 25 names the career's sport ({@code sport}), and a career of a sport this app doesn't play is refused
      * ({@link #OTHER_SPORT}).
      * Version 26 saved a club's ticket prices by format ({@code byFormat}), not in a field for each of cricket's.
+     * Version 27 saved how a ground plays as its sport's ({@code playing}: cricket's pitch leaning and rope), not
+     * in fields of the ground's own.
      */
-    public static final int FORMAT_VERSION = 26;
+    public static final int FORMAT_VERSION = 27;
 
     /**
      * What the user is told of a career saved by an older version of the app.
@@ -100,12 +96,8 @@ public final class CareerMapper {
             .addModule(ExtensionStates.module(SPORT.extensions()))
             // Cricket brings no ledger lines of its own yet, so the career's are all there are
             .addModule(LedgerLines.module(List.of(LedgerCategory.values())))
-            // A result's detail and a player's figures are the sport's own, which the career's core can't name; this
-            // app's sport is cricket
-            .addModule(new SimpleModule("Cricket")
-                    .addAbstractTypeMapping(FixtureResult.Detail.class, ScoreSummary.class)
-                    .addAbstractTypeMapping(PlayerPerformance.Figures.class, CricketFigures.class)
-                    .addAbstractTypeMapping(Honour.Review.class, SeasonReview.class))
+            // What the career's core keeps of the sport without naming it is cricket's in this app
+            .addModule(CricketPayloads.module())
             .build();
 
     private CareerMapper() {

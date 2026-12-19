@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.engine.moment;
 
+import org.merrihurst.subtletungsten.league.cricket.CricketGrounds;
 import org.jooq.CloseableDSLContext;
 import org.jooq.impl.DSL;
 import org.junit.jupiter.api.BeforeAll;
@@ -60,7 +61,7 @@ class MomentRateCalibrationTest {
         try (CloseableDSLContext create = DSL.using("jdbc:sqlite::resource:db/static-data.db?open_mode=1")) {
             clubs = new ClubRepository(create);
         }
-        world = new WorldGenerator(new PlayerGenerator(CricketAthletes.INSTANCE)).generate(clubs.clubs(), clubs.startingDivisions(), 2027,
+        world = new WorldGenerator(new PlayerGenerator(CricketAthletes.INSTANCE), CricketGrounds.INSTANCE).generate(clubs.clubs(), clubs.startingDivisions(), 2027,
                 new Random(11));
     }
 

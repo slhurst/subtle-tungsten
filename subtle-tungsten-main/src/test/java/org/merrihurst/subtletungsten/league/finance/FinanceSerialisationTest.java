@@ -5,6 +5,7 @@ import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.persistence.Divisions;
 import org.merrihurst.subtletungsten.persistence.LedgerLines;
+import org.merrihurst.subtletungsten.persistence.CricketPayloads;
 import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -15,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class FinanceSerialisationTest {
 
-    private static final JsonMapper MAPPER = JsonMapper.builder().addModule(Divisions.module(CountyPyramid.PYRAMID))
+    private static final JsonMapper MAPPER = JsonMapper.builder().addModule(CricketPayloads.module()).addModule(Divisions.module(CountyPyramid.PYRAMID))
             .addModule(LedgerLines.module(List.of(LedgerCategory.values())))
             .enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
             .build();

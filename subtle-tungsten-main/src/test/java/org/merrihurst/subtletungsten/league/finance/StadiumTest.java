@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.finance;
 
+import org.merrihurst.subtletungsten.model.ground.CricketGround;
 import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
@@ -14,7 +15,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class StadiumTest {
 
     private static final Ground GROUND = new Ground(1, "Meadow", List.of(new Stand("North", 1_000),
-            new Stand("South", 2_000)), false, 1, 0, PitchType.BALANCED, 70);
+            new Stand("South", 2_000)), false, 1, 0, new CricketGround(PitchType.BALANCED, 70));
 
     private static Stadium finish(Stadium stadium) {
         while (!stadium.works().isEmpty()) {
@@ -73,7 +74,7 @@ class StadiumTest {
         assertFalse(stadium.canStart(BuildingProject.extendStand("West", 100)));
         assertFalse(stadium.canStart(BuildingProject.newStand("South", 100)));
         assertThrows(IllegalArgumentException.class, () -> stadium.start(BuildingProject.floodlights()));
-        Ground best = new Ground(1, "Lights", List.of(), true, 5, 0, PitchType.BALANCED, 70);
+        Ground best = new Ground(1, "Lights", List.of(), true, 5, 0, new CricketGround(PitchType.BALANCED, 70));
         assertFalse(Stadium.of(best).canStart(BuildingProject.floodlights()));
         assertFalse(Stadium.of(best).canStart(BuildingProject.pavilion()));
         assertThrows(IllegalArgumentException.class, () -> BuildingProject.newStand(null, 5));
@@ -115,7 +116,7 @@ class StadiumTest {
                 plan(Stadium.of(GROUND), rich, List.of(), new GroundRequirement(0, false, 2)));
         assertEquals(BuildingProject.extendStand("North", 600),
                 plan(Stadium.of(GROUND), rich, List.of(1.0, 0.2), GroundRequirement.NONE));
-        Ground bare = new Ground(1, "Field", List.of(), false, 1, 0, PitchType.BALANCED, 70);
+        Ground bare = new Ground(1, "Field", List.of(), false, 1, 0, new CricketGround(PitchType.BALANCED, 70));
         assertEquals(BuildingProject.newStand("Main Stand", 500),
                 plan(Stadium.of(bare), rich, List.of(1.0), GroundRequirement.NONE));
     }
@@ -163,7 +164,7 @@ class StadiumTest {
 
     @Test
     void aNationalLeagueClubCanReachTheGradingAboveInPhases() {
-        Ground small = new Ground(1, "Rec", List.of(new Stand("Main", 900)), false, 1, 0, PitchType.BALANCED, 60);
+        Ground small = new Ground(1, "Rec", List.of(new Stand("Main", 900)), false, 1, 0, new CricketGround(PitchType.BALANCED, 60));
         GroundRequirement grading = new GroundRequirement(2_500, false, 1);
         // The whole 1,600 seats are within the credit a National League club now has
         assertTrue(BuildingProject.extendStand("Main", 1_600).cost(1)

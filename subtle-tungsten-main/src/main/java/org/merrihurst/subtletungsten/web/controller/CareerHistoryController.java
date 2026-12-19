@@ -1,5 +1,7 @@
 package org.merrihurst.subtletungsten.web.controller;
 
+import org.merrihurst.subtletungsten.model.ground.CricketGround;
+
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.merrihurst.subtletungsten.league.board.UserSeason;
@@ -431,8 +433,8 @@ public class CareerHistoryController {
                         .map(g -> new GreatView(g.player().name(), g.firstSeason() + " to " + g.lastSeason(),
                                 g.born())).toList()).orElse(List.of()),
                 ground.name(), String.format(java.util.Locale.UK, "%,d", names.capacity(id)), ground.pavilion(),
-                ground.floodlights(), ground.boundaryMetres(),
-                ground.pitchLeaning().name().toLowerCase().replace('_', ' '),
+                ground.floodlights(), CricketGround.of(ground).boundaryMetres(),
+                CricketGround.of(ground).pitchLeaning().name().toLowerCase().replace('_', ' '),
                 names.rivalsOf(id).stream().map(r -> {
                     int other = r.clubId() == id ? r.otherClubId() : r.clubId();
                     return new RivalView(other, names.club(other).name(), Rivalries.describe(r.strength()),

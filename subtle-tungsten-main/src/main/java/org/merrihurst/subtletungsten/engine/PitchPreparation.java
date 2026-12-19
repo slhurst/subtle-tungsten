@@ -1,6 +1,6 @@
 package org.merrihurst.subtletungsten.engine;
 
-import org.merrihurst.subtletungsten.model.league.Groundsperson;
+import org.merrihurst.subtletungsten.model.pitch.Groundsperson;
 import org.merrihurst.subtletungsten.model.pitch.End;
 import org.merrihurst.subtletungsten.model.pitch.PitchArea;
 import org.merrihurst.subtletungsten.model.pitch.PitchFeature;

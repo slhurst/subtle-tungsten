@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.simulate;
 
 import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
+import org.merrihurst.subtletungsten.league.cricket.CricketGrounds;
 import org.merrihurst.subtletungsten.league.career.UserEvents;
 import org.merrihurst.subtletungsten.league.cricket.CricketTable;
 import org.jooq.CloseableDSLContext;
@@ -111,7 +112,7 @@ public final class EconomyRunner {
         ComputerChoices computer = new ComputerChoices(clubs, CricketLineUp.INSTANCE);
         FixtureSimulator simulator = new FixtureSimulator(new RainForecast());
         return new CareerEngine(clubs, new YoungPlayers(players), CricketSport.SPORT,
-                new WorldGenerator(players),
+                new WorldGenerator(players, CricketGrounds.INSTANCE),
                 new CricketEvents(simulator), new MatchDayTakings(clubs, simulator),
                 new PreHistoryBeginnings(new PreHistory(players), clubs),
                 computer, new UserClubChoices(computer));

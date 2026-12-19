@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.world;
 
+import org.merrihurst.subtletungsten.league.cricket.CricketGrounds;
 import org.jooq.CloseableDSLContext;
 import org.jooq.impl.DSL;
 import org.junit.jupiter.api.BeforeAll;
@@ -16,6 +17,7 @@ import org.merrihurst.subtletungsten.model.league.Region;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Squad;
 import org.merrihurst.subtletungsten.repository.ClubRepository;
+import org.merrihurst.subtletungsten.persistence.CricketPayloads;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.util.ArrayList;
@@ -31,7 +33,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class WorldGeneratorTest {
 
-    private static final JsonMapper JSON = JsonMapper.builder().addModule(AthleteCodec.cricket()).build();
+    private static final JsonMapper JSON = JsonMapper.builder().addModule(CricketPayloads.module()).addModule(AthleteCodec.cricket()).build();
     private static final PlayerGenerator PLAYERS = new PlayerGenerator(CricketAthletes.INSTANCE);
 
     private static ClubRepository clubs;
@@ -46,7 +48,7 @@ class WorldGeneratorTest {
     }
 
     private static GeneratedWorld world(long seed) {
-        return new WorldGenerator(PLAYERS).generate(clubs.clubs(), clubs.startingDivisions(), 2027, new Random(seed));
+        return new WorldGenerator(PLAYERS, CricketGrounds.INSTANCE).generate(clubs.clubs(), clubs.startingDivisions(), 2027, new Random(seed));
     }
 
     @Test
@@ -185,7 +187,7 @@ class WorldGeneratorTest {
 
     @Test
     void aClubWithoutADivisionIsRefused() {
-        WorldGenerator generator = new WorldGenerator(PLAYERS);
+        WorldGenerator generator = new WorldGenerator(PLAYERS, CricketGrounds.INSTANCE);
         assertThrows(IllegalArgumentException.class,
                 () -> generator.generate(clubs.clubs(), Map.of(), 2027, new Random(1)));
     }

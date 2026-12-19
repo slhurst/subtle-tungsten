@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.finance;
 
+import org.merrihurst.subtletungsten.model.ground.CricketGround;
 import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Contract;
@@ -40,7 +41,7 @@ final class TypicalSeason {
         int[] pavilion = {4, 3, 3, 2, 1};
         int each = seats[tier - 1] / 2;
         return new Ground(1, "Ground", List.of(new Stand("North", each), new Stand("South", each)), tier <= 2,
-                pavilion[tier - 1], boxes[tier - 1], PitchType.BALANCED, 70);
+                pavilion[tier - 1], boxes[tier - 1], new CricketGround(PitchType.BALANCED, 70));
     }
 
     static ClubFinances play(Division division, RandomGenerator random) {

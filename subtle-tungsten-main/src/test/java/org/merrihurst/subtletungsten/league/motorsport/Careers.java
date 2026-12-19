@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.motorsport;
 
+import org.merrihurst.subtletungsten.league.world.GroundGenerator;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.OptionalInt;
@@ -69,7 +70,7 @@ final class Careers {
         PlayerGenerator players = new PlayerGenerator(Drivers.INSTANCE);
         ComputerChoices computer = new ComputerChoices(Paddock.INSTANCE, Cockpits.INSTANCE);
         return new CareerEngine(Paddock.INSTANCE, new YoungPlayers(players), Motorsport.SPORT,
-                new WorldGenerator(players), new RaceDays(), new Purse(), new Founding(), computer,
+                new WorldGenerator(players, GroundGenerator.NONE), new RaceDays(), new Purse(), new Founding(), computer,
                 new UserClubChoices(computer));
     }
 }

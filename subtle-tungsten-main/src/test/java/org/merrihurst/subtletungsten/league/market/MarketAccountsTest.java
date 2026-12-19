@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.market;
 
+import org.merrihurst.subtletungsten.model.ground.CricketGround;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.finance.Cash;
@@ -17,7 +18,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class MarketAccountsTest {
 
     private static final Ground GROUND = new Ground(1, "Meadow", List.of(new Stand("North", 1_000)), false, 1, 0,
-            PitchType.BALANCED, 70);
+            new CricketGround(PitchType.BALANCED, 70));
     private static final int LENT = 3;
 
     private static MarketWorld world() {

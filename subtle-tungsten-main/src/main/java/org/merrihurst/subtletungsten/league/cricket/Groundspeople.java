@@ -1,5 +1,7 @@
 package org.merrihurst.subtletungsten.league.cricket;
 
+import org.merrihurst.subtletungsten.model.ground.CricketGround;
+
 import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.Money;
 import org.merrihurst.subtletungsten.league.career.NewsItem;
@@ -17,7 +19,7 @@ import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
-import org.merrihurst.subtletungsten.model.league.Groundsperson;
+import org.merrihurst.subtletungsten.model.pitch.Groundsperson;
 import org.merrihurst.subtletungsten.model.league.GroundspersonContract;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.model.pitch.PitchType;
@@ -172,7 +174,7 @@ public final class Groundspeople {
         for (int club : career.competition().divisions().keySet()) {
             Stadium stadium = career.money().stadiums().get(club);
             if (stadium != null) {
-                leanings.put(club, stadium.ground().pitchLeaning());
+                leanings.put(club, CricketGround.of(stadium.ground()).pitchLeaning());
             }
         }
         return leanings;

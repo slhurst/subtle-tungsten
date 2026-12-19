@@ -1,5 +1,7 @@
 package org.merrihurst.subtletungsten.league.cricket;
 
+import org.merrihurst.subtletungsten.model.ground.CricketGround;
+
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Brand;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Crowd;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Floodlights;
@@ -205,10 +207,10 @@ public class CareerOccasions implements Occasions {
      * @return the ground as the stage draws it this week, without a sky or a time of day
      */
     public static MomentGround dressed(Career career, int owner, Ground ground, double fill, boolean lit, Crowd crowd) {
-        return new MomentGround(ground.boundaryMetres(),
-                Stands.around(ground.boundaryMetres(), stands(career, owner, ground, fill)),
+        return new MomentGround(CricketGround.of(ground).boundaryMetres(),
+                Stands.around(CricketGround.of(ground).boundaryMetres(), stands(career, owner, ground, fill)),
                 !ground.floodlights() ? Floodlights.NONE : lit ? Floodlights.ON : Floodlights.OFF, crowd, null, null,
-                boards(career, owner), MomentGround.shapeOf(ground.boundary()));
+                boards(career, owner), MomentGround.shapeOf(CricketGround.of(ground).boundary()));
     }
 
     /**

@@ -1,5 +1,7 @@
 package org.merrihurst.subtletungsten.web.controller;
 
+import org.merrihurst.subtletungsten.model.ground.CricketGround;
+
 import org.merrihurst.subtletungsten.league.cricket.StadiumDesk;
 
 import org.merrihurst.subtletungsten.league.cricket.GroundstaffDesk;
@@ -20,7 +22,7 @@ import org.merrihurst.subtletungsten.league.finance.BuildingPlan;
 import org.merrihurst.subtletungsten.league.finance.BuildingProject;
 import org.merrihurst.subtletungsten.league.cricket.groundspeople.GroundspersonMarket;
 import org.merrihurst.subtletungsten.league.market.MarketRules;
-import org.merrihurst.subtletungsten.model.league.Groundsperson;
+import org.merrihurst.subtletungsten.model.pitch.Groundsperson;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Ground;
 import org.merrihurst.subtletungsten.model.pitch.PitchType;
@@ -123,8 +125,8 @@ public class CareerStadiumController {
         List<WorkView> works = report.works().stream()
                 .map(w -> new WorkView(Labels.project(w.project()), w.weeksLeft())).toList();
         return PageModel.view("careerStadium", new StadiumPage(CareerMoney.menu(CareerMoney.Tab.STADIUM, career),
-                ground.name(), GroundCondition.dimensions(ground.boundary()),
-                pitches(ground.pitchLeaning()).toLowerCase(Locale.UK),
+                ground.name(), GroundCondition.dimensions(CricketGround.of(ground).boundary()),
+                pitches(CricketGround.of(ground).pitchLeaning()).toLowerCase(Locale.UK),
                 String.format(Locale.UK, "%,d", ground.capacity()),
                 String.format(Locale.UK, "%,d", report.openCapacity()), report.openCapacity() < ground.capacity(),
                 ground.floodlights(), ground.pavilion(), ground.hospitalityBoxes(), stands, works, !works.isEmpty(),
