@@ -13,9 +13,9 @@ is unit tested instead (`js-tests.md`).
 - **A single match:** the sides, the XI and the toss, one T20 over on the match page with every moment on (answering
   whatever stops play), the rest of the match simulated, and one highlight played in 3D on the end page. The chart of win
   chances is checked to draw on both pages.
-- **The field editor:** in a match the user's side bowls, the fielders' dots land where their positions say (the slips
-  and fine leg behind the batter on opposite sides, everyone inside the rope), and a fielder clicked and put somewhere
-  empty stands there on the ground once applied.
+- **The field editor:** in a match the user's side bowls (new matches are started until the toss gives one), the
+  fielders' dots land where their positions say (the slips and fine leg behind the batter on opposite sides, everyone
+  inside the rope), and a fielder clicked and put somewhere empty stands there on the ground once applied.
 
 Any uncaught exception or console error fails a test, as does `moments.js` giving up on 3D, which the page otherwise
 survives silently.

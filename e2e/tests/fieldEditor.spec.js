@@ -21,8 +21,10 @@ async function bowlFirst(page) {
         await start.first().click();
         await expect(page).toHaveURL(/\/(match|startInnings)/);
         await expect(page.locator("#overs")).toHaveText("0");
-        await expect(page.locator("#editField")).toBeEnabled({ timeout: 5000 });
+        // Only a page where the user's side bowls has these controls
+        expect(await page.locator("#bowling").count()).toBe(1);
     }).toPass({ timeout: 120000 });
+    await expect(page.locator("#editField")).toBeEnabled();
 }
 
 // Every dot in the editor, fielder or empty spot, by position
