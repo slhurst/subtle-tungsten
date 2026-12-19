@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.cricket.CricketAthletes;
 import org.merrihurst.subtletungsten.league.cricket.CricketGrounds;
 import org.merrihurst.subtletungsten.league.cricket.Cricketer;
+import org.merrihurst.subtletungsten.model.ground.CricketGround;
 import org.merrihurst.subtletungsten.persistence.AthleteCodec;
 import org.merrihurst.subtletungsten.model.league.Club;
 import org.merrihurst.subtletungsten.model.league.ClubKind;
@@ -49,6 +50,14 @@ class WorldGeneratorTest {
 
     private static GeneratedWorld world(long seed) {
         return new WorldGenerator(PLAYERS, CricketGrounds.INSTANCE).generate(clubs.clubs(), clubs.startingDivisions(), 2027, new Random(seed));
+    }
+
+    @Test
+    void everyAmateurGroundPlaysCricketOfItsOwn() {
+        // A ground with no cricket of its own would quietly play as the reference ground
+        assertTrue(world.amateurGrounds().stream().allMatch(g -> g.playing() instanceof CricketGround));
+        assertTrue(world.amateurGrounds().stream().map(CricketGround::of).map(CricketGround::boundaryMetres)
+                .allMatch(m -> m >= 55 && m <= 65));
     }
 
     @Test
