@@ -12,7 +12,7 @@ import org.merrihurst.subtletungsten.league.finance.TierEconomics;
 import org.merrihurst.subtletungsten.league.market.MarketState;
 import org.merrihurst.subtletungsten.league.world.ClubDirectory;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
-import org.merrihurst.subtletungsten.model.Category;
+import org.merrihurst.subtletungsten.model.league.Category;
 import org.merrihurst.subtletungsten.model.league.Contract;
 import org.merrihurst.subtletungsten.model.league.Division;
 

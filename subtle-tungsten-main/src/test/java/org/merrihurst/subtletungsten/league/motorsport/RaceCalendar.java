@@ -20,7 +20,7 @@ import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
 import org.merrihurst.subtletungsten.league.competition.SeasonMovement;
 import org.merrihurst.subtletungsten.league.competition.Standings;
 import org.merrihurst.subtletungsten.league.finance.GroundRequirement;
-import org.merrihurst.subtletungsten.model.Category;
+import org.merrihurst.subtletungsten.model.league.Category;
 import org.merrihurst.subtletungsten.model.league.Club;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;

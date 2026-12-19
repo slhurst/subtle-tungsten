@@ -1,7 +1,7 @@
 package org.merrihurst.subtletungsten.league.career;
 
 import org.merrihurst.subtletungsten.league.world.ClubDirectory;
-import org.merrihurst.subtletungsten.model.Category;
+import org.merrihurst.subtletungsten.model.league.Category;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 
 import java.util.List;

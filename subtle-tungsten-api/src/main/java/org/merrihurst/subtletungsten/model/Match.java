@@ -1,7 +1,9 @@
 package org.merrihurst.subtletungsten.model;
 
+import org.merrihurst.subtletungsten.model.league.Category;
 import com.google.common.collect.ImmutableList;
 import org.merrihurst.subtletungsten.model.ground.MatchGround;
+import org.merrihurst.subtletungsten.model.league.Difficulty;
 import org.merrihurst.subtletungsten.model.pitch.End;
 import org.merrihurst.subtletungsten.model.pitch.Footmarks;
 import org.merrihurst.subtletungsten.model.pitch.PitchFeature;

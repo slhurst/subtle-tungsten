@@ -7,10 +7,3 @@
 # coupling goes; add one only when the coupling belongs, and say why in the PR. A fully qualified name counts wherever
 # it is, even in a comment or a string, so name a type in prose without its package.
 
-league.career -> model.Category
-league.career -> model.Difficulty
-league.competition -> model.Category
-league.finance -> model.Category
-league.market -> model.Difficulty
-league.world -> model.Category
-model.league -> model.Category

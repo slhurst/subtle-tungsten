@@ -7,7 +7,7 @@ import org.merrihurst.subtletungsten.league.board.JobOffer;
 import org.merrihurst.subtletungsten.league.board.ManagementState;
 import org.merrihurst.subtletungsten.league.board.UserSeason;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
-import org.merrihurst.subtletungsten.model.Category;
+import org.merrihurst.subtletungsten.model.league.Category;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 
 import java.util.ArrayList;

@@ -1,8 +1,9 @@
 package org.merrihurst.subtletungsten.model.players;
 
+import org.merrihurst.subtletungsten.model.league.Category;
+
 import com.google.common.collect.ImmutableList;
 import org.junit.jupiter.api.Test;
-import org.merrihurst.subtletungsten.model.Category;
 
 import java.util.ArrayList;
 import java.util.Collections;

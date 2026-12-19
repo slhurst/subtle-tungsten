@@ -1,7 +1,8 @@
 package org.merrihurst.subtletungsten.league.world;
 
+import org.merrihurst.subtletungsten.model.league.Category;
+
 import org.junit.jupiter.api.Test;
-import org.merrihurst.subtletungsten.model.Category;
 
 import java.util.stream.IntStream;
 

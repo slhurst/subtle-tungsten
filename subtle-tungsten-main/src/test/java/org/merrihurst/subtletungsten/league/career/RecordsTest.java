@@ -17,6 +17,7 @@ import org.merrihurst.subtletungsten.league.cricket.records.Matchups;
 import org.merrihurst.subtletungsten.league.versus.Outcome;
 import org.merrihurst.subtletungsten.league.versus.Sides;
 import org.merrihurst.subtletungsten.model.Dismissals;
+import org.merrihurst.subtletungsten.model.league.Category;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
 import org.junit.jupiter.api.Test;
@@ -24,7 +25,6 @@ import org.merrihurst.subtletungsten.league.cricket.records.RecordBook;
 import org.merrihurst.subtletungsten.league.cricket.records.RecordKind;
 import org.merrihurst.subtletungsten.league.cricket.CricketLine;
 import org.merrihurst.subtletungsten.league.squad.CareerRecord;
-import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 
 import java.util.List;

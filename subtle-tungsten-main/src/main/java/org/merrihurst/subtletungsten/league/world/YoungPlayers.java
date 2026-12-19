@@ -1,7 +1,7 @@
 package org.merrihurst.subtletungsten.league.world;
 
 import org.merrihurst.subtletungsten.league.squad.YoungPlayerGenerator;
-import org.merrihurst.subtletungsten.model.Category;
+import org.merrihurst.subtletungsten.model.league.Category;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.model.league.Region;
 

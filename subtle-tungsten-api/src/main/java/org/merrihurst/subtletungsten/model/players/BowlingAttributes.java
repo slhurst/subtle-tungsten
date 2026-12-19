@@ -1,6 +1,6 @@
 package org.merrihurst.subtletungsten.model.players;
 
-import org.merrihurst.subtletungsten.model.Category;
+import org.merrihurst.subtletungsten.model.league.Category;
 
 import java.util.Objects;
 

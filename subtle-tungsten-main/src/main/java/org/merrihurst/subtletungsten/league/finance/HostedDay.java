@@ -1,6 +1,6 @@
 package org.merrihurst.subtletungsten.league.finance;
 
-import org.merrihurst.subtletungsten.model.Category;
+import org.merrihurst.subtletungsten.model.league.Category;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 
 import java.util.Objects;

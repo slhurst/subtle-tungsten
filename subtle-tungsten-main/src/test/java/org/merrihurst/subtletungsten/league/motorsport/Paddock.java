@@ -9,7 +9,7 @@ import java.util.OptionalInt;
 import java.util.function.ToDoubleFunction;
 
 import org.merrihurst.subtletungsten.league.world.ClubDirectory;
-import org.merrihurst.subtletungsten.model.Category;
+import org.merrihurst.subtletungsten.model.league.Category;
 import org.merrihurst.subtletungsten.model.league.Club;
 import org.merrihurst.subtletungsten.model.league.ClubKind;
 import org.merrihurst.subtletungsten.model.league.ClubSide;

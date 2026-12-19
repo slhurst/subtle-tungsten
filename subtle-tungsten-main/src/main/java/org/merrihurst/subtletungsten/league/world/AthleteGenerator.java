@@ -1,7 +1,7 @@
 package org.merrihurst.subtletungsten.league.world;
 
-import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.Athlete;
+import org.merrihurst.subtletungsten.model.league.Category;
 
 import java.util.List;
 import java.util.random.RandomGenerator;

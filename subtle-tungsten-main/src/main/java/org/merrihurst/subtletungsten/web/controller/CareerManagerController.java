@@ -1,7 +1,6 @@
 package org.merrihurst.subtletungsten.web.controller;
 
 import java.util.Arrays;
-import org.merrihurst.subtletungsten.model.Difficulty;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.merrihurst.subtletungsten.league.board.ManagementState;
@@ -11,6 +10,7 @@ import org.merrihurst.subtletungsten.league.board.UserSeason;
 import org.merrihurst.subtletungsten.league.board.Vacancy;
 import org.merrihurst.subtletungsten.league.career.BoardReport;
 import org.merrihurst.subtletungsten.league.career.Career;
+import org.merrihurst.subtletungsten.model.league.Difficulty;
 import org.merrihurst.subtletungsten.service.CareerService;
 import org.merrihurst.subtletungsten.service.ClubService;
 import org.merrihurst.subtletungsten.league.career.Clubs;

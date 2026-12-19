@@ -15,7 +15,7 @@ import org.merrihurst.subtletungsten.league.finance.PrizeMoney;
 import org.merrihurst.subtletungsten.league.versus.Sides;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.league.world.ClubRoster;
-import org.merrihurst.subtletungsten.model.Category;
+import org.merrihurst.subtletungsten.model.league.Category;
 import org.merrihurst.subtletungsten.model.league.Division;
 
 import java.util.List;
@@ -83,7 +83,7 @@ class WomensMoneyTest {
     @Test
     void aFoundedSidesWagesAreCutToWhatItsBoardWouldAllow() {
         Career career = Worlds.founded();
-        int side = ClubIds.sideOf(KENT, org.merrihurst.subtletungsten.model.Category.WOMEN);
+        int side = ClubIds.sideOf(KENT, org.merrihurst.subtletungsten.model.league.Category.WOMEN);
         var market = career.women().market();
         List<org.merrihurst.subtletungsten.model.league.Contract> dear = market.contracts().stream()
                 .map(c -> c.clubId() != side ? c : new org.merrihurst.subtletungsten.model.league.Contract(

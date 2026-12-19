@@ -498,7 +498,7 @@ Add what later phases need to know here: where a seam ended up different from th
   sport's seams alone and checks the tables, both championships, the money, the cars and the ladder.
 - **The guard rail is `CouplingTest.MOTORSPORT`.** The motorsport may use only the core: not cricket, the versus layer,
   the cricket-leaning packages or the app. `motorsport.txt` lists what the core still forces on it (only
-  `model.Category`, which phase 7 moves).
+  `model.Category`, which phase 7 moved into the core as `model.league.Category`).
 - **A table pays from the whole result.** `PointsRule` saw only the classification, but a constructors' points are its
   cars', which only the result's performances hold. It now has a second method, given the `FixtureResult`, which by
   default asks the classification as before; `LeagueTable` asks that one. Cricket's tables are as they were.

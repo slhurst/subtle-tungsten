@@ -1,7 +1,7 @@
 package org.merrihurst.subtletungsten.league.market;
 
-import org.merrihurst.subtletungsten.model.Difficulty;
 import org.merrihurst.subtletungsten.model.league.Athlete;
+import org.merrihurst.subtletungsten.model.league.Difficulty;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 
 import java.util.Comparator;

@@ -8,8 +8,8 @@ import org.merrihurst.subtletungsten.league.extension.Extensions;
 import org.merrihurst.subtletungsten.league.market.MarketState;
 import org.merrihurst.subtletungsten.league.sport.Sport;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
-import org.merrihurst.subtletungsten.model.Category;
-import org.merrihurst.subtletungsten.model.Difficulty;
+import org.merrihurst.subtletungsten.model.league.Category;
+import org.merrihurst.subtletungsten.model.league.Difficulty;
 
 import java.util.List;
 import java.util.OptionalInt;

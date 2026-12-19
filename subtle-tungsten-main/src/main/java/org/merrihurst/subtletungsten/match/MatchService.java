@@ -2,7 +2,6 @@ package org.merrihurst.subtletungsten.match;
 
 import com.google.common.collect.ImmutableList;
 import org.merrihurst.subtletungsten.league.cricket.Injuries;
-import org.merrihurst.subtletungsten.model.Difficulty;
 import org.merrihurst.subtletungsten.api.dto.Position;
 import org.merrihurst.subtletungsten.api.dto.toclient.MatchState;
 import org.merrihurst.subtletungsten.engine.moment.MomentThreshold;
@@ -21,6 +20,7 @@ import org.merrihurst.subtletungsten.model.field.Field;
 import org.merrihurst.subtletungsten.model.field.FieldPreset;
 import org.merrihurst.subtletungsten.model.field.FieldRestrictions;
 import org.merrihurst.subtletungsten.model.field.FieldSetting;
+import org.merrihurst.subtletungsten.model.league.Difficulty;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.BowlingStyle;
 import org.merrihurst.subtletungsten.model.players.Player;

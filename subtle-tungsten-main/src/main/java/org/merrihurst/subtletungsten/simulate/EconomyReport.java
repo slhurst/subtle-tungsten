@@ -1,7 +1,7 @@
 package org.merrihurst.subtletungsten.simulate;
 
 import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
-import org.merrihurst.subtletungsten.model.Category;
+import org.merrihurst.subtletungsten.model.league.Category;
 import org.merrihurst.subtletungsten.model.league.Division;
 
 import java.util.ArrayList;

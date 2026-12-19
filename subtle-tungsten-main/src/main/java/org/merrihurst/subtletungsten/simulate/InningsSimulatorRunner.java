@@ -1,7 +1,7 @@
 package org.merrihurst.subtletungsten.simulate;
 
-import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.league.Category;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.repository.PlayerRepository;
 import org.merrihurst.subtletungsten.repository.TeamRepository;
@@ -62,7 +62,6 @@ public class InningsSimulatorRunner {
     }
 
     private static void output(InningsSimulator.InningsSimulatorResultWrapper resultWrapper) {
-
 
         int[] runs = resultWrapper.runs();
         int[] overs = resultWrapper.overs();

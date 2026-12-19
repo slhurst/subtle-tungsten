@@ -1,6 +1,6 @@
 package org.merrihurst.subtletungsten.league.world;
 
-import org.merrihurst.subtletungsten.model.Category;
+import org.merrihurst.subtletungsten.model.league.Category;
 import org.merrihurst.subtletungsten.model.league.Region;
 
 import java.util.Set;

@@ -3,11 +3,11 @@ package org.merrihurst.subtletungsten.engine.moment;
 import org.merrihurst.subtletungsten.engine.PartnershipTally;
 import org.merrihurst.subtletungsten.model.Appeal;
 import org.merrihurst.subtletungsten.model.BallResult;
-import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.Extra;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchResult;
 import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.league.Category;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
@@ -70,7 +70,6 @@ public final class MomentRule {
     static final int LAST_WICKETS = 2;
     /** With its last wickets in hand, a chase is close if it needs no more than this. */
     static final int CLOSE_RUNS = 30;
-
 
     /**
      * Says whether a ball swung the chances of the result far enough to be a moment, which takes playing the match on
