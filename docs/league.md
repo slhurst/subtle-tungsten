@@ -1191,7 +1191,7 @@ may be the user's. The sides are told apart by their players' names, so they mus
 is worked out from the scorecards, and the days played from the overs and the weather's stoppages. A cup tie the match
 left level is settled by a super over, seeded by the setup. A washed-out `Match` is complete with no innings.
 
-The user's match is played as the simulation would play it. `CareerEngine.prepareOwn` gives it the setup's
+The user's match is played as the simulation would play it. `league.cricket.OwnMatches.prepare` gives it the setup's
 `MatchFitness` (`FixtureSimulator.fitnessOf`): each player's carried tiredness, which `Workload.of(match)` starts them
 with, and each one's chance per over of being hurt bowling (`Injuries.overRisk`), by name. After each over the app
 draws for the bowler by `Injuries.injuredBowling` with how tired they are, from `ThreadLocalRandom`, never the ball

@@ -8,13 +8,10 @@ import org.merrihurst.subtletungsten.league.cricket.FixtureSetup;
 import org.merrihurst.subtletungsten.league.cricket.SideScore;
 import org.merrihurst.subtletungsten.league.cricket.FixturePlayer;
 import org.merrihurst.subtletungsten.league.event.PlayedFixture;
-import org.merrihurst.subtletungsten.league.versus.Outcome;
 import org.merrihurst.subtletungsten.league.versus.Sides;
-import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
 
 import java.util.List;
-import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -49,7 +46,7 @@ class SlowOverRatesTest {
         int season = career.season();
         while (career.competition().deductions().stream()
                 .noneMatch(d -> WeeklyOverRates.REASON.equals(d.deduction().reason()))) {
-            Advance advance = engine.advance(career, _ -> Optional.empty(), 1);
+            Advance advance = engine.advance(career, UserEvents.NONE, 1);
             career = advance.career();
             if (advance.decision() instanceof Decision.OwnFixture own) {
                 career = engine.simulateOwn(career, own.fixture().id());

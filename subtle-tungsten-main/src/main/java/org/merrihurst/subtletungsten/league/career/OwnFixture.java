@@ -80,7 +80,7 @@ public record OwnFixture(long fixtureId, long matchId, List<Pick> picks, Fixture
     /**
      * @return this fixture, played in the match with another id, as one brought in from a file is
      */
-    OwnFixture inMatch(long id) {
+    public OwnFixture inMatch(long id) {
         return new OwnFixture(fixtureId, id, picks, result, injured, washedOutDays);
     }
 

@@ -1,4 +1,4 @@
-package org.merrihurst.subtletungsten.league.career;
+package org.merrihurst.subtletungsten.service;
 
 import org.junit.jupiter.api.Test;
 
@@ -11,7 +11,7 @@ class CareerServiceTest {
 
     @Test
     void foundingIsRefusedWhenNoMoreCanBeFoundedAtOnce() {
-        CareerService service = new CareerService(null, null, null, null, null, 0);
+        CareerService service = new CareerService(null, null, null, null, null, null, 0);
         assertThrows(CareerService.Busy.class, () -> service.start(UUID.randomUUID(), "Sam", OptionalInt.empty(), 1, true));
     }
 }

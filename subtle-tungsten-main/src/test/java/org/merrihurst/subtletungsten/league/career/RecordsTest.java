@@ -25,7 +25,6 @@ import org.merrihurst.subtletungsten.league.records.RecordKind;
 import org.merrihurst.subtletungsten.league.cricket.CricketLine;
 import org.merrihurst.subtletungsten.league.squad.CareerRecord;
 import org.merrihurst.subtletungsten.model.Category;
-import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 
 import java.util.List;

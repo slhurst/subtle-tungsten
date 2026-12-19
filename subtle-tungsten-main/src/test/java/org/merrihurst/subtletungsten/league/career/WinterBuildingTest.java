@@ -23,7 +23,7 @@ class WinterBuildingTest {
         Career career = Worlds.founded();
         int season = career.season();
         while (career.week() < Weekly.SEASON_WEEKS) {
-            Advance advance = Worlds.QUICK.advance(career, _ -> Optional.empty());
+            Advance advance = Worlds.QUICK.advance(career, UserEvents.NONE);
             career = advance.career();
             if (advance.decision() instanceof Decision.OwnFixture own) {
                 career = Worlds.QUICK.simulateOwn(career, own.fixture().id());
@@ -42,7 +42,7 @@ class WinterBuildingTest {
         career = career.withMoney(career.money().withStadiums(stadiums));
 
         while (career.season() == season) {
-            Advance advance = Worlds.QUICK.advance(career, _ -> Optional.empty());
+            Advance advance = Worlds.QUICK.advance(career, UserEvents.NONE);
             career = advance.career();
             if (advance.decision() instanceof Decision.OwnFixture own) {
                 career = Worlds.QUICK.simulateOwn(career, own.fixture().id());
@@ -72,7 +72,7 @@ class WinterBuildingTest {
         stadiums.put(club, building);
 
         Career career = Worlds.QUICK.advance(held.withMoney(held.money().withStadiums(stadiums)),
-                _ -> Optional.empty()).career();
+                UserEvents.NONE).career();
 
         Stadium after = career.money().stadiums().get(club);
         assertEquals(pavilion + 1, after.ground().pavilion());

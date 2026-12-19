@@ -85,7 +85,7 @@ public final class UserFinance {
     /**
      * Adds a deal for the club and removes any other offers for its slot.
      */
-    static Career sign(Career career, int clubId, SponsorOffer offer, String lead) {
+    public static Career sign(Career career, int clubId, SponsorOffer offer, String lead) {
         Map<Integer, List<Sponsorship>> all = new HashMap<>(career.money().sponsorships());
         List<Sponsorship> deals = new ArrayList<>(all.getOrDefault(clubId, List.of()));
         deals.add(Sponsorship.of(offer, career.season(), career.competition().divisions().get(clubId)));

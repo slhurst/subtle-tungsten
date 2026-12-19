@@ -1,7 +1,11 @@
-package org.merrihurst.subtletungsten.league.commerce;
+package org.merrihurst.subtletungsten.service;
 
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.career.Career;
+import org.merrihurst.subtletungsten.league.commerce.Commerce;
+import org.merrihurst.subtletungsten.league.commerce.Labels;
+import org.merrihurst.subtletungsten.league.commerce.TicketLimits;
+import org.merrihurst.subtletungsten.league.commerce.UserFinance;
 import org.merrihurst.subtletungsten.league.career.Decision;
 import org.merrihurst.subtletungsten.league.career.Worlds;
 import org.merrihurst.subtletungsten.league.commerce.Commerce.OpenOffer;
@@ -159,7 +163,7 @@ class UserFinanceTest {
                 set.competition().divisions());
         divisions.put(CLUB, org.merrihurst.subtletungsten.league.cricket.CountyPyramid.NATIONAL_NORTH);
         Career relegated = set.withCompetition(set.competition().withDivisions(divisions));
-        assertTrue(TicketService.clamped(relegated, CLUB, dearest).t20() < dearest.t20());
+        assertTrue(TicketLimits.clamped(relegated, CLUB, dearest).t20() < dearest.t20());
         var choices = new org.merrihurst.subtletungsten.league.career.UserClubChoices(
                 new org.merrihurst.subtletungsten.league.career.ComputerChoices(Worlds.CLUBS,
                         org.merrihurst.subtletungsten.league.cricket.CricketLineUp.INSTANCE));

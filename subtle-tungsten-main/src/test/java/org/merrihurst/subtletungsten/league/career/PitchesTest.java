@@ -6,13 +6,11 @@ import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.league.cricket.FixtureSimulator;
 import org.merrihurst.subtletungsten.league.groundspeople.Groundstaff;
 import org.merrihurst.subtletungsten.league.versus.Sides;
-import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.Groundsperson;
 import org.merrihurst.subtletungsten.model.pitch.PitchRequest;
 import org.merrihurst.subtletungsten.model.pitch.PitchType;
 
-import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -56,7 +54,7 @@ class PitchesTest {
         Pitches.Order order = Pitches.of(asked, clubs(asked), fixture);
         assertEquals(FixtureSimulator.surfaceOf(order.leaning(), order.keeping(), order.request(),
                         order.groundsperson(), seed),
-                Worlds.ENGINE.conditionsOf(asked, fixture).surface());
+                Worlds.own(Worlds.ENGINE).conditionsOf(asked, fixture).surface());
     }
 
     @Test
@@ -114,7 +112,7 @@ class PitchesTest {
         career = Groundspeople.askFor(career, club, fixture.id(), PitchType.ROAD);
         career = Groundspeople.askStanding(career, club, CricketFormats.FOUR_DAY, PitchType.DUSTBOWL);
         while (career.week() <= fixture.week()) {
-            Advance advance = Worlds.QUICK.advance(career, _ -> Optional.empty(), 1);
+            Advance advance = Worlds.QUICK.advance(career, UserEvents.NONE, 1);
             career = advance.career();
             if (advance.decision() instanceof Decision.OwnFixture own) {
                 career = Worlds.QUICK.simulateOwn(career, own.fixture().id());

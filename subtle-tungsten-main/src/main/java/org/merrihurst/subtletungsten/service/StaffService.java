@@ -1,5 +1,6 @@
-package org.merrihurst.subtletungsten.league.commerce;
+package org.merrihurst.subtletungsten.service;
 
+import org.merrihurst.subtletungsten.league.commerce.CashForecast;
 import org.merrihurst.subtletungsten.engine.Groundkeeping;
 import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.finance.StaffBudget;
@@ -160,7 +161,7 @@ public class StaffService {
      * @return what's left of the board's wage budget after the wage bill, if the board has set one
      */
     private static Optional<Long> headroom(Career career, int club) {
-        long wages = FinanceService.wageBill(career, club);
+        long wages = CashForecast.wageBill(career, club);
         return career.management().targetsFor(club).map(t -> t.wageBudget() - wages);
     }
 

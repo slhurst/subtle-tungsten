@@ -3,7 +3,7 @@ package org.merrihurst.subtletungsten.web.controller;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.merrihurst.subtletungsten.league.career.Career;
-import org.merrihurst.subtletungsten.league.career.CareerService;
+import org.merrihurst.subtletungsten.service.CareerService;
 import org.merrihurst.subtletungsten.league.career.Clubs;
 import org.merrihurst.subtletungsten.league.career.Tables;
 import org.merrihurst.subtletungsten.league.career.WomensSeason;
@@ -21,7 +21,6 @@ import org.merrihurst.subtletungsten.league.versus.Outcome;
 import org.merrihurst.subtletungsten.league.versus.Sides;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.model.Category;
-import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
@@ -161,7 +160,7 @@ public class CareerTablesController {
                         d.category() == shown.category())).toList();
         // The women's sides aren't paid prize money until the women's money is kept
         return PageModel.view("careerTables", new TablesPage(CareerPages.menu(CareerPages.Page.TABLES, whole),
-                shown.label(), rows, CareerPages.TABLE_RULES.columns(), CareerPages.TABLE_RULES.tieBreaks(),
+                shown.label(), rows, career.sport().table().columns(), career.sport().table().tieBreaks(),
                 categories, CountyPyramid.PYRAMID.of(shown.category()).stream()
                 .map(d -> new Choice(d.name(), d.label(), d == shown)).toList(), scoring(PointsSystem.STANDARD),
                 women ? List.of() : prizes(shown, rows.size()),

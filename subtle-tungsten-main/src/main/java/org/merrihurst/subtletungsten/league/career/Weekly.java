@@ -74,7 +74,7 @@ final class Weekly {
         this.events = events;
         this.choices = choices;
         this.money = new WeeklyMoney(repository, income, observer);
-        this.steps = List.of(new ResultsNews(), money, cup,
+        this.steps = List.of(money, cup,
                 new WeeklyBoards(), new WeeklyStadiums(),
                 new WeeklyDressingRoom());
     }

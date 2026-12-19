@@ -1,5 +1,11 @@
-package org.merrihurst.subtletungsten.league.career;
+package org.merrihurst.subtletungsten.service;
 
+import org.merrihurst.subtletungsten.league.career.UserEvents;
+import org.merrihurst.subtletungsten.league.career.Decision;
+import org.merrihurst.subtletungsten.league.career.OwnFixture;
+import org.merrihurst.subtletungsten.league.career.CareerEngine;
+import org.merrihurst.subtletungsten.league.career.Worlds;
+import org.merrihurst.subtletungsten.league.career.Career;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
@@ -42,7 +48,7 @@ class DecidingAheadTest {
     }
 
     private CareerService service(DecidingAhead ahead) {
-        return new CareerService(careers, Worlds.QUICK, null, null, ahead);
+        return new CareerService(careers, Worlds.QUICK, null, null, ahead, Worlds.own(Worlds.QUICK));
     }
 
     private Career career() {
@@ -62,7 +68,7 @@ class DecidingAheadTest {
         CareerService service = service(ahead(_ -> { }));
         long fixture = fixtureOf(service.continueCareer(client));
         Career waiting = career();
-        Career played = Worlds.QUICK.advance(Worlds.QUICK.simulateOwn(waiting, fixture), _ -> java.util.Optional.empty())
+        Career played = Worlds.QUICK.advance(Worlds.QUICK.simulateOwn(waiting, fixture), UserEvents.NONE)
                 .career();
         change(_ -> waiting);
         return played;

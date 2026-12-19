@@ -3,9 +3,9 @@ package org.merrihurst.subtletungsten.web.controller;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.merrihurst.subtletungsten.league.career.Career;
-import org.merrihurst.subtletungsten.league.career.CareerEngine;
-import org.merrihurst.subtletungsten.league.career.CareerService;
-import org.merrihurst.subtletungsten.league.career.ClubService;
+import org.merrihurst.subtletungsten.league.cricket.OwnMatches;
+import org.merrihurst.subtletungsten.service.CareerService;
+import org.merrihurst.subtletungsten.service.ClubService;
 import org.merrihurst.subtletungsten.league.career.Clubs;
 import org.merrihurst.subtletungsten.league.career.SquadDesk;
 import org.merrihurst.subtletungsten.league.cricket.CricketConditioning;
@@ -65,16 +65,16 @@ public class SquadPickController {
     private final ClubService club;
     private final SquadDesk squad;
     private final ClubRepository clubs;
-    private final CareerEngine engine;
+    private final OwnMatches own;
 
     public SquadPickController(ClientSession clientSession, CareerService careers, ClubService club, SquadDesk squad,
-                               ClubRepository clubs, CareerEngine engine) {
+                               ClubRepository clubs, OwnMatches own) {
         this.clientSession = clientSession;
         this.careers = careers;
         this.club = club;
         this.squad = squad;
         this.clubs = clubs;
-        this.engine = engine;
+        this.own = own;
     }
 
     /**
@@ -184,7 +184,7 @@ public class SquadPickController {
         Selection shown = picked.orElseGet(() -> squad.suggest(career, fixture))
                 .captainedBy(clubCaptain.map(LeaguePlayer::id).orElse(null));
         int day = SeasonDays.start(fixture);
-        CareerEngine.Conditions conditions = engine.conditionsOf(career, fixture);
+        OwnMatches.Conditions conditions = own.conditionsOf(career, fixture);
         Map<Integer, CareerRecord> records = career.squads().records();
         Integer captainId = CricketLineUp.captainIn(shown, roster);
         List<Candidacy> candidates = roster.stream()

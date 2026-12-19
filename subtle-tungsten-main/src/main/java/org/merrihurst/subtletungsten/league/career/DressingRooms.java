@@ -27,7 +27,7 @@ import java.util.stream.Collectors;
  * Carries what happens in a career into the {@link DressingRoom} of the user's side. It reads the career as that side
  * sees it ({@link WomensSeason#forUser}) and changes only the dressing room, drawing nothing.
  */
-final class DressingRooms {
+public final class DressingRooms {
 
     private DressingRooms() {
     }
@@ -114,7 +114,7 @@ final class DressingRooms {
      * @param seen   the career as the user's side sees it ({@link WomensSeason#forUser}), whose contracts say who's at
      *               the club
      */
-    static Career forgetLeavers(Career career, Career seen) {
+    public static Career forgetLeavers(Career career, Career seen) {
         OptionalInt club = career.userClub();
         Desk desk = career.squads().desk();
         DressingRoom room = career.squads().dressingRoom();

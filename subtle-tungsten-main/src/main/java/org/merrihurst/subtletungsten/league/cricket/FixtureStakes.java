@@ -1,5 +1,8 @@
-package org.merrihurst.subtletungsten.league.career;
+package org.merrihurst.subtletungsten.league.cricket;
 
+import org.merrihurst.subtletungsten.league.career.Tables;
+import org.merrihurst.subtletungsten.league.career.Competition;
+import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.engine.moment.Stakes;
 import org.merrihurst.subtletungsten.league.competition.CompetitionStructure;
 import org.merrihurst.subtletungsten.league.competition.LeagueTable;
@@ -28,12 +31,12 @@ public final class FixtureStakes {
 
     static final Stakes CUP_TIE = new Stakes(5);
     static final Stakes CUP_SEMI_FINAL = new Stakes(10);
-    static final Stakes CUP_FINAL = new Stakes(15);
-    static final Stakes TITLE = new Stakes(15);
-    static final Stakes PROMOTION_OR_RELEGATION = new Stakes(10);
+    public static final Stakes CUP_FINAL = new Stakes(15);
+    public static final Stakes TITLE = new Stakes(15);
+    public static final Stakes PROMOTION_OR_RELEGATION = new Stakes(10);
 
     /** A club's last few league fixtures are its run-in, when the table is near enough settled for one to decide it. */
-    static final int RUN_IN = 3;
+    public static final int RUN_IN = 3;
 
     /** How many go up from a division of the League, and how many go down. */
     private static final int PLACES = 2;

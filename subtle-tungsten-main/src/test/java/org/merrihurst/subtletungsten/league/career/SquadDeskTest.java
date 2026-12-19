@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.league.career;
 
 import org.merrihurst.subtletungsten.league.cricket.CricketLineUp;
+import org.merrihurst.subtletungsten.league.cricket.OwnMatches;
 import org.merrihurst.subtletungsten.league.cricket.CricketSport;
 import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.league.squad.Candidate;
@@ -11,7 +12,6 @@ import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -86,11 +86,11 @@ class SquadDeskTest {
     @Test
     void aMatchIsMadeOfThePickedSide() {
         // The match is made in the week it's played
-        Career week1 = Worlds.ENGINE.advance(career, _ -> Optional.empty()).career();
+        Career week1 = Worlds.ENGINE.advance(career, UserEvents.NONE).career();
         Fixture first = DESK.nextFixture(week1).orElseThrow();
         Selection suggested = DESK.suggest(week1, first);
         Career picked = DESK.pick(week1, first.id(), suggested.xi().reversed(), Set.of(), suggested.specialistId());
-        CareerEngine.OwnMatch match = Worlds.ENGINE.prepareOwn(picked, first.id());
+        OwnMatches.OwnMatch match = Worlds.own(Worlds.ENGINE).prepare(picked, first.id());
         Map<Integer, String> names = career.market().players().stream()
                 .collect(Collectors.toMap(p -> p.id(), p -> p.name()));
         assertEquals(suggested.xi().reversed().stream().map(names::get).toList(),
@@ -171,7 +171,7 @@ class SquadDeskTest {
 
     @Test
     void theUserChoosesTheirCaptainOrLeavesItToTheSelectors() {
-        Career week1 = Worlds.ENGINE.advance(career, _ -> Optional.empty()).career();
+        Career week1 = Worlds.ENGINE.advance(career, UserEvents.NONE).career();
         Fixture first = DESK.nextFixture(week1).orElseThrow();
         Selection suggested = DESK.suggest(week1, first);
         List<Candidate> roster = DESK.candidates(week1, first);
@@ -181,12 +181,12 @@ class SquadDeskTest {
 
         Map<Integer, String> names = career.market().players().stream()
                 .collect(Collectors.toMap(p -> p.id(), p -> p.name()));
-        CareerEngine.OwnMatch match = Worlds.ENGINE.prepareOwn(picked, first.id());
+        OwnMatches.OwnMatch match = Worlds.own(Worlds.ENGINE).prepare(picked, first.id());
         assertEquals(names.get(captain), match.playerTeam().captain().name());
 
         // Left to the selectors, whoever of the XI would best captain it does
         Career theirs = DESK.pick(week1, first.id(), suggested.xi(), Set.of(), suggested.specialistId());
-        CareerEngine.OwnMatch selected = Worlds.ENGINE.prepareOwn(theirs, first.id());
+        OwnMatches.OwnMatch selected = Worlds.own(Worlds.ENGINE).prepare(theirs, first.id());
         assertEquals(Team.bestCaptain(selected.playerTeam().players()), selected.playerTeam().captain());
         assertEquals(names.get(CricketLineUp.captainIn(suggested, roster)), selected.playerTeam().captain().name());
         // The opposition has a captain too
@@ -211,7 +211,7 @@ class SquadDeskTest {
 
     @Test
     void theClubCaptainCaptainsEveryMatchTheyPlay() {
-        Career week1 = Worlds.ENGINE.advance(career, _ -> Optional.empty()).career();
+        Career week1 = Worlds.ENGINE.advance(career, UserEvents.NONE).career();
         Fixture first = DESK.nextFixture(week1).orElseThrow();
         Selection suggested = DESK.suggest(week1, first);
         List<Candidate> roster = DESK.candidates(week1, first);
@@ -224,12 +224,12 @@ class SquadDeskTest {
         Map<Integer, String> names = career.market().players().stream()
                 .collect(Collectors.toMap(p -> p.id(), p -> p.name()));
         // The selectors' side...
-        assertEquals(names.get(captain), Worlds.ENGINE.prepareOwn(appointed, first.id()).playerTeam().captain().name());
+        assertEquals(names.get(captain), Worlds.own(Worlds.ENGINE).prepare(appointed, first.id()).playerTeam().captain().name());
         // ...and the user's, even one saved naming another before the appointment
         int other = suggested.xi().stream().filter(id -> id != captain).findFirst().orElseThrow();
         Career pickedEarlier = DESK.appoint(DESK.pick(week1, first.id(), suggested.xi(), Set.of(),
                 suggested.specialistId(), other), captain);
-        assertEquals(names.get(captain), Worlds.ENGINE.prepareOwn(pickedEarlier, first.id()).playerTeam().captain()
+        assertEquals(names.get(captain), Worlds.own(Worlds.ENGINE).prepare(pickedEarlier, first.id()).playerTeam().captain()
                 .name());
         // Naming another over them now is refused, as it would be ignored
         IllegalArgumentException refused = assertThrows(IllegalArgumentException.class, () -> DESK.pick(appointed,
@@ -239,21 +239,21 @@ class SquadDeskTest {
 
     @Test
     void aClubCaptainLeftOutLeavesTheMatchItsOwnCaptain() {
-        Career week1 = Worlds.ENGINE.advance(career, _ -> Optional.empty()).career();
+        Career week1 = Worlds.ENGINE.advance(career, UserEvents.NONE).career();
         Fixture first = DESK.nextFixture(week1).orElseThrow();
         Selection suggested = DESK.suggest(week1, first);
         List<Candidate> roster = DESK.candidates(week1, first);
         int outside = roster.stream().map(c -> c.player().id()).filter(id -> !suggested.xi().contains(id))
                 .findFirst().orElseThrow();
         Career appointed = DESK.appoint(week1, outside);
-        CareerEngine.OwnMatch selectors = Worlds.ENGINE.prepareOwn(appointed, first.id());
+        OwnMatches.OwnMatch selectors = Worlds.own(Worlds.ENGINE).prepare(appointed, first.id());
         assertEquals(Team.bestCaptain(selectors.playerTeam().players()), selectors.playerTeam().captain());
         // A stand-in the user names for the match leads it
         int standIn = suggested.xi().get(6);
         Career picked = DESK.pick(appointed, first.id(), suggested.xi(), Set.of(), suggested.specialistId(), standIn);
         Map<Integer, String> names = career.market().players().stream()
                 .collect(Collectors.toMap(p -> p.id(), p -> p.name()));
-        assertEquals(names.get(standIn), Worlds.ENGINE.prepareOwn(picked, first.id()).playerTeam().captain().name());
+        assertEquals(names.get(standIn), Worlds.own(Worlds.ENGINE).prepare(picked, first.id()).playerTeam().captain().name());
     }
 
     @Test
@@ -275,7 +275,7 @@ class SquadDeskTest {
 
     @Test
     void aStandInForAnAbsentClubCaptainTakesNothingFromThem() {
-        Career week1 = Worlds.ENGINE.advance(career, _ -> Optional.empty()).career();
+        Career week1 = Worlds.ENGINE.advance(career, UserEvents.NONE).career();
         Fixture first = DESK.nextFixture(week1).orElseThrow();
         Selection suggested = DESK.suggest(week1, first);
         List<Candidate> roster = DESK.candidates(week1, first);
@@ -286,7 +286,7 @@ class SquadDeskTest {
                 suggested.xi().get(6));
         Career played = picked;
         for (int stop = 0; stop < 10 && played.squads().desk().picks().containsKey(first.id()); stop++) {
-            Advance advance = Worlds.ENGINE.advance(played, _ -> Optional.empty());
+            Advance advance = Worlds.ENGINE.advance(played, UserEvents.NONE);
             played = advance.decision() instanceof Decision.OwnFixture own
                     ? Worlds.ENGINE.simulateOwn(advance.career(), own.fixture().id()) : advance.career();
         }
@@ -346,7 +346,7 @@ class SquadDeskTest {
                 .filter(c -> held.market().loans().stream().noneMatch(l -> l.playerId() == c.playerId()))
                 .findFirst().orElseThrow().playerId();
         Career appointed = DESK.appoint(held, leaving);
-        Advance rolled = Worlds.QUICK.advance(appointed, _ -> Optional.empty());
+        Advance rolled = Worlds.QUICK.advance(appointed, UserEvents.NONE);
         Career next = rolled.career();
         assertEquals(held.season() + 1, next.season());
         assertEquals(0, next.week(), "stopped in the pre-season, before any week's turn");

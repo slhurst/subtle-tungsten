@@ -1,5 +1,8 @@
-package org.merrihurst.subtletungsten.league.career;
+package org.merrihurst.subtletungsten.league.cricket;
 
+import org.merrihurst.subtletungsten.league.career.UserEvents;
+import org.merrihurst.subtletungsten.league.career.Worlds;
+import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.league.cricket.ScoreSummary;
 import org.junit.jupiter.api.Test;
@@ -79,7 +82,7 @@ class FixtureStakesTest {
 
     @Test
     void aLeagueFixtureEarlyInTheSeasonIsPlayedForItself() {
-        Career weekOne = Worlds.ENGINE.advance(founded, _ -> java.util.Optional.empty()).career();
+        Career weekOne = Worlds.ENGINE.advance(founded, UserEvents.NONE).career();
         Fixture first = Worlds.ENGINE.own(weekOne).getFirst();
         assertEquals(Stakes.NONE, FixtureStakes.of(weekOne, first));
     }

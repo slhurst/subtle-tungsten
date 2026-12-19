@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.simulate;
 
 import org.merrihurst.subtletungsten.league.career.Advance;
+import org.merrihurst.subtletungsten.league.career.UserEvents;
 import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.CareerEngine;
 import org.merrihurst.subtletungsten.league.career.Decision;
@@ -58,7 +59,7 @@ public final class CareerBenchmark {
             long waitedNanos = 0;
             while (career.season() == season) {
                 long tickStart = System.nanoTime();
-                Advance advance = engine.advance(career, _ -> Optional.empty(), 1);
+                Advance advance = engine.advance(career, UserEvents.NONE, 1);
                 waitedNanos += System.nanoTime() - tickStart;
                 career = advance.career();
                 // A tick that rolls the season over is the last of the season it began in

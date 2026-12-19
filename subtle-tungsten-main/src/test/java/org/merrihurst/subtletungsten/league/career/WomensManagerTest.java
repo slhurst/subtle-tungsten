@@ -33,7 +33,7 @@ class WomensManagerTest {
         static {
             Career career = FOUNDED;
             while (career.season() == FOUNDED.season()) {
-                Advance advance = Worlds.QUICK.advance(career, _ -> java.util.Optional.empty());
+                Advance advance = Worlds.QUICK.advance(career, UserEvents.NONE);
                 career = advance.career();
                 if (advance.decision() instanceof Decision.OwnFixture own) {
                     OWN.add(own.fixture());
@@ -50,7 +50,7 @@ class WomensManagerTest {
         Career career = Season.FOUNDED;
         while (career.season() == Season.FOUNDED.season() && career.news().stream()
                 .noneMatch(n -> n.text().contains("Kent Women") && n.text().contains(" v "))) {
-            Advance advance = Worlds.QUICK.advance(career, _ -> java.util.Optional.empty());
+            Advance advance = Worlds.QUICK.advance(career, UserEvents.NONE);
             career = advance.career();
             if (advance.decision() instanceof Decision.OwnFixture own) {
                 career = Worlds.QUICK.simulateOwn(career, own.fixture().id());
@@ -147,7 +147,7 @@ class WomensManagerTest {
     void theWeekIsDecidedAheadAroundTheUsersWomensFixtureAndPlaysAsItWouldHaveWithout() {
         Career career = Season.FOUNDED;
         for (int stop = 0; stop < 40 && career.week() <= 6; stop++) {
-            Advance advance = Worlds.QUICK.advance(career, _ -> java.util.Optional.empty());
+            Advance advance = Worlds.QUICK.advance(career, UserEvents.NONE);
             career = advance.career();
             if (!(advance.decision() instanceof Decision.OwnFixture own)) {
                 continue;
@@ -162,9 +162,9 @@ class WomensManagerTest {
                     .allMatch(f -> decided.contains(f.id())));
 
             Advance withDecided = Worlds.QUICK.advance(Worlds.QUICK.simulateOwn(ahead, own.fixture().id()),
-                    _ -> java.util.Optional.empty());
+                    UserEvents.NONE);
             Advance afresh = Worlds.QUICK.advance(Worlds.QUICK.simulateOwn(ahead.withoutDecided(), own.fixture().id()),
-                    _ -> java.util.Optional.empty());
+                    UserEvents.NONE);
             if (withDecided.career().week() != ahead.week()) {
                 assertEquals(afresh.career().women(), withDecided.career().women(), "week " + ahead.week());
                 assertEquals(afresh.career().competition(), withDecided.career().competition());

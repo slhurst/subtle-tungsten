@@ -1,5 +1,7 @@
-package org.merrihurst.subtletungsten.league.career;
+package org.merrihurst.subtletungsten.service;
 
+import org.merrihurst.subtletungsten.league.career.OwnFixture;
+import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.match.MatchService;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.persistence.CareerFile;

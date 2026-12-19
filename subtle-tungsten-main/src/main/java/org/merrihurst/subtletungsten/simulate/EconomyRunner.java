@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.simulate;
 
 import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
+import org.merrihurst.subtletungsten.league.career.UserEvents;
 import org.merrihurst.subtletungsten.league.cricket.CricketTable;
 import org.jooq.CloseableDSLContext;
 import org.jooq.impl.DSL;
@@ -50,7 +51,6 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
 import java.util.TreeMap;
@@ -112,7 +112,7 @@ public final class EconomyRunner {
         FixtureSimulator simulator = new FixtureSimulator(new RainForecast());
         return new CareerEngine(clubs, new YoungPlayers(players), CricketSport.SPORT,
                 new WorldGenerator(players),
-                simulator, new CricketEvents(simulator), new MatchDayTakings(clubs, simulator),
+                new CricketEvents(simulator), new MatchDayTakings(clubs, simulator),
                 new PreHistoryBeginnings(new PreHistory(players), clubs),
                 computer, new UserClubChoices(computer));
     }
@@ -192,7 +192,7 @@ public final class EconomyRunner {
         while (seen.size() < seasons + 1) {
             org.merrihurst.subtletungsten.league.career.Career before = career;
             freeAgents.windowOpens(before);
-            Advance advance = engine.advance(career, _ -> Optional.empty(), 1);
+            Advance advance = engine.advance(career, UserEvents.NONE, 1);
             career = advance.career();
             if (advance.decision() instanceof Decision.OwnFixture own) {
                 career = engine.simulateOwn(career, own.fixture().id());

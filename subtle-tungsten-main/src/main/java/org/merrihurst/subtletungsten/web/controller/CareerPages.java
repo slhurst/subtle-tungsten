@@ -4,13 +4,8 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.CareerEngine;
-import org.merrihurst.subtletungsten.league.career.CareerService;
-import org.merrihurst.subtletungsten.league.competition.TableRules;
-import org.merrihurst.subtletungsten.league.cricket.CricketGlossary;
-import org.merrihurst.subtletungsten.league.cricket.CricketStatBook;
-import org.merrihurst.subtletungsten.league.cricket.CricketTable;
+import org.merrihurst.subtletungsten.service.CareerService;
 import org.merrihurst.subtletungsten.league.sport.Glossary;
-import org.merrihurst.subtletungsten.league.sport.StatBook;
 import org.merrihurst.subtletungsten.web.ClientSession;
 import org.springframework.web.servlet.ModelAndView;
 
@@ -94,23 +89,6 @@ final class CareerPages {
     record Menu(List<Link> careerGroups, List<Link> careerNav, boolean careerTabs, int season, Glossary glossary)
             implements PageModel.Part {
     }
-
-    /**
-     * The sport's words for the career's pages. There's one sport, so it's cricket's; once a career is founded with a
-     * sport (docs/sports-framework.md), it's that sport's.
-     */
-    static final Glossary GLOSSARY = CricketGlossary.GLOSSARY;
-
-    /**
-     * The sport's ratings for the career's pages, cricket's for now as the {@link #GLOSSARY} is.
-     */
-    static final StatBook STAT_BOOK = CricketStatBook.INSTANCE;
-
-    /**
-     * The sport's rules for a division's table, which say what its own columns are and how it breaks ties, cricket's
-     * for now as the {@link #GLOSSARY} is.
-     */
-    static final TableRules TABLE_RULES = CricketTable.RULES;
 
     private CareerPages() {
     }

@@ -156,7 +156,7 @@ class SquadOrderTest {
     @Test
     void noneOfTheSportsRatingsIsKeyedAsAnOrderEverySquadHas() {
         // A rating keyed as a fixed order would be shadowed by it, so its column's link would order by something else
-        for (Rating rating : CareerPages.STAT_BOOK.ratings()) {
+        for (Rating rating : CricketStatBook.INSTANCE.ratings()) {
             assertFalse(SquadController.SquadOrder.FIXED.containsKey(rating.key()), rating.key());
         }
     }
