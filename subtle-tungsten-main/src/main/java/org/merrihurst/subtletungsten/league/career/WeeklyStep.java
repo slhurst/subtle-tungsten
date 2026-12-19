@@ -36,7 +36,8 @@ public interface WeeklyStep {
      * @param start    the career as the week began, before its business, which is what the user's own fixtures were
      *                 got ready from, as the pick page showed them
      * @param setUp    the career the week's other fixtures were set up from, after its business, so that a step can
-     *                 work out again how a fixture was set up whatever the week changed afterwards
+     *                 work out again how a fixture was set up whatever the week changed afterwards. Both are only for
+     *                 that: a step acts on the career it's given, never on these
      */
     record Week(int season, int week, Clubs clubs, MarketBook book, List<Fixture> fixtures,
                 Map<Long, FixtureResult> results, List<NewsItem> news, List<Decision> arrivals,

@@ -121,7 +121,7 @@ final class Weekly {
         EventPlayer.Matchday matchday = events.matchday(career, clubs, book, choices);
         // Kept for the steps, which may need to know what the week's fixtures were set up from, whatever the week
         // changes afterwards
-        Career setUp = career;
+        final Career setUp = career;
         Map<Long, FixtureResult> full = new TreeMap<>();
 
         Map<Integer, List<Fixture>> days = new TreeMap<>(fixtures.stream()
