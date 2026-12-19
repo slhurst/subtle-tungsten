@@ -18,8 +18,8 @@ class SeasonWriteUpTest {
 
     private final Career founded = Worlds.founded();
     private final Clubs names = new Clubs(Worlds.CLUBS, founded);
-    private final List<Integer> one = founded.competition().members().get(CountyPyramid.ONE);
-    private final List<Integer> two = founded.competition().members().get(CountyPyramid.TWO);
+    private final List<Integer> one = founded.competition().members(CountyPyramid.PYRAMID).get(CountyPyramid.ONE);
+    private final List<Integer> two = founded.competition().members(CountyPyramid.PYRAMID).get(CountyPyramid.TWO);
 
     private String name(int club) {
         return names.club(club).name();

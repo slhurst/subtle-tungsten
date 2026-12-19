@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.board.Board;
 import org.merrihurst.subtletungsten.league.board.Reputation;
 import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
+import org.merrihurst.subtletungsten.league.cricket.CricketSport;
 import org.merrihurst.subtletungsten.league.cricket.Role;
 import org.merrihurst.subtletungsten.league.history.History;
 import org.merrihurst.subtletungsten.league.market.Bid;
@@ -79,7 +80,7 @@ class DeskAndTitlesTest {
 
     @Test
     void aSearchShowsTheBestFirstAndOnlyAsManyAsAsked() {
-        UserMarket market = new UserMarket(Worlds.CLUBS);
+        UserMarket market = new UserMarket(Worlds.CLUBS, CricketSport.SPORT);
         List<UserMarket.Listing> found = market.search(CAREER, new UserMarket.Search("", null, 0, false), 5);
         assertEquals(5, found.size());
         for (int i = 1; i < found.size(); i++) {

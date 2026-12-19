@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.league.career;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.board.SeasonTargets;
 import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
+import org.merrihurst.subtletungsten.league.cricket.CricketSport;
 import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.league.cricket.Role;
 import org.merrihurst.subtletungsten.league.finance.LedgerCategory;
@@ -30,7 +31,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class UserMarketTest {
 
-    private static final UserMarket MARKET = new UserMarket(Worlds.CLUBS);
+    private static final UserMarket MARKET = new UserMarket(Worlds.CLUBS, CricketSport.SPORT);
     private static final int KENT = 18;
 
     private final Career career = withWageRoom(Worlds.founded());

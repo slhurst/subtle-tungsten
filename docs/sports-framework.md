@@ -287,7 +287,7 @@ Add what later phases need to know here: where a seam ended up different from th
   the wage lines in `WeeklyMoney` and `RolloverMoney`, and `Pitches` in a fixture's setup. A registry of hooks would
   only have moved the same fixed order, which the determinism pins and the news both depend on, somewhere less
   readable.
-- **A sport lists its slots.** `CricketExtensions.ALL` is cricket's, and a save reads back only the slots listed, as
+- **A sport lists its slots.** `Sport.extensions` (cricket's in `CricketSport`) are the slots, and a save reads back only the slots listed, as
   the type each says (`persistence.ExtensionStates`). A save with a slot the game doesn't know is refused. A slot's
   state must be value-equal, as a record is, because a slot given its initial state back holds nothing.
 - **Car development fits.** An `Extension<Garage>` would hold each team's car rating and budget; a weekly step spends

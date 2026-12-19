@@ -1,11 +1,11 @@
 package org.merrihurst.subtletungsten.league.career;
 
-import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.versus.Rivalries;
 import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
+import org.merrihurst.subtletungsten.model.league.Pyramid;
 
 import java.util.List;
 import java.util.Map;
@@ -49,11 +49,11 @@ public record Competition(Map<Integer, Division> divisions, List<Fixture> fixtur
     }
 
     /**
-     * @return the clubs in each division, each list in id order
+     * @return the clubs in each of the pyramid's men's divisions, each list in id order, and the others' that have any
      */
-    public Map<Division, List<Integer>> members() {
+    public Map<Division, List<Integer>> members(Pyramid pyramid) {
         Map<Division, List<Integer>> members = new TreeMap<>();
-        for (Division division : CountyPyramid.PYRAMID.of(Category.MEN)) {
+        for (Division division : pyramid.of(Category.MEN)) {
             members.put(division, List.of());
         }
         divisions.entrySet().stream().collect(Collectors.groupingBy(Map.Entry::getValue,

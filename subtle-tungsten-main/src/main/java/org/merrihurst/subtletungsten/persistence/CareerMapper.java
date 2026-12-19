@@ -1,16 +1,17 @@
 package org.merrihurst.subtletungsten.persistence;
 
 import org.merrihurst.subtletungsten.league.career.Career;
-import org.merrihurst.subtletungsten.league.career.CricketExtensions;
-import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.cricket.CricketFigures;
+import org.merrihurst.subtletungsten.league.cricket.CricketSport;
 import org.merrihurst.subtletungsten.league.cricket.ScoreSummary;
 import org.merrihurst.subtletungsten.league.finance.LedgerCategory;
+import org.merrihurst.subtletungsten.league.sport.Sport;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
 import org.merrihurst.subtletungsten.model.league.PlayerPerformance;
 import org.merrihurst.subtletungsten.persistence.CareerStore.CareerStoreException;
 import org.merrihurst.subtletungsten.persistence.CareerStore.StoredResult;
 import org.merrihurst.subtletungsten.persistence.CareerStore.StoredSnapshot;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.module.SimpleModule;
@@ -63,15 +64,22 @@ public final class CareerMapper {
     public static final String OUTDATED = "That career was saved by an older version of the game, which this one can't"
             + " carry on";
 
+    /**
+     * The sport this app plays, which a career read back is given, since it isn't saved.
+     */
+    private static final Sport SPORT = CricketSport.SPORT;
+
     private static final JsonMapper JSON = JsonMapper.builder()
+            // A career's sport is the app's, not the save's
+            .addMixIn(Career.class, UnsavedSport.class)
             .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
             // A component left out of the JSON reads as 0 or false rather than being refused, so that a record's
             // constructor can fill it in (see the loan ids)
             .disable(DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES)
             .addModule(CompactRecords.module())
-            .addModule(Divisions.module(CountyPyramid.PYRAMID))
+            .addModule(Divisions.module(SPORT.pyramid()))
             .addModule(AthleteCodec.cricket())
-            .addModule(ExtensionStates.module(CricketExtensions.ALL))
+            .addModule(ExtensionStates.module(SPORT.extensions()))
             // Cricket brings no ledger lines of its own yet, so the career's are all there are
             .addModule(LedgerLines.module(List.of(LedgerCategory.values())))
             // A result's detail and a player's figures are the sport's own, which the career's core can't name; this
@@ -82,6 +90,10 @@ public final class CareerMapper {
             .build();
 
     private CareerMapper() {
+    }
+
+    @JsonIgnoreProperties("sport")
+    private abstract static class UnsavedSport {
     }
 
     /**
@@ -110,7 +122,7 @@ public final class CareerMapper {
     public static Career decode(StoredSnapshot snapshot) {
         refuseUnread(snapshot.formatVersion());
         try {
-            return JSON.readValue(decompress(snapshot.data()), Career.class);
+            return JSON.readValue(decompress(snapshot.data()), Career.class).withSport(SPORT);
         } catch (CareerStoreException e) {
             throw e;
         } catch (RuntimeException e) {
@@ -147,7 +159,7 @@ public final class CareerMapper {
         return Base64.getEncoder().encodeToString(bytes.toByteArray());
     }
 
-    private static String decompress(String data) {
+    static String decompress(String data) {
         try (GZIPInputStream gzip = new GZIPInputStream(new ByteArrayInputStream(Base64.getDecoder().decode(data)))) {
             return new String(gzip.readAllBytes(), StandardCharsets.UTF_8);
         } catch (IOException | IllegalArgumentException e) {

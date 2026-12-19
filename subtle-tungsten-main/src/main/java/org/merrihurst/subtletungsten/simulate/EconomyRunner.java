@@ -19,7 +19,7 @@ import org.merrihurst.subtletungsten.league.competition.Standing;
 import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.cricket.CricketAthletes;
 import org.merrihurst.subtletungsten.league.cricket.CricketLineUp;
-import org.merrihurst.subtletungsten.league.cricket.CricketPlayerModel;
+import org.merrihurst.subtletungsten.league.cricket.CricketSport;
 import org.merrihurst.subtletungsten.league.cricket.FixtureSimulator;
 import org.merrihurst.subtletungsten.league.finance.Administration;
 import org.merrihurst.subtletungsten.league.finance.LedgerCategory;
@@ -107,7 +107,7 @@ public final class EconomyRunner {
         PlayerGenerator players = new PlayerGenerator(CricketAthletes.INSTANCE);
         ComputerChoices computer = new ComputerChoices(clubs, CricketLineUp.INSTANCE);
         FixtureSimulator simulator = new FixtureSimulator(new RainForecast());
-        return new CareerEngine(clubs, new YoungPlayers(players), new CricketPlayerModel(),
+        return new CareerEngine(clubs, new YoungPlayers(players), CricketSport.SPORT,
                 new WorldGenerator(players),
                 simulator, simulator, new PreHistoryBeginnings(new PreHistory(players), clubs),
                 computer, new UserClubChoices(computer));
@@ -267,7 +267,7 @@ public final class EconomyRunner {
         List<FixtureResult> results = new ArrayList<>(career.competition().results());
         results.addAll(lastWeek);
         List<EconomyReport.Shares> shares = new ArrayList<>();
-        career.competition().members().forEach((division, members) -> {
+        career.competition().members(career.sport().pyramid()).forEach((division, members) -> {
             if (members.size() < 2) {
                 return;
             }

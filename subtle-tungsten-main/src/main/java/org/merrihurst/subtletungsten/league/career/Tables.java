@@ -1,11 +1,9 @@
 package org.merrihurst.subtletungsten.league.career;
 
-import org.merrihurst.subtletungsten.league.cricket.CricketTable;
 import org.merrihurst.subtletungsten.league.competition.LeagueTable;
 import org.merrihurst.subtletungsten.league.competition.PointsDeduction;
 import org.merrihurst.subtletungsten.league.competition.PointsSystem;
 import org.merrihurst.subtletungsten.league.competition.Standing;
-import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
@@ -82,8 +80,8 @@ public final class Tables {
                 .map(SeasonDeduction::deduction)
                 .toList();
         // Lots are drawn from the same generator each time, so a table never reorders between looks
-        return LeagueTable.of(division, competition.members().get(division), competition.fixtures(),
-                results, deductions, POINTS, CricketTable.RULES,
+        return LeagueTable.of(division, competition.members(career.sport().pyramid()).get(division), competition.fixtures(),
+                results, deductions, POINTS, career.sport().table(),
                 Streams.of(career.seed(), Purpose.LOTS, career.season(), 0));
     }
 
@@ -96,7 +94,7 @@ public final class Tables {
      */
     public static Map<Division, LeagueTable> all(Career career, Category category) {
         Map<Division, LeagueTable> tables = new TreeMap<>();
-        for (Division division : CountyPyramid.PYRAMID.of(category)) {
+        for (Division division : career.sport().pyramid().of(category)) {
             tables.put(division, of(career, division));
         }
         return tables;

@@ -7,7 +7,6 @@ import org.merrihurst.subtletungsten.league.board.JobUpdate;
 import org.merrihurst.subtletungsten.league.board.ManagementState;
 import org.merrihurst.subtletungsten.league.commerce.UserFinance;
 import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
-import org.merrihurst.subtletungsten.league.cricket.CricketConditioning;
 import org.merrihurst.subtletungsten.league.cricket.CricketLineUp;
 import org.merrihurst.subtletungsten.league.cricket.FixtureSetup;
 import org.merrihurst.subtletungsten.league.cricket.FixtureSide;
@@ -23,6 +22,7 @@ import org.merrihurst.subtletungsten.league.market.MarketBook;
 import org.merrihurst.subtletungsten.league.market.MarketState;
 import org.merrihurst.subtletungsten.league.squad.PlayerCondition;
 import org.merrihurst.subtletungsten.league.squad.PlayerModel;
+import org.merrihurst.subtletungsten.league.sport.Sport;
 import org.merrihurst.subtletungsten.league.squad.SeasonDays;
 import org.merrihurst.subtletungsten.league.versus.Sides;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
@@ -85,6 +85,7 @@ public final class CareerEngine {
 
     private final ClubRepository repository;
     private final YoungPlayers players;
+    private final Sport sport;
     private final PlayerModel model;
     private final WorldGenerator worlds;
     // The user's own fixtures are cricket matches played in the app, which the simulator sums up and forecasts, while
@@ -97,18 +98,19 @@ public final class CareerEngine {
     private final MoneyObserver observer;
 
     @Autowired
-    public CareerEngine(ClubRepository repository, YoungPlayers players, PlayerModel model, WorldGenerator worlds,
+    public CareerEngine(ClubRepository repository, YoungPlayers players, Sport sport, WorldGenerator worlds,
                         FixtureSimulator simulator, EventPlayer events, Beginnings beginnings, ComputerChoices computer,
                         UserClubChoices user) {
-        this(repository, players, model, worlds, simulator, events, beginnings, computer, user, MoneyObserver.NONE);
+        this(repository, players, sport, worlds, simulator, events, beginnings, computer, user, MoneyObserver.NONE);
     }
 
-    private CareerEngine(ClubRepository repository, YoungPlayers players, PlayerModel model, WorldGenerator worlds,
+    private CareerEngine(ClubRepository repository, YoungPlayers players, Sport sport, WorldGenerator worlds,
                          FixtureSimulator simulator, EventPlayer events, Beginnings beginnings, ComputerChoices computer,
                          UserClubChoices user, MoneyObserver observer) {
         this.repository = repository;
         this.players = players;
-        this.model = model;
+        this.sport = sport;
+        this.model = sport.players();
         this.worlds = worlds;
         this.simulator = simulator;
         this.events = events;
@@ -123,7 +125,7 @@ public final class CareerEngine {
      * which is how the economy report sees what clubs earn and spend
      */
     public CareerEngine observing(MoneyObserver watcher) {
-        return new CareerEngine(repository, players, model, worlds, simulator, events, beginnings, computer, user,
+        return new CareerEngine(repository, players, sport, worlds, simulator, events, beginnings, computer, user,
                 watcher);
     }
 
@@ -178,7 +180,7 @@ public final class CareerEngine {
         Map<Integer, PlayerCondition> conditions = new HashMap<>();
         java.util.stream.Stream.concat(everyone.stream(), amateur.stream().flatMap(r -> r.players().stream()))
                 .sorted(Comparator.comparingInt(LeaguePlayer::id))
-                .forEach(p -> conditions.put(p.id(), CricketConditioning.INSTANCE.atStartOfSeason(form)));
+                .forEach(p -> conditions.put(p.id(), sport.conditioning().atStartOfSeason(form)));
 
         RandomGenerator board = Streams.of(seed, Purpose.BOARD, season, 0);
         // A women's side the user starts at is put among the clubs, and the rest are given managers once they exist
@@ -201,7 +203,7 @@ public final class CareerEngine {
                 new Competition(beginning.divisions(), List.of(), List.of(), List.of(), CupState.start(), List.of(), 1,
                         beginning.honours()),
                 // Nulls for what a new career starts without, which Career fills in, and its id and staff come later
-                money, management, List.of(), List.of(), null, List.of(), null, null, null, null);
+                money, management, List.of(), List.of(), null, List.of(), null, null, null, null, sport);
         career = Groundspeople.found(career);
         career = CoachingStaff.found(career);
         career = Academies.found(career, repository, players, model);

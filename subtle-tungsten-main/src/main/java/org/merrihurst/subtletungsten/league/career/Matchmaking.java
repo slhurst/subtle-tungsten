@@ -1,7 +1,6 @@
 package org.merrihurst.subtletungsten.league.career;
 
 import org.merrihurst.subtletungsten.league.coaches.Coaching;
-import org.merrihurst.subtletungsten.league.cricket.CricketConditioning;
 import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.league.cricket.FixtureSetup;
 import org.merrihurst.subtletungsten.league.cricket.FixtureSide;
@@ -186,7 +185,7 @@ final class Matchmaking {
         for (int id : picked.selection().xi()) {
             Candidate candidate = byId.get(id);
             LeaguePlayer player = candidate.player();
-            int today = CricketConditioning.INSTANCE.matchForm(candidate.condition(), form,
+            int today = career.sport().conditioning().matchForm(candidate.condition(), form,
                     users ? lift + room.formLift(id, squad) : lift);
             xi.add(new LeaguePlayer(player.id(), new Cricketer(Cricketer.player(player).withForm(today)), player.age(), player.nationality(),
                     player.overseas(), player.potential(), player.category(), player.acclaim()));

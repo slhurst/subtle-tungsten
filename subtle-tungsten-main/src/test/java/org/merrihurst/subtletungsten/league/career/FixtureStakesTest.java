@@ -27,7 +27,7 @@ class FixtureStakesTest {
     private long nextId = 1;
 
     private List<Integer> clubs(Division division) {
-        return founded.competition().members().get(division);
+        return founded.competition().members(CountyPyramid.PYRAMID).get(division);
     }
 
     private Fixture fixture(Division division, CompetitionFormat format, int home, int away) {

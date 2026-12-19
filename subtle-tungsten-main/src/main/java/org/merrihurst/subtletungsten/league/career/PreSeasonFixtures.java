@@ -22,7 +22,7 @@ final class PreSeasonFixtures implements PreSeasonStep {
     public Career apply(Career career, List<NewsItem> news) {
         int season = career.season();
         Competition competition = career.competition();
-        List<Fixture> fixtures = scheduler.schedule(season, competition.members(),
+        List<Fixture> fixtures = scheduler.schedule(season, competition.members(career.sport().pyramid()),
                 new Clubs(repository, career).rivalries(),
                 competition.lastFourDay(), competition.nextFixtureId(),
                 Streams.of(career.seed(), Purpose.SCHEDULE, season, 0));

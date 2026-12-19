@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.league.career;
 
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.league.cricket.CricketSport;
 import org.merrihurst.subtletungsten.league.market.Bid;
 import org.merrihurst.subtletungsten.league.market.PersonalTerms;
 import org.merrihurst.subtletungsten.model.league.Contract;
@@ -22,7 +23,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class ClubBusinessTest {
 
     private static final CareerEngine ENGINE = Worlds.ENGINE;
-    private static final UserMarket MARKET = new UserMarket(Worlds.CLUBS);
+    private static final UserMarket MARKET = new UserMarket(Worlds.CLUBS, CricketSport.SPORT);
     private static final int KENT = 18;
 
     private static Advance carryOn(Career career) {

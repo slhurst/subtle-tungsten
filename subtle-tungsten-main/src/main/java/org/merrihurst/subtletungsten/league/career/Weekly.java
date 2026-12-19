@@ -1,7 +1,6 @@
 package org.merrihurst.subtletungsten.league.career;
 
 import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
-import org.merrihurst.subtletungsten.league.cricket.CricketConditioning;
 import org.merrihurst.subtletungsten.league.cricket.FixtureSetup;
 import org.merrihurst.subtletungsten.league.cricket.FixtureSimulator;
 import org.merrihurst.subtletungsten.league.cricket.Injuries;
@@ -146,11 +145,11 @@ final class Weekly {
                 Set<Integer> hurt = playedFixture == null ? preparedHurt.getOrDefault(fixture.id(), Set.of())
                         : playedFixture.injured();
                 full.put(fixture.id(), result);
-                Map<Integer, PlayerCondition> after = CricketConditioning.INSTANCE.afterFixture(conditions, everyone,
+                Map<Integer, PlayerCondition> after = career.sport().conditioning().afterFixture(conditions, everyone,
                         fixture, result, medicalShares);
                 conditions.clear();
                 conditions.putAll(after);
-                injure(conditions, everyone, result, hurt, medical, injuries(career, fixture));
+                injure(career, conditions, everyone, result, hurt, medical, injuries(career, fixture));
                 records = new HashMap<>(CareerRecord.after(records, fixture, result));
                 accolades = Accolade.after(accolades, fixture, result);
             }
@@ -236,11 +235,11 @@ final class Weekly {
                 }
                 decided.add(new DecidedFixture(playedFixture.result(), playedFixture.injured()));
                 FixtureResult result = playedFixture.result();
-                Map<Integer, PlayerCondition> after = CricketConditioning.INSTANCE.afterFixture(conditions, everyone,
+                Map<Integer, PlayerCondition> after = career.sport().conditioning().afterFixture(conditions, everyone,
                         fixture, result, medicalShares);
                 conditions.clear();
                 conditions.putAll(after);
-                injure(conditions, everyone, result, playedFixture.injured(), medical, injuries(career, fixture));
+                injure(career, conditions, everyone, result, playedFixture.injured(), medical, injuries(career, fixture));
             }
         }
         // The women's players are none of the men's, so their week waits on none of the men's fixtures
@@ -306,10 +305,10 @@ final class Weekly {
         return Streams.of(career.seed(), Purpose.INJURIES, career.season(), fixture.week(), fixture.id());
     }
 
-    private static void injure(Map<Integer, PlayerCondition> conditions, Map<Integer, LeaguePlayer> everyone,
+    private static void injure(Career career, Map<Integer, PlayerCondition> conditions, Map<Integer, LeaguePlayer> everyone,
                                FixtureResult result, Set<Integer> hurt, Map<Integer, Long> medical,
                                RandomGenerator random) {
-        Map<Integer, PlayerCondition> after = CricketConditioning.INSTANCE.injuries(conditions, everyone, result, hurt,
+        Map<Integer, PlayerCondition> after = career.sport().conditioning().injuries(conditions, everyone, result, hurt,
                 medical, random);
         conditions.clear();
         conditions.putAll(after);
