@@ -105,7 +105,8 @@ public final class UserMarket {
      * @param interest what the user's scouts think of his interest in joining, which is what the user is told
      */
     public record Listing(LeaguePlayer player, StatBook.Part role, int ability, Integer clubId, String club,
-                          Contract contract, long value, long asking, long wage, Optional<String> barred, Scouting.Interest interest) {
+                          Contract contract, long value, long asking, long wage, Optional<String> barred,
+                          Scouting.Interest interest) {
     }
 
     /** The orders a search can have whatever the sport, beside its ratings: the best overall, the most promising and

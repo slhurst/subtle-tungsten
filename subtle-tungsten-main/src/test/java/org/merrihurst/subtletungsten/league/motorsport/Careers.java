@@ -1,6 +1,5 @@
 package org.merrihurst.subtletungsten.league.motorsport;
 
-import org.merrihurst.subtletungsten.league.world.GroundGenerator;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.OptionalInt;
@@ -12,6 +11,7 @@ import org.merrihurst.subtletungsten.league.career.ComputerChoices;
 import org.merrihurst.subtletungsten.league.career.Decision;
 import org.merrihurst.subtletungsten.league.career.UserClubChoices;
 import org.merrihurst.subtletungsten.league.career.UserEvents;
+import org.merrihurst.subtletungsten.league.world.GroundGenerator;
 import org.merrihurst.subtletungsten.league.world.PlayerGenerator;
 import org.merrihurst.subtletungsten.league.world.WorldGenerator;
 import org.merrihurst.subtletungsten.league.world.YoungPlayers;

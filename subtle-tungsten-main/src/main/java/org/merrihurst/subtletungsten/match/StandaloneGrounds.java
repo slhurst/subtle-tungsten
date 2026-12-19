@@ -1,7 +1,5 @@
 package org.merrihurst.subtletungsten.match;
 
-import org.merrihurst.subtletungsten.model.ground.CricketGround;
-
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Crowd;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Floodlights;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.MomentGround;
@@ -13,6 +11,8 @@ import org.merrihurst.subtletungsten.engine.moment.Stands;
 import org.merrihurst.subtletungsten.league.world.ClubDirectory;
 import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.Match;
+import org.merrihurst.subtletungsten.model.ground.Boundary;
+import org.merrihurst.subtletungsten.model.ground.CricketGround;
 import org.merrihurst.subtletungsten.model.ground.MatchGround;
 import org.merrihurst.subtletungsten.model.league.Club;
 import org.merrihurst.subtletungsten.model.league.Ground;
@@ -73,6 +73,11 @@ public class StandaloneGrounds {
                 + CricketGround.of(ground).pitchLeaning().label().toLowerCase(Locale.ROOT) + ")");
     }
 
+    private static Boundary rope(Ground ground, boolean women) {
+        Boundary boundary = CricketGround.of(ground).boundary();
+        return women ? boundary.forWomen() : boundary;
+    }
+
     private static String boundary(Venue venue) {
         return Math.round(venue.ground().boundary().meanM()) + " m boundary";
     }
@@ -93,8 +98,8 @@ public class StandaloneGrounds {
         // for the one the static data has. No two grounds share both, and if two ever did, the first's stands would do.
         // A women's match has the rope brought in
         boolean women = match.category() == Category.WOMEN;
-        return grounds().filter(g -> g.name().equals(ground.name())
-                && (women ? CricketGround.of(g).boundary().forWomen() : CricketGround.of(g).boundary()).equals(ground.boundary())).findFirst().map(g -> {
+        return grounds().filter(g -> g.name().equals(ground.name()) && rope(g, women).equals(ground.boundary()))
+                .findFirst().map(g -> {
             int rope = Math.max(MomentBall.MIN_BOUNDARY_M, (int) Math.round(ground.boundary().meanM()));
             List<Stands.Sized> stands = g.stands().stream()
                     .map(stand -> new Stands.Sized(stand.name(), stand.capacity(), StandState.OPEN, FILL)).toList();

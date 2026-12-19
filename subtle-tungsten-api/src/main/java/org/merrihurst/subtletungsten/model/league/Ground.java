@@ -19,7 +19,8 @@ public record Ground(int clubId, String name, List<Stand> stands, boolean floodl
      */
     public interface Playing {
         /**
-         * A ground nothing of the sport reads, such as a team's factory.
+         * A ground nothing of the sport reads, such as a team's factory. It holds nothing to save: a sport whose
+         * careers are saved maps {@code Playing} to its own record, as cricket's app does, and its grounds hold that.
          */
         Playing NONE = new Playing() {
         };

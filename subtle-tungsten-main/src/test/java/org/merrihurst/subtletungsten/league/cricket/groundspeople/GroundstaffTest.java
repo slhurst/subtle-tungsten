@@ -1,8 +1,8 @@
 package org.merrihurst.subtletungsten.league.cricket.groundspeople;
 
 import org.junit.jupiter.api.Test;
-import org.merrihurst.subtletungsten.model.pitch.Groundsperson;
 import org.merrihurst.subtletungsten.model.league.GroundspersonContract;
+import org.merrihurst.subtletungsten.model.pitch.Groundsperson;
 import org.merrihurst.subtletungsten.model.pitch.PitchType;
 
 import java.util.List;

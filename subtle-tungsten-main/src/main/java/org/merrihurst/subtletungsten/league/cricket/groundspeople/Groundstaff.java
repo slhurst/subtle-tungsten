@@ -1,8 +1,8 @@
 package org.merrihurst.subtletungsten.league.cricket.groundspeople;
 
 import org.merrihurst.subtletungsten.league.extension.Extension;
-import org.merrihurst.subtletungsten.model.pitch.Groundsperson;
 import org.merrihurst.subtletungsten.model.league.GroundspersonContract;
+import org.merrihurst.subtletungsten.model.pitch.Groundsperson;
 
 import java.util.Comparator;
 import java.util.HashSet;
