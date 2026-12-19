@@ -1,5 +1,8 @@
 package org.merrihurst.subtletungsten.league.cricket;
 
+import org.merrihurst.subtletungsten.league.career.Career;
+import org.merrihurst.subtletungsten.league.career.Clubs;
+import org.merrihurst.subtletungsten.league.market.MarketBook;
 import org.merrihurst.subtletungsten.league.squad.Candidate;
 import org.merrihurst.subtletungsten.league.squad.LineUp;
 import org.merrihurst.subtletungsten.league.squad.Selection;
@@ -36,6 +39,25 @@ public final class CricketLineUp implements LineUp {
     @Override
     public int size() {
         return SquadSelector.XI;
+    }
+
+    @Override
+    public int squadMinimum() {
+        return Squad.MIN_PLAYERS;
+    }
+
+    @Override
+    public int squadMaximum() {
+        return Squad.MAX_PLAYERS;
+    }
+
+    /**
+     * Everyone the club could pick, as its match would find them, from the same matchmaking that sets the match up.
+     */
+    @Override
+    public List<Candidate> candidates(Career career, Clubs clubs, MarketBook book, int clubId, Fixture fixture) {
+        return new Matchmaking(career, clubs, book, _ -> null)
+                .candidates(clubId, fixture, career.squads().conditions());
     }
 
     @Override

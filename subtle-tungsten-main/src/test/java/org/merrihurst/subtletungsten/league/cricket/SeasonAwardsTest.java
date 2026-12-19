@@ -15,7 +15,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class SeasonAwardsTest {
 
     private static SeasonReview review() {
-        return Worlds.afterFirstSeason().competition().honours().getLast().review();
+        return SeasonReview.of(Worlds.afterFirstSeason().competition().honours().getLast());
     }
 
     private static SeasonReview.DivisionAwards top() {
@@ -25,7 +25,7 @@ class SeasonAwardsTest {
     @Test
     void everyDivisionOfBothPyramidsHasItsAwards() {
         List<Division> awarded = java.util.stream.Stream.concat(review().divisionAwards().stream(),
-                        Worlds.afterFirstSeason().women().competition().honours().getLast().review().divisionAwards()
+                        SeasonReview.of(Worlds.afterFirstSeason().women().competition().honours().getLast()).divisionAwards()
                                 .stream())
                 .map(SeasonReview.DivisionAwards::division).toList();
         assertEquals(CountyPyramid.PYRAMID.divisions(), awarded);

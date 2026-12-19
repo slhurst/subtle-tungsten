@@ -33,6 +33,16 @@ class SquadOrderTest {
     /** A sport's book of two ratings, so the orders are seen to come from whatever the sport rates. */
     private static final StatBook BOOK = new StatBook() {
         @Override
+        public List<Part> parts() {
+            return List.of(new Part("DRIVER", "Driver"));
+        }
+
+        @Override
+        public Part part(LeaguePlayer player) {
+            return parts().getFirst();
+        }
+
+        @Override
         public List<Rating> ratings() {
             return List.of(PACE, CRAFT);
         }

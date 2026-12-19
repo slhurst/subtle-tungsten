@@ -85,8 +85,8 @@ class UserMarketTest {
         String name = all.get(5).player().name();
         assertTrue(MARKET.search(career, new UserMarket.Search(name.substring(1, 5).toUpperCase(), null, 0, false))
                 .stream().anyMatch(l -> l.player().name().equals(name)));
-        assertTrue(MARKET.search(career, new UserMarket.Search(null, Role.KEEPER, 25, false)).stream()
-                .allMatch(l -> l.role() == Role.KEEPER && l.player().age() <= 25));
+        assertTrue(MARKET.search(career, new UserMarket.Search(null, "KEEPER", 25, false)).stream()
+                .allMatch(l -> l.role().equals(Role.KEEPER.part()) && l.player().age() <= 25));
         List<UserMarket.Listing> free = MARKET.search(career, new UserMarket.Search(null, null, 0, true));
         assertTrue(free.stream().allMatch(l -> l.contract() == null && l.club() == null && l.asking() == 0));
         assertEquals(KENT, MARKET.means(career) == null ? 0 : KENT);

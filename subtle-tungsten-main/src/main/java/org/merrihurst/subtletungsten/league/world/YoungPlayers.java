@@ -4,7 +4,6 @@ import org.merrihurst.subtletungsten.league.squad.YoungPlayerGenerator;
 import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.model.league.Region;
-import org.springframework.stereotype.Component;
 
 import java.util.Objects;
 import java.util.Set;
@@ -17,7 +16,6 @@ import java.util.random.RandomGenerator;
  * free agents are below it. A {@link YoungPlayerGenerator} has to know the career's names and next player id, so a
  * career asks for its own with {@link #forCareer}, and passes the same to {@link #stopgap}.
  */
-@Component
 public final class YoungPlayers {
     /** Where a club is and whether it's Welsh, which is what weights a youngster's name and nationality. */
     public record Origin(Region region, boolean welsh) {

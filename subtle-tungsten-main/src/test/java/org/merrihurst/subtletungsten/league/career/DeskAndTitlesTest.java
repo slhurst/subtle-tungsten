@@ -33,7 +33,7 @@ class DeskAndTitlesTest {
 
     @Test
     void savedFiltersGoWithTheUserToAnotherClub() {
-        SavedFilter filter = new SavedFilter("Quicks", new UserMarket.Search("", Role.PACE, 0, false));
+        SavedFilter filter = new SavedFilter("Quicks", new UserMarket.Search("", "PACE", 0, false));
         Career saved = CAREER.withSquads(CAREER.squads().withDesk(CAREER.squads().desk().withFilter(filter)));
 
         Career resigned = Worlds.ENGINE.resign(saved);
@@ -89,8 +89,8 @@ class DeskAndTitlesTest {
         String name = found.getFirst().player().name().toLowerCase();
         assertTrue(market.search(CAREER, new UserMarket.Search(name, null, 0, false)).stream()
                 .anyMatch(l -> l.player().id() == found.getFirst().player().id()));
-        assertTrue(market.search(CAREER, new UserMarket.Search("", Role.KEEPER, 0, false)).stream()
-                .allMatch(l -> l.role() == Role.KEEPER));
+        assertTrue(market.search(CAREER, new UserMarket.Search("", "KEEPER", 0, false)).stream()
+                .allMatch(l -> l.role().equals(Role.KEEPER.part())));
     }
 
     @Test

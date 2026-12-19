@@ -30,8 +30,6 @@ import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -51,7 +49,6 @@ import java.util.stream.Stream;
  * Founds careers and moves them on. It holds no career: every call is given one and returns the next, so it can't be
  * in the middle of anything, and never needs a lock.
  */
-@Component
 public final class CareerEngine {
 
     /**
@@ -79,7 +76,6 @@ public final class CareerEngine {
     private final UserClubChoices user;
     private final MoneyObserver observer;
 
-    @Autowired
     public CareerEngine(ClubDirectory repository, YoungPlayers players, Sport sport, WorldGenerator worlds,
                         EventPlayer events, IncomeSource income, Beginnings beginnings,
                         ComputerChoices computer, UserClubChoices user) {

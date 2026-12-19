@@ -241,7 +241,7 @@ public class SquadController {
                 : !r.available() ? "At work" : "Fit";
         String contract = (r.contract().fullTime() ? "Full-time" : "Part-time") + " to " + r.contract().expirySeason()
                 + ", " + CareerPages.pounds(r.contract().annualWage()) + " a year";
-        return new PlayerRow(p.id(), p.name(), MarketController.roleLabel(r.role()), p.age(), p.nationality(),
+        return new PlayerRow(p.id(), p.name(), r.role().label(), p.age(), p.nationality(),
                 p.overseas(), r.ability(), career.sport().statBook().rate(p), contract, r.contract().fullTime(),
                 r.expiring(), r.borrowed(), lentOut,
                 String.format("%+d", r.form()), r.confidence(), morale(career, p.id()), r.tiredness(), r.risk().label(), status, !r.pickable(),

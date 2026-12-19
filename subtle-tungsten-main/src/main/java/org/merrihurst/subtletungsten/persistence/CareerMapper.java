@@ -1,9 +1,11 @@
 package org.merrihurst.subtletungsten.persistence;
 
 import org.merrihurst.subtletungsten.league.career.Career;
+import org.merrihurst.subtletungsten.league.career.Honour;
 import org.merrihurst.subtletungsten.league.cricket.CricketFigures;
 import org.merrihurst.subtletungsten.league.cricket.CricketSport;
 import org.merrihurst.subtletungsten.league.cricket.ScoreSummary;
+import org.merrihurst.subtletungsten.league.cricket.SeasonReview;
 import org.merrihurst.subtletungsten.league.finance.LedgerCategory;
 import org.merrihurst.subtletungsten.league.sport.Sport;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
@@ -102,7 +104,8 @@ public final class CareerMapper {
             // app's sport is cricket
             .addModule(new SimpleModule("Cricket")
                     .addAbstractTypeMapping(FixtureResult.Detail.class, ScoreSummary.class)
-                    .addAbstractTypeMapping(PlayerPerformance.Figures.class, CricketFigures.class))
+                    .addAbstractTypeMapping(PlayerPerformance.Figures.class, CricketFigures.class)
+                    .addAbstractTypeMapping(Honour.Review.class, SeasonReview.class))
             .build();
 
     private CareerMapper() {

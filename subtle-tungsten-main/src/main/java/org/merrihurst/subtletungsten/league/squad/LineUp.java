@@ -1,5 +1,8 @@
 package org.merrihurst.subtletungsten.league.squad;
 
+import org.merrihurst.subtletungsten.league.career.Career;
+import org.merrihurst.subtletungsten.league.career.Clubs;
+import org.merrihurst.subtletungsten.league.market.MarketBook;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 
 import java.util.List;
@@ -40,5 +43,33 @@ public interface LineUp {
      */
     default Optional<String> refusal(Selection selection, Map<Integer, Candidate> players) {
         return Optional.empty();
+    }
+
+    /**
+     * @return the fewest players a squad named for an event has, the side and those who travel with it; the side
+     * alone unless the sport says otherwise
+     */
+    default int squadMinimum() {
+        return size();
+    }
+
+    /**
+     * @return the most players a squad named for an event has
+     */
+    default int squadMaximum() {
+        return squadMinimum();
+    }
+
+    /**
+     * Everyone a club could pick from for an event, as the event would find them: with their condition and whether
+     * they're free on the day. It's what the user picks their side from, so a sport whose user picks nobody needn't
+     * say, and has none.
+     *
+     * @param career the career as it stands
+     * @param clubs  its clubs
+     * @param book   its market, which says who is under contract where
+     */
+    default List<Candidate> candidates(Career career, Clubs clubs, MarketBook book, int clubId, Fixture fixture) {
+        return List.of();
     }
 }

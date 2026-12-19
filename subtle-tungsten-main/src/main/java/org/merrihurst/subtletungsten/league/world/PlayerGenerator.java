@@ -4,7 +4,6 @@ import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.Athlete;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.model.league.Region;
-import org.springframework.stereotype.Component;
 
 import java.util.Set;
 import java.util.random.RandomGenerator;
@@ -13,7 +12,6 @@ import java.util.random.RandomGenerator;
  * Makes up one player at a time: a squad's, or a youngster in a club's youth intake. Who they are and how good they're
  * meant to be is the world's; their attributes are their sport's ({@link AthleteGenerator}).
  */
-@Component
 public final class PlayerGenerator {
     private static final int YOUNGEST = 16;
     private static final int OLDEST_YOUTH = 19;

@@ -29,6 +29,19 @@ final class Timing implements StatBook {
         return List.of(new Rated(PACE, driver.pace()), new Rated(RACECRAFT, driver.racecraft()));
     }
 
+    /** A motorsport's one part: everyone drives. */
+    private static final Part DRIVER = new Part("DRIVER", "Driver");
+
+    @Override
+    public List<Part> parts() {
+        return List.of(DRIVER);
+    }
+
+    @Override
+    public Part part(LeaguePlayer player) {
+        return DRIVER;
+    }
+
     @Override
     public String speciality(LeaguePlayer player) {
         return "driver";

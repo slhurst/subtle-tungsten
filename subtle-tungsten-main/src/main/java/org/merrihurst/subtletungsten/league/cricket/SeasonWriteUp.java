@@ -27,13 +27,13 @@ public final class SeasonWriteUp {
      * @return the paragraphs, none for a season that kept no review
      */
     public static List<String> of(Honour honour, Optional<UserSeason> yours, Clubs names) {
-        if (honour.review() == null) {
+        if (SeasonReview.of(honour) == null) {
             return List.of();
         }
         List<String> paragraphs = new ArrayList<>();
         honours(honour, names).ifPresent(paragraphs::add);
         movement(honour, names).ifPresent(paragraphs::add);
-        players(honour.review(), names).ifPresent(paragraphs::add);
+        players(SeasonReview.of(honour), names).ifPresent(paragraphs::add);
         yours.map(season -> yours(season, honour, names)).ifPresent(paragraphs::add);
         return List.copyOf(paragraphs);
     }
@@ -41,7 +41,7 @@ public final class SeasonWriteUp {
     private static Optional<String> honours(Honour honour, Clubs names) {
         List<String> said = new ArrayList<>();
         Integer champions = honour.champions().get(CountyPyramid.ONE);
-        List<SeasonReview.Row> top = honour.review().tables().getOrDefault(CountyPyramid.ONE, List.of());
+        List<SeasonReview.Row> top = SeasonReview.of(honour).tables().getOrDefault(CountyPyramid.ONE, List.of());
         if (champions != null) {
             String name = names.club(champions).name();
             if (top.size() > 1) {
@@ -98,7 +98,7 @@ public final class SeasonWriteUp {
         String club = names.club(season.clubId()).name();
         List<String> said = new ArrayList<>();
         String finish = BoardReport.ordinal(season.finalPosition()) + " of " + season.clubsInDivision();
-        Optional<SeasonReview.Row> row = honour.review().tables().getOrDefault(season.division(), List.of()).stream()
+        Optional<SeasonReview.Row> row = SeasonReview.of(honour).tables().getOrDefault(season.division(), List.of()).stream()
                 .filter(r -> r.clubId() == season.clubId()).findFirst();
         said.add(club + " finished " + finish + " in " + season.division().inSentence()
                 + row.map(r -> ", winning " + r.won() + " and losing " + r.lost() + " of " + r.played()).orElse("")

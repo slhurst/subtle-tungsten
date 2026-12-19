@@ -4,8 +4,6 @@ import org.merrihurst.subtletungsten.league.board.Appointment;
 import org.merrihurst.subtletungsten.league.board.JobMarket;
 import org.merrihurst.subtletungsten.league.board.SeasonTargets;
 import org.merrihurst.subtletungsten.league.board.WageRequest;
-import org.merrihurst.subtletungsten.league.cricket.Cricketer;
-import org.merrihurst.subtletungsten.league.cricket.Role;
 import org.merrihurst.subtletungsten.league.finance.ClubFinances;
 import org.merrihurst.subtletungsten.league.market.Bid;
 import org.merrihurst.subtletungsten.league.market.BidResponse;
@@ -24,7 +22,6 @@ import org.merrihurst.subtletungsten.league.world.ClubDirectory;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.model.league.Contract;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
-import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -42,7 +39,6 @@ import java.util.OptionalInt;
  * may take less than they ask, but offered too little {@value #PATIENCE} times in a week they stop haggling, which is
  * all that such an offer changes in the career.
  */
-@Component
 public final class UserMarket {
 
     /**
@@ -108,7 +104,7 @@ public final class UserMarket {
      * @param barred   why he won't join the user's club, if he won't, which the user isn't told until they ask him
      * @param interest what the user's scouts think of his interest in joining, which is what the user is told
      */
-    public record Listing(LeaguePlayer player, Role role, int ability, Integer clubId, String club, Contract contract,
+    public record Listing(LeaguePlayer player, StatBook.Part role, int ability, Integer clubId, String club, Contract contract,
                           long value, long asking, long wage, Optional<String> barred, Scouting.Interest interest) {
     }
 
@@ -121,6 +117,7 @@ public final class UserMarket {
      *
      * @param name     part of the player's name
      * @param maxAge   the oldest wanted, or 0 for any
+     * @param role     the key of the {@linkplain StatBook#parts() part} wanted, or {@code null} for any
      * @param freeOnly whether only players without a club are wanted
      * @param minimums the lowest figure wanted in each of the sport's {@linkplain StatBook#searched() searched}
      *                 ratings that has one, by the rating's key. A player for whom a rating means nothing, as keeping
@@ -132,7 +129,7 @@ public final class UserMarket {
      * @param maxWage  the most a year wanted to be paid in wages, by what the player {@linkplain #demand asks} of
      *                 the user's club, or 0 for any
      */
-    public record Search(String name, Role role, int maxAge, boolean freeOnly, Map<String, Integer> minimums,
+    public record Search(String name, String role, int maxAge, boolean freeOnly, Map<String, Integer> minimums,
                          String order, Scouting.Interest interest, long maxWage) {
 
         public Search {
@@ -143,7 +140,7 @@ public final class UserMarket {
         /**
          * A search for players at any wage.
          */
-        public Search(String name, Role role, int maxAge, boolean freeOnly, Map<String, Integer> minimums,
+        public Search(String name, String role, int maxAge, boolean freeOnly, Map<String, Integer> minimums,
                       String order, Scouting.Interest interest) {
             this(name, role, maxAge, freeOnly, minimums, order, interest, 0);
         }
@@ -151,7 +148,7 @@ public final class UserMarket {
         /**
          * A search with no minimum ratings or interest, the best players first.
          */
-        public Search(String name, Role role, int maxAge, boolean freeOnly) {
+        public Search(String name, String role, int maxAge, boolean freeOnly) {
             this(name, role, maxAge, freeOnly, Map.of(), "ABILITY", null);
         }
 
@@ -296,7 +293,7 @@ public final class UserMarket {
                     || search.freeOnly() && contract.isPresent()
                     || search.maxAge() > 0 && player.age() > search.maxAge()
                     || !name.isEmpty() && !player.name().toLowerCase().contains(name)
-                    || search.role() != null && Role.of(Cricketer.player(player)) != search.role()
+                    || search.role() != null && !ratings.part(player).key().equals(search.role())
                     || !search.wants(player, ratings)
                     || search.maxWage() > 0 && book.demand(player.id(), me).annualWage() > search.maxWage()
                     || search.interest() != null && !Scouting.impression(career, book, player.id(), me)
@@ -320,7 +317,7 @@ public final class UserMarket {
     private Listing listing(Career career, MarketBook book, LeaguePlayer player, int me) {
         Optional<Contract> contract = book.contract(player.id());
         Integer club = contract.map(Contract::clubId).orElse(null);
-        return new Listing(player, Role.of(Cricketer.player(player)), PlayerValuation.ability(player), club,
+        return new Listing(player, ratings.part(player), PlayerValuation.ability(player), club,
                 // A woman's club is a side, which only the career's own view of the clubs can name
                 club == null ? null : new Clubs(repository, career).club(club).name(), contract.orElse(null), book.value(player.id()),
                 club == null ? 0 : book.askingPrice(player.id()), book.demand(player.id(), me).annualWage(),

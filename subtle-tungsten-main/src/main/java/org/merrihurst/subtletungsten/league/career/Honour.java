@@ -1,6 +1,5 @@
 package org.merrihurst.subtletungsten.league.career;
 
-import org.merrihurst.subtletungsten.league.cricket.SeasonReview;
 import org.merrihurst.subtletungsten.league.competition.ClubMove;
 import org.merrihurst.subtletungsten.model.league.Division;
 
@@ -16,7 +15,14 @@ import java.util.Map;
  *                  which kept only the order
  */
 public record Honour(int season, Map<Division, Integer> champions, int cupWinner, List<ClubMove> moves,
-                     SeasonReview review) {
+                     Honour.Review review) {
+
+    /**
+     * What a sport keeps of a finished season beyond its order: cricket's final tables and players of the year. The
+     * core only stores it, so each sport reads back its own.
+     */
+    public interface Review {
+    }
 
     public Honour(int season, Map<Division, Integer> champions, int cupWinner, List<ClubMove> moves) {
         this(season, champions, cupWinner, moves, null);

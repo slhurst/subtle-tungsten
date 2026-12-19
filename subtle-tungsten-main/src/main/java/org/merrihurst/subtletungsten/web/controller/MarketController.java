@@ -29,7 +29,6 @@ import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.ModelAndView;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -173,15 +172,15 @@ public class MarketController {
         /**
          * @return whether anything has been asked for, without which the free agents are shown
          */
-        boolean asked(Map<String, Integer> minimums) {
-            return search != null || q != null || MarketController.role(role) != null || positive(maxAge)
+        boolean asked(StatBook book, Map<String, Integer> minimums) {
+            return search != null || q != null || MarketController.role(book, role) != null || positive(maxAge)
                     || Boolean.TRUE.equals(free) || !minimums.isEmpty() || maxWage != null && maxWage > 0
                     || sort != null || MarketController.interest(interest) != null;
         }
 
-        UserMarket.Search toSearch(Map<String, Integer> minimums, String order) {
+        UserMarket.Search toSearch(StatBook book, Map<String, Integer> minimums, String order) {
             String name = q == null ? "" : q.substring(0, Math.min(q.length(), LONGEST_SEARCHED_NAME));
-            return new UserMarket.Search(name, MarketController.role(role), orNone(maxAge),
+            return new UserMarket.Search(name, MarketController.role(book, role), orNone(maxAge),
                     Boolean.TRUE.equals(free), minimums, order, MarketController.interest(interest),
                     maxWage == null ? 0 : Math.max(0, maxWage));
         }
@@ -256,8 +255,8 @@ public class MarketController {
         }
         StatBook book = career.sport().statBook();
         Map<String, Integer> minimums = minimums(book, sent);
-        boolean showing = form.asked(minimums);
-        UserMarket.Search asked = form.toSearch(minimums, order(form.sort()));
+        boolean showing = form.asked(book, minimums);
+        UserMarket.Search asked = form.toSearch(book, minimums, order(form.sort()));
         if (!showing && !full) {
             // Coming back to the market finds it as it was left
             Optional<String> last = LastSearch.recall(career, request);
@@ -280,8 +279,8 @@ public class MarketController {
         List<Found> shownFound = found.stream().map(l -> found(book, l, search.order())).toList();
         return PageModel.view("careerMarket", new MarketPage(CareerPages.menu(CareerPages.Page.MARKET, career),
                 windowText(career), UserMarket.window(career).isPresent(), search.name(),
-                shown(search.maxAge()), showing && search.freeOnly(), Arrays.stream(Role.values())
-                .map(r -> new RoleChoice(r.name(), roleLabel(r), r == search.role())).toList(),
+                shown(search.maxAge()), showing && search.freeOnly(), book.parts().stream()
+                .map(r -> new RoleChoice(r.key(), r.label(), r.key().equals(search.role()))).toList(),
                 book.searched().stream().map(r -> new Minimum(minimumParam(r),
                         capitalised(r.noun()) + " at least", shown(search.minimum(r.key())))).toList(),
                 shown(search.maxWage()), orders(book).stream()
@@ -314,7 +313,7 @@ public class MarketController {
         Map<String, String> params = new LinkedHashMap<>();
         params.put("search", "1");
         params.put("q", search.name() == null ? "" : search.name());
-        params.put("role", search.role() == null ? "" : search.role().name());
+        params.put("role", search.role() == null ? "" : search.role());
         params.put("maxAge", String.valueOf(search.maxAge()));
         if (search.freeOnly()) {
             params.put("free", "true");
@@ -347,7 +346,7 @@ public class MarketController {
         }
         // There's no career read here, and the market's ratings are the sport's
         StatBook book = market.ratings();
-        UserMarket.Search search = form.toSearch(minimums(book, sent), order(form.sort()));
+        UserMarket.Search search = form.toSearch(book, minimums(book, sent), order(form.sort()));
         try {
             club.saveFilter(clientId, new SavedFilter(name, search));
         } catch (IllegalStateException e) {
@@ -367,15 +366,15 @@ public class MarketController {
         return new ModelAndView(CareerNotices.Done.FILTER_DELETED.redirect("/career/market"));
     }
 
-    private static Role role(String name) {
+    /**
+     * @return the key of the sport's part the search asks for, or null for any
+     */
+    private static String role(StatBook book, String name) {
         if (name == null || name.isBlank()) {
             return null;
         }
-        try {
-            return Role.valueOf(name);
-        } catch (IllegalArgumentException e) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No role " + name);
-        }
+        return book.part(name).map(StatBook.Part::key)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "No role " + name));
     }
 
     /**
@@ -434,15 +433,7 @@ public class MarketController {
     }
 
     static String roleLabel(Role role) {
-        return switch (role) {
-            case KEEPER -> "Keeper";
-            case BATTER -> "Batter";
-            case BATTING_ALL_ROUNDER -> "Batting all-rounder";
-            case TRUE_ALL_ROUNDER -> "All-rounder";
-            case BOWLING_ALL_ROUNDER -> "Bowling all-rounder";
-            case PACE -> "Pace bowler";
-            case SPIN -> "Spin bowler";
-        };
+        return role.label();
     }
 
     static String windowText(Career career) {
@@ -465,7 +456,7 @@ public class MarketController {
         String contract = c == null ? "Free agent" : (c.fullTime() ? "Full-time" : "Part-time") + " to "
                 + c.expirySeason() + ", " + CareerPages.pounds(c.annualWage());
         Player player = Cricketer.player(l.player());
-        return new Found(l.player().id(), player.name(), roleLabel(l.role()), l.player().age(),
+        return new Found(l.player().id(), player.name(), l.role().label(), l.player().age(),
                 l.player().nationality(), l.player().overseas(), l.ability(),
                 book.scoutCells(l.player()), l.player().potential(),
                 l.club() == null ? "" : l.club(),

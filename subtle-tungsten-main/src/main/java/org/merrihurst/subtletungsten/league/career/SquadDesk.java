@@ -1,8 +1,5 @@
 package org.merrihurst.subtletungsten.league.career;
 
-import org.merrihurst.subtletungsten.league.cricket.Cricketer;
-import org.merrihurst.subtletungsten.league.cricket.Matchmaking;
-import org.merrihurst.subtletungsten.league.cricket.Role;
 import org.merrihurst.subtletungsten.league.market.MarketBook;
 import org.merrihurst.subtletungsten.league.market.PlayerValuation;
 import org.merrihurst.subtletungsten.league.squad.Candidate;
@@ -13,12 +10,11 @@ import org.merrihurst.subtletungsten.league.squad.LineUp;
 import org.merrihurst.subtletungsten.league.squad.PlayerCondition;
 import org.merrihurst.subtletungsten.league.squad.Selection;
 import org.merrihurst.subtletungsten.league.sport.Sport;
+import org.merrihurst.subtletungsten.league.sport.StatBook;
 import org.merrihurst.subtletungsten.league.world.ClubDirectory;
 import org.merrihurst.subtletungsten.model.league.Contract;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
-import org.merrihurst.subtletungsten.model.players.Squad;
-import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -36,7 +32,6 @@ import java.util.stream.Stream;
  * The user's squad: who is in it and how they are, and picking the side for a fixture. Like the engine it holds no
  * career: each call is given one and returns the next.
  */
-@Component
 public final class SquadDesk {
 
     /**
@@ -64,7 +59,7 @@ public final class SquadDesk {
      * @param weeksOut  how many weeks they're out injured as of the next fixture, or 0
      * @param confidence how sure of themselves their form has made them, in words (see {@link #confidence(double)})
      */
-    public record Row(LeaguePlayer player, Contract contract, Role role, int ability, boolean borrowed, boolean expiring,
+    public record Row(LeaguePlayer player, Contract contract, StatBook.Part role, int ability, boolean borrowed, boolean expiring,
                       int form, String tiredness, InjuryRisk risk, boolean available, int weeksOut,
                       String confidence) {
 
@@ -130,7 +125,7 @@ public final class SquadDesk {
         PlayerCondition condition = career.squads().conditions().getOrDefault(player.id(),
                 new PlayerCondition(0, 0, 0, 0, 0)).restedTo(day);
         boolean borrowed = contract.clubId() != clubId;
-        return new Row(player, contract, Role.of(Cricketer.player(player)), PlayerValuation.ability(player), borrowed,
+        return new Row(player, contract, career.sport().statBook().part(player), PlayerValuation.ability(player), borrowed,
                 !borrowed && contract.expirySeason() <= career.season(), (int) Math.round(condition.form()),
                 tiredness(condition.load()), career.sport().conditioning().risk(player, condition.load()),
                 contract.fullTime() || free.getOrDefault(player.id(), true), condition.weeksOut(day),
@@ -151,8 +146,7 @@ public final class SquadDesk {
     }
 
     private Map<Integer, Boolean> availability(Career career, MarketBook book, int clubId, Fixture fixture) {
-        Matchmaking matchmaking = new Matchmaking(career, new Clubs(repository, career), book, _ -> null);
-        return matchmaking.candidates(clubId, fixture, career.squads().conditions()).stream()
+        return career.sport().lineUp().candidates(career, new Clubs(repository, career), book, clubId, fixture).stream()
                 .collect(Collectors.toMap(c -> c.player().id(), Candidate::available));
     }
 
@@ -178,8 +172,7 @@ public final class SquadDesk {
     public List<Candidate> candidates(Career career, Fixture fixture) {
         int clubId = career.userClub().orElseThrow(() -> new IllegalStateException("You have no club"));
         MarketBook book = MarketBook.open(Treasury.sync(career), career.week());
-        Matchmaking matchmaking = new Matchmaking(career, new Clubs(repository, career), book, _ -> null);
-        return matchmaking.candidates(clubId, fixture, career.squads().conditions());
+        return career.sport().lineUp().candidates(career, new Clubs(repository, career), book, clubId, fixture);
     }
 
     /**
@@ -268,7 +261,7 @@ public final class SquadDesk {
         squad.addAll(roster.stream().map(c -> c.player().id()).filter(reserve::contains).toList());
         // The squad needs a minimum, which the computer's order of those ready to play makes up
         for (int id : computer.squad()) {
-            if (squad.size() >= Squad.MIN_PLAYERS) {
+            if (squad.size() >= career.sport().lineUp().squadMinimum()) {
                 break;
             }
             if (!squad.contains(id)) {
@@ -287,7 +280,7 @@ public final class SquadDesk {
         }
         Selection selection;
         try {
-            selection = new Selection(squad.stream().limit(Squad.MAX_PLAYERS).toList(), batting, keeper, captain);
+            selection = new Selection(squad.stream().limit(career.sport().lineUp().squadMaximum()).toList(), batting, keeper, captain);
         } catch (IllegalArgumentException e) {
             // The specialist or captain isn't in the XI, which the selection says
             throw new IllegalArgumentException(e.getMessage(), e);

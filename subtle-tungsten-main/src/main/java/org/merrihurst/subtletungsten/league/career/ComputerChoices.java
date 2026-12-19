@@ -15,7 +15,6 @@ import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.model.league.Contract;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
-import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.Optional;
@@ -25,7 +24,6 @@ import java.util.Optional;
  * crowds keep filling the ground, ticket prices that suit its following and its ground, and the side its sport's
  * {@link LineUp} picks.
  */
-@Component
 public final class ComputerChoices implements ClubChoices {
 
     private final ClubDirectory repository;

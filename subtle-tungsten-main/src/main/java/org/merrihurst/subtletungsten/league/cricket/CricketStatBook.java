@@ -10,6 +10,7 @@ import org.merrihurst.subtletungsten.model.league.PlayerPerformance;
 import org.merrihurst.subtletungsten.model.players.Player;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
@@ -65,6 +66,16 @@ public final class CricketStatBook implements StatBook {
         Player cricketer = Cricketer.player(player);
         return List.of(new Rated(BATTING, cricketer.battingAttributes().overallRating()),
                 new Rated(BOWLING, cricketer.bowlingAttributes().overallRating()));
+    }
+
+    @Override
+    public List<Part> parts() {
+        return Arrays.stream(Role.values()).map(Role::part).toList();
+    }
+
+    @Override
+    public Part part(LeaguePlayer player) {
+        return Role.of(Cricketer.player(player)).part();
     }
 
     @Override

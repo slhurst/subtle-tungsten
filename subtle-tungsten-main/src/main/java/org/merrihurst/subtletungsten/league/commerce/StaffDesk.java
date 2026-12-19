@@ -1,12 +1,13 @@
 package org.merrihurst.subtletungsten.league.commerce;
 
-import org.merrihurst.subtletungsten.engine.Groundkeeping;
 import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.UserEdit;
 import org.merrihurst.subtletungsten.league.finance.StaffBudget;
+import org.merrihurst.subtletungsten.league.sport.Glossary;
 import org.merrihurst.subtletungsten.league.squad.Medical;
 import org.merrihurst.subtletungsten.league.squad.YouthIntake;
 import org.merrihurst.subtletungsten.model.league.Division;
+
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -52,7 +53,8 @@ public final class StaffDesk {
             long usual = kind.of(standard);
             // Coaches can cost more than any line may be set to, as what they're paid isn't set here
             long most = kind == Kind.COACHING ? Math.max(usual * MOST, spending) : usual * MOST;
-            lines.add(new Line(kind, spending, usual, most, effects(kind, spending, usual, division)));
+            lines.add(new Line(kind, spending, usual, most, effects(kind, spending, usual, division,
+                    career.sport().glossary())));
         }
         Optional<Long> headroom = headroom(career, club);
         return new Report(List.copyOf(lines), budget.total(), standard.total(), ceiling(standard, headroom), headroom);
@@ -61,7 +63,8 @@ public final class StaffDesk {
     /**
      * @return what spending this on a line does, against its standard
      */
-    public static List<String> effects(Kind kind, long spending, long standard, Division division) {
+    public static List<String> effects(Kind kind, long spending, long standard, Division division,
+                                       Glossary glossary) {
         return switch (kind) {
             case COACHING -> List.of("Pays the head, batting and bowling coaches, so it follows whom the club hires."
                     + " Better coaches bring players on faster and keep them in better form.");
@@ -81,7 +84,7 @@ public final class StaffDesk {
                                 + " than usual.",
                         "With the coaching, it decides how fast the academy's youngsters grow.");
             }
-            case GROUND_STAFF -> groundEffects(Groundkeeping.of((double) spending / standard));
+            case GROUND_STAFF -> glossary.groundStaff().apply((double) spending / standard);
         };
     }
 
@@ -92,19 +95,6 @@ public final class StaffDesk {
         }
         return "Bowlers carry " + change + "% " + (kept < 1 ? "less" : "more")
                 + " of a match's tiredness into the next than usual.";
-    }
-
-    private static List<String> groundEffects(Groundkeeping keeping) {
-        double reliability = keeping.reliability();
-        if (keeping.isStandard()) {
-            return List.of("The pitch comes out as its type should, and rain holds play up as long as usual.");
-        }
-        long rain = Math.round(Math.abs(1 - keeping.rainFactor()) * 100);
-        String rainText = "Rain holds play up " + rain + "% " + (reliability > 1 ? "less" : "more") + " than usual.";
-        String pitch = reliability > 1
-                ? percent(reliability - 1) + "% of pitches have a crack or patch fewer than their type."
-                : percent(1 - reliability) + "% of pitches have a crack or patch their type doesn't call for.";
-        return List.of(pitch, rainText);
     }
 
     private static long percent(double share) {
