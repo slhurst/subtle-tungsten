@@ -1,6 +1,5 @@
 package org.merrihurst.subtletungsten.league.career;
 
-import org.merrihurst.subtletungsten.league.cricket.Matchmaking;
 import org.merrihurst.subtletungsten.league.finance.Popularity;
 import org.merrihurst.subtletungsten.league.finance.SponsorOffer;
 import org.merrihurst.subtletungsten.league.finance.SponsorSlot;
@@ -23,9 +22,9 @@ import java.util.random.RandomGenerator;
 final class PreSeasonSponsors implements PreSeasonStep {
 
     private final ClubRepository repository;
-    private final Matchmaking.ClubChoicesFor choices;
+    private final ClubChoicesFor choices;
 
-    PreSeasonSponsors(ClubRepository repository, Matchmaking.ClubChoicesFor choices) {
+    PreSeasonSponsors(ClubRepository repository, ClubChoicesFor choices) {
         this.repository = repository;
         this.choices = choices;
     }

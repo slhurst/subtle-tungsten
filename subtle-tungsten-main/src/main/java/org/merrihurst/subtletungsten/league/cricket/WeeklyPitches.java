@@ -15,8 +15,10 @@ import org.merrihurst.subtletungsten.model.league.Groundsperson;
 import org.merrihurst.subtletungsten.model.pitch.PitchType;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -33,13 +35,14 @@ public final class WeeklyPitches implements WeeklyStep {
         Groundstaff staff = career.extension(Groundstaff.EXTENSION);
         List<SeasonDeduction> deductions = new ArrayList<>(career.competition().deductions());
         Set<Long> played = new HashSet<>();
+        Map<Long, Pitches.Order> orders = orders(week);
         for (Fixture fixture : week.fixtures()) {
             FixtureResult result = week.results().get(fixture.id());
             if (result == null) {
                 continue;
             }
             played.add(fixture.id());
-            Pitches.Order order = Objects.requireNonNull(week.pitches().get(fixture.id()),
+            Pitches.Order order = Objects.requireNonNull(orders.get(fixture.id()),
                     () -> "no pitch order for fixture " + fixture.id());
             if (order.groundsperson() == null) {
                 continue;
@@ -76,5 +79,18 @@ public final class WeeklyPitches implements WeeklyStep {
     static int offences(List<SeasonDeduction> deductions, int season, int clubId) {
         return (int) deductions.stream().filter(d -> d.season() == season && d.deduction().clubId() == clubId
                 && PitchInspector.REASON.equals(d.deduction().reason())).count();
+    }
+
+    /**
+     * @return how each of the week's fixtures had its pitch ordered, by fixture id: from the career the week's fixtures
+     * were set up from, and for the user's own from the career as the week began, as the pick page showed them, so
+     * that a pitch is the one it was prepared to whatever the week changed afterwards
+     */
+    private static Map<Long, Pitches.Order> orders(Week week) {
+        Map<Long, Pitches.Order> orders = new HashMap<>(Pitches.of(week.setUp(), week.clubs(), week.fixtures()));
+        Career start = week.start();
+        orders.putAll(Pitches.of(start, week.clubs().of(start), week.fixtures().stream()
+                .filter(f -> start.own().stream().anyMatch(o -> o.fixtureId() == f.id())).toList()));
+        return orders;
     }
 }

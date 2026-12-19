@@ -1,6 +1,5 @@
 package org.merrihurst.subtletungsten.league.career;
 
-import org.merrihurst.subtletungsten.league.cricket.Matchmaking;
 import org.merrihurst.subtletungsten.league.records.Records;
 import org.merrihurst.subtletungsten.league.competition.LeagueTable;
 import org.merrihurst.subtletungsten.league.competition.CompetitionStructure;
@@ -184,14 +183,14 @@ public final class WomensSeason {
      * @param decided those of the week's women's fixtures played ahead, which are taken as they are
      */
     static Career play(Career career, ClubRepository repository, EventPlayer events,
-                       Matchmaking.ClubChoicesFor choices, List<DecidedFixture> decided) {
+                       ClubChoicesFor choices, List<DecidedFixture> decided) {
         List<Fixture> fixtures = fixtures(career);
         if (fixtures.isEmpty()) {
             return career;
         }
         Map<Long, DecidedFixture> prepared = new HashMap<>();
         decided.forEach(d -> prepared.put(d.result().fixtureId(), d));
-        Playing playing = new Playing(career, repository, choices);
+        Playing playing = new Playing(career, repository, events, choices);
         Map<Integer, PlayerCondition> conditions = new HashMap<>(career.squads().conditions());
         Map<Integer, CareerRecord> records = new HashMap<>(career.squads().records());
         Map<Integer, List<Accolade>> accolades = career.squads().accolades();
@@ -202,7 +201,7 @@ public final class WomensSeason {
         Map<Long, FixtureResult> full = new HashMap<>();
         for (List<Fixture> day : days(fixtures)) {
             List<Fixture> todo = day.stream().filter(f -> !prepared.containsKey(f.id())).toList();
-            Map<Long, PlayedFixture> played = playing.play(todo, conditions, events);
+            Map<Long, PlayedFixture> played = playing.play(todo, conditions);
             for (Fixture fixture : day) {
                 PlayedFixture now = played.get(fixture.id());
                 DecidedFixture fixed = now == null ? prepared.get(fixture.id())
@@ -235,13 +234,13 @@ public final class WomensSeason {
      * @return the fixtures decided, in the order they're played, or none if cancelled
      */
     static List<DecidedFixture> decideAhead(Career career, ClubRepository repository, EventPlayer events,
-                                            Matchmaking.ClubChoicesFor choices, Set<Long> waiting,
+                                            ClubChoicesFor choices, Set<Long> waiting,
                                             BooleanSupplier cancelled) {
         List<Fixture> fixtures = fixtures(career);
         if (fixtures.isEmpty()) {
             return List.of();
         }
-        Playing playing = new Playing(career, repository, choices);
+        Playing playing = new Playing(career, repository, events, choices);
         Map<Integer, PlayerCondition> conditions = new HashMap<>(career.squads().conditions());
         Set<Integer> unsettled = new HashSet<>();
         List<DecidedFixture> decided = new ArrayList<>();
@@ -251,7 +250,7 @@ public final class WomensSeason {
             }
             List<Fixture> todo = day.stream().filter(f -> !waiting.contains(f.id())
                     && f.entrants().stream().noneMatch(unsettled::contains)).toList();
-            Map<Long, PlayedFixture> played = playing.play(todo, conditions, events);
+            Map<Long, PlayedFixture> played = playing.play(todo, conditions);
             for (Fixture fixture : day) {
                 PlayedFixture now = played.get(fixture.id());
                 if (now == null) {
@@ -289,15 +288,15 @@ public final class WomensSeason {
      */
     private static final class Playing {
         private final Career career;
-        private final Matchmaking matchmaking;
+        private final EventPlayer.Matchday matchday;
         private final Map<Integer, LeaguePlayer> everyone = new HashMap<>();
         private final Map<Integer, Long> medical = new HashMap<>();
         private final Map<Integer, Double> shares = new HashMap<>();
 
-        Playing(Career career, ClubRepository repository, Matchmaking.ClubChoicesFor choices) {
+        Playing(Career career, ClubRepository repository, EventPlayer events, ClubChoicesFor choices) {
             this.career = career;
             Career view = view(career);
-            matchmaking = new Matchmaking(view, new Clubs(repository, view),
+            matchday = events.matchday(view, new Clubs(repository, view),
                     MarketBook.open(view.market(), career.week()), choices);
             view.market().players().forEach(p -> everyone.put(p.id(), p));
             career.women().outside().forEach(r -> r.players().forEach(p -> everyone.put(p.id(), p)));
@@ -310,10 +309,8 @@ public final class WomensSeason {
             });
         }
 
-        Map<Long, PlayedFixture> play(List<Fixture> fixtures, Map<Integer, PlayerCondition> conditions,
-                                      EventPlayer events) {
-            List<PlayedFixture> played = events.playAll(fixtures.stream()
-                    .map(f -> matchmaking.setup(f, conditions)).toList());
+        Map<Long, PlayedFixture> play(List<Fixture> fixtures, Map<Integer, PlayerCondition> conditions) {
+            List<PlayedFixture> played = matchday.play(fixtures, conditions);
             Map<Long, PlayedFixture> byId = new HashMap<>();
             for (int i = 0; i < fixtures.size(); i++) {
                 byId.put(fixtures.get(i).id(), played.get(i));

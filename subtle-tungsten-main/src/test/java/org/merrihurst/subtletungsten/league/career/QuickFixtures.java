@@ -6,7 +6,7 @@ import org.merrihurst.subtletungsten.league.cricket.FixtureSetup;
 import org.merrihurst.subtletungsten.league.cricket.FixtureSide;
 import org.merrihurst.subtletungsten.league.cricket.ScoreSummary;
 import org.merrihurst.subtletungsten.league.cricket.SideScore;
-import org.merrihurst.subtletungsten.league.event.EventPlayer;
+import org.merrihurst.subtletungsten.league.cricket.FixturePlayer;
 import org.merrihurst.subtletungsten.league.event.PlayedFixture;
 import org.merrihurst.subtletungsten.league.versus.Outcome;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
@@ -24,7 +24,7 @@ import java.util.SplittableRandom;
  * than of how a match is played: a full season of real matches takes minutes, and this takes milliseconds. Results are
  * a function of the setup's seed, so they're as repeatable as the real thing.
  */
-final class QuickFixtures implements EventPlayer {
+final class QuickFixtures implements FixturePlayer {
 
     @Override
     public PlayedFixture play(FixtureSetup setup) {

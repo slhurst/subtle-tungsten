@@ -17,8 +17,6 @@ league.career -> league.cricket.CricketFormats
 league.career -> league.cricket.Cricketer
 league.career -> league.cricket.FixtureSetup
 league.career -> league.cricket.FixtureSimulator
-league.career -> league.cricket.Injuries
-league.career -> league.cricket.MatchDayTakings
 league.career -> league.cricket.Matchmaking
 league.career -> league.cricket.Pitches
 league.career -> league.cricket.Press
@@ -52,7 +50,6 @@ league.career -> persistence.MatchMapper
 league.career -> persistence.MatchStore
 league.career -> repository.CareerRepository
 league.career -> repository.ClubRepository
-league.event -> league.cricket.FixtureSetup
 
 league.commerce -> engine.Groundkeeping
 league.commerce -> league.cricket.CricketFormats

@@ -6,7 +6,7 @@ import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.cricket.FixtureSetup;
 import org.merrihurst.subtletungsten.league.cricket.FixtureSimulator;
 import org.merrihurst.subtletungsten.league.cricket.InningsScore;
-import org.merrihurst.subtletungsten.league.event.EventPlayer;
+import org.merrihurst.subtletungsten.league.cricket.FixturePlayer;
 import org.merrihurst.subtletungsten.league.event.PlayedFixture;
 import org.merrihurst.subtletungsten.league.groundspeople.PitchInspector;
 import org.merrihurst.subtletungsten.league.versus.Outcome;
@@ -30,7 +30,7 @@ class PitchInspectionTest {
      * Quick fixtures, but on a dustbowl the home side's spinners win a four-day match in two days and bowl the first
      * innings of a limited-overs one out cheaply.
      */
-    private static final class Dustbowls implements EventPlayer {
+    private static final class Dustbowls implements FixturePlayer {
         private final QuickFixtures quick = new QuickFixtures();
 
         @Override

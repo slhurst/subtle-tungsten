@@ -1,11 +1,7 @@
-package org.merrihurst.subtletungsten.league.event;
+package org.merrihurst.subtletungsten.league.cricket;
 
-import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
-import org.merrihurst.subtletungsten.league.cricket.ScoreSummary;
 import org.junit.jupiter.api.Test;
-import org.merrihurst.subtletungsten.league.cricket.FixtureSetup;
-import org.merrihurst.subtletungsten.league.cricket.LeagueFixtures;
-import org.merrihurst.subtletungsten.league.cricket.SideScore;
+import org.merrihurst.subtletungsten.league.event.PlayedFixture;
 import org.merrihurst.subtletungsten.league.versus.Outcome;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
@@ -17,11 +13,11 @@ import java.util.stream.LongStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-class EventPlayerTest {
+class FixturePlayerTest {
 
     @Test
     void playingAllGivesWhatCameOfEachInTheOrderGiven() {
-        EventPlayer byId = setup -> new PlayedFixture(new FixtureResult(setup.fixture().id(),
+        FixturePlayer byId = setup -> new PlayedFixture(new FixtureResult(setup.fixture().id(),
                 Outcome.HOME_WIN.classify(setup.fixture()), List.of(), "", 1,
                 new ScoreSummary(new SideScore(1, 0, 1), new SideScore(0, 0, 1))), Set.of());
         List<FixtureSetup> setups = LongStream.of(3, 1, 2)

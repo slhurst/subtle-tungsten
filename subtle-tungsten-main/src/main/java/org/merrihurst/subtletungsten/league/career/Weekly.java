@@ -1,14 +1,8 @@
 package org.merrihurst.subtletungsten.league.career;
 
 import org.merrihurst.subtletungsten.league.sport.Sport;
-import org.merrihurst.subtletungsten.league.cricket.Matchmaking;
-import org.merrihurst.subtletungsten.league.cricket.Pitches;
 import org.merrihurst.subtletungsten.league.records.Records;
 import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
-import org.merrihurst.subtletungsten.league.cricket.FixtureSetup;
-import org.merrihurst.subtletungsten.league.cricket.FixtureSimulator;
-import org.merrihurst.subtletungsten.league.cricket.Injuries;
-import org.merrihurst.subtletungsten.league.cricket.MatchDayTakings;
 import org.merrihurst.subtletungsten.league.event.EventPlayer;
 import org.merrihurst.subtletungsten.league.event.PlayedFixture;
 import org.merrihurst.subtletungsten.league.market.MarketBook;
@@ -61,9 +55,8 @@ final class Weekly {
 
     private final ClubRepository repository;
     private final YoungPlayers players;
-    // Plays the week's fixtures; the money step still forecasts their weather with the cricket simulator.
     private final EventPlayer events;
-    private final Matchmaking.ClubChoicesFor choices;
+    private final ClubChoicesFor choices;
     // The same money and cup steps that run each week also serve forcedSale and drawCup, so there's one of each.
     private final WeeklyMoney money;
     private final WeeklyCup cup = new WeeklyCup();
@@ -74,13 +67,13 @@ final class Weekly {
      */
     private final List<WeeklyStep> steps;
 
-    Weekly(ClubRepository repository, YoungPlayers players, EventPlayer events, FixtureSimulator simulator,
-           Matchmaking.ClubChoicesFor choices, MoneyObserver observer) {
+    Weekly(ClubRepository repository, YoungPlayers players, EventPlayer events, IncomeSource income,
+           ClubChoicesFor choices, MoneyObserver observer) {
         this.repository = repository;
         this.players = players;
         this.events = events;
         this.choices = choices;
-        this.money = new WeeklyMoney(repository, new MatchDayTakings(repository, simulator), observer);
+        this.money = new WeeklyMoney(repository, income, observer);
         this.steps = List.of(new ResultsNews(), money, cup,
                 new WeeklyBoards(), new WeeklyStadiums(),
                 new WeeklyDressingRoom());
@@ -125,21 +118,17 @@ final class Weekly {
         Map<Integer, PlayerCondition> conditions = new HashMap<>(career.squads().conditions());
         Map<Integer, CareerRecord> records = new HashMap<>(career.squads().records());
         Map<Integer, List<Accolade>> accolades = career.squads().accolades();
-        Matchmaking matchmaking = new Matchmaking(career, clubs, book, choices::of);
-        // Ordered from the same career the fixtures are set up from, so the step that keeps the groundspeople's records
-        // sees the orders the pitches were prepared to, whatever the week changes afterwards
-        Map<Long, Pitches.Order> pitches = new HashMap<>(Pitches.of(career, clubs, fixtures));
-        // The user's own were prepared before the week's business, as the pick page showed them
-        pitches.putAll(Pitches.of(start, new Clubs(repository, start), fixtures.stream()
-                .filter(f -> start.own().stream().anyMatch(o -> o.fixtureId() == f.id())).toList()));
+        EventPlayer.Matchday matchday = events.matchday(career, clubs, book, choices);
+        // Kept for the steps, which may need to know what the week's fixtures were set up from, whatever the week
+        // changes afterwards
+        final Career setUp = career;
         Map<Long, FixtureResult> full = new TreeMap<>();
 
         Map<Integer, List<Fixture>> days = new TreeMap<>(fixtures.stream()
                 .collect(Collectors.groupingBy(SeasonDays::start)));
         for (Map.Entry<Integer, List<Fixture>> day : days.entrySet()) {
             List<Fixture> todo = day.getValue().stream().filter(f -> !prepared.containsKey(f.id())).toList();
-            List<FixtureSetup> setups = todo.stream().map(f -> matchmaking.setup(f, conditions)).toList();
-            List<PlayedFixture> played = events.playAll(setups);
+            List<PlayedFixture> played = matchday.play(todo, conditions);
             Map<Long, PlayedFixture> byId = new HashMap<>();
             for (int i = 0; i < todo.size(); i++) {
                 byId.put(todo.get(i).id(), played.get(i));
@@ -181,7 +170,7 @@ final class Weekly {
         // The user's own women's fixtures of the week are played now too
         career = career.withOwn(career.own().stream().filter(o -> !WomensSeason.isWomens(o.fixtureId())).toList());
         WeeklyStep.Week thisWeek = new WeeklyStep.Week(season, week, clubs, book, fixtures, full, news, arrivals,
-                pitches);
+                start, setUp);
         // The sport's own steps come first, so that what they take from the tables is in this week's news and money
         for (WeeklyStep step : career.sport().weeklySteps()) {
             career = step.apply(career, thisWeek);
@@ -213,7 +202,7 @@ final class Weekly {
         Career career = WomensSeason.prepare(WeeklyMarket.business(start, week,
                 new Newcomers(start, repository, players), new ArrayList<>(), new ArrayList<>()), repository, players);
         MarketBook book = MarketBook.open(career.market(), week);
-        Matchmaking matchmaking = new Matchmaking(career, new Clubs(repository, career), book, choices::of);
+        EventPlayer.Matchday matchday = events.matchday(career, new Clubs(repository, career), book, choices);
         Map<Integer, LeaguePlayer> everyone = everyone(career);
         Map<Integer, Long> medical = medical(career);
         Map<Integer, Double> medicalShares = medicalShares(career);
@@ -231,8 +220,7 @@ final class Weekly {
             }
             List<Fixture> todo = day.getValue().stream().filter(f -> !waiting.contains(f.id())
                     && f.entrants().stream().noneMatch(unsettled::contains)).toList();
-            List<PlayedFixture> played = events.playAll(todo.stream()
-                    .map(f -> matchmaking.setup(f, conditions)).toList());
+            List<PlayedFixture> played = matchday.play(todo, conditions);
             Map<Long, PlayedFixture> byId = new HashMap<>();
             for (int i = 0; i < todo.size(); i++) {
                 byId.put(todo.get(i).id(), played.get(i));

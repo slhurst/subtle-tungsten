@@ -30,6 +30,8 @@ import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
 import org.merrihurst.subtletungsten.repository.ClubRepository;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
 
 import java.time.DayOfWeek;
 import java.util.ArrayList;
@@ -44,6 +46,7 @@ import java.util.random.RandomGenerator;
  * the cup's shared gates and prizes, and the away side's travel. A club's two sides' T20s on one evening at its ground
  * are one crowd.
  */
+@Component
 public final class MatchDayTakings implements IncomeSource {
 
     /**
@@ -58,6 +61,7 @@ public final class MatchDayTakings implements IncomeSource {
     private final ClubRepository repository;
     private final FixtureSimulator simulator;
 
+    @Autowired
     public MatchDayTakings(ClubRepository repository, FixtureSimulator simulator) {
         this.repository = repository;
         this.simulator = simulator;
