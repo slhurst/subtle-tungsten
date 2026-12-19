@@ -30,7 +30,8 @@ public interface AthleteGenerator {
     int mainAbility(Athlete athlete);
 
     /**
-     * @return the roles every club's roster has, whatever its size, its specialists first
+     * @return the roles every club's roster has, whatever its size, its specialists first. A roster is made up of more
+     * players than this, so there's always one past the {@link #specialists} to be the roster's star
      */
     List<Role> roster();
 

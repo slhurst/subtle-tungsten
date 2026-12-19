@@ -221,6 +221,18 @@ class MotorsportSeasonsTest {
     }
 
     @Test
+    void everyRoleIsADriversAndDrawsNothing() {
+        RandomGenerator drawsNothing = () -> {
+            throw new AssertionError("A driver's role was drawn");
+        };
+        assertEquals(List.of(Driver.Seat.DRIVER, Driver.Seat.DRIVER, Driver.Seat.DRIVER), SPORT.athletes().roster());
+        assertEquals(0, SPORT.athletes().specialists());
+        assertEquals(Driver.Seat.DRIVER, SPORT.athletes().filling(drawsNothing));
+        assertEquals(Driver.Seat.DRIVER, SPORT.athletes().youngster(drawsNothing));
+        assertEquals(Driver.Seat.DRIVER, SPORT.athletes().specialist());
+    }
+
+    @Test
     void everyRaceClassifiesEveryTeamOfItsSeriesAndEveryCar() {
         for (Played played : PLAYED) {
             assertEquals(RaceCalendar.ROUNDS * played.series().size(), played.races().size());
