@@ -222,6 +222,7 @@ class MotorsportSeasonsTest {
                 assertEquals(Set.copyOf(race.entrants()), Set.copyOf(result.classification().entrants()));
                 assertEquals(race.entrants().size() * Cockpits.CARS, result.performances().size());
                 assertTrue(race.neutralVenue(), "A race is at a circuit, not a team's ground");
+                assertTrue(SPORT.structure().host(race).isEmpty());
             }
         }
     }
