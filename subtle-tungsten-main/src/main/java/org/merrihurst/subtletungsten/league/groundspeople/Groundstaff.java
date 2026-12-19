@@ -1,6 +1,5 @@
 package org.merrihurst.subtletungsten.league.groundspeople;
 
-import org.merrihurst.subtletungsten.league.career.Groundspeople;
 import org.merrihurst.subtletungsten.league.extension.Extension;
 import org.merrihurst.subtletungsten.model.league.Groundsperson;
 import org.merrihurst.subtletungsten.model.league.GroundspersonContract;

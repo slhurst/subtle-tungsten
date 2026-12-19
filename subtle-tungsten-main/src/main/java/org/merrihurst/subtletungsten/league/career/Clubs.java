@@ -106,7 +106,6 @@ public final class Clubs {
         return career;
     }
 
-
     /**
      * @return how many can get in: a stand being built closes
      */

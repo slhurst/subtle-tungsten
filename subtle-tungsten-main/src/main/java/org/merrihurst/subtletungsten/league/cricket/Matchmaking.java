@@ -1,21 +1,15 @@
 package org.merrihurst.subtletungsten.league.cricket;
 
 import com.google.common.base.Preconditions;
-import org.merrihurst.subtletungsten.model.players.Team;
-import org.merrihurst.subtletungsten.league.career.OwnFixture;
 import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.ClubChoices;
 import org.merrihurst.subtletungsten.league.career.ClubChoicesFor;
 import org.merrihurst.subtletungsten.league.career.Clubs;
 import org.merrihurst.subtletungsten.league.career.CoachingStaff;
+import org.merrihurst.subtletungsten.league.career.OwnFixture;
 import org.merrihurst.subtletungsten.league.career.Purpose;
 import org.merrihurst.subtletungsten.league.career.Streams;
 import org.merrihurst.subtletungsten.league.coaches.Coaching;
-import org.merrihurst.subtletungsten.league.cricket.Cricketer;
-import org.merrihurst.subtletungsten.league.cricket.FixtureSetup;
-import org.merrihurst.subtletungsten.league.cricket.FixtureSide;
-import org.merrihurst.subtletungsten.league.cricket.FixtureSimulator;
-import org.merrihurst.subtletungsten.league.cricket.Injuries;
 import org.merrihurst.subtletungsten.league.market.MarketBook;
 import org.merrihurst.subtletungsten.league.records.Matchups;
 import org.merrihurst.subtletungsten.league.squad.Availability;
@@ -32,6 +26,7 @@ import org.merrihurst.subtletungsten.model.HeadToHead;
 import org.merrihurst.subtletungsten.model.league.Contract;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
+import org.merrihurst.subtletungsten.model.players.Team;
 
 import java.util.ArrayList;
 import java.util.HashMap;
