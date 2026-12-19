@@ -78,7 +78,7 @@ final class WeeklyMoney implements WeeklyStep {
                     .withGroundsperson(career.extension(Groundstaff.EXTENSION).annualWage(clubId))
                     .withSponsorships(career.money().sponsorships().getOrDefault(clubId, List.of()))
                     .withPopularity(career.money().popularity().getOrDefault(clubId, Popularity.ORDINARY))
-                    .withCricket(club.homeDays(), club.travelDays())
+                    .withCricket(club.hostedDays(), club.travelDays())
                     .withOther(club.other());
             accounts = MarketAccounts.apply(accounts, book, clubId, List.of());
             Settlement settlement = FinanceEngine.settle(before, accounts);
@@ -135,7 +135,7 @@ final class WeeklyMoney implements WeeklyStep {
                 return;
             }
             Takings into = takings.computeIfAbsent(club, _ -> new Takings());
-            money.homeDays().forEach(day -> into.homeDays().add(day.forSide(Category.WOMEN)));
+            money.hostedDays().forEach(day -> into.hostedDays().add(day.forSide(Category.WOMEN)));
             money.other().forEach(cash -> into.other().add(cash.forSide(Category.WOMEN)));
             // Travel is paid at the rate of the division the club is settled by, as the men's is, but posted as the
             // women's own so that the two sides' money can be told apart. A club settled by no division isn't settled
@@ -144,7 +144,7 @@ final class WeeklyMoney implements WeeklyStep {
                     : career.competition().divisions().get(club);
             if (settledBy != null) {
                 into.other().add(new Cash(LedgerCategory.TRAVEL,
-                        money.travelDays() * TierEconomics.of(settledBy).awayTrip(), "Women's travel", Category.WOMEN));
+                        money.travelDays() * TierEconomics.of(settledBy).trip(), "Women's travel", Category.WOMEN));
             }
         });
         WomensMoney.week(career, career.week()).forEach((club, cash) ->

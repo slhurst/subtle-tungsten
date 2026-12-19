@@ -133,7 +133,7 @@ public final class CashForecast {
             CompetitionFormat format = fixture.format();
             int days = format == CompetitionFormat.FOUR_DAY ? 3 : 1;
             if (!career.sport().structure().hosts(fixture, club)) {
-                travel.merge(fixture.week(), days * tier.awayTrip(), Long::sum);
+                travel.merge(fixture.week(), days * tier.trip(), Long::sum);
                 continue;
             }
             double guess = asT20.isPresent()

@@ -608,8 +608,7 @@ public final class CareerEngine {
         List<Team> formed = FixtureSimulator.formed(made.homeTeam(), made.awayTeam(), seed);
         boolean userHome = made.userAtHome();
         MatchType type = FixtureSetup.matchType(fixture.format());
-        OwnFixture link = new OwnFixture(fixtureId, 1, home.selection().xi(), home.selection().keeperId(),
-                away.selection().xi(), away.selection().keeperId(), null);
+        OwnFixture link = new OwnFixture(fixtureId, 1, made.picks(), null);
         boolean reserveDay = isReserveDay(career, fixtureId);
         Conditions conditions = conditionsOf(whole, fixture);
         FixtureSetup setup = matchmaking.setup(fixture, home, away, career.squads().conditions());
@@ -629,9 +628,8 @@ public final class CareerEngine {
         // What the washed-out attempt left is kept for the reserve day
         Optional<OwnFixture> before = career.own().stream()
                 .filter(o -> o.fixtureId() == link.fixtureId() && o.washedOutDays() != null).findFirst();
-        own.add(new OwnFixture(link.fixtureId(), matchId, link.homeXi(), link.homeKeeper(), link.awayXi(),
-                link.awayKeeper(), null, before.map(OwnFixture::injured).orElse(Set.of()),
-                before.map(OwnFixture::washedOutDays).orElse(null)));
+        own.add(new OwnFixture(link.fixtureId(), matchId, link.picks(), null,
+                before.map(OwnFixture::injured).orElse(Set.of()), before.map(OwnFixture::washedOutDays).orElse(null)));
         return career.withOwn(own);
     }
 

@@ -44,7 +44,7 @@ final class PreSeasonTargets implements PreSeasonStep {
         Clubs clubs = new Clubs(repository, career);
         MarketBook book = MarketBook.open(Treasury.sync(career), 0);
         List<ClubOutlook> outlooks = new ArrayList<>();
-        Map<Integer, Map<CompetitionFormat, Integer>> days = homeDays(career);
+        Map<Integer, Map<CompetitionFormat, Integer>> days = hostedDays(career);
         for (var entry : career.competition().divisions().entrySet()) {
             int clubId = entry.getKey();
             Division division = entry.getValue();
@@ -79,7 +79,7 @@ final class PreSeasonTargets implements PreSeasonStep {
         }
         Career view = WomensSeason.view(career);
         Clubs clubs = new Clubs(repository, view);
-        Map<Integer, Map<CompetitionFormat, Integer>> days = homeDays(view);
+        Map<Integer, Map<CompetitionFormat, Integer>> days = hostedDays(view);
         MarketBook book = MarketBook.open(view.market(), 0);
         Map<Division, Long> commercial = WomensMoney.commercial(career);
         List<ClubOutlook> outlooks = new ArrayList<>();
@@ -117,7 +117,7 @@ final class PreSeasonTargets implements PreSeasonStep {
      * @return the days of league cricket each club has at home this season, by format, counting four for a four-day
      * match
      */
-    private static Map<Integer, Map<CompetitionFormat, Integer>> homeDays(Career career) {
+    private static Map<Integer, Map<CompetitionFormat, Integer>> hostedDays(Career career) {
         Map<Integer, Map<CompetitionFormat, Integer>> days = new HashMap<>();
         for (Fixture fixture : career.competition().fixtures()) {
             if (fixture.season() != career.season() || fixture.isCup() || fixture.neutralVenue()) {

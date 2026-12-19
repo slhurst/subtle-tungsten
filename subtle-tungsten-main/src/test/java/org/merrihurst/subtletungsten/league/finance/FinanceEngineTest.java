@@ -52,9 +52,9 @@ class FinanceEngineTest {
     @Test
     void homeDaysBringGateConcessionsAndHospitality() {
         ClubFinances after = FinanceEngine.settle(ClubFinances.opening(1, 0), week(1)
-                .withCricket(List.of(new HomeDay(1_000, 12, false, CompetitionFormat.ONE_DAY, null),
-                        new HomeDay(2_000, 12, true, CompetitionFormat.ONE_DAY, null),
-                        new HomeDay(0, 12, false, CompetitionFormat.ONE_DAY, null)), 2)).finances();
+                .withCricket(List.of(new HostedDay(1_000, 12, false, CompetitionFormat.ONE_DAY, null),
+                        new HostedDay(2_000, 12, true, CompetitionFormat.ONE_DAY, null),
+                        new HostedDay(0, 12, false, CompetitionFormat.ONE_DAY, null)), 2)).finances();
         TierEconomics tier = TierEconomics.of(CountyPyramid.FOUR);
         assertEquals(12_000, after.ledger().total(1900, LedgerCategory.GATE));
         assertEquals(Math.round(3_000 * tier.cateringPerHead()), after.ledger().total(1900, LedgerCategory.CATERING));

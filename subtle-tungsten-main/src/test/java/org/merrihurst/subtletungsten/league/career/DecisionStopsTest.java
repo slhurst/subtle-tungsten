@@ -76,7 +76,7 @@ class DecisionStopsTest {
         Career start = atFirstFixture();
         Fixture fixture = ((Decision.OwnFixture) Worlds.QUICK.pending(start, _ -> Optional.empty()).orElseThrow())
                 .fixture();
-        Career playing = start.withOwn(List.of(new OwnFixture(fixture.id(), 99, List.of(), 0, List.of(), 0, null)));
+        Career playing = start.withOwn(List.of(new OwnFixture(fixture.id(), 99, List.of(), null)));
         assertInstanceOf(Decision.AwaitingMatch.class,
                 Worlds.QUICK.pending(playing, _ -> Optional.empty()).orElseThrow());
         assertTrue(Worlds.QUICK.pending(clearOwn(playing), _ -> Optional.empty()).isEmpty());
