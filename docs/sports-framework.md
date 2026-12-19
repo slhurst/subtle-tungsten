@@ -27,7 +27,7 @@ These were decided by Sam on 2026-12-18 and shouldn't be reopened without asking
 | 6. Extensions | Done | #413, #416 |
 | 7. Module split | Preparing: cutting the core's cricket allowances | |
 | 8. Web | In progress: no cricket word left on the core's pages; cricket's own pages move in phase 7 | #425, #426, #433, #435, #437 |
-| 9. Proof: a minimal motorsport | In progress: the sport and its seasons played seam by seam; founding a career with it waits for phase 5 | #444, #447, #449, #451, #452, #454 |
+| 9. Proof: a minimal motorsport | In progress: the sport and its seasons played seam by seam; its seams fixed (#447 to #454); founding a career with it waits for a core-only `EventPlayer` and the clubs behind an interface | #444, #447, #449, #451, #452, #454 |
 
 ## Where the code stood when this was written
 
