@@ -3,7 +3,9 @@ package org.merrihurst.subtletungsten.league.motorsport;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
+import org.merrihurst.subtletungsten.league.competition.PlayerChampionship;
 import org.merrihurst.subtletungsten.league.competition.PointsRule;
 import org.merrihurst.subtletungsten.league.competition.Standing;
 import org.merrihurst.subtletungsten.league.competition.TableRules;
@@ -38,6 +40,21 @@ final class Championship implements TableRules {
     static final PointsRule DRIVERS = (_, finish, driver) -> finish.places().stream()
             .filter(place -> place.size() == 1 && place.contains(driver))
             .findFirst().map(_ -> pointsFor(finish.placeOf(driver))).orElse(0);
+
+    /**
+     * The drivers' championship, from each race's classification of its drivers.
+     */
+    static final PlayerChampionship DRIVERS_CHAMPIONSHIP = new PlayerChampionship() {
+        @Override
+        public Optional<Classification> classify(FixtureResult result) {
+            return Optional.of(Race.drivers(result));
+        }
+
+        @Override
+        public PointsRule points() {
+            return DRIVERS;
+        }
+    };
 
     /**
      * A team's points: what its cars scored, which a race's classification of teams doesn't say, so the table asks the

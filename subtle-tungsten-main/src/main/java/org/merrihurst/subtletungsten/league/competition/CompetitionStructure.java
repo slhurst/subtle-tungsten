@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.OptionalInt;
 import java.util.function.IntFunction;
+import java.util.function.IntUnaryOperator;
 import java.util.function.ToDoubleFunction;
 import java.util.random.RandomGenerator;
 
@@ -92,6 +93,21 @@ public interface CompetitionStructure {
      * sport's schedule follows on, as cricket's four-day home sides alternate from one season to the next
      */
     default List<Fixture> carriedOver(List<Fixture> season) {
+        return List.of();
+    }
+
+    /**
+     * Moves players between clubs at the end of a season, as a ladder of series moves its champions up: none in a sport
+     * whose clubs move instead ({@link #settle}). It's asked only of a sport that keeps a {@link PlayerChampionship}.
+     *
+     * @param players each division's championship of players, as it finished
+     * @param members the clubs in each division this season
+     * @param rosters the players under contract at each club
+     * @param ability how good each player is, as the market sees them
+     */
+    default List<PlayerMove> climb(Category category, Map<Division, Standings> players,
+                                   Map<Division, List<Integer>> members, Map<Integer, List<Integer>> rosters,
+                                   IntUnaryOperator ability) {
         return List.of();
     }
 

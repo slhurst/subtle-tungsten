@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Objects;
 
 import org.merrihurst.subtletungsten.league.competition.CompetitionStructure;
+import org.merrihurst.subtletungsten.league.competition.PlayerChampionship;
 import org.merrihurst.subtletungsten.league.competition.PointsRule;
 import org.merrihurst.subtletungsten.league.competition.TableRules;
 import org.merrihurst.subtletungsten.league.extension.Extension;
@@ -32,6 +33,7 @@ import org.merrihurst.subtletungsten.model.league.Pyramid;
  * @param structure  how its competitions are made up: the season's fixtures, the cup, and moving between divisions
  * @param table      how a division's table is counted and its ties broken
  * @param points     what an entrant of a division's table takes from each of its events
+ * @param championship the championship of players kept from the same events, or {@link PlayerChampionship#NONE}
  * @param players    how a player develops and ages
  * @param conditioning what playing does to a player's form, tiredness and fitness
  * @param lineUp     whom a side fields
@@ -44,7 +46,8 @@ import org.merrihurst.subtletungsten.model.league.Pyramid;
  *                    its cars' development
  */
 public record Sport(String name, Pyramid pyramid, List<CompetitionFormat> formats, CompetitionStructure structure,
-                    TableRules table, PointsRule points, PlayerModel players, Conditioning conditioning, LineUp lineUp,
+                    TableRules table, PointsRule points, PlayerChampionship championship,
+                    PlayerModel players, Conditioning conditioning, LineUp lineUp,
                     AthleteGenerator athletes, StatBook statBook, Glossary glossary,
                     List<Extension<?>> extensions, List<WeeklyStep> weeklySteps) {
 
@@ -55,6 +58,7 @@ public record Sport(String name, Pyramid pyramid, List<CompetitionFormat> format
         Objects.requireNonNull(structure, "structure");
         Objects.requireNonNull(table, "table");
         Objects.requireNonNull(points, "points");
+        Objects.requireNonNull(championship, "championship");
         Objects.requireNonNull(players, "players");
         Objects.requireNonNull(conditioning, "conditioning");
         Objects.requireNonNull(lineUp, "lineUp");

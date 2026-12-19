@@ -124,6 +124,8 @@ final class Rollover {
         Map<Integer, Coaching> coaching = CoachingStaff.coaching(start);
         career = money.sponsorDeals(career, tables, divisions, cup.winner());
         career = RolloverDivisions.change(career, clubs, movement, divisions, news);
+        // Players a sport's ladder moves up go with their contracts, judged on the season as it finished
+        career = PlayerMoves.climb(career, start.competition().members(start.sport().pyramid()), clubs, news);
         Map<Division, Integer> champions = new TreeMap<>();
         tables.forEach((division, table) -> champions.put(division, table.clubIds().getFirst()));
         career = RolloverMoney.honoured(career, champions.values(), cup.winner());
