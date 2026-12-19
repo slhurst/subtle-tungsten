@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.match;
 
 import org.merrihurst.subtletungsten.engine.PitchPreparation;
+import org.merrihurst.subtletungsten.model.ground.CricketGround;
 import org.merrihurst.subtletungsten.model.ground.MatchGround;
 import org.merrihurst.subtletungsten.model.league.Ground;
 import org.merrihurst.subtletungsten.model.pitch.PitchSurface;
@@ -34,8 +35,9 @@ public record Venue(MatchGround ground, PitchType leaning) {
      * @return a club's ground, at which neither side is at home
      */
     public static Venue of(Ground ground) {
-        return new Venue(new MatchGround(ground.name(), ground.boundary(), OptionalLong.empty()),
-                ground.pitchLeaning());
+        CricketGround playing = CricketGround.of(ground);
+        return new Venue(new MatchGround(ground.name(), playing.boundary(), OptionalLong.empty()),
+                playing.pitchLeaning());
     }
 
     /**

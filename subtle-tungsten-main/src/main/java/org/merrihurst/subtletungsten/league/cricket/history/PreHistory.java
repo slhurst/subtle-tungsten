@@ -585,7 +585,7 @@ public final class PreHistory {
             Ground base = staticGrounds.get(side.club.id());
             int capacity = (int) side.capacity;
             return new Ground(side.club.id(), base.name(), List.of(new Stand("Ground", capacity)), side.floodlights,
-                    Math.clamp(1 + capacity / 2_500, 1, 5), 0, base.pitchLeaning(), base.boundary());
+                    Math.clamp(1 + capacity / 2_500, 1, 5), 0, base.playing());
         }
 
         private History finish() {
@@ -662,7 +662,7 @@ public final class PreHistory {
             int pavilion = Math.max(needed == null ? 1 : needed.pavilion(), Math.clamp(1 + (int) wanted / 2_500, 1, 5));
             return new Ground(base.clubId(), base.name(), stands, side.floodlights || needed != null && needed.floodlights(),
                     Math.max(pavilion, base.pavilion()), (int) Math.round(base.hospitalityBoxes() * factor),
-                    base.pitchLeaning(), base.boundary());
+                    base.playing());
         }
 
         private History.Legacy legacy(Side side) {

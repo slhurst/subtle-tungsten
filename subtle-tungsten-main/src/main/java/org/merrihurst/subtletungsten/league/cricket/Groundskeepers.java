@@ -4,7 +4,7 @@ import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.CareerHooks;
 import org.merrihurst.subtletungsten.league.career.NewsItem;
 import org.merrihurst.subtletungsten.league.cricket.groundspeople.Groundstaff;
-import org.merrihurst.subtletungsten.model.league.Groundsperson;
+import org.merrihurst.subtletungsten.model.pitch.Groundsperson;
 
 import java.util.List;
 import java.util.stream.Stream;

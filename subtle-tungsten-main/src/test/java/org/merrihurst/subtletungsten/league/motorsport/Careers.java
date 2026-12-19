@@ -11,6 +11,7 @@ import org.merrihurst.subtletungsten.league.career.ComputerChoices;
 import org.merrihurst.subtletungsten.league.career.Decision;
 import org.merrihurst.subtletungsten.league.career.UserClubChoices;
 import org.merrihurst.subtletungsten.league.career.UserEvents;
+import org.merrihurst.subtletungsten.league.world.GroundGenerator;
 import org.merrihurst.subtletungsten.league.world.PlayerGenerator;
 import org.merrihurst.subtletungsten.league.world.WorldGenerator;
 import org.merrihurst.subtletungsten.league.world.YoungPlayers;
@@ -69,7 +70,7 @@ final class Careers {
         PlayerGenerator players = new PlayerGenerator(Drivers.INSTANCE);
         ComputerChoices computer = new ComputerChoices(Paddock.INSTANCE, Cockpits.INSTANCE);
         return new CareerEngine(Paddock.INSTANCE, new YoungPlayers(players), Motorsport.SPORT,
-                new WorldGenerator(players), new RaceDays(), new Purse(), new Founding(), computer,
+                new WorldGenerator(players, GroundGenerator.NONE), new RaceDays(), new Purse(), new Founding(), computer,
                 new UserClubChoices(computer));
     }
 }

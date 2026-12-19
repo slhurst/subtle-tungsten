@@ -4,8 +4,8 @@ import org.merrihurst.subtletungsten.league.finance.Ledger;
 import org.merrihurst.subtletungsten.league.market.MarketRules;
 import org.merrihurst.subtletungsten.league.world.GroundspersonNames;
 import org.merrihurst.subtletungsten.model.league.Division;
-import org.merrihurst.subtletungsten.model.league.Groundsperson;
 import org.merrihurst.subtletungsten.model.league.GroundspersonContract;
+import org.merrihurst.subtletungsten.model.pitch.Groundsperson;
 import org.merrihurst.subtletungsten.model.pitch.PitchType;
 
 import java.util.ArrayList;

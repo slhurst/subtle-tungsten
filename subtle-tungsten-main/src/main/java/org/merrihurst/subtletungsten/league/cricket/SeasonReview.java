@@ -42,7 +42,8 @@ public record SeasonReview(Map<Division, List<Row>> tables, List<Award> awards, 
         implements Honour.Review {
 
     /**
-     * @return the review a season's honours keep, or null for a season of the pre-history, which kept none
+     * @return the review a season's honours keep, or null for a season of the pre-history, which kept none, so that a
+     *         page shows such a season with no review
      */
     public static SeasonReview of(Honour honour) {
         return honour.review() instanceof SeasonReview review ? review : null;

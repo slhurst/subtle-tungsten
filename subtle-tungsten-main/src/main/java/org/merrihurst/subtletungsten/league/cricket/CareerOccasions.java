@@ -23,6 +23,7 @@ import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.match.Occasions;
 import org.merrihurst.subtletungsten.match.StandaloneGrounds;
 import org.merrihurst.subtletungsten.model.Match;
+import org.merrihurst.subtletungsten.model.ground.CricketGround;
 import org.merrihurst.subtletungsten.model.league.Club;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
@@ -205,10 +206,11 @@ public class CareerOccasions implements Occasions {
      * @return the ground as the stage draws it this week, without a sky or a time of day
      */
     public static MomentGround dressed(Career career, int owner, Ground ground, double fill, boolean lit, Crowd crowd) {
-        return new MomentGround(ground.boundaryMetres(),
-                Stands.around(ground.boundaryMetres(), stands(career, owner, ground, fill)),
+        CricketGround playing = CricketGround.of(ground);
+        return new MomentGround(playing.boundaryMetres(),
+                Stands.around(playing.boundaryMetres(), stands(career, owner, ground, fill)),
                 !ground.floodlights() ? Floodlights.NONE : lit ? Floodlights.ON : Floodlights.OFF, crowd, null, null,
-                boards(career, owner), MomentGround.shapeOf(ground.boundary()));
+                boards(career, owner), MomentGround.shapeOf(playing.boundary()));
     }
 
     /**

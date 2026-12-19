@@ -11,7 +11,7 @@ public final class Draws {
     private Draws() {
     }
 
-    static <T> T pick(List<T> from, RandomGenerator random) {
+    public static <T> T pick(List<T> from, RandomGenerator random) {
         return from.get(random.nextInt(from.size()));
     }
 

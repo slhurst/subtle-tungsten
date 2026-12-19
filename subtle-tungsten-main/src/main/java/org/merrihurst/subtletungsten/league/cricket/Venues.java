@@ -6,6 +6,7 @@ import org.merrihurst.subtletungsten.league.career.Clubs;
 import org.merrihurst.subtletungsten.league.finance.StaffBudget;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.model.Category;
+import org.merrihurst.subtletungsten.model.ground.CricketGround;
 import org.merrihurst.subtletungsten.model.ground.MatchGround;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
@@ -26,7 +27,7 @@ public final class Venues {
     public static MatchGround venue(Clubs clubs, Fixture fixture) {
         Career career = clubs.career();
         Ground ground = clubs.ground(clubs.groundOwner(fixture));
-        MatchGround venue = new MatchGround(ground.name(), ground.boundary(),
+        MatchGround venue = new MatchGround(ground.name(), CricketGround.of(ground).boundary(),
                 career.sport().structure().host(fixture).stream().mapToLong(id -> id).findFirst());
         return ClubIds.categoryOf(fixture.entrants().getFirst()) == Category.WOMEN ? venue.forWomen() : venue;
     }

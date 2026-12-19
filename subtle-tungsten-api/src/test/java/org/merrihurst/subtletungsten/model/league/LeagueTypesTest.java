@@ -1,7 +1,6 @@
 package org.merrihurst.subtletungsten.model.league;
 
 import org.junit.jupiter.api.Test;
-import org.merrihurst.subtletungsten.model.pitch.PitchType;
 
 import java.util.List;
 
@@ -14,7 +13,7 @@ class LeagueTypesTest {
     @Test
     void groundHoldsWhatItsStandsDo() {
         Ground ground = new Ground(1, "The Meadow", List.of(new Stand("North", 100), new Stand("South", 50)), false, 1,
-                0, PitchType.BALANCED, 70);
+                0, Ground.Playing.NONE);
         assertEquals(150, ground.capacity());
         assertThrows(IllegalArgumentException.class, () -> new Stand("East", -1));
     }

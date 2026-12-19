@@ -1,52 +1,42 @@
 package org.merrihurst.subtletungsten.model.league;
 
-import org.merrihurst.subtletungsten.model.ground.Boundary;
-import org.merrihurst.subtletungsten.model.pitch.PitchType;
-
 import java.util.List;
 import java.util.Objects;
 
 /**
  * A club's home ground, as it is now: the static data says how it starts, and a career builds on it.
  *
- * @param clubId           the club that plays there
- * @param pavilion         the pavilion's standard, from 1 (a shed) to 5
- * @param pitchLeaning     the sort of pitch the ground tends to produce
- * @param boundary         where the rope is
+ * @param clubId   the club that plays there
+ * @param pavilion the pavilion's standard, from 1 (a shed) to 5
+ * @param playing  how the ground plays, which only its sport reads: cricket's pitch and rope
  */
 public record Ground(int clubId, String name, List<Stand> stands, boolean floodlights, int pavilion,
-                     int hospitalityBoxes, PitchType pitchLeaning, Boundary boundary) {
+                     int hospitalityBoxes, Playing playing) {
+
+    /**
+     * How a ground plays, the sport's own: the career keeps it and builds on the stands around it, and only the sport
+     * reads it back. Cricket's is its pitch's leaning and where the rope is.
+     */
+    public interface Playing {
+        /**
+         * A ground nothing of the sport reads, such as a team's factory. It holds nothing to save: a sport whose
+         * careers are saved maps {@code Playing} to its own record, as cricket's app does, and its grounds hold that.
+         */
+        Playing NONE = new Playing() {
+        };
+    }
+
     public Ground {
         Objects.requireNonNull(name, "name");
-        Objects.requireNonNull(pitchLeaning, "pitchLeaning");
-        Objects.requireNonNull(boundary, "boundary");
+        Objects.requireNonNull(playing, "playing");
         stands = List.copyOf(stands);
     }
 
     /**
-     * A home that isn't a cricket ground, for a sport whose clubs keep one, such as a team's factory. Its pitch and rope
-     * are cricket's reference ones, which nothing of another sport reads, so that such a sport needn't name cricket's
-     * types; they go once the ground's cricket is a sport's own (see {@code docs/sports-framework.md}).
+     * A home that isn't a ground the sport plays on, for a sport whose clubs keep one, such as a team's factory.
      */
     public static Ground venue(int clubId, String name, List<Stand> stands) {
-        return new Ground(clubId, name, stands, false, 1, 0, PitchType.BALANCED, Boundary.REFERENCE);
-    }
-
-    /**
-     * A ground whose rope is the same distance away all round.
-     */
-    public Ground(int clubId, String name, List<Stand> stands, boolean floodlights, int pavilion,
-                  int hospitalityBoxes, PitchType pitchLeaning, int boundaryMetres) {
-        this(clubId, name, stands, floodlights, pavilion, hospitalityBoxes, pitchLeaning,
-                Boundary.round(boundaryMetres));
-    }
-
-    /**
-     * @return how far the rope is on average, to the nearest metre, for whatever has room for only one distance, such
-     * as a page's summary or a 3D page too old to draw the rope's shape
-     */
-    public int boundaryMetres() {
-        return (int) Math.round(boundary.meanM());
+        return new Ground(clubId, name, stands, false, 1, 0, Playing.NONE);
     }
 
     public int capacity() {

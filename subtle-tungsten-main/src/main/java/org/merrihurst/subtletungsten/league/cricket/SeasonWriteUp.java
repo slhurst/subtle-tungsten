@@ -27,13 +27,14 @@ public final class SeasonWriteUp {
      * @return the paragraphs, none for a season that kept no review
      */
     public static List<String> of(Honour honour, Optional<UserSeason> yours, Clubs names) {
-        if (SeasonReview.of(honour) == null) {
+        SeasonReview review = SeasonReview.of(honour);
+        if (review == null) {
             return List.of();
         }
         List<String> paragraphs = new ArrayList<>();
         honours(honour, names).ifPresent(paragraphs::add);
         movement(honour, names).ifPresent(paragraphs::add);
-        players(SeasonReview.of(honour), names).ifPresent(paragraphs::add);
+        players(review, names).ifPresent(paragraphs::add);
         yours.map(season -> yours(season, honour, names)).ifPresent(paragraphs::add);
         return List.copyOf(paragraphs);
     }

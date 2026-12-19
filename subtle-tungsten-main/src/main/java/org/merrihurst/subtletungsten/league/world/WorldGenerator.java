@@ -9,7 +9,6 @@ import org.merrihurst.subtletungsten.model.league.Ground;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.model.league.Region;
 import org.merrihurst.subtletungsten.model.league.Stand;
-import org.merrihurst.subtletungsten.model.pitch.PitchType;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -35,16 +34,20 @@ public final class WorldGenerator {
     private static final List<Integer> FREE_AGENT_LEVELS = List.of(2, 4);
     /** The women's, at the levels their divisions stand with. */
     private static final List<Integer> WOMEN_FREE_AGENT_LEVELS = List.of(2, Division.REGIONAL_LEVEL);
-    private static final List<PitchType> PITCHES = List.of(PitchType.values());
     private static final List<String> COLOURS = List.of("#7a0019", "#00563f", "#0b1f66", "#111111", "#c8102e",
             "#4b0082", "#005a8d", "#6e1e3a");
     private static final List<String> TRIMS = List.of("#ffffff", "#ffd100", "#9dc3e6", "#e0a526", "#d9d9d9");
 
     private final RosterGenerator rosters;
+    private final GroundGenerator grounds;
     private final Map<String, List<String>> places = Names.pools();
 
-    public WorldGenerator(PlayerGenerator players) {
+    /**
+     * @param grounds how the sport's amateur clubs' grounds play
+     */
+    public WorldGenerator(PlayerGenerator players, GroundGenerator grounds) {
         this.rosters = new RosterGenerator(players);
+        this.grounds = grounds;
     }
 
     /**
@@ -160,10 +163,9 @@ public final class WorldGenerator {
         }
     }
 
-    private static Ground ground(int clubId, String place, boolean town, RandomGenerator random) {
+    private Ground ground(int clubId, String place, boolean town, RandomGenerator random) {
         int capacity = town ? Draws.between(8, 20, random) * 50 : Draws.between(2, 8, random) * 50;
         return new Ground(clubId, place + (town ? " Recreation Ground" : " Green"),
-                List.of(new Stand("The Bank", capacity)), false, 1, 0, Draws.pick(PITCHES, random),
-                Draws.between(55, 65, random));
+                List.of(new Stand("The Bank", capacity)), false, 1, 0, grounds.amateur(random));
     }
 }

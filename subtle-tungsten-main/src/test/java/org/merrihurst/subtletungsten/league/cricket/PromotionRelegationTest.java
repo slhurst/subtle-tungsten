@@ -10,6 +10,7 @@ import org.merrihurst.subtletungsten.league.competition.Standing;
 import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.finance.GroundRequirement;
 import org.merrihurst.subtletungsten.model.Category;
+import org.merrihurst.subtletungsten.model.ground.CricketGround;
 import org.merrihurst.subtletungsten.model.league.*;
 import org.merrihurst.subtletungsten.model.pitch.PitchType;
 import org.merrihurst.subtletungsten.persistence.Divisions;
@@ -51,7 +52,7 @@ class PromotionRelegationTest {
 
     private static Ground ground(int id, int capacity, boolean floodlights, int pavilion) {
         return new Ground(id, "Ground " + id, List.of(new Stand("Main", capacity)), floodlights, pavilion, 0,
-                PitchType.BALANCED, 70);
+                new CricketGround(PitchType.BALANCED, 70));
     }
 
     private SeasonMovement settle() {

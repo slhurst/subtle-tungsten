@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.career;
 
+import org.merrihurst.subtletungsten.league.cricket.CricketGrounds;
 import org.merrihurst.subtletungsten.league.cricket.CricketLine;
 import org.merrihurst.subtletungsten.league.cricket.records.Records;
 import org.jooq.CloseableDSLContext;
@@ -58,7 +59,7 @@ public final class Worlds {
     private static CareerEngine engine(PlayerGenerator players, ComputerChoices computer, FixturePlayer events) {
         FixtureSimulator simulator = new FixtureSimulator(new RainForecast());
         return new CareerEngine(CLUBS, new org.merrihurst.subtletungsten.league.world.YoungPlayers(players), CricketSport.SPORT,
-                new WorldGenerator(players),
+                new WorldGenerator(players, CricketGrounds.INSTANCE),
                 new CricketEvents(events), new MatchDayTakings(CLUBS, simulator),
                 new PreHistoryBeginnings(new PreHistory(players), CLUBS), computer, new UserClubChoices(computer));
     }

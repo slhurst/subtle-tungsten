@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.league.career;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.cricket.CricketAthletes;
+import org.merrihurst.subtletungsten.league.cricket.CricketGrounds;
 import org.merrihurst.subtletungsten.league.cricket.history.PreHistory;
 import org.merrihurst.subtletungsten.league.cricket.history.PreHistoryBeginnings;
 import org.merrihurst.subtletungsten.league.cricket.Cricketer;
@@ -23,7 +24,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class WomensSidesTest {
 
-    private static final WorldGenerator WORLDS = new WorldGenerator(new PlayerGenerator(CricketAthletes.INSTANCE));
+    private static final WorldGenerator WORLDS = new WorldGenerator(new PlayerGenerator(CricketAthletes.INSTANCE), CricketGrounds.INSTANCE);
     private static final Beginnings BEGINNINGS = new PreHistoryBeginnings(
             new PreHistory(new PlayerGenerator(CricketAthletes.INSTANCE)), Worlds.CLUBS);
 

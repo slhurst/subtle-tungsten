@@ -10,6 +10,7 @@ import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.cricket.CricketAthletes;
 import org.merrihurst.subtletungsten.league.cricket.CricketConditioning;
 import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
+import org.merrihurst.subtletungsten.league.cricket.CricketGrounds;
 import org.merrihurst.subtletungsten.league.cricket.FixtureSetup;
 import org.merrihurst.subtletungsten.league.cricket.FixtureSide;
 import org.merrihurst.subtletungsten.league.cricket.FixtureSimulator;
@@ -60,7 +61,7 @@ class MomentRateCalibrationTest {
         try (CloseableDSLContext create = DSL.using("jdbc:sqlite::resource:db/static-data.db?open_mode=1")) {
             clubs = new ClubRepository(create);
         }
-        world = new WorldGenerator(new PlayerGenerator(CricketAthletes.INSTANCE)).generate(clubs.clubs(), clubs.startingDivisions(), 2027,
+        world = new WorldGenerator(new PlayerGenerator(CricketAthletes.INSTANCE), CricketGrounds.INSTANCE).generate(clubs.clubs(), clubs.startingDivisions(), 2027,
                 new Random(11));
     }
 

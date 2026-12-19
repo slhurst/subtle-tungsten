@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.model.Category;
+import org.merrihurst.subtletungsten.model.ground.CricketGround;
 import org.merrihurst.subtletungsten.model.league.Club;
 import org.merrihurst.subtletungsten.model.league.ClubKind;
 import org.merrihurst.subtletungsten.model.league.ClubSide;
@@ -185,11 +186,11 @@ class ClubRepositoryTest {
 
     @Test
     void groundsAreShapedAndAboutTheSizeRealOnesAre() {
-        long shaped = clubs.clubs().stream().map(club -> clubs.ground(club.id()).boundary())
+        long shaped = clubs.clubs().stream().map(club -> CricketGround.of(clubs.ground(club.id())).boundary())
                 .filter(boundary -> !boundary.circular()).count();
         assertTrue(shaped > clubs.clubs().size() / 2, shaped + " shaped");
         for (Club club : clubs.clubs()) {
-            double mean = clubs.ground(club.id()).boundary().meanM();
+            double mean = CricketGround.of(clubs.ground(club.id())).boundary().meanM();
             assertTrue(mean >= 55 && mean <= 80, club.name() + " " + mean);
         }
     }

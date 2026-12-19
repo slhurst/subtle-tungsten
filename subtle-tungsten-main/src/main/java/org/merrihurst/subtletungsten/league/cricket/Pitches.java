@@ -6,10 +6,11 @@ import org.merrihurst.subtletungsten.league.career.Clubs;
 import org.merrihurst.subtletungsten.league.cricket.groundspeople.Groundstaff;
 import org.merrihurst.subtletungsten.league.cricket.groundspeople.PitchRequestRule;
 import org.merrihurst.subtletungsten.league.versus.Sides;
+import org.merrihurst.subtletungsten.model.ground.CricketGround;
 import org.merrihurst.subtletungsten.model.league.Contract;
 import org.merrihurst.subtletungsten.model.league.Fixture;
-import org.merrihurst.subtletungsten.model.league.Groundsperson;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
+import org.merrihurst.subtletungsten.model.pitch.Groundsperson;
 import org.merrihurst.subtletungsten.model.pitch.PitchRequest;
 import org.merrihurst.subtletungsten.model.pitch.PitchSurface;
 import org.merrihurst.subtletungsten.model.pitch.PitchType;
@@ -66,7 +67,7 @@ public final class Pitches {
      */
     private static Order of(Career career, Clubs clubs, Fixture fixture, Supplier<Map<Integer, List<Player>>> squads) {
         int owner = clubs.groundOwner(fixture);
-        PitchType leaning = clubs.ground(owner).pitchLeaning();
+        PitchType leaning = CricketGround.of(clubs.ground(owner)).pitchLeaning();
         Groundkeeping keeping = Venues.groundkeeping(clubs, fixture);
         boolean neutral = fixture.neutralVenue();
         Groundsperson groundsperson = neutral ? null : career.extension(Groundstaff.EXTENSION).employedBy(owner).orElse(null);

@@ -1,7 +1,6 @@
-package org.merrihurst.subtletungsten.model.league;
+package org.merrihurst.subtletungsten.model.pitch;
 
 import org.junit.jupiter.api.Test;
-import org.merrihurst.subtletungsten.model.pitch.PitchType;
 
 import java.util.Optional;
 
