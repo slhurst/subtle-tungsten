@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.sport;
 
+import org.merrihurst.subtletungsten.league.career.WeeklyStep;
 import java.util.List;
 import java.util.Objects;
 
@@ -33,10 +34,13 @@ import org.merrihurst.subtletungsten.model.league.Pyramid;
  * @param statBook   which of a player's figures the pages show
  * @param glossary   the words the pages borrow
  * @param extensions the sport's own state on a career, every slot a save may hold
+ * @param weeklySteps what the sport does to a career each week after its events, before the career's own steps:
+ *                    cricket's marks down poor pitches and slow over rates, where a motorsport's would spend on
+ *                    its cars' development
  */
 public record Sport(String name, Pyramid pyramid, CompetitionStructure structure, TableRules table,
                     PlayerModel players, Conditioning conditioning, LineUp lineUp, AthleteGenerator athletes, StatBook statBook, Glossary glossary,
-                    List<Extension<?>> extensions) {
+                    List<Extension<?>> extensions, List<WeeklyStep> weeklySteps) {
 
     public Sport {
         Objects.requireNonNull(name, "name");
@@ -50,6 +54,7 @@ public record Sport(String name, Pyramid pyramid, CompetitionStructure structure
         Objects.requireNonNull(statBook, "statBook");
         Objects.requireNonNull(glossary, "glossary");
         extensions = List.copyOf(extensions);
+        weeklySteps = List.copyOf(weeklySteps);
     }
 
     @Override

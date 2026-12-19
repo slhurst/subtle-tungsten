@@ -1,15 +1,15 @@
 package org.merrihurst.subtletungsten.league.career;
 
-import com.google.common.base.Preconditions;
+import org.merrihurst.subtletungsten.league.cricket.Matchmaking;
+import org.merrihurst.subtletungsten.league.cricket.Pitches;
+import org.merrihurst.subtletungsten.league.records.Records;
 import org.merrihurst.subtletungsten.engine.Groundkeeping;
 import org.merrihurst.subtletungsten.league.board.JobMarket;
 import org.merrihurst.subtletungsten.league.board.JobUpdate;
 import org.merrihurst.subtletungsten.league.board.ManagementState;
 import org.merrihurst.subtletungsten.league.commerce.UserFinance;
 import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
-import org.merrihurst.subtletungsten.league.cricket.CricketLineUp;
 import org.merrihurst.subtletungsten.league.cricket.FixtureSetup;
-import org.merrihurst.subtletungsten.league.cricket.FixtureSide;
 import org.merrihurst.subtletungsten.league.cricket.FixtureSimulator;
 import org.merrihurst.subtletungsten.league.event.EventPlayer;
 import org.merrihurst.subtletungsten.league.event.PlayedFixture;
@@ -24,7 +24,6 @@ import org.merrihurst.subtletungsten.league.sport.Sport;
 import org.merrihurst.subtletungsten.league.squad.PlayerCondition;
 import org.merrihurst.subtletungsten.league.squad.PlayerModel;
 import org.merrihurst.subtletungsten.league.squad.SeasonDays;
-import org.merrihurst.subtletungsten.league.versus.Sides;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.league.world.ClubRoster;
 import org.merrihurst.subtletungsten.league.world.GeneratedWorld;
@@ -598,21 +597,16 @@ public final class CareerEngine {
         Clubs clubs = new Clubs(repository, career);
         MarketBook book = MarketBook.open(career.market(), career.week());
         Matchmaking matchmaking = new Matchmaking(career, clubs, book, choicesFor(career)::of);
-        Matchmaking.Picked home = matchmaking.pick(Sides.home(fixture), fixture,
-                career.squads().conditions());
-        Matchmaking.Picked away = matchmaking.pick(Sides.away(fixture), fixture,
-                career.squads().conditions());
         RandomGenerator form = Streams.of(career.seed(), Purpose.FORM, career.season(), career.week(),
                 Math.toIntExact(fixture.id()));
-        // The carried form is drawn home side first, as in Matchmaking, then the match's own, away side first, as in a
-        // simulation: so the user plays the fixture a simulation would have
-        Team homeTeam = CricketLineUp.team(home.selection(), home.roster(), clubs.club(Sides.home(fixture)).name(),
-                Sides.home(fixture), form);
-        Team awayTeam = CricketLineUp.team(away.selection(), away.roster(), clubs.club(Sides.away(fixture)).name(),
-                Sides.away(fixture), form);
+        // The carried form is drawn as in Matchmaking, then the match's own, away side first, as in a simulation: so
+        // the user plays the fixture a simulation would have
+        Matchmaking.Made made = matchmaking.make(fixture, mine, career.squads().conditions(), form);
+        Matchmaking.Picked home = made.home();
+        Matchmaking.Picked away = made.away();
         int seed = FixtureSimulator.seedFor(career.seed(), fixture.id());
-        List<Team> formed = FixtureSimulator.formed(homeTeam, awayTeam, seed);
-        boolean userHome = Sides.home(fixture) == mine;
+        List<Team> formed = FixtureSimulator.formed(made.homeTeam(), made.awayTeam(), seed);
+        boolean userHome = made.userAtHome();
         MatchType type = FixtureSetup.matchType(fixture.format());
         OwnFixture link = new OwnFixture(fixtureId, 1, home.selection().xi(), home.selection().keeperId(),
                 away.selection().xi(), away.selection().keeperId(), null);
@@ -655,18 +649,7 @@ public final class CareerEngine {
         Map<Integer, LeaguePlayer> everyone = new HashMap<>();
         career.market().players().forEach(p -> everyone.put(p.id(), p));
         career.world().amateurRosters().forEach(r -> r.players().forEach(p -> everyone.put(p.id(), p)));
-        FixtureSide home = side(clubs, Sides.home(fixture), own.homeXi(), own.homeKeeper(), everyone);
-        FixtureSide away = side(clubs, Sides.away(fixture), own.awayXi(), own.awayKeeper(), everyone);
-        Pitches.Order pitch = Pitches.of(career, clubs, fixture);
-        return pitch.onto(FixtureSetup.of(fixture, home, away, pitch.leaning(),
-                FixtureSimulator.seedFor(career.seed(), fixture.id()))).withGround(clubs.venue(fixture));
-    }
-
-    private static FixtureSide side(Clubs clubs, int clubId, List<Integer> xi, int keeper,
-                                    Map<Integer, LeaguePlayer> everyone) {
-        List<LeaguePlayer> picked = xi.stream().map(everyone::get).toList();
-        Preconditions.checkState(!picked.contains(null), "A player picked for club %s has gone", clubId);
-        return new FixtureSide(clubId, clubs.club(clubId).name(), picked, keeper);
+        return Matchmaking.played(career, clubs, fixture, own, everyone);
     }
 
     // The user's job

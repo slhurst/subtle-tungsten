@@ -23,7 +23,7 @@ These were decided by Sam on 2026-12-18 and shouldn't be reopened without asking
 | 2. Drop save compatibility | Done | #410 |
 | 3. Generalise the event | In progress: phase 5's part left | #412, #417, #421, #422, #424, #427, #429, #430, #432 |
 | 4. Player and line-up seams | Seams and divisions done; `CompetitionFormat` as data, and the move of `Category` and `Difficulty`, left | #408, #414, #418, #419, #420, #423, #436 |
-| 5. Separate the versus layer | In progress: only `Sides` left in `league.career` | #412 (package), #428, #431, #434, #438, #439, #441, #442, #443 |
+| 5. Separate the versus layer | Done: the core imports nothing from `league.versus` | #412 (package), #428, #431, #434, #438, #439, #441, #442, #443, #PRB |
 | 6. Extensions | Done | #413, #416 |
 | 7. Module split | Not started | |
 | 8. Web | In progress: no cricket word left on the core's pages; cricket's own pages move in phase 7 | #425, #426, #433, #435, #437 |
@@ -404,18 +404,18 @@ Add what later phases need to know here: where a seam ended up different from th
   fixtures and the fixtures the women's give way to, and the cup's name ("Challenge Cup") is in the news and the
   press. A motorsport's structure would schedule a calendar of races with every team in each, have no cup
   (`cupRounds` of none), move no team, and heat no rivalries or heat them from close finishes on track.
-- **What's left** (`versus.txt`): only `Sides`, in `career` (about 45 calls in 17 classes) and `commerce`
-  (`CashForecast`). Most of them are cricket's own match-day code still living in the core's `career` package:
-  building a fixture's sides and pitches (`Matchmaking`, `Pitches`, `WeeklyPitches`, `Groundspeople`), the user's own
-  match (`CareerEngine`), its 3D occasion (`CareerOccasions`), over rates (`WeeklyOverRates`) and the pick page
-  (`SquadDesk`). They want to move to `league.cricket`, reached through the sport, which needs the weekly and
-  pre-season steps (`WeeklyStep`, `PreSeasonStep`, `Week`, which holds cricket's `Pitches.Order`) opened to a sport.
-  The rest ask who hosts (`Clubs.venue`, `CashForecast`, `PreSeasonTargets`) or who the opponent is (`Press`,
-  `Records`, `DressingRooms`): the first wants a neutral host on the structure (an event may be at an entrant's ground
-  or at a venue of its own), and the second only makes sense of two sides, so belongs to the two-sided press and
-  records. Phase 3 is done when these go. The cheap follow-ups are still open: `Takings.evenings` is cricket's, the
-  income source writes fills and news into maps rather than returning them, and the gate, cup and grounds ledger
-  lines are still `LedgerCategory`'s.
+- **Who hosts is the structure's; the rest of `Sides` is cricket's** (#443, #PRB). `CompetitionStructure.host` says
+  which entrant's ground an event is at (none at a neutral venue, and never one for a motorsport's races), `hosts`
+  asks it of a club, and `billing` names an event as a fixture list does. `Fixture.opponents` gives the clubs a club
+  plays, one in a match and the rest of the field in a race. With those, what still read two sides as home and away
+  was cricket's own match-day code, which moved out of the core: `Matchmaking` (which also makes the user's own match,
+  `Matchmaking.make` and `played`), `Pitches`, `WeeklyPitches`, `WeeklyOverRates`, `CareerOccasions` and `Press` to
+  `league.cricket`, and the week's records and feats (`Records`) to `league.records`. `versus.txt` is empty. The two
+  weekly steps are the sport's (`Sport.weeklySteps`), run before the career's own in the same order as before; a
+  motorsport's would spend on its cars. The core still names the rest of what moved (`career.txt`:
+  `CareerOccasions`, `Matchmaking`, `Pitches`, `Press`): they want reaching through the sport, `Matchmaking` behind
+  the `EventPlayer` (a sport's player would take a fixture and the career and pick its own sides) and `Week`'s
+  `Pitches.Order` as a payload the sport's steps keep for themselves.
 - **The pre-history is the sport's; its record is the core's.** `history.History` (the seasons before a career, as the
   honours board and the records show them) and `career.Beginnings` (the seam a career's start comes from) stay in the
   core. Making those seasons up is the sport's, so cricket's `PreHistory`, `WomensPreHistory`, `Era`, `ResultOdds` and

@@ -1,5 +1,9 @@
-package org.merrihurst.subtletungsten.league.career;
+package org.merrihurst.subtletungsten.league.cricket;
 
+import org.merrihurst.subtletungsten.league.career.Career;
+import org.merrihurst.subtletungsten.league.career.NewsItem;
+import org.merrihurst.subtletungsten.league.career.SeasonDeduction;
+import org.merrihurst.subtletungsten.league.career.WeeklyStep;
 import org.merrihurst.subtletungsten.league.competition.PointsDeduction;
 import org.merrihurst.subtletungsten.league.cricket.FixtureSimulator;
 import org.merrihurst.subtletungsten.league.groundspeople.Groundstaff;
@@ -22,7 +26,7 @@ import java.util.Set;
  * looks at those that made for cricket over too soon, and the requests for the fixtures played are forgotten. A pitch
  * is worked out again from the order it was prepared to, which draws as the fixture did.
  */
-final class WeeklyPitches implements WeeklyStep {
+public final class WeeklyPitches implements WeeklyStep {
 
     @Override
     public Career apply(Career career, Week week) {

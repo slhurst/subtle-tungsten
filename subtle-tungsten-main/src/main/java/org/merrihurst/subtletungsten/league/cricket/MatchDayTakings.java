@@ -1,7 +1,6 @@
 package org.merrihurst.subtletungsten.league.cricket;
 
 import org.merrihurst.subtletungsten.league.career.Career;
-import org.merrihurst.subtletungsten.league.career.CareerOccasions;
 import org.merrihurst.subtletungsten.league.career.Clubs;
 import org.merrihurst.subtletungsten.league.career.IncomeSource;
 import org.merrihurst.subtletungsten.league.career.NewsItem;

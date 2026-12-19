@@ -25,7 +25,7 @@ import java.util.stream.Collectors;
  * outside if it's in them) is no further off than the points the club can still win. That's generous, as it takes no
  * account of who the others have left to play, and errs towards showing a moment.
  */
-final class FixtureStakes {
+public final class FixtureStakes {
 
     static final Stakes CUP_TIE = new Stakes(5);
     static final Stakes CUP_SEMI_FINAL = new Stakes(10);
@@ -40,12 +40,12 @@ final class FixtureStakes {
     private static final int PLACES = 2;
 
     /** What a club can still win, or has still to avoid, the most pressing first. */
-    enum Fight { TITLE, RELEGATION, PROMOTION }
+    public enum Fight { TITLE, RELEGATION, PROMOTION }
 
     private FixtureStakes() {
     }
 
-    static Stakes of(Career career, Fixture fixture) {
+    public static Stakes of(Career career, Fixture fixture) {
         if (fixture.isCup()) {
             CompetitionStructure structure = career.sport().structure();
             if (structure.isFinal(fixture.cupRound())) {
@@ -65,7 +65,7 @@ final class FixtureStakes {
      * What a league fixture can still decide for one of its clubs, as the table stands in the career: nothing before
      * the club's run-in, and nothing for a cup tie.
      */
-    static Set<Fight> fights(Career career, Fixture fixture, int club) {
+    public static Set<Fight> fights(Career career, Fixture fixture, int club) {
         return fights(career, fixture, club, () -> Tables.of(career, fixture.division()));
     }
 
@@ -74,7 +74,7 @@ final class FixtureStakes {
      *
      * @param standings the table of the fixture's division, asked for only in the club's run-in
      */
-    static Set<Fight> fights(Career career, Fixture fixture, int club, Supplier<LeagueTable> standings) {
+    public static Set<Fight> fights(Career career, Fixture fixture, int club, Supplier<LeagueTable> standings) {
         if (fixture.isCup()) {
             return Set.of();
         }

@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.career;
 
+import org.merrihurst.subtletungsten.league.cricket.CareerOccasions;
 import com.google.common.collect.ImmutableList;
 import org.merrihurst.subtletungsten.league.cricket.MatchDayTakings;
 import org.merrihurst.subtletungsten.league.versus.Sides;

@@ -1,5 +1,14 @@
-package org.merrihurst.subtletungsten.league.career;
+package org.merrihurst.subtletungsten.league.cricket;
 
+import com.google.common.base.Preconditions;
+import org.merrihurst.subtletungsten.model.players.Team;
+import org.merrihurst.subtletungsten.league.career.OwnFixture;
+import org.merrihurst.subtletungsten.league.career.Career;
+import org.merrihurst.subtletungsten.league.career.ClubChoices;
+import org.merrihurst.subtletungsten.league.career.Clubs;
+import org.merrihurst.subtletungsten.league.career.CoachingStaff;
+import org.merrihurst.subtletungsten.league.career.Purpose;
+import org.merrihurst.subtletungsten.league.career.Streams;
 import org.merrihurst.subtletungsten.league.coaches.Coaching;
 import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.league.cricket.FixtureSetup;
@@ -35,12 +44,12 @@ import java.util.random.RandomGenerator;
  * tired, and which ground the match is on. Everything it draws comes from generators of the fixture, so a fixture is
  * set up the same wherever and whenever it is.
  */
-final class Matchmaking {
+public final class Matchmaking {
 
     /**
      * What a side was picked from, which makes its team.
      */
-    record Picked(Selection selection, List<Candidate> roster) {
+    public record Picked(Selection selection, List<Candidate> roster) {
     }
 
     private final Career career;
@@ -52,11 +61,11 @@ final class Matchmaking {
     /**
      * @param choices says whose decisions a club's are
      */
-    interface ClubChoicesFor {
+    public interface ClubChoicesFor {
         ClubChoices of(int clubId);
     }
 
-    Matchmaking(Career career, Clubs clubs, MarketBook book, ClubChoicesFor choices) {
+    public Matchmaking(Career career, Clubs clubs, MarketBook book, ClubChoicesFor choices) {
         this.career = career;
         this.clubs = clubs;
         this.book = book;
@@ -67,7 +76,7 @@ final class Matchmaking {
     /**
      * @param conditions the players' conditions, which the caller moves on after each day's play
      */
-    Picked pick(int clubId, Fixture fixture, Map<Integer, PlayerCondition> conditions) {
+    public Picked pick(int clubId, Fixture fixture, Map<Integer, PlayerCondition> conditions) {
         List<Candidate> roster = candidates(clubId, fixture, conditions);
         ClubChoices club = choices.of(clubId);
         return new Picked(club.selection(career, clubId, fixture, roster), roster);
@@ -77,7 +86,7 @@ final class Matchmaking {
      * Everyone a club can pick from for a fixture, as the match will find them: the draw of who is free is the
      * fixture's, so asking before the match gives the same answer, as long as the roster hasn't changed.
      */
-    List<Candidate> candidates(int clubId, Fixture fixture, Map<Integer, PlayerCondition> conditions) {
+    public List<Candidate> candidates(int clubId, Fixture fixture, Map<Integer, PlayerCondition> conditions) {
         RandomGenerator availability = Streams.of(career.seed(), Purpose.AVAILABILITY, career.season(),
                 fixture.week(), Math.toIntExact(fixture.id() * 2 + fixture.entrants().indexOf(clubId)));
         PlayerCondition start = new PlayerCondition(0, 0, 0, 0, 0);
@@ -102,15 +111,60 @@ final class Matchmaking {
     }
 
     /**
+     * The user's fixture as its match is made: both sides picked, the home side first, and each made a team with the
+     * form it carries, drawn home side first as {@link #setup} draws it, so the user plays the fixture a simulation
+     * would have.
+     *
+     * @param userAtHome whether the user's side is the one at home, which a match lists first
+     */
+    public record Made(Picked home, Picked away, Team homeTeam, Team awayTeam, boolean userAtHome) {
+    }
+
+    /**
+     * @param user the club whose fixture it is
+     * @param form the fixture's generator of carried form
+     */
+    public Made make(Fixture fixture, int user, Map<Integer, PlayerCondition> conditions, RandomGenerator form) {
+        int homeId = Sides.home(fixture);
+        int awayId = Sides.away(fixture);
+        Picked home = pick(homeId, fixture, conditions);
+        Picked away = pick(awayId, fixture, conditions);
+        Team homeTeam = CricketLineUp.team(home.selection(), home.roster(), clubs.club(homeId).name(), homeId, form);
+        Team awayTeam = CricketLineUp.team(away.selection(), away.roster(), clubs.club(awayId).name(), awayId, form);
+        return new Made(home, away, homeTeam, awayTeam, homeId == user);
+    }
+
+    /**
+     * The setup of a fixture the user played, from the XIs picked when its match was made.
+     *
+     * @param everyone every player of the career's clubs, by id
+     */
+    public static FixtureSetup played(Career career, Clubs clubs, Fixture fixture, OwnFixture own,
+                                      Map<Integer, LeaguePlayer> everyone) {
+        FixtureSide home = side(clubs, Sides.home(fixture), own.homeXi(), own.homeKeeper(), everyone);
+        FixtureSide away = side(clubs, Sides.away(fixture), own.awayXi(), own.awayKeeper(), everyone);
+        Pitches.Order pitch = Pitches.of(career, clubs, fixture);
+        return pitch.onto(FixtureSetup.of(fixture, home, away, pitch.leaning(),
+                FixtureSimulator.seedFor(career.seed(), fixture.id()))).withGround(clubs.venue(fixture));
+    }
+
+    private static FixtureSide side(Clubs clubs, int clubId, List<Integer> xi, int keeper,
+                                    Map<Integer, LeaguePlayer> everyone) {
+        List<LeaguePlayer> picked = xi.stream().map(everyone::get).toList();
+        Preconditions.checkState(!picked.contains(null), "A player picked for club %s has gone", clubId);
+        return new FixtureSide(clubId, clubs.club(clubId).name(), picked, keeper);
+    }
+
+    /**
      * @return the fixture ready to play, from its clubs' sides and conditions
      */
-    FixtureSetup setup(Fixture fixture, Map<Integer, PlayerCondition> conditions) {
+    public FixtureSetup setup(Fixture fixture, Map<Integer, PlayerCondition> conditions) {
         Picked home = pick(Sides.home(fixture), fixture, conditions);
         Picked away = pick(Sides.away(fixture), fixture, conditions);
         return setup(fixture, home, away, conditions);
     }
 
-    FixtureSetup setup(Fixture fixture, Picked home, Picked away, Map<Integer, PlayerCondition> conditions) {
+    public FixtureSetup setup(Fixture fixture, Picked home, Picked away, Map<Integer, PlayerCondition> conditions) {
         RandomGenerator form = Streams.of(career.seed(), Purpose.FORM, career.season(), fixture.week(),
                 Math.toIntExact(fixture.id()));
         FixtureSide homeSide = side(Sides.home(fixture), home, form);

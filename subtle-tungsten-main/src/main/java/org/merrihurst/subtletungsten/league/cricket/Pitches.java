@@ -1,5 +1,7 @@
-package org.merrihurst.subtletungsten.league.career;
+package org.merrihurst.subtletungsten.league.cricket;
 
+import org.merrihurst.subtletungsten.league.career.Career;
+import org.merrihurst.subtletungsten.league.career.Clubs;
 import org.merrihurst.subtletungsten.engine.Groundkeeping;
 import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.league.cricket.FixtureSetup;
@@ -134,7 +136,7 @@ public final class Pitches {
     /**
      * @return the orders for every one of the fixtures, by fixture id
      */
-    static Map<Long, Order> of(Career career, Clubs clubs, List<Fixture> fixtures) {
+    public static Map<Long, Order> of(Career career, Clubs clubs, List<Fixture> fixtures) {
         Map<Integer, List<Player>> squads = squads(career);
         Map<Long, Order> orders = new HashMap<>();
         fixtures.forEach(f -> orders.put(f.id(), of(career, clubs, f, () -> squads)));

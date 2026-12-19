@@ -1,5 +1,8 @@
-package org.merrihurst.subtletungsten.league.career;
+package org.merrihurst.subtletungsten.league.cricket;
 
+import org.merrihurst.subtletungsten.league.career.Career;
+import org.merrihurst.subtletungsten.league.career.Clubs;
+import org.merrihurst.subtletungsten.league.career.FixtureStakes;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Brand;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Crowd;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Floodlights;
@@ -104,7 +107,7 @@ public class CareerOccasions implements Occasions {
     /**
      * @return the occasion of the match if it's one of the career's fixtures being played, otherwise empty
      */
-    Optional<Occasion> of(Career career, Match match) {
+    public Optional<Occasion> of(Career career, Match match) {
         return career.own().stream()
                 .filter(own -> !own.isSimulated() && own.matchId() == match.id())
                 .findFirst()
@@ -128,7 +131,7 @@ public class CareerOccasions implements Occasions {
      * its result and that ground is still as the match kept it; otherwise empty, as for a match at a neutral ground or
      * of an earlier season
      */
-    Optional<Occasion> played(Career career, Match match) {
+    public Optional<Occasion> played(Career career, Match match) {
         if (match.ground().homeTeamId().isEmpty()) {
             return Optional.empty();
         }
@@ -205,7 +208,7 @@ public class CareerOccasions implements Occasions {
      * @param lit   whether its floodlights are on, if it has any
      * @return the ground as the stage draws it this week, without a sky or a time of day
      */
-    static MomentGround dressed(Career career, int owner, Ground ground, double fill, boolean lit, Crowd crowd) {
+    public static MomentGround dressed(Career career, int owner, Ground ground, double fill, boolean lit, Crowd crowd) {
         return new MomentGround(ground.boundaryMetres(),
                 Stands.around(ground.boundaryMetres(), stands(career, owner, ground, fill)),
                 !ground.floodlights() ? Floodlights.NONE : lit ? Floodlights.ON : Floodlights.OFF, crowd, null, null,
@@ -225,7 +228,7 @@ public class CareerOccasions implements Occasions {
      * @param t20 whether it's a T20, which a club plays in a shirt of its own when it has sold that shirt's front
      * @return whose name is on a club's shirts this season, or {@code null} if nobody's is
      */
-    static Brand shirtSponsor(Career career, int clubId, boolean t20) {
+    public static Brand shirtSponsor(Career career, int clubId, boolean t20) {
         Optional<String> shirt = career.money().sponsor(clubId, SlotType.SHIRT, career.season());
         Optional<String> sponsor = t20
                 ? career.money().sponsor(clubId, SlotType.T20_SHIRT, career.season()).or(() -> shirt) : shirt;

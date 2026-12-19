@@ -1,5 +1,9 @@
-package org.merrihurst.subtletungsten.league.career;
+package org.merrihurst.subtletungsten.league.cricket;
 
+import org.merrihurst.subtletungsten.league.career.Career;
+import org.merrihurst.subtletungsten.league.career.NewsItem;
+import org.merrihurst.subtletungsten.league.career.SeasonDeduction;
+import org.merrihurst.subtletungsten.league.career.WeeklyStep;
 import org.merrihurst.subtletungsten.league.competition.PointsDeduction;
 import org.merrihurst.subtletungsten.league.cricket.ScoreSummary;
 import org.merrihurst.subtletungsten.league.versus.Sides;
@@ -13,10 +17,10 @@ import java.util.List;
  * The week's slow over rates: a side that fell short of the over rate in a Championship match loses a point for each
  * over it was short (see the engine's {@code OverRate}), which its result records.
  */
-final class WeeklyOverRates implements WeeklyStep {
+public final class WeeklyOverRates implements WeeklyStep {
 
     /** Why a deduction for a slow over rate is made. */
-    static final String REASON = "Slow over rate";
+    public static final String REASON = "Slow over rate";
 
     @Override
     public Career apply(Career career, Week week) {

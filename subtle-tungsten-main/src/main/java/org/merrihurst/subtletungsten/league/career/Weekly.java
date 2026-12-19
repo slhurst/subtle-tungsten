@@ -1,5 +1,9 @@
 package org.merrihurst.subtletungsten.league.career;
 
+import org.merrihurst.subtletungsten.league.sport.Sport;
+import org.merrihurst.subtletungsten.league.cricket.Matchmaking;
+import org.merrihurst.subtletungsten.league.cricket.Pitches;
+import org.merrihurst.subtletungsten.league.records.Records;
 import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
 import org.merrihurst.subtletungsten.league.cricket.FixtureSetup;
 import org.merrihurst.subtletungsten.league.cricket.FixtureSimulator;
@@ -65,8 +69,8 @@ final class Weekly {
     private final WeeklyCup cup = new WeeklyCup();
 
     /**
-     * What happens after the cricket, in the order it happens. A step reads what the ones before it did, and the order
-     * is also the order of the week's news.
+     * What happens after the cricket and the sport's own steps ({@link Sport#weeklySteps}), in the order it happens.
+     * A step reads what the ones before it did, and the order is also the order of the week's news.
      */
     private final List<WeeklyStep> steps;
 
@@ -77,7 +81,7 @@ final class Weekly {
         this.events = events;
         this.choices = choices;
         this.money = new WeeklyMoney(repository, new MatchDayTakings(repository, simulator), observer);
-        this.steps = List.of(new WeeklyPitches(), new WeeklyOverRates(), new ResultsNews(), money, cup,
+        this.steps = List.of(new ResultsNews(), money, cup,
                 new WeeklyBoards(), new WeeklyStadiums(),
                 new WeeklyDressingRoom());
     }
@@ -178,6 +182,10 @@ final class Weekly {
         career = career.withOwn(career.own().stream().filter(o -> !WomensSeason.isWomens(o.fixtureId())).toList());
         WeeklyStep.Week thisWeek = new WeeklyStep.Week(season, week, clubs, book, fixtures, full, news, arrivals,
                 pitches);
+        // The sport's own steps come first, so that what they take from the tables is in this week's news and money
+        for (WeeklyStep step : career.sport().weeklySteps()) {
+            career = step.apply(career, thisWeek);
+        }
         for (WeeklyStep step : steps) {
             career = step.apply(career, thisWeek);
         }

@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.career;
 
+import org.merrihurst.subtletungsten.league.cricket.Press;
 import org.merrihurst.subtletungsten.league.squad.SeasonDays;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
@@ -12,7 +13,7 @@ import java.util.OptionalInt;
 /**
  * Tells the user how their club's matches went, and what the press made of them ({@link Press}).
  */
-final class ResultsNews implements WeeklyStep {
+public final class ResultsNews implements WeeklyStep {
 
     @Override
     public Career apply(Career career, Week week) {
