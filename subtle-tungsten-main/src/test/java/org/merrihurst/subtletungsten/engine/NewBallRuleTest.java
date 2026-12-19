@@ -9,9 +9,9 @@ import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
+import org.merrihurst.subtletungsten.model.players.Teams;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
-import org.merrihurst.subtletungsten.model.players.Players;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -29,9 +29,7 @@ class NewBallRuleTest {
             83, WicketType.RUN_OUT, 150, WicketType.LBW, 171, WicketType.BOWLED, 176, WicketType.CAUGHT);
 
     private static Team team(long id) {
-        return new Team(IntStream.range(0, 11)
-                .mapToObj(i -> Players.player(id + "-" + i))
-                .toList(), "Team " + id, id);
+        return Teams.numbered("Team " + id, id, id + "-");
     }
 
     /**

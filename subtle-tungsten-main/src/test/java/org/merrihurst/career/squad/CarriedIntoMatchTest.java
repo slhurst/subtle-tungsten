@@ -7,23 +7,18 @@ import org.merrihurst.subtletungsten.league.cricket.CricketConditioning;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.players.Player;
-import org.merrihurst.subtletungsten.model.players.Players;
 import org.merrihurst.subtletungsten.model.players.Team;
+import org.merrihurst.subtletungsten.model.players.Teams;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 
-import java.util.List;
 import java.util.Map;
 import java.util.Random;
-import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class CarriedIntoMatchTest {
     private static Team team(long id) {
-        List<Player> players = IntStream.range(0, 11)
-                .mapToObj(i -> Players.named(id + "-" + i).keeper(i == 0).build())
-                .toList();
-        return new Team(players, "Team " + id, id);
+        return Teams.numbered("Team " + id, id, id + "-", (i, b) -> b.keeper(i == 1));
     }
 
     @Test
