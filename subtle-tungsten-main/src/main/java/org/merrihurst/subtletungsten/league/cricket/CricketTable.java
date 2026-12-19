@@ -5,6 +5,7 @@ import org.merrihurst.subtletungsten.league.competition.Standing;
 import org.merrihurst.subtletungsten.league.competition.Standings;
 import org.merrihurst.subtletungsten.league.competition.TableRules;
 import org.merrihurst.subtletungsten.league.competition.TieBreak;
+import org.merrihurst.subtletungsten.league.sport.StatBook;
 import org.merrihurst.subtletungsten.league.versus.Sides;
 import org.merrihurst.subtletungsten.model.league.Classification;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
@@ -16,14 +17,29 @@ import java.util.Map;
 
 /**
  * Cricket's table: clubs level on points are separated by wins in all formats, then four-day wins, then the points
- * they took off each other, then net run rate (if all of those still level have one). The tables page
- * ({@code careerTables.mustache}) explains this order, so change it there too.
+ * they took off each other, then net run rate (if all of those still level have one). What the tables page says
+ * ({@link #tieBreaks()}) explains this order, so change it with it.
  */
 public final class CricketTable implements TableRules {
 
     public static final CricketTable RULES = new CricketTable();
 
+    private static final List<StatBook.Column> COLUMNS = List.of(
+            new StatBook.Column("4d W", null, "Four-day wins", true),
+            new StatBook.Column("NRR", null, "Net run rate", true));
+
     private CricketTable() {
+    }
+
+    @Override
+    public List<StatBook.Column> columns() {
+        return COLUMNS;
+    }
+
+    @Override
+    public String tieBreaks() {
+        return "Clubs level on points are separated by wins in all formats, then four-day wins, then the points they"
+                + " took off each other, then net run rate in the limited-overs matches, then by drawing lots.";
     }
 
     /**
@@ -40,6 +56,15 @@ public final class CricketTable implements TableRules {
             }
             throw new IllegalArgumentException("Club " + standing.clubId() + "'s row wasn't drawn up by cricket's rules: "
                     + standing.detail());
+        }
+
+        /**
+         * @return its four-day wins, and its net run rate to two places with its sign, or nothing without one
+         */
+        @Override
+        public List<StatBook.Cell> cells() {
+            return List.of(new StatBook.Cell(String.valueOf(fourDayWins), true),
+                    new StatBook.Cell(netRunRate == null ? "" : String.format("%+.2f", netRunRate), true));
         }
     }
 

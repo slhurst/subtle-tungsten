@@ -53,6 +53,20 @@ class CareerTablesControllerTest {
     }
 
     @Test
+    void theSportsOwnColumnsAndTieBreaksAreItsRules() {
+        Career career = Worlds.founded();
+        CareerTablesController.Row row = CareerTablesController.row(
+                new Standing(1, 1, 2, 2, 0, 0, 0, 0, 8, 0, new CricketTable.Row(1, 0.5)), new Clubs(Worlds.CLUBS, career),
+                OptionalInt.empty(), null, List.of());
+        String page = render(Map.of("rows", List.of(row), "columns", CricketTable.RULES.columns(),
+                "tieBreaks", CricketTable.RULES.tieBreaks()));
+        assertTrue(page.contains("<th class=\"text-end\"><abbr title=\"Four-day wins\">4d W</abbr></th>"
+                + "<th class=\"text-end\"><abbr title=\"Net run rate\">NRR</abbr></th>"), page);
+        assertTrue(page.contains("<td class=\"text-end\">1</td><td class=\"text-end\">+0.50</td>"), page);
+        assertTrue(page.contains(">Clubs level on points are separated by wins in all formats,"), page);
+    }
+
+    @Test
     void theTopAndBottomPlacesAreMarkedAsTheDivisionsMovementHasThem() {
         assertEquals("st-up", CareerTablesController.zone(2, 12, Division.TWO));
         assertNull(CareerTablesController.zone(3, 12, Division.TWO));

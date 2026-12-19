@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.league.cricket;
 
 import org.merrihurst.subtletungsten.league.sport.StatBook;
+import org.merrihurst.subtletungsten.league.squad.CareerLine;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.model.players.Player;
 
@@ -38,6 +39,13 @@ public final class CricketStatBook implements StatBook {
     private static final List<Column> COLUMNS = List.of(new Column("Bat", "BATTING", "Batting", true),
             new Column("Bowl", "BOWLING", "Bowling", true), new Column("Bowls", null, null, false),
             new Column("Keep", "KEEPING", "Wicketkeeping", true));
+
+    private static final List<Column> BRIEF = List.of(new Column("Runs", null, null, true),
+            new Column("Wkts", null, "Wickets", true));
+
+    private static final List<Column> FIGURES = List.of(column("Inns"), column("NO"), column("Runs"), column("HS"),
+            column("Avg"), column("SR"), column("Overs"), column("Runs"), column("Wkts"), column("Avg"), column("Best"),
+            column("Econ"), column("Ct"), column("St"));
 
     private CricketStatBook() {
     }
@@ -115,5 +123,52 @@ public final class CricketStatBook implements StatBook {
                 new Cell(String.valueOf(p.bowlingAttributes().overallRating()), true),
                 new Cell(p.bowlingAttributes().bowlingType(), false),
                 new Cell(keeping.isPresent() ? String.valueOf(keeping.getAsInt()) : "", true));
+    }
+
+    @Override
+    public List<Column> briefColumns() {
+        return BRIEF;
+    }
+
+    @Override
+    public List<Cell> brief(CareerLine line) {
+        return List.of(figure(line.runs()), figure(line.wickets()));
+    }
+
+    /**
+     * @return a batter's innings, not-outs, runs, highest score, average and strike rate, then a bowler's overs,
+     * runs, wickets, average, best figures and economy, then catches and stumpings
+     */
+    @Override
+    public List<Column> figureColumns() {
+        return FIGURES;
+    }
+
+    @Override
+    public List<Cell> figures(CareerLine l) {
+        return List.of(figure(l.innings()), figure(l.innings() - l.dismissals()), figure(l.runs()),
+                figure(l.highScore()), figure(l.battingAverage()), figure(l.strikeRate()),
+                new Cell(l.ballsBowled() / 6 + "." + l.ballsBowled() % 6, true), figure(l.runsConceded()),
+                figure(l.wickets()), figure(l.bowlingAverage()), new Cell(l.bestFigures(), true),
+                figure(l.economy()), figure(l.catches()), figure(l.stumpings()));
+    }
+
+    /**
+     * @return a figure to two places, or a dash where there's none, as an average without a dismissal
+     */
+    public static String number(Double value) {
+        return value == null ? "-" : String.format("%.2f", value);
+    }
+
+    private static Cell figure(int value) {
+        return new Cell(String.valueOf(value), true);
+    }
+
+    private static Cell figure(Double value) {
+        return new Cell(number(value), true);
+    }
+
+    private static Column column(String heading) {
+        return new Column(heading, null, null, true);
     }
 }

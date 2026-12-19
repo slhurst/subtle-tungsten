@@ -80,6 +80,13 @@ public record SeasonReview(Map<Division, List<Row>> tables, List<Award> awards, 
      * @param matches in this career, as are the runs and wickets
      */
     public record Retirement(String player, int age, int clubId, int matches, int runs, int wickets) {
+
+        /**
+         * @return what they did in this career, as the review of the season says it after their name
+         */
+        public String figures() {
+            return matches + " matches, " + runs + " runs, " + wickets + " wickets";
+        }
     }
 
     /**
@@ -115,6 +122,19 @@ public record SeasonReview(Map<Division, List<Row>> tables, List<Award> awards, 
             wickets = List.copyOf(wickets);
             catches = List.copyOf(catches);
         }
+
+        /**
+         * @return the lists under their headings, in the order the review of the season shows them
+         */
+        public List<Board> boards() {
+            return List.of(new Board("Runs", runs), new Board("Wickets", wickets), new Board("Catches", catches));
+        }
+    }
+
+    /**
+     * One of a competition's lists of leaders, under the heading the review of the season gives it.
+     */
+    public record Board(String heading, List<Leader> leaders) {
     }
 
     /**

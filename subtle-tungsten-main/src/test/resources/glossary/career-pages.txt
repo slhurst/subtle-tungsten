@@ -2,22 +2,5 @@
 # template, as "template word". The test fails on a word a page says that's missing from here and on a line here no
 # longer used, so the list can only shrink as the pages take their words from the sport's Glossary
 # (docs/sports-framework.md, phase 8). Don't add a line to say something new: put the word in the Glossary.
+# It's empty: every career page that isn't cricket's own takes its sport's words from the sport.
 
-careerPlayer innings
-careerPlayer overs
-careerPlayer runs
-careerPlayer wickets
-careerReview runs
-careerReview wickets
-careerSquad runs
-careerSquad wickets
-careerStats batters
-careerStats batting
-careerStats bowlers
-careerStats bowling
-careerStats innings
-careerStats overs
-careerStats runs
-careerStats wickets
-careerTables overs
-careerTables run

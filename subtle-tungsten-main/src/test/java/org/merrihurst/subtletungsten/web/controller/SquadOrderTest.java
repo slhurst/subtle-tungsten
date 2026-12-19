@@ -5,6 +5,7 @@ import org.merrihurst.subtletungsten.league.cricket.CricketStatBook;
 import org.merrihurst.subtletungsten.league.sport.StatBook;
 import org.merrihurst.subtletungsten.league.sport.StatBook.Rated;
 import org.merrihurst.subtletungsten.league.sport.StatBook.Rating;
+import org.merrihurst.subtletungsten.league.squad.CareerLine;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 
 import com.samskivert.mustache.Mustache;
@@ -74,6 +75,26 @@ class SquadOrderTest {
         public List<StatBook.Cell> scoutCells(LeaguePlayer player) {
             throw new UnsupportedOperationException("the rows are made up here");
         }
+
+        @Override
+        public List<StatBook.Column> briefColumns() {
+            return List.of();
+        }
+
+        @Override
+        public List<StatBook.Cell> brief(CareerLine line) {
+            throw new UnsupportedOperationException("the rows are made up here");
+        }
+
+        @Override
+        public List<StatBook.Column> figureColumns() {
+            return List.of();
+        }
+
+        @Override
+        public List<StatBook.Cell> figures(CareerLine line) {
+            throw new UnsupportedOperationException("the rows are made up here");
+        }
     };
 
     private static SquadController.PlayerRow row(String name, int age, int ability, String form, int expires,
@@ -81,7 +102,7 @@ class SquadOrderTest {
         return new SquadController.PlayerRow(1, name, "Batter", age, "England", false, ability,
                 List.of(new Rated(PACE, pace), new Rated(CRAFT, craft)),
                 "Full-time to " + expires, true, false, false, false, form, "Steady", "Settled", "Fresh", "Low", "Fit", false, "0",
-                "0", "0", expires);
+                List.of(), expires);
     }
 
     private static List<String> sorted(String order, List<SquadController.PlayerRow> rows) {
@@ -119,7 +140,7 @@ class SquadOrderTest {
     void aRatingIsFoundByItsKeyWhereverTheRowListsIt() {
         SquadController.PlayerRow listedTheOtherWay = new SquadController.PlayerRow(1, "Dale", "Batter", 30, "England",
                 false, 50, List.of(new Rated(CRAFT, 90), new Rated(PACE, 20)), "Full-time to 2028", true, false, false,
-                false, "+0", "Steady", "Settled", "Fresh", "Low", "Fit", false, "0", "0", "0", 2028);
+                false, "+0", "Steady", "Settled", "Fresh", "Low", "Fit", false, "0", List.of(), 2028);
         assertEquals(List.of("Ames", "Bains", "Cole", "Dale"),
                 sorted("PACE", List.of(squad.get(0), squad.get(1), squad.get(2), listedTheOtherWay)));
         assertEquals(List.of("Dale", "Cole", "Bains", "Ames"),

@@ -26,7 +26,7 @@ These were decided by Sam on 2026-12-18 and shouldn't be reopened without asking
 | 5. Separate the versus layer | In progress | #412 (package), #428, #431, #434 |
 | 6. Extensions | Done | #413, #416 |
 | 7. Module split | Not started | |
-| 8. Web | In progress: what doesn't wait on phase 3 is done | #425, #426, #433, #435 |
+| 8. Web | In progress: no cricket word left on the core's pages; cricket's own pages move in phase 7 | #425, #426, #433, #435, PR_HERE |
 | 9. Proof: a minimal motorsport | Not started | |
 
 ## Where the code stood when this was written
@@ -316,10 +316,20 @@ Add what later phases need to know here: where a seam ended up different from th
   out, to move to cricket's side in phase 7: the pick page, the scorecard, the record book, the match's partials, and
   cricket's parts of other pages (what the groundspeople are asked for, an extension's, and a ground described by its
   pitches and boundary, `partials/pitchRequests`, `pitchAsk`, `groundDescription` and `groundPlaying`).
-- **What's left on the list, all waiting on phase 3:** season and career figures (runs, wickets, the stats page, the
-  review's leaders, the player pages' figures and the squad's), which want a `StatBook` of statistics once a
-  performance is split into the core's part and cricket's payload; and the tables' net-run-rate tie-break, which
-  phase 3's `PointsRule` should describe itself.
+- **The list is empty.** A player's figures are the `StatBook`'s too: in brief after the matches they've played
+  (`briefColumns`, `brief`, cricket's runs and wickets in the squad's table) and in full (`figureColumns`, `figures`,
+  a line of the player page's tables). Both read a `CareerLine`, which is still cricket's shape (innings, runs,
+  wickets); once a line is the core's matches with a sport's payload, as a result's is, these take the payload. A
+  table's own columns and how it breaks ties are its `TableRules`' (`columns`, `tieBreaks`, each row's cells its
+  `Standing.Detail`'s), as `CricketTable` keeps four-day wins and net run rate. The review of a season takes its
+  leaders' headings (`SeasonReview.Leaders.boards`) and a retired player's figures (`Retirement.figures`) from
+  `SeasonReview`, which is cricket's. The stats page is cricket's own (`CareerWordsTest.CRICKETS_OWN`), since every
+  column of it is a batter's or a bowler's from cricket's `SeasonStats`; a sport's statistics page would be its own
+  too, rather than a `StatBook` of every statistic a sport keeps.
+- **Words still in the controllers.** Moving words out of a template doesn't make the controller that builds the page
+  neutral: `SquadController`, `CareerTablesController` and `CareerHistoryController` reach the book, the rules and
+  the review through `CareerPages` (`STAT_BOOK`, `TABLE_RULES`, cricket's for now) or cricket's own records, and go
+  with a career founded with a `Sport`.
 - **Still cricket's in the market:** `Role` (the search's role and a row's), which is cricket's `PlayerType`-like
   classification, and the captaincy column.
 

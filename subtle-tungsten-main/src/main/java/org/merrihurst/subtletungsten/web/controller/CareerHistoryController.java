@@ -80,8 +80,13 @@ public class CareerHistoryController {
                              String average) {
     }
 
-    public record LeadersView(String competition, List<LeaderView> runs, List<LeaderView> wickets,
-                              List<LeaderView> catches) {
+    public record LeadersView(String competition, List<BoardView> boards) {
+    }
+
+    /**
+     * One list of a competition's leaders, under the sport's heading for it.
+     */
+    public record BoardView(String heading, List<LeaderView> leaders) {
     }
 
     public record MoveView(String club, int clubId, String from, String to, String reason) {
@@ -253,14 +258,15 @@ public class CareerHistoryController {
     }
 
     /**
-     * @param club {@code null} for a free agent
+     * @param club    {@code null} for a free agent
+     * @param figures what they did in this career, in the sport's words
      */
-    record RetirementView(String player, int age, String club, boolean mine, int matches, int runs, int wickets) {
+    record RetirementView(String player, int age, String club, boolean mine, String figures) {
     }
 
     private static RetirementView retirement(SeasonReview.Retirement r, Clubs names, OptionalInt mine) {
         return new RetirementView(r.player(), r.age(), r.clubId() == 0 ? null : names.club(r.clubId()).name(),
-                mine.isPresent() && mine.getAsInt() == r.clubId(), r.matches(), r.runs(), r.wickets());
+                mine.isPresent() && mine.getAsInt() == r.clubId(), r.figures());
     }
 
     static LeadersView leaders(SeasonReview.Leaders leaders, Clubs names, OptionalInt mine) {
@@ -269,7 +275,7 @@ public class CareerHistoryController {
                         l.clubId(), mine.isPresent() && mine.getAsInt() == l.clubId(), l.matches(), l.value(),
                         l.average() == null ? null : SquadController.number(l.average()))).toList();
         return new LeadersView(leaders.division() == null ? "Challenge Cup" : leaders.division().label(),
-                view.apply(leaders.runs()), view.apply(leaders.wickets()), view.apply(leaders.catches()));
+                leaders.boards().stream().map(b -> new BoardView(b.heading(), view.apply(b.leaders()))).toList());
     }
 
     private static OptionalInt userClub(Career career, int year) {
