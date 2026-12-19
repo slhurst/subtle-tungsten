@@ -1,4 +1,4 @@
-package org.merrihurst.career;
+package org.merrihurst.career.choices;
 
 /**
  * Says whose decisions a club's are: the user's, the computer's, or the user's business with the computer's side.

@@ -1,12 +1,15 @@
 package org.merrihurst.career;
 
 import org.merrihurst.career.board.SeasonOutcome;
+import org.merrihurst.career.choices.ClubChoicesFor;
 import org.merrihurst.career.coaches.Coaching;
 import org.merrihurst.career.competition.ClubMove;
 import org.merrihurst.career.competition.LeagueTable;
 import org.merrihurst.career.competition.Rivalries;
 import org.merrihurst.career.competition.SeasonMovement;
 import org.merrihurst.career.finance.Ledger;
+import org.merrihurst.career.honours.Honour;
+import org.merrihurst.career.honours.SeasonHonours;
 import org.merrihurst.career.model.Category;
 import org.merrihurst.career.model.Club;
 import org.merrihurst.career.model.CompetitionFormat;

@@ -1,4 +1,4 @@
-package org.merrihurst.career;
+package org.merrihurst.career.honours;
 
 import org.merrihurst.career.competition.ClubMove;
 import org.merrihurst.career.model.Division;

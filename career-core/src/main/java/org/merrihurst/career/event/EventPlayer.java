@@ -4,8 +4,8 @@ import java.util.List;
 import java.util.Map;
 
 import org.merrihurst.career.Career;
-import org.merrihurst.career.ClubChoicesFor;
 import org.merrihurst.career.Clubs;
+import org.merrihurst.career.choices.ClubChoicesFor;
 import org.merrihurst.career.market.MarketBook;
 import org.merrihurst.career.model.Fixture;
 import org.merrihurst.career.squad.Candidate;

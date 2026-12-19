@@ -2,11 +2,11 @@ package org.merrihurst.subtletungsten.league.cricket.history;
 
 import org.merrihurst.career.Beginning;
 import org.merrihurst.career.Beginnings;
-import org.merrihurst.career.Honour;
 import org.merrihurst.career.Purpose;
 import org.merrihurst.career.Streams;
 import org.merrihurst.career.finance.Popularity;
 import org.merrihurst.career.history.History;
+import org.merrihurst.career.honours.Honour;
 import org.merrihurst.career.model.Category;
 import org.merrihurst.career.model.Club;
 import org.merrihurst.career.model.ClubSide;

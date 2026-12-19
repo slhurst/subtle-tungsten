@@ -1,5 +1,7 @@
-package org.merrihurst.career;
+package org.merrihurst.career.choices;
 
+import org.merrihurst.career.Career;
+import org.merrihurst.career.SquadDesk;
 import org.merrihurst.career.commerce.TicketLimits;
 import org.merrihurst.career.finance.BuildingPlan;
 import org.merrihurst.career.finance.SponsorOffer;

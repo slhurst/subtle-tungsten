@@ -2,8 +2,8 @@ package org.merrihurst.subtletungsten.league.cricket;
 
 import org.merrihurst.career.Career;
 import org.merrihurst.career.Clubs;
-import org.merrihurst.career.Honour;
 import org.merrihurst.career.Worlds;
+import org.merrihurst.career.honours.Honour;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.career.board.UserSeason;
 import org.merrihurst.career.competition.ClubMove;

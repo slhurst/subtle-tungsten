@@ -2,7 +2,7 @@ package org.merrihurst.career.motorsport;
 
 import java.util.List;
 
-import org.merrihurst.career.SeasonHonours;
+import org.merrihurst.career.honours.SeasonHonours;
 import org.merrihurst.career.sport.Glossary;
 import org.merrihurst.career.sport.Sport;
 

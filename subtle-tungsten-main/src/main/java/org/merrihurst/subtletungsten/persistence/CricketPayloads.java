@@ -1,6 +1,6 @@
 package org.merrihurst.subtletungsten.persistence;
 
-import org.merrihurst.career.Honour;
+import org.merrihurst.career.honours.Honour;
 import org.merrihurst.career.model.FixtureResult;
 import org.merrihurst.career.model.Ground;
 import org.merrihurst.career.model.PlayerPerformance;

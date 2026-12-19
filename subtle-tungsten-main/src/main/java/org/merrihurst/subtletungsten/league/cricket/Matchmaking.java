@@ -2,13 +2,13 @@ package org.merrihurst.subtletungsten.league.cricket;
 
 import com.google.common.base.Preconditions;
 import org.merrihurst.career.Career;
-import org.merrihurst.career.ClubChoices;
-import org.merrihurst.career.ClubChoicesFor;
 import org.merrihurst.career.Clubs;
 import org.merrihurst.career.CoachingStaff;
 import org.merrihurst.career.OwnFixture;
 import org.merrihurst.career.Purpose;
 import org.merrihurst.career.Streams;
+import org.merrihurst.career.choices.ClubChoices;
+import org.merrihurst.career.choices.ClubChoicesFor;
 import org.merrihurst.career.coaches.Coaching;
 import org.merrihurst.career.market.MarketBook;
 import org.merrihurst.career.model.Contract;

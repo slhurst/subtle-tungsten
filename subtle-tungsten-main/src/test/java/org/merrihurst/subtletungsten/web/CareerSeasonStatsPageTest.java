@@ -2,8 +2,8 @@ package org.merrihurst.subtletungsten.web;
 
 import org.junit.jupiter.api.Test;
 import org.merrihurst.career.Career;
-import org.merrihurst.career.Honour;
 import org.merrihurst.career.Worlds;
+import org.merrihurst.career.honours.Honour;
 import org.merrihurst.career.model.Category;
 import org.merrihurst.career.model.Contract;
 import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;

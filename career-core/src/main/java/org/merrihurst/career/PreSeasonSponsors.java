@@ -1,5 +1,6 @@
 package org.merrihurst.career;
 
+import org.merrihurst.career.choices.ClubChoicesFor;
 import org.merrihurst.career.finance.Popularity;
 import org.merrihurst.career.finance.SponsorOffer;
 import org.merrihurst.career.finance.SponsorSlot;

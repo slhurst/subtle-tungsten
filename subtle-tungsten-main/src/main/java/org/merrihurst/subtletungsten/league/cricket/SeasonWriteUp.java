@@ -2,9 +2,9 @@ package org.merrihurst.subtletungsten.league.cricket;
 
 import org.merrihurst.career.BoardReport;
 import org.merrihurst.career.Clubs;
-import org.merrihurst.career.Honour;
 import org.merrihurst.career.board.UserSeason;
 import org.merrihurst.career.competition.ClubMove;
+import org.merrihurst.career.honours.Honour;
 
 import java.util.ArrayList;
 import java.util.List;

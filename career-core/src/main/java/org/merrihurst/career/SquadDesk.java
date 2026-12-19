@@ -187,7 +187,7 @@ public final class SquadDesk {
      * free that day, and the sport would field it (cricket's overseas limit, say). A change since it was picked (a
      * signing, an injury) can spoil it, in which case the computer picks, rather than the match failing.
      */
-    static Optional<Selection> chosen(Career career, Fixture fixture, List<Candidate> roster) {
+    public static Optional<Selection> chosen(Career career, Fixture fixture, List<Candidate> roster) {
         Selection selection = career.squads().desk().picks().get(fixture.id());
         if (selection == null) {
             return Optional.empty();

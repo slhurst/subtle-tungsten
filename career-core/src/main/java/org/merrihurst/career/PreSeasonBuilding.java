@@ -1,5 +1,6 @@
 package org.merrihurst.career;
 
+import org.merrihurst.career.choices.ClubChoicesFor;
 import org.merrihurst.career.finance.ClubFinances;
 import org.merrihurst.career.finance.ComputerClubPolicy;
 import org.merrihurst.career.finance.Stadium;
