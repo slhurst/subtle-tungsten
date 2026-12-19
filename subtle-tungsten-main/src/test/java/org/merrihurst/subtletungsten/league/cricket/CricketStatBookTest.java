@@ -1,7 +1,9 @@
 package org.merrihurst.subtletungsten.league.cricket;
 
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.league.sport.StatBook.Cell;
 import org.merrihurst.subtletungsten.league.sport.StatBook.Rated;
+import org.merrihurst.subtletungsten.league.squad.CareerLine;
 import org.merrihurst.subtletungsten.league.squad.SquadFixtures;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.model.players.BowlingStyle;
@@ -40,5 +42,29 @@ class CricketStatBookTest {
         LeaguePlayer bowler = SquadFixtures.player(3, 20, 60, BowlingStyle.FAST_MEDIUM, false, 24, false);
         assertEquals(null, CricketStatBook.INSTANCE.speciality(bowler));
         assertEquals(3, CricketStatBook.INSTANCE.summary(bowler).size());
+    }
+
+    @Test
+    void aLineInBriefIsItsRunsAndWickets() {
+        CareerLine line = new CareerLine(4, 6, 4, 200, 300, 90, 125, 80, 5, 3, 2, 0);
+        assertEquals(List.of("200", "5"), CricketStatBook.INSTANCE.brief(line).stream().map(Cell::text).toList());
+        assertEquals(CricketStatBook.INSTANCE.briefColumns().size(), CricketStatBook.INSTANCE.brief(line).size());
+    }
+
+    @Test
+    void aTablesRowHasAnEntryInEachOfItsColumnsAndNoRateWithoutOne() {
+        CricketTable.Row row = new CricketTable.Row(2, null);
+        assertEquals(CricketTable.RULES.columns().size(), row.cells().size());
+        assertEquals(List.of("2", ""), row.cells().stream().map(Cell::text).toList());
+        assertEquals("-0.25", new CricketTable.Row(0, -0.25).cells().get(1).text());
+    }
+
+    @Test
+    void aSeasonsLeadersAreListedUnderTheirHeadingsAndARetirementSaysWhatTheyDid() {
+        SeasonReview.Leaders leaders = new SeasonReview.Leaders(null, List.of(), List.of(), List.of());
+        assertEquals(List.of("Runs", "Wickets", "Catches"),
+                leaders.boards().stream().map(SeasonReview.Board::heading).toList());
+        assertEquals("120 matches, 4100 runs, 12 wickets",
+                new SeasonReview.Retirement("A Player", 36, 0, 120, 4100, 12).figures());
     }
 }
