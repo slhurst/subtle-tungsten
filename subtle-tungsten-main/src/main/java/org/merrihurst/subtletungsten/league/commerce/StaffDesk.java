@@ -1,9 +1,8 @@
 package org.merrihurst.subtletungsten.league.commerce;
 
-import org.merrihurst.subtletungsten.league.career.UserEdit;
-import org.merrihurst.subtletungsten.league.commerce.CashForecast;
 import org.merrihurst.subtletungsten.engine.Groundkeeping;
 import org.merrihurst.subtletungsten.league.career.Career;
+import org.merrihurst.subtletungsten.league.career.UserEdit;
 import org.merrihurst.subtletungsten.league.finance.StaffBudget;
 import org.merrihurst.subtletungsten.league.squad.Medical;
 import org.merrihurst.subtletungsten.league.squad.YouthIntake;
@@ -82,7 +81,7 @@ public final class StaffDesk {
                                 + " than usual.",
                         "With the coaching, it decides how fast the academy's youngsters grow.");
             }
-            case GROUND_STAFF -> groundEffects(new StaffBudget(0, 0, 0, spending).groundkeeping(division));
+            case GROUND_STAFF -> groundEffects(Groundkeeping.of((double) spending / standard));
         };
     }
 

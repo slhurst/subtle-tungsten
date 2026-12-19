@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.league.finance;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.engine.Groundkeeping;
 import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
+import org.merrihurst.subtletungsten.league.cricket.Venues;
 import org.merrihurst.subtletungsten.model.league.Division;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -14,7 +15,7 @@ class StaffBudgetTest {
         for (Division division : CountyPyramid.PYRAMID.divisions()) {
             StaffBudget standard = StaffBudget.standard(division);
             assertTrue(standard.groundStaff() > 0, division.name());
-            assertSame(Groundkeeping.STANDARD, standard.groundkeeping(division));
+            assertSame(Groundkeeping.STANDARD, Venues.groundkeeping(standard, division));
             assertEquals(StaffBudget.groundsGrant(division), standard.groundStaff());
         }
     }
@@ -22,11 +23,11 @@ class StaffBudgetTest {
     @Test
     void groundkeepingIsSpendingAgainstTheDivisionsStandard() {
         StaffBudget four = StaffBudget.standard(CountyPyramid.FOUR);
-        assertEquals(2, four.withGroundStaff(70_000).groundkeeping(CountyPyramid.FOUR).reliability());
-        assertEquals(0.5, four.withGroundStaff(17_500).groundkeeping(CountyPyramid.FOUR).reliability());
+        assertEquals(2, Venues.groundkeeping(four.withGroundStaff(70_000), CountyPyramid.FOUR).reliability());
+        assertEquals(0.5, Venues.groundkeeping(four.withGroundStaff(17_500), CountyPyramid.FOUR).reliability());
         // A Division Four club's budget keeps a County Championship ground poorly
-        assertTrue(four.groundkeeping(CountyPyramid.ONE).reliability() < 0.2);
-        assertEquals(Groundkeeping.MOST, four.withGroundStaff(1_000_000).groundkeeping(CountyPyramid.FOUR).reliability());
+        assertTrue(Venues.groundkeeping(four, CountyPyramid.ONE).reliability() < 0.2);
+        assertEquals(Groundkeeping.MOST, Venues.groundkeeping(four.withGroundStaff(1_000_000), CountyPyramid.FOUR).reliability());
     }
 
     @Test

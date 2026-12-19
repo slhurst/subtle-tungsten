@@ -1,21 +1,15 @@
 package org.merrihurst.subtletungsten.league.cricket;
 
 import com.google.common.base.Preconditions;
-import org.merrihurst.subtletungsten.model.players.Team;
-import org.merrihurst.subtletungsten.league.career.OwnFixture;
 import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.ClubChoices;
 import org.merrihurst.subtletungsten.league.career.ClubChoicesFor;
 import org.merrihurst.subtletungsten.league.career.Clubs;
 import org.merrihurst.subtletungsten.league.career.CoachingStaff;
+import org.merrihurst.subtletungsten.league.career.OwnFixture;
 import org.merrihurst.subtletungsten.league.career.Purpose;
 import org.merrihurst.subtletungsten.league.career.Streams;
 import org.merrihurst.subtletungsten.league.coaches.Coaching;
-import org.merrihurst.subtletungsten.league.cricket.Cricketer;
-import org.merrihurst.subtletungsten.league.cricket.FixtureSetup;
-import org.merrihurst.subtletungsten.league.cricket.FixtureSide;
-import org.merrihurst.subtletungsten.league.cricket.FixtureSimulator;
-import org.merrihurst.subtletungsten.league.cricket.Injuries;
 import org.merrihurst.subtletungsten.league.market.MarketBook;
 import org.merrihurst.subtletungsten.league.records.Matchups;
 import org.merrihurst.subtletungsten.league.squad.Availability;
@@ -32,6 +26,7 @@ import org.merrihurst.subtletungsten.model.HeadToHead;
 import org.merrihurst.subtletungsten.model.league.Contract;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
+import org.merrihurst.subtletungsten.model.players.Team;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -152,7 +147,7 @@ public final class Matchmaking {
         FixtureSide away = side(clubs, own.pickOf(Sides.away(fixture)), everyone);
         Pitches.Order pitch = Pitches.of(career, clubs, fixture);
         return pitch.onto(FixtureSetup.of(fixture, home, away, pitch.leaning(),
-                FixtureSimulator.seedFor(career.seed(), fixture.id()))).withGround(clubs.venue(fixture));
+                FixtureSimulator.seedFor(career.seed(), fixture.id()))).withGround(Venues.venue(clubs, fixture));
     }
 
     private static FixtureSide side(Clubs clubs, OwnFixture.Pick pick, Map<Integer, LeaguePlayer> everyone) {
@@ -204,7 +199,7 @@ public final class Matchmaking {
                 .concat(homeSide.xi().stream(), awaySide.xi().stream()).toList()) : HeadToHead.NONE;
         return pitch.onto(FixtureSetup.of(fixture, homeSide, awaySide, pitch.leaning(),
                         FixtureSimulator.seedFor(career.seed(), fixture.id())))
-                .withTiredness(tiredness).withInjuries(Injuries.ON).withGround(clubs.venue(fixture))
+                .withTiredness(tiredness).withInjuries(Injuries.ON).withGround(Venues.venue(clubs, fixture))
                 .withNerves(nerves(fixture, homeSide, awaySide)).withConfidence(confidence).withHistory(history);
     }
 

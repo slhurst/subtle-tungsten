@@ -1,12 +1,6 @@
 package org.merrihurst.subtletungsten.league.career;
 
-import org.merrihurst.subtletungsten.league.cricket.FixtureStakes;
-import org.merrihurst.subtletungsten.league.cricket.CareerOccasions;
-import org.merrihurst.subtletungsten.league.cricket.OwnMatches;
 import com.google.common.collect.ImmutableList;
-import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
-import org.merrihurst.subtletungsten.league.cricket.MatchDayTakings;
-import org.merrihurst.subtletungsten.league.versus.Sides;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Brand;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Floodlights;
@@ -16,7 +10,13 @@ import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.MomentStand;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.StandState;
 import org.merrihurst.subtletungsten.engine.moment.Occasion;
 import org.merrihurst.subtletungsten.engine.moment.Stakes;
+import org.merrihurst.subtletungsten.league.cricket.CareerOccasions;
 import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
+import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
+import org.merrihurst.subtletungsten.league.cricket.FixtureStakes;
+import org.merrihurst.subtletungsten.league.cricket.MatchDayTakings;
+import org.merrihurst.subtletungsten.league.cricket.OwnMatches;
+import org.merrihurst.subtletungsten.league.cricket.Venues;
 import org.merrihurst.subtletungsten.league.finance.AttendanceModel;
 import org.merrihurst.subtletungsten.league.finance.BuildingProject;
 import org.merrihurst.subtletungsten.league.finance.BuildingWork;
@@ -26,15 +26,16 @@ import org.merrihurst.subtletungsten.league.finance.SponsorProfile;
 import org.merrihurst.subtletungsten.league.finance.SponsorSlot;
 import org.merrihurst.subtletungsten.league.finance.Sponsorship;
 import org.merrihurst.subtletungsten.league.finance.Stadium;
+import org.merrihurst.subtletungsten.league.versus.Sides;
 import org.merrihurst.subtletungsten.model.Match;
-import org.merrihurst.subtletungsten.model.league.Club;
 import org.merrihurst.subtletungsten.model.ground.Boundary;
 import org.merrihurst.subtletungsten.model.ground.MatchGround;
-import org.merrihurst.subtletungsten.model.players.Teams;
+import org.merrihurst.subtletungsten.model.league.Club;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.Ground;
 import org.merrihurst.subtletungsten.model.league.Stand;
 import org.merrihurst.subtletungsten.model.players.Team;
+import org.merrihurst.subtletungsten.model.players.Teams;
 import org.merrihurst.subtletungsten.persistence.CareerStore;
 import org.merrihurst.subtletungsten.repository.CareerRepository;
 
@@ -458,7 +459,7 @@ class CareerOccasionsTest {
                 occasion.ground().stands().stream().map(MomentStand::name).toList());
         assertEquals(0.5, occasion.ground().crowd().homeShare());
         assertEquals(FixtureStakes.CUP_FINAL, occasion.stakes());
-        MatchGround venue = new Clubs(Worlds.CLUBS, career).venue(cupFinal);
+        MatchGround venue = Venues.venue(new Clubs(Worlds.CLUBS, career), cupFinal);
         assertEquals(headquarters.name(), venue.name());
         assertEquals(OptionalLong.empty(), venue.homeTeamId(), "headquarters is neither side's ground");
     }
