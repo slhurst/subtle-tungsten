@@ -8,11 +8,10 @@ import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
-import org.merrihurst.subtletungsten.model.players.Players;
+import org.merrihurst.subtletungsten.model.players.Teams;
 
 import java.util.List;
 import java.util.Map;
-import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -22,10 +21,7 @@ class InningsRestoreTest {
     private final Team bowling = team("Bowl", 2);
 
     private static Team team(String name, long id) {
-        List<Player> players = IntStream.rangeClosed(1, 11)
-                .mapToObj(i -> Players.named(name + i).keeper(i == 1).build())
-                .toList();
-        return new Team(players, name, id);
+        return Teams.numbered(name, id, name, (i, b) -> b.keeper(i == 1));
     }
 
     /**

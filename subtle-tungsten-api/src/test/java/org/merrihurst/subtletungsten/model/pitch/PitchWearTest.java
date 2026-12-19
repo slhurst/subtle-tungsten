@@ -4,10 +4,10 @@ import com.google.common.collect.ImmutableList;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.MatchType;
-import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
+import org.merrihurst.subtletungsten.model.players.Teams;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 import org.merrihurst.subtletungsten.model.scorekeeping.PartOver;
@@ -29,11 +29,7 @@ class PitchWearTest {
     private static final PitchArea EVERYWHERE = new PitchArea(new PitchSpot(10, 0), 60, 1000);
 
     private static Team team(String name, long id) {
-        ImmutableList.Builder<Player> players = ImmutableList.builder();
-        for (int i = 1; i <= 11; i++) {
-            players.add(new Player(name + i, new BattingAttributes(50), new BowlingAttributes(50), false));
-        }
-        return new Team(players.build(), name, id);
+        return Teams.numbered(name, id, name);
     }
 
     private static BallResult ball(Bounce bounce) {

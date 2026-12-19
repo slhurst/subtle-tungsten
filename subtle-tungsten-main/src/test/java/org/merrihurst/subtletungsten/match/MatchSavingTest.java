@@ -1,6 +1,5 @@
 package org.merrihurst.subtletungsten.match;
 
-import com.google.common.collect.ImmutableList;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.merrihurst.subtletungsten.api.dto.Position;
@@ -14,10 +13,8 @@ import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.Toss;
 import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
-import org.merrihurst.subtletungsten.model.players.BattingAttributes;
-import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
-import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
+import org.merrihurst.subtletungsten.model.players.Teams;
 import org.merrihurst.subtletungsten.persistence.MatchMapper;
 import org.merrihurst.subtletungsten.persistence.MatchStore;
 import org.merrihurst.subtletungsten.persistence.MatchStore.StoredInnings;
@@ -146,11 +143,7 @@ class MatchSavingTest {
     }
 
     private static Team team(String name, long id) {
-        ImmutableList.Builder<Player> players = ImmutableList.builder();
-        for (int i = 1; i <= 11; i++) {
-            players.add(new Player(name + i, new BattingAttributes(50), new BowlingAttributes(50), i == 1));
-        }
-        return new Team(players.build(), name, id);
+        return Teams.numbered(name, id, name, (i, b) -> b.keeper(i == 1));
     }
 
     private MatchService service(MatchStore store, int alertThreshold) {

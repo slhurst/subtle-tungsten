@@ -1,12 +1,12 @@
 package org.merrihurst.subtletungsten.engine.mind;
 
-import com.google.common.collect.ImmutableList;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.engine.ball.BatterState;
 import org.merrihurst.subtletungsten.engine.ball.Pressure;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
+import org.merrihurst.subtletungsten.model.players.Teams;
 
 import static org.merrihurst.subtletungsten.model.players.Players.player;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -22,11 +22,7 @@ class SideMindsTest {
     private final Captain captain = new RulebookCaptain();
 
     private static Team team(String name) {
-        ImmutableList.Builder<Player> players = ImmutableList.builder();
-        for (int i = 1; i <= 11; i++) {
-            players.add(player(name + i));
-        }
-        return new Team(players.build(), name, 1);
+        return Teams.numbered(name, 1, name);
     }
 
     private SideMinds minds() {
