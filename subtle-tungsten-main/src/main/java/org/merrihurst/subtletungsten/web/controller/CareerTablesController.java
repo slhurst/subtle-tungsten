@@ -160,7 +160,7 @@ public class CareerTablesController {
                         d.category() == shown.category())).toList();
         // The women's sides aren't paid prize money until the women's money is kept
         return PageModel.view("careerTables", new TablesPage(CareerPages.menu(CareerPages.Page.TABLES, whole),
-                shown.label(), rows, CareerPages.TABLE_RULES.columns(), CareerPages.TABLE_RULES.tieBreaks(),
+                shown.label(), rows, career.sport().table().columns(), career.sport().table().tieBreaks(),
                 categories, CountyPyramid.PYRAMID.of(shown.category()).stream()
                 .map(d -> new Choice(d.name(), d.label(), d == shown)).toList(), scoring(PointsSystem.STANDARD),
                 women ? List.of() : prizes(shown, rows.size()),

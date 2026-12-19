@@ -186,6 +186,13 @@ public final class UserMarket {
     }
 
     /**
+     * @return the sport's ratings, which a search asks minimums of and may be in order of
+     */
+    public StatBook ratings() {
+        return ratings;
+    }
+
+    /**
      * @return whether a search can be put in the order
      */
     public boolean orders(String order) {
