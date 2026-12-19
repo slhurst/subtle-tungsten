@@ -1,7 +1,7 @@
 package org.merrihurst.subtletungsten.league.career;
 
 import org.merrihurst.subtletungsten.league.competition.ClubMove;
-import org.merrihurst.subtletungsten.league.versus.Rivalries;
+import org.merrihurst.subtletungsten.league.competition.Rivalries;
 import org.merrihurst.subtletungsten.league.competition.SeasonMovement;
 import org.merrihurst.subtletungsten.league.finance.ClubFinances;
 import org.merrihurst.subtletungsten.league.finance.ComputerClubPolicy;

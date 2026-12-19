@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.versus;
 
+import org.merrihurst.subtletungsten.league.competition.Rivalries;
 import org.merrihurst.subtletungsten.league.competition.LeagueTable;
 import org.merrihurst.subtletungsten.league.competition.Standing;
 import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
@@ -66,7 +67,7 @@ class RivalriesTest {
     }
 
     private static Rivalries afterQuietSeason(Rivalries rivalries, Map<Integer, Division> next) {
-        return rivalries.afterSeason(GEOGRAPHY, List.of(), List.of(), List.of(), next);
+        return RivalryHeat.afterSeason(rivalries, GEOGRAPHY, List.of(), List.of(), List.of(), next);
     }
 
     @Test
@@ -90,7 +91,7 @@ class RivalriesTest {
 
     @Test
     void aRaceAtTheTopOrBottomWarmsTheClubsInIt() {
-        Rivalries after = Rivalries.GEOGRAPHIC.afterSeason(GEOGRAPHY,
+        Rivalries after = RivalryHeat.afterSeason(Rivalries.GEOGRAPHIC, GEOGRAPHY,
                 List.of(table(5, 6, 7, 8, 9, 10, 11, 12, 1, 2, 3, 4)), List.of(), List.of(), NEXT);
         // First and third were in the same race, so are rivals now; first and fourth weren't
         assertEquals(2, after.strength(5, 7, GEOGRAPHY));
@@ -108,7 +109,8 @@ class RivalriesTest {
     void aRaceKeptUpEverySeasonMakesAStrongRivalry() {
         Rivalries rivalries = Rivalries.GEOGRAPHIC;
         for (int season = 0; season < 20; season++) {
-            rivalries = rivalries.afterSeason(GEOGRAPHY, List.of(table(5, 6, 7, 8, 9, 10, 11, 12, 1, 2, 3, 4)),
+            rivalries = RivalryHeat.afterSeason(rivalries, GEOGRAPHY,
+                    List.of(table(5, 6, 7, 8, 9, 10, 11, 12, 1, 2, 3, 4)),
                     List.of(), List.of(), NEXT);
         }
         assertEquals(6, rivalries.strength(5, 6, GEOGRAPHY));
@@ -120,7 +122,8 @@ class RivalriesTest {
     void heatFadesOnceTheRaceIsOver() {
         Rivalries rivalries = Rivalries.GEOGRAPHIC;
         for (int season = 0; season < 10; season++) {
-            rivalries = rivalries.afterSeason(GEOGRAPHY, List.of(table(5, 6, 7, 8, 9, 10, 11, 12, 1, 2, 3, 4)),
+            rivalries = RivalryHeat.afterSeason(rivalries, GEOGRAPHY,
+                    List.of(table(5, 6, 7, 8, 9, 10, 11, 12, 1, 2, 3, 4)),
                     List.of(), List.of(), NEXT);
         }
         for (int season = 0; season < 20; season++) {
@@ -138,7 +141,7 @@ class RivalriesTest {
         Fixture thrashing = league(2, 7, 8, CricketFormats.T20);
         Fixture semi = cup(3, CupRound.SEMI_FINAL, 9, 10);
         Fixture early = cup(4, CupRound.FIRST, 11, 12);
-        Rivalries after = Rivalries.GEOGRAPHIC.afterSeason(GEOGRAPHY, List.of(),
+        Rivalries after = RivalryHeat.afterSeason(Rivalries.GEOGRAPHIC, GEOGRAPHY, List.of(),
                 List.of(narrow, thrashing, semi, early),
                 List.of(result(narrow, Outcome.HOME_WIN, 150, 140, 10), result(thrashing, Outcome.HOME_WIN, 200, 90, 10),
                         result(semi, Outcome.AWAY_WIN, 250, 251, 4), result(early, Outcome.AWAY_WIN, 100, 101, 1)),
@@ -155,15 +158,15 @@ class RivalriesTest {
     void aWinIsCloseByWicketsInHandOrRuns() {
         Fixture t20 = league(1, 5, 6, CricketFormats.T20);
         Fixture fourDay = league(2, 5, 6, CricketFormats.FOUR_DAY);
-        assertTrue(Rivalries.close(t20, result(t20, Outcome.AWAY_WIN, 150, 151, 8)));
-        assertFalse(Rivalries.close(t20, result(t20, Outcome.AWAY_WIN, 150, 151, 7)));
-        assertTrue(Rivalries.close(t20, result(t20, Outcome.HOME_WIN, 150, 135, 10)));
-        assertFalse(Rivalries.close(t20, result(t20, Outcome.HOME_WIN, 150, 134, 10)));
-        assertTrue(Rivalries.close(fourDay, result(fourDay, Outcome.HOME_WIN, 500, 470, 10)));
-        assertTrue(Rivalries.close(t20, result(t20, Outcome.TIE, 150, 150, 10)));
-        assertFalse(Rivalries.close(t20, result(t20, Outcome.NO_RESULT, 150, 40, 1)));
+        assertTrue(RivalryHeat.close(t20, result(t20, Outcome.AWAY_WIN, 150, 151, 8)));
+        assertFalse(RivalryHeat.close(t20, result(t20, Outcome.AWAY_WIN, 150, 151, 7)));
+        assertTrue(RivalryHeat.close(t20, result(t20, Outcome.HOME_WIN, 150, 135, 10)));
+        assertFalse(RivalryHeat.close(t20, result(t20, Outcome.HOME_WIN, 150, 134, 10)));
+        assertTrue(RivalryHeat.close(fourDay, result(fourDay, Outcome.HOME_WIN, 500, 470, 10)));
+        assertTrue(RivalryHeat.close(t20, result(t20, Outcome.TIE, 150, 150, 10)));
+        assertFalse(RivalryHeat.close(t20, result(t20, Outcome.NO_RESULT, 150, 40, 1)));
         // A result kept without its innings can't say
-        assertFalse(Rivalries.close(t20, new FixtureResult(1, Outcome.HOME_WIN.classify(t20), List.of(), "", 1,
+        assertFalse(RivalryHeat.close(t20, new FixtureResult(1, Outcome.HOME_WIN.classify(t20), List.of(), "", 1,
                 new ScoreSummary(new SideScore(150, 10, 120), new SideScore(149, 10, 120)))));
     }
 
@@ -185,7 +188,7 @@ class RivalriesTest {
     @Test
     void theCupsAmateursMakeNoLastingRivals() {
         Fixture tie = cup(1, CupRound.FINAL, 5, 1001);
-        Rivalries after = Rivalries.GEOGRAPHIC.afterSeason(GEOGRAPHY, List.of(), List.of(tie),
+        Rivalries after = RivalryHeat.afterSeason(Rivalries.GEOGRAPHIC, GEOGRAPHY, List.of(), List.of(tie),
                 List.of(result(tie, Outcome.HOME_WIN, 200, 100, 10)), NEXT);
         assertTrue(after.heat().isEmpty());
     }

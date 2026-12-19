@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.league.cricket;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.function.ToDoubleFunction;
@@ -9,25 +10,28 @@ import java.util.random.RandomGenerator;
 import org.merrihurst.subtletungsten.league.competition.CompetitionStructure;
 import org.merrihurst.subtletungsten.league.competition.CupRoundDraw;
 import org.merrihurst.subtletungsten.league.competition.LeagueTable;
+import org.merrihurst.subtletungsten.league.competition.Rivalries;
 import org.merrihurst.subtletungsten.league.competition.SeasonMovement;
 import org.merrihurst.subtletungsten.league.finance.GroundRequirement;
 import org.merrihurst.subtletungsten.league.versus.CupDraw;
 import org.merrihurst.subtletungsten.league.versus.CupRound;
 import org.merrihurst.subtletungsten.league.versus.GroundGrading;
 import org.merrihurst.subtletungsten.league.versus.PromotionRelegation;
+import org.merrihurst.subtletungsten.league.versus.RivalryHeat;
 import org.merrihurst.subtletungsten.league.versus.SeasonScheduler;
 import org.merrihurst.subtletungsten.league.versus.SharedGrounds;
 import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.Club;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
+import org.merrihurst.subtletungsten.model.league.FixtureResult;
 import org.merrihurst.subtletungsten.model.league.Ground;
 import org.merrihurst.subtletungsten.model.league.Rivalry;
 
 /**
  * Cricket's competitions, made up from the versus layer's rules: each division plays home and away, the Challenge
  * Cup and the Women's Cup are knockouts that the divisions join round by round, and clubs are promoted and relegated
- * where their grounds meet the standard. The women's pyramid asks less of a ground than the men's, and its fixtures
+ * where their grounds meet the standard, and a season heats the rivalries it made races and close finishes of. The women's pyramid asks less of a ground than the men's, and its fixtures
  * give way to the men's where a club's two sides share a ground ({@code docs/womens-cricket.md}).
  */
 public final class CricketCompetitions implements CompetitionStructure {
@@ -120,6 +124,13 @@ public final class CricketCompetitions implements CompetitionStructure {
         return category == Category.WOMEN
                 ? WOMENS_PROMOTION.settle(Category.WOMEN, tables, clubs, grounds, northing)
                 : MENS_PROMOTION.settle(tables, clubs, grounds, northing);
+    }
+
+    @Override
+    public Rivalries afterSeason(Rivalries before, List<Rivalry> geography, Collection<LeagueTable> tables,
+                                 List<Fixture> fixtures, Collection<FixtureResult> results,
+                                 Map<Integer, Division> next) {
+        return RivalryHeat.afterSeason(before, geography, tables, fixtures, results, next);
     }
 
     @Override
