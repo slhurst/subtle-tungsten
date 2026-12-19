@@ -13,8 +13,10 @@ import org.merrihurst.subtletungsten.persistence.CareerStore.StoredResult;
 import org.merrihurst.subtletungsten.persistence.CareerStore.StoredSnapshot;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.module.SimpleModule;
+import tools.jackson.databind.node.ObjectNode;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -59,8 +61,10 @@ public final class CareerMapper {
      * Version 22 saved what the sport's structure carries over from a season (`carried`), not its four-day fixtures.
      * Version 23 saved the user's picked sides by club, in place of a home and an away XI.
      * Version 24 saved a side's specialist (`specialistId`, `specialist`), not its keeper, as any sport's line-up has.
+     * Version 25 names the career's sport ({@code sport}), and a career of a sport this app doesn't play is refused
+     * ({@link #OTHER_SPORT}).
      */
-    public static final int FORMAT_VERSION = 24;
+    public static final int FORMAT_VERSION = 25;
 
     /**
      * What the user is told of a career saved by an older version of the app.
@@ -69,12 +73,18 @@ public final class CareerMapper {
             + " carry on";
 
     /**
-     * The sport this app plays, which a career read back is given, since it isn't saved.
+     * What the user is told of a career of a sport this app doesn't play.
+     */
+    public static final String OTHER_SPORT = "That career is of a sport this game doesn't play";
+
+    /**
+     * The sport this app plays, which a career read back is given: the save names its sport, and one of another is
+     * refused, since the save holds what only that sport's own code can read back.
      */
     private static final Sport SPORT = CricketSport.SPORT;
 
     private static final JsonMapper JSON = JsonMapper.builder()
-            // A career's sport is the app's, not the save's
+            // A career's sport is written as its name, outside the career's own fields (see encode)
             .addMixIn(Career.class, UnsavedSport.class)
             .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
             // A component left out of the JSON reads as 0 or false rather than being refused, so that a record's
@@ -117,8 +127,12 @@ public final class CareerMapper {
     }
 
     public static StoredSnapshot encode(Career career) {
+        // Through a tree, so that the sport's name sits beside the career's fields though the career doesn't write it;
+        // a save is written once a week, so the second pass costs little
+        ObjectNode tree = JSON.valueToTree(career);
+        tree.put("sport", career.sport().name());
         return new StoredSnapshot(career.season(), career.week(), career.week() == 0, FORMAT_VERSION,
-                compress(JSON.writeValueAsString(career)));
+                compress(JSON.writeValueAsString(tree)));
     }
 
     /**
@@ -127,7 +141,13 @@ public final class CareerMapper {
     public static Career decode(StoredSnapshot snapshot) {
         refuseUnread(snapshot.formatVersion());
         try {
-            return JSON.readValue(decompress(snapshot.data()), Career.class).withSport(SPORT);
+            JsonNode tree = JSON.readTree(decompress(snapshot.data()));
+            // An older save, which named no sport, was refused by its version above; one of this version must name it
+            JsonNode sport = tree.get("sport");
+            if (sport == null || !SPORT.name().equals(sport.asString())) {
+                throw new CareerStoreException(OTHER_SPORT);
+            }
+            return JSON.treeToValue(tree, Career.class).withSport(SPORT);
         } catch (CareerStoreException e) {
             throw e;
         } catch (RuntimeException e) {

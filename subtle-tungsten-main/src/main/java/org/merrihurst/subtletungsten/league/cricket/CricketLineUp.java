@@ -33,6 +33,16 @@ public final class CricketLineUp implements LineUp {
         return SquadSelector.select(roster, fixture);
     }
 
+    @Override
+    public int size() {
+        return SquadSelector.XI;
+    }
+
+    @Override
+    public String wrongSize() {
+        return "An XI is eleven different players";
+    }
+
     /**
      * Refuses an XI with more overseas players than the limit, or without a keeper who keeps wicket.
      */

@@ -91,6 +91,11 @@ public final class SeasonCalendar {
         if (fixture.isCup()) {
             return new MatchDays(women ? DayOfWeek.TUESDAY : DayOfWeek.WEDNESDAY, 1, false);
         }
+        if (!CricketFormats.ALL.contains(fixture.format())) {
+            // Another sport's event takes one day, its weekend's; the days are the sport's to say once a format is
+            // more than a name (see docs/sports-framework.md, phase 9's notes)
+            return new MatchDays(DayOfWeek.SUNDAY, 1, false);
+        }
         return CricketFormats.pick(fixture.format(),
                 new MatchDays(professional ? DayOfWeek.MONDAY : DayOfWeek.FRIDAY, 4, false),
                 new MatchDays(women && professional ? DayOfWeek.SATURDAY : DayOfWeek.SUNDAY, 1, false),

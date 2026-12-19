@@ -114,8 +114,8 @@ ball calculator profiles.
   is parsed before its signature is checked, and its matches get new ids.
 - `docs/sports-framework.md` plans making the career a framework another sport (motorsport first) can use, in
   phases with a status table to keep up to date. Read it before reshaping `league.*` or `model.league`. Its proof, a
-  minimal motorsport played on the core's seams alone, is `league.motorsport` in the main module's test tree, and
-  `CouplingTest.MOTORSPORT` keeps it off cricket and the versus layer. A career page
+  minimal motorsport founded as a career and played on the core's seams alone, is `league.motorsport` in the main
+  module's test tree, and `CouplingTest.MOTORSPORT` keeps it off cricket and the versus layer. A career page
   that isn't cricket's own takes the sport's words from the `league.sport.Glossary` on its menu
   (`CareerPages.Menu.glossary`), and its ratings, figures and table columns from the sport's `StatBook` and
   `TableRules`; `CareerWordsTest` fails on any cricket word in such a page's template. A feature only
@@ -227,7 +227,9 @@ ball calculator profiles.
   beyond one.
 - **Tests.** A whole season of real matches takes minutes, so a test of what a season does to the world (tables,
   promotion, money, contracts) uses `Worlds.QUICK`, whose `QuickFixtures` (a `FixturePlayer`) stands in for the
-  cricket. Only tests of the cricket itself play real fixtures, and a few weeks of them. Build innings with
+  cricket. One that isn't about cricket can instead play a motorsport career's real races, which take under a second
+  a season (`league.motorsport.Careers`, in the test tree). Only tests of the cricket itself play real fixtures, and a
+  few weeks of them. Build innings with
   `InningsFixtures` (api module test-jar), which bowls real overs. `Innings` has no setters for runs, wickets or
   status. `RandomMatch` plays random matches for property tests of the scorebook and
   saves (`docs/property-tests.md`); it starts innings as `MatchSetup` does.

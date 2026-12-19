@@ -1,9 +1,9 @@
 package org.merrihurst.subtletungsten.league.squad;
 
+import org.merrihurst.subtletungsten.league.sport.StatBook;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
-import org.merrihurst.subtletungsten.league.records.PlayerOfTheMatch;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -58,11 +58,12 @@ public record Accolade(int season, Division division, Kind kind, int count) {
     }
 
     /**
+     * @param book the sport's, which says who stood out
      * @return the accolades with the fixture's player of the match added
      */
     public static Map<Integer, List<Accolade>> after(Map<Integer, List<Accolade>> accolades, Fixture fixture,
-                                                     FixtureResult result) {
-        return PlayerOfTheMatch.of(fixture, result)
+                                                     FixtureResult result, StatBook book) {
+        return book.standout(fixture, result)
                 .map(p -> plus(accolades, p.playerId(), fixture.season(), fixture.division(), Kind.PLAYER_OF_THE_MATCH))
                 .orElse(accolades);
     }

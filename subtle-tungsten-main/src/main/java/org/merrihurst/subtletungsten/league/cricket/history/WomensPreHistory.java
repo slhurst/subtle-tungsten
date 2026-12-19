@@ -117,7 +117,7 @@ public final class WomensPreHistory {
             int[] cup = year >= CUP_FROM && playing.size() > 1 ? cup(playing, random) : new int[]{0, 0};
             List<ClubMove> moves = move(orders, northing);
             seasons.add(new History.Season(year, tables, cup[0], cup[1], moves,
-                    Era.of(year).points(), year >= PROFESSIONAL_FROM ? 4 : 3));
+                    year >= PROFESSIONAL_FROM ? 4 : 3));
         }
         // A side founded after the history's last season isn't in the pyramid yet
         Map<Integer, Division> starting = new HashMap<>();

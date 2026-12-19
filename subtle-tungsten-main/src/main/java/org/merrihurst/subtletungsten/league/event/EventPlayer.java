@@ -7,6 +7,7 @@ import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.ClubChoicesFor;
 import org.merrihurst.subtletungsten.league.career.Clubs;
 import org.merrihurst.subtletungsten.league.market.MarketBook;
+import org.merrihurst.subtletungsten.league.squad.Candidate;
 import org.merrihurst.subtletungsten.league.squad.PlayerCondition;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 
@@ -44,5 +45,13 @@ public interface EventPlayer {
          * @return what came of each, in the order given
          */
         List<PlayedFixture> play(List<Fixture> fixtures, Map<Integer, PlayerCondition> conditions);
+
+        /**
+         * Everyone a club could pick from for an event, as it would find them, which the user's dressing room judges
+         * who was left out by. None by default, so that the dressing room counts nobody as left out.
+         */
+        default List<Candidate> candidates(int clubId, Fixture fixture, Map<Integer, PlayerCondition> conditions) {
+            return List.of();
+        }
     }
 }

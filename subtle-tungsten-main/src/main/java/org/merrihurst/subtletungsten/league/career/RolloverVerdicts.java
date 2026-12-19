@@ -6,8 +6,6 @@ import org.merrihurst.subtletungsten.league.board.JobUpdate;
 import org.merrihurst.subtletungsten.league.board.SeasonOutcome;
 import org.merrihurst.subtletungsten.league.competition.LeagueTable;
 import org.merrihurst.subtletungsten.league.competition.Standing;
-import org.merrihurst.subtletungsten.league.cricket.SeasonAwards;
-import org.merrihurst.subtletungsten.league.cricket.SeasonReview;
 import org.merrihurst.subtletungsten.league.records.Achievements;
 import org.merrihurst.subtletungsten.league.competition.ClubMove;
 import org.merrihurst.subtletungsten.model.Category;
@@ -34,12 +32,12 @@ final class RolloverVerdicts {
      * @param ended     the career as its last week was played
      * @param start     the career once the women's season has been settled
      * @param tables    the men's final tables
-     * @param awards    each division's awards, men's and women's
+     * @param awards    the season's awards, men's and women's
      * @param promoted  the men's clubs going up
      * @param relegated the men's clubs going down
      */
     static List<SeasonOutcome> outcomes(Career ended, Career start, Map<Division, LeagueTable> tables,
-                                        List<SeasonReview.DivisionAwards> awards, Set<Integer> promoted,
+                                        SeasonHonours.Awarded awards, Set<Integer> promoted,
                                         Set<Integer> relegated) {
         CupState cup = start.competition().cup();
         List<SeasonOutcome> outcomes = new ArrayList<>();
@@ -49,10 +47,10 @@ final class RolloverVerdicts {
                 outcomes.add(new SeasonOutcome(club, standing.position(), table.standings().size(),
                         standing.position() == 1, promoted.contains(club), relegated.contains(club),
                         club == cup.winner(), cup.reached().getOrDefault(club, 0),
-                        SeasonAwards.won(awards, club)));
+                        awards.won(club)));
             }
         }
-        womensOutcomes(ended, start).forEach(o -> outcomes.add(o.withAwards(SeasonAwards.won(awards, o.clubId()))));
+        womensOutcomes(ended, start).forEach(o -> outcomes.add(o.withAwards(awards.won(o.clubId()))));
         outcomes.sort(java.util.Comparator.comparingInt(SeasonOutcome::clubId));
         return outcomes;
     }

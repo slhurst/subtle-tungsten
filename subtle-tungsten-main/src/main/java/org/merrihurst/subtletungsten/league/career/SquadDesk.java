@@ -39,8 +39,6 @@ import java.util.stream.Stream;
 @Component
 public final class SquadDesk {
 
-    private static final int XI = 11;
-
     /**
      * Carried tiredness, in overs of a fast bowler's effort, at which a player is feeling it and at which they should
      * be rested, which selection also uses.
@@ -217,8 +215,8 @@ public final class SquadDesk {
                                             LineUp lineUp) {
         int day = SeasonDays.start(fixture);
         Map<Integer, Candidate> byId = roster.stream().collect(Collectors.toMap(c -> c.player().id(), c -> c));
-        if (selection.xi().size() != XI || new HashSet<>(selection.xi()).size() != XI) {
-            return Optional.of("An XI is eleven different players");
+        if (selection.xi().size() != lineUp.size() || new HashSet<>(selection.xi()).size() != lineUp.size()) {
+            return Optional.of(lineUp.wrongSize());
         }
         for (int id : selection.xi()) {
             Candidate candidate = byId.get(id);

@@ -208,7 +208,7 @@ public final class WomensSeason {
                         : new DecidedFixture(now.result(), now.injured());
                 playing.after(conditions, fixture, fixed);
                 records = new HashMap<>(CareerRecord.after(records, fixture, fixed.result(), career.sport().statBook()));
-                accolades = Accolade.after(accolades, fixture, fixed.result());
+                accolades = Accolade.after(accolades, fixture, fixed.result(), career.sport().statBook());
                 full.put(fixture.id(), fixed.result());
                 results.add(fixed.result().slim());
             }
@@ -220,7 +220,7 @@ public final class WomensSeason {
                 .withSquads(career.squads().withConditions(conditions).withRecords(records)
                         .withAccolades(accolades))
                 .withWomen(new Women(competition, women.market(), women.outside()));
-        return DressingRooms.afterFixtures(played, repository, fixtures, full, career.squads().desk().picks());
+        return DressingRooms.afterFixtures(played, repository, events, fixtures, full, career.squads().desk().picks());
     }
 
     /**

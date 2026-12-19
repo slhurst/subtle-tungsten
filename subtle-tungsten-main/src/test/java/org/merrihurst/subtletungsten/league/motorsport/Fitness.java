@@ -42,7 +42,8 @@ final class Fitness implements Conditioning {
         int field = result.performances().size();
         for (PlayerPerformance p : result.performances()) {
             RaceFigures figures = (RaceFigures) p.figures();
-            PlayerCondition before = after.get(p.playerId());
+            // A driver signed since the season began has no condition yet, and starts from fresh
+            PlayerCondition before = after.getOrDefault(p.playerId(), new PlayerCondition(0, 0, 0, 0, 0));
             double swing = figures.finished() ? (field / 2.0 - figures.place()) / field * 4 : -1;
             after.put(p.playerId(), new PlayerCondition(
                     Math.clamp(before.form() * 0.8 + swing, -PlayerCondition.FORM_LIMIT, PlayerCondition.FORM_LIMIT),

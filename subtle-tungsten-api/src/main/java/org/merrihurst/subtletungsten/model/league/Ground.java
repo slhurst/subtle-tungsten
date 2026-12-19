@@ -24,6 +24,15 @@ public record Ground(int clubId, String name, List<Stand> stands, boolean floodl
     }
 
     /**
+     * A home that isn't a cricket ground, for a sport whose clubs keep one, such as a team's factory. Its pitch and rope
+     * are cricket's reference ones, which nothing of another sport reads, so that such a sport needn't name cricket's
+     * types; they go once the ground's cricket is a sport's own (see {@code docs/sports-framework.md}).
+     */
+    public static Ground venue(int clubId, String name, List<Stand> stands) {
+        return new Ground(clubId, name, stands, false, 1, 0, PitchType.BALANCED, Boundary.REFERENCE);
+    }
+
+    /**
      * A ground whose rope is the same distance away all round.
      */
     public Ground(int clubId, String name, List<Stand> stands, boolean floodlights, int pavilion,

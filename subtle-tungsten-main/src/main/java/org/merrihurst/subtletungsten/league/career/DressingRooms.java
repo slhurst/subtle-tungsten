@@ -1,6 +1,6 @@
 package org.merrihurst.subtletungsten.league.career;
 
-import org.merrihurst.subtletungsten.league.cricket.Matchmaking;
+import org.merrihurst.subtletungsten.league.event.EventPlayer;
 import org.merrihurst.subtletungsten.league.market.MarketBook;
 import org.merrihurst.subtletungsten.league.market.PlayerValuation;
 import org.merrihurst.subtletungsten.league.squad.Candidate;
@@ -38,7 +38,7 @@ public final class DressingRooms {
      * @param results  their results, by fixture id, with each player's figures
      * @param picks    what the user had picked, by fixture id
      */
-    static Career afterFixtures(Career career, ClubDirectory repository, List<Fixture> fixtures,
+    static Career afterFixtures(Career career, ClubDirectory repository, EventPlayer events, List<Fixture> fixtures,
                                 Map<Long, FixtureResult> results, Map<Long, Selection> picks) {
         OptionalInt club = career.userClub();
         if (club.isEmpty()) {
@@ -52,7 +52,7 @@ public final class DressingRooms {
         Career seen = WomensSeason.forUser(career);
         MarketBook book = MarketBook.open(Treasury.sync(seen), career.week());
         List<DressingRoom.Member> squad = members(book, me);
-        Matchmaking matchmaking = new Matchmaking(seen, new Clubs(repository, seen), book, _ -> null);
+        EventPlayer.Matchday matchday = events.matchday(seen, new Clubs(repository, seen), book, _ -> null);
         DressingRoom room = career.squads().dressingRoom();
         // While there's a club captain still at the club, a stand-in named for a fixture they miss takes nothing from
         // them: only ending the appointment does (see DressingRoom#appointed). It's worked out once, as the squad is:
@@ -63,7 +63,7 @@ public final class DressingRooms {
             Set<Integer> played = results.get(fixture.id()).performances().stream()
                     .filter(p -> p.clubId() == me).map(PlayerPerformance::playerId).collect(Collectors.toSet());
             int day = SeasonDays.start(fixture);
-            Set<Integer> available = matchmaking
+            Set<Integer> available = matchday
                     .candidates(me, fixture, career.squads().conditions()).stream()
                     .filter(c -> c.available() && fit(c, day)).map(c -> c.player().id()).collect(Collectors.toSet());
             Set<Integer> excused = new HashSet<>(squad.stream().map(DressingRoom.Member::id).toList());

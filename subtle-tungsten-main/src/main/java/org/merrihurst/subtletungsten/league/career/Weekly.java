@@ -146,7 +146,7 @@ final class Weekly {
                 injure(career.sport().conditioning(), conditions, everyone, result, hurt, medical,
                         injuries(career, fixture));
                 records = new HashMap<>(CareerRecord.after(records, fixture, result, career.sport().statBook()));
-                accolades = Accolade.after(accolades, fixture, result);
+                accolades = Accolade.after(accolades, fixture, result, career.sport().statBook());
             }
         }
 
@@ -163,7 +163,7 @@ final class Weekly {
                 .withDecided(List.of());
 
         career = Records.after(career, fixtures, full);
-        career = DressingRooms.afterFixtures(career, repository, fixtures, full, start.squads().desk().picks());
+        career = DressingRooms.afterFixtures(career, repository, events, fixtures, full, start.squads().desk().picks());
 
         // The women play before the steps, so that the week's money has their crowds
         career = WomensSeason.play(career, repository, events, choices, womensDecided);

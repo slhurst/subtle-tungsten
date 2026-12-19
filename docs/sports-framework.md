@@ -27,7 +27,7 @@ These were decided by Sam on 2026-12-18 and shouldn't be reopened without asking
 | 6. Extensions | Done | #413, #416 |
 | 7. Module split | Preparing: cutting the core's cricket allowances | #453, #455, #456, #457 |
 | 8. Web | In progress: no cricket word left on the core's pages; cricket's own pages move in phase 7 | #425, #426, #433, #435, #437 |
-| 9. Proof: a minimal motorsport | In progress: the sport and its seasons played seam by seam; its seams fixed (#447 to #454); founding a career with it waits for a core-only `EventPlayer` and the clubs behind an interface | #444, #447, #449, #451, #452, #454 |
+| 9. Proof: a minimal motorsport | Done as far as it can be before phase 7: a career is founded with it and plays whole seasons through `CareerEngine`, with the market, the board and the money running; the core it runs on still holds the cricket allowances phase 7 cuts | #444, #447, #449, #451, #452, #454, #458, #460 |
 
 ## Where the code stood when this was written
 
@@ -229,9 +229,9 @@ all running.
   `LeaguePlayer` holds an `Athlete`, an interface the core asks what it must know of a player, and each sport supplies
   its own implementation (cricket's is `league.cricket.Cricketer`, wrapping the engine's `Player`) and a Jackson module
   that writes and reads it (`persistence.AthleteCodec`). The save is the athlete's own JSON under `athlete`, with no
-  type tag, since a career has one sport. A motorsport driver would be a `Driver` athlete with its own module; when a
-  second sport saves careers, a save says which sport wrote it and the store picks the module by that, so one sport's
-  save is refused by another rather than misread.
+  type tag, since a career has one sport. A motorsport driver would be a `Driver` athlete with its own module; a save
+  says which sport wrote it (format 25), so one sport's save is refused by another rather than misread; when a second
+  sport saves careers, the store picks the modules by that name.
 - Whether men's and women's competitions (`Career.women`, `WomensSeason`) are a core idea, several competitions in
   one career, or cricket's.
 - ~~Whether `history`, which makes up the seasons before a career starts, belongs to the core or to the versus
@@ -463,20 +463,48 @@ Add what later phases need to know here: where a seam ended up different from th
   (`Grid`) and a driver's figures (`RaceFigures`); `Standings` for the drivers' championship over a classification of
   drivers the sport builds from the payload; `TableRules` for wins and podiums; a structure with no cup and no
   movement of teams; and the car as an extension slot with its own `LedgerLine`.
-- **What didn't, still open:**
-  - **A career can't be founded with it yet.** `EventPlayer` takes cricket's `FixtureSetup`, which the weekly loop
-    builds with cricket's `Matchmaking`, so a race isn't an `EventPlayer` and the proof plays its seasons itself.
-    `CareerEngine.found` also reads the static county clubs (`ClubRepository`), generates a cricket world
-    (`WorldGenerator`, `Academies`) and founds the women's sides. The weekly and pre-season steps aren't open to a
-    sport, so the car's weekly step has nowhere to go in the career's week. The first and the last are phase 5's
-    remaining work; founding goes with phase 7's clubs behind an interface.
-  - **Cricket's shape in the seams:** `IncomeSource` needs a whole `Career` and the app's `Clubs`, so the proof pays its sponsors and prize money on
-    the career's own `SPONSORSHIP` and `PRIZE` lines directly.
+- **A career is founded with it.** `MotorsportCareerTest` founds one through `CareerEngine.found` and plays two whole
+  seasons through `advance`, with the computer's market, the board, the money, the drivers' ladder and the cars'
+  development running, in under a second a season. What it took:
+  - **The clubs behind an interface.** The core sees the static clubs as a `league.world.ClubDirectory`, which
+    `ClubRepository` implements and the motorsport's `Paddock` (eighteen teams, six a series, a circuit each
+    through `Ground.venue`) does too.
+  - **The sport's beginnings, events and income.** `Founding` (a `Beginnings`) starts each team with the same
+    balance and no women's sides; `RaceDays` (an `EventPlayer`) runs a round's races from each team's selection and
+    car; `Purse` (an `IncomeSource`) pays prize money by the points a team scored.
+  - **The car's development is a weekly step** (`Workshop`, in `Sport.weeklySteps`), which spends each team's budget
+    and posts the bill on `MotorsportLine.CAR_DEVELOPMENT`.
+  - **A season's honours are the sport's** (`Sport.honours`, a `league.career.SeasonHonours`): cricket's
+    (`league.cricket.CricketHonours`) are its season awards and the season's review, as the rollover gave them;
+    a sport with none (`SeasonHonours.NONE`) gets an empty review and awards nobody. The `SeasonReview` it returns is
+    still cricket's type, which the honours board saves.
+  - **The day's standout is the stat book's** (`StatBook.standout`: cricket's player of the match, none by default),
+    so the accolades ask it rather than cricket's `PlayerOfTheMatch`.
+  - **Who was left out is the event's** (`EventPlayer.Matchday.candidates`), which the dressing room counts by
+    rather than cricket's `Matchmaking`; an event that names none leaves nobody out.
+  - **The record book and the newcomers' keeper are optional.** `Records` does nothing for a sport without the
+    `RecordBook` extension, and an academy's stopgap needs only the sport's essential player (`Athlete.essential`).
+  - **A day that isn't cricket's is one day.** `SeasonCalendar` gives an event in a format that isn't one of
+    cricket's a single Sunday, since its days are worked out from cricket's formats.
+  - **A race keeps each car's finish in its detail** (`Grid`), since a career keeps a fixture's result without its
+    performances (`FixtureResult.slim`), and the constructors' points and the drivers' championship are worked out
+    again from the results.
+  - **A save names its sport** (`"sport"`, format 25), and one of a sport the app doesn't play, or naming none, is
+    refused with `CareerMapper.OTHER_SPORT`: what the save holds (athletes, figures, a result's detail) only that
+    sport's own code reads back. The app plays cricket alone, so a motorsport career isn't saved yet.
+  - **A side's size is the line-up's** (`LineUp.size`, and what the user is told of a wrong one, `wrongSize`), not
+    `SquadDesk`'s eleven.
+  - **`History`'s seasons keep no points.** What a season's results were worth is its era's, cricket's
+    `PointsSystem`, which nothing read back from the history; so the history saves no cricket rule.
+- **Still open, for phase 7:** the core the motorsport career runs on still holds the allowances in `career.txt`
+  (cricket's formats in `SeasonCalendar` and the money, `SeasonReview` on the honours board, the women's seasons,
+  the groundspeople's winter), which phase 7 cuts before the motorsport moves to `career-core`'s tests; and the
+  `IncomeSource` still takes the app's `Clubs`.
 - **Fixed since:**
   - **A career's points are the sport's** (`Sport.points`, a `PointsRule`), which `Tables` counts a division by;
     cricket's is `PointsSystem.STANDARD`, as `Tables.POINTS` was. A run-in asks the rule for the most an event pays
     (`PointsRule.most`), not cricket's win. `PointsSystem` itself, a field for each of cricket's formats, is still in
-    `competition` and still held by `History`'s seasons, which save it.
+    `competition`; `History`'s seasons no longer hold it (see above).
   - **The cup is optional.** `CompetitionStructure.cupRounds` is none unless a sport says otherwise, and then
     `cupRoundLabel` and `drawCup` needn't be written; the board's report leaves the cup out.
   - **A player's role is the sport's.** `league.world.Role` is what a brief passes on, and cricket's `PlayerRole` is
@@ -505,6 +533,9 @@ Add what later phases need to know here: where a seam ended up different from th
   - **What a schedule follows on from is the structure's.** It says what of a season's fixtures to keep over the
     winter (`carriedOver`: cricket's four-day fixtures, none for a race calendar), which `Competition.carried` saves
     (format 22) and `schedule` is given back.
-- **`QuickFixtures` stays** the stand-in sport for the career's tests until a career can be founded with the
-  motorsport: it stands in for cricket's fixtures inside the cricket career's loop, which the motorsport can't run.
+- **`QuickFixtures` stays for what is cricket's.** A test of what a season does to the world that isn't about cricket
+  can run on the motorsport's real races (`league.motorsport.Careers`): `WinterSolvencyTest`, the order of a
+  rollover's money, has moved there. The rest of `Worlds.QUICK`'s tests are about the cricket career (the county
+  clubs, the women's sides, pitches, staff, the decisions' stops on cricket's calendar) and stay on it until phase 7
+  splits the core's tests from cricket's.
 

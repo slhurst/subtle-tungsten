@@ -73,7 +73,7 @@ final class Race {
         Car winner = cars.getFirst();
         String summary = winner.driver().name() + " wins round " + race.week() + " of " + race.division().label();
         return new FixtureResult(race.id(), Classification.finished(order), performances, summary, 1,
-                new Grid(cars.stream().map(c -> c.driver().id()).toList()));
+                new Grid(grid(performances)));
     }
 
     /**
@@ -82,17 +82,24 @@ final class Race {
     static Classification drivers(FixtureResult result) {
         List<List<Integer>> places = new ArrayList<>();
         List<Integer> retired = new ArrayList<>();
-        for (PlayerPerformance p : result.performances()) {
-            if (((RaceFigures) p.figures()).finished()) {
-                places.add(List.of(p.playerId()));
+        for (Grid.Car car : Grid.of(result).cars()) {
+            if (car.finished()) {
+                places.add(List.of(car.driverId()));
             } else {
-                retired.add(p.playerId());
+                retired.add(car.driverId());
             }
         }
         if (!retired.isEmpty()) {
             places.add(retired);
         }
         return new Classification(Classification.Status.FINISHED, places);
+    }
+
+    private static List<Grid.Car> grid(List<PlayerPerformance> performances) {
+        return performances.stream().map(p -> {
+            RaceFigures figures = (RaceFigures) p.figures();
+            return new Grid.Car(p.playerId(), p.clubId(), figures.place(), figures.points());
+        }).toList();
     }
 
     private Race() {

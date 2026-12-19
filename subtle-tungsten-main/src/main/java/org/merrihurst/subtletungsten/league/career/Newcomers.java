@@ -1,6 +1,5 @@
 package org.merrihurst.subtletungsten.league.career;
 
-import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.league.finance.Popularity;
 import org.merrihurst.subtletungsten.league.market.PlayerValuation;
 import org.merrihurst.subtletungsten.league.market.Stopgaps;
@@ -104,7 +103,7 @@ final class Newcomers {
             @Override
             public Optional<LeaguePlayer> academy(int clubId, boolean keeper) {
                 Optional<LeaguePlayer> best = academy.of(clubId).stream()
-                        .filter(p -> !keeper || Cricketer.player(p).wicketkeeper())
+                        .filter(p -> !keeper || p.athlete().essential())
                         .max(BEST);
                 best.ifPresent(p -> academy = academy.promoted(p.id(), clubId));
                 return best;

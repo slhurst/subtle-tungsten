@@ -1,13 +1,17 @@
 package org.merrihurst.subtletungsten.league.cricket;
 
+import org.merrihurst.subtletungsten.league.records.PlayerOfTheMatch;
 import org.merrihurst.subtletungsten.league.sport.StatBook;
 import org.merrihurst.subtletungsten.league.squad.CareerLine;
-import org.merrihurst.subtletungsten.model.league.PlayerPerformance;
+import org.merrihurst.subtletungsten.model.league.Fixture;
+import org.merrihurst.subtletungsten.model.league.FixtureResult;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
+import org.merrihurst.subtletungsten.model.league.PlayerPerformance;
 import org.merrihurst.subtletungsten.model.players.Player;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.OptionalInt;
 
 /**
@@ -134,6 +138,11 @@ public final class CricketStatBook implements StatBook {
     @Override
     public CricketLine line(PlayerPerformance performance) {
         return CricketLine.of(performance);
+    }
+
+    @Override
+    public Optional<PlayerPerformance> standout(Fixture fixture, FixtureResult result) {
+        return PlayerOfTheMatch.of(fixture, result);
     }
 
     @Override
