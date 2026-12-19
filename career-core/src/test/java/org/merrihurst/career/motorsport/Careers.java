@@ -13,6 +13,7 @@ import org.merrihurst.career.UserEvents;
 import org.merrihurst.career.choices.ComputerChoices;
 import org.merrihurst.career.choices.UserClubChoices;
 import org.merrihurst.career.model.LeaguePlayer;
+import org.merrihurst.career.world.AthleteGenerator;
 import org.merrihurst.career.world.ClubDirectory;
 import org.merrihurst.career.world.GroundGenerator;
 import org.merrihurst.career.world.PlayerGenerator;
@@ -30,6 +31,8 @@ public final class Careers {
     public static final CareerEngine ENGINE = engine();
     /** The teams, as the career sees its clubs. */
     public static final ClubDirectory CLUBS = Paddock.INSTANCE;
+    /** How a new driver is made up, for a test of the core's world that needs a sport's players. */
+    public static final AthleteGenerator ATHLETES = Drivers.INSTANCE;
     /** The team the user manages, at the top of the ladder. */
     public static final int USER_TEAM = 1;
 
@@ -108,7 +111,14 @@ public final class Careers {
      * @return a driver of about the given ability, aged twenty-five, for a test that needs a player but not which
      */
     public static LeaguePlayer driver(int id, int rating) {
-        return new LeaguePlayer(id, new Driver("Driver " + id, rating, rating), 25, "English", false, 80);
+        return driver(id, rating, 25);
+    }
+
+    /**
+     * @return a driver of about the given ability and age, for a test that needs a player but not which
+     */
+    public static LeaguePlayer driver(int id, int rating, int age) {
+        return new LeaguePlayer(id, new Driver("Driver " + id, rating, rating), age, "English", false, 80);
     }
 
     private static final class Founded {

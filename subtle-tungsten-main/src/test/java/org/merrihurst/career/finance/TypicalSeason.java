@@ -4,7 +4,6 @@ import org.merrihurst.career.model.CompetitionFormat;
 import org.merrihurst.career.model.Contract;
 import org.merrihurst.career.model.Division;
 import org.merrihurst.career.model.Ground;
-import org.merrihurst.career.model.Stand;
 import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.model.ground.CricketGround;
 import org.merrihurst.subtletungsten.model.pitch.PitchType;
@@ -35,13 +34,7 @@ final class TypicalSeason {
     }
 
     static Ground ground(Division division) {
-        int tier = division.tier();
-        int[] seats = {15_000, 9_000, 6_000, 4_000, 1_600};
-        int[] boxes = {20, 10, 5, 2, 0};
-        int[] pavilion = {4, 3, 3, 2, 1};
-        int each = seats[tier - 1] / 2;
-        return new Ground(1, "Ground", List.of(new Stand("North", each), new Stand("South", each)), tier <= 2,
-                pavilion[tier - 1], boxes[tier - 1], new CricketGround(PitchType.BALANCED, 70));
+        return TypicalGround.of(division, new CricketGround(PitchType.BALANCED, 70));
     }
 
     static ClubFinances play(Division division, RandomGenerator random) {

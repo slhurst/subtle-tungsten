@@ -3,12 +3,12 @@ package org.merrihurst.career.commerce;
 
 import org.junit.jupiter.api.Test;
 import org.merrihurst.career.Career;
-import org.merrihurst.career.Worlds;
 import org.merrihurst.career.coaches.Coaches;
 import org.merrihurst.career.finance.StaffBudget;
 import org.merrihurst.career.model.Division;
-import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
-import org.merrihurst.subtletungsten.league.cricket.CricketSport;
+import org.merrihurst.career.model.Tiers;
+import org.merrihurst.career.motorsport.Careers;
+import org.merrihurst.career.sport.Sport;
 
 import java.util.List;
 
@@ -16,11 +16,12 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class StaffDeskTest {
 
-    private static final Career START = Worlds.founded();
+    private static final Career START = Careers.founded();
     private static final int CLUB = START.userClub().orElseThrow();
     private static final Division DIVISION = START.competition().divisions().get(CLUB);
     private static final StaffBudget STANDARD = StaffBudget.standard(DIVISION);
     private static final long COACHES = START.coaches().annualWages(CLUB);
+    private static final Sport SPORT = START.sport();
 
     @Test
     void aNewClubSpendsTheStandardOnEveryLineButCoachingWhichPaysItsCoaches() {
@@ -38,13 +39,13 @@ class StaffDeskTest {
 
     @Test
     void theUserSetsTheLinesAndSeesWhatTheyDo() {
-        StaffBudget set = new StaffBudget(0, STANDARD.medical(), STANDARD.youth(), STANDARD.groundStaff() * 2);
+        StaffBudget set = new StaffBudget(0, 0, STANDARD.youth(), STANDARD.groundStaff() * 2);
         Career changed = StaffDesk.set(START, set);
         // Coaching is what the coaches are paid, whatever is asked
         assertEquals(set.withCoaching(COACHES), changed.money().staff().get(CLUB));
         StaffDesk.Report report = StaffDesk.report(changed);
-        List<String> ground = report.lines().get(StaffDesk.Kind.GROUND_STAFF.ordinal()).effects();
-        assertTrue(ground.stream().anyMatch(e -> e.contains("30% less")), ground.toString());
+        List<String> medical = report.lines().get(StaffDesk.Kind.MEDICAL.ordinal()).effects();
+        assertTrue(medical.stream().anyMatch(e -> e.contains("20% more")), medical.toString());
     }
 
     @Test
@@ -76,34 +77,33 @@ class StaffDeskTest {
     }
 
     @Test
-    void eachLineSaysWhatItDoes() {
-        assertEquals(List.of("Pays the head coach, batting coach and bowling coach, so it follows whom the club hires."
+    void eachLineSaysWhatItDoesInTheSportsWords() {
+        assertEquals(List.of("Pays the team manager and race engineer, so it follows whom the club hires."
                         + " Better coaches bring players on faster and keep them in better form."),
-                StaffDesk.effects(StaffDesk.Kind.COACHING, 1, 2, CountyPyramid.ONE, CricketSport.SPORT));
-        assertTrue(StaffDesk.effects(StaffDesk.Kind.MEDICAL, 200_000, 100_000, CountyPyramid.ONE, CricketSport.SPORT).getFirst()
+                StaffDesk.effects(StaffDesk.Kind.COACHING, 1, 2, Tiers.FIRST, SPORT));
+        assertTrue(StaffDesk.effects(StaffDesk.Kind.MEDICAL, 200_000, 100_000, Tiers.FIRST, SPORT).getFirst()
                 .contains("40% less long"));
-        assertEquals("Bowlers carry 20% less of a match's tiredness into the next than usual.",
-                StaffDesk.effects(StaffDesk.Kind.MEDICAL, 200_000, 100_000, CountyPyramid.ONE, CricketSport.SPORT).get(1));
-        assertEquals("Bowlers carry 20% more of a match's tiredness into the next than usual.",
-                StaffDesk.effects(StaffDesk.Kind.MEDICAL, 0, 100_000, CountyPyramid.ONE, CricketSport.SPORT).get(1));
-        assertEquals("Bowlers carry a match's tiredness into the next as usual.",
-                StaffDesk.effects(StaffDesk.Kind.MEDICAL, 100_000, 100_000, CountyPyramid.ONE, CricketSport.SPORT).get(1));
-        assertEquals("Bowlers carry a match's tiredness into the next as usual.",
-                StaffDesk.effects(StaffDesk.Kind.MEDICAL, 100_100, 100_000, CountyPyramid.ONE, CricketSport.SPORT).get(1));
+        assertEquals("Drivers carry 20% less of a match's tiredness into the next than usual.",
+                StaffDesk.effects(StaffDesk.Kind.MEDICAL, 200_000, 100_000, Tiers.FIRST, SPORT).get(1));
+        assertEquals("Drivers carry 20% more of a match's tiredness into the next than usual.",
+                StaffDesk.effects(StaffDesk.Kind.MEDICAL, 0, 100_000, Tiers.FIRST, SPORT).get(1));
+        assertEquals("Drivers carry a match's tiredness into the next as usual.",
+                StaffDesk.effects(StaffDesk.Kind.MEDICAL, 100_000, 100_000, Tiers.FIRST, SPORT).get(1));
+        assertEquals("Drivers carry a match's tiredness into the next as usual.",
+                StaffDesk.effects(StaffDesk.Kind.MEDICAL, 100_100, 100_000, Tiers.FIRST, SPORT).get(1));
         assertEquals(List.of("The academy's winter intake is as large as usual.", "Its youngsters' potential is as usual.",
                         "With the coaching, it decides how fast the academy's youngsters grow."),
-                StaffDesk.effects(StaffDesk.Kind.YOUTH, 60_000, 60_000, CountyPyramid.FOUR, CricketSport.SPORT));
-        List<String> more = StaffDesk.effects(StaffDesk.Kind.YOUTH, 150_000, 60_000, CountyPyramid.FOUR, CricketSport.SPORT);
+                StaffDesk.effects(StaffDesk.Kind.YOUTH, 60_000, 60_000, Tiers.FOURTH, SPORT));
+        List<String> more = StaffDesk.effects(StaffDesk.Kind.YOUTH, 150_000, 60_000, Tiers.FOURTH, SPORT);
         assertEquals("The academy's winter intake has 1 more youngster than usual.", more.get(0));
         assertTrue(more.get(1).endsWith("higher than usual."), more.get(1));
-        List<String> none = StaffDesk.effects(StaffDesk.Kind.YOUTH, 0, 60_000, CountyPyramid.FOUR, CricketSport.SPORT);
+        List<String> none = StaffDesk.effects(StaffDesk.Kind.YOUTH, 0, 60_000, Tiers.FOURTH, SPORT);
         assertEquals("The academy's winter intake has 1 fewer youngster than usual.", none.get(0));
         assertTrue(none.get(1).endsWith("lower than usual."), none.get(1));
         assertEquals("The academy's winter intake has 2 fewer youngsters than usual.",
-                StaffDesk.effects(StaffDesk.Kind.YOUTH, 0, 150_000, CountyPyramid.ONE, CricketSport.SPORT).get(0));
-        assertEquals(1, StaffDesk.effects(StaffDesk.Kind.GROUND_STAFF, 35_000, 35_000, CountyPyramid.FOUR, CricketSport.SPORT).size());
-        List<String> poor = StaffDesk.effects(StaffDesk.Kind.GROUND_STAFF, 0, 35_000, CountyPyramid.FOUR, CricketSport.SPORT);
-        assertEquals(List.of("100% of pitches have a crack or patch their type doesn't call for.",
-                "Rain holds play up 30% more than usual."), poor);
+                StaffDesk.effects(StaffDesk.Kind.YOUTH, 0, 150_000, Tiers.FIRST, SPORT).get(0));
+        // The motorsport's ground staff change nothing on the day, so they say only that
+        assertEquals(List.of("They keep the club's ground in order."),
+                StaffDesk.effects(StaffDesk.Kind.GROUND_STAFF, 0, 35_000, Tiers.FOURTH, SPORT));
     }
 }
