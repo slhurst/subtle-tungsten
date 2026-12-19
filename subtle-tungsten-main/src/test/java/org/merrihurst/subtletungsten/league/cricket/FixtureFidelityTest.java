@@ -27,7 +27,7 @@ class FixtureFidelityTest {
 
     @Test
     void theWeatherPitchAndCoinAreThoseTheSimulationWouldFind() {
-        for (CompetitionFormat format : CompetitionFormat.values()) {
+        for (CompetitionFormat format : CricketFormats.ALL) {
             for (int seed = 1; seed <= 4; seed++) {
                 FixtureSetup setup = LeagueFixtures.setup(seed, format, PitchType.DUSTBOWL, 0);
                 Match match = simulator.simulate(setup).match();
@@ -44,7 +44,7 @@ class FixtureFidelityTest {
         boolean changed = false;
         for (Groundkeeping keeping : List.of(Groundkeeping.of(0), Groundkeeping.of(2))) {
             for (int seed = 1; seed <= 6; seed++) {
-                FixtureSetup setup = LeagueFixtures.setup(seed, CompetitionFormat.FOUR_DAY, PitchType.DUSTBOWL, 0)
+                FixtureSetup setup = LeagueFixtures.setup(seed, CricketFormats.FOUR_DAY, PitchType.DUSTBOWL, 0)
                         .withGroundkeeping(keeping);
                 Match match = simulator.simulate(setup).match();
                 String what = keeping + " " + seed;
@@ -64,7 +64,7 @@ class FixtureFidelityTest {
         PitchRequest request = PitchRequest.of(PitchType.ROAD);
         boolean changed = false;
         for (int seed = 1; seed <= 6; seed++) {
-            FixtureSetup setup = LeagueFixtures.setup(seed, CompetitionFormat.T20, PitchType.DUSTBOWL, 0)
+            FixtureSetup setup = LeagueFixtures.setup(seed, CricketFormats.T20, PitchType.DUSTBOWL, 0)
                     .withPitchRequest(request, groundsperson);
             Match match = simulator.simulate(setup).match();
             assertEquals(match.surface(), FixtureSimulator.surfaceOf(PitchType.DUSTBOWL, Groundkeeping.STANDARD,
@@ -76,7 +76,7 @@ class FixtureFidelityTest {
 
     @Test
     void theMatchsOwnFormIsDrawnOntoWhatTheSidesCarry() {
-        FixtureSetup setup = LeagueFixtures.setup(3, CompetitionFormat.T20, PitchType.BALANCED, 0);
+        FixtureSetup setup = LeagueFixtures.setup(3, CricketFormats.T20, PitchType.BALANCED, 0);
         Match match = simulator.simulate(setup).match();
 
         List<Team> formed = FixtureSimulator.formed(setup.home().team(), setup.away().team(), setup.seed());

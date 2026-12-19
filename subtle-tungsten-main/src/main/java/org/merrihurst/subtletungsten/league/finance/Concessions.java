@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.finance;
 
+import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.model.Weather;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Division;
@@ -85,11 +86,7 @@ public record Concessions(double foodAndDrink, double merchandise, boolean cater
      * @return a spectator's spend on food and drink
      */
     public double foodAndDrink(CompetitionFormat format, Weather.Sky sky) {
-        double day = switch (format) {
-            case T20 -> 1.3;
-            case ONE_DAY -> 1;
-            case FOUR_DAY -> 0.8;
-        };
+        double day = CricketFormats.pick(format, 0.8, 1.0, 1.3);
         double weather = sky == null ? 1 : switch (sky) {
             case CLEAR -> 1.15;
             case CLOUDY -> 1;
@@ -105,11 +102,7 @@ public record Concessions(double foodAndDrink, double merchandise, boolean cater
      * @return a spectator's spend on programmes and in the shop
      */
     public double merchandise(CompetitionFormat format) {
-        return merchandise * switch (format) {
-            case T20 -> 1.2;
-            case ONE_DAY -> 1;
-            case FOUR_DAY -> 0.6;
-        };
+        return merchandise * CricketFormats.pick(format, 0.6, 1.0, 1.2);
     }
 
     /**

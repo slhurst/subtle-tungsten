@@ -24,7 +24,7 @@ class AfterFixtureTest {
         FixtureResult result = SquadFixtures.result(1, captaining(1), SquadFixtures.performance(2, 1, 1, 20, 0, 0, 0));
         Map<Integer, PlayerCondition> conditions = Map.of();
         for (int i = 0; i < 3; i++) {
-            conditions = AfterFixture.conditions(conditions, players, SquadFixtures.fixture(CompetitionFormat.T20),
+            conditions = AfterFixture.conditions(conditions, players, SquadFixtures.fixture(CricketFormats.T20),
                     result);
         }
 

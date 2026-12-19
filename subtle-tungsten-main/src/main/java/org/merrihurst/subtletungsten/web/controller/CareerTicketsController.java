@@ -5,6 +5,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.CareerService;
 import org.merrihurst.subtletungsten.league.commerce.TicketService;
+import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.league.finance.TicketPrices;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.web.ClientSession;
@@ -81,11 +82,7 @@ public class CareerTicketsController {
                 .map(p -> new ProjectionView(CareerMoney.pounds(p.price()), p.buyingPercent(), p.crowd(),
                         p.fillPercent(), p.sellOutPercent(), CareerMoney.pounds(p.gate()), p.current(), p.best()))
                 .toList();
-        String sample = switch (format.format()) {
-            case FOUR_DAY -> "the first day of a four-day match in midweek";
-            case ONE_DAY -> "a Sunday one-day match";
-            case T20 -> "a Saturday T20";
-        };
+        String sample = CricketFormats.pick(format.format(), "the first day of a four-day match in midweek", "a Sunday one-day match", "a Saturday T20");
         return new FormatView(TicketService.label(format.format()), field(format.format()), format.price(),
                 CareerMoney.pounds(format.price()), CareerMoney.pounds(format.usual()), format.cheapest(),
                 format.dearest(), format.best(), CareerMoney.pounds(format.best()), format.interested(), sample,
@@ -93,11 +90,7 @@ public class CareerTicketsController {
     }
 
     private static String field(CompetitionFormat format) {
-        return switch (format) {
-            case FOUR_DAY -> "fourDay";
-            case ONE_DAY -> "oneDay";
-            case T20 -> "t20";
-        };
+        return CricketFormats.pick(format, "fourDay", "oneDay", "t20");
     }
 
     @PostMapping("/career/tickets")

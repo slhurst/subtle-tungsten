@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.league.records;
 
 import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.cricket.CricketFigures;
+import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.league.cricket.ScoreSummary;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.versus.Outcome;
@@ -33,25 +34,25 @@ class PlayerOfTheMatchTest {
 
     @Test
     void fiveWicketsBeatAHalfCentury() {
-        assertEquals(2, chosen(CompetitionFormat.FOUR_DAY, Outcome.DRAW, performance(1, 1, 60, 100, 0, 0, 0),
+        assertEquals(2, chosen(CricketFormats.FOUR_DAY, Outcome.DRAW, performance(1, 1, 60, 100, 0, 0, 0),
                 performance(2, 2, 0, 0, 5, 60, 30)).orElseThrow().playerId());
     }
 
     @Test
     void theWinningSideHasTheEdge() {
-        assertEquals(2, chosen(CompetitionFormat.FOUR_DAY, Outcome.AWAY_WIN, performance(1, 1, 55, 90, 0, 0, 0),
+        assertEquals(2, chosen(CricketFormats.FOUR_DAY, Outcome.AWAY_WIN, performance(1, 1, 55, 90, 0, 0, 0),
                 performance(2, 2, 50, 90, 0, 0, 0)).orElseThrow().playerId());
     }
 
     @Test
     void quickRunsCountForMoreInATwentyOverMatch() {
-        assertEquals(2, chosen(CompetitionFormat.T20, Outcome.TIE, performance(1, 1, 60, 60, 0, 0, 0),
+        assertEquals(2, chosen(CricketFormats.T20, Outcome.TIE, performance(1, 1, 60, 60, 0, 0, 0),
                 performance(2, 2, 50, 20, 0, 0, 0)).orElseThrow().playerId());
     }
 
     @Test
     void aMatchInWhichNobodyDidAnythingHasNone() {
-        assertEquals(Optional.empty(), chosen(CompetitionFormat.ONE_DAY, Outcome.ABANDONED,
+        assertEquals(Optional.empty(), chosen(CricketFormats.ONE_DAY, Outcome.ABANDONED,
                 performance(1, 1, 0, 0, 0, 0, 0)));
     }
 }

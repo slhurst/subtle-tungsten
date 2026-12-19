@@ -21,21 +21,21 @@ class LeagueTypesTest {
 
     @Test
     void fixtureIsInADivisionOrACupRound() {
-        Fixture league = new Fixture(1, 2027, 1, CompetitionFormat.T20, DIVISION, 0, 1, 2, false);
-        Fixture cup = new Fixture(2, 2027, 1, CompetitionFormat.ONE_DAY, null, 3, 1, 2, false);
+        Fixture league = new Fixture(1, 2027, 1, PyramidTest.RACE, DIVISION, 0, 1, 2, false);
+        Fixture cup = new Fixture(2, 2027, 1, PyramidTest.RACE, null, 3, 1, 2, false);
         assertFalse(league.isCup());
         assertTrue(cup.isCup());
         assertTrue(cup.involves(1));
         assertTrue(cup.involves(2));
         assertFalse(cup.involves(3));
         assertThrows(IllegalArgumentException.class,
-                () -> new Fixture(3, 2027, 1, CompetitionFormat.T20, null, 0, 1, 2, false));
+                () -> new Fixture(3, 2027, 1, PyramidTest.RACE, null, 0, 1, 2, false));
         assertThrows(IllegalArgumentException.class,
-                () -> new Fixture(3, 2027, 1, CompetitionFormat.T20, DIVISION, 1, 1, 2, false));
+                () -> new Fixture(3, 2027, 1, PyramidTest.RACE, DIVISION, 1, 1, 2, false));
         assertThrows(IllegalArgumentException.class,
-                () -> new Fixture(3, 2027, 1, CompetitionFormat.T20, DIVISION, 0, 1, 1, false));
+                () -> new Fixture(3, 2027, 1, PyramidTest.RACE, DIVISION, 0, 1, 1, false));
         assertThrows(IllegalArgumentException.class,
-                () -> new Fixture(3, 2027, 1, CompetitionFormat.T20, null, -1, 1, 2, false));
+                () -> new Fixture(3, 2027, 1, PyramidTest.RACE, null, -1, 1, 2, false));
     }
 
     @Test

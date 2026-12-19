@@ -28,7 +28,7 @@ class SquadSelectorTest {
     }
 
     private static Selection select(List<Candidate> roster) {
-        return SquadSelector.select(roster, SquadFixtures.fixture(CompetitionFormat.FOUR_DAY));
+        return SquadSelector.select(roster, SquadFixtures.fixture(CricketFormats.FOUR_DAY));
     }
 
     @Test
@@ -57,10 +57,10 @@ class SquadSelectorTest {
     @Test
     void picksForStaminaInFourDayCricketAndTheDeathInTheShorterFormats() {
         BowlingAttributes stayer = new BowlingAttributes(60).withStaminaAndDeath(80, 50);
-        assertEquals(20 * SquadSelector.STAMINA_SHARE, SquadSelector.style(stayer, CompetitionFormat.FOUR_DAY), 1e-9);
-        assertEquals(-10 * SquadSelector.DEATH_SHARE, SquadSelector.style(stayer, CompetitionFormat.ONE_DAY), 1e-9);
-        assertEquals(-10 * SquadSelector.DEATH_SHARE, SquadSelector.style(stayer, CompetitionFormat.T20), 1e-9);
-        for (CompetitionFormat format : CompetitionFormat.values()) {
+        assertEquals(20 * SquadSelector.STAMINA_SHARE, SquadSelector.style(stayer, CricketFormats.FOUR_DAY), 1e-9);
+        assertEquals(-10 * SquadSelector.DEATH_SHARE, SquadSelector.style(stayer, CricketFormats.ONE_DAY), 1e-9);
+        assertEquals(-10 * SquadSelector.DEATH_SHARE, SquadSelector.style(stayer, CricketFormats.T20), 1e-9);
+        for (CompetitionFormat format : CricketFormats.ALL) {
             assertEquals(0, SquadSelector.style(new BowlingAttributes(60), format), format.toString());
         }
     }
@@ -120,7 +120,7 @@ class SquadSelectorTest {
     void picksWithoutASpinnerIfThereIsNone() {
         List<Candidate> roster = new ArrayList<>(SquadFixtures.roster());
         roster.removeIf(c -> Cricketer.player(c.player()).bowlingAttributes().style() == BowlingStyle.FINGER_SPIN);
-        for (CompetitionFormat format : CompetitionFormat.values()) {
+        for (CompetitionFormat format : CricketFormats.ALL) {
             Selection selection = SquadSelector.select(roster, SquadFixtures.fixture(format));
             assertTrue(selection.xi().containsAll(List.of(11, 12, 13, 14, 15)));
         }

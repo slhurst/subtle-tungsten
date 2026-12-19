@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.league.finance;
 
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
+import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 
 import java.util.List;
@@ -12,8 +13,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class HomeTakingsTest {
 
-    private static final Map<CompetitionFormat, Integer> SEASON = Map.of(CompetitionFormat.T20, 6,
-            CompetitionFormat.ONE_DAY, 5, CompetitionFormat.FOUR_DAY, 20);
+    private static final Map<CompetitionFormat, Integer> SEASON = Map.of(CricketFormats.T20, 6,
+            CricketFormats.ONE_DAY, 5, CricketFormats.FOUR_DAY, 20);
 
     private static long takings(double popularity, int capacity) {
         Support support = new Support(1_000_000, new Popularity(popularity), CountyPyramid.TWO);

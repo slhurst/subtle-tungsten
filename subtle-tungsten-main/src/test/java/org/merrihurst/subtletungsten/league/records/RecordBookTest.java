@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.records;
 
+import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.league.cricket.ScoreSummary;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.engine.moment.RecordBars;
@@ -21,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class RecordBookTest {
 
-    private static final Fixture FIXTURE = new Fixture(1, 2030, 3, CompetitionFormat.T20, CountyPyramid.ONE, 0, 1, 2, false);
+    private static final Fixture FIXTURE = new Fixture(1, 2030, 3, CricketFormats.T20, CountyPyramid.ONE, 0, 1, 2, false);
 
     private static InningsScore innings(int club, int runs, int score, int wickets, int conceded, int stand) {
         return new InningsScore(club, runs, 5, 120, false,
@@ -41,7 +42,7 @@ class RecordBookTest {
     }
 
     private static int value(RecordBook book, RecordKind kind, int ground, int wicket) {
-        return book.find(kind, Category.MEN, CompetitionFormat.T20, ground, wicket).orElseThrow().value();
+        return book.find(kind, Category.MEN, CricketFormats.T20, ground, wicket).orElseThrow().value();
     }
 
     @Test
@@ -54,7 +55,7 @@ class RecordBookTest {
         assertEquals(171, value(book, RecordKind.HIGHEST_TOTAL, 0, 0));
         assertEquals(171, value(book, RecordKind.HIGHEST_CHASE, 1, 0));
         // The figures of the first innings' bowlers are the second side's
-        assertEquals(2, book.find(RecordKind.BEST_FIGURES, Category.MEN, CompetitionFormat.T20, 0, 0).orElseThrow()
+        assertEquals(2, book.find(RecordKind.BEST_FIGURES, Category.MEN, CricketFormats.T20, 0, 0).orElseThrow()
                 .clubId());
     }
 
@@ -63,7 +64,7 @@ class RecordBookTest {
         RecordBook book = played(RecordBook.EMPTY, 90, 4, 20);
 
         assertEquals(book, played(book, 90, 4, 20));
-        assertEquals(19, played(book, 50, 4, 19).find(RecordKind.BEST_FIGURES, Category.MEN, CompetitionFormat.T20,
+        assertEquals(19, played(book, 50, 4, 19).find(RecordKind.BEST_FIGURES, Category.MEN, CricketFormats.T20,
                 0, 0).orElseThrow().against());
     }
 
@@ -79,16 +80,16 @@ class RecordBookTest {
 
     @Test
     void theBarsAreTheRecordsButNoLowerThanWhatIsWorthCelebrating() {
-        RecordBars low = played(RecordBook.EMPTY, 40, 2, 20).bars(Category.MEN, CompetitionFormat.T20);
-        assertEquals(RecordKind.HIGHEST_SCORE.floor(CompetitionFormat.T20) - 1, low.score());
-        assertEquals(RecordKind.BEST_FIGURES.floor(CompetitionFormat.T20) - 1, low.wickets());
+        RecordBars low = played(RecordBook.EMPTY, 40, 2, 20).bars(Category.MEN, CricketFormats.T20);
+        assertEquals(RecordKind.HIGHEST_SCORE.floor(CricketFormats.T20) - 1, low.score());
+        assertEquals(RecordKind.BEST_FIGURES.floor(CricketFormats.T20) - 1, low.wickets());
 
-        RecordBars high = played(RecordBook.EMPTY, 120, 6, 12).bars(Category.MEN, CompetitionFormat.T20);
+        RecordBars high = played(RecordBook.EMPTY, 120, 6, 12).bars(Category.MEN, CricketFormats.T20);
         assertEquals(120, high.score());
         assertEquals(6, high.wickets());
         assertEquals(12, high.runs());
 
-        RecordBars none = RecordBook.EMPTY.bars(Category.MEN, CompetitionFormat.T20);
+        RecordBars none = RecordBook.EMPTY.bars(Category.MEN, CricketFormats.T20);
         assertEquals(0, none.score());
         assertEquals(0, none.wickets());
     }

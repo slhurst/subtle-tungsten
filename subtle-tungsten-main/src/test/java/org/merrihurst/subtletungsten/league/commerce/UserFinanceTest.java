@@ -6,6 +6,7 @@ import org.merrihurst.subtletungsten.league.career.Decision;
 import org.merrihurst.subtletungsten.league.career.Worlds;
 import org.merrihurst.subtletungsten.league.commerce.Commerce.OpenOffer;
 import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
+import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.league.finance.BankLoan;
 import org.merrihurst.subtletungsten.league.finance.BuildingProject;
 import org.merrihurst.subtletungsten.league.finance.ClubFinances;
@@ -130,10 +131,10 @@ class UserFinanceTest {
         assertEquals(doubled, set.money().commerce().chosenPrices().get(CLUB));
         assertTrue(new TicketService(null, Worlds.CLUBS).report(set).chosen());
         assertThrows(IllegalArgumentException.class,
-                () -> TicketService.set(START, usual.with(CompetitionFormat.ONE_DAY, usual.oneDay() * 10)));
+                () -> TicketService.set(START, usual.with(CricketFormats.ONE_DAY, usual.oneDay() * 10)));
         assertThrows(IllegalArgumentException.class,
-                () -> TicketService.set(START, usual.with(CompetitionFormat.FOUR_DAY, 0)));
-        assertEquals(List.of(CompetitionFormat.values()),
+                () -> TicketService.set(START, usual.with(CricketFormats.FOUR_DAY, 0)));
+        assertEquals(CricketFormats.ALL,
                 report.formats().stream().map(TicketService.FormatReport::format).toList());
         for (TicketService.FormatReport format : report.formats()) {
             assertEquals(report.prices().price(format.format()), format.price());
@@ -164,7 +165,7 @@ class UserFinanceTest {
                         org.merrihurst.subtletungsten.league.cricket.CricketLineUp.INSTANCE));
         assertEquals(dearest, choices.ticketPrices(set, CLUB));
         TicketPrices kept = choices.ticketPrices(relegated, CLUB);
-        for (CompetitionFormat format : CompetitionFormat.values()) {
+        for (CompetitionFormat format : CricketFormats.ALL) {
             assertTrue(kept.price(format) < dearest.price(format), format.name());
         }
     }
@@ -187,7 +188,7 @@ class UserFinanceTest {
     @Test
     void oneFormatsCrowdsForecastTheOthersGates() {
         Fixture t20 = START.competition().fixtures().stream()
-                .filter(f -> Sides.home(f) == CLUB && f.format() == CompetitionFormat.T20 && !f.isCup())
+                .filter(f -> Sides.home(f) == CLUB && CricketFormats.T20.equals(f.format()) && !f.isCup())
                 .findFirst().orElseThrow();
         // Played already, as far as the forecast can tell
         Fixture played = new Fixture(t20.id(), t20.season(), 0, t20.format(), t20.division(), t20.cupRound(),

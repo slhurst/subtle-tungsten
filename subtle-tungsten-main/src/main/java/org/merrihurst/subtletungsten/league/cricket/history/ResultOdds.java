@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.league.cricket.history;
 
 import org.merrihurst.subtletungsten.engine.mind.MatchMinds;
+import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.league.versus.Outcome;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 
@@ -58,29 +59,21 @@ record ResultOdds(double homeWin, double awayWin, double tie, double draw, doubl
         double noResult;
         double abandoned;
         double scale;
-        switch (format) {
-            case FOUR_DAY -> {
-                tie = 0.003;
-                noResult = 0;
-                abandoned = 0.005;
-                scale = FOUR_DAY_SCALE;
-                double mean = (home + away) / 2;
-                draw = Math.clamp(DRAW_AT_45 - DRAW_SLOPE * (mean - 45), 0.05, 0.6) * Math.exp(-Math.abs(gap) / DRAW_FALLOFF);
-                draw = Math.min(MOST_DRAWS, threeDay ? draw * THREE_DAY_DRAWS : draw);
-            }
-            case ONE_DAY -> {
-                tie = 0.007;
-                noResult = 0.03;
-                abandoned = 0.02;
-                scale = ONE_DAY_SCALE;
-            }
-            case T20 -> {
-                tie = 0.007;
-                noResult = 0.03;
-                abandoned = 0.02;
-                scale = T20_SCALE;
-            }
-            default -> throw new IllegalArgumentException("No odds for " + format);
+        if (format.equals(CricketFormats.FOUR_DAY)) {
+            tie = 0.003;
+            noResult = 0;
+            abandoned = 0.005;
+            scale = FOUR_DAY_SCALE;
+            double mean = (home + away) / 2;
+            draw = Math.clamp(DRAW_AT_45 - DRAW_SLOPE * (mean - 45), 0.05, 0.6) * Math.exp(-Math.abs(gap) / DRAW_FALLOFF);
+            draw = Math.min(MOST_DRAWS, threeDay ? draw * THREE_DAY_DRAWS : draw);
+        } else if (format.equals(CricketFormats.ONE_DAY) || format.equals(CricketFormats.T20)) {
+            tie = 0.007;
+            noResult = 0.03;
+            abandoned = 0.02;
+            scale = format.equals(CricketFormats.ONE_DAY) ? ONE_DAY_SCALE : T20_SCALE;
+        } else {
+            throw new IllegalArgumentException("No odds for " + format);
         }
         double decisive = 1 - tie - draw - noResult - abandoned;
         double homeShare = homeShare(gap / scale, neutral);
@@ -92,11 +85,7 @@ record ResultOdds(double homeWin, double awayWin, double tie, double draw, doubl
      * results it would take
      */
     static double homeShare(CompetitionFormat format, double home, double away, boolean neutral) {
-        double scale = switch (format) {
-            case FOUR_DAY -> FOUR_DAY_SCALE;
-            case ONE_DAY -> ONE_DAY_SCALE;
-            case T20 -> T20_SCALE;
-        };
+        double scale = CricketFormats.pick(format, FOUR_DAY_SCALE, ONE_DAY_SCALE, T20_SCALE);
         return homeShare((home - away) / scale, neutral);
     }
 

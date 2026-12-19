@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.league.finance;
 
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
+import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.model.Weather;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 
@@ -26,29 +27,29 @@ class ConcessionsTest {
     void anOrdinaryCrowdSpendsWhatItsDivisionDoes() {
         Concessions spend = ordinary(List.of());
         TierEconomics tier = TierEconomics.of(CountyPyramid.TWO);
-        assertEquals(tier.cateringPerHead(), spend.foodAndDrink(CompetitionFormat.ONE_DAY, Weather.Sky.CLOUDY), 1e-9);
-        assertEquals(tier.merchandisePerHead(), spend.merchandise(CompetitionFormat.ONE_DAY), 1e-9);
-        assertEquals(tier.cateringPerHead() + tier.merchandisePerHead(), spend.perHead(CompetitionFormat.ONE_DAY),
+        assertEquals(tier.cateringPerHead(), spend.foodAndDrink(CricketFormats.ONE_DAY, Weather.Sky.CLOUDY), 1e-9);
+        assertEquals(tier.merchandisePerHead(), spend.merchandise(CricketFormats.ONE_DAY), 1e-9);
+        assertEquals(tier.cateringPerHead() + tier.merchandisePerHead(), spend.perHead(CricketFormats.ONE_DAY),
                 1e-9);
     }
 
     @Test
     void aSunnyT20SellsMostAndAGreyFourDayDayLeast() {
         Concessions spend = ordinary(List.of());
-        double sunnyT20 = spend.foodAndDrink(CompetitionFormat.T20, Weather.Sky.CLEAR);
-        double greyFourDay = spend.foodAndDrink(CompetitionFormat.FOUR_DAY, Weather.Sky.OVERCAST);
-        assertTrue(sunnyT20 > spend.foodAndDrink(CompetitionFormat.ONE_DAY, null));
-        assertTrue(greyFourDay < spend.foodAndDrink(CompetitionFormat.FOUR_DAY, null));
-        assertTrue(spend.merchandise(CompetitionFormat.T20) > spend.merchandise(CompetitionFormat.FOUR_DAY));
+        double sunnyT20 = spend.foodAndDrink(CricketFormats.T20, Weather.Sky.CLEAR);
+        double greyFourDay = spend.foodAndDrink(CricketFormats.FOUR_DAY, Weather.Sky.OVERCAST);
+        assertTrue(sunnyT20 > spend.foodAndDrink(CricketFormats.ONE_DAY, null));
+        assertTrue(greyFourDay < spend.foodAndDrink(CricketFormats.FOUR_DAY, null));
+        assertTrue(spend.merchandise(CricketFormats.T20) > spend.merchandise(CricketFormats.FOUR_DAY));
     }
 
     @Test
     void popularClubsSellMoreInTheShopButNotAtTheBar() {
         Concessions ordinary = ordinary(List.of());
         Concessions popular = Concessions.of(CountyPyramid.TWO, new Popularity(95), List.of(), 1900);
-        assertTrue(popular.merchandise(CompetitionFormat.T20) > ordinary.merchandise(CompetitionFormat.T20) * 1.5);
-        assertEquals(ordinary.foodAndDrink(CompetitionFormat.T20, null),
-                popular.foodAndDrink(CompetitionFormat.T20, null), 1e-9);
+        assertTrue(popular.merchandise(CricketFormats.T20) > ordinary.merchandise(CricketFormats.T20) * 1.5);
+        assertEquals(ordinary.foodAndDrink(CricketFormats.T20, null),
+                popular.foodAndDrink(CricketFormats.T20, null), 1e-9);
     }
 
     @Test
@@ -56,7 +57,7 @@ class ConcessionsTest {
         Concessions spend = ordinary(List.of(deal(SlotType.BOUNDARY_BOARDS, "Quillgate Brewery")));
         assertTrue(spend.caterer());
         assertEquals(TierEconomics.of(CountyPyramid.TWO).cateringPerHead() * Concessions.CATERER_LIFT,
-                spend.foodAndDrink(CompetitionFormat.ONE_DAY, null), 1e-9);
+                spend.foodAndDrink(CricketFormats.ONE_DAY, null), 1e-9);
         assertFalse(spend.outfitter());
     }
 
@@ -66,7 +67,7 @@ class ConcessionsTest {
         assertFalse(ordinary(List.of(deal(SlotType.SHIRT, "Quillgate Sportswear"))).outfitter());
         assertFalse(ordinary(List.of(deal(SlotType.KIT, "Quillgate Insurance"))).outfitter());
         assertEquals(TierEconomics.of(CountyPyramid.TWO).merchandisePerHead() * Concessions.OUTFITTER_LIFT,
-                ordinary(List.of(deal(SlotType.KIT, "Quillgate Sportswear"))).merchandise(CompetitionFormat.ONE_DAY),
+                ordinary(List.of(deal(SlotType.KIT, "Quillgate Sportswear"))).merchandise(CricketFormats.ONE_DAY),
                 1e-9);
     }
 
@@ -80,7 +81,7 @@ class ConcessionsTest {
     @Test
     void anAmateurCrowdBuysNothing() {
         Concessions spend = Concessions.of(new Support(100_000, Popularity.ORDINARY, null));
-        assertEquals(0, spend.perHead(CompetitionFormat.T20), 1e-9);
+        assertEquals(0, spend.perHead(CricketFormats.T20), 1e-9);
     }
 
     @Test

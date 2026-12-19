@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.league.competition;
 
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
+import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.model.league.Classification;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Fixture;
@@ -44,7 +45,7 @@ class TableRulesTest {
     };
 
     private static Fixture race(long id, int... field) {
-        return new Fixture(id, 2000, (int) id, CompetitionFormat.T20, CountyPyramid.ONE, 0,
+        return new Fixture(id, 2000, (int) id, CricketFormats.T20, CountyPyramid.ONE, 0,
                 java.util.Arrays.stream(field).boxed().toList(), false);
     }
 

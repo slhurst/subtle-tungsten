@@ -78,7 +78,7 @@ class FourDayCalibrationTest {
         IntStream.range(0, MATCHES).forEach(i -> {
             int home = division.get(i % division.size());
             int away = division.get((i + 1 + i / division.size() % (division.size() - 1)) % division.size());
-            Fixture fixture = new Fixture(i, 2027, 1, CompetitionFormat.FOUR_DAY, CountyPyramid.TWO, 0, home, away, false);
+            Fixture fixture = new Fixture(i, 2027, 1, CricketFormats.FOUR_DAY, CountyPyramid.TWO, 0, home, away, false);
             FixtureSetup setup = FixtureSetup.of(fixture, side(home, "Home " + home, fixture, random),
                     side(away, "Away " + away, fixture, random), PitchType.BALANCED, FixtureSimulator.seedFor(7, i));
             FixtureSimulator.Simulation simulation = simulator.simulate(setup);
