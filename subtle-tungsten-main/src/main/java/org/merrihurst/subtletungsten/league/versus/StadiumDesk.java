@@ -35,9 +35,9 @@ public final class StadiumDesk {
     private StadiumDesk() {
     }
 
-    public static final int[] EXTENSIONS = {500, 1_000, 2_500};
-    public static final int[] NEW_STANDS = {1_000, 2_500};
-    public static final int[] BOXES = {2, 5};
+    static final int[] EXTENSIONS = {500, 1_000, 2_500};
+    static final int[] NEW_STANDS = {1_000, 2_500};
+    static final int[] BOXES = {2, 5};
     private static final List<String> STAND_NAMES = List.of("Main Stand", "Pavilion End", "North Stand", "South Stand",
             "East Stand", "West Stand", "Members' Stand", "Family Stand");
 

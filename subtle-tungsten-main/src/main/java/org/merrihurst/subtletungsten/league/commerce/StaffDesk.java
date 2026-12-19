@@ -26,7 +26,7 @@ public final class StaffDesk {
     }
 
     /** The most a line can be set to, against its standard. */
-    public static final int MOST = 2;
+    static final int MOST = 2;
 
     /**
      * @param effects what the spending does, against the standard, a sentence each

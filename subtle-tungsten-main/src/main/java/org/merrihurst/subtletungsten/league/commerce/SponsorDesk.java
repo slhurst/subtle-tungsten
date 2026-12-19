@@ -31,13 +31,13 @@ public final class SponsorDesk {
     /**
      * Where the generators for haggling start, well clear of the slots' (see {@link UserFinance#slotKey}).
      */
-    public static final int NEGOTIATION_STREAMS = 500_000;
+    static final int NEGOTIATION_STREAMS = 500_000;
     /**
      * How much more a sponsor pays when the user's haggling works.
      */
-    public static final double RAISE = 1.08;
-    public static final double WILL_RAISE = 0.55;
-    public static final double WILL_HOLD = 0.85;
+    static final double RAISE = 1.08;
+    static final double WILL_RAISE = 0.55;
+    static final double WILL_HOLD = 0.85;
 
     /**
      * What came of asking for more.
