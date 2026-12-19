@@ -164,7 +164,7 @@ final class WeeklyMoney implements WeeklyStep {
     }
 
     Career forcedSale(Career career, int clubId, int count, List<NewsItem> news) {
-        MarketBook book = MarketBook.open(Treasury.sync(career), career.week());
+        MarketBook book = MarketBook.open(Treasury.sync(career), career.sport().squads(), career.week());
         ComputerMarket.forcedSale(book, clubId, count, career.userClubs());
         List<Deal> deals = book.deals();
         news.add(new NewsItem(career.season(), career.week(), "To pay its debts "

@@ -10,6 +10,7 @@ import org.merrihurst.career.model.LeaguePlayer;
 import org.merrihurst.career.world.PlayerGenerator;
 import org.merrihurst.career.world.YoungPlayers;
 import org.merrihurst.subtletungsten.league.cricket.CricketAthletes;
+import org.merrihurst.subtletungsten.league.cricket.CricketSport;
 import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 
 import java.util.ArrayList;
@@ -63,7 +64,7 @@ class NewcomersTest {
         Career founded = Worlds.founded();
         MarketState market = founded.market();
         // Nobody under contract anywhere is free, and the free agents are the club cricketers the rest have left
-        MarketBook before = MarketBook.open(market, 1);
+        MarketBook before = MarketBook.open(market, CricketSport.SQUADS, 1);
         double floor = before.typicalAbility(before.club(KENT).division()) - 8;
         MarketState empty = new MarketState(market.season(), market.players().stream()
                 .filter(p -> before.contract(p.id()).map(c -> c.clubId() != KENT).orElse(
@@ -76,7 +77,7 @@ class NewcomersTest {
         List<NewsItem> news = new ArrayList<>();
         Career after = WeeklyMarket.business(career, 1, new Newcomers(career, Worlds.CLUBS, PLAYERS), news,
                 new ArrayList<>());
-        MarketBook book = MarketBook.open(after.market(), 1);
+        MarketBook book = MarketBook.open(after.market(), CricketSport.SQUADS, 1);
         List<LeaguePlayer> squad = book.ownPlayers(KENT);
         assertEquals(18, squad.size());
         assertTrue(squad.stream().anyMatch(p -> Cricketer.player(p).wicketkeeper()));
@@ -111,7 +112,7 @@ class NewcomersTest {
         Career founded = Worlds.founded();
         MarketState market = founded.market();
         // Two short of a roster, its keepers kept
-        MarketBook before = MarketBook.open(market, 1);
+        MarketBook before = MarketBook.open(market, CricketSport.SQUADS, 1);
         List<LeaguePlayer> others = before.ownPlayers(KENT).stream().filter(p -> !Cricketer.player(p).wicketkeeper())
                 .toList();
         Set<Integer> gone = new HashSet<>(others.stream().limit(before.ownPlayers(KENT).size() - 16)
@@ -124,7 +125,7 @@ class NewcomersTest {
         Career after = WeeklyMarket.business(career, 1, new Newcomers(career, Worlds.CLUBS, PLAYERS), news,
                 new ArrayList<>());
         assertEquals(academy.size() - 2, after.squads().academy().of(KENT).size());
-        assertEquals(18, MarketBook.open(after.market(), 1).ownPlayers(KENT).size());
+        assertEquals(18, MarketBook.open(after.market(), CricketSport.SQUADS, 1).ownPlayers(KENT).size());
         assertEquals(2, news.stream().filter(n -> n.text().endsWith("has come up from your academy")).count(),
                 news.toString());
     }

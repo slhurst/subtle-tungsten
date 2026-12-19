@@ -33,18 +33,18 @@ final class WeeklyMarket {
         Set<Integer> userClubs = career.userClubs();
         List<Bid> approaches = List.of();
         if (week == 12 || week == 13) {
-            MarketRound round = ComputerMarket.trade(state, week, userClubs,
+            MarketRound round = ComputerMarket.trade(state, career.sport().squads(), week, userClubs,
                     Streams.of(career.seed(), Purpose.MARKET, career.season(), week), newcomers.stopgaps(week, 0),
                     career.difficulty());
             state = round.state();
             deals.addAll(round.deals());
             approaches = new ArrayList<>(round.approaches());
             // Those who want to leave are bid for too, from a generator of their own, so the market's round is the same
-            approaches.addAll(ComputerMarket.suitors(state, week, userClubs,
+            approaches.addAll(ComputerMarket.suitors(state, career.sport().squads(), week, userClubs,
                     career.squads().dressingRoom().wantingAway(),
                     Streams.of(career.seed(), Purpose.DRESSING_ROOM, career.season(), week)));
         }
-        MarketBook book = MarketBook.open(state, week);
+        MarketBook book = MarketBook.open(state, career.sport().squads(), week);
         Stopgaps stopgaps = newcomers.stopgaps(week, 1);
         for (var club : state.clubs()) {
             ComputerMarket.fillRoster(book, club.clubId(), stopgaps);

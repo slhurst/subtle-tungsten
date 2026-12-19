@@ -521,12 +521,6 @@ Add what later phases need to know here: where a seam ended up different from th
   class path still sees what's package-private (which a `module-info` would forbid, so the modules have none). So the core's own tests cover only about 60% of its lines: the core's
   coverage is checked by `subtle-tungsten-main`, against the core's classes, with both modules' tests (JaCoCo's Ant
   `check`, at every module's limits), and `career-core` checks none of its own.
-- **Squads are cricket's size.** The market's roster limits (`MarketRules.MIN_ROSTER` and `MAX_ROSTER`), the size a
-  computer club fills to and the eleven starters it judges signings by (`ComputerMarket`), and the squads a world is
-  made with (`world.Standard`) are cricket's, so the motorsport's teams carry some 28 drivers for their two cars. Its
-  teams are founded rich (`Founding.OPENING_BALANCES`), their owners' money paying for those drivers, so that the board's
-  wage budget covers most teams' bills as it does cricket's clubs' (each sport has a `WageBudgetTest`). A sport's squad
-  sizes would be a seam of their own.
 - **The cricket side stays as it was, for now.** The target's `cricket-engine` (model, engine, match, simulate),
   `cricket-career` (`league.cricket`) and app are still `subtle-tungsten-api` and `subtle-tungsten-main`. Splitting
   them is cricket's own tidying and changes nothing for a second sport, and it waits on: `engine.InningsCalculator`
@@ -641,6 +635,17 @@ Add what later phases need to know here: where a seam ended up different from th
   - **What a schedule follows on from is the structure's.** It says what of a season's fixtures to keep over the
     winter (`carriedOver`: cricket's four-day fixtures, none for a race calendar), which `Competition.carried` saves
     (format 22) and `schedule` is given back.
+  - **A squad's size is the sport's.** `Sport.squads` (`market.SquadSizes`) holds the side, those who hope to play
+    beside it, the market's least and most a club may hold, the size a computer club renews and signs towards, the
+    home players and full-time contracts a club must keep; the market, the board's least wage budget, the dressing
+    room and a club's budget before its board has set one go by it. A computer club's fee is held to eleven quarters
+    of an average wage at the size it would like, which for a county is an eighth of its wage bill as before, so that
+    fees go by what players earn and not by how many a club employs. How big a club is made, and how many of it from
+    overseas, at each `world.Standard` is the sport's `AthleteGenerator`'s (`rosterSize`, a `RosterSize`).
+    Cricket's are as the constants were (`CricketSport.SQUADS`, `CricketAthletes.rosterSize`), so it draws and plays
+    as before; a motorsport team keeps three to six drivers, four if the computer runs it, two of whom race.
+    Its teams are founded with less money than when they carried some 28 drivers (`Founding.OPENING_BALANCES`), and
+    every one still starts within its board's wage budget, which its `WageBudgetTest` now asks of three in four.
 - **`QuickFixtures` stays for what is cricket's.** A test of what a season does to the world that isn't about cricket
   can run on the motorsport's real races (`league.motorsport.Careers`): `WinterSolvencyTest`, the order of a
   rollover's money, has moved there. The rest of `Worlds.QUICK`'s tests are about the cricket career (the county

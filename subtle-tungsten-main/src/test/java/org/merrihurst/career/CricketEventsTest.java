@@ -7,6 +7,7 @@ import org.merrihurst.career.market.MarketBook;
 import org.merrihurst.career.model.Fixture;
 import org.merrihurst.subtletungsten.league.cricket.CricketEvents;
 import org.merrihurst.subtletungsten.league.cricket.CricketLineUp;
+import org.merrihurst.subtletungsten.league.cricket.CricketSport;
 import org.merrihurst.subtletungsten.league.cricket.FixturePlayer;
 import org.merrihurst.subtletungsten.league.cricket.FixtureSetup;
 
@@ -41,7 +42,7 @@ class CricketEventsTest {
         ComputerChoices computer = new ComputerChoices(Worlds.CLUBS, CricketLineUp.INSTANCE);
 
         List<PlayedFixture> played = new CricketEvents(recording)
-                .matchday(career, new Clubs(Worlds.CLUBS, career), MarketBook.open(career.market(), 1), _ -> computer)
+                .matchday(career, new Clubs(Worlds.CLUBS, career), MarketBook.open(career.market(), CricketSport.SQUADS, 1), _ -> computer)
                 .play(fixtures, career.squads().conditions());
 
         assertEquals(List.of(fixtures.stream().map(Fixture::id).toList()), batches);

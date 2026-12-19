@@ -102,7 +102,7 @@ public class AcademyController {
         return PageModel.view("careerAcademy", new AcademyPage(CareerPages.menu(CareerPages.Page.ACADEMY, career),
                 new Clubs(clubs, career).club(me).name(), players, career.sport().statBook().ratings(),
                 academy.founded(me), players.size(), Academy.MOST,
-                (int) contracted, (int) Math.max(0, MarketRules.MAX_ROSTER - contracted), CareerPages.pounds(wage),
+                (int) contracted, (int) Math.max(0, career.sport().squads().maximum() - contracted), CareerPages.pounds(wage),
                 MarketRules.YOUTH_CONTRACT_SEASONS, division.professional(),
                 CareerPages.pounds(career.money().staff().get(ClubIds.clubOf(me)).youth()), message));
     }

@@ -60,7 +60,7 @@ class UserMarketTest {
      * A player of one of the computer's clubs in the division, whom the user's club can have.
      */
     private UserMarket.Listing target(Division division) {
-        MarketBook book = MarketBook.open(Treasury.sync(career), career.week());
+        MarketBook book = MarketBook.open(Treasury.sync(career), CricketSport.SQUADS, career.week());
         return MARKET.search(career, new UserMarket.Search("", null, 0, false), 1_000).stream()
                 .filter(l -> l.contract() != null && l.barred().isEmpty()
                         && career.competition().divisions().get(l.clubId()) == division
@@ -338,7 +338,7 @@ class UserMarketTest {
         int youngster = career.market().contracts().stream().filter(c -> c.clubId() == me)
                 .map(c -> player(career, c.playerId())).min(Comparator.comparingInt(LeaguePlayer::age)
                         .thenComparingInt(LeaguePlayer::id)).orElseThrow().id();
-        MarketBook book = MarketBook.open(Treasury.sync(career), career.week());
+        MarketBook book = MarketBook.open(Treasury.sync(career), CricketSport.SQUADS, career.week());
         int borrower = career.competition().divisions().keySet().stream().sorted()
                 .filter(club -> club != me && book.loanBlock(new PlayerLoan(youngster, me, club, 0, 24, 100, 0, true))
                         .isEmpty()).findFirst().orElseThrow();
@@ -462,7 +462,7 @@ class UserMarketTest {
         assertEquals(asked.annualWage(), last.counterTerms().annualWage());
         assertTrue(last.message().contains("haggling"), last.message());
 
-        long least = MarketBook.open(Treasury.sync(career), career.week()).leastWage(id, KENT, asked.seasons());
+        long least = MarketBook.open(Treasury.sync(career), CricketSport.SQUADS, career.week()).leastWage(id, KENT, asked.seasons());
         assertTrue(least < asked.annualWage(), "there was something to be had");
         PersonalTerms enough = new PersonalTerms(least, asked.seasons(), asked.fullTime());
         UserMarket.Outcome refused = MARKET.offer(pushed, id, wanted.asking(), enough);
@@ -485,7 +485,7 @@ class UserMarketTest {
         assertTrue(raised.done(), raised.message());
         SeasonTargets after = raised.career().management().targetsFor(KENT).orElseThrow();
         assertTrue(after.wageBudget() > before.wageBudget());
-        assertEquals(after.wageBudget() - MarketBook.open(Treasury.sync(raised.career()), 0).wageBill(KENT),
+        assertEquals(after.wageBudget() - MarketBook.open(Treasury.sync(raised.career()), CricketSport.SQUADS, 0).wageBill(KENT),
                 MARKET.means(raised.career()).wageRoom(), "the market knows of it");
         assertTrue(raised.career().news().getFirst().text().contains("wage budget"));
         UserMarket.Outcome again = MARKET.askForWages(raised.career());

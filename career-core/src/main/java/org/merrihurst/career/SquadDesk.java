@@ -105,7 +105,7 @@ public final class SquadDesk {
      */
     public SquadView squad(Career career) {
         int clubId = career.userClub().orElseThrow(() -> new IllegalStateException("You have no club"));
-        MarketBook book = MarketBook.open(Treasury.sync(career), career.week());
+        MarketBook book = MarketBook.open(Treasury.sync(career), career.sport().squads(), career.week());
         Optional<Fixture> next = nextFixture(career);
         int day = next.map(career.sport().structure()::startDay).orElse(Math.max(0, career.week() - 1) * 7);
         Map<Integer, Boolean> free = next.map(f -> availability(career, book, clubId, f)).orElse(Map.of());
@@ -171,7 +171,7 @@ public final class SquadDesk {
      */
     public List<Candidate> candidates(Career career, Fixture fixture) {
         int clubId = career.userClub().orElseThrow(() -> new IllegalStateException("You have no club"));
-        MarketBook book = MarketBook.open(Treasury.sync(career), career.week());
+        MarketBook book = MarketBook.open(Treasury.sync(career), career.sport().squads(), career.week());
         return career.sport().lineUp().candidates(career, new Clubs(repository, career), book, clubId, fixture);
     }
 

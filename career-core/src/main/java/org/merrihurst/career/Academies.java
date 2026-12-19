@@ -146,7 +146,7 @@ final class Academies {
      * @param career the career whose market is the category's: for women, the women's view of it
      */
     static Career leave(Career career, Category category, List<NewsItem> news) {
-        MarketBook book = MarketBook.open(career.market(), 0);
+        MarketBook book = MarketBook.open(career.market(), career.sport().squads(), 0);
         Academy academy = career.squads().academy();
         OptionalInt user = career.userClub();
         List<LeaguePlayer> released = new ArrayList<>();

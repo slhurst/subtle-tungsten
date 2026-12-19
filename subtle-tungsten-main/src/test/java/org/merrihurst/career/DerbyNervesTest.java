@@ -1,6 +1,7 @@
 package org.merrihurst.career;
 
 import org.merrihurst.career.choices.ComputerChoices;
+import org.merrihurst.subtletungsten.league.cricket.CricketSport;
 import org.merrihurst.subtletungsten.league.cricket.Matchmaking;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.cricket.CricketLineUp;
@@ -27,7 +28,7 @@ class DerbyNervesTest {
         Fixture fixture = CAREER.competition().fixtures().stream()
                 .filter(f -> !f.isCup() && (CLUBS.rivalry(Sides.home(f), Sides.away(f)) > 0) == derby)
                 .findFirst().orElseThrow();
-        Matchmaking matchmaking = new Matchmaking(CAREER, CLUBS, MarketBook.open(CAREER.market(), CAREER.week()),
+        Matchmaking matchmaking = new Matchmaking(CAREER, CLUBS, MarketBook.open(CAREER.market(), CricketSport.SQUADS, CAREER.week()),
                 _ -> COMPUTER);
         return matchmaking.setup(fixture, CAREER.squads().conditions());
     }

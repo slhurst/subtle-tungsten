@@ -36,6 +36,12 @@ public interface AthleteGenerator {
     List<Role> roster();
 
     /**
+     * @return how big a club's roster at the standard is made, and how many of it from overseas: never fewer than the
+     * {@link #roster} and one more, nor more from overseas than there are players past its {@link #specialists}
+     */
+    RosterSize rosterSize(Standard standard);
+
+    /**
      * @return how many of the {@link #roster} come first as specialists, whom a club keeps home-grown and never makes
      * its star, as cricket's two wicketkeepers
      */

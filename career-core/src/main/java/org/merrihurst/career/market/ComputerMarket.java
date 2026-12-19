@@ -20,7 +20,6 @@ import java.util.random.RandomGenerator;
 public final class ComputerMarket {
     private static final int SIGNINGS_PER_ROUND = 2;
     private static final int CANDIDATES_TRIED = 8;
-    private static final int TARGET_ROSTER = 22;
     /**
      * How far below its division's typical player a club in need will go for a free agent before it takes a stopgap.
      * It's as far as a club will go to fill a gap in the market ({@link #shop}).
@@ -65,26 +64,27 @@ public final class ComputerMarket {
      * @param week      the week, 0 in the off-season
      * @param userClubs the clubs the computer doesn't run
      */
-    public static MarketRound trade(MarketState state, int week, Set<Integer> userClubs, RandomGenerator random) {
-        return trade(state, week, userClubs, random, Stopgaps.NONE);
+    public static MarketRound trade(MarketState state, SquadSizes squads, int week, Set<Integer> userClubs,
+                                    RandomGenerator random) {
+        return trade(state, squads, week, userClubs, random, Stopgaps.NONE);
     }
 
     /**
-     * Like {@link #trade(MarketState, int, Set, RandomGenerator)}, with players made for clubs that can't find good
-     * enough free agents to make up their numbers.
+     * Like {@link #trade(MarketState, SquadSizes, int, Set, RandomGenerator)}, with players made for clubs that can't
+     * find good enough free agents to make up their numbers.
      */
-    public static MarketRound trade(MarketState state, int week, Set<Integer> userClubs, RandomGenerator random,
-                                    Stopgaps stopgaps) {
-        return trade(state, week, userClubs, random, stopgaps, Difficulty.NORMAL);
+    public static MarketRound trade(MarketState state, SquadSizes squads, int week, Set<Integer> userClubs,
+                                    RandomGenerator random, Stopgaps stopgaps) {
+        return trade(state, squads, week, userClubs, random, stopgaps, Difficulty.NORMAL);
     }
 
     /**
-     * Like {@link #trade(MarketState, int, Set, RandomGenerator, Stopgaps)}, with clubs that judge players as well as
-     * the difficulty says (see {@link MarketJudgement}).
+     * Like {@link #trade(MarketState, SquadSizes, int, Set, RandomGenerator, Stopgaps)}, with clubs that judge players
+     * as well as the difficulty says (see {@link MarketJudgement}).
      */
-    public static MarketRound trade(MarketState state, int week, Set<Integer> userClubs, RandomGenerator random,
-                                    Stopgaps stopgaps, Difficulty difficulty) {
-        MarketBook book = MarketBook.open(state, week);
+    public static MarketRound trade(MarketState state, SquadSizes squads, int week, Set<Integer> userClubs,
+                                    RandomGenerator random, Stopgaps stopgaps, Difficulty difficulty) {
+        MarketBook book = MarketBook.open(state, squads, week);
         if (TransferWindow.at(week).isEmpty()) {
             return new MarketRound(book.state(), List.of(), List.of());
         }
@@ -112,30 +112,31 @@ public final class ComputerMarket {
      * roster signs free agents. The user renews their own beforehand, through {@link MarketBook#renew}, and calls
      * {@link #fillRoster} if they're still short when the next season starts.
      */
-    public static SeasonEnd endSeason(MarketState state, Set<Integer> userClubs) {
-        return endSeason(state, userClubs, Stopgaps.NONE);
+    public static SeasonEnd endSeason(MarketState state, SquadSizes squads, Set<Integer> userClubs) {
+        return endSeason(state, squads, userClubs, Stopgaps.NONE);
     }
 
     /**
-     * Like {@link #endSeason(MarketState, Set)}, with players made for clubs that can't find good enough free agents.
+     * Like {@link #endSeason(MarketState, SquadSizes, Set)}, with players made for clubs that can't find good enough
+     * free agents.
      */
-    public static SeasonEnd endSeason(MarketState state, Set<Integer> userClubs, Stopgaps stopgaps) {
-        return endSeason(state, userClubs, stopgaps, Difficulty.NORMAL);
+    public static SeasonEnd endSeason(MarketState state, SquadSizes squads, Set<Integer> userClubs, Stopgaps stopgaps) {
+        return endSeason(state, squads, userClubs, stopgaps, Difficulty.NORMAL);
     }
 
     /**
-     * Like {@link #endSeason(MarketState, Set, Stopgaps)}, with clubs that judge whom to renew as well as the
+     * Like {@link #endSeason(MarketState, SquadSizes, Set, Stopgaps)}, with clubs that judge whom to renew as well as the
      * difficulty says.
      */
-    public static SeasonEnd endSeason(MarketState state, Set<Integer> userClubs, Stopgaps stopgaps,
+    public static SeasonEnd endSeason(MarketState state, SquadSizes squads, Set<Integer> userClubs, Stopgaps stopgaps,
                                       Difficulty difficulty) {
-        MarketBook book = MarketBook.open(state, MarketRules.SEASON_WEEKS);
+        MarketBook book = MarketBook.open(state, squads, MarketRules.SEASON_WEEKS);
         List<Integer> computers = computerClubs(book, userClubs);
         // Loans end with the season, so they mustn't hide a player from their parent's renewals
         book.endLoans();
         computers.forEach(clubId -> renewSquad(book, clubId, MarketJudgement.bestFirst(clubId, difficulty)));
         book.expireContracts();
-        MarketBook next = MarketBook.open(book.nextSeason(), 0);
+        MarketBook next = MarketBook.open(book.nextSeason(), squads, 0);
         List<Integer> shortClubs = computers.stream().filter(clubId -> !fill(next, clubId, stopgaps)).toList();
         List<Deal> deals = new ArrayList<>(book.deals());
         deals.addAll(next.deals());
@@ -210,7 +211,7 @@ public final class ComputerMarket {
             if (book.contract(player.id()).orElseThrow().expirySeason() > book.season()) {
                 continue;
             }
-            boolean wanted = staying < TARGET_ROSTER || !keeper && player.athlete().essential();
+            boolean wanted = staying < book.squads().target() || !keeper && player.athlete().essential();
             if (wanted && tryRenew(book, player.id(), premium)) {
                 staying++;
                 keeper |= player.athlete().essential();
@@ -262,7 +263,7 @@ public final class ComputerMarket {
             }
             boolean needed = book.club(clubId).division().professional()
                     && book.contract(player.id()).orElseThrow().fullTime()
-                    && book.fullTimers(clubId) <= MarketRules.FULL_TIME_MINIMUM;
+                    && book.fullTimers(clubId) <= book.squads().fullTimeMinimum();
             if (!needed && book.canSpare(clubId, player.id())
                     && !sell(book, player, buyers, book.value(player.id()) * 9 / 10)
                     && book.severance(player.id()) <= book.club(clubId).cash() / SEVERANCE_CASH_DIVISOR) {
@@ -335,8 +336,8 @@ public final class ComputerMarket {
         for (int signed = 0; signed < SIGNINGS_PER_ROUND; signed++) {
             List<LeaguePlayer> own = book.ownPlayers(clubId);
             Optional<SquadPlace> need = need(book, own);
-            boolean shortHanded = own.size() < TARGET_ROSTER;
-            int regular = starterStandard(own);
+            boolean shortHanded = own.size() < book.squads().target();
+            int regular = starterStandard(book, own);
             double premium = premium(book, clubId);
             double floor = need.isPresent() || shortHanded
                     ? book.typicalAbility(book.club(clubId).division()) - STOPGAP_MARGIN
@@ -376,13 +377,13 @@ public final class ComputerMarket {
             return;
         }
         List<LeaguePlayer> own = book.ownPlayers(clubId);
-        List<LeaguePlayer> side = own.stream().sorted(BEST_FIRST).limit(11).toList();
+        List<LeaguePlayer> side = own.stream().sorted(BEST_FIRST).limit(book.squads().side()).toList();
         if (side.stream().noneMatch(p -> p.athlete().captaincyRated()) || side.stream()
                 .anyMatch(p -> MarketJudgement.thinksGoodCaptain(p, clubId, difficulty))) {
             return;
         }
-        int regular = side.size() < 11 ? 0 : PlayerValuation.ability(side.getLast());
-        boolean shortHanded = own.size() < TARGET_ROSTER;
+        int regular = side.size() < book.squads().side() ? 0 : PlayerValuation.ability(side.getLast());
+        boolean shortHanded = own.size() < book.squads().target();
         double premium = premium(book, clubId);
         // The cheap tests first, so that only the few good captains who could play are put in order and priced
         book.players().stream()
@@ -435,8 +436,8 @@ public final class ComputerMarket {
         return Optional.ofNullable(worst);
     }
 
-    private static int starterStandard(List<LeaguePlayer> own) {
-        return own.stream().sorted(BEST_FIRST).skip(10).findFirst()
+    private static int starterStandard(MarketBook book, List<LeaguePlayer> own) {
+        return own.stream().sorted(BEST_FIRST).skip(book.squads().side() - 1).findFirst()
                 .map(PlayerValuation::ability).orElse(0);
     }
 
@@ -454,9 +455,11 @@ public final class ComputerMarket {
     }
 
     /**
-     * A club pays at most this fraction of its wage bill, a year's, in one fee.
+     * A club pays at most this many quarters of a player's wage, a year's, in one fee: of what its players earn on
+     * average, were there as many as it would like ({@link SquadSizes#target}), so that a sport's fees go by its
+     * players' wages and not by how many it employs.
      */
-    private static final long FEE_SHARE_OF_WAGES = 8;
+    private static final long FEE_IN_QUARTER_WAGES = 11;
 
     /**
      * @return the kind of deal that brought the player in, or empty if none could
@@ -478,7 +481,8 @@ public final class ComputerMarket {
         }
         // Rich clubs mustn't bid ever higher as their cash piles up, or fees would inflate: a fee is also held to a share
         // of what the club pays its players in a year
-        long means = Math.min(book.club(clubId).cash() * 3 / 4, book.wageBill(clubId) / FEE_SHARE_OF_WAGES);
+        long means = Math.min(book.club(clubId).cash() * 3 / 4,
+                book.wageBill(clubId) * FEE_IN_QUARTER_WAGES / (4L * book.squads().target()));
         if (fee > means) {
             return Optional.empty();
         }
@@ -495,10 +499,10 @@ public final class ComputerMarket {
         List<Integer> borrowers = new ArrayList<>(computers.stream()
                 .filter(id -> !book.club(id).division().professional()).toList());
         Collections.shuffle(borrowers, random);
-        List<LeaguePlayer> surplus = book.ownPlayers(clubId).stream().sorted(BEST_FIRST).skip(13)
+        List<LeaguePlayer> surplus = book.ownPlayers(clubId).stream().sorted(BEST_FIRST).skip(book.squads().hopefuls())
                 .filter(p -> p.age() <= 22).toList();
         for (LeaguePlayer player : surplus) {
-            if (book.ownPlayers(clubId).size() <= MarketRules.MIN_ROSTER + 1) {
+            if (book.ownPlayers(clubId).size() <= book.squads().minimum() + 1) {
                 return;
             }
             borrowers.stream()
@@ -519,9 +523,9 @@ public final class ComputerMarket {
         while (true) {
             List<LeaguePlayer> own = book.ownPlayers(clubId);
             boolean keeperless = own.stream().noneMatch(p -> p.athlete().essential());
-            boolean foreign = own.stream().filter(p -> !p.overseas()).count() < MarketRules.MIN_HOME_PLAYERS;
-            if (own.size() >= MarketRules.MIN_ROSTER && !keeperless && !foreign || !book.hasRoom(clubId)) {
-                return !keeperless && !foreign && own.size() >= MarketRules.MIN_ROSTER;
+            boolean foreign = own.stream().filter(p -> !p.overseas()).count() < book.squads().homeMinimum();
+            if (own.size() >= book.squads().minimum() && !keeperless && !foreign || !book.hasRoom(clubId)) {
+                return !keeperless && !foreign && own.size() >= book.squads().minimum();
             }
             Optional<LeaguePlayer> youngster = stopgaps.academy(clubId, keeperless);
             if (youngster.isPresent()) {
@@ -563,12 +567,12 @@ public final class ComputerMarket {
      *
      * @param wanted the ids of those who have asked to leave
      */
-    public static List<Bid> suitors(MarketState state, int week, Set<Integer> userClubs, Set<Integer> wanted,
-                                    RandomGenerator random) {
+    public static List<Bid> suitors(MarketState state, SquadSizes squads, int week, Set<Integer> userClubs,
+                                    Set<Integer> wanted, RandomGenerator random) {
         if (wanted.isEmpty() || TransferWindow.closing(week)) {
             return List.of();
         }
-        MarketBook book = MarketBook.open(state, week);
+        MarketBook book = MarketBook.open(state, squads, week);
         List<Integer> computers = computerClubs(book, userClubs);
         List<Bid> bids = new ArrayList<>();
         for (int userClub : userClubs.stream().sorted().toList()) {
@@ -577,7 +581,7 @@ public final class ComputerMarket {
                 long fee = PlayerValuation.roundToHundred(book.value(player.id()) * (0.8 + 0.3 * random.nextDouble()));
                 List<Bid> suitable = computers.stream().map(buyer -> new Bid(buyer, player.id(), fee))
                         .filter(bid -> PlayerValuation.ability(player)
-                                > starterStandard(book.ownPlayers(bid.buyerClubId()))
+                                > starterStandard(book, book.ownPlayers(bid.buyerClubId()))
                                 && book.transferBlock(bid).isEmpty()
                                 && affordsTerms(book, player.id(), bid.buyerClubId(),
                                 book.demand(player.id(), bid.buyerClubId())))
@@ -605,7 +609,7 @@ public final class ComputerMarket {
                 long fee = PlayerValuation.roundToHundred(book.value(player.id()) * (1 + random.nextDouble() / 2));
                 Bid bid = new Bid(buyer, player.id(), fee);
                 boolean wants = PlayerValuation.ability(player)
-                        > starterStandard(book.ownPlayers(buyer));
+                        > starterStandard(book, book.ownPlayers(buyer));
                 if (wants && book.transferBlock(bid).isEmpty()
                         && affordsTerms(book, player.id(), buyer, book.demand(player.id(), buyer))) {
                     approaches.add(bid);

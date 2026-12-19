@@ -16,6 +16,7 @@ import java.util.Map;
  * that for a roster. It records what it is told and applies no rule about whether business may be done.
  */
 final class Registrations {
+    private final SquadSizes squads;
     private final Map<Integer, LeaguePlayer> players = new LinkedHashMap<>();
     private final Map<Integer, MarketClub> clubs = new LinkedHashMap<>();
     private final Map<Integer, Contract> contracts = new LinkedHashMap<>();
@@ -29,7 +30,8 @@ final class Registrations {
     private final Map<Integer, List<LeaguePlayer>> ownPlayers = new HashMap<>();
     private final Map<Integer, List<PlayerLoan>> loansIn = new HashMap<>();
 
-    Registrations(MarketState state, int week) {
+    Registrations(MarketState state, SquadSizes squads, int week) {
+        this.squads = squads;
         state.players().forEach(p -> players.put(p.id(), p));
         state.clubs().forEach(c -> clubs.put(c.clubId(), c));
         state.contracts().forEach(this::put);
@@ -148,13 +150,13 @@ final class Registrations {
             }
         }
         LeaguePlayer leaving = player(playerId);
-        return left >= MarketRules.MIN_ROSTER
+        return left >= squads.minimum()
                 && (!leaving.athlete().essential() || keepers > 0)
-                && (leaving.overseas() || home >= MarketRules.MIN_HOME_PLAYERS);
+                && (leaving.overseas() || home >= squads.homeMinimum());
     }
 
     boolean hasRoom(int clubId) {
-        return byClub.getOrDefault(clubId, Map.of()).size() + loansIn(clubId).size() < MarketRules.MAX_ROSTER;
+        return byClub.getOrDefault(clubId, Map.of()).size() + loansIn(clubId).size() < squads.maximum();
     }
 
     /** Puts a contract in place of any the player already has. */

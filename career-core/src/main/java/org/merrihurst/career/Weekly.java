@@ -95,7 +95,7 @@ final class Weekly {
         career.own().stream().filter(o -> o.result() != null && WomensSeason.isWomens(o.fixtureId()))
                 .forEach(o -> womensDecided.add(new DecidedFixture(o.result(), o.injured())));
         Clubs clubs = new Clubs(repository, career);
-        MarketBook book = MarketBook.open(career.market(), week);
+        MarketBook book = MarketBook.open(career.market(), career.sport().squads(), week);
 
         List<Fixture> fixtures = career.competition().fixtures().stream()
                 .filter(f -> f.week() == week).sorted(Comparator.comparingLong(Fixture::id)).toList();
@@ -204,7 +204,7 @@ final class Weekly {
         int week = start.week();
         Career career = WomensSeason.prepare(WeeklyMarket.business(start, week,
                 new Newcomers(start, repository, players), new ArrayList<>(), new ArrayList<>()), repository, players);
-        MarketBook book = MarketBook.open(career.market(), week);
+        MarketBook book = MarketBook.open(career.market(), career.sport().squads(), week);
         EventPlayer.Matchday matchday = events.matchday(career, new Clubs(repository, career), book, choices);
         Map<Integer, LeaguePlayer> everyone = everyone(career);
         Map<Integer, Long> medical = medical(career);

@@ -42,7 +42,7 @@ final class PreSeasonTargets implements PreSeasonStep {
     @Override
     public Career apply(Career career, List<NewsItem> news) {
         Clubs clubs = new Clubs(repository, career);
-        MarketBook book = MarketBook.open(Treasury.sync(career), 0);
+        MarketBook book = MarketBook.open(Treasury.sync(career), career.sport().squads(), 0);
         List<ClubOutlook> outlooks = new ArrayList<>();
         Map<Integer, Map<CompetitionFormat, Integer>> days = hostedDays(career);
         for (var entry : career.competition().divisions().entrySet()) {
@@ -63,7 +63,7 @@ final class PreSeasonTargets implements PreSeasonStep {
                     tier.centralMoney() + sponsors + gates + members, career.money().finances().get(ClubIds.clubOf(clubId)).balance()));
         }
         outlooks.sort(java.util.Comparator.comparingInt(ClubOutlook::clubId));
-        List<SeasonTargets> targets = new ArrayList<>(Board.setTargets(outlooks));
+        List<SeasonTargets> targets = new ArrayList<>(Board.setTargets(outlooks, career.sport().squads()));
         targets.addAll(womensTargets(career, repository));
         return career.withManagement(JobMarket.withTargets(career.management(), targets));
     }
@@ -80,7 +80,7 @@ final class PreSeasonTargets implements PreSeasonStep {
         Career view = WomensSeason.view(career);
         Clubs clubs = new Clubs(repository, view);
         Map<Integer, Map<CompetitionFormat, Integer>> days = hostedDays(view);
-        MarketBook book = MarketBook.open(view.market(), 0);
+        MarketBook book = MarketBook.open(view.market(), career.sport().squads(), 0);
         Map<Division, Long> commercial = WomensMoney.commercial(career);
         List<ClubOutlook> outlooks = new ArrayList<>();
         career.women().divisions().forEach((side, division) -> {
@@ -96,7 +96,7 @@ final class PreSeasonTargets implements PreSeasonStep {
                     finances == null ? 0 : finances.balance()));
         });
         outlooks.sort(java.util.Comparator.comparingInt(ClubOutlook::clubId));
-        return Board.setTargets(outlooks);
+        return Board.setTargets(outlooks, career.sport().squads());
     }
 
     /**

@@ -36,22 +36,25 @@ public final class MarketBook {
 
     private final int season;
     private final int week;
+    private final SquadSizes squads;
     private final Registrations register;
     private final Negotiations negotiations;
     private final List<Deal> deals = new ArrayList<>();
 
-    private MarketBook(MarketState state, int week) {
+    private MarketBook(MarketState state, SquadSizes squads, int week) {
         this.season = state.season();
         this.week = week;
-        this.register = new Registrations(state, week);
+        this.squads = squads;
+        this.register = new Registrations(state, squads, week);
         this.negotiations = new Negotiations(register, state.contracts(), season);
     }
 
     /**
-     * @param week the week of the season, 0 for the off-season
+     * @param squads how big the sport's squads are, which the limits on a roster go by
+     * @param week   the week of the season, 0 for the off-season
      */
-    public static MarketBook open(MarketState state, int week) {
-        return new MarketBook(state, week);
+    public static MarketBook open(MarketState state, SquadSizes squads, int week) {
+        return new MarketBook(state, squads, week);
     }
 
     public MarketState state() {
@@ -67,6 +70,13 @@ public final class MarketBook {
 
     public int season() {
         return season;
+    }
+
+    /**
+     * @return how big the sport's squads are, which the book's limits go by
+     */
+    public SquadSizes squads() {
+        return squads;
     }
 
     public int week() {
@@ -150,7 +160,7 @@ public final class MarketBook {
         if (!club(clubId).division().professional()) {
             return 0;
         }
-        return (int) Math.max(0, MarketRules.FULL_TIME_MINIMUM - fullTimers(clubId));
+        return (int) Math.max(0, squads.fullTimeMinimum() - fullTimers(clubId));
     }
 
     long fullTimers(int clubId) {
@@ -374,9 +384,9 @@ public final class MarketBook {
             refuse("They're out on loan");
         }
         if (!canSpare(contract.clubId(), playerId)) {
-            refuse("The club can't spare them: it needs at least " + MarketRules.MIN_ROSTER + " players, "
-                    + MarketRules.MIN_HOME_PLAYERS + " of them home players, and any specialist its side can't do"
-                    + " without");
+            refuse("The club can't spare them: it needs at least " + squads.minimum() + " players, "
+                    + (squads.homeMinimum() > 0 ? squads.homeMinimum() + " of them home players, " : "")
+                    + "and any specialist its side can't do without");
         }
         return contract;
     }
