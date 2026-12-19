@@ -1,11 +1,13 @@
-package org.merrihurst.subtletungsten.service;
+package org.merrihurst.subtletungsten.league.commerce;
+
+
+
+
+import org.merrihurst.subtletungsten.league.career.UserEdit;
 
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.career.Career;
-import org.merrihurst.subtletungsten.league.commerce.Commerce;
-import org.merrihurst.subtletungsten.league.commerce.Labels;
-import org.merrihurst.subtletungsten.league.commerce.TicketLimits;
-import org.merrihurst.subtletungsten.league.commerce.UserFinance;
+import org.merrihurst.subtletungsten.league.career.Clubs;
 import org.merrihurst.subtletungsten.league.career.Decision;
 import org.merrihurst.subtletungsten.league.career.Worlds;
 import org.merrihurst.subtletungsten.league.commerce.Commerce.OpenOffer;
@@ -72,35 +74,35 @@ class UserFinanceTest {
     @Test
     void acceptingAnOfferSignsItAndClearsTheOthersForItsSlot() {
         OpenOffer first = START.money().commerce().offersFor(CLUB).getFirst();
-        Career signed = SponsorService.accept(START, key(first));
+        Career signed = SponsorDesk.accept(START, key(first));
         List<Sponsorship> deals = signed.money().sponsorships().get(CLUB);
         assertEquals(1, deals.size());
         assertEquals(first.offer(), deals.getFirst().terms());
         assertTrue(signed.money().commerce().offersFor(CLUB).stream().noneMatch(o -> o.slot().equals(first.slot())));
-        assertThrows(IllegalArgumentException.class, () -> SponsorService.accept(signed, key(first)));
-        assertFalse(SponsorService.report(signed).deals().isEmpty());
+        assertThrows(IllegalArgumentException.class, () -> SponsorDesk.accept(signed, key(first)));
+        assertFalse(SponsorDesk.report(signed).deals().isEmpty());
     }
 
     @Test
     void decliningALeavesTheSlotVacantAndNotOfferedAgainThisSeason() {
         OpenOffer first = START.money().commerce().offersFor(CLUB).getFirst();
-        Career declined = SponsorService.decline(START, key(first));
+        Career declined = SponsorDesk.decline(START, key(first));
         assertTrue(declined.money().commerce().offersFor(CLUB).stream().noneMatch(o -> o.slot().equals(first.slot())));
-        assertTrue(SponsorService.report(declined).vacant().contains(first.slot()));
+        assertTrue(SponsorDesk.report(declined).vacant().contains(first.slot()));
         Career later = UserFinance.afterTick(declined, declined.at(declined.season(), 1)).career();
         assertTrue(later.money().commerce().offersFor(CLUB).stream().noneMatch(o -> o.slot().equals(first.slot())));
     }
 
     @Test
     void askingForMoreMayRaiseTheFeeHoldOrLoseTheOffer() {
-        Map<SponsorService.Outcome, Integer> seen = new java.util.EnumMap<>(SponsorService.Outcome.class);
+        Map<SponsorDesk.Outcome, Integer> seen = new java.util.EnumMap<>(SponsorDesk.Outcome.class);
         for (long seed = 0; seed < 60; seed++) {
             Career other = new Career(seed, START.season(), START.week(), START.userName(), START.world(),
                     START.market(), START.squads(), START.competition(), START.money(), START.management(),
                     START.news(), START.own(), START.id(), START.decided(), START.coaches(),
                     START.women(), START.difficulty(), START.extensions(), START.sport());
             OpenOffer open = other.money().commerce().offersFor(CLUB).getFirst();
-            Edits.Result<SponsorService.Outcome> result = SponsorService.negotiate(other, key(open));
+            UserEdit.Result<SponsorDesk.Outcome> result = SponsorDesk.negotiate(other, key(open));
             seen.merge(result.value(), 1, Integer::sum);
             List<OpenOffer> after = result.career().money().commerce().offersFor(CLUB);
             switch (result.value()) {
@@ -108,7 +110,7 @@ class UserFinanceTest {
                     OpenOffer raised = after.stream().filter(o -> key(o).equals(key(open))).findFirst().orElseThrow();
                     assertTrue(raised.offer().annualFee() > open.offer().annualFee());
                     assertTrue(raised.negotiated());
-                    assertThrows(IllegalArgumentException.class, () -> SponsorService.negotiate(result.career(),
+                    assertThrows(IllegalArgumentException.class, () -> SponsorDesk.negotiate(result.career(),
                             key(open)));
                 }
                 case HELD -> assertTrue(after.stream().anyMatch(o -> key(o).equals(key(open)) && o.negotiated()));
@@ -124,29 +126,29 @@ class UserFinanceTest {
 
     @Test
     void ticketPricesAreSetForEachFormatWithinRange() {
-        var report = new TicketService(null, Worlds.CLUBS).report(START);
+        var report = TicketDesk.report(START, new Clubs(Worlds.CLUBS, START));
         assertFalse(report.chosen());
         TicketPrices usual = TicketPrices.usual(START.competition().divisions().get(CLUB));
         assertEquals(START.money().ticketPrices().get(CLUB), report.prices(), "the club's rule set them");
         assertTrue(usual.fourDay() < usual.t20(), "a day of four-day cricket costs less");
         TicketPrices doubled = usual.map((_, price) -> price * 2);
-        Career set = TicketService.set(START, doubled);
+        Career set = TicketDesk.set(START, doubled);
         assertEquals(doubled, set.money().ticketPrices().get(CLUB));
         assertEquals(doubled, set.money().commerce().chosenPrices().get(CLUB));
-        assertTrue(new TicketService(null, Worlds.CLUBS).report(set).chosen());
+        assertTrue(TicketDesk.report(set, new Clubs(Worlds.CLUBS, set)).chosen());
         assertThrows(IllegalArgumentException.class,
-                () -> TicketService.set(START, usual.with(CricketFormats.ONE_DAY, usual.oneDay() * 10)));
+                () -> TicketDesk.set(START, usual.with(CricketFormats.ONE_DAY, usual.oneDay() * 10)));
         assertThrows(IllegalArgumentException.class,
-                () -> TicketService.set(START, usual.with(CricketFormats.FOUR_DAY, 0)));
+                () -> TicketDesk.set(START, usual.with(CricketFormats.FOUR_DAY, 0)));
         assertEquals(CricketFormats.ALL,
-                report.formats().stream().map(TicketService.FormatReport::format).toList());
-        for (TicketService.FormatReport format : report.formats()) {
+                report.formats().stream().map(TicketDesk.FormatReport::format).toList());
+        for (TicketDesk.FormatReport format : report.formats()) {
             assertEquals(report.prices().price(format.format()), format.price());
-            assertTrue(format.projections().stream().anyMatch(TicketService.Projection::current));
-            var best = format.projections().stream().filter(TicketService.Projection::best).toList();
-            assertEquals(List.of(format.best()), best.stream().map(TicketService.Projection::price).toList());
+            assertTrue(format.projections().stream().anyMatch(TicketDesk.Projection::current));
+            var best = format.projections().stream().filter(TicketDesk.Projection::best).toList();
+            assertEquals(List.of(format.best()), best.stream().map(TicketDesk.Projection::price).toList());
             assertTrue(format.interested() > best.getFirst().crowd(), "not everyone interested pays");
-            var crowds = format.projections().stream().map(TicketService.Projection::crowd).toList();
+            var crowds = format.projections().stream().map(TicketDesk.Projection::crowd).toList();
             assertTrue(crowds.getFirst() >= crowds.getLast(), "dearer tickets draw fewer: " + crowds);
         }
         int t20 = report.formats().getLast().projections().getLast().crowd();
@@ -158,7 +160,7 @@ class UserFinanceTest {
     void aChosenTicketPriceIsKeptWithinWhatTheDivisionAllows() {
         TicketPrices dearest = TicketPrices.usual(START.competition().divisions().get(CLUB))
                 .map((_, price) -> price * 3);
-        Career set = TicketService.set(START, dearest);
+        Career set = TicketDesk.set(START, dearest);
         Map<Integer, org.merrihurst.subtletungsten.model.league.Division> divisions = new HashMap<>(
                 set.competition().divisions());
         divisions.put(CLUB, org.merrihurst.subtletungsten.league.cricket.CountyPyramid.NATIONAL_NORTH);
@@ -176,16 +178,16 @@ class UserFinanceTest {
 
     @Test
     void theBooksShowTheLedgerTheWageBillAndAForecast() {
-        FinanceService.Report report = FinanceService.report(START);
+        FinanceDesk.Report report = FinanceDesk.report(START);
         assertEquals(START.money().finances().get(CLUB).balance(), report.balance());
         assertTrue(report.wageBill() > 0);
         assertTrue(report.wageBudget().isPresent());
         assertFalse(report.lines().isEmpty());
         assertTrue(report.lines().getFirst().category().income());
-        assertEquals(FinanceService.Standing.HEALTHY, report.standing());
+        assertEquals(FinanceDesk.Standing.HEALTHY, report.standing());
         // A club with nothing in the bank and the usual outgoings forecasts a loss for the season
         Career broke = withFinances(START, ClubFinances.opening(CLUB, 0));
-        assertTrue(FinanceService.forecast(broke, CLUB) < FinanceService.forecast(
+        assertTrue(FinanceDesk.forecast(broke, CLUB) < FinanceDesk.forecast(
                 withFinances(START, ClubFinances.opening(CLUB, 1_000_000)), CLUB));
     }
 
@@ -199,8 +201,8 @@ class UserFinanceTest {
                 Sides.home(t20), Sides.away(t20), t20.neutralVenue());
         List<Fixture> fixtures = START.competition().fixtures().stream().map(f -> f == t20 ? played : f).toList();
         Career season = START.withCompetition(START.competition().withFixtures(fixtures));
-        long thin = FinanceService.forecast(withCrowd(season, t20.id(), 400), CLUB);
-        long full = FinanceService.forecast(withCrowd(season, t20.id(), 4_000), CLUB);
+        long thin = FinanceDesk.forecast(withCrowd(season, t20.id(), 400), CLUB);
+        long full = FinanceDesk.forecast(withCrowd(season, t20.id(), 4_000), CLUB);
         assertTrue(full > thin, "the four-day and one-day gates to come follow the T20's crowd");
     }
 
@@ -213,11 +215,11 @@ class UserFinanceTest {
     void standingFollowsHowFarIntoTheRedTheClubIs() {
         var tier = org.merrihurst.subtletungsten.league.finance.TierEconomics.of(
                 START.competition().divisions().get(CLUB));
-        assertEquals(FinanceService.Standing.OVERDRAWN, FinanceService.standing(
+        assertEquals(FinanceDesk.Standing.OVERDRAWN, FinanceDesk.standing(
                 ClubFinances.opening(CLUB, -tier.overdraft() / 4), tier));
-        assertEquals(FinanceService.Standing.DANGER, FinanceService.standing(
+        assertEquals(FinanceDesk.Standing.DANGER, FinanceDesk.standing(
                 ClubFinances.opening(CLUB, -tier.overdraft() * 3 / 4), tier));
-        assertEquals(FinanceService.Standing.ADMINISTRATION, FinanceService.standing(
+        assertEquals(FinanceDesk.Standing.ADMINISTRATION, FinanceDesk.standing(
                 ClubFinances.opening(CLUB, 0).withAdministration(
                         new org.merrihurst.subtletungsten.league.finance.Administration(2000, 3)), tier));
     }
@@ -226,12 +228,12 @@ class UserFinanceTest {
     void aLoanCanBePaidOffWhenTheClubHasTheCash() {
         ClubFinances finances = ClubFinances.opening(CLUB, 5_000_000).withLoans(List.of(BankLoan.of(1_000_000, 5)));
         Career owing = withFinances(START, finances);
-        Career paid = FinanceService.repay(owing, 0, finances.loans().getFirst().outstanding());
+        Career paid = FinanceDesk.repay(owing, 0, finances.loans().getFirst().outstanding());
         assertTrue(paid.money().finances().get(CLUB).loans().isEmpty());
         assertEquals(4_000_000, paid.money().finances().get(CLUB).balance());
-        assertThrows(IllegalArgumentException.class, () -> FinanceService.repay(owing, 3, 1));
-        assertThrows(IllegalArgumentException.class, () -> FinanceService.repay(owing, 0, 5), "a stale page");
-        assertThrows(IllegalArgumentException.class, () -> FinanceService.repay(
+        assertThrows(IllegalArgumentException.class, () -> FinanceDesk.repay(owing, 3, 1));
+        assertThrows(IllegalArgumentException.class, () -> FinanceDesk.repay(owing, 0, 5), "a stale page");
+        assertThrows(IllegalArgumentException.class, () -> FinanceDesk.repay(
                 withFinances(START, ClubFinances.opening(CLUB, 10).withLoans(List.of(BankLoan.of(1_000_000, 5)))), 0, 1_000_000));
     }
 
@@ -268,7 +270,7 @@ class UserFinanceTest {
 
     @Test
     void whatTheUserChoseSurvivesASave() {
-        Career set = TicketService.set(START, new TicketPrices(15, 30, 30));
+        Career set = TicketDesk.set(START, new TicketPrices(15, 30, 30));
         Career decoded = CareerMapper.decode(CareerMapper.encode(set));
         assertEquals(set.money().commerce(), decoded.money().commerce());
     }

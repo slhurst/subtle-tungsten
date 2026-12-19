@@ -1,5 +1,7 @@
 package org.merrihurst.subtletungsten.web.controller;
 
+import org.merrihurst.subtletungsten.league.commerce.FinanceDesk;
+
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.merrihurst.subtletungsten.league.commerce.CashForecast;
@@ -119,7 +121,7 @@ public class CareerFinancesController {
         if (career.userBusiness().isEmpty()) {
             return new ModelAndView("redirect:/career");
         }
-        FinanceService.Report report = FinanceService.report(career);
+        FinanceDesk.Report report = FinanceDesk.report(career);
         List<LineView> income = report.lines().stream().filter(l -> l.category().income()).map(this::line).toList();
         List<LineView> costs = report.lines().stream().filter(l -> !l.category().income()).map(this::line).toList();
         List<LoanView> loans = new ArrayList<>();
@@ -142,9 +144,9 @@ public class CareerFinancesController {
                 report.wageBudget().map(b -> new Budget(CareerMoney.pounds(b), report.wageBill() > b)).orElse(null),
                 CareerMoney.ticketPrices(career, career.userBusiness().getAsInt()),
                 CareerMoney.pounds(report.borrowing()), CareerMoney.pounds(report.debt()), report.season(),
-                report.season() - 1, report.standing() == FinanceService.Standing.ADMINISTRATION,
-                report.standing() == FinanceService.Standing.DANGER,
-                report.standing() == FinanceService.Standing.OVERDRAWN, income, costs, !income.isEmpty(),
+                report.season() - 1, report.standing() == FinanceDesk.Standing.ADMINISTRATION,
+                report.standing() == FinanceDesk.Standing.DANGER,
+                report.standing() == FinanceDesk.Standing.OVERDRAWN, income, costs, !income.isEmpty(),
                 !costs.isEmpty(), loans, !loans.isEmpty(), upcoming(report),
                 CareerMoney.pounds(report.spring()), CareerMoney.percent(BankLoan.ANNUAL_RATE),
                 CareerMoney.pounds(-season(report, report.season()).totals()
@@ -154,7 +156,7 @@ public class CareerFinancesController {
                 report.insolvency().map(MoneyAlerts::explain).orElse(null)));
     }
 
-    private static Upcoming upcoming(FinanceService.Report report) {
+    private static Upcoming upcoming(FinanceDesk.Report report) {
         List<CashForecast.Week> weeks = report.upcoming();
         List<DueView> rows = new ArrayList<>();
         int from = 0;
@@ -195,7 +197,7 @@ public class CareerFinancesController {
         return week > SeasonCalendar.WEEKS ? "week " + week + ", in the winter" : "week " + week;
     }
 
-    private static SeasonSummary season(FinanceService.Report report, int season) {
+    private static SeasonSummary season(FinanceDesk.Report report, int season) {
         return report.seasons().stream().filter(s -> s.season() == season).findFirst()
                 .orElseGet(() -> new SeasonSummary(season, Map.of(), 0));
     }
@@ -217,7 +219,7 @@ public class CareerFinancesController {
                 CareerMoney.pounds(s.closingBalance()), kinds);
     }
 
-    private LineView line(FinanceService.Line line) {
+    private LineView line(FinanceDesk.Line line) {
         return new LineView(Labels.category(line.category()), CareerMoney.pounds(line.thisSeason()),
                 CareerMoney.pounds(line.lastSeason()));
     }

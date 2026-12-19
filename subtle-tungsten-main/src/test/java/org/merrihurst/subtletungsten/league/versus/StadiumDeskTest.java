@@ -1,4 +1,5 @@
-package org.merrihurst.subtletungsten.service;
+package org.merrihurst.subtletungsten.league.versus;
+
 
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.career.Career;
@@ -17,7 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-class StadiumServiceTest {
+class StadiumDeskTest {
 
     private static final Career START = Worlds.founded();
     private static final int CLUB = START.userClub().orElseThrow();
@@ -30,50 +31,50 @@ class StadiumServiceTest {
 
     @Test
     void buildingStartsWorkAndIsPaidForAsTheUserSays() {
-        List<StadiumService.Option> options = StadiumService.options(START.money().stadiums().get(CLUB));
+        List<StadiumDesk.Option> options = StadiumDesk.options(START.money().stadiums().get(CLUB));
         assertFalse(options.isEmpty());
-        StadiumService.Option cheapest = options.stream().min(Comparator.comparingLong(
-                StadiumService.Option::cost)).orElseThrow();
+        StadiumDesk.Option cheapest = options.stream().min(Comparator.comparingLong(
+                StadiumDesk.Option::cost)).orElseThrow();
         Career rich = withFinances(START, ClubFinances.opening(CLUB, cheapest.cost() * 2));
-        Career built = StadiumService.build(rich, cheapest.key(), StadiumService.Funding.CASH);
+        Career built = StadiumDesk.build(rich, cheapest.key(), StadiumDesk.Funding.CASH);
         assertEquals(cheapest.cost(), rich.money().finances().get(CLUB).balance()
                 - built.money().finances().get(CLUB).balance());
         assertEquals(1, built.money().stadiums().get(CLUB).works().size());
         assertTrue(built.news().getFirst().text().startsWith("Work has started"));
 
-        Career borrowed = StadiumService.build(rich, cheapest.key(), StadiumService.Funding.LOAN);
+        Career borrowed = StadiumDesk.build(rich, cheapest.key(), StadiumDesk.Funding.LOAN);
         assertEquals(1, borrowed.money().finances().get(CLUB).loans().size());
         assertEquals(rich.money().finances().get(CLUB).balance() + cheapest.cost() - cheapest.cost(),
                 borrowed.money().finances().get(CLUB).balance(), "a loan for all of it leaves the cash alone");
 
         Career poor = withFinances(START, ClubFinances.opening(CLUB, 0));
-        assertThrows(IllegalArgumentException.class, () -> StadiumService.build(poor, cheapest.key(),
-                StadiumService.Funding.CASH));
-        assertThrows(IllegalArgumentException.class, () -> StadiumService.build(rich, "NOPE|x|1",
-                StadiumService.Funding.CASH));
-        Career shortfall = StadiumService.build(poor, cheapest.key(), StadiumService.Funding.SHORTFALL);
+        assertThrows(IllegalArgumentException.class, () -> StadiumDesk.build(poor, cheapest.key(),
+                StadiumDesk.Funding.CASH));
+        assertThrows(IllegalArgumentException.class, () -> StadiumDesk.build(rich, "NOPE|x|1",
+                StadiumDesk.Funding.CASH));
+        Career shortfall = StadiumDesk.build(poor, cheapest.key(), StadiumDesk.Funding.SHORTFALL);
         assertEquals(1, shortfall.money().finances().get(CLUB).loans().size());
         Career huge = withFinances(START, ClubFinances.opening(CLUB, 0));
-        StadiumService.Option dear = options.stream().max(Comparator.comparingLong(
-                StadiumService.Option::cost)).orElseThrow();
+        StadiumDesk.Option dear = options.stream().max(Comparator.comparingLong(
+                StadiumDesk.Option::cost)).orElseThrow();
         long limit = TierEconomics.of(
                 START.competition().divisions().get(CLUB)).creditLimit();
         if (dear.cost() > limit) {
-            assertThrows(IllegalArgumentException.class, () -> StadiumService.build(huge, dear.key(),
-                    StadiumService.Funding.LOAN));
+            assertThrows(IllegalArgumentException.class, () -> StadiumDesk.build(huge, dear.key(),
+                    StadiumDesk.Funding.LOAN));
         }
-        assertEquals(1, StadiumService.build(rich, cheapest.key(), StadiumService.Funding.CASH).money().stadiums()
+        assertEquals(1, StadiumDesk.build(rich, cheapest.key(), StadiumDesk.Funding.CASH).money().stadiums()
                 .get(CLUB).works().size());
     }
 
     @Test
     void theGroundIsMeasuredAgainstTheDivisionAbove() {
-        StadiumService.Report report = StadiumService.report(START);
+        StadiumDesk.Report report = StadiumDesk.report(START);
         assertEquals(3, report.needs().size());
-        assertEquals(StadiumService.target(START.competition().divisions().get(CLUB)), report.target());
-        assertEquals(CountyPyramid.ONE, StadiumService.target(
+        assertEquals(StadiumDesk.target(START.competition().divisions().get(CLUB)), report.target());
+        assertEquals(CountyPyramid.ONE, StadiumDesk.target(
                 CountyPyramid.TWO));
-        assertEquals(CountyPyramid.FOUR, StadiumService.target(
+        assertEquals(CountyPyramid.FOUR, StadiumDesk.target(
                 CountyPyramid.NATIONAL_NORTH));
     }
 }
