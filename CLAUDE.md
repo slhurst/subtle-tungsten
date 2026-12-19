@@ -97,8 +97,8 @@ ball calculator profiles.
   day's fixtures but the user's own, never showing the core how (cricket's, `league.cricket.CricketEvents`, picks
   elevens with `Matchmaking` and has a `FixturePlayer`, `FixtureSimulator` in the app, play them); `competition` (calendar, tables and standings), `finance`, `squad`, `market` and `board` are pure rules over the shared records; `history` is
   the record of the seasons before a career, which a sport's `career.Beginnings` makes up (cricket's is
-  `cricket.history`: `PreHistory` and `WomensPreHistory` play them out); `versus` is what only a sport of two sides at a home ground needs (scheduler, promotion and relegation,
-  cup draw, shared grounds, rivalries), which
+  `cricket.history`: `PreHistory` and `WomensPreHistory` play them out); `versus` is what only a sport of two sides at a home ground needs (`Sides`, `Outcome`; the scheduler, promotion
+  and relegation, cup draw, shared grounds and rivalries are written for the county pyramid, so they're cricket's), which
   the core packages may use only as `CouplingTest` allows; and `career` joins them. A `Career` is an immutable
   aggregate (world, competition, money, squads, market, management), `CareerEngine.advance` moves it on a week at a
   time (`Weekly`, `Rollover`) until a `Decision` needs the user, and `service.CareerService` (with `CareerFiles` and `DecidingAhead`, the app's and not the career's) is what the web pages
@@ -123,7 +123,7 @@ ball calculator profiles.
   component of its own; a save reads back only the slots its sport lists.
   A career is founded with a `league.sport.Sport` (cricket's is `league.cricket.CricketSport.SPORT`, also the Spring bean)
   holding the sport's rules, and the core asks `career.sport()` for them rather than naming cricket's: among them
-  its `CompetitionStructure` (fixtures, the cup, promotion, rivalries), cricket's built from `league.versus`. The sport isn't
+  its `CompetitionStructure` (fixtures, the cup, promotion, rivalries), cricket's built from its own rules in `league.cricket`. The sport isn't
   saved: `CareerMapper` gives a career it reads back the app's.
   A career's player (`LeaguePlayer`) holds an `Athlete` the career doesn't look inside; cricket's is
   `league.cricket.Cricketer`, and cricket's code reaches the `Player` through `Cricketer.player`. `league.cricket` is

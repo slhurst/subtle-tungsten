@@ -410,7 +410,7 @@ Add what later phases need to know here: where a seam ended up different from th
   call names the men's or the women's game. Cricket's (`league.cricket.CricketCompetitions`) is built from the versus
   layer's rules, and holds the Women's Cup's format. What the core keeps of them is its own: a round's draw
   (`competition.CupRoundDraw`, by the round's number) and a career's rivalries (`competition.Rivalries`, the heat on
-  geography's pairs; how a season heats them is the versus layer's `RivalryHeat`, which reads cricket's scores).
+  geography's pairs; how a season heats them is cricket's `RivalryHeat`, which reads its scores).
   Still cricket-shaped: `drawCup` and `schedule` are asked per `Category`, `schedule` takes last season's four-day
   fixtures and the fixtures the women's give way to, and the cup's name ("Challenge Cup") is in the news and the
   press. A motorsport's structure would schedule a calendar of races with every team in each, have no cup
