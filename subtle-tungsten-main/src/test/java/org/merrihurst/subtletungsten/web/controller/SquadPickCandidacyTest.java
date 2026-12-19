@@ -4,7 +4,7 @@ import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.career.Worlds;
 import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.league.squad.Candidate;
-import org.merrihurst.subtletungsten.league.squad.CareerLine;
+import org.merrihurst.subtletungsten.league.cricket.CricketLine;
 import org.merrihurst.subtletungsten.league.squad.PlayerCondition;
 import org.merrihurst.subtletungsten.league.squad.Selection;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
@@ -27,7 +27,7 @@ class SquadPickCandidacyTest {
     void aCandidateShowsTheirDisciplinesAndFigures() {
         LeaguePlayer player = Worlds.founded().market().players().getFirst();
         PlayerCondition condition = new PlayerCondition(3, 0, 1, 0, 4);
-        CareerLine figures = new CareerLine(5, 8, 6, 240, 400, 90, 120, 90, 3, 2, 1, 0);
+        CricketLine figures = new CricketLine(5, 8, 6, 240, 400, 90, 120, 90, 3, 2, 1, 0);
         SquadPickController.Candidacy candidacy = SquadPickController.candidacy(
                 new Candidate(player, condition, true), new Selection(List.of(0), List.of(0), 0), 0, 1, figures);
         assertEquals(Cricketer.player(player).battingAttributes().overallRating(), candidacy.batting());
@@ -43,7 +43,7 @@ class SquadPickCandidacyTest {
     @Test
     void aBatterNeverOutAndABowlerWithoutAWicketHaveNoAverage() {
         LeaguePlayer player = Worlds.founded().market().players().getFirst();
-        CareerLine figures = new CareerLine(2, 2, 0, 75, 100, 50, 60, 40, 0, 0, 0, 0);
+        CricketLine figures = new CricketLine(2, 2, 0, 75, 100, 50, 60, 40, 0, 0, 0, 0);
         SquadPickController.Candidacy candidacy = SquadPickController.candidacy(
                 new Candidate(player, new PlayerCondition(0, 0, 1, 0, 2), true),
                 new Selection(List.of(0), List.of(0), 0), 0, 1, figures);
@@ -64,7 +64,7 @@ class SquadPickCandidacyTest {
         LeaguePlayer player = Worlds.founded().market().players().getFirst();
         SquadPickController.Candidacy candidacy = SquadPickController.candidacy(
                 new Candidate(player, new PlayerCondition(0, 0, 1, 0, 0), true),
-                new Selection(List.of(0), List.of(0), 0), 0, 1, CareerLine.NONE);
+                new Selection(List.of(0), List.of(0), 0), 0, 1, CricketLine.NONE);
         assertEquals("-", candidacy.runs());
         assertEquals("-", candidacy.wickets());
     }

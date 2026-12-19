@@ -1,6 +1,6 @@
 package org.merrihurst.subtletungsten.league.records;
 
-import org.merrihurst.subtletungsten.league.squad.CareerLine;
+import org.merrihurst.subtletungsten.league.cricket.CricketLine;
 import org.merrihurst.subtletungsten.league.squad.CareerRecord;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 
@@ -20,7 +20,7 @@ public final class ClubLeaders {
     /**
      * @param line what they did for the side
      */
-    public record Leader(int playerId, CareerLine line) {
+    public record Leader(int playerId, CricketLine line) {
     }
 
     /**
@@ -29,11 +29,11 @@ public final class ClubLeaders {
      * @return the first {@code size} of those who have played for the side, best first
      */
     public static List<Leader> of(Map<Integer, CareerRecord> records, int clubId, CompetitionFormat format,
-                                  ToIntFunction<CareerLine> figure, int size) {
+                                  ToIntFunction<CricketLine> figure, int size) {
         return records.entrySet().stream()
                 .map(e -> new Leader(e.getKey(), e.getValue().entries().stream()
                         .filter(x -> x.clubId() == clubId && (format == null || x.format() == format))
-                        .map(CareerRecord.Entry::line).reduce(CareerLine.NONE, CareerLine::plus)))
+                        .map(x -> CricketLine.of(x.line())).reduce(CricketLine.NONE, CricketLine::plus)))
                 .filter(l -> figure.applyAsInt(l.line()) > 0)
                 .sorted(Comparator.comparingInt((Leader l) -> figure.applyAsInt(l.line())).reversed()
                         .thenComparingInt(Leader::playerId))

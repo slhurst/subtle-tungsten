@@ -3,7 +3,6 @@ package org.merrihurst.subtletungsten.league.cricket;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.sport.StatBook.Cell;
 import org.merrihurst.subtletungsten.league.sport.StatBook.Rated;
-import org.merrihurst.subtletungsten.league.squad.CareerLine;
 import org.merrihurst.subtletungsten.league.squad.SquadFixtures;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.model.players.BowlingStyle;
@@ -46,7 +45,7 @@ class CricketStatBookTest {
 
     @Test
     void aLineInBriefIsItsRunsAndWickets() {
-        CareerLine line = new CareerLine(4, 6, 4, 200, 300, 90, 125, 80, 5, 3, 2, 0);
+        CricketLine line = new CricketLine(4, 6, 4, 200, 300, 90, 125, 80, 5, 3, 2, 0);
         assertEquals(List.of("200", "5"), CricketStatBook.INSTANCE.brief(line).stream().map(Cell::text).toList());
         assertEquals(CricketStatBook.INSTANCE.briefColumns().size(), CricketStatBook.INSTANCE.brief(line).size());
     }

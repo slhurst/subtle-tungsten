@@ -156,7 +156,7 @@ final class Weekly {
                 conditions.putAll(after);
                 injure(career.sport().conditioning(), conditions, everyone, result, hurt, medical,
                         injuries(career, fixture));
-                records = new HashMap<>(CareerRecord.after(records, fixture, result));
+                records = new HashMap<>(CareerRecord.after(records, fixture, result, career.sport().statBook()));
                 accolades = Accolade.after(accolades, fixture, result);
             }
         }

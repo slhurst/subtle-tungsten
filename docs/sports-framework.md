@@ -21,7 +21,7 @@ These were decided by Sam on 2026-12-18 and shouldn't be reopened without asking
 |---|---|---|
 | 1. Guard rails | Done | #409 |
 | 2. Drop save compatibility | Done | #410 |
-| 3. Generalise the event | In progress: only cricket's career figures (`CareerLine`) left in the core | #412, #417, #421, #422, #424, #427, #429, #430, #432, #450 |
+| 3. Generalise the event | Done | #412, #417, #421, #422, #424, #427, #429, #430, #432, #450, #452 |
 | 4. Player and line-up seams | Done; the move of `Category` and `Difficulty` waits for phase 7 | #408, #414, #418, #419, #420, #423, #436, #440 |
 | 5. Separate the versus layer | Done: the core imports nothing from `league.versus` | #412 (package), #428, #431, #434, #438, #439, #441, #442, #443, #445 |
 | 6. Extensions | Done | #413, #416 |
@@ -272,8 +272,8 @@ Add what later phases need to know here: where a seam ended up different from th
   to `league.cricket`. A saved `Honour` still holds cricket's `SeasonReview`, which wants to become a payload as a
   result's detail did once a second sport has a season to review.
 - **Left for phase 5.** Outside `league.cricket` and `league.versus`, what still reads cricket's payload is the
-  money and match-day code (`WeeklyMoney`, `WeeklyOverRates`, `Matchmaking`) and `squad.CareerLine`, which is
-  phase 5's; and `history.PreHistory`, which makes up cricket's scores for the seasons before a career (since moved
+  money and match-day code (`WeeklyMoney`, `WeeklyOverRates`, `Matchmaking`) and `squad.CareerLine` (since the
+  sport's, see phase 9's notes); and `history.PreHistory`, which makes up cricket's scores for the seasons before a career (since moved
   to `cricket.history`, see phase 5's notes). What still asks home or away
   goes through `league.versus.Sides`, and `versus.txt` lists where; phase 3 is done when phase 5 has emptied those
   lines.
@@ -320,8 +320,8 @@ Add what later phases need to know here: where a seam ended up different from th
   pitches and boundary, `partials/pitchRequests`, `pitchAsk`, `groundDescription` and `groundPlaying`).
 - **The list is empty.** A player's figures are the `StatBook`'s too: in brief after the matches they've played
   (`briefColumns`, `brief`, cricket's runs and wickets in the squad's table) and in full (`figureColumns`, `figures`,
-  a line of the player page's tables). Both read a `CareerLine`, which is still cricket's shape (innings, runs,
-  wickets); once a line is the core's matches with a sport's payload, as a result's is, these take the payload. A
+  a line of the player page's tables). Both read a `CareerLine`, the sport's own line of figures, which it makes
+  from each performance (`StatBook.line`); cricket's is `league.cricket.CricketLine` (innings, runs, wickets). A
   table's own columns and how it breaks ties are its `TableRules`' (`columns`, `tieBreaks`, each row's cells its
   `Standing.Detail`'s), as `CricketTable` keeps four-day wins and net run rate. The review of a season takes its
   leaders' headings (`SeasonReview.Leaders.boards`) and a retired player's figures (`Retirement.figures`) from
@@ -430,8 +430,7 @@ Add what later phases need to know here: where a seam ended up different from th
   (`OwnFixture.Pick`) rather than a home and an away XI (save format 23); the days a club stages are `HostedDay`s and
   the cost of going to one it doesn't is `TierEconomics.trip`; and `Matchmaking.Made.userFirst` puts the user's team
   first, so `CareerEngine` no longer reads home or away. The cup's name is the structure's (`cupName`), for the news
-  and the press. Still open: `squad.CareerLine` and `CareerRecord` are cricket's career figures (runs, wickets,
-  innings) in the core, which is all that keeps phase 3 from done; `Takings.evenings` is cricket's double-headers;
+  and the press. Still open: `Takings.evenings` is cricket's double-headers;
   the income source still writes into maps; the gate, cup and grounds lines are still `LedgerCategory`'s; and the
   pages take the stat book and table rules from `CareerPages`' constants (the menu now asks the career's sport), which
   wants the career threaded into their static helpers.
@@ -477,8 +476,7 @@ Add what later phases need to know here: where a seam ended up different from th
     career to keep it or a page to show it.
   - **Players don't climb.** The structure moves clubs (`ClubMove`); a driver moving up the ladder is a transfer, which
     the proof does by its own rule. In a career it would be the market's, and the market knows nothing of a ladder.
-  - **Cricket's shape in the seams:** `Selection.keeperId` makes the lead driver stand in as a keeper;
-    `CareerLine` is cricket's figures, so `Timing`'s brief and full figures are empty; `IncomeSource` needs a whole `Career` and the app's `Clubs`, so the proof pays its sponsors and prize money on
+  - **Cricket's shape in the seams:** `Selection.keeperId` makes the lead driver stand in as a keeper; `IncomeSource` needs a whole `Career` and the app's `Clubs`, so the proof pays its sponsors and prize money on
     the career's own `SPONSORSHIP` and `PRIZE` lines directly.
 - **Fixed since:**
   - **A career's points are the sport's** (`Sport.points`, a `PointsRule`), which `Tables` counts a division by;
@@ -491,6 +489,12 @@ Add what later phases need to know here: where a seam ended up different from th
     `league.cricket`'s. The sport's `AthleteGenerator` says what a roster is made of (`roster`, its `specialists`
     first), and draws a squad's extra players (`filling`), a youngster's or stopgap's role (`youngster`) and the one a
     side can't be without (`specialist`); cricket's draw as the world's did. A motorsport's roster is three drivers.
+  - **A career's figures are the sport's.** `squad.CareerLine` is an interface, a line of some fixtures added up
+    (`matches`, `plus`), which the sport's `StatBook` makes from each performance (`line`) and shows (`brief`,
+    `figures`); `CareerRecord` keeps the lines by season, club, division and format as before. Cricket's is
+    `league.cricket.CricketLine`, the record `CareerLine` was, which the save writes as it did (`CompactRecords`), so
+    the save is unchanged; an empty record's total is `CareerLine.NONE`, which cricket reads as its own empty line.
+    A driver's is starts, wins, podiums and points (`RaceLine`), which `Timing` shows. This was the last of phase 3.
   - **What a schedule follows on from is the structure's.** It says what of a season's fixtures to keep over the
     winter (`carriedOver`: cricket's four-day fixtures, none for a race calendar), which `Competition.carried` saves
     (format 22) and `schedule` is given back.

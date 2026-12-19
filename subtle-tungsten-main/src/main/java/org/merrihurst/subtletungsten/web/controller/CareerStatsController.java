@@ -10,7 +10,7 @@ import org.merrihurst.subtletungsten.league.career.WomensSeason;
 import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.league.cricket.SeasonStats;
-import org.merrihurst.subtletungsten.league.squad.CareerLine;
+import org.merrihurst.subtletungsten.league.cricket.CricketLine;
 import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Division;
@@ -183,7 +183,7 @@ public class CareerStatsController {
         List<Batter> batters = squad.stream()
                 .sorted(Comparator.comparingInt((SeasonStats.Player p) -> p.line().runs()).reversed())
                 .map(p -> {
-                    CareerLine l = p.line();
+                    CricketLine l = p.line();
                     return new Batter(p.playerId(), players.getOrDefault(p.playerId(), "A former player"),
                             onTheBooks.contains(p.playerId()), l.matches(), l.innings(), l.innings() - l.dismissals(),
                             l.runs(), l.highScore(), SquadController.number(l.battingAverage()),
@@ -194,7 +194,7 @@ public class CareerStatsController {
                 .sorted(Comparator.comparingInt((SeasonStats.Player p) -> p.line().wickets()).reversed()
                         .thenComparingInt(p -> p.line().runsConceded()))
                 .map(p -> {
-                    CareerLine l = p.line();
+                    CricketLine l = p.line();
                     return new Bowler(p.playerId(), players.getOrDefault(p.playerId(), "A former player"),
                             onTheBooks.contains(p.playerId()), l.matches(), overs(l.ballsBowled()), l.runsConceded(),
                             l.wickets(), SquadController.number(l.bowlingAverage()),
@@ -204,7 +204,7 @@ public class CareerStatsController {
         return new SquadFigures(names.club(club).name(), batters, bowlers, !batters.isEmpty(), !bowlers.isEmpty());
     }
 
-    private static String value(SeasonStats.Board board, CareerLine l) {
+    private static String value(SeasonStats.Board board, CricketLine l) {
         return switch (board) {
             case RUNS -> String.valueOf(l.runs());
             case BATTING_AVERAGE -> SquadController.number(l.battingAverage());

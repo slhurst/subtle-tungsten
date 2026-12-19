@@ -22,7 +22,7 @@ import org.merrihurst.subtletungsten.model.league.FixtureResult;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.records.RecordBook;
 import org.merrihurst.subtletungsten.league.records.RecordKind;
-import org.merrihurst.subtletungsten.league.squad.CareerLine;
+import org.merrihurst.subtletungsten.league.cricket.CricketLine;
 import org.merrihurst.subtletungsten.league.squad.CareerRecord;
 import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
@@ -43,7 +43,7 @@ class RecordsTest {
 
     private static CareerRecord runs(int club, int runs) {
         return new CareerRecord(List.of(new CareerRecord.Entry(2027, club, null, CricketFormats.T20,
-                new CareerLine(20, 20, 20, runs, runs, 50, 0, 0, 0, 0, 0, 0))));
+                new CricketLine(20, 20, 20, runs, runs, 50, 0, 0, 0, 0, 0, 0))));
     }
 
     private static RecordBook.Mark score(int value, int club) {

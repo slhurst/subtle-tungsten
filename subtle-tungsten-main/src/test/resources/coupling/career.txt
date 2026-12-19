@@ -82,6 +82,7 @@ league.market -> model.Difficulty
 league.records -> engine.moment.RecordBars
 league.records -> league.cricket.CricketFigures
 league.records -> league.cricket.CricketFormats
+league.records -> league.cricket.CricketLine
 league.records -> league.cricket.FixtureSimulator
 league.records -> league.cricket.InningsScore
 league.records -> league.cricket.ScoreSummary
@@ -99,7 +100,6 @@ league.records -> model.scorekeeping.Innings
 league.records -> model.scorekeeping.Over
 league.records -> model.scorekeeping.PartOver
 
-league.squad -> league.cricket.CricketFigures
 league.squad -> league.cricket.CricketFormats
 
 league.versus -> league.cricket.CountyPyramid

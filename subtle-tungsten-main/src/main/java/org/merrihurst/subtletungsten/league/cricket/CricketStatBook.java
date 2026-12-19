@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.league.cricket;
 
 import org.merrihurst.subtletungsten.league.sport.StatBook;
 import org.merrihurst.subtletungsten.league.squad.CareerLine;
+import org.merrihurst.subtletungsten.model.league.PlayerPerformance;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.model.players.Player;
 
@@ -131,7 +132,13 @@ public final class CricketStatBook implements StatBook {
     }
 
     @Override
-    public List<Cell> brief(CareerLine line) {
+    public CricketLine line(PlayerPerformance performance) {
+        return CricketLine.of(performance);
+    }
+
+    @Override
+    public List<Cell> brief(CareerLine figures) {
+        CricketLine line = CricketLine.of(figures);
         return List.of(figure(line.runs()), figure(line.wickets()));
     }
 
@@ -145,7 +152,8 @@ public final class CricketStatBook implements StatBook {
     }
 
     @Override
-    public List<Cell> figures(CareerLine l) {
+    public List<Cell> figures(CareerLine figures) {
+        CricketLine l = CricketLine.of(figures);
         return List.of(figure(l.innings()), figure(l.innings() - l.dismissals()), figure(l.runs()),
                 figure(l.highScore()), figure(l.battingAverage()), figure(l.strikeRate()),
                 // Overs of six, as the page counted them before: a career plays no format with five-ball overs

@@ -208,7 +208,7 @@ public final class WomensSeason {
                 DecidedFixture fixed = now == null ? prepared.get(fixture.id())
                         : new DecidedFixture(now.result(), now.injured());
                 playing.after(conditions, fixture, fixed);
-                records = new HashMap<>(CareerRecord.after(records, fixture, fixed.result()));
+                records = new HashMap<>(CareerRecord.after(records, fixture, fixed.result(), career.sport().statBook()));
                 accolades = Accolade.after(accolades, fixture, fixed.result());
                 full.put(fixture.id(), fixed.result());
                 results.add(fixed.result().slim());

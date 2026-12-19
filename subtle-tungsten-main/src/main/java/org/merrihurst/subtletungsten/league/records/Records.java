@@ -13,7 +13,7 @@ import org.merrihurst.subtletungsten.league.records.RecordBook;
 import java.util.Objects;
 import org.merrihurst.subtletungsten.league.records.Matchups;
 import org.merrihurst.subtletungsten.league.records.RecordKind;
-import org.merrihurst.subtletungsten.league.squad.CareerLine;
+import org.merrihurst.subtletungsten.league.cricket.CricketLine;
 import org.merrihurst.subtletungsten.league.versus.Sides;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.model.Category;
@@ -115,8 +115,8 @@ public final class Records {
         }
         OptionalInt side = after.userClub();
         if (side.isPresent()) {
-            leader(before, after, side.getAsInt(), CareerLine::runs, CLUB_RUNS, "run scorer", clubs, news);
-            leader(before, after, side.getAsInt(), CareerLine::wickets, CLUB_WICKETS, "wicket taker", clubs, news);
+            leader(before, after, side.getAsInt(), CricketLine::runs, CLUB_RUNS, "run scorer", clubs, news);
+            leader(before, after, side.getAsInt(), CricketLine::wickets, CLUB_WICKETS, "wicket taker", clubs, news);
         }
         news.addAll(achievementNews(before.extension(Feats.EXTENSION).earned(), after.extension(Feats.EXTENSION).earned(),
                 before.season(), before.week()));
@@ -147,7 +147,7 @@ public final class Records {
                 .filter(old -> old.clubId() == club).isPresent();
     }
 
-    private static void leader(Career before, Career after, int side, ToIntFunction<CareerLine> figure, int least,
+    private static void leader(Career before, Career after, int side, ToIntFunction<CricketLine> figure, int least,
                                String what, Clubs clubs, List<NewsItem> news) {
         List<ClubLeaders.Leader> was = ClubLeaders.of(before.squads().records(), side, null, figure, 1);
         List<ClubLeaders.Leader> is = ClubLeaders.of(after.squads().records(), side, null, figure, 1);
