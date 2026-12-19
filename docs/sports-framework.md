@@ -21,7 +21,7 @@ These were decided by Sam on 2026-12-18 and shouldn't be reopened without asking
 |---|---|---|
 | 1. Guard rails | Done | #409 |
 | 2. Drop save compatibility | Done | #410 |
-| 3. Generalise the event | In progress: only cricket's career figures (`CareerLine`) left in the core | #412, #417, #421, #422, #424, #427, #429, #430, #432, #PRC |
+| 3. Generalise the event | In progress: only cricket's career figures (`CareerLine`) left in the core | #412, #417, #421, #422, #424, #427, #429, #430, #432, #450 |
 | 4. Player and line-up seams | Done; the move of `Category` and `Difficulty` waits for phase 7 | #408, #414, #418, #419, #420, #423, #436, #440 |
 | 5. Separate the versus layer | Done: the core imports nothing from `league.versus` | #412 (package), #428, #431, #434, #438, #439, #441, #442, #443, #445 |
 | 6. Extensions | Done | #413, #416 |
@@ -426,7 +426,7 @@ Add what later phases need to know here: where a seam ended up different from th
   `CareerOccasions`, `Matchmaking`, `Pitches`, `Press`): they want reaching through the sport, `Matchmaking` behind
   the `EventPlayer` (a sport's player would take a fixture and the career and pick its own sides) and `Week`'s
   `Pitches.Order` as a payload the sport's steps keep for themselves.
-- **The last home and away names left the core** (#PRC). The user's own fixture keeps each entrant's side by club
+- **The last home and away names left the core** (#450). The user's own fixture keeps each entrant's side by club
   (`OwnFixture.Pick`) rather than a home and an away XI (save format 23); the days a club stages are `HostedDay`s and
   the cost of going to one it doesn't is `TierEconomics.trip`; and `Matchmaking.Made.userFirst` puts the user's team
   first, so `CareerEngine` no longer reads home or away. The cup's name is the structure's (`cupName`), for the news
