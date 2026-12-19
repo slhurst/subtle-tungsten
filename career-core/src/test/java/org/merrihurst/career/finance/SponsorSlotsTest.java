@@ -17,6 +17,8 @@ class SponsorSlotsTest {
         assertEquals(LIVERY, kinds.named("LIVERY"));
         assertEquals(SlotType.SHIRT, kinds.named("SHIRT"));
         assertThrows(IllegalArgumentException.class, () -> kinds.named("KIT"));
+        assertEquals(1, kinds.place(LIVERY));
+        assertThrows(IllegalArgumentException.class, () -> kinds.place(SlotType.KIT));
     }
 
     @Test

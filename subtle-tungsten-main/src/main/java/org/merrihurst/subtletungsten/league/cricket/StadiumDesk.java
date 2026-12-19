@@ -127,8 +127,8 @@ public final class StadiumDesk {
 
     private static void add(List<Option> options, Stadium stadium, BuildingProject project, int facilities) {
         if (stadium.canStart(project)) {
-            options.add(new Option(key(project), capital(Labels.project(project, CricketGlossary.GLOSSARY)), project, project.cost(facilities),
-                    project.weeks(facilities)));
+            options.add(new Option(key(project), capital(Labels.project(project, CricketGlossary.GLOSSARY)), project,
+                    project.cost(facilities), project.weeks(facilities)));
         }
     }
 
@@ -171,7 +171,8 @@ public final class StadiumDesk {
         all.put(club, built.finances());
         return career.withMoney(career.money().withStadiums(stadiums).withFinances(all))
                 .withNews(List.of(new NewsItem(career.season(), career.week(), "Work has started on "
-                        + Labels.project(option.project(), CricketGlossary.GLOSSARY) + ", which will take " + option.weeks() + " weeks and cost "
+                        + Labels.project(option.project(), CricketGlossary.GLOSSARY) + ", which will take "
+                        + option.weeks() + " weeks and cost "
                         + UserFinance.pounds(cost))));
     }
 }

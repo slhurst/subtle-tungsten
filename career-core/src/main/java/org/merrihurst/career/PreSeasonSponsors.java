@@ -45,7 +45,8 @@ final class PreSeasonSponsors implements PreSeasonStep {
             List<Sponsorship> deals = new ArrayList<>(all.getOrDefault(clubId, List.of()));
             Division division = career.competition().divisions().get(clubId);
             Popularity popularity = career.money().popularity().getOrDefault(clubId, Popularity.ORDINARY);
-            for (SponsorSlot slot : SponsorshipMarket.vacant(clubs.ground(clubId), career.sport().sponsorSlots(), deals, season)) {
+            for (SponsorSlot slot : SponsorshipMarket.vacant(clubs.ground(clubId), career.sport().sponsorSlots(), deals,
+                    season)) {
                 List<SponsorOffer> offers = SponsorshipMarket.offers(slot, division, popularity, 0, taken, random);
                 choices.of(clubId).sponsor(career, clubId, slot, offers).ifPresent(offer -> {
                     deals.add(Sponsorship.of(offer, season, division));

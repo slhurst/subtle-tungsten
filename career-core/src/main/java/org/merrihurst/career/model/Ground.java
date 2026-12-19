@@ -8,7 +8,8 @@ import java.util.Objects;
  *
  * @param clubId   the club that plays there
  * @param facilities the standard of the club's own building, where its players change, train and are brought on,
- *                   from 1 (a shed) to 5, which its sport names ({@link org.merrihurst.career.sport.Glossary#facilities()})
+ *                   from 1 (a shed) to 5, which its sport names
+ *                   ({@link org.merrihurst.career.sport.Glossary#facilities()})
  * @param playing  how the ground plays, which only its sport reads: cricket's pitch and rope
  */
 public record Ground(int clubId, String name, List<Stand> stands, boolean floodlights, int facilities,

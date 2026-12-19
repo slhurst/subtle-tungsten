@@ -5,7 +5,8 @@ import java.util.Objects;
 /**
  * One thing a club has to sell to a sponsor.
  *
- * @param stand the stand whose name it is, for a kind sold once for each stand ({@link SlotType#perStand()}), and otherwise {@code null}
+ * @param stand the stand whose name it is, for a kind sold once for each stand ({@link SlotType#perStand()}), and
+ *              otherwise {@code null}
  */
 public record SponsorSlot(SlotType type, String stand) {
     public SponsorSlot {

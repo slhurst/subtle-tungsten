@@ -224,7 +224,8 @@ public final class UserFinance {
         Popularity popularity = career.money().popularity().getOrDefault(clubId, Popularity.ORDINARY);
         List<OpenOffer> offers = new ArrayList<>(commerce.offers());
         int slots = 0;
-        for (SponsorSlot slot : SponsorshipMarket.vacant(stadium.ground(), career.sport().sponsorSlots(), deals, season)) {
+        SponsorSlots kinds = career.sport().sponsorSlots();
+        for (SponsorSlot slot : SponsorshipMarket.vacant(stadium.ground(), kinds, deals, season)) {
             boolean waiting = commerce.offers().stream().anyMatch(o -> o.clubId() == clubId && o.slot().equals(slot));
             boolean refused = commerce.declined().stream()
                     .anyMatch(d -> d.clubId() == clubId && d.season() == season && d.slot().equals(slot));
@@ -232,7 +233,7 @@ public final class UserFinance {
                 continue;
             }
             RandomGenerator random = Streams.of(career.seed(), Purpose.SPONSORS, season, career.week(),
-                    1 + slotKey(career.sport().sponsorSlots(), slot));
+                    1 + slotKey(kinds, slot));
             List<SponsorOffer> made = SponsorshipMarket.offers(slot, division, popularity, 0, taken, random);
             made.forEach(o -> {
                 offers.add(new OpenOffer(clubId, season, career.week(), o, false));
@@ -243,8 +244,7 @@ public final class UserFinance {
         if (slots == 0) {
             return new Offered(career, 0);
         }
-        SponsorSlots kinds = career.sport().sponsorSlots();
-        offers.sort(Comparator.comparingInt(OpenOffer::week).thenComparingInt(o -> kinds.all().indexOf(o.slot().type())));
+        offers.sort(Comparator.comparingInt(OpenOffer::week).thenComparingInt(o -> kinds.place(o.slot().type())));
         return new Offered(career.withMoney(career.money().withCommerce(commerce.withOffers(offers))), slots);
     }
 
@@ -253,7 +253,7 @@ public final class UserFinance {
      * @return a number that tells a slot from the others, the same in every run
      */
     static int slotKey(SponsorSlots kinds, SponsorSlot slot) {
-        return kinds.all().indexOf(slot.type()) * 1_000
+        return kinds.place(slot.type()) * 1_000
                 + (slot.stand() == null ? 0 : Math.floorMod(slot.stand().hashCode(), 999) + 1);
     }
 }

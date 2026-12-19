@@ -29,6 +29,18 @@ public record SponsorSlots(List<SlotType> all) {
     }
 
     /**
+     * @return where the kind comes among the sport's, from 0, as an enum's ordinal was
+     * @throws IllegalArgumentException if the sport has none
+     */
+    public int place(SlotType type) {
+        int place = all.indexOf(type);
+        if (place < 0) {
+            throw new IllegalArgumentException("No kind of sponsorship is " + type.key());
+        }
+        return place;
+    }
+
+    /**
      * @return the kind with the key
      * @throws IllegalArgumentException if the sport has none
      */
