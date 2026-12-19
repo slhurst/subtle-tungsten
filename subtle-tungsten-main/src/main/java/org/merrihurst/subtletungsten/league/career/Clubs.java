@@ -50,6 +50,13 @@ public final class Clubs {
     }
 
     /**
+     * @return the clubs as another week of the same career has them, from the same static data
+     */
+    public Clubs of(Career other) {
+        return new Clubs(repository, other);
+    }
+
+    /**
      * @param clubId a club's id or a side's ({@link ClubIds#sideOf})
      */
     public boolean amateur(int clubId) {

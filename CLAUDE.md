@@ -93,8 +93,9 @@ ball calculator profiles.
 - `docs/league.md` plans an alternate-history county pyramid: divisions, promotion and relegation, an open cup,
   finances, transfers and a manager's career. Its shared records are in `model.league`. The clubs are static data
   (`clubs.sql`, `ClubRepository`), whose ids must never change, and `league.world` generates a career's players and
-  amateur clubs. Under `org.merrihurst.subtletungsten.league`: `league.cricket.FixtureSimulator` plays a fixture, as the career's
-  `event.EventPlayer` for every fixture but the user's own; `competition` (calendar, tables and standings), `finance`, `squad`, `market` and `board` are pure rules over the shared records; `history` is
+  amateur clubs. Under `org.merrihurst.subtletungsten.league`: the career's `event.EventPlayer` sets up and plays a
+  day's fixtures but the user's own, never showing the core how (cricket's, `league.cricket.CricketEvents`, picks
+  elevens with `Matchmaking` and has a `FixturePlayer`, `FixtureSimulator` in the app, play them); `competition` (calendar, tables and standings), `finance`, `squad`, `market` and `board` are pure rules over the shared records; `history` is
   the record of the seasons before a career, which a sport's `career.Beginnings` makes up (cricket's is
   `cricket.history`: `PreHistory` and `WomensPreHistory` play them out); `versus` is what only a sport of two sides at a home ground needs (scheduler, promotion and relegation,
   cup draw, shared grounds, rivalries), which
@@ -225,7 +226,7 @@ ball calculator profiles.
   Minds aren't saved either: `MatchMinds.of` rebuilds them from the scorecard on each request, so don't keep them
   beyond one.
 - **Tests.** A whole season of real matches takes minutes, so a test of what a season does to the world (tables,
-  promotion, money, contracts) uses `Worlds.QUICK`, whose `QuickFixtures` (an `EventPlayer`) stands in for the
+  promotion, money, contracts) uses `Worlds.QUICK`, whose `QuickFixtures` (a `FixturePlayer`) stands in for the
   cricket. Only tests of the cricket itself play real fixtures, and a few weeks of them. Build innings with
   `InningsFixtures` (api module test-jar), which bowls real overs. `Innings` has no setters for runs, wickets or
   status. `RandomMatch` plays random matches for property tests of the scorebook and

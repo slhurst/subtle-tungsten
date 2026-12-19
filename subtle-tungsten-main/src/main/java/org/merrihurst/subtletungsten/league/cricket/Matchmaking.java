@@ -5,6 +5,7 @@ import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.league.career.OwnFixture;
 import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.ClubChoices;
+import org.merrihurst.subtletungsten.league.career.ClubChoicesFor;
 import org.merrihurst.subtletungsten.league.career.Clubs;
 import org.merrihurst.subtletungsten.league.career.CoachingStaff;
 import org.merrihurst.subtletungsten.league.career.Purpose;
@@ -57,13 +58,6 @@ public final class Matchmaking {
     private final MarketBook book;
     private final ClubChoicesFor choices;
     private final Map<Integer, Coaching> coaching;
-
-    /**
-     * @param choices says whose decisions a club's are
-     */
-    public interface ClubChoicesFor {
-        ClubChoices of(int clubId);
-    }
 
     public Matchmaking(Career career, Clubs clubs, MarketBook book, ClubChoicesFor choices) {
         this.career = career;

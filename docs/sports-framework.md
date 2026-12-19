@@ -25,7 +25,7 @@ These were decided by Sam on 2026-12-18 and shouldn't be reopened without asking
 | 4. Player and line-up seams | Done; the move of `Category` and `Difficulty` waits for phase 7 | #408, #414, #418, #419, #420, #423, #436, #440 |
 | 5. Separate the versus layer | Done: the core imports nothing from `league.versus` | #412 (package), #428, #431, #434, #438, #439, #441, #442, #443, #445 |
 | 6. Extensions | Done | #413, #416 |
-| 7. Module split | Not started | |
+| 7. Module split | Preparing: cutting the core's cricket allowances | |
 | 8. Web | In progress: no cricket word left on the core's pages; cricket's own pages move in phase 7 | #425, #426, #433, #435, #437 |
 | 9. Proof: a minimal motorsport | In progress: the sport and its seasons played seam by seam; founding a career with it waits for phase 5 | #444 |
 

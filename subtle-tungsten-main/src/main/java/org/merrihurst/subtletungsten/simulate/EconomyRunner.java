@@ -19,8 +19,10 @@ import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
 import org.merrihurst.subtletungsten.league.competition.Standing;
 import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.cricket.CricketAthletes;
+import org.merrihurst.subtletungsten.league.cricket.CricketEvents;
 import org.merrihurst.subtletungsten.league.cricket.CricketLineUp;
 import org.merrihurst.subtletungsten.league.cricket.CricketSport;
+import org.merrihurst.subtletungsten.league.cricket.MatchDayTakings;
 import org.merrihurst.subtletungsten.league.cricket.FixtureSimulator;
 import org.merrihurst.subtletungsten.league.finance.Administration;
 import org.merrihurst.subtletungsten.league.finance.LedgerCategory;
@@ -110,7 +112,8 @@ public final class EconomyRunner {
         FixtureSimulator simulator = new FixtureSimulator(new RainForecast());
         return new CareerEngine(clubs, new YoungPlayers(players), CricketSport.SPORT,
                 new WorldGenerator(players),
-                simulator, simulator, new PreHistoryBeginnings(new PreHistory(players), clubs),
+                simulator, new CricketEvents(simulator), new MatchDayTakings(clubs, simulator),
+                new PreHistoryBeginnings(new PreHistory(players), clubs),
                 computer, new UserClubChoices(computer));
     }
 

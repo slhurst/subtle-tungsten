@@ -1,6 +1,5 @@
 package org.merrihurst.subtletungsten.league.career;
 
-import org.merrihurst.subtletungsten.league.cricket.Matchmaking;
 import org.merrihurst.subtletungsten.league.records.Records;
 import org.merrihurst.subtletungsten.league.board.SeasonOutcome;
 import org.merrihurst.subtletungsten.league.coaches.Coaching;
@@ -64,7 +63,7 @@ final class Rollover {
     private final List<PreSeasonStep> preSeason;
 
     Rollover(ClubRepository repository, YoungPlayers players, PlayerModel model, Weekly weekly,
-             Matchmaking.ClubChoicesFor choices) {
+             ClubChoicesFor choices) {
         this.repository = repository;
         this.players = players;
         this.model = model;
