@@ -1,5 +1,7 @@
 package org.merrihurst.career;
 
+import org.merrihurst.career.choices.ComputerChoices;
+import org.merrihurst.career.choices.UserClubChoices;
 import org.merrihurst.subtletungsten.league.cricket.CricketLineUp;
 import org.merrihurst.subtletungsten.league.cricket.OwnMatches;
 import org.merrihurst.subtletungsten.league.cricket.CricketSport;

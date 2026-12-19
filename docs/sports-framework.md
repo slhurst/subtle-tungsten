@@ -499,6 +499,13 @@ Add what later phases need to know here: where a seam ended up different from th
   under the root (`league.competition` is `career.competition`), `model.league` is `career.model`, and the save
   store's interface is `career.store.CareerStore`, with SQLite's in the app. Names in the notes above are as they
   were then.
+- **The root keeps the `Career` aggregate and its engine.** What stands apart from the engine has its own package: a
+  club's choices (`career.choices`: `ClubChoices`, `UserClubChoices`, `ComputerChoices`) and a season's honours
+  (`career.honours`: `Honour`, `SeasonHonours`, `Titles`). The week (`Weekly` and its steps), the rollover and its
+  pre-season steps, and the women's season (`Women`, `WomensSeason` and the rest) stay in the root: they share its
+  package-private seams with `CareerEngine` and with each other (`Newcomers`, `Academies`, `Transfers`, `Treasury`'s
+  postings, `DressingRooms`' hooks), and a package of their own would make a dozen of its classes and some forty of
+  their members public to the app.
 - **`career-core` is one module with the versus layer in it.** `career.versus` is two types (`Sides`, `Outcome`), and a
   module of its own would hold nothing a sport could take or leave; `CouplingTest.VERSUS` keeps the rest of the core
   off it, as Maven would between modules. If the layer grows, it can move out without touching the core.

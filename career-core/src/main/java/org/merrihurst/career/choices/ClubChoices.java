@@ -1,5 +1,6 @@
-package org.merrihurst.career;
+package org.merrihurst.career.choices;
 
+import org.merrihurst.career.Career;
 import org.merrihurst.career.finance.BuildingPlan;
 import org.merrihurst.career.finance.SponsorOffer;
 import org.merrihurst.career.finance.SponsorSlot;

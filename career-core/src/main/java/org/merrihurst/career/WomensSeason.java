@@ -1,5 +1,6 @@
 package org.merrihurst.career;
 
+import org.merrihurst.career.choices.ClubChoicesFor;
 import org.merrihurst.career.competition.CompetitionStructure;
 import org.merrihurst.career.competition.CupRoundDraw;
 import org.merrihurst.career.competition.LeagueTable;
@@ -8,6 +9,7 @@ import org.merrihurst.career.event.EventPlayer;
 import org.merrihurst.career.event.PlayedFixture;
 import org.merrihurst.career.finance.ClubFinances;
 import org.merrihurst.career.finance.TierEconomics;
+import org.merrihurst.career.honours.Honour;
 import org.merrihurst.career.market.MarketBook;
 import org.merrihurst.career.market.MarketClub;
 import org.merrihurst.career.market.MarketState;

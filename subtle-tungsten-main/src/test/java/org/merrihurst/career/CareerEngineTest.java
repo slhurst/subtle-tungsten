@@ -1,5 +1,6 @@
 package org.merrihurst.career;
 
+import org.merrihurst.career.honours.Honour;
 import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.league.cricket.OwnMatches;

@@ -1,5 +1,6 @@
 package org.merrihurst.career;
 
+import org.merrihurst.career.choices.ClubChoicesFor;
 import org.merrihurst.career.finance.FinanceEngine;
 import org.merrihurst.career.finance.TicketPrices;
 import org.merrihurst.career.world.ClubDirectory;

@@ -2,6 +2,7 @@ package org.merrihurst.career;
 
 import org.merrihurst.career.finance.Popularity;
 import org.merrihurst.career.history.History;
+import org.merrihurst.career.honours.Honour;
 import org.merrihurst.career.model.Division;
 import org.merrihurst.career.model.Ground;
 

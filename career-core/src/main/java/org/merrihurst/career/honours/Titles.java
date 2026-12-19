@@ -1,5 +1,6 @@
-package org.merrihurst.career;
+package org.merrihurst.career.honours;
 
+import org.merrihurst.career.Career;
 import org.merrihurst.career.history.History;
 import org.merrihurst.career.model.Category;
 import org.merrihurst.career.world.ClubIds;

@@ -2,6 +2,8 @@ package org.merrihurst.career;
 
 import org.jooq.CloseableDSLContext;
 import org.jooq.impl.DSL;
+import org.merrihurst.career.choices.ComputerChoices;
+import org.merrihurst.career.choices.UserClubChoices;
 import org.merrihurst.career.squad.PlayerModel;
 import org.merrihurst.career.world.ClubIds;
 import org.merrihurst.career.world.PlayerGenerator;

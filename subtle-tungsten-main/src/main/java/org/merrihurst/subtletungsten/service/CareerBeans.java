@@ -2,11 +2,11 @@ package org.merrihurst.subtletungsten.service;
 
 import org.merrihurst.career.Beginnings;
 import org.merrihurst.career.CareerEngine;
-import org.merrihurst.career.ComputerChoices;
 import org.merrihurst.career.IncomeSource;
 import org.merrihurst.career.SquadDesk;
-import org.merrihurst.career.UserClubChoices;
 import org.merrihurst.career.UserMarket;
+import org.merrihurst.career.choices.ComputerChoices;
+import org.merrihurst.career.choices.UserClubChoices;
 import org.merrihurst.career.event.EventPlayer;
 import org.merrihurst.career.sport.Sport;
 import org.merrihurst.career.squad.LineUp;

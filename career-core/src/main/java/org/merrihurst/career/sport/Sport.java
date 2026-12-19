@@ -1,7 +1,7 @@
 package org.merrihurst.career.sport;
 
 import org.merrihurst.career.CareerHooks;
-import org.merrihurst.career.SeasonHonours;
+import org.merrihurst.career.honours.SeasonHonours;
 import org.merrihurst.career.WeeklyStep;
 import java.util.List;
 import java.util.Objects;

@@ -1,5 +1,7 @@
-package org.merrihurst.career;
+package org.merrihurst.career.honours;
 
+import org.merrihurst.career.Career;
+import org.merrihurst.career.NewsItem;
 import org.merrihurst.career.competition.LeagueTable;
 import org.merrihurst.career.model.Division;
 import org.merrihurst.career.model.LeaguePlayer;

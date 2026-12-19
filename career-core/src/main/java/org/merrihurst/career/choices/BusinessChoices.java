@@ -1,5 +1,6 @@
-package org.merrihurst.career;
+package org.merrihurst.career.choices;
 
+import org.merrihurst.career.Career;
 import org.merrihurst.career.finance.BuildingPlan;
 import org.merrihurst.career.finance.SponsorOffer;
 import org.merrihurst.career.finance.SponsorSlot;
@@ -15,7 +16,7 @@ import java.util.Optional;
  * The choices of a club whose women's side the user manages: the club's business is the user's, as there's one set of
  * it, but its men's side is the computer's to pick ({@code docs/womens-cricket.md}, "The career").
  */
-record BusinessChoices(ClubChoices user, ClubChoices computer) implements ClubChoices {
+public record BusinessChoices(ClubChoices user, ClubChoices computer) implements ClubChoices {
 
     @Override
     public Optional<SponsorOffer> sponsor(Career career, int clubId, SponsorSlot slot, List<SponsorOffer> offers) {

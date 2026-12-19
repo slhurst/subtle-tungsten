@@ -8,10 +8,10 @@ import java.util.Set;
 import java.util.random.RandomGenerator;
 
 import org.merrihurst.career.Career;
-import org.merrihurst.career.ClubChoicesFor;
 import org.merrihurst.career.Clubs;
 import org.merrihurst.career.Purpose;
 import org.merrihurst.career.Streams;
+import org.merrihurst.career.choices.ClubChoicesFor;
 import org.merrihurst.career.event.EventPlayer;
 import org.merrihurst.career.event.PlayedFixture;
 import org.merrihurst.career.market.MarketBook;

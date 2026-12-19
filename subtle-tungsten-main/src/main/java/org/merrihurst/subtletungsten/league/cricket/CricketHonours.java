@@ -2,8 +2,8 @@ package org.merrihurst.subtletungsten.league.cricket;
 
 import org.merrihurst.career.Career;
 import org.merrihurst.career.NewsItem;
-import org.merrihurst.career.SeasonHonours;
 import org.merrihurst.career.competition.LeagueTable;
+import org.merrihurst.career.honours.SeasonHonours;
 import org.merrihurst.career.model.Category;
 import org.merrihurst.career.model.Division;
 import org.merrihurst.career.model.LeaguePlayer;

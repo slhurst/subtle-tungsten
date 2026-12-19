@@ -166,8 +166,8 @@ class UserFinanceTest {
         divisions.put(CLUB, org.merrihurst.subtletungsten.league.cricket.CountyPyramid.NATIONAL_NORTH);
         Career relegated = set.withCompetition(set.competition().withDivisions(divisions));
         assertTrue(TicketLimits.clamped(relegated, CLUB, dearest).price(CricketFormats.T20) < dearest.price(CricketFormats.T20));
-        var choices = new org.merrihurst.career.UserClubChoices(
-                new org.merrihurst.career.ComputerChoices(Worlds.CLUBS,
+        var choices = new org.merrihurst.career.choices.UserClubChoices(
+                new org.merrihurst.career.choices.ComputerChoices(Worlds.CLUBS,
                         org.merrihurst.subtletungsten.league.cricket.CricketLineUp.INSTANCE));
         assertEquals(dearest, choices.ticketPrices(set, CLUB));
         TicketPrices kept = choices.ticketPrices(relegated, CLUB);

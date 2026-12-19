@@ -6,6 +6,8 @@ import org.merrihurst.career.board.SeasonOutcome;
 import org.merrihurst.career.competition.ClubMove;
 import org.merrihurst.career.competition.LeagueTable;
 import org.merrihurst.career.competition.Standing;
+import org.merrihurst.career.honours.Honour;
+import org.merrihurst.career.honours.SeasonHonours;
 import org.merrihurst.career.model.Category;
 import org.merrihurst.career.model.Division;
 

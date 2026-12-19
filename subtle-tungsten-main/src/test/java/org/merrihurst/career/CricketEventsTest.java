@@ -1,6 +1,7 @@
 package org.merrihurst.career;
 
 import org.junit.jupiter.api.Test;
+import org.merrihurst.career.choices.ComputerChoices;
 import org.merrihurst.career.event.PlayedFixture;
 import org.merrihurst.career.market.MarketBook;
 import org.merrihurst.career.model.Fixture;

@@ -1,6 +1,8 @@
 package org.merrihurst.career;
 
 import org.junit.jupiter.api.Test;
+import org.merrihurst.career.honours.Honour;
+import org.merrihurst.career.honours.Titles;
 import org.merrihurst.career.model.Category;
 import org.merrihurst.career.model.Contract;
 import org.merrihurst.career.world.ClubIds;

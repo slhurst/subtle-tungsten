@@ -1,6 +1,7 @@
 package org.merrihurst.career;
 
 import org.merrihurst.career.competition.Rivalries;
+import org.merrihurst.career.honours.Honour;
 import org.merrihurst.career.model.Category;
 import org.merrihurst.career.model.Division;
 import org.merrihurst.career.model.Fixture;
