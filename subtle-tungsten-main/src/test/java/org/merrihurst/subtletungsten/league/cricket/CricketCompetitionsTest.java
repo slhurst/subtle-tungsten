@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.league.cricket;
 
 import org.merrihurst.subtletungsten.league.versus.CupRound;
 import org.merrihurst.subtletungsten.league.versus.GroundGrading;
+import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.junit.jupiter.api.Test;
 
@@ -28,6 +29,12 @@ class CricketCompetitionsTest {
         assertEquals(GroundGrading.STANDARD.requirementOf(CountyPyramid.ONE), structure.requirementOf(CountyPyramid.ONE));
         assertEquals(GroundGrading.STANDARD.requirementOf(CountyPyramid.THREE),
                 structure.requirementOf(CountyPyramid.WOMEN_PREMIER));
+    }
+
+    @Test
+    void theMensAndTheWomensCupsHaveNamesOfTheirOwn() {
+        assertEquals("Challenge Cup", structure.cupName(Category.MEN));
+        assertEquals("Women's Cup", structure.cupName(Category.WOMEN));
     }
 
     @Test

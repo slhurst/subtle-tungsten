@@ -116,10 +116,17 @@ public final class Matchmaking {
      * would have.
      *
      * @param userAtHome whether the user's side is the one at home, which a match lists first
-     * @param picks      both sides as the user's fixture keeps them, home side first
      */
-    public record Made(Picked home, Picked away, Team homeTeam, Team awayTeam, boolean userAtHome,
-                       List<OwnFixture.Pick> picks) {
+    public record Made(Picked home, Picked away, Team homeTeam, Team awayTeam, boolean userAtHome) {
+
+        /**
+         * @return both sides as the user's fixture keeps them, home side first
+         */
+        public List<OwnFixture.Pick> picks() {
+            return List.of(
+                    new OwnFixture.Pick(Math.toIntExact(homeTeam.id()), home.selection().xi(), home.selection().keeperId()),
+                    new OwnFixture.Pick(Math.toIntExact(awayTeam.id()), away.selection().xi(), away.selection().keeperId()));
+        }
 
         /**
          * @param seed the fixture's seed, which draws the match's own form as a simulation would
@@ -142,9 +149,7 @@ public final class Matchmaking {
         Picked away = pick(awayId, fixture, conditions);
         Team homeTeam = CricketLineUp.team(home.selection(), home.roster(), clubs.club(homeId).name(), homeId, form);
         Team awayTeam = CricketLineUp.team(away.selection(), away.roster(), clubs.club(awayId).name(), awayId, form);
-        return new Made(home, away, homeTeam, awayTeam, homeId == user, List.of(
-                new OwnFixture.Pick(homeId, home.selection().xi(), home.selection().keeperId()),
-                new OwnFixture.Pick(awayId, away.selection().xi(), away.selection().keeperId())));
+        return new Made(home, away, homeTeam, awayTeam, homeId == user);
     }
 
     /**
