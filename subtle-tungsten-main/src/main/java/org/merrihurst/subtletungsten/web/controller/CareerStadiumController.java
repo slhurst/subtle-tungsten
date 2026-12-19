@@ -1,5 +1,11 @@
 package org.merrihurst.subtletungsten.web.controller;
 
+import org.merrihurst.subtletungsten.league.versus.StadiumDesk;
+
+import org.merrihurst.subtletungsten.league.commerce.GroundstaffDesk;
+
+import org.merrihurst.subtletungsten.league.commerce.TicketDesk;
+
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.merrihurst.subtletungsten.engine.ball.GroundCondition;
@@ -7,7 +13,6 @@ import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.service.CareerService;
 import org.merrihurst.subtletungsten.service.GroundstaffService;
 import org.merrihurst.subtletungsten.league.commerce.Labels;
-import org.merrihurst.subtletungsten.service.TicketService;
 import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.service.StadiumService;
 import org.merrihurst.subtletungsten.league.finance.BankLoan;
@@ -101,13 +106,13 @@ public class CareerStadiumController {
         if (career.userBusiness().isEmpty()) {
             return new ModelAndView("redirect:/career");
         }
-        StadiumService.Report report = StadiumService.report(career);
+        StadiumDesk.Report report = StadiumDesk.report(career);
         Ground ground = report.ground();
         List<StandView> stands = ground.stands().stream().map(s -> new StandView(s.name(),
                 String.format(Locale.UK, "%,d", s.capacity()), report.works().stream().anyMatch(w ->
                         s.name().equals(w.project().stand())
                                 && w.project().kind() == BuildingProject.Kind.EXTEND_STAND))).toList();
-        GroundstaffService.Report staff = GroundstaffService.report(career);
+        GroundstaffDesk.Report staff = GroundstaffDesk.report(career);
         HeadView head = staff.current().map(p -> new HeadView(p.name(), p.age(), p.skill(), specialism(p),
                 CareerMoney.pounds(staff.contract().orElseThrow().annualWage()),
                 staff.contract().orElseThrow().expirySeason(), CareerMoney.pounds(staff.severance()), record(p)))
@@ -131,7 +136,7 @@ public class CareerStadiumController {
                 CareerMoney.percent(BankLoan.ANNUAL_RATE), CareerMoney.pounds(report.balance()), CareerMoney.pounds(report.borrowingLimit()),
                 report.embargoed(), head, head != null, candidates, GroundspersonMarket.MOST_SEASONS,
                 MarketRules.SEVERANCE_SHARE, CricketFormats.ALL.stream()
-                        .map(f -> new StandingView(f.name(), TicketService.label(f),
+                        .map(f -> new StandingView(f.name(), TicketDesk.label(f),
                                 choices(staff.standing().get(f), "As it comes"))).toList()));
     }
 
@@ -222,9 +227,9 @@ public class CareerStadiumController {
     public ModelAndView build(@RequestParam("project") String project, @RequestParam("funding") String funding,
                               HttpServletRequest request, HttpServletResponse response) {
         UUID clientId = clientSession.clientId(request, response);
-        StadiumService.Funding how;
+        StadiumDesk.Funding how;
         try {
-            how = StadiumService.Funding.valueOf(funding);
+            how = StadiumDesk.Funding.valueOf(funding);
         } catch (IllegalArgumentException e) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No such way to pay: " + funding);
         }

@@ -1,4 +1,6 @@
-package org.merrihurst.subtletungsten.service;
+package org.merrihurst.subtletungsten.league.commerce;
+
+
 
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.career.Career;
@@ -17,17 +19,17 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-class CoachServiceTest {
+class CoachDeskTest {
 
     @Test
     void theReportHasEachRolesCoachAndPool() {
         Career career = Worlds.founded();
         int club = career.userClub().orElseThrow();
         Division division = career.competition().divisions().get(club);
-        CoachService.Report report = CoachService.report(career);
-        assertEquals(List.of(CoachRole.values()), report.posts().stream().map(CoachService.Post::role).toList());
+        CoachDesk.Report report = CoachDesk.report(career);
+        assertEquals(List.of(CoachRole.values()), report.posts().stream().map(CoachDesk.Post::role).toList());
         assertFalse(report.embargoed());
-        for (CoachService.Post post : report.posts()) {
+        for (CoachDesk.Post post : report.posts()) {
             assertEquals(career.coaches().employedBy(club, post.role()), post.current());
             assertTrue(post.severance() > 0, post.role().name());
             assertEquals(CoachMarket.typicalSkill(division), post.usualSkill());
@@ -39,7 +41,7 @@ class CoachServiceTest {
     @Test
     void aClubWithoutCoachesIsReportedAsHavingNone() {
         Career career = Worlds.founded().withCoaches(Coaches.NONE);
-        CoachService.Report report = CoachService.report(career);
+        CoachDesk.Report report = CoachDesk.report(career);
         report.posts().forEach(p -> {
             assertTrue(p.current().isEmpty());
             assertEquals(0, p.severance());
@@ -54,25 +56,25 @@ class CoachServiceTest {
         Division division = career.competition().divisions().get(club);
         Coach free = career.coaches().pool(CoachRole.BOWLING).getLast();
         long demand = CoachMarket.demand(free, division);
-        Career hired = CoachService.hire(career, free.id(), demand, 1);
+        Career hired = CoachDesk.hire(career, free.id(), demand, 1);
         assertEquals(free, hired.coaches().employedBy(club, CoachRole.BOWLING).orElseThrow());
 
-        long ceiling = StaffService.ceiling(career, club);
+        long ceiling = StaffDesk.ceiling(career, club);
         IllegalArgumentException refused = assertThrows(IllegalArgumentException.class,
-                () -> CoachService.hire(career, free.id(), ceiling, 1));
+                () -> CoachDesk.hire(career, free.id(), ceiling, 1));
         assertTrue(refused.getMessage().startsWith("The board allows"), refused.getMessage());
     }
 
     @Test
     void eachCoachSaysWhatTheyWouldDo() {
-        assertEquals("Batting comes on as usual.", CoachService.effect(CoachRole.BATTING, 50, CountyPyramid.THREE));
+        assertEquals("Batting comes on as usual.", CoachDesk.effect(CoachRole.BATTING, 50, CountyPyramid.THREE));
         assertEquals("Bowling comes on 12% faster than usual.",
-                CoachService.effect(CoachRole.BOWLING, 70, CountyPyramid.THREE));
+                CoachDesk.effect(CoachRole.BOWLING, 70, CountyPyramid.THREE));
         assertEquals("Fielding and keeping come on 6% slower than usual, and form is -0.3 a match.",
-                CoachService.effect(CoachRole.HEAD, 40, CountyPyramid.THREE));
+                CoachDesk.effect(CoachRole.HEAD, 40, CountyPyramid.THREE));
         assertEquals("Fielding and keeping come on as usual, and form is as usual.",
-                CoachService.effect(CoachRole.HEAD, 50, CountyPyramid.THREE));
+                CoachDesk.effect(CoachRole.HEAD, 50, CountyPyramid.THREE));
         assertEquals("Fielding and keeping come on 30% faster than usual, and form is +1.5 a match.",
-                CoachService.effect(CoachRole.HEAD, 100, CountyPyramid.NATIONAL_NORTH));
+                CoachDesk.effect(CoachRole.HEAD, 100, CountyPyramid.NATIONAL_NORTH));
     }
 }

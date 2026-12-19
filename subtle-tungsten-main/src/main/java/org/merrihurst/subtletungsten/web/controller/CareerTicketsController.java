@@ -1,5 +1,7 @@
 package org.merrihurst.subtletungsten.web.controller;
 
+import org.merrihurst.subtletungsten.league.commerce.TicketDesk;
+
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.merrihurst.subtletungsten.league.career.Career;
@@ -70,20 +72,20 @@ public class CareerTicketsController {
         if (career.userBusiness().isEmpty()) {
             return new ModelAndView("redirect:/career");
         }
-        TicketService.Report report = tickets.report(career);
+        TicketDesk.Report report = tickets.report(career);
         List<FormatView> formats = report.formats().stream().map(CareerTicketsController::format).toList();
         return PageModel.view("careerTickets", new TicketsPage(CareerMoney.menu(CareerMoney.Tab.TICKETS, career),
                 formats, report.chosen(),
                 report.recentFill() >= 0 ? Math.round(report.recentFill() * 100) : null));
     }
 
-    private static FormatView format(TicketService.FormatReport format) {
+    private static FormatView format(TicketDesk.FormatReport format) {
         List<ProjectionView> projections = format.projections().stream()
                 .map(p -> new ProjectionView(CareerMoney.pounds(p.price()), p.buyingPercent(), p.crowd(),
                         p.fillPercent(), p.sellOutPercent(), CareerMoney.pounds(p.gate()), p.current(), p.best()))
                 .toList();
         String sample = CricketFormats.pick(format.format(), "the first day of a four-day match in midweek", "a Sunday one-day match", "a Saturday T20");
-        return new FormatView(TicketService.label(format.format()), field(format.format()), format.price(),
+        return new FormatView(TicketDesk.label(format.format()), field(format.format()), format.price(),
                 CareerMoney.pounds(format.price()), CareerMoney.pounds(format.usual()), format.cheapest(),
                 format.dearest(), format.best(), CareerMoney.pounds(format.best()), format.interested(), sample,
                 projections);

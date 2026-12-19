@@ -1,5 +1,7 @@
 package org.merrihurst.subtletungsten.web.controller;
 
+import org.merrihurst.subtletungsten.league.commerce.SponsorDesk;
+
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.merrihurst.subtletungsten.league.career.Career;
@@ -90,7 +92,7 @@ public class CareerSponsorsController {
         if (career.userBusiness().isEmpty()) {
             return new ModelAndView("redirect:/career");
         }
-        SponsorService.Report report = SponsorService.report(career);
+        SponsorDesk.Report report = SponsorDesk.report(career);
         List<DealView> deals = report.deals().stream().map(d -> new DealView(Labels.slot(d.slot()), SponsorView.of(d.sponsor()),
                 CareerMoney.pounds(d.annualFee()),
                 d.firstSeason() == d.lastSeason() ? "Season " + d.firstSeason()

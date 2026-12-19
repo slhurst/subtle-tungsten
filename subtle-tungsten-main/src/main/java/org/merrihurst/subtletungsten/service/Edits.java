@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.service;
 
 import org.merrihurst.subtletungsten.league.career.Career;
+import org.merrihurst.subtletungsten.league.career.UserEdit;
 import org.merrihurst.subtletungsten.repository.CareerRepository;
 import org.merrihurst.subtletungsten.repository.CareerRepository.Change;
 
@@ -19,28 +20,14 @@ public final class Edits {
     private Edits() {
     }
 
-    /**
-     * @return the club the user manages
-     * @throws IllegalStateException if they're out of work
-     */
-    public static int club(Career career) {
-        return career.userBusiness().orElseThrow(() -> new IllegalStateException("You have no club to do that for"));
-    }
-
     public static void edit(CareerRepository careers, UUID clientId, UnaryOperator<Career> change) {
-        read(careers, clientId, career -> new Result<>(change.apply(career), null));
+        read(careers, clientId, career -> new UserEdit.Result<>(change.apply(career), null));
     }
 
-    /**
-     * A career after a change, and what the change has to say.
-     */
-    public record Result<T>(Career career, T value) {
-    }
-
-    public static <T> T read(CareerRepository careers, UUID clientId, Function<Career, Result<T>> change) {
+    public static <T> T read(CareerRepository careers, UUID clientId, Function<Career, UserEdit.Result<T>> change) {
         return careers.update(clientId, current -> {
             Career career = current.orElseThrow(() -> new IllegalStateException("There's no career"));
-            Result<T> result = change.apply(career);
+            UserEdit.Result<T> result = change.apply(career);
             return result.career() == career ? Change.unchanged(result.value())
                     : Change.of(result.career(), result.value());
         });
