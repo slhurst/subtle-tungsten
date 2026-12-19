@@ -76,6 +76,7 @@ public record Sport(String name, Pyramid pyramid, List<CompetitionFormat> format
         Objects.requireNonNull(players, "players");
         Objects.requireNonNull(conditioning, "conditioning");
         Objects.requireNonNull(lineUp, "lineUp");
+        Objects.requireNonNull(squads, "squads");
         if (squads.side() != lineUp.size()) {
             throw new IllegalArgumentException("A squad's side of " + squads.side() + " isn't the line-up's "
                     + lineUp.size());

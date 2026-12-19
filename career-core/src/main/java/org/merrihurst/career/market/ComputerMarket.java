@@ -455,9 +455,9 @@ public final class ComputerMarket {
     }
 
     /**
-     * A club pays at most this many quarters of a player's wage, a year's, in one fee: of what its players earn on
-     * average, were there as many as it would like ({@link SquadSizes#target}), so that a sport's fees go by its
-     * players' wages and not by how many it employs.
+     * A club pays at most this many quarters of a player's wage, a year's, in one fee: its wage bill shared out as if
+     * it had as many players as it would like ({@link SquadSizes#target}, never none), so that a club of a sport with
+     * small squads can pay a fee as one with big squads can.
      */
     private static final long FEE_IN_QUARTER_WAGES = 11;
 
