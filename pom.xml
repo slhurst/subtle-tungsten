@@ -72,7 +72,6 @@
         </dependencies>
     </dependencyManagement>
 
-
     <build>
         <plugins>
             <!-- Bug patterns for every module; verify fails on any bug at Medium priority or above. Generated jOOQ classes are not ours to fix. -->
