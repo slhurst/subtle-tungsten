@@ -18,7 +18,9 @@ import org.springframework.context.annotation.Configuration;
 public class CricketSport {
 
     /**
-     * Cricket's rules, for code outside Spring; the bean is this same value.
+     * Cricket's rules, for code outside Spring; the bean is this same value. Each rule keeps nothing between calls, so
+     * the instances here needn't be the beans other classes are given. {@code CareerMapper} gives this constant, not the
+     * bean, to every career it reads, so a test that swaps the bean still reads careers back as cricket's.
      */
     public static final Sport SPORT = new Sport("cricket", CountyPyramid.PYRAMID, CricketTable.RULES,
             new CricketPlayerModel(), CricketConditioning.INSTANCE, CricketLineUp.INSTANCE, CricketAthletes.INSTANCE,

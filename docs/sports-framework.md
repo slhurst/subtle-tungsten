@@ -23,7 +23,7 @@ These were decided by Sam on 2026-12-18 and shouldn't be reopened without asking
 | 2. Drop save compatibility | Done | #410 |
 | 3. Generalise the event | In progress: phase 5's part left | #412, #417, #421, #422, #424, #427, #429, #430, #432 |
 | 4. Player and line-up seams | Seams and divisions done; `CompetitionFormat` as data, and the move of `Category` and `Difficulty`, left | #408, #414, #418, #419, #420, #423, #436 |
-| 5. Separate the versus layer | In progress | #412 (package), #428, #431, #434, #438 |
+| 5. Separate the versus layer | In progress | #412 (package), #428, #431, #434, #438, #439 |
 | 6. Extensions | Done | #413, #416 |
 | 7. Module split | Not started | |
 | 8. Web | In progress: no cricket word left on the core's pages; cricket's own pages move in phase 7 | #425, #426, #433, #435, #437 |

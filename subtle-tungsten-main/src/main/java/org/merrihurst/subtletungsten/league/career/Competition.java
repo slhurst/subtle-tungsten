@@ -49,7 +49,8 @@ public record Competition(Map<Integer, Division> divisions, List<Fixture> fixtur
     }
 
     /**
-     * @return the clubs in each of the pyramid's men's divisions, each list in id order, and the others' that have any
+     * @return the clubs in each division, each list in id order: every men's division of the pyramid, even an empty
+     * one, and any other division with clubs in it
      */
     public Map<Division, List<Integer>> members(Pyramid pyramid) {
         Map<Division, List<Integer>> members = new TreeMap<>();

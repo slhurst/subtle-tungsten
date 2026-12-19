@@ -159,6 +159,7 @@ public final class CareerMapper {
         return Base64.getEncoder().encodeToString(bytes.toByteArray());
     }
 
+    // Package-private so that a test can read what a snapshot holds
     static String decompress(String data) {
         try (GZIPInputStream gzip = new GZIPInputStream(new ByteArrayInputStream(Base64.getDecoder().decode(data)))) {
             return new String(gzip.readAllBytes(), StandardCharsets.UTF_8);
