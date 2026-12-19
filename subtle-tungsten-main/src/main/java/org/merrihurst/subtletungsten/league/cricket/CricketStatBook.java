@@ -148,6 +148,7 @@ public final class CricketStatBook implements StatBook {
     public List<Cell> figures(CareerLine l) {
         return List.of(figure(l.innings()), figure(l.innings() - l.dismissals()), figure(l.runs()),
                 figure(l.highScore()), figure(l.battingAverage()), figure(l.strikeRate()),
+                // Overs of six, as the page counted them before: a career plays no format with five-ball overs
                 new Cell(l.ballsBowled() / 6 + "." + l.ballsBowled() % 6, true), figure(l.runsConceded()),
                 figure(l.wickets()), figure(l.bowlingAverage()), new Cell(l.bestFigures(), true),
                 figure(l.economy()), figure(l.catches()), figure(l.stumpings()));
