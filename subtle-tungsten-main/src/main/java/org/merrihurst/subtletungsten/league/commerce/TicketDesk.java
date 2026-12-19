@@ -91,11 +91,12 @@ public final class TicketDesk {
 
     public static Career set(Career career, TicketPrices prices) {
         int club = UserEdit.club(career);
-        TicketPrices usual = TicketPrices.usual(career.competition().divisions().get(club));
+        Division division = career.competition().divisions().get(club);
         for (CompetitionFormat format : career.sport().formats()) {
             long price = prices.price(format);
-            long cheapest = TicketLimits.cheapest(usual.price(format));
-            long dearest = TicketLimits.dearest(usual.price(format));
+            long usual = TicketPrices.usualPrice(division, format);
+            long cheapest = TicketLimits.cheapest(usual);
+            long dearest = TicketLimits.dearest(usual);
             if (price < cheapest || price > dearest) {
                 throw new IllegalArgumentException(label(format) + " tickets must cost between £" + cheapest
                         + " and £" + dearest + " here");
@@ -121,8 +122,8 @@ public final class TicketDesk {
     public static Report report(Career career, Clubs names) {
         int club = UserEdit.club(career);
         Division division = career.competition().divisions().get(club);
-        TicketPrices usual = TicketPrices.usual(division);
-        TicketPrices prices = career.money().ticketPrices(club, division);
+        TicketPrices usual = TicketPrices.usual(division, career.sport().formats());
+        TicketPrices prices = career.money().ticketPrices(club, division, career.sport().formats());
         Support support = names.support(club);
         int capacity = names.capacity(club);
         List<Double> fills = career.money().fills().getOrDefault(club, List.of());

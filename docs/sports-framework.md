@@ -25,7 +25,7 @@ These were decided by Sam on 2026-12-18 and shouldn't be reopened without asking
 | 4. Player and line-up seams | Done; the move of `Category` and `Difficulty` waits for phase 7 | #408, #414, #418, #419, #420, #423, #436, #440 |
 | 5. Separate the versus layer | Done: the core imports nothing from `league.versus` | #412 (package), #428, #431, #434, #438, #439, #441, #442, #443, #445 |
 | 6. Extensions | Done | #413, #416 |
-| 7. Module split | Preparing: cutting the core's cricket allowances | #453, #455, #456, #457, #459, #461, #462, #463, #464 |
+| 7. Module split | Preparing: cutting the core's cricket allowances | #453, #455, #456, #457, #459, #461, #462, #463, #464, #465 |
 | 8. Web | In progress: no cricket word left on the core's pages; cricket's own pages move in phase 7 | #425, #426, #433, #435, #437 |
 | 9. Proof: a minimal motorsport | Done as far as it can be before phase 7: a career is founded with it and plays whole seasons through `CareerEngine`, with the market, the board and the money running; the core it runs on still holds the cricket allowances phase 7 cuts | #444, #447, #449, #451, #452, #454, #458, #460 |
 
@@ -457,9 +457,6 @@ Add what later phases need to know here: where a seam ended up different from th
   `ClubDirectory` (#458) but still carrying cricket's `PitchType` and `Boundary` in `model.league.Ground`
   (`model.league`, `world`); and Spring's `@Component` and `@Autowired` in `career` and `world`.
 - **Cricket still in the core:**
-  - `CricketFormats` in finance: `TicketPrices`, which holds a field for each of cricket's three formats, so keying
-    it by format changes the save. The rest of the format axis is done (see "A format's traits are the sport's"
-    below).
   - `SeasonAwards` and `SeasonReview` in `Rollover` and `Honour`, which the phase 9 work is putting behind the sport.
   - `Groundkeeping` in commerce, for `StaffDesk`'s words on the groundstaff line.
   - `Squad`, `Cricketer`, `Role` and `Matchmaking` in career (`SquadDesk`), left to the motorsport work.
@@ -471,6 +468,9 @@ Add what later phases need to know here: where a seam ended up different from th
   cricket's calendar is `league.cricket.CricketCalendar` (its weeks and days, the cup's weeks), reached through the
   structure (`days`, `startDay`, `cupWeek`); `SeasonCalendar` keeps only the season's length. `PointsSystem`,
   `Availability` and `SeasonDays` moved to `league.cricket`. The motorsport's race keeps `Traits.plain`.
+  `TicketPrices` keeps a price by format (`byFormat`, save format 26), a format's usual price being its share of the
+  level's (`TicketPrices.usualPrice`), so the core packages hold no cricket format; only cricket's own records and
+  groundspeople still pick by them.
 - **`records` and `groundspeople` are cricket's** (`league.cricket.records`, `league.cricket.groundspeople`). The core
   reaches them through `league.career.CareerHooks`, a sport's list on `Sport.hooks`: what its own features do when a
   career is founded, after each day's fixtures, at the week's end, with the season's verdicts, over the winter and

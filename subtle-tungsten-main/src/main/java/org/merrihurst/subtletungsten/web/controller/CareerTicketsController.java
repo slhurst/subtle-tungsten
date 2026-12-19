@@ -100,7 +100,7 @@ public class CareerTicketsController {
                             @RequestParam("t20") long t20, HttpServletRequest request,
                             HttpServletResponse response) {
         UUID clientId = clientSession.clientId(request, response);
-        CareerMoney.change(() -> tickets.set(clientId, new TicketPrices(fourDay, oneDay, t20)));
+        CareerMoney.change(() -> tickets.set(clientId, CricketFormats.prices(fourDay, oneDay, t20)));
         return new ModelAndView(CareerNotices.Done.TICKETS.redirect("/career/tickets"));
     }
 

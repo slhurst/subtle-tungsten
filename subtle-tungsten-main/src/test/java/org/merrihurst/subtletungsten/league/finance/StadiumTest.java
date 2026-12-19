@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.finance;
 
+import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.model.league.Ground;
@@ -92,15 +93,15 @@ class StadiumTest {
     @Test
     void computerClubsChargeMoreOnlyWhenTheirFollowingOutgrowsTheirGround() {
         Support club = new Support(1_000_000, Popularity.ORDINARY, CountyPyramid.TWO);
-        TicketPrices usual = TicketPrices.usual(CountyPyramid.TWO);
-        TicketPrices roomy = ComputerClubPolicy.ticketPrices(club, 100_000);
-        TicketPrices small = ComputerClubPolicy.ticketPrices(club, 4_000);
+        TicketPrices usual = TicketPrices.usual(CountyPyramid.TWO, CricketFormats.ALL);
+        TicketPrices roomy = ComputerClubPolicy.ticketPrices(club, 100_000, CricketFormats.ALL);
+        TicketPrices small = ComputerClubPolicy.ticketPrices(club, 4_000, CricketFormats.ALL);
         // With seats to spare, a club charges a little under the going price for the crowd's spending inside
-        assertTrue(roomy.t20() <= usual.t20() && roomy.t20() >= usual.t20() * ComputerClubPolicy.CHEAPEST,
+        assertTrue(roomy.price(CricketFormats.T20) <= usual.price(CricketFormats.T20) && roomy.price(CricketFormats.T20) >= usual.price(CricketFormats.T20) * ComputerClubPolicy.CHEAPEST,
                 roomy.toString());
-        assertTrue(small.t20() > usual.t20(), small.toString());
-        assertTrue(small.t20() <= 2 * usual.t20(), small.toString());
-        assertEquals(usual, ComputerClubPolicy.ticketPrices(club, 0));
+        assertTrue(small.price(CricketFormats.T20) > usual.price(CricketFormats.T20), small.toString());
+        assertTrue(small.price(CricketFormats.T20) <= 2 * usual.price(CricketFormats.T20), small.toString());
+        assertEquals(usual, ComputerClubPolicy.ticketPrices(club, 0, CricketFormats.ALL));
     }
 
     @Test

@@ -18,7 +18,6 @@ league.career -> org.springframework.beans.factory.annotation.Autowired
 league.career -> org.springframework.stereotype.Component
 league.commerce -> engine.Groundkeeping
 league.competition -> model.Category
-league.finance -> league.cricket.CricketFormats
 league.finance -> model.Category
 league.market -> model.Difficulty
 league.world -> model.Category
