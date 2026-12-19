@@ -205,8 +205,9 @@ public class CareerService {
             if (current.isEmpty()) {
                 return Change.unchanged(Optional.empty());
             }
-            Career career = engine.withReserveDays(current.get(), seen(clientId));
-            Optional<Decision> pending = engine.pending(career, seen(clientId));
+            UserEvents seen = seen(clientId);
+            Career career = engine.withReserveDays(current.get(), seen);
+            Optional<Decision> pending = engine.pending(career, seen);
             // A washout is saved as soon as it's seen, so that picking the side shows the reserve day's weather
             return career == current.get() ? Change.unchanged(pending) : Change.of(career, pending);
         });
