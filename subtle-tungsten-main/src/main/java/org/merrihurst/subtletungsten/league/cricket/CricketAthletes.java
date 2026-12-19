@@ -35,7 +35,9 @@ public final class CricketAthletes implements AthleteGenerator {
     @Override
     public Athlete athlete(int id, String name, PlayerBrief brief, int level, Category category,
                            RandomGenerator random) {
-        PlayerRole role = (PlayerRole) brief.role();
+        if (!(brief.role() instanceof PlayerRole role)) {
+            throw new IllegalArgumentException("Cricket can't make up a player for " + brief.role());
+        }
         boolean bats = role == PlayerRole.BATTER || role == PlayerRole.WICKETKEEPER || role == PlayerRole.ALL_ROUNDER;
         boolean bowls = role == PlayerRole.PACE_BOWLER || role == PlayerRole.SPINNER || role == PlayerRole.ALL_ROUNDER;
         int batting = switch (role) {
