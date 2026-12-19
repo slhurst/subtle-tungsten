@@ -21,11 +21,11 @@
             <div class="table-responsive">
                 <table class="table table-sm align-middle st-fit" id="table">
                     <thead>
-                    <tr><th>#</th><th>Club</th><th class="text-end"><abbr title="Played">P</abbr></th><th class="text-end"><abbr title="Won">W</abbr></th><th class="text-end"><abbr title="Lost">L</abbr></th><th class="text-end"><abbr title="Tied">T</abbr></th><th class="text-end"><abbr title="Drawn">D</abbr></th><th class="text-end"><abbr title="No result">NR</abbr></th><th class="text-end"><abbr title="Four-day wins">4d W</abbr></th><th class="text-end"><abbr title="Net run rate">NRR</abbr></th><th class="text-end"><abbr title="Points">Pts</abbr></th><th>Form</th></tr>
+                    <tr><th>#</th><th>Club</th><th class="text-end"><abbr title="Played">P</abbr></th><th class="text-end"><abbr title="Won">W</abbr></th><th class="text-end"><abbr title="Lost">L</abbr></th><th class="text-end"><abbr title="Tied">T</abbr></th><th class="text-end"><abbr title="Drawn">D</abbr></th><th class="text-end"><abbr title="No result">NR</abbr></th>{{#columns}}<th class="text-end">{{#abbreviated}}<abbr title="{{title}}">{{heading}}</abbr>{{/abbreviated}}{{^abbreviated}}{{heading}}{{/abbreviated}}</th>{{/columns}}<th class="text-end"><abbr title="Points">Pts</abbr></th><th>Form</th></tr>
                     </thead>
                     <tbody>
                     {{#rows}}
-                    <tr class="{{#zone}}{{zone}}{{/zone}}{{#mine}} table-active fw-semibold{{/mine}}"><td>{{position}}</td><td>{{#link}}<a href="{{link}}">{{club}}</a>{{/link}}{{^link}}{{club}}{{/link}}</td><td class="text-end">{{played}}</td><td class="text-end">{{won}}</td><td class="text-end">{{lost}}</td><td class="text-end">{{tied}}</td><td class="text-end">{{drawn}}</td><td class="text-end">{{noResult}}</td><td class="text-end">{{fourDayWins}}</td><td class="text-end">{{netRunRate}}</td><td class="text-end">{{points}}{{#deduction}} <span class="text-danger" title="Points deducted">(-{{deducted}})</span>{{/deduction}}</td><td class="text-nowrap st-form">{{#form}}<span class="badge {{style}}" title="{{title}}">{{letter}}<span class="visually-hidden"> ({{title}})</span></span>{{/form}}</td></tr>
+                    <tr class="{{#zone}}{{zone}}{{/zone}}{{#mine}} table-active fw-semibold{{/mine}}"><td>{{position}}</td><td>{{#link}}<a href="{{link}}">{{club}}</a>{{/link}}{{^link}}{{club}}{{/link}}</td><td class="text-end">{{played}}</td><td class="text-end">{{won}}</td><td class="text-end">{{lost}}</td><td class="text-end">{{tied}}</td><td class="text-end">{{drawn}}</td><td class="text-end">{{noResult}}</td>{{#cells}}<td class="text-end">{{text}}</td>{{/cells}}<td class="text-end">{{points}}{{#deduction}} <span class="text-danger" title="Points deducted">(-{{deducted}})</span>{{/deduction}}</td><td class="text-nowrap st-form">{{#form}}<span class="badge {{style}}" title="{{title}}">{{letter}}<span class="visually-hidden"> ({{title}})</span></span>{{/form}}</td></tr>
                     {{/rows}}
                     </tbody>
                 </table>
@@ -56,7 +56,7 @@
                         </tbody>
                     </table>
                 </div>
-                <p class="small text-body-secondary mb-0">Clubs level on points are separated by wins in all formats, then four-day wins, then the points they took off each other, then net run rate in the limited-overs matches, then by drawing lots.</p>
+                <p class="small text-body-secondary mb-0">{{tieBreaks}}</p>
             </details>
         </div>
     </div>

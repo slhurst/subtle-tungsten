@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.competition;
 
+import org.merrihurst.subtletungsten.league.sport.StatBook;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
 
@@ -18,6 +19,22 @@ public interface TableRules {
      * @param points  how the division gives points, which a head-to-head tie-break needs
      */
     Counting count(List<Integer> clubIds, List<Counted> events, PointsRule points);
+
+    /**
+     * @return the columns of its own a table shows, between the results every sport has and the points, each row's
+     * entries being its {@link Standing.Detail#cells()}. None, unless a sport says otherwise
+     */
+    default List<StatBook.Column> columns() {
+        return List.of();
+    }
+
+    /**
+     * @return how a table under these rules separates entrants level on points, as a sentence for the page that
+     * explains it, naming the lots drawn last
+     */
+    default String tieBreaks() {
+        return "Entrants level on points are separated by drawing lots.";
+    }
 
     /** An event the table counts, with its result. */
     record Counted(Fixture fixture, FixtureResult result) {

@@ -37,8 +37,8 @@
             <div class="card-body p-4">
                 <h2 id="figuresTitle" class="h5">Career figures</h2>
                 {{#figures}}
-                {{#-first}}<div class="table-responsive"><table class="table table-sm" id="figures"><thead><tr><th>Competition</th><th class="text-end">M</th><th class="text-end">Inns</th><th class="text-end">NO</th><th class="text-end">Runs</th><th class="text-end">HS</th><th class="text-end">Avg</th><th class="text-end">SR</th><th class="text-end">Overs</th><th class="text-end">Runs</th><th class="text-end">Wkts</th><th class="text-end">Avg</th><th class="text-end">Best</th><th class="text-end">Econ</th><th class="text-end">Ct</th><th class="text-end">St</th></tr></thead><tbody>{{/-first}}
-                <tr><td>{{label}}</td><td class="text-end">{{matches}}</td><td class="text-end">{{innings}}</td><td class="text-end">{{notOuts}}</td><td class="text-end">{{runs}}</td><td class="text-end">{{highScore}}</td><td class="text-end">{{average}}</td><td class="text-end">{{strikeRate}}</td><td class="text-end">{{overs}}</td><td class="text-end">{{runsConceded}}</td><td class="text-end">{{wickets}}</td><td class="text-end">{{bowlingAverage}}</td><td class="text-end">{{best}}</td><td class="text-end">{{economy}}</td><td class="text-end">{{catches}}</td><td class="text-end">{{stumpings}}</td></tr>
+                {{#-first}}<div class="table-responsive"><table class="table table-sm" id="figures"><thead><tr><th>Competition</th><th class="text-end">M</th>{{#figureColumns}}<th class="text-end">{{#abbreviated}}<abbr title="{{title}}">{{heading}}</abbr>{{/abbreviated}}{{^abbreviated}}{{heading}}{{/abbreviated}}</th>{{/figureColumns}}</tr></thead><tbody>{{/-first}}
+                <tr><td>{{label}}</td><td class="text-end">{{matches}}</td>{{#cells}}<td class="text-end">{{text}}</td>{{/cells}}</tr>
                 {{#-last}}</tbody></table></div>{{/-last}}
                 {{/figures}}
                 {{^figures}}<p class="text-body-secondary mb-0">Hasn't played for the club yet.</p>{{/figures}}
@@ -49,9 +49,9 @@
         <section class="card" aria-labelledby="seasonsTitle">
             <div class="card-body p-4">
                 <h2 id="seasonsTitle" class="h5">Season by season</h2>
-                <div class="table-responsive"><table class="table table-sm" id="seasons"><thead><tr><th>Season</th><th>Club</th><th>Format</th><th class="text-end">M</th><th class="text-end">Inns</th><th class="text-end">NO</th><th class="text-end">Runs</th><th class="text-end">HS</th><th class="text-end">Avg</th><th class="text-end">SR</th><th class="text-end">Overs</th><th class="text-end">Runs</th><th class="text-end">Wkts</th><th class="text-end">Avg</th><th class="text-end">Best</th><th class="text-end">Econ</th><th class="text-end">Ct</th><th class="text-end">St</th></tr></thead><tbody>
+                <div class="table-responsive"><table class="table table-sm" id="seasons"><thead><tr><th>Season</th><th>Club</th><th>Format</th><th class="text-end">M</th>{{#figureColumns}}<th class="text-end">{{#abbreviated}}<abbr title="{{title}}">{{heading}}</abbr>{{/abbreviated}}{{^abbreviated}}{{heading}}{{/abbreviated}}</th>{{/figureColumns}}</tr></thead><tbody>
         {{/-first}}
-                {{#line}}<tr><td>{{season}}</td><td>{{clubs}}</td><td>{{label}}</td><td class="text-end">{{matches}}</td><td class="text-end">{{innings}}</td><td class="text-end">{{notOuts}}</td><td class="text-end">{{runs}}</td><td class="text-end">{{highScore}}</td><td class="text-end">{{average}}</td><td class="text-end">{{strikeRate}}</td><td class="text-end">{{overs}}</td><td class="text-end">{{runsConceded}}</td><td class="text-end">{{wickets}}</td><td class="text-end">{{bowlingAverage}}</td><td class="text-end">{{best}}</td><td class="text-end">{{economy}}</td><td class="text-end">{{catches}}</td><td class="text-end">{{stumpings}}</td></tr>{{/line}}
+                {{#line}}<tr><td>{{season}}</td><td>{{clubs}}</td><td>{{label}}</td><td class="text-end">{{matches}}</td>{{#cells}}<td class="text-end">{{text}}</td>{{/cells}}</tr>{{/line}}
         {{#-last}}
                 </tbody></table></div>
             </div>

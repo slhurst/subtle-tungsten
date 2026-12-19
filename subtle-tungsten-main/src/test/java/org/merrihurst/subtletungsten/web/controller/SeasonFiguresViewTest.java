@@ -4,7 +4,9 @@ import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.Clubs;
 import org.merrihurst.subtletungsten.league.career.Worlds;
+import org.merrihurst.subtletungsten.league.cricket.CricketStatBook;
 import org.merrihurst.subtletungsten.league.cricket.SeasonReview;
+import org.merrihurst.subtletungsten.league.sport.StatBook;
 import org.merrihurst.subtletungsten.league.squad.CareerLine;
 import org.merrihurst.subtletungsten.league.squad.CareerRecord;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
@@ -28,13 +30,17 @@ class SeasonFiguresViewTest {
                 List.of(new SeasonReview.Leader(3, "A Past Fielder", 0, 10, 12, null)));
         CareerHistoryController.LeadersView view = CareerHistoryController.leaders(leaders, NAMES, OptionalInt.of(18));
         assertEquals("Challenge Cup", view.competition());
-        assertTrue(view.runs().getFirst().mine());
-        assertEquals("50.00", view.runs().getFirst().average());
-        assertEquals(NAMES.club(18).name(), view.runs().getFirst().club());
-        assertFalse(view.wickets().getFirst().mine());
-        assertNull(view.wickets().getFirst().average());
-        assertNull(view.catches().getFirst().club());
-        assertFalse(CareerHistoryController.leaders(leaders, NAMES, OptionalInt.empty()).runs().getFirst().mine());
+        assertEquals(List.of("Runs", "Wickets", "Catches"),
+                view.boards().stream().map(CareerHistoryController.BoardView::heading).toList());
+        CareerHistoryController.LeaderView batter = view.boards().get(0).leaders().getFirst();
+        assertTrue(batter.mine());
+        assertEquals("50.00", batter.average());
+        assertEquals(NAMES.club(18).name(), batter.club());
+        assertFalse(view.boards().get(1).leaders().getFirst().mine());
+        assertNull(view.boards().get(1).leaders().getFirst().average());
+        assertNull(view.boards().get(2).leaders().getFirst().club());
+        assertFalse(CareerHistoryController.leaders(leaders, NAMES, OptionalInt.empty()).boards().getFirst().leaders()
+                .getFirst().mine());
         assertEquals(Division.TWO.label(), CareerHistoryController.leaders(new SeasonReview.Leaders(Division.TWO,
                 List.of(), List.of(), List.of()), NAMES, OptionalInt.empty()).competition());
     }
@@ -51,8 +57,12 @@ class SeasonFiguresViewTest {
         assertEquals(2028, season.season());
         assertEquals(NAMES.club(18).name() + ", " + NAMES.club(3).name(), season.clubs());
         assertEquals("t20", season.line().label());
-        assertEquals(4, season.line().notOuts());
-        assertEquals("41.4", season.line().overs());
-        assertEquals(160, season.line().runsConceded());
+        List<String> cells = season.line().cells().stream().map(StatBook.Cell::text).toList();
+        List<String> headings = CricketStatBook.INSTANCE.figureColumns().stream().map(StatBook.Column::heading)
+                .toList();
+        assertEquals(headings.size(), cells.size());
+        assertEquals("4", cells.get(headings.indexOf("NO")));
+        assertEquals("41.4", cells.get(headings.indexOf("Overs")));
+        assertEquals("160", cells.get(headings.lastIndexOf("Runs")), "the runs conceded");
     }
 }

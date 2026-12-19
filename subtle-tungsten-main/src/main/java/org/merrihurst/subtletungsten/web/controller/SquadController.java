@@ -68,11 +68,13 @@ public class SquadController {
 
     /**
      * A player of the squad, as a row.
+     *
+     * @param brief their figures in brief, after the matches they've played, in the sport's columns
      */
     public record PlayerRow(int id, String name, String role, int age, String nationality, boolean overseas, int ability,
                             List<StatBook.Rated> ratings, String contract, boolean fullTime, boolean expiring, boolean borrowed, boolean lentOut,
                             String form, String confidence, String morale, String tiredness, String risk, String status,
-                            boolean unavailable, String matches, String runs, String wickets, int expires) {
+                            boolean unavailable, String matches, List<StatBook.Cell> brief, int expires) {
 
         /**
          * @return the player's figure in the rating, found by its key rather than its place, so a sport needn't list
@@ -86,10 +88,10 @@ public class SquadController {
 
     /**
      * A line of a player's career figures.
+     *
+     * @param cells the figures after the matches, in the sport's columns
      */
-    public record Figures(String label, int matches, int innings, int notOuts, int runs, int highScore,
-                          String average, String strikeRate, String overs, int runsConceded, int wickets,
-                          String bowlingAverage, String best, String economy, int catches, int stumpings) {
+    public record Figures(String label, int matches, List<StatBook.Cell> cells) {
     }
 
     /**
@@ -156,13 +158,14 @@ public class SquadController {
      * @param next          the next fixture, if there is one this season
      * @param ordered       how the players are ordered, in words
      * @param ratingColumns the sport's ratings, a column of the table each
+     * @param briefColumns  the sport's figures in brief, after the matches each player has played
      * @param clubCaptain   the club captain's name, or {@code null} if the captain is chosen fixture by fixture
      * @param captains      whom the user can appoint club captain
      */
     record SquadPage(CareerPages.Menu menu, String club, List<PlayerRow> players, List<PlayerRow> lentOut,
                      boolean anyLentOut, String wageBill, String wageBudget, boolean overBudget, int size,
                      long fullTime, Next next, int academy, String ordered, List<StatBook.Rating> ratingColumns,
-                     String clubCaptain, List<CaptainChoice> captains) {
+                     List<StatBook.Column> briefColumns, String clubCaptain, List<CaptainChoice> captains) {
     }
 
     /**
@@ -192,7 +195,7 @@ public class SquadController {
                 view.wageBill() > view.wageBudget(), view.rows().size(), view.fullTime(),
                 view.next().map(f -> new Next(names.describe(f), f.id(), f.week())).orElse(null),
                 career.squads().academy().of(view.clubId()).size(),
-                "Players " + order.label(), CareerPages.STAT_BOOK.ratings(),
+                "Players " + order.label(), CareerPages.STAT_BOOK.ratings(), CareerPages.STAT_BOOK.briefColumns(),
                 clubCaptain.map(p -> p.name()).orElse(null), captains(view, clubCaptain.orElse(null))));
     }
 
@@ -241,8 +244,7 @@ public class SquadController {
                 p.overseas(), r.ability(), CareerPages.STAT_BOOK.rate(p), contract, r.contract().fullTime(),
                 r.expiring(), r.borrowed(), lentOut,
                 String.format("%+d", r.form()), r.confidence(), morale(career, p.id()), r.tiredness(), r.risk().label(), status, !r.pickable(),
-                String.valueOf(total.matches()), String.valueOf(total.runs()),
-                String.valueOf(total.wickets()), r.contract().expirySeason());
+                String.valueOf(total.matches()), CareerPages.STAT_BOOK.brief(total), r.contract().expirySeason());
     }
 
     /**
@@ -289,8 +291,10 @@ public class SquadController {
      * @param message what became of the user's last request, if it was refused
      * @param mine    whether he's under contract to the user's club, not just on loan to it
      * @param terms   what the user can do with him, if he's theirs
+     * @param figureColumns the sport's columns of a line of figures, after the matches
      */
-    record PlayerPage(CareerPages.Menu menu, PlayerPages.Profile profile, PlayerRow player, List<Figures> figures,
+    record PlayerPage(CareerPages.Menu menu, PlayerPages.Profile profile, PlayerRow player,
+                      List<StatBook.Column> figureColumns, List<Figures> figures,
                       List<SeasonFigures> seasons, String message, boolean mine, Terms terms, BackLink back,
                       PlayerPages.Rivals rivals, PlayerPages.Awards awards) {
     }
@@ -313,7 +317,7 @@ public class SquadController {
         return PageModel.view("careerPlayer", new PlayerPage(CareerPages.menu(CareerPages.Page.SQUAD, career),
                 PlayerPages.profile(found.player(), found.ability()),
                 row(career, found, mine && view.lentOut().stream().anyMatch(r -> r.player().id() == id)),
-                figures(record), seasons(record, new Clubs(clubs, career)), message, mine,
+                CareerPages.STAT_BOOK.figureColumns(), figures(record), seasons(record, new Clubs(clubs, career)), message, mine,
                 mine ? terms(career, me, id) : null,
                 BackLink.of(from, new BackLink("/career/squad", "The squad")), PlayerPages.rivals(career, id),
                         PlayerPages.awards(career, id)));
@@ -368,10 +372,7 @@ public class SquadController {
     }
 
     private static Figures figures(String label, CareerLine l) {
-        return new Figures(label, l.matches(), l.innings(), l.innings() - l.dismissals(), l.runs(), l.highScore(),
-                number(l.battingAverage()), number(l.strikeRate()), l.ballsBowled() / 6 + "." + l.ballsBowled() % 6,
-                l.runsConceded(), l.wickets(), number(l.bowlingAverage()), l.bestFigures(), number(l.economy()),
-                l.catches(), l.stumpings());
+        return new Figures(label, l.matches(), CareerPages.STAT_BOOK.figures(l));
     }
 
     static String number(Double value) {
