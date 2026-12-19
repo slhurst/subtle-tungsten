@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.career;
 
+import org.merrihurst.subtletungsten.league.cricket.Pitches;
 import org.merrihurst.subtletungsten.league.market.MarketBook;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
@@ -15,7 +16,7 @@ import java.util.Map;
  * A step that needs chance draws from a generator of its own ({@link Streams}), never one another step uses, so that
  * adding a step doesn't change what the others draw.
  */
-interface WeeklyStep {
+public interface WeeklyStep {
 
     /**
      * @return the career after this step, in the same week

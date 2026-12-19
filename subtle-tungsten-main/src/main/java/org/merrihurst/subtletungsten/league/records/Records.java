@@ -1,5 +1,8 @@
-package org.merrihurst.subtletungsten.league.career;
+package org.merrihurst.subtletungsten.league.records;
 
+import org.merrihurst.subtletungsten.league.career.Career;
+import org.merrihurst.subtletungsten.league.career.Clubs;
+import org.merrihurst.subtletungsten.league.career.NewsItem;
 import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.league.records.Achievement;
 import org.merrihurst.subtletungsten.league.records.Achievements;
@@ -45,7 +48,7 @@ public final class Records {
     /**
      * @param results the full results of the week's fixtures, by fixture id
      */
-    static Career after(Career career, List<Fixture> fixtures, Map<Long, FixtureResult> results) {
+    public static Career after(Career career, List<Fixture> fixtures, Map<Long, FixtureResult> results) {
         RecordBook book = career.extension(RecordBook.EXTENSION);
         // In a settled order, as the first to do something keeps the record from those who only equal it
         for (Fixture fixture : fixtures.stream().sorted(Comparator.comparingLong(Fixture::id)).toList()) {
@@ -90,7 +93,7 @@ public final class Records {
     /**
      * @return news of the achievements in {@code now} that aren't in {@code before}
      */
-    static List<NewsItem> achievementNews(List<Feat> before, List<Feat> now, int season, int week) {
+    public static List<NewsItem> achievementNews(List<Feat> before, List<Feat> now, int season, int week) {
         return now.stream()
                 .filter(feat -> before.stream().noneMatch(f -> f.achievement() == feat.achievement()))
                 .map(feat -> new NewsItem(season, week, "Achievement earned: " + feat.achievement().title()))
@@ -102,7 +105,7 @@ public final class Records {
      * @param after  the career once it has been played
      * @return the records broken in the week that the user would hear of (see {@link #toldOf}), and any new leading run scorer or wicket taker of the user's side
      */
-    static List<NewsItem> news(Career before, Career after, Clubs clubs) {
+    public static List<NewsItem> news(Career before, Career after, Clubs clubs) {
         List<NewsItem> news = new ArrayList<>();
         for (RecordBook.Mark mark : RecordBook.broken(before.extension(RecordBook.EXTENSION),
                 after.extension(RecordBook.EXTENSION))) {
@@ -160,7 +163,7 @@ public final class Records {
     /**
      * @return the record in a sentence, such as for a news item
      */
-    static String describe(RecordBook.Mark mark, Clubs clubs) {
+    public static String describe(RecordBook.Mark mark, Clubs clubs) {
         String game = (mark.category() == Category.WOMEN ? "women's " : "")
                 + CricketFormats.pick(mark.format(), "four-day", "one-day", "T20");
         String who = mark.holders().stream().map(RecordBook.Holder::name).collect(Collectors.joining(" and "));
@@ -220,7 +223,7 @@ public final class Records {
      * @return {@code after}, keeping the names of those with figures who were in the game {@code before} and are no
      * longer
      */
-    static Career remembering(Career before, Career after) {
+    public static Career remembering(Career before, Career after) {
         Map<Integer, String> gone = players(before)
                 .filter(p -> after.squads().records().containsKey(p.id()))
                 .collect(Collectors.toMap(LeaguePlayer::id, p -> p.name(), (a, _) -> a, HashMap::new));

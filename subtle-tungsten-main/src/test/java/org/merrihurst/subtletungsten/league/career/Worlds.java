@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.career;
 
+import org.merrihurst.subtletungsten.league.records.Records;
 import org.jooq.CloseableDSLContext;
 import org.jooq.impl.DSL;
 import org.merrihurst.subtletungsten.engine.RainForecast;

@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.career;
 
+import org.merrihurst.subtletungsten.league.records.Records;
 import org.merrihurst.subtletungsten.league.board.JobMarket;
 import org.merrihurst.subtletungsten.league.board.JobUpdate;
 import org.merrihurst.subtletungsten.league.board.SeasonOutcome;

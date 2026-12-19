@@ -27,7 +27,8 @@ public class CricketSport {
             CricketCompetitions.INSTANCE, CricketTable.RULES, new CricketPlayerModel(), CricketConditioning.INSTANCE,
             CricketLineUp.INSTANCE, CricketAthletes.INSTANCE,
             CricketStatBook.INSTANCE, CricketGlossary.GLOSSARY,
-            List.of(Groundstaff.EXTENSION, RecordBook.EXTENSION, Matchups.EXTENSION, Feats.EXTENSION));
+            List.of(Groundstaff.EXTENSION, RecordBook.EXTENSION, Matchups.EXTENSION, Feats.EXTENSION),
+            List.of(new WeeklyPitches(), new WeeklyOverRates()));
 
     @Bean
     public Sport sport() {

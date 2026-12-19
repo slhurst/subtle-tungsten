@@ -15,7 +15,7 @@ final class Motorsport {
             RaceCalendar.INSTANCE, Championship.INSTANCE, DriverModel.INSTANCE, Fitness.INSTANCE, Cockpits.INSTANCE,
             Drivers.INSTANCE, Timing.INSTANCE,
             new Glossary("The engineers work on each driver's racecraft and set the car up for the next circuit."),
-            List.of(Garage.SLOT));
+            List.of(Garage.SLOT), List.of());
 
     private Motorsport() {
     }

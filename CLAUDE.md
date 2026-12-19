@@ -105,7 +105,7 @@ ball calculator profiles.
   underpaying them or taking the captaincy away unsettles them, which `Matchmaking` turns into form for their side
   only, so a content side and every computer side play as if there were none. The user's club's choices go through `ClubChoices` (`UserClubChoices`, falling back to `ComputerChoices`), and `Career.userClubs()` is the set of clubs the computer's market and renewals
   leave alone because the user does their own business. Careers are saved by `CareerRepository` and `SqliteCareerStore`.
-- The press (`league.career.Press` and `league.cricket.SeasonWriteUp`, `docs/press.md`) previews the user's side's next fixture,
+- The press (`league.cricket.Press` and `league.cricket.SeasonWriteUp`, `docs/press.md`) previews the user's side's next fixture,
   reacts to its results in the news and reviews a finished season. It only words what the career already holds, draws
   nothing and saves nothing but the news.
 - A career is downloaded and uploaded as a signed file (`CareerFiles`, `persistence.CareerFile`,

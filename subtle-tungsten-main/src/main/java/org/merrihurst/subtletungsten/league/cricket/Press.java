@@ -1,5 +1,13 @@
-package org.merrihurst.subtletungsten.league.career;
+package org.merrihurst.subtletungsten.league.cricket;
 
+import org.merrihurst.subtletungsten.league.career.BoardReport;
+import org.merrihurst.subtletungsten.league.career.Career;
+import org.merrihurst.subtletungsten.league.career.Clubs;
+import org.merrihurst.subtletungsten.league.career.FixtureStakes;
+import org.merrihurst.subtletungsten.league.career.OwnFixture;
+import org.merrihurst.subtletungsten.league.career.Tables;
+import org.merrihurst.subtletungsten.league.career.Women;
+import org.merrihurst.subtletungsten.league.career.WomensSeason;
 import org.merrihurst.subtletungsten.league.competition.LeagueTable;
 import org.merrihurst.subtletungsten.league.squad.SeasonDays;
 import org.merrihurst.subtletungsten.league.competition.Rivalries;
@@ -150,7 +158,7 @@ public final class Press {
      * @param career the career with the fixture's result among its competition's
      * @return what the press makes of the result for the side, or an empty string if it's nothing to remark on
      */
-    static String reaction(Career career, Clubs names, Fixture fixture, FixtureResult result, int club) {
+    public static String reaction(Career career, Clubs names, Fixture fixture, FixtureResult result, int club) {
         Career before = before(career, fixture, results(career));
         int opponent = opponent(fixture, club);
         String us = names.club(club).name();

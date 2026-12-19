@@ -29,7 +29,7 @@ breaks nothing.
 - **In a match.** `Occasion.records` carries the bars (`engine.moment.RecordBars`) to `MomentRule`, which makes the
   ball that goes past one a `RECORD` moment, with a `BATTING_RECORD` or `BOWLING_RECORD` celebration. An earlier innings
   of the same match raises the bar. A record chase is the match's winning ball, which is celebrated as the win.
-- **In the news.** `league.career.Records` compares the book before and after the week. Scores, figures and totals of
+- **In the news.** `league.records.Records` compares the book before and after the week. Scores, figures and totals of
   the user's game are news whoever sets them; partnerships and chases only when the user's side or ground is involved,
   as a young career breaks them weekly. A new all-time leading run scorer or wicket taker of the user's side is news.
 
