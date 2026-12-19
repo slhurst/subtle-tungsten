@@ -1,7 +1,7 @@
 package org.merrihurst.subtletungsten.league.cricket;
 
 import org.merrihurst.subtletungsten.league.world.ClubIds;
-import org.merrihurst.subtletungsten.model.Category;
+import org.merrihurst.subtletungsten.model.league.Category;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 

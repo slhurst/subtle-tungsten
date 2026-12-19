@@ -1,12 +1,12 @@
 package org.merrihurst.subtletungsten.engine.ball;
 
-import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.InningsPhase;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.model.field.FieldPreset;
 import org.merrihurst.subtletungsten.model.field.FieldReading;
 import org.merrihurst.subtletungsten.model.field.Zone;
 import org.merrihurst.subtletungsten.model.ground.Boundary;
+import org.merrihurst.subtletungsten.model.league.Category;
 import org.merrihurst.subtletungsten.model.players.BowlingArm;
 import org.merrihurst.subtletungsten.model.players.BowlingStyle;
 import org.merrihurst.subtletungsten.model.MatchType;

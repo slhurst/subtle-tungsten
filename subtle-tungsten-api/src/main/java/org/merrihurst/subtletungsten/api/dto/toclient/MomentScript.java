@@ -1,7 +1,7 @@
 package org.merrihurst.subtletungsten.api.dto.toclient;
 
-import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.ground.Boundary;
+import org.merrihurst.subtletungsten.model.league.Category;
 import org.merrihurst.subtletungsten.model.pitch.End;
 
 import java.util.List;

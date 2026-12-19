@@ -7,8 +7,8 @@ import java.util.random.RandomGenerator;
 import org.merrihurst.subtletungsten.league.world.AthleteGenerator;
 import org.merrihurst.subtletungsten.league.world.PlayerBrief;
 import org.merrihurst.subtletungsten.league.world.Role;
-import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.Athlete;
+import org.merrihurst.subtletungsten.model.league.Category;
 
 /**
  * Makes up a new driver around the level the world asks for. A driver has one role, so a roster is three drivers and

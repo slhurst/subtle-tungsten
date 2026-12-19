@@ -1,8 +1,8 @@
 package org.merrihurst.subtletungsten.engine.mind;
 
 import com.google.common.collect.ImmutableList;
+import org.merrihurst.subtletungsten.model.league.Difficulty;
 import org.merrihurst.subtletungsten.model.players.CaptaincyAttributes;
-import org.merrihurst.subtletungsten.model.Difficulty;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.engine.BasedOnPreviousSpellBowlerChooser;
 import org.merrihurst.subtletungsten.engine.BattingOrderCaptain;

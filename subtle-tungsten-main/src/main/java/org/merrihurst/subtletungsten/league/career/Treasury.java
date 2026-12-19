@@ -10,7 +10,7 @@ import org.merrihurst.subtletungsten.league.market.MarketClub;
 import org.merrihurst.subtletungsten.league.market.MarketState;
 import org.merrihurst.subtletungsten.league.market.PlayerValuation;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
-import org.merrihurst.subtletungsten.model.Category;
+import org.merrihurst.subtletungsten.model.league.Category;
 import org.merrihurst.subtletungsten.model.league.Division;
 
 import java.util.HashMap;

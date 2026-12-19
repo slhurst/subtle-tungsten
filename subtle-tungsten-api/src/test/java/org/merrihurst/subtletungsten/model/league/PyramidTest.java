@@ -1,7 +1,6 @@
 package org.merrihurst.subtletungsten.model.league;
 
 import org.junit.jupiter.api.Test;
-import org.merrihurst.subtletungsten.model.Category;
 
 import java.util.List;
 

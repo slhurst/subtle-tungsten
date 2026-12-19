@@ -6,11 +6,11 @@ import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.MomentStand;
 import org.merrihurst.subtletungsten.engine.moment.Occasion;
 import org.merrihurst.subtletungsten.engine.moment.Stakes;
 import org.merrihurst.subtletungsten.league.career.Worlds;
-import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.ground.Boundary;
 import org.merrihurst.subtletungsten.model.ground.MatchGround;
+import org.merrihurst.subtletungsten.model.league.Category;
 import org.merrihurst.subtletungsten.model.pitch.PitchType;
 import org.merrihurst.subtletungsten.model.players.Team;
 

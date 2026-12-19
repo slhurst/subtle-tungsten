@@ -1,7 +1,7 @@
 package org.merrihurst.subtletungsten.engine.ball;
 
-import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.PitchAttributes;
+import org.merrihurst.subtletungsten.model.league.Category;
 import org.merrihurst.subtletungsten.model.pitch.Angle;
 import org.merrihurst.subtletungsten.model.pitch.Length;
 import org.merrihurst.subtletungsten.model.pitch.Line;

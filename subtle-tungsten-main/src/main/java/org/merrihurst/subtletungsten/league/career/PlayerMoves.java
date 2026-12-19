@@ -12,7 +12,7 @@ import java.util.TreeMap;
 
 import org.merrihurst.subtletungsten.league.competition.PlayerMove;
 import org.merrihurst.subtletungsten.league.competition.Standings;
-import org.merrihurst.subtletungsten.model.Category;
+import org.merrihurst.subtletungsten.model.league.Category;
 import org.merrihurst.subtletungsten.model.league.Contract;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;

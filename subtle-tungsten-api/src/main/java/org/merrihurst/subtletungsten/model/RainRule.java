@@ -1,5 +1,7 @@
 package org.merrihurst.subtletungsten.model;
 
+import org.merrihurst.subtletungsten.model.league.Category;
+
 /**
  * The DLS-style rule that revises a limited-overs target when rain takes overs away. It has the shape of the published
  * Standard Edition, but the constants are fitted to how this engine scores (by the main module's

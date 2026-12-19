@@ -6,7 +6,7 @@ import org.merrihurst.subtletungsten.league.career.Honour;
 import org.merrihurst.subtletungsten.league.career.Worlds;
 import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.cricket.SeasonReview;
-import org.merrihurst.subtletungsten.model.Category;
+import org.merrihurst.subtletungsten.model.league.Category;
 import org.merrihurst.subtletungsten.model.league.Contract;
 import org.merrihurst.subtletungsten.repository.CareerRepository;
 import org.springframework.beans.factory.annotation.Autowired;

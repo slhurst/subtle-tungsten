@@ -1,7 +1,7 @@
 package org.merrihurst.subtletungsten.simulate;
 
-import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.league.Category;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.repository.TeamRepository;
 import org.springframework.boot.WebApplicationType;

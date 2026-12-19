@@ -23,7 +23,7 @@ import org.merrihurst.subtletungsten.league.world.ClubRoster;
 import org.merrihurst.subtletungsten.league.world.GeneratedWorld;
 import org.merrihurst.subtletungsten.league.world.WorldGenerator;
 import org.merrihurst.subtletungsten.league.world.YoungPlayers;
-import org.merrihurst.subtletungsten.model.Category;
+import org.merrihurst.subtletungsten.model.league.Category;
 import org.merrihurst.subtletungsten.model.league.Club;
 import org.merrihurst.subtletungsten.model.league.Contract;
 import org.merrihurst.subtletungsten.model.league.Division;

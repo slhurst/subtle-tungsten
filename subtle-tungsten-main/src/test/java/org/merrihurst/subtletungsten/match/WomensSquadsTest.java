@@ -2,7 +2,7 @@ package org.merrihurst.subtletungsten.match;
 
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.world.Nationality;
-import org.merrihurst.subtletungsten.model.Category;
+import org.merrihurst.subtletungsten.model.league.Category;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingArm;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;

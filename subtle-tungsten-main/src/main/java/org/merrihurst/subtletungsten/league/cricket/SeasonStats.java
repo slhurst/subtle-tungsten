@@ -3,7 +3,7 @@ package org.merrihurst.subtletungsten.league.cricket;
 import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.squad.CareerRecord;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
-import org.merrihurst.subtletungsten.model.Category;
+import org.merrihurst.subtletungsten.model.league.Category;
 
 import java.util.ArrayList;
 import java.util.Comparator;

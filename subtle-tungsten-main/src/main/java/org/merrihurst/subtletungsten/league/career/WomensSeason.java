@@ -19,7 +19,7 @@ import org.merrihurst.subtletungsten.league.world.ClubDirectory;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.league.world.ClubRoster;
 import org.merrihurst.subtletungsten.league.world.YoungPlayers;
-import org.merrihurst.subtletungsten.model.Category;
+import org.merrihurst.subtletungsten.model.league.Category;
 import org.merrihurst.subtletungsten.model.league.Club;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Division;
@@ -57,7 +57,6 @@ public final class WomensSeason {
     private static final int CUP_DRAW = 4;
     /** How many players' average wages a side's wage budget is, as the treasury gives a club without a target. */
     private static final int SQUAD = 22;
-
 
     private WomensSeason() {
     }

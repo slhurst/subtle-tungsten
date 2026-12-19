@@ -1,6 +1,6 @@
 package org.merrihurst.subtletungsten.model.players;
 
-import org.merrihurst.subtletungsten.model.Category;
+import org.merrihurst.subtletungsten.model.league.Category;
 
 /**
  * How a bowler bowls, with how fast a bowler of each style typically bowls in each category. Women's seamers bowl about

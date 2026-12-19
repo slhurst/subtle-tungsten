@@ -44,9 +44,9 @@ class FinanceSerialisationTest {
         LedgerEntry old = MAPPER.readValue(
                 "{\"season\":1900,\"week\":3,\"category\":\"GATE\",\"amount\":100,\"note\":\"Gate\"}",
                 LedgerEntry.class);
-        assertEquals(org.merrihurst.subtletungsten.model.Category.MEN, old.side());
+        assertEquals(org.merrihurst.subtletungsten.model.league.Category.MEN, old.side());
         assertSurvives(new LedgerEntry(1900, 3, LedgerCategory.GATE, 100, "Gate",
-                org.merrihurst.subtletungsten.model.Category.WOMEN));
+                org.merrihurst.subtletungsten.model.league.Category.WOMEN));
     }
 
     // The bounds were widened on purpose when the economy report's tuning raised central money, and again when crowds

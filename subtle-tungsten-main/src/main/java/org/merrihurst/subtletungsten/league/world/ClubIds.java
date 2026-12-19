@@ -1,6 +1,6 @@
 package org.merrihurst.subtletungsten.league.world;
 
-import org.merrihurst.subtletungsten.model.Category;
+import org.merrihurst.subtletungsten.model.league.Category;
 
 /**
  * The fixed ranges of club ids, and the ids of clubs' sides. County, city and town clubs have theirs in

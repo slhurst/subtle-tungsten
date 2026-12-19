@@ -1,4 +1,4 @@
-package org.merrihurst.subtletungsten.model;
+package org.merrihurst.subtletungsten.model.league;
 
 /**
  * How hard the computer is to beat (see {@code docs/difficulty.md}). It changes only how well the computer's captains

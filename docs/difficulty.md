@@ -1,6 +1,6 @@
 # Difficulty
 
-A setting for how hard the computer is to beat: Easy, Normal or Hard (`model.Difficulty`). It changes how well the
+A setting for how hard the computer is to beat: Easy, Normal or Hard (`model.league.Difficulty`). It changes how well the
 computer decides and never the odds of a ball, so calibration is untouched. Normal is how the computer has always
 played: it draws the same numbers and makes the same choices.
 
