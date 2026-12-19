@@ -62,8 +62,8 @@ public class CareerOccasions implements Occasions {
     private static final double AWAY_SHARE_PER_RIVALRY = 0.03;
 
     /** The slots whose sponsors a club puts on its boards, the one that pays for the boards first. */
-    private static final List<SlotType> ON_BOARDS = List.of(SlotType.BOUNDARY_BOARDS, SlotType.SHIRT,
-            SlotType.GROUND_NAME, SlotType.T20_SHIRT, SlotType.KIT);
+    private static final List<SlotType> ON_BOARDS = List.of(CricketSponsors.BOUNDARY_BOARDS, SlotType.SHIRT,
+            SlotType.GROUND_NAME, CricketSponsors.T20_SHIRT, SlotType.KIT);
 
     private final CareerRepository careers;
     private final ClubDirectory clubs;
@@ -229,7 +229,7 @@ public class CareerOccasions implements Occasions {
     public static Brand shirtSponsor(Career career, int clubId, boolean t20) {
         Optional<String> shirt = career.money().sponsor(clubId, SlotType.SHIRT, career.season());
         Optional<String> sponsor = t20
-                ? career.money().sponsor(clubId, SlotType.T20_SHIRT, career.season()).or(() -> shirt) : shirt;
+                ? career.money().sponsor(clubId, CricketSponsors.T20_SHIRT, career.season()).or(() -> shirt) : shirt;
         return sponsor.map(CareerOccasions::brand).orElse(null);
     }
 

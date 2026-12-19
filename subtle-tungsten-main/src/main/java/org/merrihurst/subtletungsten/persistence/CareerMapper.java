@@ -62,8 +62,9 @@ public final class CareerMapper {
      * Version 26 saved a club's ticket prices by format ({@code byFormat}), not in a field for each of cricket's.
      * Version 27 saved how a ground plays as its sport's ({@code playing}: cricket's pitch leaning and rope), not
      * in fields of the ground's own.
+     * Version 28 saved a ground's own building as its {@code facilities}, which its sport names, not its pavilion.
      */
-    public static final int FORMAT_VERSION = 27;
+    public static final int FORMAT_VERSION = 28;
 
     /**
      * What the user is told of a career saved by an older version of the app.
@@ -93,6 +94,7 @@ public final class CareerMapper {
             .addModule(Divisions.module(SPORT.pyramid()))
             .addModule(Formats.module(SPORT.formats()))
             .addModule(CoachRoleKeys.module(SPORT.coachRoles()))
+            .addModule(SlotTypeKeys.module(SPORT.sponsorSlots()))
             .addModule(AthleteCodec.cricket())
             .addModule(ExtensionStates.module(SPORT.extensions()))
             // Cricket brings no ledger lines of its own yet, so the career's are all there are

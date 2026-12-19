@@ -16,6 +16,9 @@ class SponsorshipMarketTest {
 
     private static final Ground GROUND = TypicalGround.of(Tiers.SECOND);
     private static final SponsorSlot SHIRT = new SponsorSlot(SlotType.SHIRT, null);
+    /** The core's own kinds, the stands' names among them, and one a sport adds. */
+    private static final SponsorSlots KINDS = new SponsorSlots(List.of(SlotType.SHIRT, SlotType.KIT,
+            SlotType.GROUND_NAME, SlotType.STAND_NAME, new SlotType("LIVERY", "Car livery", 1.1)));
 
     private static SponsorOffer offer(long fee, int seasons, boolean release) {
         return new SponsorOffer(SHIRT, "Otterwick Foods " + fee, seasons, fee, 100, 50, 25, release);
@@ -23,11 +26,14 @@ class SponsorshipMarketTest {
 
     @Test
     void everyStandHasItsOwnName() {
-        List<SponsorSlot> slots = SponsorshipMarket.vacant(GROUND, List.of(), 1900);
-        assertEquals(SlotType.values().length + 1, slots.size());
-        assertFalse(SponsorshipMarket.vacant(GROUND, List.of(Sponsorship.of(offer(1, 2, false), 1900, Tiers.SECOND)), 1901)
+        List<SponsorSlot> slots = SponsorshipMarket.vacant(GROUND, KINDS, List.of(), 1900);
+        // The ground's two stands are named one at a time
+        assertEquals(KINDS.all().size() + 1, slots.size());
+        assertEquals(List.of("SHIRT", "KIT", "GROUND_NAME", "STAND_NAME", "STAND_NAME", "LIVERY"),
+                slots.stream().map(s -> s.type().key()).toList());
+        assertFalse(SponsorshipMarket.vacant(GROUND, KINDS, List.of(Sponsorship.of(offer(1, 2, false), 1900, Tiers.SECOND)), 1901)
                 .contains(SHIRT));
-        assertTrue(SponsorshipMarket.vacant(GROUND, List.of(Sponsorship.of(offer(1, 2, false), 1900, Tiers.SECOND)), 1902)
+        assertTrue(SponsorshipMarket.vacant(GROUND, KINDS, List.of(Sponsorship.of(offer(1, 2, false), 1900, Tiers.SECOND)), 1902)
                 .contains(SHIRT));
         assertThrows(IllegalArgumentException.class, () -> new SponsorSlot(SlotType.STAND_NAME, null));
         assertThrows(IllegalArgumentException.class, () -> new SponsorSlot(SlotType.KIT, "North"));

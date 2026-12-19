@@ -1,5 +1,6 @@
 package org.merrihurst.career.finance;
 
+import org.merrihurst.subtletungsten.league.cricket.CricketSponsors;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.career.model.CompetitionFormat;
 import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
@@ -53,7 +54,7 @@ class ConcessionsTest {
 
     @Test
     void aBrewerySponsorSellsMoreDrink() {
-        Concessions spend = ordinary(List.of(deal(SlotType.BOUNDARY_BOARDS, "Quillgate Brewery")));
+        Concessions spend = ordinary(List.of(deal(CricketSponsors.BOUNDARY_BOARDS, "Quillgate Brewery")));
         assertTrue(spend.caterer());
         assertEquals(TierEconomics.of(CountyPyramid.TWO).cateringPerHead() * Concessions.CATERER_LIFT,
                 spend.foodAndDrink(CricketFormats.ONE_DAY, null), 1e-9);

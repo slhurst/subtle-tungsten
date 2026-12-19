@@ -128,7 +128,7 @@ public final class ComputerClubPolicy {
      * Decides what to build, if anything: first whatever the ground lacks for grading, then more seats if crowds keep
      * filling it, one thing at a time and only what cash and credit cover. A club with a {@link #surplus} then improves
      * its ground with it, paying in cash, and may have several such works going at once: more seats when its crowds
-     * often fill the ground, floodlights, a better pavilion, and hospitality boxes. Ask again after starting one.
+     * often fill the ground, floodlights, better facilities, and hospitality boxes. Ask again after starting one.
      *
      * @param annualWages the club's wage bill
      * @param fills       the share of seats filled on each recent home day
@@ -146,15 +146,15 @@ public final class ComputerClubPolicy {
             }
         }
         long surplus = surplus(finances, annualWages);
-        int pavilion = stadium.ground().pavilion();
+        int facilities = stadium.ground().facilities();
         return improvements(stadium, fills).stream()
-                .filter(p -> stadium.canStart(p) && p.cost(pavilion) <= surplus)
-                .findFirst().map(p -> new BuildingPlan(p, p.cost(pavilion), 0));
+                .filter(p -> stadium.canStart(p) && p.cost(facilities) <= surplus)
+                .findFirst().map(p -> new BuildingPlan(p, p.cost(facilities), 0));
     }
 
     /**
      * What a club with money to spare would improve, most wanted first: seats for crowds that often fill the ground,
-     * since they earn the most, then floodlights for evening crowds, then the pavilion, which brings its players on,
+     * since they earn the most, then floodlights for evening crowds, then the facilities, which bring its players on,
      * then boxes.
      */
     private static List<BuildingProject> improvements(Stadium stadium, List<Double> fills) {
@@ -167,8 +167,8 @@ public final class ComputerClubPolicy {
         if (!ground.floodlights()) {
             wanted.add(BuildingProject.floodlights());
         }
-        if (ground.pavilion() < BuildingProject.BEST_PAVILION) {
-            wanted.add(BuildingProject.pavilion());
+        if (ground.facilities() < BuildingProject.BEST_FACILITIES) {
+            wanted.add(BuildingProject.facilities());
         }
         int boxes = ground.capacity() / SEATS_PER_BOX - ground.hospitalityBoxes();
         if (boxes > 0) {
@@ -197,11 +197,11 @@ public final class ComputerClubPolicy {
         long cash = Math.max(0, finances.balance() - Math.round(annualWages * RESERVE));
         long credit = FinanceEngine.borrowingLimit(finances, division);
         for (BuildingProject wantedProject : wanted(stadium, fills, requirement)) {
-            BuildingProject project = affordable(wantedProject, stadium.ground().pavilion(), cash + credit);
+            BuildingProject project = affordable(wantedProject, stadium.ground().facilities(), cash + credit);
             if (project == null) {
                 continue;
             }
-            long cost = project.cost(stadium.ground().pavilion());
+            long cost = project.cost(stadium.ground().facilities());
             if (stadium.canStart(project)) {
                 return Optional.of(new BuildingPlan(project, cost, Math.max(0, cost - cash)));
             }
@@ -215,8 +215,8 @@ public final class ComputerClubPolicy {
      *
      * @return the project, or as many seats of it as the money covers, or null if it isn't even one phase
      */
-    private static BuildingProject affordable(BuildingProject project, int pavilion, long money) {
-        if (project.cost(pavilion) <= money) {
+    private static BuildingProject affordable(BuildingProject project, int facilities, long money) {
+        if (project.cost(facilities) <= money) {
             return project;
         }
         if (project.kind() != BuildingProject.Kind.EXTEND_STAND && project.kind() != BuildingProject.Kind.NEW_STAND) {
@@ -225,7 +225,7 @@ public final class ComputerClubPolicy {
         int seats = project.amount() / BuildingProject.PHASE_SEATS * BuildingProject.PHASE_SEATS;
         while (seats >= BuildingProject.PHASE_SEATS) {
             BuildingProject phase = project.withAmount(seats);
-            if (phase.cost(pavilion) <= money) {
+            if (phase.cost(facilities) <= money) {
                 return phase;
             }
             seats -= BuildingProject.PHASE_SEATS;
@@ -242,8 +242,8 @@ public final class ComputerClubPolicy {
         if (requirement.floodlights() && !stadium.ground().floodlights()) {
             wanted.add(BuildingProject.floodlights());
         }
-        if (stadium.ground().pavilion() < requirement.pavilion()) {
-            wanted.add(BuildingProject.pavilion());
+        if (stadium.ground().facilities() < requirement.facilities()) {
+            wanted.add(BuildingProject.facilities());
         }
         long full = fills.stream().filter(f -> f >= FULL).count();
         if (!fills.isEmpty() && full >= fills.size() * OFTEN_FULL) {

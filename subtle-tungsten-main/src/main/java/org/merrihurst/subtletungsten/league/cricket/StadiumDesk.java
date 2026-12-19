@@ -97,38 +97,38 @@ public final class StadiumDesk {
                         ground.capacity() >= requirement.capacity()),
                 new Need("Floodlights", ground.floodlights() ? "Yes" : "No", requirement.floodlights() ? "Yes" : "No",
                         ground.floodlights() || !requirement.floodlights()),
-                new Need("Pavilion standard", String.valueOf(ground.pavilion()),
-                        String.valueOf(requirement.pavilion()), ground.pavilion() >= requirement.pavilion()));
+                new Need("Pavilion standard", String.valueOf(ground.facilities()),
+                        String.valueOf(requirement.facilities()), ground.facilities() >= requirement.facilities()));
         return new Report(ground, stadium.openCapacity(), target, needs, stadium.works(), options(stadium),
                 finances.balance(), FinanceEngine.borrowingLimit(finances, division), finances.embargoed());
     }
 
     public static List<Option> options(Stadium stadium) {
         List<Option> options = new ArrayList<>();
-        int pavilion = stadium.ground().pavilion();
+        int facilities = stadium.ground().facilities();
         for (Stand stand : stadium.ground().stands()) {
             for (int seats : EXTENSIONS) {
-                add(options, stadium, BuildingProject.extendStand(stand.name(), seats), pavilion);
+                add(options, stadium, BuildingProject.extendStand(stand.name(), seats), facilities);
             }
         }
         List<String> used = stadium.ground().stands().stream().map(Stand::name).toList();
         STAND_NAMES.stream().filter(n -> !used.contains(n)).findFirst().ifPresent(name -> {
             for (int seats : NEW_STANDS) {
-                add(options, stadium, BuildingProject.newStand(name, seats), pavilion);
+                add(options, stadium, BuildingProject.newStand(name, seats), facilities);
             }
         });
-        add(options, stadium, BuildingProject.floodlights(), pavilion);
+        add(options, stadium, BuildingProject.floodlights(), facilities);
         for (int boxes : BOXES) {
-            add(options, stadium, BuildingProject.hospitality(boxes), pavilion);
+            add(options, stadium, BuildingProject.hospitality(boxes), facilities);
         }
-        add(options, stadium, BuildingProject.pavilion(), pavilion);
+        add(options, stadium, BuildingProject.facilities(), facilities);
         return options;
     }
 
-    private static void add(List<Option> options, Stadium stadium, BuildingProject project, int pavilion) {
+    private static void add(List<Option> options, Stadium stadium, BuildingProject project, int facilities) {
         if (stadium.canStart(project)) {
-            options.add(new Option(key(project), capital(Labels.project(project)), project, project.cost(pavilion),
-                    project.weeks(pavilion)));
+            options.add(new Option(key(project), capital(Labels.project(project, CricketGlossary.GLOSSARY)), project, project.cost(facilities),
+                    project.weeks(facilities)));
         }
     }
 
@@ -171,7 +171,7 @@ public final class StadiumDesk {
         all.put(club, built.finances());
         return career.withMoney(career.money().withStadiums(stadiums).withFinances(all))
                 .withNews(List.of(new NewsItem(career.season(), career.week(), "Work has started on "
-                        + Labels.project(option.project()) + ", which will take " + option.weeks() + " weeks and cost "
+                        + Labels.project(option.project(), CricketGlossary.GLOSSARY) + ", which will take " + option.weeks() + " weeks and cost "
                         + UserFinance.pounds(cost))));
     }
 }

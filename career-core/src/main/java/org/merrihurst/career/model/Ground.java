@@ -7,10 +7,11 @@ import java.util.Objects;
  * A club's home ground, as it is now: the static data says how it starts, and a career builds on it.
  *
  * @param clubId   the club that plays there
- * @param pavilion the pavilion's standard, from 1 (a shed) to 5
+ * @param facilities the standard of the club's own building, where its players change, train and are brought on,
+ *                   from 1 (a shed) to 5, which its sport names ({@link org.merrihurst.career.sport.Glossary#facilities()})
  * @param playing  how the ground plays, which only its sport reads: cricket's pitch and rope
  */
-public record Ground(int clubId, String name, List<Stand> stands, boolean floodlights, int pavilion,
+public record Ground(int clubId, String name, List<Stand> stands, boolean floodlights, int facilities,
                      int hospitalityBoxes, Playing playing) {
 
     /**

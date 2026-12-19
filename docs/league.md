@@ -693,6 +693,8 @@ A club sells sponsorship in slots:
 - each stand's name;
 - boundary boards.
 
+The T20 shirt and boundary boards are cricket's (`CricketSponsors`); the rest are the core's (`finance.SlotType`).
+
 Offers arrive in the off-season and whenever a slot falls vacant. Each offer has:
 
 - a length and an annual fee;

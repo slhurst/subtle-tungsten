@@ -15,6 +15,7 @@ import org.merrihurst.career.finance.Popularity;
 import org.merrihurst.career.finance.SponsorOffer;
 import org.merrihurst.career.finance.SponsorProfile;
 import org.merrihurst.career.finance.SponsorSlot;
+import org.merrihurst.career.finance.SponsorSlots;
 import org.merrihurst.career.finance.Sponsorship;
 import org.merrihurst.career.finance.SponsorshipMarket;
 import org.merrihurst.career.finance.Stadium;
@@ -167,7 +168,7 @@ public final class UserFinance {
         for (BuildingWork work : then.works()) {
             boolean stillGoing = now.works().stream().anyMatch(w -> w.project().equals(work.project()));
             if (!stillGoing && work.weeksLeft() <= weeksPassed) {
-                String what = Labels.project(work.project());
+                String what = Labels.project(work.project(), after.sport().glossary());
                 arrivals.add(new Decision.BuildingFinished(club, what));
                 career = career.withNews(List.of(new NewsItem(after.season(), weeksPassed > 1 ? 0 : before.week(),
                         "The building of " + what + " is finished")));
@@ -223,7 +224,7 @@ public final class UserFinance {
         Popularity popularity = career.money().popularity().getOrDefault(clubId, Popularity.ORDINARY);
         List<OpenOffer> offers = new ArrayList<>(commerce.offers());
         int slots = 0;
-        for (SponsorSlot slot : SponsorshipMarket.vacant(stadium.ground(), deals, season)) {
+        for (SponsorSlot slot : SponsorshipMarket.vacant(stadium.ground(), career.sport().sponsorSlots(), deals, season)) {
             boolean waiting = commerce.offers().stream().anyMatch(o -> o.clubId() == clubId && o.slot().equals(slot));
             boolean refused = commerce.declined().stream()
                     .anyMatch(d -> d.clubId() == clubId && d.season() == season && d.slot().equals(slot));
@@ -231,7 +232,7 @@ public final class UserFinance {
                 continue;
             }
             RandomGenerator random = Streams.of(career.seed(), Purpose.SPONSORS, season, career.week(),
-                    1 + slotKey(slot));
+                    1 + slotKey(career.sport().sponsorSlots(), slot));
             List<SponsorOffer> made = SponsorshipMarket.offers(slot, division, popularity, 0, taken, random);
             made.forEach(o -> {
                 offers.add(new OpenOffer(clubId, season, career.week(), o, false));
@@ -242,15 +243,17 @@ public final class UserFinance {
         if (slots == 0) {
             return new Offered(career, 0);
         }
-        offers.sort(Comparator.comparingInt(OpenOffer::week).thenComparingInt(o -> o.slot().type().ordinal()));
+        SponsorSlots kinds = career.sport().sponsorSlots();
+        offers.sort(Comparator.comparingInt(OpenOffer::week).thenComparingInt(o -> kinds.all().indexOf(o.slot().type())));
         return new Offered(career.withMoney(career.money().withCommerce(commerce.withOffers(offers))), slots);
     }
 
     /**
+     * @param kinds the kinds of sponsorship the club's sport sells, in their order
      * @return a number that tells a slot from the others, the same in every run
      */
-    static int slotKey(SponsorSlot slot) {
-        return slot.type().ordinal() * 1_000
+    static int slotKey(SponsorSlots kinds, SponsorSlot slot) {
+        return kinds.all().indexOf(slot.type()) * 1_000
                 + (slot.stand() == null ? 0 : Math.floorMod(slot.stand().hashCode(), 999) + 1);
     }
 }

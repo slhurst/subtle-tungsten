@@ -85,7 +85,7 @@ final class WomensWinter {
 
     /**
      * Every woman in the pyramid's market a year older, moved towards her potential or away from it by her season and
-     * her club's coaching and pavilion, and some retire or, long without a side, drift out of the game. The sides
+     * her club's coaching and facilities, and some retire or, long without a side, drift out of the game. The sides
      * outside the pyramid stand still, as the men's amateurs do.
      */
     static Career develop(Career career, Map<Integer, Coaching> coaching, ClubDirectory repository,
@@ -107,7 +107,7 @@ final class WomensWinter {
             PlayerCondition condition = career.squads().conditions().get(player.id());
             int appearances = condition == null ? 0 : condition.appearances();
             int captained = condition == null ? 0 : condition.captained();
-            int facilities = contract == null ? 1 : clubs.ground(contract.clubId()).pavilion();
+            int facilities = contract == null ? 1 : clubs.ground(contract.clubId()).facilities();
             boolean fullTime = contract != null && contract.fullTime();
             Coaching coached = contract == null ? Coaching.STANDARD
                     : coaching.getOrDefault(contract.clubId(), Coaching.STANDARD);

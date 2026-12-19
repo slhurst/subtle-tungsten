@@ -13,15 +13,15 @@ class GlossaryTest {
     @Test
     void aSentenceEntryMustEndAsOne() {
         // The staff page follows the coaching entry with its next sentence, so one without a full stop would run on
-        assertThrows(IllegalArgumentException.class, () -> new Glossary("The driver coach brings on racecraft", "Drivers", LINES));
-        assertThrows(NullPointerException.class, () -> new Glossary(null, "Drivers", LINES));
-        assertDoesNotThrow(() -> new Glossary(CricketGlossary.GLOSSARY.coaching(), "Drivers", LINES));
-        assertDoesNotThrow(() -> new Glossary("The driver coach brings on racecraft. ", "Drivers", LINES), "a space after it is still one");
+        assertThrows(IllegalArgumentException.class, () -> new Glossary("The driver coach brings on racecraft", "Drivers", LINES, "factory"));
+        assertThrows(NullPointerException.class, () -> new Glossary(null, "Drivers", LINES, "factory"));
+        assertDoesNotThrow(() -> new Glossary(CricketGlossary.GLOSSARY.coaching(), "Drivers", LINES, "factory"));
+        assertDoesNotThrow(() -> new Glossary("The driver coach brings on racecraft. ", "Drivers", LINES, "factory"), "a space after it is still one");
     }
 
     @Test
     void everyEntryIsNeeded() {
-        assertThrows(NullPointerException.class, () -> new Glossary("The engineers set the car up.", null, LINES));
+        assertThrows(NullPointerException.class, () -> new Glossary("The engineers set the car up.", null, LINES, "factory"));
     }
 
     @Test

@@ -15,7 +15,8 @@ public final class CricketGlossary {
                     + "and the side's form in every match.",
             "Bowlers",
             share -> groundEffects(Groundkeeping.of(share)),
-            new Glossary.SponsorLines("keen to be seen at the cricket", "its founder played for the county in %d"));
+            new Glossary.SponsorLines("keen to be seen at the cricket", "its founder played for the county in %d"),
+            "pavilion");
 
     private CricketGlossary() {
     }

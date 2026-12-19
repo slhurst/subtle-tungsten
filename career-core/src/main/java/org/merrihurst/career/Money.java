@@ -93,7 +93,7 @@ public record Money(Map<Integer, ClubFinances> finances, Map<Integer, List<Spons
      */
     public Optional<String> sponsor(int clubId, SlotType type, int season) {
         return sponsorships.getOrDefault(clubId, List.of()).stream()
-                .filter(deal -> deal.slot().type() == type && deal.activeIn(season)).map(Sponsorship::sponsor)
+                .filter(deal -> deal.slot().type().equals(type) && deal.activeIn(season)).map(Sponsorship::sponsor)
                 .findFirst();
     }
 }

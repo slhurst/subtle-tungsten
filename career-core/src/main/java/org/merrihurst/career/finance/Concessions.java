@@ -46,7 +46,7 @@ public record Concessions(double foodAndDrink, double merchandise, boolean cater
         List<Sponsorship> active = deals.stream().filter(d -> d.activeIn(season)).toList();
         boolean caterer = active.stream().anyMatch(d -> caterer(d.sponsor()));
         boolean outfitter = active.stream()
-                .anyMatch(d -> d.slot().type() == SlotType.KIT && outfitter(d.sponsor()));
+                .anyMatch(d -> d.slot().type().equals(SlotType.KIT) && outfitter(d.sponsor()));
         // A popular club's supporters buy its shirt, and there are more of them to buy it
         return new Concessions(tier.cateringPerHead() * (caterer ? CATERER_LIFT : 1),
                 tier.merchandisePerHead() * popularity.factor() / Popularity.TYPICAL_FACTOR

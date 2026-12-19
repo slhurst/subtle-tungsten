@@ -56,13 +56,13 @@ class StadiumTest {
                 .start(BuildingProject.newStand("East", 800))
                 .start(BuildingProject.floodlights())
                 .start(BuildingProject.hospitality(4))
-                .start(BuildingProject.pavilion());
+                .start(BuildingProject.facilities());
         assertEquals(3_000, stadium.openCapacity());
         Ground built = finish(stadium).ground();
         assertEquals(3_800, built.capacity());
         assertTrue(built.floodlights());
         assertEquals(4, built.hospitalityBoxes());
-        assertEquals(2, built.pavilion());
+        assertEquals(2, built.facilities());
     }
 
     @Test
@@ -76,7 +76,7 @@ class StadiumTest {
         assertThrows(IllegalArgumentException.class, () -> stadium.start(BuildingProject.floodlights()));
         Ground best = new Ground(1, "Lights", List.of(), true, 5, 0, new CricketGround(PitchType.BALANCED, 70));
         assertFalse(Stadium.of(best).canStart(BuildingProject.floodlights()));
-        assertFalse(Stadium.of(best).canStart(BuildingProject.pavilion()));
+        assertFalse(Stadium.of(best).canStart(BuildingProject.facilities()));
         assertThrows(IllegalArgumentException.class, () -> BuildingProject.newStand(null, 5));
         assertThrows(IllegalArgumentException.class, () -> BuildingProject.hospitality(0));
     }
@@ -85,8 +85,8 @@ class StadiumTest {
     void costsAndTimesGrowWithSize() {
         assertTrue(BuildingProject.newStand("A", 2_000).cost(1) > BuildingProject.newStand("A", 1_000).cost(1));
         assertTrue(BuildingProject.newStand("A", 2_000).weeks(1) > BuildingProject.newStand("A", 1_000).weeks(1));
-        assertTrue(BuildingProject.pavilion().cost(4) > BuildingProject.pavilion().cost(1));
-        assertTrue(BuildingProject.pavilion().weeks(4) > BuildingProject.pavilion().weeks(1));
+        assertTrue(BuildingProject.facilities().cost(4) > BuildingProject.facilities().cost(1));
+        assertTrue(BuildingProject.facilities().weeks(4) > BuildingProject.facilities().weeks(1));
         assertTrue(BuildingProject.floodlights().cost(1) > BuildingProject.hospitality(1).cost(1));
         assertTrue(BuildingProject.floodlights().weeks(1) > BuildingProject.hospitality(1).weeks(1));
     }
@@ -112,7 +112,7 @@ class StadiumTest {
         assertEquals(BuildingProject.extendStand("North", 1_000), plan(Stadium.of(GROUND), rich, List.of(), grading));
         assertEquals(BuildingProject.floodlights(),
                 plan(Stadium.of(GROUND), rich, List.of(), new GroundRequirement(0, true, 2)));
-        assertEquals(BuildingProject.pavilion(),
+        assertEquals(BuildingProject.facilities(),
                 plan(Stadium.of(GROUND), rich, List.of(), new GroundRequirement(0, false, 2)));
         assertEquals(BuildingProject.extendStand("North", 600),
                 plan(Stadium.of(GROUND), rich, List.of(1.0, 0.2), GroundRequirement.NONE));
@@ -193,8 +193,8 @@ class StadiumTest {
         stadium = stadium.start(seats.project());
         assertEquals(BuildingProject.floodlights(), plan(stadium, rich, fills));
         stadium = stadium.start(BuildingProject.floodlights());
-        assertEquals(BuildingProject.pavilion(), plan(stadium, rich, fills));
-        stadium = stadium.start(BuildingProject.pavilion());
+        assertEquals(BuildingProject.facilities(), plan(stadium, rich, fills));
+        stadium = stadium.start(BuildingProject.facilities());
         assertEquals(BuildingProject.Kind.HOSPITALITY, plan(stadium, rich, fills).kind());
         stadium = stadium.start(plan(stadium, rich, fills));
         assertTrue(ComputerClubPolicy.building(stadium, rich, CountyPyramid.FOUR, 800_000, fills, GroundRequirement.NONE)

@@ -5,6 +5,7 @@ import org.merrihurst.career.model.Contract;
 import org.merrihurst.career.model.Division;
 import org.merrihurst.career.model.Ground;
 import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
+import org.merrihurst.subtletungsten.league.cricket.CricketSponsors;
 import org.merrihurst.subtletungsten.model.ground.CricketGround;
 import org.merrihurst.subtletungsten.model.pitch.PitchType;
 
@@ -49,7 +50,7 @@ final class TypicalSeason {
                 .mapToObj(i -> new Contract(i, 1, tier.averageWage(), 2000, division.professional()))
                 .toList();
         List<Sponsorship> deals = new ArrayList<>();
-        for (SponsorSlot slot : SponsorshipMarket.vacant(ground, deals, 1900)) {
+        for (SponsorSlot slot : SponsorshipMarket.vacant(ground, CricketSponsors.SLOTS, deals, 1900)) {
             Set<String> taken = deals.stream().map(Sponsorship::sponsor).collect(Collectors.toSet());
             SponsorOffer best = ComputerClubPolicy.bestOffer(SponsorshipMarket.offers(slot, division,
                     popularity, 0, taken, random)).orElseThrow();

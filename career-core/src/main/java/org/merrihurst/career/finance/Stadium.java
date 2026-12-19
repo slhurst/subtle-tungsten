@@ -45,7 +45,7 @@ public record Stadium(Ground ground, List<BuildingWork> works) {
             case EXTEND_STAND -> standExists;
             case FLOODLIGHTS -> !ground.floodlights();
             case HOSPITALITY -> true;
-            case PAVILION -> ground.pavilion() < BuildingProject.BEST_PAVILION;
+            case FACILITIES -> ground.facilities() < BuildingProject.BEST_FACILITIES;
         };
     }
 
@@ -58,7 +58,7 @@ public record Stadium(Ground ground, List<BuildingWork> works) {
             throw new IllegalArgumentException(ground.name() + " can't take " + project);
         }
         List<BuildingWork> all = new ArrayList<>(works);
-        all.add(new BuildingWork(project, project.weeks(ground.pavilion())));
+        all.add(new BuildingWork(project, project.weeks(ground.facilities())));
         return new Stadium(ground, all);
     }
 
@@ -92,7 +92,7 @@ public record Stadium(Ground ground, List<BuildingWork> works) {
     private static Ground finish(Ground ground, BuildingProject project) {
         List<Stand> stands = new ArrayList<>(ground.stands());
         boolean floodlights = ground.floodlights();
-        int pavilion = ground.pavilion();
+        int facilities = ground.facilities();
         int boxes = ground.hospitalityBoxes();
         switch (project.kind()) {
             case NEW_STAND -> stands.add(new Stand(project.stand(), project.amount()));
@@ -100,8 +100,8 @@ public record Stadium(Ground ground, List<BuildingWork> works) {
                     ? new Stand(s.name(), s.capacity() + project.amount()) : s);
             case FLOODLIGHTS -> floodlights = true;
             case HOSPITALITY -> boxes += project.amount();
-            case PAVILION -> pavilion++;
+            case FACILITIES -> facilities++;
         }
-        return new Ground(ground.clubId(), ground.name(), stands, floodlights, pavilion, boxes, ground.playing());
+        return new Ground(ground.clubId(), ground.name(), stands, floodlights, facilities, boxes, ground.playing());
     }
 }
