@@ -1,5 +1,6 @@
 package org.merrihurst.career;
 
+import org.merrihurst.career.motorsport.Careers;
 import org.merrihurst.career.sport.Sport;
 import org.junit.jupiter.api.Test;
 
@@ -15,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 
 class CareerHooksTest {
 
-    private static final Career FOUNDED = Worlds.founded();
+    private static final Career FOUNDED = Careers.founded();
 
     @Test
     void wagesAddUpOverEveryHook() {

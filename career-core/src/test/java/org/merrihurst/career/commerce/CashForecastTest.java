@@ -2,7 +2,6 @@ package org.merrihurst.career.commerce;
 
 import org.junit.jupiter.api.Test;
 import org.merrihurst.career.Career;
-import org.merrihurst.career.Worlds;
 import org.merrihurst.career.finance.Administration;
 import org.merrihurst.career.finance.BankLoan;
 import org.merrihurst.career.finance.Cash;
@@ -10,6 +9,7 @@ import org.merrihurst.career.finance.ClubFinances;
 import org.merrihurst.career.finance.Ledger;
 import org.merrihurst.career.finance.LedgerCategory;
 import org.merrihurst.career.finance.TierEconomics;
+import org.merrihurst.career.motorsport.Careers;
 
 import java.util.HashMap;
 import java.util.List;
@@ -20,7 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class CashForecastTest {
 
-    private static final Career START = Worlds.founded();
+    private static final Career START = Careers.founded();
     private static final int CLUB = START.userClub().orElseThrow();
     private static final TierEconomics TIER = TierEconomics.of(START.competition().divisions().get(CLUB));
 
@@ -53,7 +53,7 @@ class CashForecastTest {
 
     @Test
     void onceTheSeasonIsPlayedOnlyTheWinterAndTheMeritPaymentAreToCome() {
-        Career held = Worlds.endOfFirstSeason();
+        Career held = Careers.endOfFirstSeason();
 
         List<CashForecast.Week> weeks = CashForecast.weeks(held, held.userClub().orElseThrow());
 
@@ -65,7 +65,7 @@ class CashForecastTest {
 
     @Test
     void theLowestBalanceCountsNoMeritPayment() {
-        FinanceDesk.Report report = FinanceDesk.report(Worlds.endOfFirstSeason());
+        FinanceDesk.Report report = FinanceDesk.report(Careers.endOfFirstSeason());
 
         FinanceDesk.LowPoint low = report.lowPoint().orElseThrow();
 

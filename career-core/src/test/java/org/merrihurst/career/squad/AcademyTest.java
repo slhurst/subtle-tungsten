@@ -2,6 +2,7 @@ package org.merrihurst.career.squad;
 
 import org.junit.jupiter.api.Test;
 import org.merrihurst.career.model.LeaguePlayer;
+import org.merrihurst.career.motorsport.Careers;
 
 import java.util.List;
 import java.util.Random;
@@ -26,8 +27,8 @@ class AcademyTest {
 
     @Test
     void aYoungsterIsFoundAndTakenOutWhereverHeIs() {
-        LeaguePlayer first = SquadFixtures.batter(1, 40);
-        LeaguePlayer second = SquadFixtures.keeper(2, 35);
+        LeaguePlayer first = Careers.driver(1, 40);
+        LeaguePlayer second = Careers.driver(2, 35);
         Academy academy = new Academy(Map.of(3, List.of(first), 4, List.of(second)));
         assertEquals(OptionalInt.of(4), academy.clubOf(2));
         assertEquals(OptionalInt.empty(), academy.clubOf(9));
@@ -40,7 +41,7 @@ class AcademyTest {
     }
 
     @Test
-    void aYearInAnAcademyIsWorthMoreCricketTheMoreItIsBacked() {
+    void aYearInAnAcademyIsWorthMoreAppearancesTheMoreItIsBacked() {
         assertEquals(0, Academy.appearances(0, 24));
         assertEquals(12, Academy.appearances(1, 24));
         assertEquals(24, Academy.appearances(2, 24));
@@ -49,21 +50,21 @@ class AcademyTest {
 
     @Test
     void aComputerClubKeepsOnThoseWhoMayGrowIntoItsSide() {
-        LeaguePlayer player = SquadFixtures.batter(1, 40);
+        LeaguePlayer player = Careers.driver(1, 40);
         assertTrue(Academy.worthKeeping(aged(player, 20, 70), 75));
         assertFalse(Academy.worthKeeping(aged(player, 20, 69), 75));
     }
 
     @Test
     void youngstersLeaveTheAcademyAtTwenty() {
-        LeaguePlayer player = SquadFixtures.batter(1, 40);
+        LeaguePlayer player = Careers.driver(1, 40);
         assertFalse(Academy.leaving(aged(player, 19, 60)));
         assertTrue(Academy.leaving(aged(player, 20, 60)));
     }
 
     @Test
     void aPromotedYoungsterIsRememberedAsTheClubsOwnWhileHePlays() {
-        LeaguePlayer player = SquadFixtures.batter(1, 40);
+        LeaguePlayer player = Careers.driver(1, 40);
         Academy academy = new Academy(Map.of(3, List.of(player))).promoted(1, 3);
         assertEquals(List.of(), academy.of(3));
         assertTrue(academy.homeGrown(1, 3));
@@ -78,7 +79,7 @@ class AcademyTest {
         YoungPlayerGenerator generator = (prospect, _) -> {
             assertTrue(prospect.ability() <= prospect.potential());
             assertTrue(prospect.age() >= 16 && prospect.age() <= 17);
-            return SquadFixtures.batter(100, prospect.ability());
+            return Careers.driver(100, prospect.ability());
         };
         Random random = new Random(1);
         assertEquals(2, YouthIntake.intake(1, 0, 200_000, 0, generator, random).size());
@@ -93,7 +94,7 @@ class AcademyTest {
         java.util.Map<Integer, java.util.List<Integer>> byAge = new java.util.TreeMap<>();
         YoungPlayerGenerator generator = (prospect, _) -> {
             byAge.computeIfAbsent(prospect.age(), _ -> new java.util.ArrayList<>()).add(prospect.ability());
-            return SquadFixtures.batter(100, prospect.ability());
+            return Careers.driver(100, prospect.ability());
         };
         Random random = new Random(2);
         for (int club = 0; club < 50; club++) {

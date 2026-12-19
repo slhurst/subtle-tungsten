@@ -22,20 +22,21 @@ import org.merrihurst.career.model.Contract;
 import org.merrihurst.career.model.Division;
 import org.merrihurst.career.model.Fixture;
 import org.merrihurst.career.model.FixtureResult;
+import org.merrihurst.career.motorsport.Careers;
 import org.merrihurst.career.sport.Sport;
 
 class PlayerMovesTest {
 
-    private static final Career CAREER = Worlds.founded();
-    private static final Clubs CLUBS = new Clubs(Worlds.CLUBS, CAREER);
+    private static final Career CAREER = Careers.founded();
+    private static final Clubs CLUBS = new Clubs(Careers.CLUBS, CAREER);
 
     @Test
     void aSportWithoutAChampionshipOfPlayersMovesNoOne() {
+        Career none = CAREER.withSport(with(CAREER.sport(), PlayerChampionship.NONE));
         List<NewsItem> news = new ArrayList<>();
-        assertSame(CAREER, PlayerMoves.climb(CAREER, CAREER.competition().members(CAREER.sport().pyramid()), CLUBS,
-                news));
+        assertSame(none, PlayerMoves.climb(none, none.competition().members(none.sport().pyramid()), CLUBS, news));
         assertTrue(news.isEmpty());
-        CAREER.sport().pyramid().divisions().forEach(d -> assertTrue(Tables.players(CAREER, d).isEmpty()));
+        none.sport().pyramid().divisions().forEach(d -> assertTrue(Tables.players(none, d).isEmpty()));
     }
 
     @Test
@@ -102,7 +103,8 @@ class PlayerMovesTest {
 
             @Override
             public PointsRule points() {
-                return (event, finish, entrant) -> finish.won(entrant) ? 10 : 1;
+                return (event, finish, entrant) -> finish.won(entrant) ? 10
+                        : finish.entrants().contains(entrant) ? 1 : 0;
             }
         };
         Career kept = CAREER.withSport(with(CAREER.sport(), championship))
