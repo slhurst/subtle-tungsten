@@ -70,6 +70,9 @@ public record TicketPrices(SortedMap<CompetitionFormat, Long> byFormat) {
         return price;
     }
 
+    /**
+     * @return the prices with the format's changed, or added if the prices had none for it
+     */
     public TicketPrices with(CompetitionFormat format, long price) {
         SortedMap<CompetitionFormat, Long> prices = new TreeMap<>(byFormat);
         prices.put(format, price);

@@ -34,8 +34,10 @@ public final class TicketLimits {
      * @return the prices kept within what a club in the division may charge
      */
     public static TicketPrices clamped(Division division, TicketPrices prices) {
-        return prices.map((format, price) -> Math.clamp(price, cheapest(TicketPrices.usualPrice(division, format)),
-                dearest(TicketPrices.usualPrice(division, format))));
+        return prices.map((format, price) -> {
+            long usual = TicketPrices.usualPrice(division, format);
+            return Math.clamp(price, cheapest(usual), dearest(usual));
+        });
     }
 
     /**
