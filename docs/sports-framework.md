@@ -23,7 +23,7 @@ These were decided by Sam on 2026-12-18 and shouldn't be reopened without asking
 | 2. Drop save compatibility | Done | #410 |
 | 3. Generalise the event | In progress: phase 5's part left | #412, #417, #421, #422, #424, #427, #429, #430, #432 |
 | 4. Player and line-up seams | Done; the move of `Category` and `Difficulty` waits for phase 7 | #408, #414, #418, #419, #420, #423, #436, #440 |
-| 5. Separate the versus layer | Done: the core imports nothing from `league.versus` | #412 (package), #428, #431, #434, #438, #439, #441, #442, #443, #PRB |
+| 5. Separate the versus layer | Done: the core imports nothing from `league.versus` | #412 (package), #428, #431, #434, #438, #439, #441, #442, #443, #445 |
 | 6. Extensions | Done | #413, #416 |
 | 7. Module split | Not started | |
 | 8. Web | In progress: no cricket word left on the core's pages; cricket's own pages move in phase 7 | #425, #426, #433, #435, #437 |
@@ -414,7 +414,7 @@ Add what later phases need to know here: where a seam ended up different from th
   fixtures and the fixtures the women's give way to, and the cup's name ("Challenge Cup") is in the news and the
   press. A motorsport's structure would schedule a calendar of races with every team in each, have no cup
   (`cupRounds` of none), move no team, and heat no rivalries or heat them from close finishes on track.
-- **Who hosts is the structure's; the rest of `Sides` is cricket's** (#443, #PRB). `CompetitionStructure.host` says
+- **Who hosts is the structure's; the rest of `Sides` is cricket's** (#443, #445). `CompetitionStructure.host` says
   which entrant's ground an event is at (none at a neutral venue, and never one for a motorsport's races), `hosts`
   asks it of a club, and `billing` names an event as a fixture list does. `Fixture.opponents` gives the clubs a club
   plays, one in a match and the rest of the field in a race. With those, what still read two sides as home and away
