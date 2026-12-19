@@ -2,7 +2,7 @@
 
 This is a plan of work, written for whoever picks up the next piece of it. The aim is to refactor the career
 (`league.*` and `model.league`) so that its framework can run another sport, without changing how the cricket plays.
-Nothing in it is built yet. Update the status table and the notes at the end as phases land, and correct anything here
+Every phase has landed (see the status table); the notes at the end say where the code differs from the plan. Correct anything here
 that the code turns out to contradict.
 
 ## Decisions already made
@@ -22,12 +22,12 @@ These were decided by Sam on 2026-12-18 and shouldn't be reopened without asking
 | 1. Guard rails | Done | #409 |
 | 2. Drop save compatibility | Done | #410 |
 | 3. Generalise the event | Done | #412, #417, #421, #422, #424, #427, #429, #430, #432, #450, #452 |
-| 4. Player and line-up seams | Done; the move of `Category` and `Difficulty` waits for phase 7 | #408, #414, #418, #419, #420, #423, #436, #440 |
+| 4. Player and line-up seams | Done (`Category` and `Difficulty` moved to the core in #468) | #408, #414, #418, #419, #420, #423, #436, #440 |
 | 5. Separate the versus layer | Done: the core imports nothing from `league.versus` | #412 (package), #428, #431, #434, #438, #439, #441, #442, #443, #445 |
 | 6. Extensions | Done | #413, #416 |
 | 7. Module split | Done: `career-core` (see below for the cricket side) | #453, #455, #456, #457, #459, #461, #462, #463, #464, #465, #466, #467, #468, #469 |
-| 8. Web | In progress: no cricket word left on the core's pages; cricket's own pages move in phase 7 | #425, #426, #433, #435, #437 |
-| 9. Proof: a minimal motorsport | Done as far as it can be before phase 7: a career is founded with it and plays whole seasons through `CareerEngine`, with the market, the board and the money running; the core it runs on still holds the cricket allowances phase 7 cuts | #444, #447, #449, #451, #452, #454, #458, #460 |
+| 8. Web | Done: no cricket word on the core's pages (`CareerWordsTest`); cricket's own pages stay in the app, which phase 7 left as cricket's side | #425, #426, #433, #435, #437 |
+| 9. Proof: a minimal motorsport | Done: `career-core`'s own tests found a motorsport career and play whole seasons with the market, the board and the money running, and `CouplingTest` keeps it off the versus layer | #444, #447, #449, #451, #452, #454, #458, #460 |
 
 ## Where the code stood when this was written
 
