@@ -6,6 +6,7 @@ import org.merrihurst.subtletungsten.engine.RainForecast;
 import org.merrihurst.subtletungsten.engine.mind.MatchMinds;
 import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.cricket.CricketAthletes;
+import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.league.cricket.FixtureSetup;
 import org.merrihurst.subtletungsten.league.cricket.FixtureSide;
 import org.merrihurst.subtletungsten.league.cricket.FixtureSimulator;
@@ -55,20 +56,20 @@ class HomeAdvantageCalibrationTest {
     @Test
     void homeSidesWinTheirShareOfDecidedMatchesInEveryFormat() {
         int each = Integer.getInteger("calibration.home", 60);
-        for (CompetitionFormat format : CompetitionFormat.values()) {
+        for (CompetitionFormat format : CricketFormats.ALL) {
             // The short formats are quick to play, so they get a bigger sample than the four-day match
-            int fixtures = format == CompetitionFormat.FOUR_DAY ? each : each * 3;
+            int fixtures = format == CricketFormats.FOUR_DAY ? each : each * 3;
             double[] decided = play(format, fixtures);
             double share = decided[0] / (decided[0] + decided[1]);
             System.out.printf("HOME ADVANTAGE %-8s home wins %.3f of %d decided (of %d played)%n", format, share,
                     (int) (decided[0] + decided[1]), fixtures);
-            assertEquals(MatchMinds.HOME_SHARE, share, format == CompetitionFormat.FOUR_DAY ? 0.2 : 0.12, format.name());
+            assertEquals(MatchMinds.HOME_SHARE, share, format == CricketFormats.FOUR_DAY ? 0.2 : 0.12, format.name());
         }
     }
 
     /** @return the home wins and the away wins */
     private double[] play(CompetitionFormat format, int fixtures) {
-        Random random = new Random(31L * format.ordinal() + 5);
+        Random random = new Random(31L * format.rank() + 5);
         List<FixtureSetup> setups = new ArrayList<>();
         long id = 1;
         // Each pair plays twice, once at each side's ground, with fresh sides every few fixtures

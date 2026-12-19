@@ -16,6 +16,7 @@ league.career -> engine.moment.Stakes
 league.career -> engine.moment.Stands
 league.career -> league.cricket.CountyPyramid
 league.career -> league.cricket.CricketConditioning
+league.career -> league.cricket.CricketFormats
 league.career -> league.cricket.CricketLineUp
 league.career -> league.cricket.CricketStatBook
 league.career -> league.cricket.CricketTable
@@ -64,17 +65,21 @@ league.career -> repository.ClubRepository
 league.event -> league.cricket.FixtureSetup
 
 league.commerce -> engine.Groundkeeping
+league.commerce -> league.cricket.CricketFormats
 league.commerce -> model.pitch.PitchType
 league.commerce -> org.springframework.stereotype.Component
 league.commerce -> repository.CareerRepository
 league.commerce -> repository.ClubRepository
 
+league.competition -> league.cricket.CricketFormats
 league.competition -> model.Category
 
 league.finance -> engine.Groundkeeping
+league.finance -> league.cricket.CricketFormats
 league.finance -> model.Category
 league.finance -> model.Weather
 
+league.groundspeople -> league.cricket.CricketFormats
 league.groundspeople -> league.cricket.InningsScore
 league.groundspeople -> league.cricket.ScoreSummary
 league.groundspeople -> model.pitch.PitchRequest
@@ -86,6 +91,7 @@ league.market -> model.Difficulty
 
 league.records -> engine.moment.RecordBars
 league.records -> league.cricket.CricketFigures
+league.records -> league.cricket.CricketFormats
 league.records -> league.cricket.FixtureSimulator
 league.records -> league.cricket.InningsScore
 league.records -> league.cricket.ScoreSummary
@@ -104,8 +110,10 @@ league.records -> model.scorekeeping.Over
 league.records -> model.scorekeeping.PartOver
 
 league.squad -> league.cricket.CricketFigures
+league.squad -> league.cricket.CricketFormats
 
 league.versus -> league.cricket.CountyPyramid
+league.versus -> league.cricket.CricketFormats
 league.versus -> league.cricket.InningsScore
 league.versus -> league.cricket.ScoreSummary
 league.versus -> model.Category

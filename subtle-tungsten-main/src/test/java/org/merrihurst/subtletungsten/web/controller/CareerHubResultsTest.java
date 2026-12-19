@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.web.controller;
 
+import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.league.cricket.ScoreSummary;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.career.Career;
@@ -80,8 +81,8 @@ class CareerHubResultsTest {
     void eachOutcomeIsSaidAsItWentForTheUsersClub() {
         // A result keeps only that a match wasn't finished, which is a draw in a four-day match and no result in any
         // other, so each is shown in a match of a format it can happen in
-        Fixture fixture = own.stream().filter(f -> f.format() == CompetitionFormat.FOUR_DAY).findFirst().orElseThrow();
-        Fixture limited = own.stream().filter(f -> f.format() != CompetitionFormat.FOUR_DAY).findFirst()
+        Fixture fixture = own.stream().filter(f -> f.format() == CricketFormats.FOUR_DAY).findFirst().orElseThrow();
+        Fixture limited = own.stream().filter(f -> f.format() != CricketFormats.FOUR_DAY).findFirst()
                 .orElseThrow();
         assertEquals("No result text-bg-secondary", said(limited, Outcome.NO_RESULT));
         boolean home = Sides.home(fixture) == club;

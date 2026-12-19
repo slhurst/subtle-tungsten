@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.web.controller;
 
+import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.league.cricket.ScoreSummary;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.career.Career;
@@ -43,7 +44,7 @@ class CareerScorecardTest {
 
     @Test
     void aFourDaySidesInningsAreJoined() {
-        Fixture fixture = fixture(CompetitionFormat.FOUR_DAY);
+        Fixture fixture = fixture(CricketFormats.FOUR_DAY);
         int home = Sides.home(fixture);
         int away = Sides.away(fixture);
         FixtureResult result = result(fixture, Outcome.AWAY_WIN, "Won by 4 wickets",
@@ -54,7 +55,7 @@ class CareerScorecardTest {
 
     @Test
     void aLimitedOversInningsSaysItsOvers() {
-        Fixture fixture = fixture(CompetitionFormat.ONE_DAY);
+        Fixture fixture = fixture(CricketFormats.ONE_DAY);
         FixtureResult result = result(fixture, Outcome.HOME_WIN, "Won by 5 wickets",
                 innings(Sides.away(fixture), 230, 10, 290, false), innings(Sides.home(fixture), 231, 5, 278, false));
         assertEquals("231/5 (46.2 ov) v 230 (48.2 ov)", FixtureScores.of(fixture, result));
@@ -62,7 +63,7 @@ class CareerScorecardTest {
 
     @Test
     void aSideThatNeverBattedSaysSo() {
-        Fixture fixture = fixture(CompetitionFormat.T20);
+        Fixture fixture = fixture(CricketFormats.T20);
         FixtureResult result = result(fixture, Outcome.NO_RESULT, "No result",
                 innings(Sides.home(fixture), 80, 2, 40, false));
         assertEquals("80/2 (6.4 ov) v did not bat", FixtureScores.of(fixture, result));
@@ -70,7 +71,7 @@ class CareerScorecardTest {
 
     @Test
     void aResultKeptWithoutItsInningsShowsTheTotals() {
-        Fixture fixture = fixture(CompetitionFormat.FOUR_DAY);
+        Fixture fixture = fixture(CricketFormats.FOUR_DAY);
         FixtureResult result = new FixtureResult(fixture.id(), Outcome.DRAW.classify(fixture), List.of(), "Match drawn",
                 4, new ScoreSummary(new SideScore(400, 12, 0), new SideScore(350, 10, 0)));
         assertEquals("400/12 v 350/10", FixtureScores.of(fixture, result));
@@ -81,7 +82,7 @@ class CareerScorecardTest {
 
     @Test
     void theScorecardShowsEachInningsWithItsBestBattingAndBowling() {
-        Fixture fixture = fixture(CompetitionFormat.FOUR_DAY);
+        Fixture fixture = fixture(CricketFormats.FOUR_DAY);
         int home = Sides.home(fixture);
         int away = Sides.away(fixture);
         InningsScore first = new InningsScore(home, 245, 10, 500, false,
@@ -111,7 +112,7 @@ class CareerScorecardTest {
 
     @Test
     void onlyAFourthInningsHasATarget() {
-        Fixture fixture = fixture(CompetitionFormat.FOUR_DAY);
+        Fixture fixture = fixture(CricketFormats.FOUR_DAY);
         int home = Sides.home(fixture);
         int away = Sides.away(fixture);
         CareerScorecardController.ScorecardPage page = page(fixture, result(fixture, Outcome.AWAY_WIN,
@@ -123,7 +124,7 @@ class CareerScorecardTest {
 
     @Test
     void aLimitedOversScorecardNamesTheSidesAlone() {
-        Fixture fixture = fixture(CompetitionFormat.T20);
+        Fixture fixture = fixture(CricketFormats.T20);
         FixtureResult result = result(fixture, Outcome.HOME_WIN, "Won by 9 runs",
                 innings(Sides.home(fixture), 160, 7, 120, false), innings(Sides.away(fixture), 151, 9, 120, false));
         CareerScorecardController.ScorecardPage page = page(fixture, result);
@@ -134,7 +135,7 @@ class CareerScorecardTest {
 
     @Test
     void anAbandonedMatchHadNoInningsToKeep() {
-        Fixture fixture = fixture(CompetitionFormat.T20);
+        Fixture fixture = fixture(CricketFormats.T20);
         FixtureResult result = result(fixture, Outcome.ABANDONED, "Match abandoned without a ball bowled");
         assertFalse(page(fixture, result).noInnings());
     }

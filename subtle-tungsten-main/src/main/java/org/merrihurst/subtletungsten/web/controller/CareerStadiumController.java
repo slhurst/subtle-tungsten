@@ -2,12 +2,14 @@ package org.merrihurst.subtletungsten.web.controller;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import java.util.TreeMap;
 import org.merrihurst.subtletungsten.engine.ball.GroundCondition;
 import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.CareerService;
 import org.merrihurst.subtletungsten.league.commerce.GroundstaffService;
 import org.merrihurst.subtletungsten.league.commerce.Labels;
 import org.merrihurst.subtletungsten.league.commerce.TicketService;
+import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.league.versus.StadiumService;
 import org.merrihurst.subtletungsten.league.finance.BankLoan;
 import org.merrihurst.subtletungsten.league.finance.BuildingPlan;
@@ -130,7 +132,7 @@ public class CareerStadiumController {
                         .toList(),
                 CareerMoney.percent(BankLoan.ANNUAL_RATE), CareerMoney.pounds(report.balance()), CareerMoney.pounds(report.borrowingLimit()),
                 report.embargoed(), head, head != null, candidates, GroundspersonMarket.MOST_SEASONS,
-                MarketRules.SEVERANCE_SHARE, Arrays.stream(CompetitionFormat.values())
+                MarketRules.SEVERANCE_SHARE, CricketFormats.ALL.stream()
                         .map(f -> new StandingView(f.name(), TicketService.label(f),
                                 choices(staff.standing().get(f), "As it comes"))).toList()));
     }
@@ -175,8 +177,8 @@ public class CareerStadiumController {
     public ModelAndView askStanding(@RequestParam Map<String, String> form, HttpServletRequest request,
                                     HttpServletResponse response) {
         UUID clientId = clientSession.clientId(request, response);
-        Map<CompetitionFormat, PitchType> asked = new EnumMap<>(CompetitionFormat.class);
-        for (CompetitionFormat format : CompetitionFormat.values()) {
+        Map<CompetitionFormat, PitchType> asked = new TreeMap<>();
+        for (CompetitionFormat format : CricketFormats.ALL) {
             PitchType type = pitchType(form.get(format.name()));
             if (type != null) {
                 asked.put(format, type);

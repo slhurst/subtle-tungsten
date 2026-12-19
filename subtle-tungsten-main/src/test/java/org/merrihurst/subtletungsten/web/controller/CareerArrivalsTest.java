@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.web.controller;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.career.Decision;
 import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
+import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 
@@ -16,7 +17,7 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 class CareerArrivalsTest {
 
-    private static final Fixture FIXTURE = new Fixture(1, 2027, 1, CompetitionFormat.FOUR_DAY, CountyPyramid.ONE, 0, 1, 2,
+    private static final Fixture FIXTURE = new Fixture(1, 2027, 1, CricketFormats.FOUR_DAY, CountyPyramid.ONE, 0, 1, 2,
             false);
 
     @Test

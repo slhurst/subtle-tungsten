@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.groundspeople;
 
+import java.util.TreeMap;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.pitch.PitchRequest;
 import org.merrihurst.subtletungsten.model.pitch.PitchType;
@@ -48,7 +49,7 @@ public record PitchRequests(Map<Integer, Map<CompetitionFormat, PitchType>> stan
      */
     public PitchRequests withStanding(int clubId, CompetitionFormat format, PitchType type) {
         Map<Integer, Map<CompetitionFormat, PitchType>> all = new HashMap<>(standing);
-        Map<CompetitionFormat, PitchType> club = new EnumMap<>(CompetitionFormat.class);
+        Map<CompetitionFormat, PitchType> club = new TreeMap<>();
         club.putAll(standing.getOrDefault(clubId, Map.of()));
         if (type == null) {
             club.remove(format);

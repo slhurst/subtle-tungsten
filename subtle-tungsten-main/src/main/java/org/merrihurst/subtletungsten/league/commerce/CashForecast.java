@@ -1,7 +1,9 @@
 package org.merrihurst.subtletungsten.league.commerce;
 
+import java.util.TreeMap;
 import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
+import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.league.finance.AttendanceModel;
 import org.merrihurst.subtletungsten.league.finance.BankLoan;
 import org.merrihurst.subtletungsten.league.finance.ClubFinances;
@@ -113,7 +115,7 @@ public final class CashForecast {
         Concessions spend = Concessions.of(division,
                 career.money().popularity().getOrDefault(club, Popularity.ORDINARY),
                 career.money().sponsorships().getOrDefault(club, List.of()), career.season());
-        Map<CompetitionFormat, List<Commerce.Crowd>> held = new EnumMap<>(CompetitionFormat.class);
+        Map<CompetitionFormat, List<Commerce.Crowd>> held = new TreeMap<>();
         Map<Long, Commerce.Crowd> crowds = career.money().commerce().crowds();
         List<Fixture> toCome = new ArrayList<>();
         for (Fixture fixture : career.competition().fixtures()) {
@@ -132,7 +134,7 @@ public final class CashForecast {
                 .mapToDouble(c -> c.crowd() / AttendanceModel.formatDraw(e.getKey()))).average();
         for (Fixture fixture : toCome) {
             CompetitionFormat format = fixture.format();
-            int days = format == CompetitionFormat.FOUR_DAY ? 3 : 1;
+            int days = format == CricketFormats.FOUR_DAY ? 3 : 1;
             if (Sides.home(fixture) != club) {
                 travel.merge(fixture.week(), days * tier.awayTrip(), Long::sum);
                 continue;

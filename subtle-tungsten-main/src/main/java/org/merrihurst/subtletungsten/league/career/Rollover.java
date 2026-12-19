@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.league.career;
 import org.merrihurst.subtletungsten.league.board.SeasonOutcome;
 import org.merrihurst.subtletungsten.league.coaches.Coaching;
 import org.merrihurst.subtletungsten.league.competition.LeagueTable;
+import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.league.cricket.SeasonAwards;
 import org.merrihurst.subtletungsten.league.cricket.SeasonReview;
 import org.merrihurst.subtletungsten.league.finance.Ledger;
@@ -161,7 +162,7 @@ final class Rollover {
         news.addAll(developed.news());
 
         List<Fixture> fourDay = career.competition().fixtures().stream()
-                .filter(f -> !f.isCup() && f.format() == CompetitionFormat.FOUR_DAY).toList();
+                .filter(f -> !f.isCup() && f.format() == CricketFormats.FOUR_DAY).toList();
         List<SeasonDeduction> carried = career.competition().deductions().stream()
                 .filter(d -> d.season() > season).toList();
         List<Honour> honours = new ArrayList<>(career.competition().honours());

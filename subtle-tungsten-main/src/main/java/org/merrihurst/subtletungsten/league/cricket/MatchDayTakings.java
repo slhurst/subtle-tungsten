@@ -229,7 +229,7 @@ public final class MatchDayTakings implements IncomeSource {
         int away = Sides.away(fixture);
         boolean neutral = fixture.neutralVenue();
         long price = ticketPrice(career, clubs, fixture);
-        boolean fourDay = fixture.format() == CompetitionFormat.FOUR_DAY;
+        boolean fourDay = fixture.format() == CricketFormats.FOUR_DAY;
         int daysHeld = fourDay ? Math.max(1, result.daysPlayed()) : 1;
         boolean washedOut = result.daysPlayed() == 0;
         int capacity = capacity(clubs, fixture);

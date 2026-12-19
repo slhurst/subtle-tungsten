@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.league.versus;
 
 import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
+import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Fixture;
@@ -60,7 +61,7 @@ public final class SharedGrounds {
      * double-header
      */
     public static boolean doubleHeader(Fixture fixture) {
-        return !fixture.isCup() && fixture.format() == CompetitionFormat.T20;
+        return !fixture.isCup() && fixture.format() == CricketFormats.T20;
     }
 
     private static boolean clashes(Fixture fixture, int club, Map<Integer, Set<Integer>> busy,

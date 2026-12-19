@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.records;
 
+import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.league.cricket.ScoreSummary;
 import com.google.common.collect.ImmutableList;
 import org.junit.jupiter.api.Test;
@@ -53,45 +54,45 @@ class AchievementsTest {
 
     @Test
     void aWinByAnInningsCounts() {
-        assertEquals(EnumSet.of(Achievement.INNINGS_VICTORY), earned(CompetitionFormat.FOUR_DAY, Outcome.HOME_WIN,
+        assertEquals(EnumSet.of(Achievement.INNINGS_VICTORY), earned(CricketFormats.FOUR_DAY, Outcome.HOME_WIN,
                 "Us won by an innings and 3 runs", innings(US, 500, 5, 600), innings(THEM, 200, 10, 300),
                 innings(THEM, 297, 10, 400)));
     }
 
     @Test
     void theOtherSidesWinCountsForNothing() {
-        assertEquals(Set.of(), earned(CompetitionFormat.FOUR_DAY, Outcome.AWAY_WIN, "Them won by an innings and 3 runs",
+        assertEquals(Set.of(), earned(CricketFormats.FOUR_DAY, Outcome.AWAY_WIN, "Them won by an innings and 3 runs",
                 innings(THEM, 500, 5, 600), innings(US, 200, 10, 300), innings(US, 297, 10, 400)));
     }
 
     @Test
     void aSmallTotalDefendedInAFullT20Counts() {
         assertEquals(EnumSet.of(Achievement.DEFEND_UNDER_120, Achievement.BY_A_WHISKER),
-                earned(CompetitionFormat.T20, Outcome.HOME_WIN, "Us won by 4 runs", innings(US, 110, 7, 120),
+                earned(CricketFormats.T20, Outcome.HOME_WIN, "Us won by 4 runs", innings(US, 110, 7, 120),
                         innings(THEM, 106, 9, 120)));
-        assertEquals(Set.of(), earned(CompetitionFormat.T20, Outcome.HOME_WIN, "Us won by 20 runs (DLS method)",
+        assertEquals(Set.of(), earned(CricketFormats.T20, Outcome.HOME_WIN, "Us won by 20 runs (DLS method)",
                 innings(US, 80, 2, 60), innings(THEM, 60, 3, 60)), "an innings the rain cut short");
     }
 
     @Test
     void aMatchSettledAfterwardsWasNotWonInIt() {
-        assertEquals(Set.of(), earned(CompetitionFormat.T20, Outcome.HOME_WIN, "Match tied. Us won the super over",
+        assertEquals(Set.of(), earned(CricketFormats.T20, Outcome.HOME_WIN, "Match tied. Us won the super over",
                 innings(US, 110, 10, 100), innings(THEM, 110, 10, 100)));
     }
 
     @Test
     void chasesAndWicketMarginsCount() {
         assertEquals(EnumSet.of(Achievement.CHASE_300, Achievement.LAST_WICKET),
-                earned(CompetitionFormat.ONE_DAY, Outcome.HOME_WIN, "Us won by 1 wicket with 2 balls remaining",
+                earned(CricketFormats.ONE_DAY, Outcome.HOME_WIN, "Us won by 1 wicket with 2 balls remaining",
                         innings(THEM, 301, 6, 300), innings(US, 302, 9, 298)));
         assertEquals(EnumSet.of(Achievement.TEN_WICKETS),
-                earned(CompetitionFormat.ONE_DAY, Outcome.HOME_WIN, "Us won by 10 wickets", innings(THEM, 90, 10, 150),
+                earned(CricketFormats.ONE_DAY, Outcome.HOME_WIN, "Us won by 10 wickets", innings(THEM, 90, 10, 150),
                         innings(US, 91, 0, 80)));
     }
 
     @Test
     void winningAfterFollowingOnCounts() {
-        assertEquals(EnumSet.of(Achievement.FOLLOW_ON), earned(CompetitionFormat.FOUR_DAY, Outcome.HOME_WIN,
+        assertEquals(EnumSet.of(Achievement.FOLLOW_ON), earned(CricketFormats.FOUR_DAY, Outcome.HOME_WIN,
                 "Us won by 20 runs", innings(THEM, 500, 8, 600), innings(US, 200, 10, 300), innings(US, 450, 10, 700),
                 innings(THEM, 130, 10, 200)));
     }
@@ -104,7 +105,7 @@ class AchievementsTest {
                 List.of(new InningsScore.Batting(2, "B", 100, 50, true)),
                 List.of(new InningsScore.Bowling(3, "C", 24, 30, 7)));
         assertEquals(EnumSet.of(Achievement.DOUBLE_HUNDRED, Achievement.T20_HUNDRED, Achievement.SEVEN_WICKETS),
-                earned(CompetitionFormat.T20, Outcome.AWAY_WIN, "Them won by 3 wickets", ours, theirs));
+                earned(CricketFormats.T20, Outcome.AWAY_WIN, "Them won by 3 wickets", ours, theirs));
     }
 
     private static Team team(String name, long id) {
@@ -121,7 +122,7 @@ class AchievementsTest {
                 .innings(s[0] == 0 ? a : b, s[0] == 0 ? b : a, type).runs(s[1]).wickets(s[2]).build())
                 .collect(ImmutableList.toImmutableList());
         String summary = new Match(1, innings, a, b, type).result().summary();
-        return earned(CompetitionFormat.FOUR_DAY, Outcome.HOME_WIN, summary);
+        return earned(CricketFormats.FOUR_DAY, Outcome.HOME_WIN, summary);
     }
 
     @Test

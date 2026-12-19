@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.simulate;
 import org.merrihurst.subtletungsten.engine.RainForecast;
 import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.cricket.CricketAthletes;
+import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.league.cricket.FixtureSetup;
 import org.merrihurst.subtletungsten.league.cricket.FixtureSide;
 import org.merrihurst.subtletungsten.league.cricket.FixtureSimulator;
@@ -57,8 +58,8 @@ public final class FixtureBenchmark {
             throw new IllegalArgumentException("There must be at least one match and one round");
         }
         List<CompetitionFormat> formats = args.length > 2
-                ? Arrays.stream(args[2].split(",")).map(CompetitionFormat::valueOf).toList()
-                : List.of(CompetitionFormat.values());
+                ? Arrays.stream(args[2].split(",")).map(CricketFormats::named).toList()
+                : CricketFormats.ALL;
         FixtureSimulator simulator = new FixtureSimulator(new RainForecast());
         PlayerGenerator players = new PlayerGenerator(CricketAthletes.INSTANCE);
         SplittableRandom random = new SplittableRandom(42);

@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.web.controller;
 
+import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.league.cricket.InningsScore;
 import org.merrihurst.subtletungsten.league.cricket.ScoreSummary;
 import org.merrihurst.subtletungsten.league.cricket.SideScore;
@@ -58,6 +59,6 @@ final class FixtureScores {
     }
 
     static boolean isLimitedOvers(Fixture fixture) {
-        return fixture.format() != CompetitionFormat.FOUR_DAY;
+        return fixture.format() != CricketFormats.FOUR_DAY;
     }
 }

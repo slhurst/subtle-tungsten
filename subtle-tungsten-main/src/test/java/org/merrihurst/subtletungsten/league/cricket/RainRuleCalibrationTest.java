@@ -167,7 +167,7 @@ class RainRuleCalibrationTest {
 
     private Sample sample(MatchType type, Category category, int innings) {
         int overs = type.getMaxOvers();
-        CompetitionFormat format = type == MatchType.FIFTY_OVER ? CompetitionFormat.ONE_DAY : CompetitionFormat.T20;
+        CompetitionFormat format = type == MatchType.FIFTY_OVER ? CricketFormats.ONE_DAY : CricketFormats.T20;
         Sample sample = new Sample(new double[overs + 1][WICKETS + 1], new int[overs + 1][WICKETS + 1]);
         Random random = new Random(List.of(MatchType.values()).indexOf(type));
         List<FixtureSetup> setups = new ArrayList<>();

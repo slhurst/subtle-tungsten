@@ -9,6 +9,7 @@ import org.merrihurst.subtletungsten.engine.moment.Occasion;
 import org.merrihurst.subtletungsten.engine.moment.Stakes;
 import org.merrihurst.subtletungsten.engine.moment.Stands;
 import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
+import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.league.cricket.MatchDayTakings;
 import org.merrihurst.subtletungsten.league.finance.AttendanceModel;
 import org.merrihurst.subtletungsten.league.finance.BuildingProject;
@@ -189,7 +190,7 @@ public class CareerOccasions implements Occasions {
         String player = match.playerTeam().name();
         boolean usersClubAtHome = career.userClub().isPresent() && career.userClub().getAsInt() == home;
         boolean playerAtHome = player.equals(homeClub.name()) || (!player.equals(awayClub.name()) && usersClubAtHome);
-        boolean t20 = fixture.format() == CompetitionFormat.T20;
+        boolean t20 = fixture.format() == CricketFormats.T20;
         Occasion.Colours homeColours = new Occasion.Colours(homeClub.colour(), homeClub.trim(),
                 shirtSponsor(career, home, t20));
         Occasion.Colours awayColours = new Occasion.Colours(awayClub.colour(), awayClub.trim(),

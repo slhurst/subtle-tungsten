@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.league.career;
 import org.merrihurst.subtletungsten.league.competition.LeagueTable;
 import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
 import org.merrihurst.subtletungsten.league.cricket.CricketConditioning;
+import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.league.event.EventPlayer;
 import org.merrihurst.subtletungsten.league.event.PlayedFixture;
 import org.merrihurst.subtletungsten.league.finance.ClubFinances;
@@ -460,7 +461,7 @@ public final class WomensSeason {
         List<Honour> honours = new ArrayList<>(competition.honours());
         honours.add(new Honour(career.season(), champions, competition.cup().winner(), movement.moves()));
         List<Fixture> fourDay = competition.fixtures().stream()
-                .filter(f -> !f.isCup() && f.format() == CompetitionFormat.FOUR_DAY).toList();
+                .filter(f -> !f.isCup() && f.format() == CricketFormats.FOUR_DAY).toList();
         // A side that went into administration late on starts the next season down
         Competition next = new Competition(divisions, List.of(), List.of(), competition.deductions().stream()
                 .filter(d -> d.season() > career.season()).toList(), CupState.start(), fourDay,

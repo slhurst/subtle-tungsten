@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.finance;
 
+import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Division;
 
@@ -38,19 +39,11 @@ public record TicketPrices(long fourDay, long oneDay, long t20) {
     }
 
     public long price(CompetitionFormat format) {
-        return switch (format) {
-            case FOUR_DAY -> fourDay;
-            case ONE_DAY -> oneDay;
-            case T20 -> t20;
-        };
+        return CricketFormats.pick(format, fourDay, oneDay, t20);
     }
 
     public TicketPrices with(CompetitionFormat format, long price) {
-        return switch (format) {
-            case FOUR_DAY -> new TicketPrices(price, oneDay, t20);
-            case ONE_DAY -> new TicketPrices(fourDay, price, t20);
-            case T20 -> new TicketPrices(fourDay, oneDay, price);
-        };
+        return CricketFormats.pick(format, new TicketPrices(price, oneDay, t20), new TicketPrices(fourDay, price, t20), new TicketPrices(fourDay, oneDay, price));
     }
 
     /**
@@ -58,7 +51,7 @@ public record TicketPrices(long fourDay, long oneDay, long t20) {
      */
     public TicketPrices map(ToLongBiFunction<CompetitionFormat, Long> change) {
         TicketPrices changed = this;
-        for (CompetitionFormat format : CompetitionFormat.values()) {
+        for (CompetitionFormat format : CricketFormats.ALL) {
             changed = changed.with(format, change.applyAsLong(format, price(format)));
         }
         return changed;

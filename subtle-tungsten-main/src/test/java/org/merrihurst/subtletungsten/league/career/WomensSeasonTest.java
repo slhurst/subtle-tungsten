@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.league.career;
 
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.league.versus.CupRound;
 import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
 import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
@@ -31,7 +32,7 @@ class WomensSeasonTest {
         Career career = Worlds.founded();
         Competition women = career.women().competition();
         // Ten sides in each division meet once in each of the three formats
-        assertEquals(4 * 45 * CompetitionFormat.values().length, women.fixtures().size());
+        assertEquals(4 * 45 * CricketFormats.ALL.size(), women.fixtures().size());
         for (Fixture fixture : women.fixtures()) {
             assertTrue(fixture.id() >= Women.FIRST_FIXTURE_ID);
             assertEquals(Category.WOMEN, fixture.division().category());
@@ -70,7 +71,7 @@ class WomensSeasonTest {
         assertTrue(cup.over());
         assertNotEquals(0, cup.winner());
         List<Fixture> ties = women.fixtures().stream().filter(Fixture::isCup).toList();
-        assertTrue(ties.stream().allMatch(t -> t.format() == CompetitionFormat.ONE_DAY));
+        assertTrue(ties.stream().allMatch(t -> t.format() == CricketFormats.ONE_DAY));
         Fixture last = ties.stream().filter(t -> t.cupRound() == CupRound.FINAL.number()).findFirst().orElseThrow();
         assertTrue(last.neutralVenue());
         assertTrue(ties.stream().anyMatch(t -> t.cupRound() == 1 && ClubIds.clubOf(Sides.home(t)) >= ClubIds.FIRST_AMATEUR),

@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.league.versus;
 
 import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
 import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
+import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Division;
@@ -60,7 +61,7 @@ public class CupDraw {
         List<Fixture> fixtures = new ArrayList<>(ties);
         for (int i = 0; i < ties; i++) {
             fixtures.add(new Fixture(firstFixtureId + i, season, SeasonCalendar.cupWeek(round.number()),
-                    CompetitionFormat.ONE_DAY, null, round.number(), hat.get(2 * i), hat.get(2 * i + 1),
+                    CricketFormats.ONE_DAY, null, round.number(), hat.get(2 * i), hat.get(2 * i + 1),
                     round == CupRound.FINAL));
         }
         return new CupRoundDraw(round, fixtures, hat.subList(2 * ties, hat.size()));

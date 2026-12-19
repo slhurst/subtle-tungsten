@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.competition;
 
+import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
@@ -51,11 +52,7 @@ public final class SeasonCalendar {
      * @return the weeks that can hold a round of the format, in order
      */
     public static List<Integer> leagueWeeks(CompetitionFormat format, boolean professional) {
-        return switch (format) {
-            case FOUR_DAY -> professional ? FOUR_DAY : SEMI_PRO_FOUR_DAY;
-            case ONE_DAY -> professional ? ONE_DAY : SEMI_PRO_ONE_DAY;
-            case T20 -> professional ? T20 : SEMI_PRO_T20;
-        };
+        return CricketFormats.pick(format, professional ? FOUR_DAY : SEMI_PRO_FOUR_DAY, professional ? ONE_DAY : SEMI_PRO_ONE_DAY, professional ? T20 : SEMI_PRO_T20);
     }
 
     /**
@@ -91,11 +88,7 @@ public final class SeasonCalendar {
         if (fixture.isCup()) {
             return new MatchDays(women ? DayOfWeek.TUESDAY : DayOfWeek.WEDNESDAY, 1, false);
         }
-        return switch (fixture.format()) {
-            case FOUR_DAY -> new MatchDays(professional ? DayOfWeek.MONDAY : DayOfWeek.FRIDAY, 4, false);
-            case ONE_DAY -> new MatchDays(women && professional ? DayOfWeek.SATURDAY : DayOfWeek.SUNDAY, 1, false);
-            case T20 -> new MatchDays(professional ? DayOfWeek.FRIDAY : DayOfWeek.SATURDAY, 1, true);
-        };
+        return CricketFormats.pick(fixture.format(), new MatchDays(professional ? DayOfWeek.MONDAY : DayOfWeek.FRIDAY, 4, false), new MatchDays(women && professional ? DayOfWeek.SATURDAY : DayOfWeek.SUNDAY, 1, false), new MatchDays(professional ? DayOfWeek.FRIDAY : DayOfWeek.SATURDAY, 1, true));
     }
 
     /**

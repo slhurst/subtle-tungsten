@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.records;
 
+import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 
 /**
@@ -26,10 +27,6 @@ public enum RecordKind {
     }
 
     public int floor(CompetitionFormat format) {
-        return switch (format) {
-            case FOUR_DAY -> fourDay;
-            case ONE_DAY -> oneDay;
-            case T20 -> t20;
-        };
+        return CricketFormats.pick(format, fourDay, oneDay, t20);
     }
 }

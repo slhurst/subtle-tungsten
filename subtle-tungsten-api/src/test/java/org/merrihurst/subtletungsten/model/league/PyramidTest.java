@@ -26,6 +26,11 @@ class PyramidTest {
     private static final Division WOMENS = new Division("WOMENS", "Women's Series", "Women's", true, 1,
             Category.WOMEN, FEEDER, null, 3);
 
+    /**
+     * A motorsport's one format: a race, which is never drawn.
+     */
+    static final CompetitionFormat RACE = new CompetitionFormat("RACE", 0, false);
+
     static final Pyramid LADDER = new Pyramid(List.of(FORMULA, FEEDER, KARTS, WOMENS));
 
     @Test

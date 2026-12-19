@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.league.records;
 
 import org.merrihurst.subtletungsten.league.board.UserSeason;
+import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.league.cricket.FixtureSimulator;
 import org.merrihurst.subtletungsten.league.cricket.InningsScore;
 import org.merrihurst.subtletungsten.league.cricket.ScoreSummary;
@@ -115,7 +116,7 @@ public final class Achievements {
                     if (b.runs() >= DOUBLE_HUNDRED) {
                         earned.add(Achievement.DOUBLE_HUNDRED);
                     }
-                    if (b.runs() >= HUNDRED && fixture.format() == CompetitionFormat.T20) {
+                    if (b.runs() >= HUNDRED && fixture.format() == CricketFormats.T20) {
                         earned.add(Achievement.T20_HUNDRED);
                     }
                 });
@@ -146,11 +147,11 @@ public final class Achievements {
         if (innings.size() == 2) {
             InningsScore first = innings.getFirst();
             // An innings the rain cut short is no defence of a small total
-            if (fixture.format() == CompetitionFormat.T20 && first.clubId() == side && first.runs() < DEFENDED
+            if (fixture.format() == CricketFormats.T20 && first.clubId() == side && first.runs() < DEFENDED
                     && (first.balls() >= T20_BALLS || first.wickets() == 10)) {
                 earned.add(Achievement.DEFEND_UNDER_120);
             }
-            if (fixture.format() == CompetitionFormat.ONE_DAY && innings.getLast().clubId() == side
+            if (fixture.format() == CricketFormats.ONE_DAY && innings.getLast().clubId() == side
                     && innings.getLast().runs() >= CHASED) {
                 earned.add(Achievement.CHASE_300);
             }

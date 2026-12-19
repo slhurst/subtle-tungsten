@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.league.squad;
 
 import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
+import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 
@@ -25,6 +26,6 @@ public final class SeasonDays {
      * @return the fixture's last day. A one-day fixture, or a washed out one, ends the day it starts
      */
     public static int end(Fixture fixture, int daysPlayed) {
-        return start(fixture) + (fixture.format() == CompetitionFormat.FOUR_DAY ? Math.max(0, daysPlayed - 1) : 0);
+        return start(fixture) + (fixture.format() == CricketFormats.FOUR_DAY ? Math.max(0, daysPlayed - 1) : 0);
     }
 }

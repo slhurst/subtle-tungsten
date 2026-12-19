@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.league.versus;
 
 import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
 import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
+import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
@@ -43,7 +44,7 @@ public class SeasonScheduler {
         // The four-day match's home side last season, which the other formats' follow from.
         Map<Pair, Integer> lastHome = new HashMap<>();
         for (Fixture fixture : previousSeason) {
-            if (!fixture.isCup() && fixture.format() == CompetitionFormat.FOUR_DAY) {
+            if (!fixture.isCup() && fixture.format() == CricketFormats.FOUR_DAY) {
                 lastHome.put(Pair.of(Sides.home(fixture), Sides.away(fixture)), Sides.home(fixture));
             }
         }
@@ -60,7 +61,7 @@ public class SeasonScheduler {
                 throw new IllegalArgumentException(division.inSentence() + " has too many clubs: " + clubs.size());
             }
             Map<Pair, Integer> homes = balancedHomes(clubs, lastHome, random);
-            for (CompetitionFormat format : CompetitionFormat.values()) {
+            for (CompetitionFormat format : CricketFormats.ALL) {
                 drafts.addAll(rounds(division, format, clubs, homes, rivalries, random));
             }
         }
@@ -96,7 +97,7 @@ public class SeasonScheduler {
             for (Pair pair : round) {
                 int home = homes.get(pair);
                 int away = home == pair.first() ? pair.second() : pair.first();
-                boolean reversed = format == CompetitionFormat.ONE_DAY;
+                boolean reversed = format == CricketFormats.ONE_DAY;
                 drafts.add(new Draft(week, format, division, reversed ? away : home, reversed ? home : away));
             }
         }

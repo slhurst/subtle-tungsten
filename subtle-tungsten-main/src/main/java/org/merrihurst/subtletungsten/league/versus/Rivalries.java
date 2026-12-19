@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.league.versus;
 
 import org.merrihurst.subtletungsten.league.competition.LeagueTable;
 import org.merrihurst.subtletungsten.league.competition.Standing;
+import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.league.cricket.InningsScore;
 import org.merrihurst.subtletungsten.league.cricket.ScoreSummary;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
@@ -250,7 +251,7 @@ public record Rivalries(List<Heat> heat) {
             return last.wickets() >= 10 - CLOSE_WICKETS;
         }
         int margin = Math.abs(card.home().runs() - card.away().runs());
-        return margin <= (fixture.format() == CompetitionFormat.FOUR_DAY ? CLOSE_FOUR_DAY_RUNS : CLOSE_RUNS);
+        return margin <= (fixture.format() == CricketFormats.FOUR_DAY ? CLOSE_FOUR_DAY_RUNS : CLOSE_RUNS);
     }
 
     private static int geographic(int low, int high, List<Rivalry> geography) {

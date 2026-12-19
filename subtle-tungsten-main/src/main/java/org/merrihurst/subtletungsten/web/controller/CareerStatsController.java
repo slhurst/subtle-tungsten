@@ -8,6 +8,7 @@ import org.merrihurst.subtletungsten.league.career.Clubs;
 import org.merrihurst.subtletungsten.league.career.SquadDesk;
 import org.merrihurst.subtletungsten.league.career.WomensSeason;
 import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
+import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.league.cricket.SeasonStats;
 import org.merrihurst.subtletungsten.league.squad.CareerLine;
 import org.merrihurst.subtletungsten.model.Category;
@@ -152,7 +153,7 @@ public class CareerStatsController {
         String shown = division == null ? CUP : division.name();
         String chosen = only == null ? "" : only.name();
         List<Choice> formats = Stream.concat(Stream.of((CompetitionFormat) null),
-                        Stream.of(CompetitionFormat.values()))
+                        CricketFormats.ALL.stream())
                 .map(f -> new Choice(href(shown, f == null ? "" : f.name()),
                         f == null ? "All formats" : SquadController.format(f), f == only))
                 .toList();
@@ -237,7 +238,7 @@ public class CareerStatsController {
             return null;
         }
         try {
-            return CompetitionFormat.valueOf(asked);
+            return CricketFormats.named(asked);
         } catch (IllegalArgumentException e) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No format " + asked);
         }

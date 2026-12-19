@@ -9,6 +9,7 @@ import org.merrihurst.subtletungsten.league.career.Tables;
 import org.merrihurst.subtletungsten.league.career.WomensSeason;
 import org.merrihurst.subtletungsten.league.competition.LeagueTable;
 import org.merrihurst.subtletungsten.league.competition.PointsSystem;
+import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.league.versus.PromotionRelegation;
 import org.merrihurst.subtletungsten.league.competition.Standing;
 import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
@@ -175,7 +176,7 @@ public class CareerTablesController {
     }
 
     static List<Scoring> scoring(PointsSystem points) {
-        return Arrays.stream(CompetitionFormat.values()).map(format -> {
+        return CricketFormats.ALL.stream().map(format -> {
             PointsSystem.FormatPoints worth = points.of(format);
             return new Scoring(SquadController.format(format), worth.win(), worth.tie(),
                     format.canBeDrawn(), worth.draw(), worth.washedOut());

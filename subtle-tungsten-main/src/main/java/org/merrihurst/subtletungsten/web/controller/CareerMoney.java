@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.web.controller;
 
 import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.commerce.TicketService;
+import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.league.finance.TicketPrices;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.springframework.http.HttpStatus;
@@ -56,7 +57,7 @@ final class CareerMoney {
      */
     static String ticketPrices(Career career, int club) {
         TicketPrices prices = career.money().ticketPrices(club, career.competition().divisions().get(club));
-        return Arrays.stream(CompetitionFormat.values())
+        return CricketFormats.ALL.stream()
                 .map(f -> TicketService.label(f) + " " + pounds(prices.price(f)))
                 .collect(Collectors.joining(", "));
     }

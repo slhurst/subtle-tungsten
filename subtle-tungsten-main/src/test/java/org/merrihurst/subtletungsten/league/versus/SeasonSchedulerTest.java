@@ -8,6 +8,7 @@ import org.merrihurst.subtletungsten.model.league.*;
 import java.time.DayOfWeek;
 import java.util.*;
 import java.util.stream.Collectors;
+import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.merrihurst.subtletungsten.league.competition.Leagues.ids;
@@ -70,18 +71,18 @@ class SeasonSchedulerTest {
 
     @Test
     void theCalendarHasNoClashes() {
-        for (CompetitionFormat format : CompetitionFormat.values()) {
+        for (CompetitionFormat format : CricketFormats.ALL) {
             assertEquals(11, SeasonCalendar.leagueWeeks(format, true).size());
             assertEquals(11, SeasonCalendar.leagueWeeks(format, false).size());
         }
-        Set<Integer> midweek = new HashSet<>(SeasonCalendar.leagueWeeks(CompetitionFormat.FOUR_DAY, true));
+        Set<Integer> midweek = new HashSet<>(SeasonCalendar.leagueWeeks(CricketFormats.FOUR_DAY, true));
         for (CupRound round : CupRound.values()) {
             assertTrue(midweek.add(SeasonCalendar.cupWeek(round.number())));
         }
         SeasonCalendar.reserveWeeks().forEach(week -> assertTrue(midweek.add(week)));
         assertEquals(SeasonCalendar.WEEKS, midweek.size());
-        List<Integer> semiProFourDay = SeasonCalendar.leagueWeeks(CompetitionFormat.FOUR_DAY, false);
-        for (CompetitionFormat format : List.of(CompetitionFormat.ONE_DAY, CompetitionFormat.T20)) {
+        List<Integer> semiProFourDay = SeasonCalendar.leagueWeeks(CricketFormats.FOUR_DAY, false);
+        for (CompetitionFormat format : List.of(CricketFormats.ONE_DAY, CricketFormats.T20)) {
             assertTrue(Collections.disjoint(semiProFourDay, SeasonCalendar.leagueWeeks(format, false)));
         }
     }
@@ -96,7 +97,7 @@ class SeasonSchedulerTest {
         for (int club : ids(49, 70)) {
             assertEquals(15, homeMatches(fixtures, club));
         }
-        for (CompetitionFormat format : CompetitionFormat.values()) {
+        for (CompetitionFormat format : CricketFormats.ALL) {
             List<Fixture> one = fixtures.stream().filter(fixture -> fixture.format() == format).toList();
             for (int club : ids(1, 48)) {
                 long homes = homeMatches(one, club);
@@ -104,11 +105,11 @@ class SeasonSchedulerTest {
             }
         }
         Map<String, Integer> fourDayHome = fixtures.stream()
-                .filter(fixture -> fixture.format() == CompetitionFormat.FOUR_DAY)
+                .filter(fixture -> fixture.format() == CricketFormats.FOUR_DAY)
                 .collect(Collectors.toMap(SeasonSchedulerTest::pair, Sides::home));
         for (Fixture fixture : fixtures) {
             boolean sameGround = Sides.home(fixture) == fourDayHome.get(pair(fixture));
-            assertEquals(fixture.format() != CompetitionFormat.ONE_DAY, sameGround);
+            assertEquals(fixture.format() != CricketFormats.ONE_DAY, sameGround);
         }
     }
 
@@ -151,11 +152,11 @@ class SeasonSchedulerTest {
         List<Fixture> lopsided = new ArrayList<>();
         for (int i = 1; i <= 12; i++) {
             for (int j = i + 1; j <= 12; j++) {
-                lopsided.add(new Fixture(lopsided.size(), 2026, 1, CompetitionFormat.FOUR_DAY, CountyPyramid.ONE, 0, i, j,
+                lopsided.add(new Fixture(lopsided.size(), 2026, 1, CricketFormats.FOUR_DAY, CountyPyramid.ONE, 0, i, j,
                         false));
             }
         }
-        lopsided.add(new Fixture(999, 2026, 3, CompetitionFormat.ONE_DAY, null, 1, 2, 1, false));
+        lopsided.add(new Fixture(999, 2026, 3, CricketFormats.ONE_DAY, null, 1, 2, 1, false));
         List<Fixture> next = scheduler.schedule(2027, Map.of(CountyPyramid.ONE, ids(1, 12)), List.of(), lopsided, 1,
                 new Random(1));
         for (int club : ids(1, 12)) {
@@ -170,7 +171,7 @@ class SeasonSchedulerTest {
             for (Fixture fixture : season(seed)) {
                 // The National League's four-day weeks have no holiday among them.
                 boolean semiProFourDay = !fixture.division().professional()
-                        && fixture.format() == CompetitionFormat.FOUR_DAY;
+                        && fixture.format() == CricketFormats.FOUR_DAY;
                 if (!semiProFourDay && derbies.stream()
                         .anyMatch(rivalry -> rivalry.between(Sides.home(fixture), Sides.away(fixture)))) {
                     assertTrue(SeasonCalendar.holidayWeeks().contains(fixture.week()), fixture.toString());
@@ -194,10 +195,10 @@ class SeasonSchedulerTest {
 
     @Test
     void theNationalLeaguePlaysAtWeekends() {
-        Fixture fourDay = new Fixture(1, 2027, 2, CompetitionFormat.FOUR_DAY, CountyPyramid.ONE, 0, 1, 2, false);
-        Fixture t20 = new Fixture(2, 2027, 8, CompetitionFormat.T20, CountyPyramid.ONE, 0, 1, 2, false);
-        Fixture oneDay = new Fixture(3, 2027, 1, CompetitionFormat.ONE_DAY, CountyPyramid.ONE, 0, 1, 2, false);
-        Fixture cup = new Fixture(4, 2027, 3, CompetitionFormat.ONE_DAY, null, 1, 1, 2, false);
+        Fixture fourDay = new Fixture(1, 2027, 2, CricketFormats.FOUR_DAY, CountyPyramid.ONE, 0, 1, 2, false);
+        Fixture t20 = new Fixture(2, 2027, 8, CricketFormats.T20, CountyPyramid.ONE, 0, 1, 2, false);
+        Fixture oneDay = new Fixture(3, 2027, 1, CricketFormats.ONE_DAY, CountyPyramid.ONE, 0, 1, 2, false);
+        Fixture cup = new Fixture(4, 2027, 3, CricketFormats.ONE_DAY, null, 1, 1, 2, false);
         assertEquals(DayOfWeek.MONDAY, SeasonCalendar.matchDays(fourDay, true).first());
         assertEquals(DayOfWeek.FRIDAY, SeasonCalendar.matchDays(fourDay, false).first());
         assertEquals(4, SeasonCalendar.matchDays(fourDay, false).days());

@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.finance;
 
+import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.model.Weather;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 
@@ -92,7 +93,7 @@ public final class AttendanceModel {
         if (match.cup()) {
             demand *= 1.1;
         }
-        if (match.floodlights() && match.format() != CompetitionFormat.FOUR_DAY) {
+        if (match.floodlights() && match.format() != CricketFormats.FOUR_DAY) {
             demand *= 1.15;
         }
         return demand;
@@ -142,7 +143,7 @@ public final class AttendanceModel {
      */
     public static MatchDay typicalDay(CompetitionFormat format, Support support, long price, int capacity) {
         MatchDay day = MatchDay.of(format, support, support, price, capacity);
-        return format == CompetitionFormat.T20 ? day.withDay(DayOfWeek.SATURDAY, false) : day;
+        return format == CricketFormats.T20 ? day.withDay(DayOfWeek.SATURDAY, false) : day;
     }
 
     /**
@@ -179,21 +180,15 @@ public final class AttendanceModel {
      * @return how many a format draws against a T20, on an ordinary day of it
      */
     public static double formatDraw(CompetitionFormat format) {
-        return switch (format) {
-            case T20 -> 1;
-            case ONE_DAY -> 0.7;
-            case FOUR_DAY -> 0.25;
-        };
+        return CricketFormats.pick(format, 0.25, 0.7, 1.0);
     }
 
     private static double formatFactor(MatchDay match) {
-        return switch (match.format()) {
-            case T20, ONE_DAY -> formatDraw(match.format());
-            case FOUR_DAY -> {
-                double factor = formatDraw(CompetitionFormat.FOUR_DAY) * FOUR_DAY_PROFILE[Math.min(match.dayOfMatch(), FOUR_DAY_PROFILE.length - 1)];
-                yield match.lastDay() && !match.resultPossible() ? factor * DEAD_LAST_DAY : factor;
-            }
-        };
+        if (!match.format().equals(CricketFormats.FOUR_DAY)) {
+            return formatDraw(match.format());
+        }
+        double factor = formatDraw(CricketFormats.FOUR_DAY) * FOUR_DAY_PROFILE[Math.min(match.dayOfMatch(), FOUR_DAY_PROFILE.length - 1)];
+        return match.lastDay() && !match.resultPossible() ? factor * DEAD_LAST_DAY : factor;
     }
 
     private static double dayFactor(MatchDay match) {

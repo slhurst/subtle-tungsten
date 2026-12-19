@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.squad;
 
+import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 
 import java.util.random.RandomGenerator;
@@ -25,10 +26,6 @@ public final class Availability {
         if (fixture.isCup()) {
             return 0.7;
         }
-        return switch (fixture.format()) {
-            case FOUR_DAY -> 0.8;
-            case ONE_DAY -> 0.92;
-            case T20 -> 0.95;
-        };
+        return CricketFormats.pick(fixture.format(), 0.8, 0.92, 0.95);
     }
 }

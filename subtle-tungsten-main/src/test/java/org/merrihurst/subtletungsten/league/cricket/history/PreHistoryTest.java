@@ -5,6 +5,7 @@ import org.jooq.impl.DSL;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.cricket.CricketAthletes;
+import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.league.history.History;
 import org.merrihurst.subtletungsten.persistence.AthleteCodec;
 import org.merrihurst.subtletungsten.league.competition.ClubMove;
@@ -143,8 +144,8 @@ class PreHistoryTest {
         assertNotEquals(PointsSystem.STANDARD, season(1960).points());
         assertEquals(2, season(1890).points().fourDay().win());
         // The one-day game and the T20 join the table when they are invented, and then count in it
-        assertEquals(0, Era.of(1904).formats().stream().filter(f -> f != CompetitionFormat.FOUR_DAY).count());
-        assertEquals(List.of(CompetitionFormat.FOUR_DAY, CompetitionFormat.ONE_DAY), Era.of(1905).formats());
+        assertEquals(0, Era.of(1904).formats().stream().filter(f -> f != CricketFormats.FOUR_DAY).count());
+        assertEquals(List.of(CricketFormats.FOUR_DAY, CricketFormats.ONE_DAY), Era.of(1905).formats());
         assertEquals(3, Era.of(1935).formats().size());
     }
 

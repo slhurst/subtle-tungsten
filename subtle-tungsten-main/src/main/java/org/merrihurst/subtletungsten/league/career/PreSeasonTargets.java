@@ -1,9 +1,11 @@
 package org.merrihurst.subtletungsten.league.career;
 
+import java.util.TreeMap;
 import org.merrihurst.subtletungsten.league.board.Board;
 import org.merrihurst.subtletungsten.league.board.ClubOutlook;
 import org.merrihurst.subtletungsten.league.board.JobMarket;
 import org.merrihurst.subtletungsten.league.board.SeasonTargets;
+import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.league.finance.ClubFinances;
 import org.merrihurst.subtletungsten.league.finance.Concessions;
 import org.merrihurst.subtletungsten.league.finance.FinanceEngine;
@@ -107,9 +109,9 @@ final class PreSeasonTargets implements PreSeasonStep {
     private static Map<CompetitionFormat, Integer> usualHomeDays(Career career, Division division) {
         long sides = career.competition().divisions().values().stream().filter(d -> d == division).count();
         int home = (int) ((sides - 1) / 2);
-        Map<CompetitionFormat, Integer> days = new EnumMap<>(CompetitionFormat.class);
-        for (CompetitionFormat format : CompetitionFormat.values()) {
-            days.put(format, format == CompetitionFormat.FOUR_DAY ? 4 * home : home);
+        Map<CompetitionFormat, Integer> days = new TreeMap<>();
+        for (CompetitionFormat format : CricketFormats.ALL) {
+            days.put(format, format == CricketFormats.FOUR_DAY ? 4 * home : home);
         }
         return days;
     }
@@ -124,8 +126,8 @@ final class PreSeasonTargets implements PreSeasonStep {
             if (fixture.season() != career.season() || fixture.isCup() || fixture.neutralVenue()) {
                 continue;
             }
-            days.computeIfAbsent(Sides.home(fixture), _ -> new EnumMap<>(CompetitionFormat.class))
-                    .merge(fixture.format(), fixture.format() == CompetitionFormat.FOUR_DAY ? 4 : 1, Integer::sum);
+            days.computeIfAbsent(Sides.home(fixture), _ -> new TreeMap<>())
+                    .merge(fixture.format(), fixture.format() == CricketFormats.FOUR_DAY ? 4 : 1, Integer::sum);
         }
         return days;
     }

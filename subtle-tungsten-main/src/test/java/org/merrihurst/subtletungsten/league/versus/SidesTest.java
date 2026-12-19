@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.league.versus;
 
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
+import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 
@@ -12,9 +13,9 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class SidesTest {
 
-    private static final Fixture MATCH = new Fixture(1, 2000, 1, CompetitionFormat.ONE_DAY, CountyPyramid.ONE, 0, 7, 9,
+    private static final Fixture MATCH = new Fixture(1, 2000, 1, CricketFormats.ONE_DAY, CountyPyramid.ONE, 0, 7, 9,
             false);
-    private static final Fixture RACE = new Fixture(2, 2000, 1, CompetitionFormat.ONE_DAY, CountyPyramid.ONE, 0,
+    private static final Fixture RACE = new Fixture(2, 2000, 1, CricketFormats.ONE_DAY, CountyPyramid.ONE, 0,
             List.of(7, 9, 11), false);
 
     @Test

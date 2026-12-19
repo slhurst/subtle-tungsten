@@ -35,7 +35,7 @@ class SeasonReviewTest {
     }
 
     private static Fixture fixture(long id, Division division) {
-        return new Fixture(id, CAREER.season(), 1, CompetitionFormat.ONE_DAY, division, division == null ? 1 : 0, 1,
+        return new Fixture(id, CAREER.season(), 1, CricketFormats.ONE_DAY, division, division == null ? 1 : 0, 1,
                 2, false);
     }
 
@@ -141,7 +141,7 @@ class SeasonReviewTest {
     void anotherSeasonsFiguresDoNotCount() {
         int a = player(0);
         FixtureResult result = result(1, performance(a, 1, 40, 40, 0, 0));
-        Fixture earlier = new Fixture(1, CAREER.season() - 1, 1, CompetitionFormat.ONE_DAY, CountyPyramid.ONE, 0, 1, 2,
+        Fixture earlier = new Fixture(1, CAREER.season() - 1, 1, CricketFormats.ONE_DAY, CountyPyramid.ONE, 0, 1, 2,
                 false);
         Career career = CAREER.withSquads(CAREER.squads().withRecords(CareerRecord.after(Map.of(), earlier, result)));
         SeasonReview review = SeasonReview.of(career, Map.of());
