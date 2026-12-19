@@ -193,8 +193,8 @@ public final class SquadDesk {
 
     /**
      * The user's pick for a fixture, if there is one and it can still be played: everyone in it is on the roster, fit and
-     * free that day, and the sport would field it (cricket's overseas limit, say). A change since it was picked (a signing, an injury) can spoil it, in
-     * which case the computer picks, rather than the match failing.
+     * free that day, and the sport would field it (cricket's overseas limit, say). A change since it was picked (a
+     * signing, an injury) can spoil it, in which case the computer picks, rather than the match failing.
      */
     static Optional<Selection> chosen(Career career, Fixture fixture, List<Candidate> roster) {
         Selection selection = career.squads().desk().picks().get(fixture.id());
@@ -290,7 +290,8 @@ public final class SquadDesk {
         try {
             selection = new Selection(squad.stream().limit(Squad.MAX_PLAYERS).toList(), batting, keeper, captain);
         } catch (IllegalArgumentException e) {
-            throw new IllegalArgumentException("The wicketkeeper must be in the XI");
+            // The specialist or captain isn't in the XI, which the selection says
+            throw new IllegalArgumentException(e.getMessage(), e);
         }
         problem(selection, roster, fixture, career.sport().lineUp()).ifPresent(why -> {
             throw new IllegalArgumentException(why);

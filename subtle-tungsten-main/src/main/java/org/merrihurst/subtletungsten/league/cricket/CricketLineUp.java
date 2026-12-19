@@ -12,6 +12,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Function;
 import java.util.random.RandomGenerator;
@@ -88,7 +89,8 @@ public final class CricketLineUp implements LineUp {
                 .map(c -> Cricketer.player(c.player())
                         .withForm(CricketConditioning.INSTANCE.matchForm(c.condition(), random)))
                 .toList();
-        Team team = new Team(players, name, id, players.get(xi.indexOf(selection.specialistId())));
+        Integer keeper = Objects.requireNonNull(selection.specialistId(), "A cricket XI needs a wicketkeeper");
+        Team team = new Team(players, name, id, players.get(xi.indexOf(keeper)));
         return team.captainedBy(selection.captainId() == null ? Team.bestCaptain(players)
                 : players.get(xi.indexOf(selection.captainId())));
     }
