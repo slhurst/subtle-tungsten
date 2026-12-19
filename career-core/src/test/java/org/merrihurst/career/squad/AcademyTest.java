@@ -41,7 +41,7 @@ class AcademyTest {
     }
 
     @Test
-    void aYearInAnAcademyIsWorthMoreCricketTheMoreItIsBacked() {
+    void aYearInAnAcademyIsWorthMoreAppearancesTheMoreItIsBacked() {
         assertEquals(0, Academy.appearances(0, 24));
         assertEquals(12, Academy.appearances(1, 24));
         assertEquals(24, Academy.appearances(2, 24));
