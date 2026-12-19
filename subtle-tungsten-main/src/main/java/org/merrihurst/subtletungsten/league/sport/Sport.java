@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.league.sport;
 import java.util.List;
 import java.util.Objects;
 
+import org.merrihurst.subtletungsten.league.competition.CompetitionStructure;
 import org.merrihurst.subtletungsten.league.competition.TableRules;
 import org.merrihurst.subtletungsten.league.extension.Extension;
 import org.merrihurst.subtletungsten.league.squad.Conditioning;
@@ -18,11 +19,12 @@ import org.merrihurst.subtletungsten.model.league.Pyramid;
  * <p>
  * A career carries its sport ({@link org.merrihurst.subtletungsten.league.career.Career#sport}), which isn't saved:
  * the app knows which sport it plays and gives it back to a career it reads. A motorsport's would hold a ladder of
- * series as its pyramid, a championship's points as its table, two drivers and a reserve as its line-up, and a car's
- * development among its extensions.
+ * series as its pyramid, a calendar of races and no cup as its structure, a championship's points as its table, two
+ * drivers and a reserve as its line-up, and a car's development among its extensions.
  *
  * @param name       what the sport is called, for messages
  * @param pyramid    the divisions a career's clubs play in
+ * @param structure  how its competitions are made up: the season's fixtures, the cup, and moving between divisions
  * @param table      how a division's table is counted and its ties broken
  * @param players    how a player develops and ages
  * @param conditioning what playing does to a player's form, tiredness and fitness
@@ -32,13 +34,14 @@ import org.merrihurst.subtletungsten.model.league.Pyramid;
  * @param glossary   the words the pages borrow
  * @param extensions the sport's own state on a career, every slot a save may hold
  */
-public record Sport(String name, Pyramid pyramid, TableRules table, PlayerModel players, Conditioning conditioning,
-                    LineUp lineUp, AthleteGenerator athletes, StatBook statBook, Glossary glossary,
+public record Sport(String name, Pyramid pyramid, CompetitionStructure structure, TableRules table,
+                    PlayerModel players, Conditioning conditioning, LineUp lineUp, AthleteGenerator athletes, StatBook statBook, Glossary glossary,
                     List<Extension<?>> extensions) {
 
     public Sport {
         Objects.requireNonNull(name, "name");
         Objects.requireNonNull(pyramid, "pyramid");
+        Objects.requireNonNull(structure, "structure");
         Objects.requireNonNull(table, "table");
         Objects.requireNonNull(players, "players");
         Objects.requireNonNull(conditioning, "conditioning");

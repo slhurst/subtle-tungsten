@@ -1,15 +1,14 @@
 package org.merrihurst.subtletungsten.league.career;
 
 import org.merrihurst.subtletungsten.engine.moment.Stakes;
-import org.merrihurst.subtletungsten.league.versus.CupRound;
 import org.merrihurst.subtletungsten.match.MatchService;
 import org.merrihurst.subtletungsten.match.MatchSetup;
 import org.merrihurst.subtletungsten.model.Difficulty;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
-import org.merrihurst.subtletungsten.repository.CareerRepository;
 import org.merrihurst.subtletungsten.repository.CareerRepository.Change;
+import org.merrihurst.subtletungsten.repository.CareerRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
@@ -152,7 +151,7 @@ public class CareerService {
 
     static String context(Career career, Fixture fixture) {
         if (fixture.isCup()) {
-            return "The Cup · " + CupRound.of(fixture.cupRound()).label();
+            return "The Cup · " + career.sport().structure().cupRoundLabel(fixture.cupRound());
         }
         Stakes stakes = FixtureStakes.of(career, fixture);
         String riding = stakes.equals(FixtureStakes.TITLE) ? " · the title in reach"

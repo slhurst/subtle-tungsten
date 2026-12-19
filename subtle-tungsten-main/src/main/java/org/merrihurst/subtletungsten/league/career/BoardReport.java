@@ -2,7 +2,7 @@ package org.merrihurst.subtletungsten.league.career;
 
 import org.merrihurst.subtletungsten.league.board.Appointment;
 import org.merrihurst.subtletungsten.league.board.SeasonTargets;
-import org.merrihurst.subtletungsten.league.versus.CupRound;
+import org.merrihurst.subtletungsten.league.competition.CompetitionStructure;
 import org.merrihurst.subtletungsten.league.competition.Standing;
 import org.merrihurst.subtletungsten.league.market.MarketBook;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
@@ -71,9 +71,10 @@ public record BoardReport(int confidence, SeasonTargets targets, int position, i
         factors.add(new Factor("Crowds", standing.played() == 0 ? "No gates yet"
                 : crowd >= 1 ? "Better than the club usually draws" : "Smaller than the club usually draws",
                 standing.played() == 0 ? 0 : crowd > 1.05 ? 1 : crowd < 0.95 ? -1 : 0));
-        String target = CupRound.of(Math.clamp(targets.cupRound(), 1, CupRound.values().length)).label().toLowerCase();
+        CompetitionStructure structure = career.sport().structure();
+        String target = structure.cupRoundLabel(Math.clamp(targets.cupRound(), 1, structure.cupRounds())).toLowerCase();
         factors.add(new Factor("Cup", cup == 0 ? "They'd like to reach the " + target
-                : "Reached the " + CupRound.of(Math.clamp(cup, 1, CupRound.values().length)).label().toLowerCase()
+                : "Reached the " + structure.cupRoundLabel(Math.clamp(cup, 1, structure.cupRounds())).toLowerCase()
                 + "; they'd like the " + target, cup == 0 ? 0 : cup >= targets.cupRound() ? 1 : 0));
         return Optional.of(new BoardReport(held.get().confidence(), targets, standing.position(), clubs,
                 standing.played(), wages, factors));

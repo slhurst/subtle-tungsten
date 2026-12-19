@@ -1,16 +1,15 @@
 package org.merrihurst.subtletungsten.league.career;
 
-import org.merrihurst.subtletungsten.league.versus.CupRound;
 import org.merrihurst.subtletungsten.league.competition.LeagueTable;
-import org.merrihurst.subtletungsten.league.versus.Rivalries;
 import org.merrihurst.subtletungsten.league.squad.SeasonDays;
+import org.merrihurst.subtletungsten.league.versus.Rivalries;
 import org.merrihurst.subtletungsten.league.versus.Sides;
-import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
+import org.merrihurst.subtletungsten.model.Category;
+import org.merrihurst.subtletungsten.model.league.Classification;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
-import org.merrihurst.subtletungsten.model.league.Classification;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -88,7 +87,7 @@ public final class Press {
         String ground = names.ground(Clubs.groundOwner(fixture)).name();
         String cup = ClubIds.categoryOf(club) == Category.WOMEN ? "Women's Cup" : "Challenge Cup";
         String competition = fixture.isCup()
-                ? "the " + cup + " " + CupRound.of(fixture.cupRound()).label().toLowerCase(Locale.ROOT)
+                ? "the " + cup + " " + before.sport().structure().cupRoundLabel(fixture.cupRound()).toLowerCase(Locale.ROOT)
                 : fixture.division().inSentence();
         List<String> text = new ArrayList<>();
         text.add((fixture.neutralVenue() ? home + " meet " + away : home + " host " + away) + " at " + ground + " in "
@@ -99,7 +98,7 @@ public final class Press {
             text.add(us + " are " + place(table, club) + ", " + them + " " + place(table, opponent) + ".");
         }
         if (fixture.isCup()) {
-            text.add(fixture.cupRound() == CupRound.FINAL.number() ? "The cup is on the line."
+            text.add(before.sport().structure().isFinal(fixture.cupRound()) ? "The cup is on the line."
                     : "Lose, and the cup is over for another year.");
         } else {
             fights.stream().findFirst().ifPresent(fight -> text.add(switch (fight) {
@@ -120,13 +119,13 @@ public final class Press {
         }
         describe(ours).ifPresent(form -> text.add(us + " " + form + "."));
         describe(theirs).ifPresent(form -> text.add(them + " " + form + "."));
-        return new Preview(fixture.id(), fixture.week(), headline(fixture, fights, rivalry, us, them),
+        return new Preview(fixture.id(), fixture.week(), headline(before, fixture, fights, rivalry, us, them),
                 String.join(" ", text));
     }
 
-    private static String headline(Fixture fixture, Set<FixtureStakes.Fight> fights, int rivalry, String us,
-                                   String them) {
-        if (fixture.isCup() && fixture.cupRound() == CupRound.FINAL.number()) {
+    private static String headline(Career before, Fixture fixture, Set<FixtureStakes.Fight> fights, int rivalry,
+                                   String us, String them) {
+        if (fixture.isCup() && before.sport().structure().isFinal(fixture.cupRound())) {
             return pick(fixture, "A day for silverware", "Final call for " + us);
         }
         if (fights.contains(FixtureStakes.Fight.TITLE)) {
@@ -166,7 +165,7 @@ public final class Press {
         List<String> said = new ArrayList<>();
         if (fixture.isCup()) {
             if (won) {
-                said.add(fixture.cupRound() == CupRound.FINAL.number() ? us + " have their hands on the cup."
+                said.add(before.sport().structure().isFinal(fixture.cupRound()) ? us + " have their hands on the cup."
                         : pick(fixture, "The cup run goes on.", us + " march on."));
             } else if (lost) {
                 said.add(pick(fixture, "The cup dream is over.", "No more cup cricket for " + us + " this year."));

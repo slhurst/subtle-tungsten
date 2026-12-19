@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.league.career;
 
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.league.cricket.CricketCompetitions;
 import org.merrihurst.subtletungsten.league.versus.CupRound;
 import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
 import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
@@ -67,7 +68,7 @@ class WomensSeasonTest {
         Career career = Worlds.endOfFirstSeason();
         Competition women = career.women().competition();
         CupState cup = women.cup();
-        assertTrue(cup.over());
+        assertTrue(cup.over(CupRound.values().length));
         assertNotEquals(0, cup.winner());
         List<Fixture> ties = women.fixtures().stream().filter(Fixture::isCup).toList();
         assertTrue(ties.stream().allMatch(t -> t.format() == CompetitionFormat.ONE_DAY));
@@ -76,21 +77,21 @@ class WomensSeasonTest {
         assertTrue(ties.stream().anyMatch(t -> t.cupRound() == 1 && ClubIds.clubOf(Sides.home(t)) >= ClubIds.FIRST_AMATEUR),
                 "amateur women's sides start it");
         women.divisions().forEach((side, division) -> assertTrue(
-                cup.reached().getOrDefault(side, 0) >= WomensSeason.joining(division).number(), side + " entered"));
+                cup.reached().getOrDefault(side, 0) >= CricketCompetitions.joining(division).number(), side + " entered"));
         assertEquals(32, ties.stream().filter(t -> t.cupRound() == CupRound.THIRD.number()).count() * 2);
         assertEquals(cup.winner(), Worlds.afterFirstSeason().women().competition().honours().getLast().cupWinner());
     }
 
     @Test
     void eachRoundOfTheWomensCupLeavesTheMensNumbersFromTheThird() {
-        assertEquals(24, WomensSeason.survivors(CupRound.FIRST_QUALIFYING, 48));
-        assertEquals(12, WomensSeason.survivors(CupRound.SECOND_QUALIFYING, 24));
-        assertEquals(20, WomensSeason.survivors(CupRound.FIRST, 32));
-        assertEquals(22, WomensSeason.survivors(CupRound.SECOND, 30));
-        assertEquals(16, WomensSeason.survivors(CupRound.THIRD, 32));
-        assertEquals(1, WomensSeason.survivors(CupRound.FINAL, 2));
+        assertEquals(24, CricketCompetitions.survivors(CupRound.FIRST_QUALIFYING, 48));
+        assertEquals(12, CricketCompetitions.survivors(CupRound.SECOND_QUALIFYING, 24));
+        assertEquals(20, CricketCompetitions.survivors(CupRound.FIRST, 32));
+        assertEquals(22, CricketCompetitions.survivors(CupRound.SECOND, 30));
+        assertEquals(16, CricketCompetitions.survivors(CupRound.THIRD, 32));
+        assertEquals(1, CricketCompetitions.survivors(CupRound.FINAL, 2));
         // Never more ties than half the entrants
-        assertEquals(22, WomensSeason.survivors(CupRound.FIRST, 44));
+        assertEquals(22, CricketCompetitions.survivors(CupRound.FIRST, 44));
     }
 
     @Test
