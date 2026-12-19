@@ -587,6 +587,13 @@ Add what later phases need to know here: where a seam ended up different from th
   the groundspeople's winter), which phase 7 cuts before the motorsport moves to `career-core`'s tests; and the
   `IncomeSource` still takes the app's `Clubs`.
 - **Fixed since:**
+  - **A club's coaches are the sport's.** `Sport.coachRoles` (`coaches.CoachRoles`) is a head coach, who lifts the
+    side's form, and the others, each a `model.CoachRole` that names itself ("Batting coach") and what it brings on
+    ("Batting comes on"); `Coaching` keeps each role's points, which the sport's player model asks of the roles it
+    knows (cricket's `CricketCoaches`, the head, batting and bowling coaches as before, drawn in the same order). A
+    save writes a role by its key, as it wrote the enum (`persistence.CoachRoleKeys`). The motorsport has a team
+    manager and a race engineer. Whom the medical staff's line speaks of (`Glossary.tired`, cricket's bowlers) is the
+    glossary's, and the core's other messages no longer say XI or wicketkeeper.
   - **A career's points are the sport's** (`Sport.points`, a `PointsRule`), which `Tables` counts a division by;
     cricket's is `PointsSystem.STANDARD`, as `Tables.POINTS` was. A run-in asks the rule for the most an event pays
     (`PointsRule.most`), not cricket's win. `PointsSystem` itself, a field for each of cricket's formats, is

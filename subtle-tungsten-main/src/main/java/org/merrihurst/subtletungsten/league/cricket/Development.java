@@ -1,7 +1,6 @@
 package org.merrihurst.subtletungsten.league.cricket;
 
 import org.merrihurst.career.coaches.Coaching;
-import org.merrihurst.career.model.CoachRole;
 import org.merrihurst.career.model.LeaguePlayer;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
@@ -118,11 +117,11 @@ public final class Development {
         int bowlingPotential = bowler ? player.potential()
                 : Math.min(player.potential(), bowling.overallRating() + SECONDARY_ROOM);
         int battingChange = change(batting.overallRating(), battingPotential, age,
-                bat, coaching, coached.growth(CoachRole.BATTING), random);
+                bat, coaching, coached.growth(CricketCoaches.BATTING), random);
         int bowlingChange = change(bowling.overallRating(), bowlingPotential, age, ball, coaching,
-                coached.growth(CoachRole.BOWLING), random);
+                coached.growth(CricketCoaches.BOWLING), random);
         FieldingAttributes fielding = before.fielding();
-        double head = coached.growth(CoachRole.HEAD);
+        double head = coached.growth(CricketCoaches.HEAD);
         int fieldingChange = change(fielding.fielding(), Math.max(player.potential(), fielding.fielding()), age,
                 FIELDING_PEAK, 0.6, coaching / 2, head, random);
         int keepingChange = before.wicketkeeper() ? change(fielding.keeping(),

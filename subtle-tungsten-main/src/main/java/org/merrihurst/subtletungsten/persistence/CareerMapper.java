@@ -92,6 +92,7 @@ public final class CareerMapper {
             .addModule(CompactRecords.module())
             .addModule(Divisions.module(SPORT.pyramid()))
             .addModule(Formats.module(SPORT.formats()))
+            .addModule(CoachRoleKeys.module(SPORT.coachRoles()))
             .addModule(AthleteCodec.cricket())
             .addModule(ExtensionStates.module(SPORT.extensions()))
             // Cricket brings no ledger lines of its own yet, so the career's are all there are

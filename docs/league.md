@@ -376,7 +376,8 @@ their potential sooner and keep them in better form. The coaching spending is wh
 
 **Who they are** (`Coach`, `CoachContract` in `career.model`):
 
-- A name, an age, a role (`CoachRole`: head, batting or bowling) and a skill from 1 to 100. They're generated with
+- A name, an age, a role (a `CoachRole` of the sport's `CoachRoles`, cricket's `CricketCoaches`: head, batting or
+  bowling) and a skill from 1 to 100. They're generated with
   the career, from their own generator (`Purpose.COACHES`), and their names are checked against the players' and the
   groundspeople's.
 - Skill rises a little each winter until about 50, then falls, and they retire in their sixties. A few newcomers of
@@ -384,7 +385,7 @@ their potential sooner and keep them in better form. The coaching spending is wh
 
 **What they cost.** A coach's wage follows their skill against what's usual at the club's level, as a groundsperson's
 does (`CoachMarket.demand`): the role's share of the division's standard coaching spending, scaled by the square of
-their skill against the usual skill. The head coach's share is 3/7 and the other two 2/7 each, so a club whose three
+their skill against the usual skill. The head coach has three shares and each other coach two, so 3/7 and 2/7 each, so a club whose three
 coaches are of the usual skill pays the standard coaching line. The coaching line of the
 staff budget (`StaffBudget.coaching`) is kept equal to the coaches' wages, so the ledger, the forecast and anything
 else that reads the line still see what the club spends; the user sets it not as a figure but by whom they

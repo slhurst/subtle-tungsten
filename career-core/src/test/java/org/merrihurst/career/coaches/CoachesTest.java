@@ -14,10 +14,13 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class CoachesTest {
-    private static final Coach HEAD = new Coach(1, "Ann Head", 45, CoachRole.HEAD, 60);
-    private static final Coach BAT = new Coach(2, "Bob Bat", 40, CoachRole.BATTING, 50);
-    private static final Coach FREE_BAT = new Coach(3, "Cal Bat", 40, CoachRole.BATTING, 70);
-    private static final Coach FREE_BAT_TOO = new Coach(4, "Dee Bat", 40, CoachRole.BATTING, 40);
+    private static final CoachRole MANAGER = new CoachRole("MANAGER", "Team manager", "Racecraft comes on");
+    private static final CoachRole ENGINEER = new CoachRole("ENGINEER", "Race engineer", "Pace comes on");
+    private static final CoachRole STRATEGIST = new CoachRole("STRATEGIST", "Strategist", "Strategy comes on");
+    private static final Coach HEAD = new Coach(1, "Ann Head", 45, MANAGER, 60);
+    private static final Coach BAT = new Coach(2, "Bob Bat", 40, ENGINEER, 50);
+    private static final Coach FREE_BAT = new Coach(3, "Cal Bat", 40, ENGINEER, 70);
+    private static final Coach FREE_BAT_TOO = new Coach(4, "Dee Bat", 40, ENGINEER, 40);
 
     private static Coaches coaches() {
         return new Coaches(List.of(HEAD, BAT, FREE_BAT, FREE_BAT_TOO),
@@ -27,10 +30,10 @@ class CoachesTest {
     @Test
     void aClubsCoachesAreFoundByRole() {
         Coaches coaches = coaches();
-        assertEquals(Optional.of(HEAD), coaches.employedBy(7, CoachRole.HEAD));
-        assertEquals(Optional.of(BAT), coaches.employedBy(7, CoachRole.BATTING));
-        assertEquals(Optional.empty(), coaches.employedBy(7, CoachRole.BOWLING));
-        assertEquals(Optional.empty(), coaches.employedBy(8, CoachRole.HEAD));
+        assertEquals(Optional.of(HEAD), coaches.employedBy(7, MANAGER));
+        assertEquals(Optional.of(BAT), coaches.employedBy(7, ENGINEER));
+        assertEquals(Optional.empty(), coaches.employedBy(7, STRATEGIST));
+        assertEquals(Optional.empty(), coaches.employedBy(8, MANAGER));
         assertEquals(35_000, coaches.annualWages(7));
         assertTrue(coaches.employs(7));
         assertFalse(coaches.employs(8));
@@ -39,8 +42,8 @@ class CoachesTest {
 
     @Test
     void thePoolIsTheFreeCoachesOfARoleTheBestFirst() {
-        assertEquals(List.of(FREE_BAT, FREE_BAT_TOO), coaches().pool(CoachRole.BATTING));
-        assertEquals(List.of(), coaches().pool(CoachRole.HEAD));
+        assertEquals(List.of(FREE_BAT, FREE_BAT_TOO), coaches().pool(ENGINEER));
+        assertEquals(List.of(), coaches().pool(MANAGER));
         assertEquals(5, coaches().nextId());
         assertEquals(1, Coaches.NONE.nextId());
     }

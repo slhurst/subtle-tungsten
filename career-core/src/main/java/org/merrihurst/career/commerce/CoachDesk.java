@@ -4,6 +4,7 @@ import org.merrihurst.career.Career;
 import org.merrihurst.career.CoachingStaff;
 import org.merrihurst.career.UserEdit;
 import org.merrihurst.career.coaches.CoachMarket;
+import org.merrihurst.career.coaches.CoachRoles;
 import org.merrihurst.career.coaches.Coaches;
 import org.merrihurst.career.coaches.Coaching;
 import org.merrihurst.career.commerce.StaffDesk;
@@ -13,7 +14,6 @@ import org.merrihurst.career.model.CoachRole;
 import org.merrihurst.career.model.Division;
 import org.merrihurst.career.world.ClubIds;
 import java.util.ArrayList;
-import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -54,15 +54,17 @@ public final class CoachDesk {
         int club = UserEdit.club(career);
         Coaches coaches = career.coaches();
         Division division = career.competition().divisions().get(club);
+        CoachRoles roles = CoachingStaff.roles(career);
         List<Post> posts = new ArrayList<>();
-        for (CoachRole role : CoachRole.values()) {
+        for (CoachRole role : roles.all()) {
             Optional<Coach> current = coaches.employedBy(club, role);
             posts.add(new Post(role, current, coaches.contract(club, role),
-                    effect(role, current.map(Coach::skill).orElse(CoachMarket.typicalSkill(division)), division),
+                    effect(roles, role, current.map(Coach::skill).orElse(CoachMarket.typicalSkill(division)),
+                            division),
                     current.map(c -> CoachingStaff.severance(career, club, c)).orElse(0L),
                     CoachMarket.typicalSkill(division),
-                    coaches.pool(role).stream().map(c -> new Candidate(c, CoachMarket.demand(c, division),
-                            effect(role, c.skill(), division))).toList()));
+                    coaches.pool(role).stream().map(c -> new Candidate(c, CoachMarket.demand(c, roles, division),
+                            effect(roles, role, c.skill(), division))).toList()));
         }
         return new Report(List.copyOf(posts), career.money().finances().get(ClubIds.clubOf(club)).embargoed());
     }
@@ -70,20 +72,13 @@ public final class CoachDesk {
     /**
      * @return what a coach of this skill in the role would do at a club at this level, against the usual coach
      */
-    public static String effect(CoachRole role, int skill, Division division) {
-        Map<CoachRole, Integer> skills = new EnumMap<>(CoachRole.class);
-        skills.put(role, skill);
-        Coaching coaching = Coaching.of(skills, division);
+    public static String effect(CoachRoles roles, CoachRole role, int skill, Division division) {
+        Coaching coaching = Coaching.of(Map.of(role, skill), roles, division);
         long growth = Math.round((coaching.growth(role) - 1) * 100);
-        String what = switch (role) {
-            case HEAD -> "Fielding and keeping";
-            case BATTING -> "Batting";
-            case BOWLING -> "Bowling";
-        };
-        String grows = growth == 0 ? what + " come on as usual"
-                : what + " come on " + Math.abs(growth) + "% " + (growth > 0 ? "faster" : "slower") + " than usual";
-        if (role != CoachRole.HEAD) {
-            return grows.replace(" come on", " comes on") + ".";
+        String grows = growth == 0 ? role.comesOn() + " as usual"
+                : role.comesOn() + " " + Math.abs(growth) + "% " + (growth > 0 ? "faster" : "slower") + " than usual";
+        if (!role.equals(roles.head())) {
+            return grows + ".";
         }
         double lift = coaching.formLift();
         String form = Math.abs(lift) < 0.05 ? "form is as usual"

@@ -32,7 +32,7 @@ class CoachingStaffTest {
     void everyClubInTheLeagueStartsWithACoachInEachRoleAndPaysThem() {
         Career career = Careers.founded();
         career.competition().divisions().forEach((club, division) -> {
-            for (CoachRole role : CoachRole.values()) {
+            for (CoachRole role : CoachingStaff.roles(career).all()) {
                 assertTrue(career.coaches().employedBy(club, role).isPresent(), "club " + club + " " + role);
             }
             assertEquals(career.coaches().annualWages(club), career.money().staff().get(club).coaching());
@@ -57,21 +57,22 @@ class CoachingStaffTest {
         Career career = Careers.founded();
         int club = career.userClub().orElseThrow();
         Division division = career.competition().divisions().get(club);
-        Coach free = career.coaches().pool(CoachRole.BATTING).getFirst();
-        Coach old = career.coaches().employedBy(club, CoachRole.BATTING).orElseThrow();
+        CoachRole engineer = CoachingStaff.roles(career).others().getFirst();
+        Coach free = career.coaches().pool(engineer).getFirst();
+        Coach old = career.coaches().employedBy(club, engineer).orElseThrow();
         long severance = CoachingStaff.severance(career, club, free);
         long balance = career.money().finances().get(club).balance();
-        long wage = CoachMarket.demand(free, division);
+        long wage = CoachMarket.demand(free, CoachingStaff.roles(career), division);
 
         Career hired = CoachingStaff.hire(career, club, free.id(), wage, 2);
 
         assertEquals(new CoachContract(free.id(), club, wage, career.season() + 1),
-                hired.coaches().contract(club, CoachRole.BATTING).orElseThrow());
+                hired.coaches().contract(club, engineer).orElseThrow());
         assertTrue(severance > 0);
         assertEquals(balance - severance, hired.money().finances().get(club).balance());
         assertEquals(hired.coaches().annualWages(club), hired.money().staff().get(club).coaching());
         String news = hired.news().getFirst().text();
-        assertTrue(news.contains(free.name() + " is your new batting coach") && news.contains(old.name() + " has left"),
+        assertTrue(news.contains(free.name() + " is your new race engineer") && news.contains(old.name() + " has left"),
                 news);
         assertEquals(0, CoachingStaff.severance(hired.withCoaches(Coaches.NONE), club, free));
     }
@@ -80,7 +81,7 @@ class CoachingStaffTest {
     void aClubThatCantPayTheSeveranceOrIsInAdministrationCantHire() {
         Career career = Careers.founded();
         int club = career.userClub().orElseThrow();
-        Coach free = career.coaches().pool(CoachRole.HEAD).getFirst();
+        Coach free = career.coaches().pool(CoachingStaff.roles(career).head()).getFirst();
         long balance = career.money().finances().get(club).balance();
         Career broke = career.withMoney(Treasury.post(career.money(), club, career.season(), 0,
                 List.of(new Cash(LedgerCategory.BUILDING, balance + 1, "More than everything"))));
@@ -104,7 +105,7 @@ class CoachingStaffTest {
         long paid = -career.money().finances().get(club).ledger().total(founded.season(), LedgerCategory.COACHING);
         assertEquals(founded.coaches().annualWages(club), paid);
         career.competition().divisions().forEach((c, division) -> {
-            for (CoachRole role : CoachRole.values()) {
+            for (CoachRole role : CoachingStaff.roles(career).all()) {
                 assertTrue(career.coaches().employedBy(c, role).isPresent(), "club " + c + " " + role);
             }
             assertEquals(career.coaches().annualWages(c), career.money().staff().get(c).coaching());
@@ -118,21 +119,22 @@ class CoachingStaffTest {
     void theWinterTellsTheUserOfTheirCoaches() {
         Career founded = Careers.founded();
         int club = founded.userClub().orElseThrow();
-        // Every contract of the user's ends this season, and their head coach retires
+        // Every contract of the user's ends this season, and their team manager, the head coach, retires
         List<CoachContract> contracts = founded.coaches().contracts().stream()
                 .map(c -> c.clubId() == club ? new CoachContract(c.coachId(), club, c.annualWage(), founded.season())
                         : c).toList();
-        Coach head = founded.coaches().employedBy(club, CoachRole.HEAD).orElseThrow();
+        CoachRole manager = CoachingStaff.roles(founded).head();
+        Coach head = founded.coaches().employedBy(club, manager).orElseThrow();
         List<Coach> people = founded.coaches().people().stream()
                 .map(p -> p.id() == head.id() ? new Coach(p.id(), p.name(), 80, p.role(), p.skill()) : p).toList();
         Career career = founded.withCoaches(new Coaches(people, contracts));
         List<NewsItem> news = new ArrayList<>();
         Career after = CoachingStaff.winter(career, news);
-        assertTrue(news.stream().anyMatch(n -> n.text().equals(head.name() + " has retired as your head coach")),
+        assertTrue(news.stream().anyMatch(n -> n.text().equals(head.name() + " has retired as your team manager")),
                 news.toString());
         assertTrue(news.stream().anyMatch(n -> n.text().contains("has signed a new contract")), news.toString());
-        assertTrue(news.stream().anyMatch(n -> n.text().contains("head coach, has been taken on")), news.toString());
-        assertTrue(after.coaches().employedBy(club, CoachRole.HEAD).isPresent());
+        assertTrue(news.stream().anyMatch(n -> n.text().contains("team manager, has been taken on")), news.toString());
+        assertTrue(after.coaches().employedBy(club, manager).isPresent());
     }
 
     @Test
@@ -140,7 +142,8 @@ class CoachingStaffTest {
         Career career = Careers.founded();
         Map<Integer, Coaching> coaching = CoachingStaff.coaching(career);
         career.competition().divisions().forEach((club, division) ->
-                assertEquals(Coaching.of(career.coaches(), club, division), coaching.get(club)));
+                assertEquals(Coaching.of(career.coaches(), club, CoachingStaff.roles(career), division),
+                        coaching.get(club)));
         assertEquals(Map.of(), CoachingStaff.coaching(career.withCoaches(Coaches.NONE)));
     }
 }

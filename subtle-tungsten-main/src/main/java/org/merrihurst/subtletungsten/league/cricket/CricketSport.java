@@ -29,7 +29,7 @@ public class CricketSport {
             CricketCompetitions.INSTANCE, CricketTable.RULES, PointsSystem.STANDARD,
             PlayerChampionship.NONE, new CricketPlayerModel(), CricketConditioning.INSTANCE,
             CricketLineUp.INSTANCE, CricketAthletes.INSTANCE,
-            CricketStatBook.INSTANCE, CricketGlossary.GLOSSARY,
+            CricketStatBook.INSTANCE, CricketGlossary.GLOSSARY, CricketCoaches.ROLES,
             List.of(Groundstaff.EXTENSION, RecordBook.EXTENSION, Matchups.EXTENSION, Feats.EXTENSION),
             List.of(new WeeklyPitches(), new WeeklyOverRates(), new ResultsNews()), CricketHonours.INSTANCE,
             List.of(Chronicle.INSTANCE, Groundskeepers.INSTANCE));

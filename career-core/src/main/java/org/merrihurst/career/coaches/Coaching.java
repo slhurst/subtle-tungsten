@@ -3,6 +3,7 @@ package org.merrihurst.career.coaches;
 import org.merrihurst.career.model.CoachRole;
 import org.merrihurst.career.model.Division;
 
+import java.util.HashMap;
 import java.util.Map;
 
 /**
@@ -10,14 +11,14 @@ import java.util.Map;
  * {@link #STANDARD}, which coaches of the usual skill give, players develop and play exactly as they did before there
  * were coaches.
  *
- * @param head    the head coach's skill against the usual, in points
- * @param batting the batting coach's
- * @param bowling the bowling coach's
+ * @param head   the head coach's skill against the usual, in points, which lifts the side's form
+ * @param points each role's coach's skill against the usual, the head coach's among them; a role not listed is the
+ *               usual, so none is listed at 0
  */
-public record Coaching(int head, int batting, int bowling) {
+public record Coaching(int head, Map<CoachRole, Integer> points) {
 
     /** Coaches of the usual skill, or none, which counts the same. */
-    public static final Coaching STANDARD = new Coaching(0, 0, 0);
+    public static final Coaching STANDARD = new Coaching(0, Map.of());
 
     /** How much faster a player grows towards their potential for each point of a coach's skill above the usual. */
     static final double GROWTH_PER_POINT = 0.006;
@@ -31,28 +32,36 @@ public record Coaching(int head, int batting, int bowling) {
     /** The most form the head coach adds or takes away. */
     static final double MOST_FORM = 1.5;
 
+    public Coaching {
+        Map<CoachRole, Integer> kept = new HashMap<>();
+        points.forEach((role, p) -> {
+            if (p != 0) {
+                kept.put(role, p);
+            }
+        });
+        points = Map.copyOf(kept);
+    }
+
     /**
      * @return what the coaches do at a club at this level
      */
-    public static Coaching of(Coaches coaches, int clubId, Division division) {
-        return new Coaching(against(coaches, clubId, CoachRole.HEAD, division),
-                against(coaches, clubId, CoachRole.BATTING, division),
-                against(coaches, clubId, CoachRole.BOWLING, division));
-    }
-
-    private static int against(Coaches coaches, int clubId, CoachRole role, Division division) {
-        return coaches.employedBy(clubId, role).map(c -> c.skill() - CoachMarket.typicalSkill(division)).orElse(0);
+    public static Coaching of(Coaches coaches, int clubId, CoachRoles roles, Division division) {
+        Map<CoachRole, Integer> skills = new HashMap<>();
+        for (CoachRole role : roles.all()) {
+            coaches.employedBy(clubId, role).ifPresent(c -> skills.put(role, c.skill()));
+        }
+        return of(skills, roles, division);
     }
 
     /**
      * @param skills the skill of the club's coach in each role; a role not listed counts as the usual
      * @return what the coaches do at a club at this level
      */
-    public static Coaching of(Map<CoachRole, Integer> skills, Division division) {
+    public static Coaching of(Map<CoachRole, Integer> skills, CoachRoles roles, Division division) {
         int usual = CoachMarket.typicalSkill(division);
-        return new Coaching(skills.getOrDefault(CoachRole.HEAD, usual) - usual,
-                skills.getOrDefault(CoachRole.BATTING, usual) - usual,
-                skills.getOrDefault(CoachRole.BOWLING, usual) - usual);
+        Map<CoachRole, Integer> points = new HashMap<>();
+        skills.forEach((role, skill) -> points.put(role, skill - usual));
+        return new Coaching(points.getOrDefault(roles.head(), 0), points);
     }
 
     /**
@@ -60,12 +69,7 @@ public record Coaching(int head, int batting, int bowling) {
      * a coach of the usual skill
      */
     public double growth(CoachRole role) {
-        int points = switch (role) {
-            case HEAD -> head;
-            case BATTING -> batting;
-            case BOWLING -> bowling;
-        };
-        return 1 + Math.clamp(points * GROWTH_PER_POINT, -MOST_GROWTH, MOST_GROWTH);
+        return 1 + Math.clamp(points.getOrDefault(role, 0) * GROWTH_PER_POINT, -MOST_GROWTH, MOST_GROWTH);
     }
 
     /**

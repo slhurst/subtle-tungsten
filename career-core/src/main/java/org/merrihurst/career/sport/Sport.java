@@ -6,6 +6,7 @@ import org.merrihurst.career.WeeklyStep;
 import java.util.List;
 import java.util.Objects;
 
+import org.merrihurst.career.coaches.CoachRoles;
 import org.merrihurst.career.competition.CompetitionStructure;
 import org.merrihurst.career.competition.PlayerChampionship;
 import org.merrihurst.career.competition.PointsRule;
@@ -42,6 +43,7 @@ import org.merrihurst.career.model.Pyramid;
  * @param athletes   how a new player's attributes are made up
  * @param statBook   which of a player's figures the pages show
  * @param glossary   the words the pages borrow
+ * @param coachRoles the coaches its clubs employ, one in each role: cricket's head, batting and bowling coaches
  * @param extensions the sport's own state on a career, every slot a save may hold
  * @param weeklySteps what the sport does to a career each week after its events, before the career's own steps:
  *                    cricket's marks down poor pitches and slow over rates, where a motorsport's would spend on
@@ -53,7 +55,7 @@ import org.merrihurst.career.model.Pyramid;
 public record Sport(String name, Pyramid pyramid, List<CompetitionFormat> formats, CompetitionStructure structure,
                     TableRules table, PointsRule points, PlayerChampionship championship,
                     PlayerModel players, Conditioning conditioning, LineUp lineUp,
-                    AthleteGenerator athletes, StatBook statBook, Glossary glossary,
+                    AthleteGenerator athletes, StatBook statBook, Glossary glossary, CoachRoles coachRoles,
                     List<Extension<?>> extensions, List<WeeklyStep> weeklySteps,
                     SeasonHonours honours, List<CareerHooks> hooks) {
 
@@ -71,6 +73,7 @@ public record Sport(String name, Pyramid pyramid, List<CompetitionFormat> format
         Objects.requireNonNull(athletes, "athletes");
         Objects.requireNonNull(statBook, "statBook");
         Objects.requireNonNull(glossary, "glossary");
+        Objects.requireNonNull(coachRoles, "coachRoles");
         extensions = List.copyOf(extensions);
         weeklySteps = List.copyOf(weeklySteps);
         Objects.requireNonNull(honours, "honours");
