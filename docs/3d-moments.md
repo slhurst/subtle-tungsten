@@ -17,7 +17,7 @@ moments of its own (a title, a promotion, a cup win); see `league.md`.
   movement takes it (`SimulatedMomentsTest` has the count and the most it allows). Wides, byes and leg byes, and the
   dismissals that aren't about the ball (obstructing the field, hit the ball twice, retired out, timed out), have no
   script and keep the flourish.
-- **The stage** (`static/moments3d.js`, `createStage`) plays any script in the contract's shape. The development page
+- **The stage** (`static/moments3d.js`, `createStage`, and its parts in `static/moments3d/`) plays any script in the contract's shape. The development page
   (`/dev/moments` under the `dev` profile) plays one of each kind, at a few made-up grounds: the simpler ones written
   out there, the rest the director's own (`/dev/moments/script/{kind}`, `/dev/moments/season/{kind}`). The pitch's
   marks (rough and cracks) aren't drawn, because a script doesn't carry them.
@@ -292,8 +292,13 @@ The script is what the Java and the JavaScript agree on, so its shape is fixed h
 ### The page
 
 - **Library.** Three.js, as a webjar (`org.webjars.npm:three`), like jQuery and Bootstrap. It ships only as an ES
-  module now, so `moments3d.js` is the page's one `type="module"` script, with an import map in `head.mustache`. It
-  is imported on the first moment, not with the page, so a match with moments off never downloads it.
+  module now, so the stage is the page's one set of ES modules, with an import map in `head.mustache` that tells
+  them where `three` is. `moments3d.js` builds the stage and plays a script on it, and imports its parts by relative
+  paths from `static/moments3d/`: `sums.js`, `script.js` (reading a script), `ground.js`, `figures.js` (the bat and a
+  figure), `poses.js`, `actions.js` (who does what, and when), `season.js`, `cameras.js` and `tracking.js`
+  (ball-tracking). Static files are served as they are, with no bundling or versioned paths, so a new part is only
+  a new file there. The stage is imported on the first moment, not with the page, so a match with moments off never
+  downloads it.
 - **Stage.** One renderer and one scene per page, built once and reused: the outfield, the square, the pitch with its
   visible marks (the rough and cracks the pitch map already draws), stumps, creases, the rope, and the stands. The
   pixel ratio is capped, the crowd is instanced, and rendering stops when no moment is playing or the tab is hidden.

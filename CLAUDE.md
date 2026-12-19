@@ -67,8 +67,9 @@ ball calculator profiles.
 - `engine.chance.WinSimulator` finds the chances of each result from any ball by playing the rest of the match out on
   copies, with generators of its own; `match.WinChances` keeps them, and tells `MomentRule` which balls swung the
   match. `docs/win-probability.md` has the design.
-- `static/moments3d.js` is the 3D stage those moments are shown on (`docs/3d-moments.md`): the page's one ES
-  module, imported with `import()` when a moment is played, which finds three.js (a webjar) through
+- `static/moments3d.js` is the 3D stage those moments are shown on (`docs/3d-moments.md`): the page's only ES
+  modules, it and its parts in `static/moments3d/` (ground, figures, poses, cameras and so on, imported by relative
+  paths), imported with `import()` when a moment is played, which find three.js (a webjar) through
   the import map in `partials/head.mustache`. It only draws a `MomentScript`; anything that decides where something
   goes belongs in the script. The browser tests (`e2e/`) check that each kind of scene draws without errors, and in
   CI that it draws as before. Whether that looks right is checked by eye on the development page, `/dev/moments`
