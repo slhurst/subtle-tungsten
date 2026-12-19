@@ -60,8 +60,8 @@ class PreHistoryCalibrationTest {
         int each = Integer.getInteger("calibration.each", 90);
         for (CompetitionFormat format : CricketFormats.ALL) {
             // The short formats are quick to play, so they get a bigger sample than the four-day match
-            int fixtures = format == CricketFormats.FOUR_DAY ? each : each * 4;
-            double tolerance = format == CricketFormats.FOUR_DAY ? 0.2 : 0.1;
+            int fixtures = CricketFormats.FOUR_DAY.equals(format) ? each : each * 4;
+            double tolerance = CricketFormats.FOUR_DAY.equals(format) ? 0.2 : 0.1;
             for (int gap : new int[]{0, 8, 16}) {
                 Map<Outcome, Double> measured = play(format, gap, pairs, fixtures);
                 ResultOdds odds = ResultOdds.of(format, MEAN_STRENGTH + gap / 2.0, MEAN_STRENGTH - gap / 2.0, false, false);

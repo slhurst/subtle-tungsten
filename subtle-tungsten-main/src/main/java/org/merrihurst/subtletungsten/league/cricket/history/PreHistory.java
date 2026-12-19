@@ -331,7 +331,7 @@ public final class PreHistory {
             List<FixtureResult> played = new ArrayList<>();
             boolean national = !division.professional();
             for (CompetitionFormat format : era.formats()) {
-                int legs = format == CricketFormats.FOUR_DAY && !national ? era.longLegs() : 1;
+                int legs = CricketFormats.FOUR_DAY.equals(format) && !national ? era.longLegs() : 1;
                 for (int leg = 0; leg < legs; leg++) {
                     for (int i = 0; i < ids.size(); i++) {
                         for (int j = i + 1; j < ids.size(); j++) {
@@ -371,21 +371,21 @@ public final class PreHistory {
             home.played++;
             away.played++;
             SideScore[] scores = scores(fixture, outcome, era, home, away);
-            int days = fixture.format() == CricketFormats.FOUR_DAY ? (era.threeDay() ? 3 : 4) : 1;
+            int days = CricketFormats.FOUR_DAY.equals(fixture.format()) ? (era.threeDay() ? 3 : 4) : 1;
             return new FixtureResult(fixture.id(), outcome.classify(fixture), List.of(), "", days,
                     new ScoreSummary(scores[0], scores[1]));
         }
 
         private SideScore[] scores(Fixture fixture, Outcome outcome, Era era, Side home, Side away) {
             CompetitionFormat format = fixture.format();
-            if (format == CricketFormats.FOUR_DAY) {
+            if (CricketFormats.FOUR_DAY.equals(format)) {
                 int base = (int) (330 + 70 * results.nextGaussian());
                 int lead = outcome == Outcome.HOME_WIN || outcome == Outcome.AWAY_WIN ? 40 + results.nextInt(160) : 0;
                 return new SideScore[]{new SideScore(Math.max(60, base + (outcome == Outcome.HOME_WIN ? lead : 0)), 10, 0),
                         new SideScore(Math.max(60, base + (outcome == Outcome.AWAY_WIN ? lead : 0)), 10, 0)};
             }
-            int allocation = format == CricketFormats.ONE_DAY ? 300 : 120;
-            double mean = format == CricketFormats.ONE_DAY
+            int allocation = CricketFormats.ONE_DAY.equals(format) ? 300 : 120;
+            double mean = CricketFormats.ONE_DAY.equals(format)
                     ? Math.min(255, 190 + 0.6 * (fixture.season() - 1905)) : Math.min(165, 125 + 0.45 * (fixture.season() - 1935));
             double base = mean * (1 + 0.12 * results.nextGaussian());
             double margin = mean * 0.1 * (1 + Math.abs(results.nextGaussian()));
@@ -395,7 +395,7 @@ public final class PreHistory {
             boolean homeChased = results.nextBoolean();
             int homeBalls = homeChased && outcome == Outcome.HOME_WIN ? (int) (allocation * (0.75 + 0.25 * results.nextDouble())) : allocation;
             int awayBalls = !homeChased && outcome == Outcome.AWAY_WIN ? (int) (allocation * (0.75 + 0.25 * results.nextDouble())) : allocation;
-            int slot = format == CricketFormats.ONE_DAY ? 0 : 1;
+            int slot = CricketFormats.ONE_DAY.equals(format) ? 0 : 1;
             if (outcome != Outcome.NO_RESULT && outcome != Outcome.ABANDONED) {
                 noteTotal(slot, Math.max(homeRuns, awayRuns), homeRuns >= awayRuns ? home : away, fixture.season());
             }
@@ -516,7 +516,7 @@ public final class PreHistory {
             int opponents = table.standings().size() - 1;
             int best = 0;
             for (CompetitionFormat format : era.formats()) {
-                int legs = format == CricketFormats.FOUR_DAY ? era.longLegs() : 1;
+                int legs = CricketFormats.FOUR_DAY.equals(format) ? era.longLegs() : 1;
                 best += opponents * legs * era.points().of(format).win();
             }
             if (games == 0 || best == 0) {

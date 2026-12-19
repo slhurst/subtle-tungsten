@@ -6,6 +6,8 @@ import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -23,6 +25,15 @@ class CricketFormatsTest {
         Collections.reverse(shuffled);
         Collections.sort(shuffled);
         assertEquals(CricketFormats.ALL, shuffled);
+    }
+
+    @Test
+    void aSortedMapIteratesInTheEnumsOrder() {
+        Map<CompetitionFormat, Integer> map = new TreeMap<>();
+        map.put(CricketFormats.T20, 3);
+        map.put(CricketFormats.FOUR_DAY, 1);
+        map.put(CricketFormats.ONE_DAY, 2);
+        assertEquals(CricketFormats.ALL, List.copyOf(map.keySet()));
     }
 
     @Test

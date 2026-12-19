@@ -322,7 +322,7 @@ class CareerOccasionsTest {
                 deal(SlotType.BOUNDARY_BOARDS, "Heronfold Insurance", season)));
         deals.put(away, List.of(deal(SlotType.SHIRT, "Amberholt Cider", season)));
         Career sponsored = weekOne.withMoney(weekOne.money().withSponsorships(deals));
-        boolean t20 = fixture.format() == CricketFormats.T20;
+        boolean t20 = CricketFormats.T20.equals(fixture.format());
         Played played = play(sponsored, fixture);
 
         Occasion occasion = occasions.of(played.career(), played.match()).orElseThrow();

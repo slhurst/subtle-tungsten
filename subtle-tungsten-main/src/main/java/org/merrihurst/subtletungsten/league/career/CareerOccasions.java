@@ -190,7 +190,7 @@ public class CareerOccasions implements Occasions {
         String player = match.playerTeam().name();
         boolean usersClubAtHome = career.userClub().isPresent() && career.userClub().getAsInt() == home;
         boolean playerAtHome = player.equals(homeClub.name()) || (!player.equals(awayClub.name()) && usersClubAtHome);
-        boolean t20 = fixture.format() == CricketFormats.T20;
+        boolean t20 = CricketFormats.T20.equals(fixture.format());
         Occasion.Colours homeColours = new Occasion.Colours(homeClub.colour(), homeClub.trim(),
                 shirtSponsor(career, home, t20));
         Occasion.Colours awayColours = new Occasion.Colours(awayClub.colour(), awayClub.trim(),

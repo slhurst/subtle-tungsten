@@ -136,7 +136,7 @@ public final class SquadSelector {
 
     private static double bowling(Candidate candidate, CompetitionFormat format) {
         // A T20 spell is too short to wear anyone out much, so tiredness counts for less there
-        double weight = format == CricketFormats.T20 ? 0.5 : 1;
+        double weight = CricketFormats.T20.equals(format) ? 0.5 : 1;
         BowlingAttributes bowling = Cricketer.player(candidate.player()).bowlingAttributes();
         return bowling.overallRating() + style(bowling, format) + candidate.condition().form()
                 - weight * Math.max(0, candidate.condition().load() - REST_FROM) * RATING_PER_LOAD;

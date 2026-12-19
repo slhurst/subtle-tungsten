@@ -1,6 +1,5 @@
 package org.merrihurst.subtletungsten.league.career;
 
-import java.util.TreeMap;
 import org.merrihurst.subtletungsten.league.board.Board;
 import org.merrihurst.subtletungsten.league.board.ClubOutlook;
 import org.merrihurst.subtletungsten.league.board.JobMarket;
@@ -22,10 +21,10 @@ import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.repository.ClubRepository;
 
 import java.util.ArrayList;
-import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 
 /**
  * The boards' targets for the season, and the wage budgets they set.
@@ -111,7 +110,7 @@ final class PreSeasonTargets implements PreSeasonStep {
         int home = (int) ((sides - 1) / 2);
         Map<CompetitionFormat, Integer> days = new TreeMap<>();
         for (CompetitionFormat format : CricketFormats.ALL) {
-            days.put(format, format == CricketFormats.FOUR_DAY ? 4 * home : home);
+            days.put(format, CricketFormats.FOUR_DAY.equals(format) ? 4 * home : home);
         }
         return days;
     }
@@ -127,7 +126,7 @@ final class PreSeasonTargets implements PreSeasonStep {
                 continue;
             }
             days.computeIfAbsent(Sides.home(fixture), _ -> new TreeMap<>())
-                    .merge(fixture.format(), fixture.format() == CricketFormats.FOUR_DAY ? 4 : 1, Integer::sum);
+                    .merge(fixture.format(), CricketFormats.FOUR_DAY.equals(fixture.format()) ? 4 : 1, Integer::sum);
         }
         return days;
     }

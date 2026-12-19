@@ -58,12 +58,12 @@ class HomeAdvantageCalibrationTest {
         int each = Integer.getInteger("calibration.home", 60);
         for (CompetitionFormat format : CricketFormats.ALL) {
             // The short formats are quick to play, so they get a bigger sample than the four-day match
-            int fixtures = format == CricketFormats.FOUR_DAY ? each : each * 3;
+            int fixtures = CricketFormats.FOUR_DAY.equals(format) ? each : each * 3;
             double[] decided = play(format, fixtures);
             double share = decided[0] / (decided[0] + decided[1]);
             System.out.printf("HOME ADVANTAGE %-8s home wins %.3f of %d decided (of %d played)%n", format, share,
                     (int) (decided[0] + decided[1]), fixtures);
-            assertEquals(MatchMinds.HOME_SHARE, share, format == CricketFormats.FOUR_DAY ? 0.2 : 0.12, format.name());
+            assertEquals(MatchMinds.HOME_SHARE, share, CricketFormats.FOUR_DAY.equals(format) ? 0.2 : 0.12, format.name());
         }
     }
 

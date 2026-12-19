@@ -144,7 +144,7 @@ class PreHistoryTest {
         assertNotEquals(PointsSystem.STANDARD, season(1960).points());
         assertEquals(2, season(1890).points().fourDay().win());
         // The one-day game and the T20 join the table when they are invented, and then count in it
-        assertEquals(0, Era.of(1904).formats().stream().filter(f -> f != CricketFormats.FOUR_DAY).count());
+        assertEquals(0, Era.of(1904).formats().stream().filter(f -> !CricketFormats.FOUR_DAY.equals(f)).count());
         assertEquals(List.of(CricketFormats.FOUR_DAY, CricketFormats.ONE_DAY), Era.of(1905).formats());
         assertEquals(3, Era.of(1935).formats().size());
     }

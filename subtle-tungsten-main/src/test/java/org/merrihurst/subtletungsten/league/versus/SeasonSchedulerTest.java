@@ -3,12 +3,12 @@ package org.merrihurst.subtletungsten.league.versus;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
 import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
+import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.model.league.*;
 
 import java.time.DayOfWeek;
 import java.util.*;
 import java.util.stream.Collectors;
-import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.merrihurst.subtletungsten.league.competition.Leagues.ids;
@@ -105,11 +105,11 @@ class SeasonSchedulerTest {
             }
         }
         Map<String, Integer> fourDayHome = fixtures.stream()
-                .filter(fixture -> fixture.format() == CricketFormats.FOUR_DAY)
+                .filter(fixture -> CricketFormats.FOUR_DAY.equals(fixture.format()))
                 .collect(Collectors.toMap(SeasonSchedulerTest::pair, Sides::home));
         for (Fixture fixture : fixtures) {
             boolean sameGround = Sides.home(fixture) == fourDayHome.get(pair(fixture));
-            assertEquals(fixture.format() != CricketFormats.ONE_DAY, sameGround);
+            assertEquals(!CricketFormats.ONE_DAY.equals(fixture.format()), sameGround);
         }
     }
 
@@ -171,7 +171,7 @@ class SeasonSchedulerTest {
             for (Fixture fixture : season(seed)) {
                 // The National League's four-day weeks have no holiday among them.
                 boolean semiProFourDay = !fixture.division().professional()
-                        && fixture.format() == CricketFormats.FOUR_DAY;
+                        && CricketFormats.FOUR_DAY.equals(fixture.format());
                 if (!semiProFourDay && derbies.stream()
                         .anyMatch(rivalry -> rivalry.between(Sides.home(fixture), Sides.away(fixture)))) {
                     assertTrue(SeasonCalendar.holidayWeeks().contains(fixture.week()), fixture.toString());

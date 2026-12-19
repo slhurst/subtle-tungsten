@@ -59,6 +59,6 @@ final class FixtureScores {
     }
 
     static boolean isLimitedOvers(Fixture fixture) {
-        return fixture.format() != CricketFormats.FOUR_DAY;
+        return !CricketFormats.FOUR_DAY.equals(fixture.format());
     }
 }

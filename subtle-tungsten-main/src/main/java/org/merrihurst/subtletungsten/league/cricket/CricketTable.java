@@ -115,7 +115,7 @@ public final class CricketTable implements TableRules {
 
         private void add(int clubId, CompetitionFormat format, Classification finish, SideScore own,
                          SideScore other) {
-            boolean fourDay = format == CricketFormats.FOUR_DAY;
+            boolean fourDay = CricketFormats.FOUR_DAY.equals(format);
             if (finish.status() != Classification.Status.FINISHED) {
                 return;
             }

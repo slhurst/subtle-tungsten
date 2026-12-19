@@ -52,7 +52,10 @@ public final class SeasonCalendar {
      * @return the weeks that can hold a round of the format, in order
      */
     public static List<Integer> leagueWeeks(CompetitionFormat format, boolean professional) {
-        return CricketFormats.pick(format, professional ? FOUR_DAY : SEMI_PRO_FOUR_DAY, professional ? ONE_DAY : SEMI_PRO_ONE_DAY, professional ? T20 : SEMI_PRO_T20);
+        return CricketFormats.pick(format,
+                professional ? FOUR_DAY : SEMI_PRO_FOUR_DAY,
+                professional ? ONE_DAY : SEMI_PRO_ONE_DAY,
+                professional ? T20 : SEMI_PRO_T20);
     }
 
     /**
@@ -88,7 +91,10 @@ public final class SeasonCalendar {
         if (fixture.isCup()) {
             return new MatchDays(women ? DayOfWeek.TUESDAY : DayOfWeek.WEDNESDAY, 1, false);
         }
-        return CricketFormats.pick(fixture.format(), new MatchDays(professional ? DayOfWeek.MONDAY : DayOfWeek.FRIDAY, 4, false), new MatchDays(women && professional ? DayOfWeek.SATURDAY : DayOfWeek.SUNDAY, 1, false), new MatchDays(professional ? DayOfWeek.FRIDAY : DayOfWeek.SATURDAY, 1, true));
+        return CricketFormats.pick(fixture.format(),
+                new MatchDays(professional ? DayOfWeek.MONDAY : DayOfWeek.FRIDAY, 4, false),
+                new MatchDays(women && professional ? DayOfWeek.SATURDAY : DayOfWeek.SUNDAY, 1, false),
+                new MatchDays(professional ? DayOfWeek.FRIDAY : DayOfWeek.SATURDAY, 1, true));
     }
 
     /**

@@ -188,7 +188,7 @@ class UserFinanceTest {
     @Test
     void oneFormatsCrowdsForecastTheOthersGates() {
         Fixture t20 = START.competition().fixtures().stream()
-                .filter(f -> Sides.home(f) == CLUB && f.format() == CricketFormats.T20 && !f.isCup())
+                .filter(f -> Sides.home(f) == CLUB && CricketFormats.T20.equals(f.format()) && !f.isCup())
                 .findFirst().orElseThrow();
         // Played already, as far as the forecast can tell
         Fixture played = new Fixture(t20.id(), t20.season(), 0, t20.format(), t20.division(), t20.cupRound(),

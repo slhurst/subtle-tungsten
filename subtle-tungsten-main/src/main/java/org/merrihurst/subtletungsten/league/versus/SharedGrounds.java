@@ -61,7 +61,7 @@ public final class SharedGrounds {
      * double-header
      */
     public static boolean doubleHeader(Fixture fixture) {
-        return !fixture.isCup() && fixture.format() == CricketFormats.T20;
+        return !fixture.isCup() && CricketFormats.T20.equals(fixture.format());
     }
 
     private static boolean clashes(Fixture fixture, int club, Map<Integer, Set<Integer>> busy,

@@ -8,6 +8,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class CompetitionFormatTest {
 
@@ -18,6 +19,13 @@ class CompetitionFormatTest {
         List<CompetitionFormat> formats = new ArrayList<>(List.of(SPRINT, PyramidTest.RACE));
         formats.sort(null);
         assertEquals(List.of(PyramidTest.RACE, SPRINT), formats);
+    }
+
+    @Test
+    void formatsOfOneRankSortByName() {
+        CompetitionFormat feature = new CompetitionFormat("FEATURE", 1, false);
+        assertTrue(feature.compareTo(SPRINT) < 0);
+        assertEquals(2, new java.util.TreeSet<>(List.of(SPRINT, feature)).size());
     }
 
     @Test

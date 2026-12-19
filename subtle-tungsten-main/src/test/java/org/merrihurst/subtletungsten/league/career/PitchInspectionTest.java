@@ -42,7 +42,7 @@ class PitchInspectionTest {
                 return quick;
             }
             FixtureResult result = quick.result();
-            boolean fourDay = setup.fixture().format() == CricketFormats.FOUR_DAY;
+            boolean fourDay = CricketFormats.FOUR_DAY.equals(setup.fixture().format());
             InningsScore collapse = new InningsScore(Sides.away(setup.fixture()), 90, 10, 150, false, List.of(),
                     List.of());
             return new PlayedFixture(new FixtureResult(result.fixtureId(), Outcome.HOME_WIN.classify(setup.fixture()),

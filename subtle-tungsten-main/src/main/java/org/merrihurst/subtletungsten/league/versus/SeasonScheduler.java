@@ -44,7 +44,7 @@ public class SeasonScheduler {
         // The four-day match's home side last season, which the other formats' follow from.
         Map<Pair, Integer> lastHome = new HashMap<>();
         for (Fixture fixture : previousSeason) {
-            if (!fixture.isCup() && fixture.format() == CricketFormats.FOUR_DAY) {
+            if (!fixture.isCup() && CricketFormats.FOUR_DAY.equals(fixture.format())) {
                 lastHome.put(Pair.of(Sides.home(fixture), Sides.away(fixture)), Sides.home(fixture));
             }
         }
@@ -97,7 +97,7 @@ public class SeasonScheduler {
             for (Pair pair : round) {
                 int home = homes.get(pair);
                 int away = home == pair.first() ? pair.second() : pair.first();
-                boolean reversed = format == CricketFormats.ONE_DAY;
+                boolean reversed = CricketFormats.ONE_DAY.equals(format);
                 drafts.add(new Draft(week, format, division, reversed ? away : home, reversed ? home : away));
             }
         }

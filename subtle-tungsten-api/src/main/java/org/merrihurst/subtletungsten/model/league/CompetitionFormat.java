@@ -10,7 +10,8 @@ import java.util.Objects;
  * <p>
  * A format is known by its {@link #name()}, which is saved in careers, so a format is never renamed. Two formats are
  * equal when their names are, and they sort by {@link #rank()}, their place in the sport's listing, which is the order
- * every list of formats is shown and played in, as the enum's was.
+ * every list of formats is shown and played in, as the enum's was. A sport gives each of its formats a rank of its
+ * own; two of one rank sort by name, so that a sorted map never takes one for the other.
  *
  * @param name       what it's saved as, e.g. {@code FOUR_DAY}
  * @param rank       its place in its sport's listing, from 0
@@ -28,7 +29,8 @@ public record CompetitionFormat(String name, int rank, boolean canBeDrawn) imple
 
     @Override
     public int compareTo(CompetitionFormat other) {
-        return Integer.compare(rank, other.rank);
+        int byRank = Integer.compare(rank, other.rank);
+        return byRank != 0 ? byRank : name.compareTo(other.name);
     }
 
     @Override

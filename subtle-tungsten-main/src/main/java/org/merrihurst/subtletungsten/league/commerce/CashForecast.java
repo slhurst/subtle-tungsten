@@ -1,6 +1,5 @@
 package org.merrihurst.subtletungsten.league.commerce;
 
-import java.util.TreeMap;
 import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
 import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
@@ -24,11 +23,11 @@ import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 
 import java.util.ArrayList;
-import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.OptionalDouble;
+import java.util.TreeMap;
 
 /**
  * What's due in and out of the user's club, week by week, from now until the next season starts: the steady flows as
@@ -134,7 +133,7 @@ public final class CashForecast {
                 .mapToDouble(c -> c.crowd() / AttendanceModel.formatDraw(e.getKey()))).average();
         for (Fixture fixture : toCome) {
             CompetitionFormat format = fixture.format();
-            int days = format == CricketFormats.FOUR_DAY ? 3 : 1;
+            int days = CricketFormats.FOUR_DAY.equals(format) ? 3 : 1;
             if (Sides.home(fixture) != club) {
                 travel.merge(fixture.week(), days * tier.awayTrip(), Long::sum);
                 continue;

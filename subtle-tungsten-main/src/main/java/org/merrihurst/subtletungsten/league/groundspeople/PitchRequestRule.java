@@ -43,7 +43,7 @@ public final class PitchRequestRule {
         if (!cautious && Math.max(spin, seam) >= EDGE) {
             return PitchRequest.of(spin >= seam ? PitchType.DUSTBOWL : PitchType.GREEN_SEAMER);
         }
-        if (format == CricketFormats.T20 && recentFill.orElse(0) < FULL_ENOUGH) {
+        if (CricketFormats.T20.equals(format) && recentFill.orElse(0) < FULL_ENOUGH) {
             return PitchRequest.of(PitchType.ROAD);
         }
         return PitchRequest.AS_IT_COMES;

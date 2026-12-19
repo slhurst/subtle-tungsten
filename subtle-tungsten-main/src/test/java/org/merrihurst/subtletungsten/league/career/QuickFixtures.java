@@ -29,7 +29,7 @@ final class QuickFixtures implements EventPlayer {
     @Override
     public PlayedFixture play(FixtureSetup setup) {
         SplittableRandom random = new SplittableRandom(setup.seed());
-        boolean fourDay = setup.fixture().format() == CricketFormats.FOUR_DAY;
+        boolean fourDay = CricketFormats.FOUR_DAY.equals(setup.fixture().format());
         double roll = random.nextDouble();
         Outcome outcome;
         if (roll < 0.45) {

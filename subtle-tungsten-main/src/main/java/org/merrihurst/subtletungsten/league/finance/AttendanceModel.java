@@ -93,7 +93,7 @@ public final class AttendanceModel {
         if (match.cup()) {
             demand *= 1.1;
         }
-        if (match.floodlights() && match.format() != CricketFormats.FOUR_DAY) {
+        if (match.floodlights() && !CricketFormats.FOUR_DAY.equals(match.format())) {
             demand *= 1.15;
         }
         return demand;
@@ -143,7 +143,7 @@ public final class AttendanceModel {
      */
     public static MatchDay typicalDay(CompetitionFormat format, Support support, long price, int capacity) {
         MatchDay day = MatchDay.of(format, support, support, price, capacity);
-        return format == CricketFormats.T20 ? day.withDay(DayOfWeek.SATURDAY, false) : day;
+        return CricketFormats.T20.equals(format) ? day.withDay(DayOfWeek.SATURDAY, false) : day;
     }
 
     /**

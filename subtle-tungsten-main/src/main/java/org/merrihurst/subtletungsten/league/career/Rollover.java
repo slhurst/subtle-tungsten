@@ -162,7 +162,7 @@ final class Rollover {
         news.addAll(developed.news());
 
         List<Fixture> fourDay = career.competition().fixtures().stream()
-                .filter(f -> !f.isCup() && f.format() == CricketFormats.FOUR_DAY).toList();
+                .filter(f -> !f.isCup() && CricketFormats.FOUR_DAY.equals(f.format())).toList();
         List<SeasonDeduction> carried = career.competition().deductions().stream()
                 .filter(d -> d.season() > season).toList();
         List<Honour> honours = new ArrayList<>(career.competition().honours());

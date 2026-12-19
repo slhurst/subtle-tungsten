@@ -71,7 +71,7 @@ class WomensSeasonTest {
         assertTrue(cup.over());
         assertNotEquals(0, cup.winner());
         List<Fixture> ties = women.fixtures().stream().filter(Fixture::isCup).toList();
-        assertTrue(ties.stream().allMatch(t -> t.format() == CricketFormats.ONE_DAY));
+        assertTrue(ties.stream().allMatch(t -> CricketFormats.ONE_DAY.equals(t.format())));
         Fixture last = ties.stream().filter(t -> t.cupRound() == CupRound.FINAL.number()).findFirst().orElseThrow();
         assertTrue(last.neutralVenue());
         assertTrue(ties.stream().anyMatch(t -> t.cupRound() == 1 && ClubIds.clubOf(Sides.home(t)) >= ClubIds.FIRST_AMATEUR),

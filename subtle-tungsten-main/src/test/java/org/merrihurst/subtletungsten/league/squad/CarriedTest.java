@@ -199,7 +199,7 @@ class CarriedTest {
         CareerRecord record = new CareerRecord(java.util.stream.Stream.concat(old.entries().stream(),
                 moved.entries().stream()).toList());
 
-        assertEquals(2, record.of(league.season()).stream().filter(e -> e.format() == CricketFormats.ONE_DAY)
+        assertEquals(2, record.of(league.season()).stream().filter(e -> CricketFormats.ONE_DAY.equals(e.format()))
                 .count(), "the cup and the league apart");
         List<CareerRecord.SeasonLine> seasons = record.seasons();
         assertEquals(List.of(league.season() + 1, league.season(), league.season()),

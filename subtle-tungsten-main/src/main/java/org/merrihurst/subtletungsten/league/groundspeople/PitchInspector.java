@@ -49,12 +49,12 @@ public final class PitchInspector {
         if (fixture.isCup() || pitch == PitchType.BALANCED || !tooQuick(fixture.format(), result)) {
             return Optional.empty();
         }
-        int points = fixture.format() == CricketFormats.FOUR_DAY ? FOUR_DAY_POINTS : LIMITED_OVERS_POINTS;
+        int points = CricketFormats.FOUR_DAY.equals(fixture.format()) ? FOUR_DAY_POINTS : LIMITED_OVERS_POINTS;
         return Optional.of(new PointsDeduction(Sides.home(fixture), offences > 0 ? 2 * points : points, REASON));
     }
 
     static boolean tooQuick(CompetitionFormat format, FixtureResult result) {
-        if (format == CricketFormats.FOUR_DAY) {
+        if (CricketFormats.FOUR_DAY.equals(format)) {
             boolean won = result.classification().decided();
             return won && result.daysPlayed() <= SHORT_MATCH_DAYS;
         }
@@ -62,7 +62,7 @@ public final class PitchInspector {
             return false;
         }
         InningsScore first = ScoreSummary.of(result).innings().getFirst();
-        int cheap = format == CricketFormats.T20 ? CHEAP_T20 : CHEAP_ONE_DAY;
+        int cheap = CricketFormats.T20.equals(format) ? CHEAP_T20 : CHEAP_ONE_DAY;
         return first.wickets() >= ALL_OUT && first.runs() <= cheap;
     }
 }

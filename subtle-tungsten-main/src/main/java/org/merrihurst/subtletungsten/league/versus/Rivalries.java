@@ -251,7 +251,7 @@ public record Rivalries(List<Heat> heat) {
             return last.wickets() >= 10 - CLOSE_WICKETS;
         }
         int margin = Math.abs(card.home().runs() - card.away().runs());
-        return margin <= (fixture.format() == CricketFormats.FOUR_DAY ? CLOSE_FOUR_DAY_RUNS : CLOSE_RUNS);
+        return margin <= (CricketFormats.FOUR_DAY.equals(fixture.format()) ? CLOSE_FOUR_DAY_RUNS : CLOSE_RUNS);
     }
 
     private static int geographic(int low, int high, List<Rivalry> geography) {
