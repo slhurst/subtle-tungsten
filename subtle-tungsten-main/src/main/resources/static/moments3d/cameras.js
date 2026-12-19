@@ -1,0 +1,143 @@
+// Where the 3D stage (moments3d.js) films each kind of shot from, and what it needs to know of a script to work that
+// out.
+
+import { STUMPS_Z, CREASE_Z, clamp, smooth, lerp, lerp3, unit3 } from "./sums.js";
+import { along } from "./script.js";
+
+// ---- Cameras ----
+
+// Where each kind of shot is filmed from, what it looks at and its lens. Each is worked out from the script, so
+// that it frames what happens wherever the director put it
+export const CAMERAS = {
+    BEHIND_ARM: function (view) {
+        const back = view.rope + 20;
+        return { from: [0, 15, -back], at: [0, .9, 2.5], fov: 2 * Math.atan(4.84 / (back + 2.5)) * 180 / Math.PI };
+    },
+    // Square of the wicket on the side the striker faces. When the ball goes on behind the wicket it moves round in
+    // front of square and looks back, so that the catchers there are side by side and not in each other's way
+    SIDE_ON: function (view) {
+        if (view.end > 0 && view.furthest > STUMPS_Z + 3) {
+            const far = Math.min(view.furthest, STUMPS_Z + 14);
+            return {
+                from: [view.off * 7.5, 2.4, CREASE_Z - 11], at: [view.off * .5, 1, (CREASE_Z + far) / 2 - .5],
+                fov: 24
+            };
+        }
+        // Side on to the crease at the end where the wicket was broken, which for a run out may be the bowler's
+        return {
+            from: [view.off * 11, 2.2, view.end * (CREASE_Z + .3)], at: [0, .95, view.end * (CREASE_Z + .3)], fov: 22
+        };
+    },
+    // Low and close to the striker's stumps, from the side the striker faces
+    STUMP: function (view) {
+        return { from: [view.off * 6.6, 1.1, STUMPS_Z - 3.5], at: [0, .7, STUMPS_Z + .2], fov: 30 };
+    },
+    // Close on whoever is celebrating, from the side the striker faces: one batter, or the bowler and those who
+    // have run in
+    CELEBRATION: function (view) {
+        if (view.season) {
+            const season = view.season;
+            const who = season.who;
+            if (season.trophy) {
+                // In front of the side and closing in on the captain, with the crowd behind them
+                const back = 11.5 - 3 * season.through;
+                return {
+                    from: [who.x - season.out[0] * back + season.out[1] * 1.6, 1.9,
+                        who.z - season.out[1] * back - season.out[0] * 1.6],
+                    at: [who.x + season.out[0] * .6, 1.5, who.z + season.out[1] * .6], fov: 27
+                };
+            }
+            // Behind the side and to one hand, looking past them to the crowd they are saluting
+            const back = 14 - 2 * season.through;
+            return {
+                from: [who.x - season.out[0] * back + season.out[1] * 5, 3,
+                    who.z - season.out[1] * back - season.out[0] * 5],
+                at: [who.x + season.out[0] * 5, 2.4, who.z + season.out[1] * 5], fov: 33
+            };
+        }
+        const who = view.party;
+        const back = view.fielding ? 13 : 8.5;
+        return {
+            from: [who.x + view.off * back, 2.3, who.z - back * .55], at: [who.x, view.fielding ? 1 : 1.15, who.z],
+            fov: 26
+        };
+    },
+    // From behind the striker, away from where the ball ends up, looking under the ball so that the ground it is
+    // flying over stays in the picture
+    FOLLOW_BALL: function (view, ball) {
+        const from = [view.striker.x - view.away[0] * 22 + view.away[1] * 5, 4.5,
+            view.striker.z - view.away[1] * 22 - view.away[0] * 5];
+        const far = Math.hypot(ball.x - from[0], ball.z - from[2]);
+        // The lens closes in as the ball goes away, but never so far that the ball is out of the top of the picture
+        const fov = Math.max(clamp(1200 / far, 12, 40), 2 * Math.atan(.6 * ball.y / far) * 180 / Math.PI);
+        return { from: from, at: [ball.x, ball.y * .55, ball.z], fov: fov };
+    },
+    WIDE: function (view, ball) {
+        if (view.season) {
+            // From over the middle of the ground, taking in the side and the stand they are in front of
+            const season = view.season;
+            const to = season.ends;
+            return {
+                from: [to.x - season.out[0] * 46 + season.out[1] * 13, 13,
+                    to.z - season.out[1] * 46 - season.out[0] * 13],
+                at: [to.x + season.out[0] * 8, 6, to.z + season.out[1] * 8], fov: 33
+            };
+        }
+        return {
+            from: [view.striker.x - view.away[0] * 38 - view.away[1] * 16, 26,
+                view.striker.z - view.away[1] * 38 + view.away[0] * 16],
+            at: [ball.x * .75, 0, ball.z * .75], fov: 34
+        };
+    },
+    // The ball-tracking picture: from high behind the bowler's stumps as the ball sets off, coming down and round
+    // to beside the pitch as it gets to the striker, so that both its line and its height at the stumps can be seen
+    TRACKING: function (view, ball) {
+        const gone = smooth(-6, STUMPS_Z - 1.5, ball.z);
+        return {
+            from: lerp3([view.off * .8, 7, -21], [view.off * 2.1, 2.4, .6], gone),
+            at: lerp3([0, 0, 3.5], [0, .3, STUMPS_Z - 1.7], gone), fov: lerp(21, 17, gone)
+        };
+    }
+};
+
+// What the cameras need to know of a script and a shot of it
+export function viewOf(playing, shot, t) {
+    const striker = playing.tracks.striker ? along(playing.tracks.striker, 0) : { x: 0, z: CREASE_Z };
+    const keys = playing.ball ? playing.ball.keys : [];
+    const last = keys.length ? keys[keys.length - 1] : { x: 0, z: -1 };
+    const away = unit3([last.x - striker.x, 0, last.z - striker.z], [0, 0, -1]);
+    let furthest = STUMPS_Z;
+    keys.forEach(function (key) {
+        if (key.t >= shot.fromMs && key.t <= shot.toMs) {
+            furthest = Math.max(furthest, key.z);
+        }
+    });
+    // The end the wicket was broken at, and where whoever is celebrating is as the shot ends
+    const stumps = playing.cues.STUMPS && playing.ball ? along(playing.ball, playing.cues.STUMPS.t) : null;
+    const celebrant = playing.tracks[playing.wicket ? "bowler" : "striker"];
+    let season = null;
+    if (playing.squad.length) {
+        // A season's moment is filmed about its side: the captain with the trophy, and otherwise the middle of them
+        const trophy = !!playing.cues.TROPHY;
+        const middle = function (when) {
+            const some = trophy ? [playing.squad[0]] : playing.squad;
+            const sum = some.reduce(function (total, actor) {
+                const at = along(playing.tracks[actor], when);
+                return { x: total.x + at.x / some.length, z: total.z + at.z / some.length };
+            }, { x: 0, z: 0 });
+            return sum;
+        };
+        const ends = middle(shot.toMs);
+        const out = unit3([ends.x, 0, ends.z], [1, 0, 0]);
+        season = {
+            trophy: trophy, who: middle(t), ends: ends, out: [out[0], out[2]],
+            through: clamp((t - shot.fromMs) / Math.max(1, shot.toMs - shot.fromMs))
+        };
+    }
+    return {
+        season: season,
+        rope: playing.ground.boundaryM, off: playing.cast.strikerLeftHanded ? -1 : 1, striker: striker,
+        away: [away[0], away[2]], furthest: furthest, end: stumps && stumps.z < 0 ? -1 : 1,
+        fielding: playing.wicket, party: celebrant ? along(celebrant, shot.toMs) : striker
+    };
+}

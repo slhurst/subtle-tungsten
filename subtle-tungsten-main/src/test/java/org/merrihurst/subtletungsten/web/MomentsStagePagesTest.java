@@ -34,6 +34,17 @@ class MomentsStagePagesTest {
     }
 
     @Test
+    void theStagesPartsFindThreeJsThroughTheImportMapToo() throws IOException {
+        // One that named three.js by its path would load a second copy of it, whose objects the stage's wouldn't know
+        Resource[] parts = new PathMatchingResourcePatternResolver().getResources("classpath:static/moments3d/*.js");
+        assertTrue(parts.length > 0);
+        for (Resource part : parts) {
+            String code = part.getContentAsString(StandardCharsets.UTF_8);
+            assertFalse(code.contains("/webjars/three"), part.getFilename() + " finds three.js by its path");
+        }
+    }
+
+    @Test
     void noPageLoadsTheStageOrThreeJsWithThePage() throws IOException {
         Resource[] pages = new PathMatchingResourcePatternResolver()
                 .getResources("classpath:templates/**/*.mustache");
