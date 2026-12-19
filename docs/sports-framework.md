@@ -27,7 +27,7 @@ These were decided by Sam on 2026-12-18 and shouldn't be reopened without asking
 | 6. Extensions | Done | #413, #416 |
 | 7. Module split | Preparing: cutting the core's cricket allowances | #453, #455, #456 |
 | 8. Web | In progress: no cricket word left on the core's pages; cricket's own pages move in phase 7 | #425, #426, #433, #435, #437 |
-| 9. Proof: a minimal motorsport | Done as far as it can be before phase 7: a career is founded with it and plays whole seasons through `CareerEngine`, with the market, the board and the money running; the core it runs on still holds the cricket allowances phase 7 cuts | #444, #447, #449, #451, #452, #454, #458, PR_FOUNDING |
+| 9. Proof: a minimal motorsport | Done as far as it can be before phase 7: a career is founded with it and plays whole seasons through `CareerEngine`, with the market, the board and the money running; the core it runs on still holds the cricket allowances phase 7 cuts | #444, #447, #449, #451, #452, #454, #458, #460 |
 
 ## Where the code stood when this was written
 
