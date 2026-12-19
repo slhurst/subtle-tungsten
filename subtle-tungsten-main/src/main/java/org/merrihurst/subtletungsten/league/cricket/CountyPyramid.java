@@ -1,8 +1,8 @@
 package org.merrihurst.subtletungsten.league.cricket;
 
-import org.merrihurst.subtletungsten.model.league.Category;
-import org.merrihurst.subtletungsten.model.league.Division;
-import org.merrihurst.subtletungsten.model.league.Pyramid;
+import org.merrihurst.career.model.Category;
+import org.merrihurst.career.model.Division;
+import org.merrihurst.career.model.Pyramid;
 
 import java.util.List;
 

@@ -2,8 +2,8 @@ package org.merrihurst.subtletungsten.persistence;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import org.merrihurst.subtletungsten.persistence.CareerStore.StoredResult;
-import org.merrihurst.subtletungsten.persistence.CareerStore.StoredSnapshot;
+import org.merrihurst.career.store.CareerStore.StoredResult;
+import org.merrihurst.career.store.CareerStore.StoredSnapshot;
 import org.merrihurst.subtletungsten.persistence.MatchStore.StoredInnings;
 import org.merrihurst.subtletungsten.persistence.MatchStore.StoredOver;
 

@@ -1,6 +1,6 @@
 package org.merrihurst.subtletungsten.league.cricket;
 
-import org.merrihurst.subtletungsten.model.league.Fixture;
+import org.merrihurst.career.model.Fixture;
 import org.junit.jupiter.api.Test;
 
 import java.util.OptionalInt;

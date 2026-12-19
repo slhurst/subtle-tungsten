@@ -1,7 +1,8 @@
 package org.merrihurst.subtletungsten.web.controller;
 
-import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript;
+import org.merrihurst.career.model.Category;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.CueKind;
+import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript;
 import org.merrihurst.subtletungsten.engine.FieldPlacement;
 import org.merrihurst.subtletungsten.engine.moment.Moment;
 import org.merrihurst.subtletungsten.engine.moment.MomentBall;
@@ -13,7 +14,6 @@ import org.merrihurst.subtletungsten.model.field.Field;
 import org.merrihurst.subtletungsten.model.field.Position;
 import org.merrihurst.subtletungsten.model.field.Shot;
 import org.merrihurst.subtletungsten.model.ground.Boundary;
-import org.merrihurst.subtletungsten.model.league.Category;
 import org.merrihurst.subtletungsten.model.pitch.Angle;
 import org.merrihurst.subtletungsten.model.pitch.Bounce;
 import org.merrihurst.subtletungsten.model.pitch.End;

@@ -1,9 +1,9 @@
 package org.merrihurst.subtletungsten.league.cricket.history;
 
+import org.merrihurst.career.model.CompetitionFormat;
+import org.merrihurst.career.versus.Outcome;
 import org.merrihurst.subtletungsten.engine.mind.MatchMinds;
 import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
-import org.merrihurst.subtletungsten.league.versus.Outcome;
-import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 
 import java.util.random.RandomGenerator;
 

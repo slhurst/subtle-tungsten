@@ -9,7 +9,7 @@ import org.merrihurst.subtletungsten.engine.ball.BatterState;
 import org.merrihurst.subtletungsten.engine.ball.Confidence;
 import org.merrihurst.subtletungsten.engine.ball.Pressure;
 import org.merrihurst.subtletungsten.engine.ball.SetUp;
-import org.merrihurst.subtletungsten.league.squad.Temperament;
+import org.merrihurst.career.squad.Temperament;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.InningsPhase;
 import org.merrihurst.subtletungsten.model.MatchType;

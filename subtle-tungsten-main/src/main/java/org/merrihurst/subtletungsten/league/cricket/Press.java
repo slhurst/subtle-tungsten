@@ -1,20 +1,20 @@
 package org.merrihurst.subtletungsten.league.cricket;
 
-import org.merrihurst.subtletungsten.league.career.BoardReport;
-import org.merrihurst.subtletungsten.league.career.Career;
-import org.merrihurst.subtletungsten.league.career.Clubs;
-import org.merrihurst.subtletungsten.league.career.OwnFixture;
-import org.merrihurst.subtletungsten.league.career.Tables;
-import org.merrihurst.subtletungsten.league.career.WomensSeason;
-import org.merrihurst.subtletungsten.league.competition.LeagueTable;
+import org.merrihurst.career.BoardReport;
+import org.merrihurst.career.Career;
+import org.merrihurst.career.Clubs;
+import org.merrihurst.career.OwnFixture;
+import org.merrihurst.career.Tables;
+import org.merrihurst.career.WomensSeason;
+import org.merrihurst.career.competition.LeagueTable;
+import org.merrihurst.career.competition.Rivalries;
+import org.merrihurst.career.model.Classification;
+import org.merrihurst.career.model.Division;
+import org.merrihurst.career.model.Fixture;
+import org.merrihurst.career.model.FixtureResult;
+import org.merrihurst.career.versus.Sides;
+import org.merrihurst.career.world.ClubIds;
 import org.merrihurst.subtletungsten.league.cricket.SeasonDays;
-import org.merrihurst.subtletungsten.league.competition.Rivalries;
-import org.merrihurst.subtletungsten.league.versus.Sides;
-import org.merrihurst.subtletungsten.league.world.ClubIds;
-import org.merrihurst.subtletungsten.model.league.Classification;
-import org.merrihurst.subtletungsten.model.league.Division;
-import org.merrihurst.subtletungsten.model.league.Fixture;
-import org.merrihurst.subtletungsten.model.league.FixtureResult;
 
 import java.util.ArrayList;
 import java.util.Comparator;

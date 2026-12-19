@@ -1,15 +1,15 @@
 package org.merrihurst.subtletungsten.web.controller;
 
-import org.merrihurst.subtletungsten.league.commerce.TicketDesk;
+import org.merrihurst.career.commerce.TicketDesk;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import org.merrihurst.subtletungsten.league.career.Career;
+import org.merrihurst.career.Career;
 import org.merrihurst.subtletungsten.service.CareerService;
 import org.merrihurst.subtletungsten.service.TicketService;
 import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
-import org.merrihurst.subtletungsten.league.finance.TicketPrices;
-import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
+import org.merrihurst.career.finance.TicketPrices;
+import org.merrihurst.career.model.CompetitionFormat;
 import org.merrihurst.subtletungsten.web.ClientSession;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;

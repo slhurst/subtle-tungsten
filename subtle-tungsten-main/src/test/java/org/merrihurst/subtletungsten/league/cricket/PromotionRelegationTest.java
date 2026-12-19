@@ -1,17 +1,17 @@
 package org.merrihurst.subtletungsten.league.cricket;
 
 import org.junit.jupiter.api.Test;
-import org.merrihurst.subtletungsten.league.competition.ClubMove;
-import org.merrihurst.subtletungsten.league.competition.LeagueTable;
-import org.merrihurst.subtletungsten.league.competition.Leagues;
-import org.merrihurst.subtletungsten.league.cricket.PointsSystem;
-import org.merrihurst.subtletungsten.league.competition.SeasonMovement;
-import org.merrihurst.subtletungsten.league.competition.Standing;
+import org.merrihurst.career.competition.ClubMove;
+import org.merrihurst.career.competition.LeagueTable;
+import org.merrihurst.career.competition.Leagues;
+import org.merrihurst.career.competition.SeasonMovement;
+import org.merrihurst.career.competition.Standing;
+import org.merrihurst.career.finance.GroundRequirement;
+import org.merrihurst.career.model.*;
+import org.merrihurst.career.model.Category;
 import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
-import org.merrihurst.subtletungsten.league.finance.GroundRequirement;
+import org.merrihurst.subtletungsten.league.cricket.PointsSystem;
 import org.merrihurst.subtletungsten.model.ground.CricketGround;
-import org.merrihurst.subtletungsten.model.league.*;
-import org.merrihurst.subtletungsten.model.league.Category;
 import org.merrihurst.subtletungsten.model.pitch.PitchType;
 import org.merrihurst.subtletungsten.persistence.Divisions;
 import tools.jackson.databind.json.JsonMapper;

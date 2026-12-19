@@ -1,13 +1,13 @@
 package org.merrihurst.subtletungsten.web.controller;
 
 import org.junit.jupiter.api.Test;
-import org.merrihurst.subtletungsten.league.career.Worlds;
-import org.merrihurst.subtletungsten.league.cricket.Cricketer;
-import org.merrihurst.subtletungsten.league.squad.Candidate;
+import org.merrihurst.career.Worlds;
+import org.merrihurst.career.model.LeaguePlayer;
+import org.merrihurst.career.squad.Candidate;
+import org.merrihurst.career.squad.PlayerCondition;
+import org.merrihurst.career.squad.Selection;
 import org.merrihurst.subtletungsten.league.cricket.CricketLine;
-import org.merrihurst.subtletungsten.league.squad.PlayerCondition;
-import org.merrihurst.subtletungsten.league.squad.Selection;
-import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
+import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
 import org.merrihurst.subtletungsten.model.players.BowlingArm;
 import org.merrihurst.subtletungsten.model.players.BowlingStyle;

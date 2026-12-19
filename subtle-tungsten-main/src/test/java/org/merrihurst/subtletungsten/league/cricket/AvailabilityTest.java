@@ -1,9 +1,9 @@
 package org.merrihurst.subtletungsten.league.cricket;
 
-import org.merrihurst.subtletungsten.league.squad.SquadFixtures;
+import org.merrihurst.career.squad.SquadFixtures;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
-import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
+import org.merrihurst.career.model.CompetitionFormat;
 
 import java.util.Random;
 import java.util.stream.IntStream;

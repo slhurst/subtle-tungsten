@@ -1,8 +1,8 @@
 package org.merrihurst.subtletungsten.web.controller;
 
-import org.merrihurst.subtletungsten.league.career.Career;
-import org.merrihurst.subtletungsten.league.career.Clubs;
-import org.merrihurst.subtletungsten.league.career.WomensSeason;
+import org.merrihurst.career.Career;
+import org.merrihurst.career.Clubs;
+import org.merrihurst.career.WomensSeason;
 
 import java.util.ArrayList;
 import java.util.HashMap;

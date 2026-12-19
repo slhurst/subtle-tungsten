@@ -1,13 +1,13 @@
 package org.merrihurst.subtletungsten.league.cricket;
 
 import org.junit.jupiter.api.Test;
+import org.merrihurst.career.model.CompetitionFormat;
+import org.merrihurst.career.model.FixtureResult;
+import org.merrihurst.career.model.LeaguePlayer;
+import org.merrihurst.career.squad.InjuryRisk;
+import org.merrihurst.career.squad.PlayerCondition;
+import org.merrihurst.career.squad.SquadFixtures;
 import org.merrihurst.subtletungsten.engine.Workload;
-import org.merrihurst.subtletungsten.league.squad.InjuryRisk;
-import org.merrihurst.subtletungsten.league.squad.PlayerCondition;
-import org.merrihurst.subtletungsten.league.squad.SquadFixtures;
-import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
-import org.merrihurst.subtletungsten.model.league.FixtureResult;
-import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.model.players.BowlingStyle;
 
 import java.util.Map;

@@ -1,7 +1,7 @@
 # The dressing room
 
-How the players of the user's side feel about it (`league.squad.DressingRoom`, carried into a career by
-`league.career.DressingRooms`). It gives selection and contracts a cost beyond money.
+How the players of the user's side feel about it (`career.squad.DressingRoom`, carried into a career by
+`career.DressingRooms`). It gives selection and contracts a cost beyond money.
 
 Only the user's side has one. The computer's clubs play as they did, and nothing is drawn for it, so the rest of a
 career is unchanged by it.

@@ -1,16 +1,16 @@
 package org.merrihurst.subtletungsten.league.cricket;
 
-import org.merrihurst.subtletungsten.league.career.Career;
-import org.merrihurst.subtletungsten.league.career.NewsItem;
-import org.merrihurst.subtletungsten.league.career.SeasonDeduction;
-import org.merrihurst.subtletungsten.league.career.WeeklyStep;
-import org.merrihurst.subtletungsten.league.competition.PointsDeduction;
+import org.merrihurst.career.Career;
+import org.merrihurst.career.NewsItem;
+import org.merrihurst.career.SeasonDeduction;
+import org.merrihurst.career.WeeklyStep;
+import org.merrihurst.career.competition.PointsDeduction;
+import org.merrihurst.career.model.Fixture;
+import org.merrihurst.career.model.FixtureResult;
+import org.merrihurst.career.versus.Sides;
 import org.merrihurst.subtletungsten.league.cricket.FixtureSimulator;
 import org.merrihurst.subtletungsten.league.cricket.groundspeople.Groundstaff;
 import org.merrihurst.subtletungsten.league.cricket.groundspeople.PitchInspector;
-import org.merrihurst.subtletungsten.league.versus.Sides;
-import org.merrihurst.subtletungsten.model.league.Fixture;
-import org.merrihurst.subtletungsten.model.league.FixtureResult;
 import org.merrihurst.subtletungsten.model.pitch.Groundsperson;
 import org.merrihurst.subtletungsten.model.pitch.PitchType;
 

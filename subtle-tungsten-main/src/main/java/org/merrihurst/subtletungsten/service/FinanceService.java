@@ -1,11 +1,11 @@
 package org.merrihurst.subtletungsten.service;
 
 
+import org.merrihurst.career.commerce.FinanceDesk;
 import org.merrihurst.subtletungsten.repository.CareerRepository;
-import org.merrihurst.subtletungsten.league.commerce.FinanceDesk;
 import org.springframework.stereotype.Component;
 
-import static org.merrihurst.subtletungsten.league.commerce.FinanceDesk.*;
+import static org.merrihurst.career.commerce.FinanceDesk.*;
 
 import java.util.UUID;
 

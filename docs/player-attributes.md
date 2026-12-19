@@ -90,7 +90,7 @@ still chosen by speed.
 
 ## Generation
 
-`league.world` gets a `FinerAttributes` rule: given a `LeaguePlayer`, it returns the player with their finer
+`career.world` gets a `FinerAttributes` rule: given a `LeaguePlayer`, it returns the player with their finer
 attributes, from a `SplittableRandom` seeded by their id and a salt of its own.
 
 - Composure: the overall rating plus `(1 - 2 * nature) * COMPOSURE_SPREAD`, rounded, where `nature` is

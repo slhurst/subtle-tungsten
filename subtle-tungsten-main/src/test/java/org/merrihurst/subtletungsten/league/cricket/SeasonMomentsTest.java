@@ -1,9 +1,9 @@
 package org.merrihurst.subtletungsten.league.cricket;
 
-import org.merrihurst.subtletungsten.league.career.Clubs;
-import org.merrihurst.subtletungsten.league.career.Worlds;
-import org.merrihurst.subtletungsten.league.career.SeasonEnds;
-import org.merrihurst.subtletungsten.league.career.Career;
+import org.merrihurst.career.Clubs;
+import org.merrihurst.career.Worlds;
+import org.merrihurst.career.SeasonEnds;
+import org.merrihurst.career.Career;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.CueKind;
@@ -12,16 +12,16 @@ import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Light;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.MomentStand;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.StandState;
 import org.merrihurst.subtletungsten.engine.moment.SeasonScene;
-import org.merrihurst.subtletungsten.league.board.Appointment;
-import org.merrihurst.subtletungsten.league.board.ManagementState;
-import org.merrihurst.subtletungsten.league.board.UserSeason;
-import org.merrihurst.subtletungsten.league.career.SeasonEnds.Did;
+import org.merrihurst.career.board.Appointment;
+import org.merrihurst.career.board.ManagementState;
+import org.merrihurst.career.board.UserSeason;
+import org.merrihurst.career.SeasonEnds.Did;
 import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.model.ground.CricketGround;
-import org.merrihurst.subtletungsten.model.league.Club;
-import org.merrihurst.subtletungsten.model.league.Division;
-import org.merrihurst.subtletungsten.model.league.Ground;
-import org.merrihurst.subtletungsten.model.league.Stand;
+import org.merrihurst.career.model.Club;
+import org.merrihurst.career.model.Division;
+import org.merrihurst.career.model.Ground;
+import org.merrihurst.career.model.Stand;
 
 import java.util.List;
 import java.util.Optional;

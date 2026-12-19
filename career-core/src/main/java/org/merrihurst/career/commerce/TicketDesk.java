@@ -1,0 +1,138 @@
+package org.merrihurst.career.commerce;
+
+import org.merrihurst.career.Career;
+import org.merrihurst.career.Clubs;
+import org.merrihurst.career.UserEdit;
+import org.merrihurst.career.commerce.TicketLimits;
+import org.merrihurst.career.finance.AttendanceModel;
+import org.merrihurst.career.finance.Concessions;
+import org.merrihurst.career.finance.MatchDay;
+import org.merrihurst.career.finance.Support;
+import org.merrihurst.career.finance.TicketPrices;
+import org.merrihurst.career.model.CompetitionFormat;
+import org.merrihurst.career.model.Division;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.TreeSet;
+
+/**
+ * The price of a ticket in each format, which the user sets for their club. Until they do, the club's rule moves the
+ * prices with the crowds.
+ *
+ * <p>These are the rules; the app's {@code TicketService} makes them under the career's lock.
+ */
+public final class TicketDesk {
+
+    private TicketDesk() {
+    }
+
+    private static final double[] STEPS = {0.6, 0.8, 1, 1.2, 1.4, 1.7, 2};
+
+    /**
+     * What a price would draw to a day of one format against a club like the home side.
+     *
+     * @param buyingPercent the chance that someone interested buys at this price
+     * @param crowd         the expected crowd
+     * @param sellOutPercent the chance of selling out
+     * @param gate          the crowd's tickets, before catering and boxes
+     * @param best          whether it's the price expected to take the most
+     */
+    public record Projection(long price, int buyingPercent, int crowd, int fillPercent, int sellOutPercent, long gate,
+                             boolean current, boolean best) {
+    }
+
+    /**
+     * One format's price.
+     *
+     * @param usual       what a club at this level ordinarily charges for it
+     * @param best        the price expected to take the most, counting what a spectator spends on catering
+     * @param interested  how many would think of coming
+     * @param projections the prices worth considering, cheapest first
+     */
+    public record FormatReport(CompetitionFormat format, long price, long usual, long cheapest, long dearest, long best,
+                               int interested, List<Projection> projections) {
+    }
+
+    /**
+     * @param chosen     whether the user has set the prices, so that they stay until they change them
+     * @param recentFill the average share of the ground filled lately, from 0 to 1, or -1 if there's no home day yet
+     * @param formats    each format's price, in the order of {@link CompetitionFormat}
+     */
+    public record Report(TicketPrices prices, boolean chosen, double recentFill, List<FormatReport> formats) {
+    }
+
+    private static FormatReport formatReport(CompetitionFormat format, long price, long usual, Support support,
+                                             int capacity) {
+        double perHead = Concessions.of(support).perHead(format);
+        MatchDay day = AttendanceModel.typicalDay(format, support, price, capacity);
+        long best = capacity == 0 ? usual
+                : AttendanceModel.bestPrice(day, perHead, TicketLimits.cheapest(usual), TicketLimits.dearest(usual));
+        TreeSet<Long> prices = new TreeSet<>(List.of(price, best));
+        for (double step : STEPS) {
+            prices.add(Math.round(usual * step));
+        }
+        List<Projection> projections = prices.stream().map(p -> {
+            MatchDay at = day.withTicketPrice(p);
+            int crowd = (int) Math.min(capacity, Math.round(AttendanceModel.expectedDemand(at)));
+            return new Projection(p, percent(AttendanceModel.buyingChance(p, AttendanceModel.fairPrice(at))), crowd,
+                    capacity == 0 ? 0 : percent((double) crowd / capacity),
+                    percent(AttendanceModel.sellOutChance(at)), crowd * p, p == price, p == best);
+        }).toList();
+        MatchDay going = day.withTicketPrice(AttendanceModel.fairPrice(day));
+        int interested = (int) Math.round(AttendanceModel.expectedDemand(going)
+                / AttendanceModel.buyingChance(going.ticketPrice(), going.ticketPrice()));
+        return new FormatReport(format, price, usual, TicketLimits.cheapest(usual), TicketLimits.dearest(usual), best, interested, projections);
+    }
+
+    private static int percent(double share) {
+        return (int) Math.round(100 * share);
+    }
+
+    public static Career set(Career career, TicketPrices prices) {
+        int club = UserEdit.club(career);
+        Division division = career.competition().divisions().get(club);
+        for (CompetitionFormat format : career.sport().formats()) {
+            long price = prices.price(format);
+            long usual = TicketPrices.usualPrice(division, format);
+            long cheapest = TicketLimits.cheapest(usual);
+            long dearest = TicketLimits.dearest(usual);
+            if (price < cheapest || price > dearest) {
+                throw new IllegalArgumentException(label(format) + " tickets must cost between £" + cheapest
+                        + " and £" + dearest + " here");
+            }
+        }
+        var all = new HashMap<>(career.money().ticketPrices());
+        all.put(club, prices);
+        return career.withMoney(career.money().withTicketPrices(all)
+                .withCommerce(career.money().commerce().withPrices(club, prices)));
+    }
+
+    /**
+     * @return the format's name as it starts a sentence
+     */
+    public static String label(CompetitionFormat format) {
+        return format.traits().label();
+    }
+
+    /**
+     * @return the user's club's prices, and what each would draw, at a ground with the support and size {@code names}
+     * gives it
+     */
+    public static Report report(Career career, Clubs names) {
+        int club = UserEdit.club(career);
+        Division division = career.competition().divisions().get(club);
+        TicketPrices usual = TicketPrices.usual(division, career.sport().formats());
+        TicketPrices prices = career.money().ticketPrices(club, division, career.sport().formats());
+        Support support = names.support(club);
+        int capacity = names.capacity(club);
+        List<Double> fills = career.money().fills().getOrDefault(club, List.of());
+        List<FormatReport> formats = new ArrayList<>();
+        for (CompetitionFormat format : career.sport().formats()) {
+            formats.add(formatReport(format, prices.price(format), usual.price(format), support, capacity));
+        }
+        return new Report(prices, career.money().commerce().chosenPrices().containsKey(club),
+                fills.isEmpty() ? -1 : fills.stream().mapToDouble(Double::doubleValue).average().orElse(-1),
+                formats);
+    }
+}

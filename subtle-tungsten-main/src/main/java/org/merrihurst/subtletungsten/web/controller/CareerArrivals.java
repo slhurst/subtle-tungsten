@@ -1,6 +1,6 @@
 package org.merrihurst.subtletungsten.web.controller;
 
-import org.merrihurst.subtletungsten.league.career.Decision;
+import org.merrihurst.career.Decision;
 
 /**
  * Where Continue sends the browser, once the world has stopped: most stops are the hub's to show, but losing the job,

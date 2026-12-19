@@ -3,7 +3,7 @@ package org.merrihurst.subtletungsten.web.controller;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import org.merrihurst.subtletungsten.league.career.Career;
+import org.merrihurst.career.Career;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseCookie;
 

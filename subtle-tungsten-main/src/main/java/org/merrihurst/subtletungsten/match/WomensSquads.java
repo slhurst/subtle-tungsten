@@ -1,7 +1,7 @@
 package org.merrihurst.subtletungsten.match;
 
-import org.merrihurst.subtletungsten.league.world.Nationality;
-import org.merrihurst.subtletungsten.league.world.WomensNames;
+import org.merrihurst.career.world.Nationality;
+import org.merrihurst.career.world.WomensNames;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Squad;
 import org.merrihurst.subtletungsten.repository.TeamRepository;

@@ -1,14 +1,14 @@
 package org.merrihurst.subtletungsten.league.cricket.records;
 
-import org.merrihurst.subtletungsten.league.board.UserSeason;
+import org.merrihurst.career.board.UserSeason;
+import org.merrihurst.career.model.CompetitionFormat;
+import org.merrihurst.career.model.Division;
+import org.merrihurst.career.model.Fixture;
+import org.merrihurst.career.model.FixtureResult;
 import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.league.cricket.FixtureSimulator;
 import org.merrihurst.subtletungsten.league.cricket.InningsScore;
 import org.merrihurst.subtletungsten.league.cricket.ScoreSummary;
-import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
-import org.merrihurst.subtletungsten.model.league.Division;
-import org.merrihurst.subtletungsten.model.league.Fixture;
-import org.merrihurst.subtletungsten.model.league.FixtureResult;
 
 import java.util.ArrayList;
 import java.util.EnumMap;

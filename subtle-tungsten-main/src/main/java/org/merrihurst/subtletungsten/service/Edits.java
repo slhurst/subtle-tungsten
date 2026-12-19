@@ -1,9 +1,9 @@
 package org.merrihurst.subtletungsten.service;
 
-import org.merrihurst.subtletungsten.league.career.Career;
-import org.merrihurst.subtletungsten.league.career.UserEdit;
-import org.merrihurst.subtletungsten.repository.CareerRepository;
+import org.merrihurst.career.Career;
+import org.merrihurst.career.UserEdit;
 import org.merrihurst.subtletungsten.repository.CareerRepository.Change;
+import org.merrihurst.subtletungsten.repository.CareerRepository;
 
 import java.util.UUID;
 import java.util.function.Function;

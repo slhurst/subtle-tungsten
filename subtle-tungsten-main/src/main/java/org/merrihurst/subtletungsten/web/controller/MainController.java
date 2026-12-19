@@ -1,9 +1,9 @@
 package org.merrihurst.subtletungsten.web.controller;
 
-import org.merrihurst.subtletungsten.model.league.Category;
+import org.merrihurst.career.model.Category;
 import org.merrihurst.subtletungsten.api.dto.toclient.Highlight;
 import org.merrihurst.subtletungsten.engine.moment.MomentThreshold;
-import org.merrihurst.subtletungsten.model.league.Difficulty;
+import org.merrihurst.career.model.Difficulty;
 import org.merrihurst.subtletungsten.web.MatchDto;
 import org.merrihurst.subtletungsten.model.BreakInPlay;
 import org.merrihurst.subtletungsten.model.Match;

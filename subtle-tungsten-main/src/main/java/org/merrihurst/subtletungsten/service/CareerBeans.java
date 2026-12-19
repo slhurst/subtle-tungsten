@@ -1,21 +1,21 @@
 package org.merrihurst.subtletungsten.service;
 
-import org.merrihurst.subtletungsten.league.career.Beginnings;
-import org.merrihurst.subtletungsten.league.career.CareerEngine;
-import org.merrihurst.subtletungsten.league.career.ComputerChoices;
-import org.merrihurst.subtletungsten.league.career.IncomeSource;
-import org.merrihurst.subtletungsten.league.career.SquadDesk;
-import org.merrihurst.subtletungsten.league.career.UserClubChoices;
-import org.merrihurst.subtletungsten.league.career.UserMarket;
-import org.merrihurst.subtletungsten.league.event.EventPlayer;
-import org.merrihurst.subtletungsten.league.sport.Sport;
-import org.merrihurst.subtletungsten.league.squad.LineUp;
-import org.merrihurst.subtletungsten.league.world.AthleteGenerator;
-import org.merrihurst.subtletungsten.league.world.ClubDirectory;
-import org.merrihurst.subtletungsten.league.world.GroundGenerator;
-import org.merrihurst.subtletungsten.league.world.PlayerGenerator;
-import org.merrihurst.subtletungsten.league.world.WorldGenerator;
-import org.merrihurst.subtletungsten.league.world.YoungPlayers;
+import org.merrihurst.career.Beginnings;
+import org.merrihurst.career.CareerEngine;
+import org.merrihurst.career.ComputerChoices;
+import org.merrihurst.career.IncomeSource;
+import org.merrihurst.career.SquadDesk;
+import org.merrihurst.career.UserClubChoices;
+import org.merrihurst.career.UserMarket;
+import org.merrihurst.career.event.EventPlayer;
+import org.merrihurst.career.sport.Sport;
+import org.merrihurst.career.squad.LineUp;
+import org.merrihurst.career.world.AthleteGenerator;
+import org.merrihurst.career.world.ClubDirectory;
+import org.merrihurst.career.world.GroundGenerator;
+import org.merrihurst.career.world.PlayerGenerator;
+import org.merrihurst.career.world.WorldGenerator;
+import org.merrihurst.career.world.YoungPlayers;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 

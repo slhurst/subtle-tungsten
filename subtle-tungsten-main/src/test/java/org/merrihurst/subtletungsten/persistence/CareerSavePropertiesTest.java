@@ -1,14 +1,14 @@
 package org.merrihurst.subtletungsten.persistence;
 
 import org.junit.jupiter.api.Test;
+import org.merrihurst.career.Advance;
+import org.merrihurst.career.Career;
+import org.merrihurst.career.Decision;
+import org.merrihurst.career.UserEvents;
+import org.merrihurst.career.Worlds;
+import org.merrihurst.career.model.FixtureResult;
 import org.merrihurst.subtletungsten.Properties;
-import org.merrihurst.subtletungsten.league.career.UserEvents;
 import org.merrihurst.subtletungsten.Slow;
-import org.merrihurst.subtletungsten.league.career.Advance;
-import org.merrihurst.subtletungsten.league.career.Career;
-import org.merrihurst.subtletungsten.league.career.Decision;
-import org.merrihurst.subtletungsten.league.career.Worlds;
-import org.merrihurst.subtletungsten.model.league.FixtureResult;
 
 import java.util.Optional;
 import java.util.OptionalInt;

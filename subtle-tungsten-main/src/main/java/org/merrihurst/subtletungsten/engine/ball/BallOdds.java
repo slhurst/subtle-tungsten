@@ -1,9 +1,9 @@
 package org.merrihurst.subtletungsten.engine.ball;
 
+import org.merrihurst.career.model.Category;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Extra;
 import org.merrihurst.subtletungsten.model.MatchType;
-import org.merrihurst.subtletungsten.model.league.Category;
 import org.merrihurst.subtletungsten.model.players.Player;
 
 import java.util.random.RandomGenerator;

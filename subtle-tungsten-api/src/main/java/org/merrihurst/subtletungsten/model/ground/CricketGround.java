@@ -1,6 +1,6 @@
 package org.merrihurst.subtletungsten.model.ground;
 
-import org.merrihurst.subtletungsten.model.league.Ground;
+import org.merrihurst.career.model.Ground;
 import org.merrihurst.subtletungsten.model.pitch.PitchType;
 
 import java.util.Objects;

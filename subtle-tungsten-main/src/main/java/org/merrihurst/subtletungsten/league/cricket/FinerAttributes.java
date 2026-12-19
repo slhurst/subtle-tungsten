@@ -1,7 +1,7 @@
 package org.merrihurst.subtletungsten.league.cricket;
 
-import org.merrihurst.subtletungsten.league.squad.Temperament;
-import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
+import org.merrihurst.career.model.LeaguePlayer;
+import org.merrihurst.career.squad.Temperament;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.CaptaincyAttributes;

@@ -5,6 +5,11 @@ ball calculator profiles.
 
 ## Layout
 
+- `career-core`, under `org.merrihurst.career`: the career's core (`docs/sports-framework.md`), a manager's career in
+  any sport. It depends on no other module, nor on Spring or jOOQ, so the compiler keeps cricket out of it, and its
+  `CouplingTest` what the compiler can't (names in comments, the core using `career.versus`). Most of it is tested
+  through cricket's career in `subtle-tungsten-main`, which also checks its coverage (with its own tests). Its test-jar
+  is shared with the other modules.
 - `subtle-tungsten-api`: the domain model (`model`) and the client DTOs (`api.dto`). Despite the name it isn't only the
   API. Its test-jar is shared with the main module.
 - `subtle-tungsten-main`, under `org.merrihurst.subtletungsten`: ball calculators (`engine.ball`: `BallCalculator`,
@@ -39,7 +44,7 @@ ball calculator profiles.
   `engine.mind.Captaincy` turns their management and composure into rating points for the side (`Delivery.leadership`)
   and their tactics into calls `RulebookCaptain` misses. A side with no captain, as every one outside a career, plays
   exactly as before. `docs/captaincy.md` has the design.
-- `model.league.Difficulty` (on `Match` and `Career`) makes the computer's captain miss more of those calls, or none, and
+- `career.model.Difficulty` (on `Match` and `Career`) makes the computer's captain miss more of those calls, or none, and
   computer clubs judge players worse or better (`MarketJudgement`). It never touches the odds, and `NORMAL` must play
   exactly as before. `docs/difficulty.md` has the design.
 - A career remembers who has got whom out in the user's side's matches (`league.cricket.records.Matchups`), which a match
@@ -92,9 +97,9 @@ ball calculator profiles.
   what a ball must pass to break a record reaches `MomentRule` as `Occasion.records`. `docs/record-books.md` has the
   design.
 - `docs/league.md` plans an alternate-history county pyramid: divisions, promotion and relegation, an open cup,
-  finances, transfers and a manager's career. Its shared records are in `model.league`. The clubs are static data
-  (`clubs.sql`, `ClubRepository`, which the career sees only as a `league.world.ClubDirectory`), whose ids must never change, and `league.world` generates a career's players and
-  amateur clubs. Under `org.merrihurst.subtletungsten.league`: the career's `event.EventPlayer` sets up and plays a
+  finances, transfers and a manager's career. Its shared records are in `career.model`. The clubs are static data
+  (`clubs.sql`, `ClubRepository`, which the career sees only as a `career.world.ClubDirectory`), whose ids must never change, and `career.world` generates a career's players and
+  amateur clubs. Under `org.merrihurst.career`: the career's `event.EventPlayer` sets up and plays a
   day's fixtures but the user's own, never showing the core how (cricket's, `league.cricket.CricketEvents`, picks
   elevens with `Matchmaking` and has a `FixturePlayer`, `FixtureSimulator` in the app, play them); `competition` (calendar, tables and standings), `finance`, `squad`, `market` and `board` are pure rules over the shared records; `history` is
   the record of the seasons before a career, which a sport's `career.Beginnings` makes up (cricket's is
@@ -114,17 +119,17 @@ ball calculator profiles.
   `docs/career-download.md`), which holds what `CareerMapper` and `MatchMapper` write. An upload is untrusted: nothing
   is parsed before its signature is checked, and its matches get new ids.
 - `docs/sports-framework.md` plans making the career a framework another sport (motorsport first) can use, in
-  phases with a status table to keep up to date. Read it before reshaping `league.*` or `model.league`. Its proof, a
-  minimal motorsport founded as a career and played on the core's seams alone, is `league.motorsport` in the main
-  module's test tree, and `CouplingTest.MOTORSPORT` keeps it off cricket and the versus layer. A career page
-  that isn't cricket's own takes the sport's words from the `league.sport.Glossary` on its menu
+  phases with a status table to keep up to date. Read it before reshaping `career-core` or `league.cricket`. Its proof, a
+  minimal motorsport founded as a career and played on the core's seams alone, is `career.motorsport` in
+  `career-core`'s test tree, and `CouplingTest.MOTORSPORT` keeps it off cricket and the versus layer. A career page
+  that isn't cricket's own takes the sport's words from the `career.sport.Glossary` on its menu
   (`CareerPages.Menu.glossary`), and its ratings, figures and table columns from the sport's `StatBook` and
   `TableRules`; `CareerWordsTest` fails on any cricket word in such a page's template. A feature only
-  cricket has keeps its state in a slot of the career's (`league.extension.Extension`, `Career.extension`), not in a
+  cricket has keeps its state in a slot of the career's (`career.extension.Extension`, `Career.extension`), not in a
   component of its own; a save reads back only the slots its sport lists. It acts at the fixed points of the
   career's year (founding, each day's results, the week's end, the season's verdicts, the winter, a new season) and
-  pays its staff through the sport's `league.career.CareerHooks` (`Sport.hooks`), so the core never names it.
-  A career is founded with a `league.sport.Sport` (cricket's is `league.cricket.CricketSport.SPORT`, also the Spring bean)
+  pays its staff through the sport's `career.CareerHooks` (`Sport.hooks`), so the core never names it.
+  A career is founded with a `career.sport.Sport` (cricket's is `league.cricket.CricketSport.SPORT`, also the Spring bean)
   holding the sport's rules, and the core asks `career.sport()` for them rather than naming cricket's: among them
   its `CompetitionStructure` (fixtures, the cup, promotion, rivalries, which days an event takes), cricket's built from
   its own rules in `league.cricket` (its calendar is `CricketCalendar`). A format carries what the money and calendar
@@ -139,7 +144,7 @@ ball calculator profiles.
   `CricketLineUp`, `CricketConditioning` and `CricketAthletes`; so cricket's rules for these go there, not in `squad`
   or `world`.
 - `docs/womens-cricket.md` plans women's cricket beside the men's: women's odds, a women's pyramid at shared clubs, and
-  women in 3D. A match's `model.league.Category` (on `Match`, `Conditions` and `Delivery`) says whose game it is, and `MEN`
+  women in 3D. A match's `career.model.Category` (on `Match`, `Conditions` and `Delivery`) says whose game it is, and `MEN`
   must play exactly as every match did before.
 
 ## Building and testing
@@ -164,7 +169,8 @@ ball calculator profiles.
 - **One test:** `./mvnw -pl subtle-tungsten-main -am test -Dtest=X -Dsurefire.failIfNoSpecifiedTests=false`.
 - **JavaScript tests:** `node --test 'subtle-tungsten-main/src/test/js/*.test.js'` tests `replay.js`,
   `commentary.js` and `insight.js` with no packages; CI runs it apart from Maven. `docs/js-tests.md` has how.
-- **Coverage gates:** JaCoCo fails `verify` below 90% lines or 85% branches per module. Use `clean verify` for accurate
+- **Coverage gates:** JaCoCo fails `verify` below 90% lines or 85% branches per module. `career-core`'s is checked by
+  `subtle-tungsten-main` with both modules' tests, so building the main module alone needs `-am`. Use `clean verify` for accurate
   numbers, because JaCoCo adds to the data from earlier runs. The root `pom.xml` lists what's excluded.
 - **Running the app:** `spring-boot:run` fails from the parent pom. Install first; the README has the commands.
 
@@ -233,7 +239,7 @@ ball calculator profiles.
 - **Tests.** A whole season of real matches takes minutes, so a test of what a season does to the world (tables,
   promotion, money, contracts) uses `Worlds.QUICK`, whose `QuickFixtures` (a `FixturePlayer`) stands in for the
   cricket. One that isn't about cricket can instead play a motorsport career's real races, which take under a second
-  a season (`league.motorsport.Careers`, in the test tree). Only tests of the cricket itself play real fixtures, and a
+  a season (`career.motorsport.Careers`, in the test tree). Only tests of the cricket itself play real fixtures, and a
   few weeks of them. Build innings with
   `InningsFixtures` (api module test-jar), which bowls real overs. `Innings` has no setters for runs, wickets or
   status. `RandomMatch` plays random matches for property tests of the scorebook and

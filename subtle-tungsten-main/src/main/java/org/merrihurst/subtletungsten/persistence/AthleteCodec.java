@@ -1,7 +1,7 @@
 package org.merrihurst.subtletungsten.persistence;
 
+import org.merrihurst.career.model.Athlete;
 import org.merrihurst.subtletungsten.league.cricket.Cricketer;
-import org.merrihurst.subtletungsten.model.league.Athlete;
 import org.merrihurst.subtletungsten.model.players.Player;
 import tools.jackson.core.JsonGenerator;
 import tools.jackson.core.JsonParser;

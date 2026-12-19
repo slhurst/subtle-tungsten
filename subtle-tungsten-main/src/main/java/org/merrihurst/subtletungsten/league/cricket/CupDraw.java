@@ -1,12 +1,12 @@
 package org.merrihurst.subtletungsten.league.cricket;
 
-import org.merrihurst.subtletungsten.league.competition.CupRoundDraw;
+import org.merrihurst.career.competition.CupRoundDraw;
+import org.merrihurst.career.model.Category;
+import org.merrihurst.career.model.CompetitionFormat;
+import org.merrihurst.career.model.Division;
+import org.merrihurst.career.model.Fixture;
 import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
-import org.merrihurst.subtletungsten.model.league.Category;
-import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
-import org.merrihurst.subtletungsten.model.league.Division;
-import org.merrihurst.subtletungsten.model.league.Fixture;
 
 import java.util.*;
 import java.util.random.RandomGenerator;

@@ -1,12 +1,12 @@
 package org.merrihurst.subtletungsten.league.cricket;
 
 import org.junit.jupiter.api.Test;
-import org.merrihurst.subtletungsten.league.world.Nationality;
-import org.merrihurst.subtletungsten.league.world.PlayerBrief;
-import org.merrihurst.subtletungsten.model.league.Athlete;
-import org.merrihurst.subtletungsten.model.league.Category;
-import org.merrihurst.subtletungsten.model.league.NamedAthlete;
-import org.merrihurst.subtletungsten.model.league.Region;
+import org.merrihurst.career.model.Athlete;
+import org.merrihurst.career.model.Category;
+import org.merrihurst.career.model.NamedAthlete;
+import org.merrihurst.career.model.Region;
+import org.merrihurst.career.world.Nationality;
+import org.merrihurst.career.world.PlayerBrief;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.FieldingAttributes;

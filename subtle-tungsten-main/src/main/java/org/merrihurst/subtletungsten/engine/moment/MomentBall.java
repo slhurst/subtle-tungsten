@@ -1,9 +1,9 @@
 package org.merrihurst.subtletungsten.engine.moment;
 
+import org.merrihurst.career.model.Category;
 import org.merrihurst.subtletungsten.engine.FieldPlacement;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.ground.Boundary;
-import org.merrihurst.subtletungsten.model.league.Category;
 import org.merrihurst.subtletungsten.model.pitch.End;
 import org.merrihurst.subtletungsten.model.players.Player;
 

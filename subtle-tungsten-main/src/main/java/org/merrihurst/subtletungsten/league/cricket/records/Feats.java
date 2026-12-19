@@ -1,6 +1,6 @@
 package org.merrihurst.subtletungsten.league.cricket.records;
 
-import org.merrihurst.subtletungsten.league.extension.Extension;
+import org.merrihurst.career.extension.Extension;
 
 import java.util.List;
 

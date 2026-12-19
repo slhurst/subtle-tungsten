@@ -1,10 +1,10 @@
 package org.merrihurst.subtletungsten.persistence;
 
-import org.merrihurst.subtletungsten.league.finance.Ledger;
-import org.merrihurst.subtletungsten.league.finance.LedgerCategory;
-import org.merrihurst.subtletungsten.league.finance.LedgerEntry;
-import org.merrihurst.subtletungsten.league.finance.LedgerLine;
-import org.merrihurst.subtletungsten.league.finance.SeasonSummary;
+import org.merrihurst.career.finance.Ledger;
+import org.merrihurst.career.finance.LedgerCategory;
+import org.merrihurst.career.finance.LedgerEntry;
+import org.merrihurst.career.finance.LedgerLine;
+import org.merrihurst.career.finance.SeasonSummary;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.json.JsonMapper;
 

@@ -3,12 +3,12 @@ package org.merrihurst.subtletungsten.league.cricket;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import org.junit.jupiter.api.Test;
+import org.merrihurst.career.model.Classification.Status;
+import org.merrihurst.career.model.Classification;
+import org.merrihurst.career.model.CompetitionFormat;
+import org.merrihurst.career.model.Fixture;
 import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
-import org.merrihurst.subtletungsten.model.league.Classification;
-import org.merrihurst.subtletungsten.model.league.Classification.Status;
-import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
-import org.merrihurst.subtletungsten.model.league.Fixture;
 
 class PointsSystemTest {
 

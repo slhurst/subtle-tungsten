@@ -2,7 +2,7 @@ package org.merrihurst.subtletungsten.league.cricket;
 
 import java.util.List;
 
-import org.merrihurst.subtletungsten.league.event.PlayedFixture;
+import org.merrihurst.career.event.PlayedFixture;
 
 /**
  * Plays a cricket fixture whose sides have been picked, which is all {@link CricketEvents} needs to play the week's.

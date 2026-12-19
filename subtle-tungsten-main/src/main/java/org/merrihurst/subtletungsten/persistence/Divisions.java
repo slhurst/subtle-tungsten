@@ -1,7 +1,7 @@
 package org.merrihurst.subtletungsten.persistence;
 
-import org.merrihurst.subtletungsten.model.league.Division;
-import org.merrihurst.subtletungsten.model.league.Pyramid;
+import org.merrihurst.career.model.Division;
+import org.merrihurst.career.model.Pyramid;
 import tools.jackson.core.JsonGenerator;
 import tools.jackson.core.JsonParser;
 import tools.jackson.databind.DeserializationContext;

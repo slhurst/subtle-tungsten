@@ -2,11 +2,11 @@ package org.merrihurst.subtletungsten.league.cricket.records;
 
 import org.merrihurst.subtletungsten.league.cricket.ScoreSummary;
 import org.junit.jupiter.api.Test;
-import org.merrihurst.subtletungsten.league.versus.Outcome;
+import org.merrihurst.career.versus.Outcome;
 import org.merrihurst.subtletungsten.model.Dismissals;
-import org.merrihurst.subtletungsten.model.league.FixtureResult;
+import org.merrihurst.career.model.FixtureResult;
 import org.merrihurst.subtletungsten.league.cricket.InningsScore;
-import org.merrihurst.subtletungsten.league.versus.Outcome;
+import org.merrihurst.career.versus.Outcome;
 import org.merrihurst.subtletungsten.league.cricket.SideScore;
 
 import java.util.List;

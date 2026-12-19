@@ -1,6 +1,6 @@
 package org.merrihurst.subtletungsten.model.players;
 
-import org.merrihurst.subtletungsten.model.league.Category;
+import org.merrihurst.career.model.Category;
 
 import com.google.common.collect.ImmutableList;
 import org.junit.jupiter.api.Test;

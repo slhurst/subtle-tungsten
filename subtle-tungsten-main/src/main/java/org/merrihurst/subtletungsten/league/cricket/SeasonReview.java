@@ -1,14 +1,14 @@
 package org.merrihurst.subtletungsten.league.cricket;
 
-import org.merrihurst.subtletungsten.league.career.Career;
-import org.merrihurst.subtletungsten.league.career.Honour;
-import org.merrihurst.subtletungsten.league.competition.LeagueTable;
-import org.merrihurst.subtletungsten.league.competition.Standing;
-import org.merrihurst.subtletungsten.league.squad.CareerRecord;
-import org.merrihurst.subtletungsten.league.world.ClubIds;
-import org.merrihurst.subtletungsten.model.league.Category;
-import org.merrihurst.subtletungsten.model.league.Division;
-import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
+import org.merrihurst.career.Career;
+import org.merrihurst.career.Honour;
+import org.merrihurst.career.competition.LeagueTable;
+import org.merrihurst.career.competition.Standing;
+import org.merrihurst.career.model.Category;
+import org.merrihurst.career.model.Division;
+import org.merrihurst.career.model.LeaguePlayer;
+import org.merrihurst.career.squad.CareerRecord;
+import org.merrihurst.career.world.ClubIds;
 
 import java.util.ArrayList;
 import java.util.Collections;

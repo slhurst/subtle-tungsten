@@ -1,7 +1,7 @@
 package org.merrihurst.subtletungsten.league.cricket;
 
-import org.merrihurst.subtletungsten.league.squad.CareerLine;
-import org.merrihurst.subtletungsten.model.league.PlayerPerformance;
+import org.merrihurst.career.model.PlayerPerformance;
+import org.merrihurst.career.squad.CareerLine;
 
 /**
  * A line of a cricketer's career figures: some set of matches added up.

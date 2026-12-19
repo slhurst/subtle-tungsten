@@ -1,8 +1,8 @@
 package org.merrihurst.subtletungsten.league.cricket;
 
 import org.junit.jupiter.api.Test;
-import org.merrihurst.subtletungsten.model.league.Category;
-import org.merrihurst.subtletungsten.model.league.Division;
+import org.merrihurst.career.model.Category;
+import org.merrihurst.career.model.Division;
 
 import java.util.List;
 

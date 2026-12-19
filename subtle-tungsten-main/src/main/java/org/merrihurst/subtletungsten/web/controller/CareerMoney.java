@@ -1,10 +1,10 @@
 package org.merrihurst.subtletungsten.web.controller;
 
-import org.merrihurst.subtletungsten.league.commerce.TicketDesk;
+import org.merrihurst.career.commerce.TicketDesk;
 
-import org.merrihurst.subtletungsten.league.career.Career;
+import org.merrihurst.career.Career;
 import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
-import org.merrihurst.subtletungsten.league.finance.TicketPrices;
+import org.merrihurst.career.finance.TicketPrices;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 

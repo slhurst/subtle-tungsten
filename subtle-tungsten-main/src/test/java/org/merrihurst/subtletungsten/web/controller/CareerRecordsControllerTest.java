@@ -2,8 +2,8 @@ package org.merrihurst.subtletungsten.web.controller;
 
 import com.samskivert.mustache.Mustache;
 import org.junit.jupiter.api.Test;
-import org.merrihurst.subtletungsten.league.career.Career;
-import org.merrihurst.subtletungsten.league.career.Worlds;
+import org.merrihurst.career.Career;
+import org.merrihurst.career.Worlds;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.io.InputStream;

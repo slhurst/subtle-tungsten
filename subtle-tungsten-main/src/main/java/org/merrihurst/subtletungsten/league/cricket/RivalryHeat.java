@@ -1,17 +1,17 @@
 package org.merrihurst.subtletungsten.league.cricket;
 
-import org.merrihurst.subtletungsten.league.versus.Sides;
-import org.merrihurst.subtletungsten.league.competition.LeagueTable;
-import org.merrihurst.subtletungsten.league.competition.Rivalries;
-import org.merrihurst.subtletungsten.league.competition.Standing;
+import org.merrihurst.career.competition.LeagueTable;
+import org.merrihurst.career.competition.Rivalries;
+import org.merrihurst.career.competition.Standing;
+import org.merrihurst.career.model.CompetitionFormat;
+import org.merrihurst.career.model.Division;
+import org.merrihurst.career.model.Fixture;
+import org.merrihurst.career.model.FixtureResult;
+import org.merrihurst.career.model.Rivalry;
+import org.merrihurst.career.versus.Sides;
 import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.league.cricket.InningsScore;
 import org.merrihurst.subtletungsten.league.cricket.ScoreSummary;
-import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
-import org.merrihurst.subtletungsten.model.league.Division;
-import org.merrihurst.subtletungsten.model.league.Fixture;
-import org.merrihurst.subtletungsten.model.league.FixtureResult;
-import org.merrihurst.subtletungsten.model.league.Rivalry;
 
 import java.util.ArrayList;
 import java.util.Collection;

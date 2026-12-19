@@ -1,11 +1,11 @@
 package org.merrihurst.subtletungsten.league.cricket;
 
-import org.merrihurst.subtletungsten.league.world.AthleteGenerator;
-import org.merrihurst.subtletungsten.league.world.Draws;
-import org.merrihurst.subtletungsten.league.world.PlayerBrief;
-import org.merrihurst.subtletungsten.league.world.Role;
-import org.merrihurst.subtletungsten.model.league.Athlete;
-import org.merrihurst.subtletungsten.model.league.Category;
+import org.merrihurst.career.model.Athlete;
+import org.merrihurst.career.model.Category;
+import org.merrihurst.career.world.AthleteGenerator;
+import org.merrihurst.career.world.Draws;
+import org.merrihurst.career.world.PlayerBrief;
+import org.merrihurst.career.world.Role;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
 import org.merrihurst.subtletungsten.model.players.BowlingArm;

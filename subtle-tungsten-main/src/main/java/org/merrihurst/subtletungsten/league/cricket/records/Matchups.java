@@ -1,12 +1,12 @@
 package org.merrihurst.subtletungsten.league.cricket.records;
 
+import org.merrihurst.career.extension.Extension;
+import org.merrihurst.career.model.FixtureResult;
+import org.merrihurst.career.model.LeaguePlayer;
 import org.merrihurst.subtletungsten.league.cricket.InningsScore;
 import org.merrihurst.subtletungsten.league.cricket.ScoreSummary;
-import org.merrihurst.subtletungsten.league.extension.Extension;
 import org.merrihurst.subtletungsten.model.Dismissals;
 import org.merrihurst.subtletungsten.model.HeadToHead;
-import org.merrihurst.subtletungsten.model.league.FixtureResult;
-import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 
 import java.util.Collection;
 import java.util.HashMap;

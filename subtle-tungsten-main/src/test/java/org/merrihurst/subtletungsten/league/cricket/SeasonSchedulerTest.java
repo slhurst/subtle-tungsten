@@ -1,19 +1,19 @@
 package org.merrihurst.subtletungsten.league.cricket;
 
-import org.merrihurst.subtletungsten.league.versus.Sides;
+import org.merrihurst.career.versus.Sides;
 import org.junit.jupiter.api.Test;
-import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
+import org.merrihurst.career.competition.SeasonCalendar;
 import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
-import org.merrihurst.subtletungsten.model.league.*;
+import org.merrihurst.career.model.*;
 
 import java.time.DayOfWeek;
 import java.util.*;
 import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.merrihurst.subtletungsten.league.competition.Leagues.ids;
-import static org.merrihurst.subtletungsten.league.competition.Leagues.pyramid;
+import static org.merrihurst.career.competition.Leagues.ids;
+import static org.merrihurst.career.competition.Leagues.pyramid;
 
 class SeasonSchedulerTest {
 

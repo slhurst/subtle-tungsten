@@ -1,13 +1,13 @@
 package org.merrihurst.subtletungsten.web;
 
 import org.junit.jupiter.api.Test;
-import org.merrihurst.subtletungsten.league.career.Career;
-import org.merrihurst.subtletungsten.league.career.Honour;
-import org.merrihurst.subtletungsten.league.career.Worlds;
+import org.merrihurst.career.Career;
+import org.merrihurst.career.Honour;
+import org.merrihurst.career.Worlds;
+import org.merrihurst.career.model.Category;
+import org.merrihurst.career.model.Contract;
 import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.cricket.SeasonReview;
-import org.merrihurst.subtletungsten.model.league.Category;
-import org.merrihurst.subtletungsten.model.league.Contract;
 import org.merrihurst.subtletungsten.repository.CareerRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -68,7 +68,7 @@ class CareerSeasonStatsPageTest {
 
         int player = career.market().contracts().stream().filter(c -> c.clubId() == club).mapToInt(Contract::playerId)
                 .filter(id -> !career.squads().records().getOrDefault(id,
-                        org.merrihurst.subtletungsten.league.squad.CareerRecord.NONE).of(season).isEmpty())
+                        org.merrihurst.career.squad.CareerRecord.NONE).of(season).isEmpty())
                 .findFirst().orElseThrow();
         String figures = get(client, "/career/squad/player?id=" + player);
         assertTrue(figures.contains("Season by season"), figures);

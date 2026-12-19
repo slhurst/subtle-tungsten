@@ -1,18 +1,18 @@
 package org.merrihurst.subtletungsten.league.cricket.history;
 
-import org.merrihurst.subtletungsten.league.career.Beginning;
-import org.merrihurst.subtletungsten.league.career.Beginnings;
-import org.merrihurst.subtletungsten.league.career.Honour;
-import org.merrihurst.subtletungsten.league.career.Purpose;
-import org.merrihurst.subtletungsten.league.career.Streams;
-import org.merrihurst.subtletungsten.league.finance.Popularity;
-import org.merrihurst.subtletungsten.league.history.History;
-import org.merrihurst.subtletungsten.league.world.ClubDirectory;
-import org.merrihurst.subtletungsten.model.league.Category;
-import org.merrihurst.subtletungsten.model.league.Club;
-import org.merrihurst.subtletungsten.model.league.ClubSide;
-import org.merrihurst.subtletungsten.model.league.Division;
-import org.merrihurst.subtletungsten.model.league.Ground;
+import org.merrihurst.career.Beginning;
+import org.merrihurst.career.Beginnings;
+import org.merrihurst.career.Honour;
+import org.merrihurst.career.Purpose;
+import org.merrihurst.career.Streams;
+import org.merrihurst.career.finance.Popularity;
+import org.merrihurst.career.history.History;
+import org.merrihurst.career.model.Category;
+import org.merrihurst.career.model.Club;
+import org.merrihurst.career.model.ClubSide;
+import org.merrihurst.career.model.Division;
+import org.merrihurst.career.model.Ground;
+import org.merrihurst.career.world.ClubDirectory;
 import org.springframework.stereotype.Component;
 
 import java.util.HashMap;

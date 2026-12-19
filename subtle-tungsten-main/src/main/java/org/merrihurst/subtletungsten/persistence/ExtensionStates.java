@@ -1,7 +1,7 @@
 package org.merrihurst.subtletungsten.persistence;
 
-import org.merrihurst.subtletungsten.league.extension.Extension;
-import org.merrihurst.subtletungsten.league.extension.Extensions;
+import org.merrihurst.career.extension.Extension;
+import org.merrihurst.career.extension.Extensions;
 import tools.jackson.core.JsonGenerator;
 import tools.jackson.core.JsonParser;
 import tools.jackson.databind.DeserializationContext;

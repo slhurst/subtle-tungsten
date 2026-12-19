@@ -1,6 +1,6 @@
 package org.merrihurst.subtletungsten.persistence;
 
-import org.merrihurst.subtletungsten.league.finance.LedgerLine;
+import org.merrihurst.career.finance.LedgerLine;
 import tools.jackson.core.JsonGenerator;
 import tools.jackson.core.JsonParser;
 import tools.jackson.databind.DeserializationContext;

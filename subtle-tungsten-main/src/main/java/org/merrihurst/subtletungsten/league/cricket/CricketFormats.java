@@ -1,7 +1,7 @@
 package org.merrihurst.subtletungsten.league.cricket;
 
-import org.merrihurst.subtletungsten.league.finance.TicketPrices;
-import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
+import org.merrihurst.career.finance.TicketPrices;
+import org.merrihurst.career.model.CompetitionFormat;
 
 import java.time.DayOfWeek;
 import java.util.List;

@@ -1,13 +1,13 @@
 package org.merrihurst.subtletungsten.web.controller;
 
-import org.merrihurst.subtletungsten.model.league.PlayerPerformance;
-import org.merrihurst.subtletungsten.league.squad.CareerLine;
+import org.merrihurst.career.model.PlayerPerformance;
+import org.merrihurst.career.squad.CareerLine;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.cricket.CricketStatBook;
-import org.merrihurst.subtletungsten.league.sport.StatBook;
-import org.merrihurst.subtletungsten.league.sport.StatBook.Rated;
-import org.merrihurst.subtletungsten.league.sport.StatBook.Rating;
-import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
+import org.merrihurst.career.sport.StatBook;
+import org.merrihurst.career.sport.StatBook.Rated;
+import org.merrihurst.career.sport.StatBook.Rating;
+import org.merrihurst.career.model.LeaguePlayer;
 
 import com.samskivert.mustache.Mustache;
 

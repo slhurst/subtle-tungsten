@@ -1,6 +1,6 @@
 package org.merrihurst.subtletungsten.web.controller;
 
-import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript;
+import org.merrihurst.career.model.Category;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Brand;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Crowd;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Floodlights;
@@ -9,10 +9,10 @@ import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Light;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.MomentGround;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Sky;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.StandState;
+import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript;
 import org.merrihurst.subtletungsten.engine.moment.SeasonDirector;
 import org.merrihurst.subtletungsten.engine.moment.SeasonScene;
 import org.merrihurst.subtletungsten.engine.moment.Stands;
-import org.merrihurst.subtletungsten.model.league.Category;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
 import org.merrihurst.subtletungsten.model.players.BowlingArm;
 import org.merrihurst.subtletungsten.model.players.BowlingStyle;

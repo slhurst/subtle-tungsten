@@ -1,8 +1,8 @@
 package org.merrihurst.subtletungsten.web.controller;
 
 import org.junit.jupiter.api.Test;
+import org.merrihurst.career.model.LeaguePlayer;
 import org.merrihurst.subtletungsten.league.cricket.Cricketer;
-import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.model.players.Players;
 
 import static org.junit.jupiter.api.Assertions.*;

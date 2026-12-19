@@ -1,12 +1,12 @@
 package org.merrihurst.subtletungsten.web.controller;
 
 import org.junit.jupiter.api.Test;
-import org.merrihurst.subtletungsten.league.career.Career;
-import org.merrihurst.subtletungsten.league.career.Clubs;
-import org.merrihurst.subtletungsten.league.career.UserMarket;
-import org.merrihurst.subtletungsten.league.career.Worlds;
-import org.merrihurst.subtletungsten.league.market.MarketState;
-import org.merrihurst.subtletungsten.model.league.Contract;
+import org.merrihurst.career.Career;
+import org.merrihurst.career.Clubs;
+import org.merrihurst.career.UserMarket;
+import org.merrihurst.career.Worlds;
+import org.merrihurst.career.market.MarketState;
+import org.merrihurst.career.model.Contract;
 
 import java.util.List;
 

@@ -3,7 +3,7 @@
 The coverage gates say which lines the tests run, not whether a test would notice one being wrong. PIT changes the
 compiled code a little at a time (a `<` to `<=`, a `+` to `-`, a call removed) and runs the tests that cover it: a
 mutation they still pass has *survived*. It covers the rule packages, where the answers are exact:
-`model.scorekeeping`, `league.competition` and `league.finance`.
+`model.scorekeeping`, `career.competition` and `career.finance`.
 
 It's run on demand, and is no part of `verify` or CI:
 
@@ -20,13 +20,15 @@ The `mutation` profile in the root `pom.xml` configures the plugin, and each mod
 (`mutation.classes`, `mutation.tests`):
 
 - `subtle-tungsten-api`: `model.scorekeeping`, against the `model` tests.
-- `subtle-tungsten-main`: `league.competition` and `league.finance`, against those two packages' tests.
+- `career-core`: `career.competition` and `career.finance`, against those two packages' tests in `career-core`. Most of
+  their tests play cricket's career and so are in `subtle-tungsten-main`, which PIT doesn't run against another
+  module's classes, so these two packages are mutated against fewer tests than before phase 7.
 
 Either can be narrowed on the command line, e.g.
-`-Dmutation.classes=org.merrihurst.subtletungsten.league.finance.StaffBudget`.
+`-Dmutation.classes=org.merrihurst.career.finance.StaffBudget`.
 
 Only a package's own unit tests count. PIT works a module at a time, so the main module's tests of `Innings` don't
-count towards `model.scorekeeping`, and the tests of `league.career`, which play finance and competition through
+count towards `model.scorekeeping`, and the tests of `career`, which play finance and competition through
 whole seasons, are left out too. So a survivor may well be caught elsewhere: it says that no test *of the rule
 itself* would notice. `@Slow` tests are left out.
 
@@ -38,8 +40,8 @@ the mutations no test reaches.
 | Package | Mutations | Killed | Survived | Not reached | Score | Strength |
 |---|---|---|---|---|---|---|
 | `model.scorekeeping` | 283 | 251 | 20 | 12 | 89% | 93% |
-| `league.competition` | 387 | 340 | 27 | 20 | 88% | 93% |
-| `league.finance` | 716 | 596 | 112 | 8 | 83% | 84% |
+| `career.competition` | 387 | 340 | 27 | 20 | 88% | 93% |
+| `career.finance` | 716 | 596 | 112 | 8 | 83% | 84% |
 | All | 1386 | 1187 | 159 | 40 | 86% | 88% |
 
 Line coverage of the same classes was 97%, so most of what survives is run but not checked. The places most worth a

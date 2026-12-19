@@ -1,6 +1,6 @@
 package org.merrihurst.subtletungsten.model;
 
-import org.merrihurst.subtletungsten.model.league.Category;
+import org.merrihurst.career.model.Category;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;

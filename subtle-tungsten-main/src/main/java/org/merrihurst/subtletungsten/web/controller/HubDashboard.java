@@ -1,16 +1,16 @@
 package org.merrihurst.subtletungsten.web.controller;
 
-import org.merrihurst.subtletungsten.league.career.Career;
-import org.merrihurst.subtletungsten.league.career.Clubs;
-import org.merrihurst.subtletungsten.league.career.NewsItem;
-import org.merrihurst.subtletungsten.league.career.SquadDesk;
-import org.merrihurst.subtletungsten.league.career.Tables;
-import org.merrihurst.subtletungsten.league.competition.LeagueTable;
-import org.merrihurst.subtletungsten.league.competition.Standing;
-import org.merrihurst.subtletungsten.league.versus.Sides;
-import org.merrihurst.subtletungsten.model.league.Division;
-import org.merrihurst.subtletungsten.model.league.Fixture;
-import org.merrihurst.subtletungsten.model.league.FixtureResult;
+import org.merrihurst.career.Career;
+import org.merrihurst.career.Clubs;
+import org.merrihurst.career.NewsItem;
+import org.merrihurst.career.SquadDesk;
+import org.merrihurst.career.Tables;
+import org.merrihurst.career.competition.LeagueTable;
+import org.merrihurst.career.competition.Standing;
+import org.merrihurst.career.model.Division;
+import org.merrihurst.career.model.Fixture;
+import org.merrihurst.career.model.FixtureResult;
+import org.merrihurst.career.versus.Sides;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -113,7 +113,7 @@ final class HubDashboard {
         String standing = null;
         if (!fixture.isCup() && division != null && career.competition().divisions().get(opponent) == division) {
             Standing them = Tables.of(career, division).standingOf(opponent);
-            standing = them.played() == 0 ? null : "They're " + org.merrihurst.subtletungsten.league.career.BoardReport
+            standing = them.played() == 0 ? null : "They're " + org.merrihurst.career.BoardReport
                     .ordinal(them.position()) + " with " + them.points() + " points from " + them.played();
         }
         return new FixtureDetail(venue, names.club(opponent).name(), ClubPages.href(names, opponent), standing);

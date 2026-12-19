@@ -1,15 +1,15 @@
 package org.merrihurst.subtletungsten.league.cricket;
 
-import org.merrihurst.subtletungsten.league.career.Tables;
-import org.merrihurst.subtletungsten.league.career.Competition;
-import org.merrihurst.subtletungsten.league.career.Career;
+import org.merrihurst.career.Career;
+import org.merrihurst.career.Competition;
+import org.merrihurst.career.Tables;
+import org.merrihurst.career.competition.CompetitionStructure;
+import org.merrihurst.career.competition.LeagueTable;
+import org.merrihurst.career.competition.Standing;
+import org.merrihurst.career.model.Division;
+import org.merrihurst.career.model.Fixture;
+import org.merrihurst.career.model.FixtureResult;
 import org.merrihurst.subtletungsten.engine.moment.Stakes;
-import org.merrihurst.subtletungsten.league.competition.CompetitionStructure;
-import org.merrihurst.subtletungsten.league.competition.LeagueTable;
-import org.merrihurst.subtletungsten.league.competition.Standing;
-import org.merrihurst.subtletungsten.model.league.Division;
-import org.merrihurst.subtletungsten.model.league.Fixture;
-import org.merrihurst.subtletungsten.model.league.FixtureResult;
 
 import java.util.EnumSet;
 import java.util.List;

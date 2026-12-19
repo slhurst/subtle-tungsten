@@ -1,7 +1,7 @@
 package org.merrihurst.subtletungsten.persistence;
 
-import org.merrihurst.subtletungsten.persistence.CareerStore.StoredResult;
-import org.merrihurst.subtletungsten.persistence.CareerStore.StoredSnapshot;
+import org.merrihurst.career.store.CareerStore.StoredResult;
+import org.merrihurst.career.store.CareerStore.StoredSnapshot;
 import org.merrihurst.subtletungsten.persistence.MatchStore.StoredInnings;
 import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.json.JsonMapper;

@@ -2,10 +2,10 @@ package org.merrihurst.subtletungsten.web.controller;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import org.merrihurst.subtletungsten.league.career.Career;
-import org.merrihurst.subtletungsten.league.career.CareerEngine;
+import org.merrihurst.career.Career;
+import org.merrihurst.career.CareerEngine;
+import org.merrihurst.career.sport.Glossary;
 import org.merrihurst.subtletungsten.service.CareerService;
-import org.merrihurst.subtletungsten.league.sport.Glossary;
 import org.merrihurst.subtletungsten.web.ClientSession;
 import org.springframework.web.servlet.ModelAndView;
 

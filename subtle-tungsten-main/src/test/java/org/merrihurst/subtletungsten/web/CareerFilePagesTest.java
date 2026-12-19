@@ -1,16 +1,16 @@
 package org.merrihurst.subtletungsten.web;
 
 import org.junit.jupiter.api.Test;
-import org.merrihurst.subtletungsten.league.career.Career;
-import org.merrihurst.subtletungsten.service.CareerService;
-import org.merrihurst.subtletungsten.league.career.OwnFixture;
+import org.merrihurst.career.Career;
+import org.merrihurst.career.OwnFixture;
+import org.merrihurst.career.Worlds;
+import org.merrihurst.career.store.CareerStore;
 import org.merrihurst.subtletungsten.model.Match;
-import org.merrihurst.subtletungsten.league.career.Worlds;
 import org.merrihurst.subtletungsten.persistence.CareerFile;
 import org.merrihurst.subtletungsten.persistence.CareerFileKey;
 import org.merrihurst.subtletungsten.persistence.CareerMapper;
-import org.merrihurst.subtletungsten.persistence.CareerStore;
 import org.merrihurst.subtletungsten.repository.MatchRepository;
+import org.merrihurst.subtletungsten.service.CareerService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;

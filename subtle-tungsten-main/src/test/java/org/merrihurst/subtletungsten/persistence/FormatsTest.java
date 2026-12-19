@@ -1,8 +1,8 @@
 package org.merrihurst.subtletungsten.persistence;
 
 import org.junit.jupiter.api.Test;
+import org.merrihurst.career.model.CompetitionFormat;
 import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
-import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
 

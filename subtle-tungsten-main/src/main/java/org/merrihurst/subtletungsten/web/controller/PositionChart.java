@@ -1,7 +1,7 @@
 package org.merrihurst.subtletungsten.web.controller;
 
-import org.merrihurst.subtletungsten.league.career.BoardReport;
-import org.merrihurst.subtletungsten.league.career.Tables;
+import org.merrihurst.career.BoardReport;
+import org.merrihurst.career.Tables;
 
 import java.util.ArrayList;
 import java.util.List;

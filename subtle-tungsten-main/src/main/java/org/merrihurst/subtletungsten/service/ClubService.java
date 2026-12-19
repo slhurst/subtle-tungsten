@@ -1,14 +1,14 @@
 package org.merrihurst.subtletungsten.service;
 
-import org.merrihurst.subtletungsten.league.career.UserMarket;
-import org.merrihurst.subtletungsten.league.career.SquadDesk;
-import org.merrihurst.subtletungsten.league.career.WomensSeason;
-import org.merrihurst.subtletungsten.league.career.DressingRooms;
-import org.merrihurst.subtletungsten.league.career.SavedFilter;
-import org.merrihurst.subtletungsten.league.career.Career;
-import org.merrihurst.subtletungsten.league.market.PersonalTerms;
-import org.merrihurst.subtletungsten.repository.CareerRepository;
+import org.merrihurst.career.Career;
+import org.merrihurst.career.DressingRooms;
+import org.merrihurst.career.SavedFilter;
+import org.merrihurst.career.SquadDesk;
+import org.merrihurst.career.UserMarket;
+import org.merrihurst.career.WomensSeason;
+import org.merrihurst.career.market.PersonalTerms;
 import org.merrihurst.subtletungsten.repository.CareerRepository.Change;
+import org.merrihurst.subtletungsten.repository.CareerRepository;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
