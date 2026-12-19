@@ -22,7 +22,7 @@ These were decided by Sam on 2026-12-18 and shouldn't be reopened without asking
 | 1. Guard rails | Done | #409 |
 | 2. Drop save compatibility | Done | #410 |
 | 3. Generalise the event | In progress: phase 5's part left | #412, #417, #421, #422, #424, #427, #429, #430, #432 |
-| 4. Player and line-up seams | Done; the move of `Category` and `Difficulty` waits for phase 7 | #408, #414, #418, #419, #420, #423, #436, #FORMATS |
+| 4. Player and line-up seams | Done; the move of `Category` and `Difficulty` waits for phase 7 | #408, #414, #418, #419, #420, #423, #436, #440 |
 | 5. Separate the versus layer | In progress | #412 (package), #428, #431, #434, #438 |
 | 6. Extensions | Done | #413, #416 |
 | 7. Module split | Not started | |
@@ -366,7 +366,7 @@ Add what later phases need to know here: where a seam ended up different from th
   division answers as the men's it stands with. The levels are a shared scale (`Division.REGIONAL_LEVEL` is the
   semi-professional one), which a motorsport ladder would use too. Divisions sort by rank and are equal by name, so
   sorted maps iterate as the enum's did; saves keep the name (`persistence.Divisions`).
-- **Formats are data** (#FORMATS). `model.league.CompetitionFormat` is a record (name, rank, whether it can be drawn),
+- **Formats are data** (#440). `model.league.CompetitionFormat` is a record (name, rank, whether it can be drawn),
   equal by name and sorted by rank as divisions are, and cricket's three are `league.cricket.CricketFormats`'s; saves
   keep the name (`persistence.Formats`), so the save didn't change. A switch over the enum became
   `CricketFormats.pick(format, fourDay, oneDay, t20)`, which refuses a format that isn't cricket's, so every rule that
