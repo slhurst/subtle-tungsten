@@ -19,7 +19,7 @@ import org.merrihurst.subtletungsten.league.career.Worlds;
 import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.extension.Extension;
 import org.merrihurst.subtletungsten.league.groundspeople.Groundstaff;
-import org.merrihurst.subtletungsten.league.squad.CareerLine;
+import org.merrihurst.subtletungsten.league.cricket.CricketLine;
 import org.merrihurst.subtletungsten.league.squad.CareerRecord;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
@@ -82,7 +82,7 @@ class CareerMapperTest {
         return career.withSquads(career.squads().withRecords(records));
     }
 
-    private static final CareerLine LINE = new CareerLine(3, 4, 2, 120, 150, 70, 60, 45, 3, 2, 1, 1);
+    private static final CricketLine LINE = new CricketLine(3, 4, 2, 120, 150, 70, 60, 45, 3, 2, 1, 1);
 
     @Test
     void playersFiguresReadBackAsTheyWere() {
@@ -102,7 +102,7 @@ class CareerMapperTest {
 
     @Test
     void theRunsOfTheBestFiguresFollowTheOtherNumbersWhereKnown() throws Exception {
-        CareerLine known = new CareerLine(3, 4, 2, 120, 150, 70, 60, 45, 3, 2, 1, 1, 17);
+        CricketLine known = new CricketLine(3, 4, 2, 120, 150, 70, 60, 45, 3, 2, 1, 1, 17);
         Career career = withRecords(Map.of(7, new CareerRecord(List.of(
                 new CareerRecord.Entry(2027, 4, null, CricketFormats.T20, known)))));
         StoredSnapshot saved = CareerMapper.encode(career);

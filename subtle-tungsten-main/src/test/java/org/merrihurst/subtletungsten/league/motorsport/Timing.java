@@ -6,10 +6,10 @@ import java.util.OptionalInt;
 import org.merrihurst.subtletungsten.league.sport.StatBook;
 import org.merrihurst.subtletungsten.league.squad.CareerLine;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
+import org.merrihurst.subtletungsten.model.league.PlayerPerformance;
 
 /**
- * The motorsport's figures for the pages: a driver's pace and racecraft. A career's line of figures is cricket's shape
- * (innings, runs, wickets), so a driver's brief and full figures are empty until it's a sport's payload.
+ * The motorsport's figures for the pages: a driver's pace and racecraft, and their starts, wins, podiums and points.
  */
 final class Timing implements StatBook {
 
@@ -70,22 +70,38 @@ final class Timing implements StatBook {
     }
 
     @Override
+    public RaceLine line(PlayerPerformance performance) {
+        return RaceLine.of(performance);
+    }
+
+    @Override
     public List<Column> briefColumns() {
-        return List.of();
+        return List.of(new Column("Wins", "wins", null, true), new Column("Pts", "points", null, true));
     }
 
     @Override
     public List<Cell> brief(CareerLine line) {
-        return List.of();
+        RaceLine race = race(line);
+        return List.of(cell(race.wins()), cell(race.points()));
     }
 
     @Override
     public List<Column> figureColumns() {
-        return List.of();
+        return List.of(new Column("Starts", "starts", null, true), new Column("Wins", "wins", null, true),
+                new Column("Podiums", "podiums", null, true), new Column("Pts", "points", null, true));
     }
 
     @Override
     public List<Cell> figures(CareerLine line) {
-        return List.of();
+        RaceLine race = race(line);
+        return List.of(cell(race.matches()), cell(race.wins()), cell(race.podiums()), cell(race.points()));
+    }
+
+    private static RaceLine race(CareerLine line) {
+        return line.matches() == 0 ? new RaceLine(0, 0, 0, 0) : (RaceLine) line;
+    }
+
+    private static Cell cell(int value) {
+        return new Cell(String.valueOf(value), true);
     }
 }

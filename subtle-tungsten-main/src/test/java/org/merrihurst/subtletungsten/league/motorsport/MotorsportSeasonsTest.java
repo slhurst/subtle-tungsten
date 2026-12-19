@@ -19,6 +19,9 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.competition.LeagueTable;
 import org.merrihurst.subtletungsten.league.competition.PlayerMove;
+import org.merrihurst.subtletungsten.league.sport.StatBook;
+import org.merrihurst.subtletungsten.league.squad.CareerLine;
+import org.merrihurst.subtletungsten.league.squad.CareerRecord;
 import org.merrihurst.subtletungsten.league.competition.SeasonMovement;
 import org.merrihurst.subtletungsten.league.competition.Standing;
 import org.merrihurst.subtletungsten.league.competition.Standings;
@@ -292,6 +295,28 @@ class MotorsportSeasonsTest {
                 assertEquals(byTeams, byDrivers);
             }
         }
+    }
+
+    @Test
+    void aDriversCareerFiguresAddUpThroughTheCoresRecord() {
+        Map<Integer, CareerRecord> records = new HashMap<>();
+        int races = 0;
+        int points = 0;
+        for (Played played : PLAYED) {
+            for (Fixture race : played.races()) {
+                records = CareerRecord.after(records, race, played.results().get(race.id()), SPORT.statBook());
+                races++;
+            }
+            points += played.drivers().values().stream()
+                    .mapToInt(s -> s.points().values().stream().mapToInt(Integer::intValue).sum()).sum();
+        }
+        List<RaceLine> lines = records.values().stream().map(r -> (RaceLine) r.total()).toList();
+        assertEquals(races, lines.stream().mapToInt(RaceLine::wins).sum(), "One winner a race");
+        assertEquals(points, lines.stream().mapToInt(RaceLine::points).sum());
+        RaceLine best = lines.stream().max(Comparator.comparingInt(RaceLine::points)).orElseThrow();
+        assertEquals(List.of(String.valueOf(best.wins()), String.valueOf(best.points())),
+                SPORT.statBook().brief(best).stream().map(StatBook.Cell::text).toList());
+        assertEquals(SPORT.statBook().figureColumns().size(), SPORT.statBook().figures(CareerLine.NONE).size());
     }
 
     @Test

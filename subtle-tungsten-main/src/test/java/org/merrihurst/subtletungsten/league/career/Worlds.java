@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.career;
 
+import org.merrihurst.subtletungsten.league.cricket.CricketLine;
 import org.merrihurst.subtletungsten.league.records.Records;
 import org.jooq.CloseableDSLContext;
 import org.jooq.impl.DSL;
@@ -105,7 +106,7 @@ public final class Worlds {
             var holder = List.of(new RecordBook.Holder(player.getKey(),
                     names.getOrDefault(player.getKey(), "A former player")));
             for (var entry : player.getValue().entries()) {
-                var line = entry.line();
+                CricketLine line = CricketLine.of(entry.line());
                 var category = ClubIds.categoryOf(entry.clubId());
                 if (line.highScore() > 0) {
                     marks.add(new RecordBook.Mark(RecordKind.HIGHEST_SCORE, category, entry.format(), 0, 0,

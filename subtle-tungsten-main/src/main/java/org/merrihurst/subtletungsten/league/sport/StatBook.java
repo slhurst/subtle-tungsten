@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.league.sport;
 
 import org.merrihurst.subtletungsten.league.squad.CareerLine;
+import org.merrihurst.subtletungsten.model.league.PlayerPerformance;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 
 import java.util.List;
@@ -137,6 +138,11 @@ public interface StatBook {
         return Stream.concat(searched().stream(), finer().stream())
                 .filter(r -> r.key().equals(key)).findFirst();
     }
+
+    /**
+     * @return a player's figures from one fixture, as a line their career's are added up from
+     */
+    CareerLine line(PlayerPerformance performance);
 
     /**
      * @return the columns of a player's figures in brief, as a squad's table shows them after the matches each has

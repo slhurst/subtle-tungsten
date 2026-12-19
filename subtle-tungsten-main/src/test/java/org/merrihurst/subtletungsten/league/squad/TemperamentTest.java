@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.squad;
 
+import org.merrihurst.subtletungsten.league.cricket.CricketLine;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
@@ -52,7 +53,7 @@ class TemperamentTest {
 
     @Test
     void seasonsAtAClubAreCountedOnce() {
-        CareerLine line = new CareerLine(1, 1, 0, 10, 12, 0, 0, 0, 0, 0, 0, 0);
+        CareerLine line = new CricketLine(1, 1, 0, 10, 12, 0, 0, 0, 0, 0, 0, 0);
         CareerRecord record = new CareerRecord(List.of(
                 new CareerRecord.Entry(2027, 5, CountyPyramid.TWO, CricketFormats.T20, line),
                 new CareerRecord.Entry(2027, 5, CountyPyramid.TWO, CricketFormats.FOUR_DAY, line),

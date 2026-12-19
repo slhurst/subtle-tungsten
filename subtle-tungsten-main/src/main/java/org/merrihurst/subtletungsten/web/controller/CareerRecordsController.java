@@ -11,7 +11,7 @@ import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.league.records.ClubLeaders;
 import org.merrihurst.subtletungsten.league.records.RecordBook;
 import org.merrihurst.subtletungsten.league.records.RecordKind;
-import org.merrihurst.subtletungsten.league.squad.CareerLine;
+import org.merrihurst.subtletungsten.league.cricket.CricketLine;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
@@ -122,8 +122,8 @@ public class CareerRecordsController {
                 .sorted(Comparator.comparing(Side::name))
                 .toList();
         Map<Integer, String> players = Records.names(career);
-        List<Leader> runs = leaders(career, players, chosen, format, CareerLine::runs);
-        List<Leader> wickets = leaders(career, players, chosen, format, CareerLine::wickets);
+        List<Leader> runs = leaders(career, players, chosen, format, CricketLine::runs);
+        List<Leader> wickets = leaders(career, players, chosen, format, CricketLine::wickets);
 
         List<CareerStatsController.Choice> formats = CricketFormats.ALL.stream()
                 .map(f -> new CareerStatsController.Choice("/career/records?category=" + category + "&format=" + f
@@ -153,7 +153,7 @@ public class CareerRecordsController {
     }
 
     private static List<Leader> leaders(Career career, Map<Integer, String> players, int side,
-                                        CompetitionFormat format, ToIntFunction<CareerLine> figure) {
+                                        CompetitionFormat format, ToIntFunction<CricketLine> figure) {
         List<ClubLeaders.Leader> found = ClubLeaders.of(career.squads().records(), side, format, figure, LEADERS);
         List<Leader> leaders = new ArrayList<>();
         for (ClubLeaders.Leader l : found) {

@@ -6,7 +6,6 @@ import org.merrihurst.subtletungsten.league.career.NewsItem;
 import org.merrihurst.subtletungsten.league.career.Women;
 import org.merrihurst.subtletungsten.league.market.MarketState;
 import org.merrihurst.subtletungsten.league.squad.Accolade;
-import org.merrihurst.subtletungsten.league.squad.CareerLine;
 import org.merrihurst.subtletungsten.league.squad.CareerRecord;
 import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.Division;
@@ -55,7 +54,7 @@ public final class SeasonAwards {
     /**
      * A player with their figures in a division.
      */
-    private record Entrant(LeaguePlayer player, int clubId, CareerLine line, int matchAwards) {
+    private record Entrant(LeaguePlayer player, int clubId, CricketLine line, int matchAwards) {
         int overall() {
             return line.runs() + line.wickets() * WICKET + line.catches() * CATCH + line.stumpings() * STUMPING
                     + matchAwards * MATCH_AWARD;
@@ -105,8 +104,8 @@ public final class SeasonAwards {
             record.of(career.season()).stream().filter(e -> e.division() != null)
                     .forEach(e -> played.computeIfAbsent(e.division(), _ -> new ArrayList<>()).add(e));
             played.forEach((division, entries) -> {
-                CareerLine line = entries.stream().map(CareerRecord.Entry::line)
-                        .reduce(CareerLine.NONE, CareerLine::plus);
+                CricketLine line = entries.stream().map(entry -> CricketLine.of(entry.line()))
+                        .reduce(CricketLine.NONE, CricketLine::plus);
                 // The club they played most of the division's matches for
                 Map<Integer, Integer> matches = new TreeMap<>();
                 entries.forEach(e -> matches.merge(e.clubId(), e.line().matches(), Integer::sum));

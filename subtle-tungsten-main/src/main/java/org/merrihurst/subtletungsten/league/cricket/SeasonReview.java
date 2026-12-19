@@ -3,7 +3,6 @@ package org.merrihurst.subtletungsten.league.cricket;
 import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.competition.LeagueTable;
 import org.merrihurst.subtletungsten.league.competition.Standing;
-import org.merrihurst.subtletungsten.league.squad.CareerLine;
 import org.merrihurst.subtletungsten.league.squad.CareerRecord;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.model.Category;
@@ -178,7 +177,8 @@ public record SeasonReview(Map<Division, List<Row>> tables, List<Award> awards, 
         List<Retirement> own = new ArrayList<>();
         List<Retirement> others = new ArrayList<>();
         for (LeaguePlayer player : retired) {
-            CareerLine line = start.squads().records().getOrDefault(player.id(), CareerRecord.NONE).total();
+            CricketLine line = CricketLine.of(start.squads().records().getOrDefault(player.id(), CareerRecord.NONE)
+                    .total());
             int club = clubOf.getOrDefault(player.id(), 0);
             Retirement retirement = new Retirement(player.name(), player.age(), club, line.matches(),
                     line.runs(), line.wickets());
@@ -224,10 +224,10 @@ public record SeasonReview(Map<Division, List<Row>> tables, List<Award> awards, 
     /**
      * A player's figures in some part of the season, and whom they played most of it for.
      */
-    private record Tally(int playerId, int clubId, CareerLine line) {
+    private record Tally(int playerId, int clubId, CricketLine line) {
         static Tally of(int playerId, List<CareerRecord.Entry> entries) {
             Map<Integer, Integer> matches = new LinkedHashMap<>();
-            CareerLine line = CareerLine.NONE;
+            CricketLine line = CricketLine.NONE;
             for (CareerRecord.Entry entry : entries) {
                 matches.merge(entry.clubId(), entry.line().matches(), Integer::sum);
                 line = line.plus(entry.line());
@@ -240,31 +240,32 @@ public record SeasonReview(Map<Division, List<Row>> tables, List<Award> awards, 
 
     private static final Comparator<Tally> BY_ID = Comparator.comparingInt(Tally::playerId);
 
-    private static Comparator<Tally> most(ToIntFunction<CareerLine> figure) {
+    private static Comparator<Tally> most(ToIntFunction<CricketLine> figure) {
         return Comparator.comparingInt((Tally t) -> figure.applyAsInt(t.line())).reversed();
     }
 
-    private static final Comparator<Tally> RUNS = most(CareerLine::runs).thenComparing(BY_ID);
+    private static final Comparator<Tally> RUNS = most(CricketLine::runs).thenComparing(BY_ID);
 
-    private static final Comparator<Tally> WICKETS = most(CareerLine::wickets)
+    private static final Comparator<Tally> WICKETS = most(CricketLine::wickets)
             .thenComparingInt(t -> t.line().runsConceded()).thenComparing(BY_ID);
 
-    private static final Comparator<Tally> CATCHES = most(CareerLine::catches).thenComparing(BY_ID);
+    private static final Comparator<Tally> CATCHES = most(CricketLine::catches).thenComparing(BY_ID);
 
     private static List<Award> awards(Map<Integer, List<CareerRecord.Entry>> season, Map<Integer, String> names) {
         List<Tally> tallies = season.entrySet().stream().map(e -> Tally.of(e.getKey(), e.getValue())).toList();
         List<Award> awards = new ArrayList<>();
-        best(tallies, RUNS, CareerLine::runs).ifPresent(t -> awards.add(
+        best(tallies, RUNS, CricketLine::runs).ifPresent(t -> awards.add(
                 new Award(TOP_RUN_SCORER, name(t.playerId(), names), t.clubId(), t.line().runs() + " runs")));
-        best(tallies, WICKETS, CareerLine::wickets).ifPresent(t -> awards.add(new Award(TOP_WICKET_TAKER,
+        best(tallies, WICKETS, CricketLine::wickets).ifPresent(t -> awards.add(new Award(TOP_WICKET_TAKER,
                 name(t.playerId(), names), t.clubId(), t.line().wickets() + " wickets")));
         // The innings is in one entry, so it's that entry's club that it was made for
         int bestScore = 0;
         Award highest = null;
         for (Map.Entry<Integer, List<CareerRecord.Entry>> player : season.entrySet()) {
             for (CareerRecord.Entry entry : player.getValue()) {
-                if (entry.line().highScore() > bestScore) {
-                    bestScore = entry.line().highScore();
+                int score = CricketLine.of(entry.line()).highScore();
+                if (score > bestScore) {
+                    bestScore = score;
                     highest = new Award("Highest score", name(player.getKey(), names), entry.clubId(),
                             bestScore + " runs");
                 }
@@ -305,20 +306,20 @@ public record SeasonReview(Map<Division, List<Row>> tables, List<Award> awards, 
 
     private static Leaders leaders(Division division, List<Tally> tallies, Map<Integer, String> names) {
         return new Leaders(division,
-                top(tallies, RUNS, CareerLine::runs, CareerLine::battingAverage, names),
-                top(tallies, WICKETS, CareerLine::wickets, CareerLine::bowlingAverage, names),
-                top(tallies, CATCHES, CareerLine::catches, _ -> null, names));
+                top(tallies, RUNS, CricketLine::runs, CricketLine::battingAverage, names),
+                top(tallies, WICKETS, CricketLine::wickets, CricketLine::bowlingAverage, names),
+                top(tallies, CATCHES, CricketLine::catches, _ -> null, names));
     }
 
-    private static List<Leader> top(List<Tally> tallies, Comparator<Tally> order, ToIntFunction<CareerLine> figure,
-                                    Function<CareerLine, Double> average,
+    private static List<Leader> top(List<Tally> tallies, Comparator<Tally> order, ToIntFunction<CricketLine> figure,
+                                    Function<CricketLine, Double> average,
                                     Map<Integer, String> names) {
         return tallies.stream().filter(t -> figure.applyAsInt(t.line()) > 0).sorted(order).limit(LEADERS)
                 .map(t -> new Leader(t.playerId(), name(t.playerId(), names), t.clubId(), t.line().matches(),
                         figure.applyAsInt(t.line()), average.apply(t.line()))).toList();
     }
 
-    private static Optional<Tally> best(List<Tally> tallies, Comparator<Tally> order, ToIntFunction<CareerLine> figure) {
+    private static Optional<Tally> best(List<Tally> tallies, Comparator<Tally> order, ToIntFunction<CricketLine> figure) {
         return tallies.stream().filter(t -> figure.applyAsInt(t.line()) > 0).min(order);
     }
 

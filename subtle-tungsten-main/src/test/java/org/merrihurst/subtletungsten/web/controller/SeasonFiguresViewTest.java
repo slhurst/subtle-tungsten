@@ -9,7 +9,7 @@ import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.league.cricket.CricketStatBook;
 import org.merrihurst.subtletungsten.league.cricket.SeasonReview;
 import org.merrihurst.subtletungsten.league.sport.StatBook;
-import org.merrihurst.subtletungsten.league.squad.CareerLine;
+import org.merrihurst.subtletungsten.league.cricket.CricketLine;
 import org.merrihurst.subtletungsten.league.squad.CareerRecord;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 
@@ -48,7 +48,7 @@ class SeasonFiguresViewTest {
 
     @Test
     void aSeasonLineNamesEveryClubAndCountsTheOvers() {
-        CareerLine line = new CareerLine(4, 6, 4, 200, 300, 90, 125, 80, 5, 3, 2, 0);
+        CricketLine line = new CricketLine(4, 6, 4, 200, 300, 90, 125, 80, 5, 3, 2, 0);
         CareerRecord record = new CareerRecord(List.of(
                 new CareerRecord.Entry(2028, 18, CountyPyramid.ONE, CricketFormats.T20, line),
                 new CareerRecord.Entry(2028, 3, CountyPyramid.TWO, CricketFormats.T20, line)));

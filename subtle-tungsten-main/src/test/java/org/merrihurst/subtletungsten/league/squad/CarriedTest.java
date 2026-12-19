@@ -1,5 +1,7 @@
 package org.merrihurst.subtletungsten.league.squad;
 
+import org.merrihurst.subtletungsten.league.cricket.CricketStatBook;
+import org.merrihurst.subtletungsten.league.cricket.CricketLine;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.cricket.AfterFixture;
 import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
@@ -160,25 +162,25 @@ class CarriedTest {
     void careersAreKeptByCompetitionAndFormat() {
         var result = SquadFixtures.result(1, SquadFixtures.performance(1, 1, 1, 40, 12, 10, 2));
         Fixture league = SquadFixtures.fixture(CricketFormats.ONE_DAY);
-        Map<Integer, CareerRecord> careers = CareerRecord.after(Map.of(), league, result);
-        careers = CareerRecord.after(careers, league, result);
-        careers = CareerRecord.after(careers, SquadFixtures.cupTie(1), result);
-        careers = CareerRecord.after(careers, SquadFixtures.fixture(CricketFormats.T20), result);
+        Map<Integer, CareerRecord> careers = CareerRecord.after(Map.of(), league, result, CricketStatBook.INSTANCE);
+        careers = CareerRecord.after(careers, league, result, CricketStatBook.INSTANCE);
+        careers = CareerRecord.after(careers, SquadFixtures.cupTie(1), result, CricketStatBook.INSTANCE);
+        careers = CareerRecord.after(careers, SquadFixtures.fixture(CricketFormats.T20), result, CricketStatBook.INSTANCE);
 
         CareerRecord record = careers.get(1);
         assertEquals(4, record.total().matches());
         assertEquals(3, record.in(CricketFormats.ONE_DAY).matches());
         assertEquals(2, record.in(CountyPyramid.ONE, CricketFormats.ONE_DAY).matches());
         assertEquals(1, record.inCup(CricketFormats.ONE_DAY).matches());
-        assertEquals(40, record.total().battingAverage());
-        assertEquals(50, record.total().strikeRate());
-        assertEquals(5, record.total().bowlingAverage());
-        assertEquals(5, record.total().economy());
-        assertEquals(40, record.total().highScore());
-        assertNull(CareerLine.NONE.battingAverage());
-        assertNull(CareerLine.NONE.strikeRate());
-        assertNull(CareerLine.NONE.bowlingAverage());
-        assertNull(CareerLine.NONE.economy());
+        assertEquals(40, CricketLine.of(record.total()).battingAverage());
+        assertEquals(50, CricketLine.of(record.total()).strikeRate());
+        assertEquals(5, CricketLine.of(record.total()).bowlingAverage());
+        assertEquals(5, CricketLine.of(record.total()).economy());
+        assertEquals(40, CricketLine.of(record.total()).highScore());
+        assertNull(CricketLine.NONE.battingAverage());
+        assertNull(CricketLine.NONE.strikeRate());
+        assertNull(CricketLine.NONE.bowlingAverage());
+        assertNull(CricketLine.NONE.economy());
         assertFalse(record.entries().isEmpty());
     }
 
@@ -188,14 +190,14 @@ class CarriedTest {
         Fixture league = SquadFixtures.fixture(CricketFormats.ONE_DAY);
         Fixture nextSeason = new Fixture(9, league.season() + 1, 1, CricketFormats.ONE_DAY, CountyPyramid.TWO, 0, 1, 2,
                 false);
-        Map<Integer, CareerRecord> careers = CareerRecord.after(Map.of(), league, result);
-        careers = CareerRecord.after(careers, SquadFixtures.cupTie(1), result);
-        careers = CareerRecord.after(careers, SquadFixtures.fixture(CricketFormats.T20), result);
-        careers = CareerRecord.after(careers, nextSeason, result);
+        Map<Integer, CareerRecord> careers = CareerRecord.after(Map.of(), league, result, CricketStatBook.INSTANCE);
+        careers = CareerRecord.after(careers, SquadFixtures.cupTie(1), result, CricketStatBook.INSTANCE);
+        careers = CareerRecord.after(careers, SquadFixtures.fixture(CricketFormats.T20), result, CricketStatBook.INSTANCE);
+        careers = CareerRecord.after(careers, nextSeason, result, CricketStatBook.INSTANCE);
         CareerRecord moved = careers.get(1).plus(nextSeason, new PlayerPerformance(1, 7, new CricketFigures(1, 0, 10,
-                10, 10, 0, 0, 0, 0, 0, 0)));
+                10, 10, 0, 0, 0, 0, 0, 0)), CricketStatBook.INSTANCE);
         CareerRecord old = new CareerRecord(List.of(new CareerRecord.Entry(0, 0, CountyPyramid.ONE,
-                CricketFormats.FOUR_DAY, CareerLine.of(result.performances().getFirst()))));
+                CricketFormats.FOUR_DAY, CricketLine.of(result.performances().getFirst()))));
         CareerRecord record = new CareerRecord(java.util.stream.Stream.concat(old.entries().stream(),
                 moved.entries().stream()).toList());
 
@@ -205,7 +207,7 @@ class CarriedTest {
         assertEquals(List.of(league.season() + 1, league.season(), league.season()),
                 seasons.stream().map(CareerRecord.SeasonLine::season).toList(), "latest first, without the old");
         assertEquals(List.of(1, 7), seasons.getFirst().clubIds(), "moved during the season");
-        assertEquals(50, seasons.getFirst().line().runs());
+        assertEquals(50, CricketLine.of(seasons.getFirst().line()).runs());
         assertEquals(List.of(CricketFormats.ONE_DAY, CricketFormats.T20),
                 seasons.subList(1, 3).stream().map(CareerRecord.SeasonLine::format).toList());
         assertEquals(2, seasons.get(1).line().matches(), "league and cup together");
@@ -219,11 +221,7 @@ class CarriedTest {
         assertEquals(conditions, json.readValue(json.writeValueAsString(conditions),
                 new TypeReference<Map<Integer, PlayerCondition>>() {
                 }));
-        Map<Integer, CareerRecord> careers = CareerRecord.after(Map.of(), SquadFixtures.cupTie(1),
-                SquadFixtures.result(1, SquadFixtures.performance(1, 1, 1, 40, 12, 10, 2)));
-        assertEquals(careers, json.readValue(json.writeValueAsString(careers),
-                new TypeReference<Map<Integer, CareerRecord>>() {
-                }));
+        // A career's records are a sport's lines, which the career's own mapper writes (CareerMapperTest)
         Selection selection = SquadSelector.select(SquadFixtures.roster(),
                 SquadFixtures.fixture(CricketFormats.T20));
         assertEquals(selection, json.readValue(json.writeValueAsString(selection), Selection.class));

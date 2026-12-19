@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.squad;
 
+import org.merrihurst.subtletungsten.league.sport.StatBook;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
@@ -33,21 +34,21 @@ public record CareerRecord(List<Entry> entries) {
     }
 
     /**
-     * @return every player's record, by player id, with the fixture added
+     * @return every player's record, by player id, with the fixture added as the sport's stat book counts it
      */
     public static Map<Integer, CareerRecord> after(Map<Integer, CareerRecord> careers, Fixture fixture,
-                                                   FixtureResult result) {
+                                                   FixtureResult result, StatBook book) {
         Map<Integer, CareerRecord> updated = new HashMap<>(careers);
         for (PlayerPerformance performance : result.performances()) {
             updated.put(performance.playerId(),
-                    updated.getOrDefault(performance.playerId(), NONE).plus(fixture, performance));
+                    updated.getOrDefault(performance.playerId(), NONE).plus(fixture, performance, book));
         }
         return ById.copyOf(updated);
     }
 
-    public CareerRecord plus(Fixture fixture, PlayerPerformance performance) {
+    public CareerRecord plus(Fixture fixture, PlayerPerformance performance, StatBook book) {
         List<Entry> updated = new ArrayList<>(entries);
-        CareerLine line = CareerLine.of(performance);
+        CareerLine line = book.line(performance);
         for (int i = 0; i < updated.size(); i++) {
             Entry entry = updated.get(i);
             if (entry.season() == fixture.season() && entry.clubId() == performance.clubId()
