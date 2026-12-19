@@ -18,6 +18,7 @@ import java.util.random.RandomGenerator;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.competition.LeagueTable;
+import org.merrihurst.subtletungsten.league.competition.PlayerMove;
 import org.merrihurst.subtletungsten.league.competition.SeasonMovement;
 import org.merrihurst.subtletungsten.league.competition.Standing;
 import org.merrihurst.subtletungsten.league.competition.Standings;
@@ -127,11 +128,12 @@ class MotorsportSeasonsTest {
                         List.of(), SPORT.points(), SPORT.table(), random));
                 List<Standings.Counted> classified = races.stream()
                         .filter(r -> r.division().equals(entry.getKey()))
-                        .map(r -> new Standings.Counted(r, Race.drivers(results.get(r.id())))).toList();
+                        .map(r -> new Standings.Counted(r,
+                                SPORT.championship().classify(results.get(r.id())).orElseThrow())).toList();
                 Set<Integer> raced = new HashSet<>();
                 classified.forEach(c -> raced.addAll(c.finish().entrants()));
                 drivers.put(entry.getKey(), Standings.of(raced.stream().sorted().toList(), classified,
-                        Championship.DRIVERS, Map.of(), List.of(), random));
+                        SPORT.championship().points(), Map.of(), List.of(), random));
             }
             SeasonMovement movement = SPORT.structure().settle(Category.MEN, tables, Map.of(), Map.of(), _ -> 0);
             Map<Integer, Integer> seatOf = Map.copyOf(teamOf);
@@ -183,24 +185,21 @@ class MotorsportSeasonsTest {
     }
 
     /**
-     * The ladder: each series' champion driver takes the seat of the slowest driver of the series above's last team,
-     * who drops into theirs. It's the sport's own rule, since the career's structure moves only teams.
+     * The structure's ladder, applied to the test's own seats as the career's rollover applies it to contracts.
      */
     private static List<Integer> climb(Map<Division, Standings> drivers) {
+        Map<Integer, List<Integer>> rosters = new HashMap<>();
+        teamOf.entrySet().stream().sorted(Map.Entry.comparingByKey())
+                .forEach(e -> rosters.computeIfAbsent(e.getValue(), _ -> new ArrayList<>()).add(e.getKey()));
+        List<PlayerMove> moves = SPORT.structure().climb(Category.MEN, drivers, series, rosters,
+                id -> players.get(id).athlete().ability());
         List<Integer> promoted = new ArrayList<>();
-        for (Division division : SPORT.pyramid().of(Category.MEN)) {
-            if (division.above() == null) {
-                continue;
+        for (PlayerMove move : moves) {
+            assertEquals(move.fromClub(), teamOf.get(move.playerId()));
+            teamOf.put(move.playerId(), move.toClub());
+            if (division(series, move.toClub()).rank() < division(series, move.fromClub()).rank()) {
+                promoted.add(move.playerId());
             }
-            int champion = drivers.get(division).order().getFirst();
-            int topTeam = series.get(division.above()).stream().max(Integer::compare).orElseThrow();
-            int replaced = teamOf.entrySet().stream().filter(e -> e.getValue() == topTeam)
-                    .map(Map.Entry::getKey).min(Comparator.comparingInt(d -> players.get(d).athlete().ability()))
-                    .orElseThrow();
-            int championsTeam = teamOf.get(champion);
-            teamOf.put(champion, topTeam);
-            teamOf.put(replaced, championsTeam);
-            promoted.add(champion);
         }
         return promoted;
     }

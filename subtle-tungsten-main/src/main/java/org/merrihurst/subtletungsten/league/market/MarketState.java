@@ -34,4 +34,8 @@ public record MarketState(int season, List<LeaguePlayer> players, List<MarketClu
     public MarketState withPlayers(List<LeaguePlayer> newPlayers) {
         return new MarketState(season, newPlayers, clubs, contracts, loans);
     }
+
+    public MarketState withContracts(List<Contract> newContracts) {
+        return new MarketState(season, players, clubs, newContracts, loans);
+    }
 }

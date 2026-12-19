@@ -88,6 +88,21 @@ public interface CompetitionStructure {
     }
 
     /**
+     * Moves players between clubs at the end of a season, as a ladder of series moves its champions up: none in a sport
+     * whose clubs move instead ({@link #settle}). It's asked only of a sport that keeps a {@link PlayerChampionship}.
+     *
+     * @param players each division's championship of players, as it finished
+     * @param members the clubs in each division this season
+     * @param rosters the players under contract at each club
+     * @param ability how good each player is, as the market sees them
+     */
+    default List<PlayerMove> climb(Category category, Map<Division, Standings> players,
+                                   Map<Division, List<Integer>> members, Map<Integer, List<Integer>> rosters,
+                                   java.util.function.IntUnaryOperator ability) {
+        return List.of();
+    }
+
+    /**
      * Settles who moves between the divisions at the end of a season.
      *
      * @param clubs   every club, by id

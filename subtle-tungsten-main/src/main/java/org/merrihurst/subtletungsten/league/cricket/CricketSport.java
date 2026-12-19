@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.league.cricket;
 
 import java.util.List;
 
+import org.merrihurst.subtletungsten.league.competition.PlayerChampionship;
 import org.merrihurst.subtletungsten.league.competition.PointsSystem;
 import org.merrihurst.subtletungsten.league.groundspeople.Groundstaff;
 import org.merrihurst.subtletungsten.league.records.Feats;
@@ -25,7 +26,8 @@ public class CricketSport {
      * bean, to every career it reads, so a test that swaps the bean still reads careers back as cricket's.
      */
     public static final Sport SPORT = new Sport("cricket", CountyPyramid.PYRAMID, CricketFormats.ALL,
-            CricketCompetitions.INSTANCE, CricketTable.RULES, PointsSystem.STANDARD, new CricketPlayerModel(), CricketConditioning.INSTANCE,
+            CricketCompetitions.INSTANCE, CricketTable.RULES, PointsSystem.STANDARD,
+            PlayerChampionship.NONE, new CricketPlayerModel(), CricketConditioning.INSTANCE,
             CricketLineUp.INSTANCE, CricketAthletes.INSTANCE,
             CricketStatBook.INSTANCE, CricketGlossary.GLOSSARY,
             List.of(Groundstaff.EXTENSION, RecordBook.EXTENSION, Matchups.EXTENSION, Feats.EXTENSION),
