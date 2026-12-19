@@ -143,8 +143,8 @@ public final class Matchmaking {
         Team homeTeam = CricketLineUp.team(home.selection(), home.roster(), clubs.club(homeId).name(), homeId, form);
         Team awayTeam = CricketLineUp.team(away.selection(), away.roster(), clubs.club(awayId).name(), awayId, form);
         return new Made(home, away, homeTeam, awayTeam, homeId == user, List.of(
-                new OwnFixture.Pick(homeId, home.selection().xi(), home.selection().keeperId()),
-                new OwnFixture.Pick(awayId, away.selection().xi(), away.selection().keeperId())));
+                new OwnFixture.Pick(homeId, home.selection().xi(), home.selection().specialistId()),
+                new OwnFixture.Pick(awayId, away.selection().xi(), away.selection().specialistId())));
     }
 
     /**
@@ -164,7 +164,7 @@ public final class Matchmaking {
     private static FixtureSide side(Clubs clubs, OwnFixture.Pick pick, Map<Integer, LeaguePlayer> everyone) {
         List<LeaguePlayer> picked = pick.players().stream().map(everyone::get).toList();
         Preconditions.checkState(!picked.contains(null), "A player picked for club %s has gone", pick.clubId());
-        return new FixtureSide(pick.clubId(), clubs.club(pick.clubId()).name(), picked, pick.keeper());
+        return new FixtureSide(pick.clubId(), clubs.club(pick.clubId()).name(), picked, pick.specialist());
     }
 
     /**
@@ -260,7 +260,7 @@ public final class Matchmaking {
         List<LeaguePlayer> reserves = picked.selection().squad().stream()
                 .filter(id -> !picked.selection().xi().contains(id))
                 .map(byId::get).filter(Objects::nonNull).map(Candidate::player).toList();
-        return new FixtureSide(clubId, clubs.club(clubId).name(), xi, picked.selection().keeperId(), reserves,
+        return new FixtureSide(clubId, clubs.club(clubId).name(), xi, picked.selection().specialistId(), reserves,
                 picked.selection().captainId());
     }
 }

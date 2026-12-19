@@ -36,7 +36,7 @@ class SquadSelectorTest {
         Selection selection = select(SquadFixtures.roster());
         assertEquals(11, selection.xi().size());
         assertEquals(Squad.MAX_PLAYERS, selection.squad().size());
-        assertEquals(1, selection.keeperId());
+        assertEquals(1, selection.specialistId());
         assertTrue(selection.xi().containsAll(List.of(11, 12, 13, 14, 18, 3, 4, 5, 6, 7)), selection.toString());
         assertEquals(3, selection.xi().getFirst());
     }
@@ -91,7 +91,7 @@ class SquadSelectorTest {
         Selection selection = select(roster);
         assertFalse(selection.xi().contains(3));
         assertFalse(selection.xi().contains(1));
-        assertEquals(2, selection.keeperId());
+        assertEquals(2, selection.specialistId());
         assertEquals(Squad.MAX_PLAYERS, selection.squad().size());
         assertFalse(selection.squad().contains(3));
     }

@@ -12,6 +12,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.Function;
 import java.util.random.RandomGenerator;
 import java.util.stream.Collectors;
@@ -29,6 +30,22 @@ public final class CricketLineUp implements LineUp {
     @Override
     public Selection select(List<Candidate> roster, Fixture fixture) {
         return SquadSelector.select(roster, fixture);
+    }
+
+    /**
+     * Refuses an XI with more overseas players than the limit, or whose keeper doesn't keep wicket.
+     */
+    @Override
+    public Optional<String> refusal(Selection selection, Map<Integer, Candidate> players) {
+        if (selection.xi().stream().filter(id -> players.get(id).player().overseas()).count()
+                > SquadSelector.MAX_OVERSEAS) {
+            return Optional.of("An XI has at most " + SquadSelector.MAX_OVERSEAS + " overseas players");
+        }
+        LeaguePlayer keeper = players.get(selection.specialistId()).player();
+        if (!Cricketer.player(keeper).wicketkeeper()) {
+            return Optional.of(keeper.name() + " isn't a wicketkeeper");
+        }
+        return Optional.empty();
     }
 
     /**
@@ -68,7 +85,7 @@ public final class CricketLineUp implements LineUp {
                 .map(c -> Cricketer.player(c.player())
                         .withForm(CricketConditioning.INSTANCE.matchForm(c.condition(), random)))
                 .toList();
-        Team team = new Team(players, name, id, players.get(xi.indexOf(selection.keeperId())));
+        Team team = new Team(players, name, id, players.get(xi.indexOf(selection.specialistId())));
         return team.captainedBy(selection.captainId() == null ? Team.bestCaptain(players)
                 : players.get(xi.indexOf(selection.captainId())));
     }

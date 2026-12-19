@@ -38,7 +38,7 @@ class CricketLineUpTest {
         List<Candidate> roster = SquadFixtures.roster();
         Selection selection = picked(roster);
         int chosen = selection.xi().getLast();
-        Selection captained = new Selection(selection.squad(), selection.xi(), selection.keeperId(), chosen);
+        Selection captained = new Selection(selection.squad(), selection.xi(), selection.specialistId(), chosen);
         assertEquals(chosen, CricketLineUp.captainIn(captained, roster));
     }
 

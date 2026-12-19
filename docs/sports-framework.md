@@ -351,8 +351,7 @@ Add what later phases need to know here: where a seam ended up different from th
 - **Shared neutral rules stayed.** `PlayerCondition` keeps how a condition carries and fades, and `Medical` what
   medical spending saves, whatever the sport. A selection's ids (`Selection`) are the career's.
 - **Still cricket-shaped**, to change when a second sport needs it:
-  - `Selection.keeperId`, which is saved. It wants to become a list of essential places (`Athlete.essential`) or the
-    sport's own payload.
+  - `Selection.keeperId`, which is saved (since the line-up's specialist, see phase 9).
   - `PlayerRole`, `PlayerBrief.role` and the roster's make-up in `RosterGenerator` (since the sport's, see phase 9). A roster of drivers would have one
     role, so the roles and their mix belong to the `AthleteGenerator`.
   - `Athlete`'s captaincy, which is cricket's measure. A sport without captains answers it as unrated.
@@ -472,8 +471,7 @@ Add what later phases need to know here: where a seam ended up different from th
     (`WorldGenerator`, `Academies`) and founds the women's sides. The weekly and pre-season steps aren't open to a
     sport, so the car's weekly step has nowhere to go in the career's week. The first and the last are phase 5's
     remaining work; founding goes with phase 7's clubs behind an interface.
-  - **Cricket's shape in the seams:** `Selection.keeperId` makes the lead driver stand in as a keeper;
-    `CareerLine` is cricket's figures, so `Timing`'s brief and full figures are empty; `IncomeSource` needs a whole `Career` and the app's `Clubs`, so the proof pays its sponsors and prize money on
+  - **Cricket's shape in the seams:** `CareerLine` is cricket's figures, so `Timing`'s brief and full figures are empty; `IncomeSource` needs a whole `Career` and the app's `Clubs`, so the proof pays its sponsors and prize money on
     the career's own `SPONSORSHIP` and `PRIZE` lines directly.
 - **Fixed since:**
   - **A career's points are the sport's** (`Sport.points`, a `PointsRule`), which `Tables` counts a division by;
@@ -495,6 +493,10 @@ Add what later phases need to know here: where a seam ended up different from th
     applies after the clubs' moves by moving each player's contract as it stands (`PlayerMoves`), with the news. The
     motorsport's ladder is that rule; cricket's structure moves no one, and keeping no championship isn't even asked.
     A page to show a championship of players waits for a sport founded in a career.
+  - **A side's specialist is the sport's.** A `Selection` names the one player its line-up needs in a place of their
+    own (`specialistId`: cricket's keeper, none for a grid), as the user's picked side does (`OwnFixture.Pick`, save
+    format 24). Whether the sport would field a side the user picked is its `LineUp`'s (`refusal`: cricket's
+    overseas limit and a keeper who keeps wicket); the desk checks only that each player is fit and free.
   - **What a schedule follows on from is the structure's.** It says what of a season's fixtures to keep over the
     winter (`carriedOver`: cricket's four-day fixtures, none for a race calendar), which `Competition.carried` saves
     (format 22) and `schedule` is given back.
