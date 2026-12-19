@@ -3,6 +3,7 @@ package org.merrihurst.career;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.career.market.MarketBook;
 import org.merrihurst.career.model.LeaguePlayer;
+import org.merrihurst.career.motorsport.Careers;
 
 import java.util.List;
 
@@ -10,12 +11,13 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class ScoutingTest {
 
-    private final Career career = Worlds.founded();
+    private final Career career = Careers.founded();
 
     /**
-     * A club in the fourth division, which some players would turn down, unlike the first.
+     * A team in the lowest series, which some drivers would turn down, unlike the first.
      */
-    private final int club = clubIn(4);
+    private final int club = clubIn(career.competition().divisions().values().stream()
+            .mapToInt(d -> d.tier()).max().orElseThrow());
 
     private int clubIn(int tier) {
         return career.competition().divisions().entrySet().stream()

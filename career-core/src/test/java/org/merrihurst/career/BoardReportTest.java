@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 import org.merrihurst.career.board.SeasonTargets;
 import org.merrihurst.career.finance.ClubFinances;
 import org.merrihurst.career.finance.Ledger;
+import org.merrihurst.career.motorsport.Careers;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -15,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class BoardReportTest {
 
-    private static final Career CAREER = Worlds.founded();
+    private static final Career CAREER = Careers.founded();
     private static final int CLUB = CAREER.userClub().orElseThrow();
 
     private static BoardReport.Factor factor(BoardReport report, String name) {
@@ -35,7 +36,9 @@ class BoardReportTest {
     @Test
     void aSeasonNotYetPlayedHasNoPositionToJudge() {
         BoardReport report = BoardReport.of(CAREER, CLUB).orElseThrow();
-        assertEquals(5, report.factors().size());
+        // A sport with no cup leaves the cup out; a sport with one is tested in the app's BoardReportCupTest
+        assertEquals(4, report.factors().size());
+        assertTrue(report.factors().stream().noneMatch(f -> f.name().equals("Cup")));
         assertEquals(0, report.played());
         assertTrue(factor(report, "League position").detail().startsWith("No matches played yet"));
         assertEquals(0, factor(report, "League position").mood(), "the table's starting order neither helps nor hurts");
@@ -72,24 +75,6 @@ class BoardReportTest {
         finances.put(CLUB, CAREER.money().finances().get(CLUB).withLedger(Ledger.opening(7_000)));
         Career inCredit = CAREER.withMoney(CAREER.money().withFinances(finances));
         assertEquals("In credit by £7,000", factor(BoardReport.of(inCredit, CLUB).orElseThrow(), "Bank").detail());
-    }
-
-    @Test
-    void theCupFactorFollowsTheRoundReached() {
-        SeasonTargets targets = CAREER.management().targetsFor(CLUB).orElseThrow();
-        assertTrue(factor(BoardReport.of(CAREER, CLUB).orElseThrow(), "Cup").detail().startsWith("They'd like"));
-        Career far = reaching(targets.cupRound());
-        BoardReport.Factor cup = factor(BoardReport.of(far, CLUB).orElseThrow(), "Cup");
-        assertEquals(1, cup.mood());
-        assertTrue(cup.detail().startsWith("Reached the"), cup.detail());
-        assertEquals(targets.cupRound() > 1 ? 0 : 1,
-                factor(BoardReport.of(reaching(Math.max(1, targets.cupRound() - 1)), CLUB).orElseThrow(), "Cup").mood());
-    }
-
-    private static Career reaching(int round) {
-        CupState cup = CAREER.competition().cup();
-        return CAREER.withCompetition(CAREER.competition().withCup(new CupState(cup.nextRound(), cup.through(),
-                cup.drawn(), Map.of(CLUB, round), cup.winner())));
     }
 
     @Test

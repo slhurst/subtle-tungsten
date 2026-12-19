@@ -2,6 +2,7 @@ package org.merrihurst.career.motorsport;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.OptionalInt;
 
 import org.merrihurst.career.Advance;
@@ -11,6 +12,8 @@ import org.merrihurst.career.ComputerChoices;
 import org.merrihurst.career.Decision;
 import org.merrihurst.career.UserClubChoices;
 import org.merrihurst.career.UserEvents;
+import org.merrihurst.career.model.LeaguePlayer;
+import org.merrihurst.career.world.ClubDirectory;
 import org.merrihurst.career.world.GroundGenerator;
 import org.merrihurst.career.world.PlayerGenerator;
 import org.merrihurst.career.world.WorldGenerator;
@@ -19,13 +22,16 @@ import org.merrihurst.career.world.YoungPlayers;
 /**
  * Motorsport careers for the career's tests: the engine, put together as the app puts cricket's, and seasons of a
  * career played through it, which take well under a second each, so that a test of what a season does to the world
- * can run on real races rather than a stand-in.
+ * can run on real races rather than a stand-in. It's public so that the tests of the core's other packages can found
+ * their careers here, as a sport using the core as a library would.
  */
-final class Careers {
+public final class Careers {
 
-    static final CareerEngine ENGINE = engine();
+    public static final CareerEngine ENGINE = engine();
+    /** The teams, as the career sees its clubs. */
+    public static final ClubDirectory CLUBS = Paddock.INSTANCE;
     /** The team the user manages, at the top of the ladder. */
-    static final int USER_TEAM = 1;
+    public static final int USER_TEAM = 1;
 
     private Careers() {
     }
@@ -38,14 +44,23 @@ final class Careers {
      *                last week the user plays is
      * @param rolled  the career once each season's rollover has begun the next
      */
-    record Seasons(Career founded, List<Career> played, List<Career> rolled) {
+    public record Seasons(Career founded, List<Career> played, List<Career> rolled) {
     }
 
-    static Career founded() {
-        return ENGINE.found("Sam", OptionalInt.of(USER_TEAM), 7);
+    /**
+     * Where Continue stopped in the first season, in order, with the career's season and week when it did.
+     */
+    public record Stop(Decision decision, int season, int week) {
     }
 
-    static Seasons play(int seasons) {
+    /**
+     * @return the user's career as founded, before a week is played, which is founded once, as a career is immutable
+     */
+    public static Career founded() {
+        return Founded.CAREER;
+    }
+
+    public static Seasons play(int seasons) {
         Career founded = founded();
         List<Career> played = new ArrayList<>();
         List<Career> rolled = new ArrayList<>();
@@ -64,6 +79,66 @@ final class Careers {
             }
         }
         return new Seasons(founded, played, rolled);
+    }
+
+    /**
+     * @return the first season once its last week has been played, held for the hub before the season ends, played
+     * once by Continue as the user would
+     */
+    public static Career endOfFirstSeason() {
+        return Objects.requireNonNull(FirstSeason.HELD,
+                "the user's team didn't race in the season's last week, so the season wasn't held");
+    }
+
+    /**
+     * @return the career once the first season has ended and the next begun
+     */
+    public static Career afterFirstSeason() {
+        return FirstSeason.CAREER;
+    }
+
+    /**
+     * @return where Continue stopped in the first season, in order
+     */
+    public static List<Stop> stopsInFirstSeason() {
+        return FirstSeason.STOPS;
+    }
+
+    /**
+     * @return a driver of about the given ability, aged twenty-five, for a test that needs a player but not which
+     */
+    public static LeaguePlayer driver(int id, int rating) {
+        return new LeaguePlayer(id, new Driver("Driver " + id, rating, rating), 25, "English", false, 80);
+    }
+
+    private static final class Founded {
+        static final Career CAREER = ENGINE.found("Sam", OptionalInt.of(USER_TEAM), 7);
+    }
+
+    private static final class FirstSeason {
+        static final Career CAREER;
+        static final Career HELD;
+        static final List<Stop> STOPS;
+
+        static {
+            Career career = founded();
+            Career held = null;
+            List<Stop> stops = new ArrayList<>();
+            while (career.season() == founded().season()) {
+                Advance advance = ENGINE.advance(career, UserEvents.NONE);
+                career = advance.career();
+                stops.add(new Stop(advance.decision(), career.season(), career.week()));
+                if (CareerEngine.seasonPlayed(career)) {
+                    held = career;
+                }
+                if (advance.decision() instanceof Decision.OwnFixture own) {
+                    career = ENGINE.simulateOwn(career, own.fixture().id());
+                }
+            }
+            CAREER = career;
+            HELD = held;
+            STOPS = List.copyOf(stops);
+        }
     }
 
     private static CareerEngine engine() {

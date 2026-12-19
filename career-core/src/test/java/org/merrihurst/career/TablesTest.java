@@ -3,6 +3,7 @@ package org.merrihurst.career;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.career.competition.PointsDeduction;
 import org.merrihurst.career.model.Division;
+import org.merrihurst.career.motorsport.Careers;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -13,7 +14,7 @@ class TablesTest {
 
     @Test
     void thereAreNoPlacesBeforeTheClubHasPlayed() {
-        Career career = Worlds.founded();
+        Career career = Careers.founded();
         int club = career.userClub().orElseThrow();
         Division division = career.competition().divisions().get(club);
         assertEquals(List.of(), Tables.byWeek(career, division, club));
@@ -21,7 +22,7 @@ class TablesTest {
 
     @Test
     void theLastWeeksPlaceIsTheTablesNow() {
-        Career career = Worlds.endOfFirstSeason();
+        Career career = Careers.endOfFirstSeason();
         int club = career.userClub().orElseThrow();
         Division division = career.competition().divisions().get(club);
         List<Tables.WeekPosition> places = Tables.byWeek(career, division, club);
@@ -35,7 +36,7 @@ class TablesTest {
 
     @Test
     void aDeductionCountsFromTheFirstWeek() {
-        Career career = Worlds.endOfFirstSeason();
+        Career career = Careers.endOfFirstSeason();
         int club = career.userClub().orElseThrow();
         Division division = career.competition().divisions().get(club);
         List<SeasonDeduction> deductions = new ArrayList<>(career.competition().deductions());

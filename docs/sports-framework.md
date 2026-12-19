@@ -508,7 +508,9 @@ Add what later phases need to know here: where a seam ended up different from th
   doesn't use `career.versus`; and the motorsport, in the core's test tree, uses neither. `CareerWordsTest` stays with
   the templates, in the app.
 - **Tests.** A test of a core package that needs no sport moved to the core's tests (the motorsport, and the pure
-  rules); one that plays cricket's career stayed in `subtle-tungsten-main` under its core package, which on the
+  rules, and the tests of a career's rules that hold for any sport, which found their careers with the motorsport's
+  `career.motorsport.Careers`); one that plays cricket's career, or asserts what only the county pyramid has (the cup,
+  cricket's wages against the board's budgets), stayed in `subtle-tungsten-main` under its core package, which on the
   class path still sees what's package-private (which a `module-info` would forbid, so the modules have none). So the core's own tests cover only about 60% of its lines: the core's
   coverage is checked by `subtle-tungsten-main`, against the core's classes, with both modules' tests (JaCoCo's Ant
   `check`, at every module's limits), and `career-core` checks none of its own.

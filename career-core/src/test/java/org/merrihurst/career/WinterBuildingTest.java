@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 import org.merrihurst.career.finance.BuildingProject;
 import org.merrihurst.career.finance.BuildingWork;
 import org.merrihurst.career.finance.Stadium;
+import org.merrihurst.career.motorsport.Careers;
 
 import java.util.HashMap;
 import java.util.List;
@@ -14,19 +15,19 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * The builders don't stop when the cricket does: the weeks between one season and the next count towards a project.
+ * The builders don't stop when the season does: the weeks between one season and the next count towards a project.
  */
 class WinterBuildingTest {
 
     @Test
     void buildingGoesOnThroughTheWinter() {
-        Career career = Worlds.founded();
+        Career career = Careers.founded();
         int season = career.season();
         while (career.week() < Weekly.SEASON_WEEKS) {
-            Advance advance = Worlds.QUICK.advance(career, UserEvents.NONE);
+            Advance advance = Careers.ENGINE.advance(career, UserEvents.NONE);
             career = advance.career();
             if (advance.decision() instanceof Decision.OwnFixture own) {
-                career = Worlds.QUICK.simulateOwn(career, own.fixture().id());
+                career = Careers.ENGINE.simulateOwn(career, own.fixture().id());
             }
         }
         int club = career.userClub().orElseThrow();
@@ -42,10 +43,10 @@ class WinterBuildingTest {
         career = career.withMoney(career.money().withStadiums(stadiums));
 
         while (career.season() == season) {
-            Advance advance = Worlds.QUICK.advance(career, UserEvents.NONE);
+            Advance advance = Careers.ENGINE.advance(career, UserEvents.NONE);
             career = advance.career();
             if (advance.decision() instanceof Decision.OwnFixture own) {
-                career = Worlds.QUICK.simulateOwn(career, own.fixture().id());
+                career = Careers.ENGINE.simulateOwn(career, own.fixture().id());
             }
         }
 
@@ -59,7 +60,7 @@ class WinterBuildingTest {
 
     @Test
     void aSeasonHeldForTheHubBuildsOnlyThroughTheWinterAtItsEnd() {
-        Career held = Worlds.endOfFirstSeason();
+        Career held = Careers.endOfFirstSeason();
         int club = held.userClub().orElseThrow();
         Stadium stadium = held.money().stadiums().get(club);
         int pavilion = stadium.ground().pavilion();
@@ -71,7 +72,7 @@ class WinterBuildingTest {
         Map<Integer, Stadium> stadiums = new HashMap<>(held.money().stadiums());
         stadiums.put(club, building);
 
-        Career career = Worlds.QUICK.advance(held.withMoney(held.money().withStadiums(stadiums)),
+        Career career = Careers.ENGINE.advance(held.withMoney(held.money().withStadiums(stadiums)),
                 UserEvents.NONE).career();
 
         Stadium after = career.money().stadiums().get(club);

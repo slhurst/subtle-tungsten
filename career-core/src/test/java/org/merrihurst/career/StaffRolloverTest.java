@@ -1,10 +1,14 @@
 package org.merrihurst.career;
 
 import org.junit.jupiter.api.Test;
+import org.merrihurst.career.finance.Cash;
+import org.merrihurst.career.finance.LedgerCategory;
 import org.merrihurst.career.finance.StaffBudget;
 import org.merrihurst.career.model.Division;
+import org.merrihurst.career.motorsport.Careers;
 
 import java.util.HashMap;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -12,23 +16,27 @@ class StaffRolloverTest {
 
     @Test
     void theUsersLinesKeepTheirShareAndTheComputersGoBackToTheirRuleButCoachingPaysTheCoaches() {
-        Career held = Worlds.endOfFirstSeason();
+        Career held = Careers.endOfFirstSeason();
         int user = held.userClub().orElseThrow();
-        int computer = held.competition().divisions().keySet().stream().filter(c -> c != user).findFirst()
-                .orElseThrow();
+        List<Integer> others = held.competition().divisions().keySet().stream().filter(c -> c != user).sorted()
+                .toList();
+        int computer = others.get(0);
+        // A computer club with money to spare, which it spends on its staff
+        int rich = others.get(1);
         Division userWas = held.competition().divisions().get(user);
         StaffBudget chosen = StaffBudget.standard(userWas)
                 .withGroundStaff(StaffBudget.standard(userWas).groundStaff() * 2);
         var staff = new HashMap<>(held.money().staff());
         staff.put(user, chosen);
         staff.put(computer, new StaffBudget(1, 2, 3, 4));
-        Career career = held.withMoney(held.money().withStaff(staff));
+        Career career = held.withMoney(Treasury.post(held.money().withStaff(staff), rich, held.season(), held.week(),
+                List.of(new Cash(LedgerCategory.CENTRAL, 100_000_000, "A windfall"))));
 
         while (career.season() == held.season()) {
-            Advance advance = Worlds.QUICK.advance(career, UserEvents.NONE);
+            Advance advance = Careers.ENGINE.advance(career, UserEvents.NONE);
             career = advance.career();
             if (advance.decision() instanceof Decision.OwnFixture own) {
-                career = Worlds.QUICK.simulateOwn(career, own.fixture().id());
+                career = Careers.ENGINE.simulateOwn(career, own.fixture().id());
             }
         }
 
@@ -43,10 +51,8 @@ class StaffRolloverTest {
                 {computers.youth(), standard.youth()}, {computers.groundStaff(), standard.groundStaff()}}) {
             assertTrue(line[0] >= line[1] && line[0] <= 2 * line[1], line[0] + " against " + line[1]);
         }
-        // A season's surplus is enough for some computer clubs to raise their staff above the standard
-        Career ended = career;
-        assertTrue(ended.competition().divisions().entrySet().stream().filter(e -> e.getKey() != user)
-                .anyMatch(e -> ended.money().staff().get(e.getKey()).medical()
-                        > StaffBudget.standard(e.getValue()).medical()));
+        // The windfall is enough to raise the rich club's staff above the standard
+        assertTrue(career.money().staff().get(rich).medical()
+                > StaffBudget.standard(career.competition().divisions().get(rich)).medical());
     }
 }

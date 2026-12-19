@@ -13,6 +13,7 @@ import org.merrihurst.career.model.Coach;
 import org.merrihurst.career.model.CoachContract;
 import org.merrihurst.career.model.CoachRole;
 import org.merrihurst.career.model.Division;
+import org.merrihurst.career.motorsport.Careers;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -29,7 +30,7 @@ class CoachingStaffTest {
 
     @Test
     void everyClubInTheLeagueStartsWithACoachInEachRoleAndPaysThem() {
-        Career career = Worlds.founded();
+        Career career = Careers.founded();
         career.competition().divisions().forEach((club, division) -> {
             for (CoachRole role : CoachRole.values()) {
                 assertTrue(career.coaches().employedBy(club, role).isPresent(), "club " + club + " " + role);
@@ -41,7 +42,7 @@ class CoachingStaffTest {
 
     @Test
     void theLeagueSpendsAboutWhatItDidOnCoaching() {
-        Career career = Worlds.founded();
+        Career career = Careers.founded();
         long standard = 0;
         long spent = 0;
         for (Map.Entry<Integer, Division> entry : career.competition().divisions().entrySet()) {
@@ -53,7 +54,7 @@ class CoachingStaffTest {
 
     @Test
     void hiringPaysTheOldCoachsSeveranceAndTheNewOnesWages() {
-        Career career = Worlds.founded();
+        Career career = Careers.founded();
         int club = career.userClub().orElseThrow();
         Division division = career.competition().divisions().get(club);
         Coach free = career.coaches().pool(CoachRole.BATTING).getFirst();
@@ -77,7 +78,7 @@ class CoachingStaffTest {
 
     @Test
     void aClubThatCantPayTheSeveranceOrIsInAdministrationCantHire() {
-        Career career = Worlds.founded();
+        Career career = Careers.founded();
         int club = career.userClub().orElseThrow();
         Coach free = career.coaches().pool(CoachRole.HEAD).getFirst();
         long balance = career.money().finances().get(club).balance();
@@ -97,8 +98,8 @@ class CoachingStaffTest {
 
     @Test
     void coachesArePaidOnTheCoachingLineAndEveryClubStillHasThemAfterTheWinter() {
-        Career founded = Worlds.founded();
-        Career career = Worlds.afterFirstSeason();
+        Career founded = Careers.founded();
+        Career career = Careers.afterFirstSeason();
         int club = career.userClub().orElseThrow();
         long paid = -career.money().finances().get(club).ledger().total(founded.season(), LedgerCategory.COACHING);
         assertEquals(founded.coaches().annualWages(club), paid);
@@ -115,7 +116,7 @@ class CoachingStaffTest {
 
     @Test
     void theWinterTellsTheUserOfTheirCoaches() {
-        Career founded = Worlds.founded();
+        Career founded = Careers.founded();
         int club = founded.userClub().orElseThrow();
         // Every contract of the user's ends this season, and their head coach retires
         List<CoachContract> contracts = founded.coaches().contracts().stream()
@@ -136,7 +137,7 @@ class CoachingStaffTest {
 
     @Test
     void eachClubsCoachingIsJudgedAgainstItsDivision() {
-        Career career = Worlds.founded();
+        Career career = Careers.founded();
         Map<Integer, Coaching> coaching = CoachingStaff.coaching(career);
         career.competition().divisions().forEach((club, division) ->
                 assertEquals(Coaching.of(career.coaches(), club, division), coaching.get(club)));

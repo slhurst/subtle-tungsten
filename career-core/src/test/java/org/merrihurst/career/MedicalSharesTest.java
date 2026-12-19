@@ -3,6 +3,7 @@ package org.merrihurst.career;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.career.finance.StaffBudget;
 import org.merrihurst.career.model.Division;
+import org.merrihurst.career.motorsport.Careers;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -14,7 +15,7 @@ class MedicalSharesTest {
 
     @Test
     void eachLeagueClubsMedicalSpendingIsMeasuredAgainstItsDivision() {
-        Career career = Worlds.founded();
+        Career career = Careers.founded();
         int club = career.userClub().orElseThrow();
         Division division = career.competition().divisions().get(club);
         Map<Integer, StaffBudget> staff = new HashMap<>(career.money().staff());
