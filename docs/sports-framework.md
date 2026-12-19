@@ -27,7 +27,7 @@ These were decided by Sam on 2026-12-18 and shouldn't be reopened without asking
 | 6. Extensions | Done | #413, #416 |
 | 7. Module split | Not started | |
 | 8. Web | In progress: no cricket word left on the core's pages; cricket's own pages move in phase 7 | #425, #426, #433, #435, #437 |
-| 9. Proof: a minimal motorsport | In progress: the sport and its seasons played seam by seam; founding a career with it waits for phase 5 | #444 |
+| 9. Proof: a minimal motorsport | In progress: the sport and its seasons played seam by seam; founding a career with it waits for phase 5 | #444, #447, #449, #451, #452 |
 
 ## Where the code stood when this was written
 
@@ -471,11 +471,6 @@ Add what later phases need to know here: where a seam ended up different from th
     (`WorldGenerator`, `Academies`) and founds the women's sides. The weekly and pre-season steps aren't open to a
     sport, so the car's weekly step has nowhere to go in the career's week. The first and the last are phase 5's
     remaining work; founding goes with phase 7's clubs behind an interface.
-  - **The drivers' championship is the sport's own.** A fixture's entrants are clubs, so the core's table is the
-    constructors'; a standing of players is `Standings` over the sport's own classification, with nowhere on the
-    career to keep it or a page to show it.
-  - **Players don't climb.** The structure moves clubs (`ClubMove`); a driver moving up the ladder is a transfer, which
-    the proof does by its own rule. In a career it would be the market's, and the market knows nothing of a ladder.
   - **Cricket's shape in the seams:** `Selection.keeperId` makes the lead driver stand in as a keeper; `IncomeSource` needs a whole `Career` and the app's `Clubs`, so the proof pays its sponsors and prize money on
     the career's own `SPONSORSHIP` and `PRIZE` lines directly.
 - **Fixed since:**
@@ -489,6 +484,15 @@ Add what later phases need to know here: where a seam ended up different from th
     `league.cricket`'s. The sport's `AthleteGenerator` says what a roster is made of (`roster`, its `specialists`
     first), and draws a squad's extra players (`filling`), a youngster's or stopgap's role (`youngster`) and the one a
     side can't be without (`specialist`); cricket's draw as the world's did. A motorsport's roster is three drivers.
+  - **A championship of players is the core's.** A sport may keep one beside its clubs' table
+    (`Sport.championship`, a `PlayerChampionship` that classifies the players in each result and says what they take
+    from it); `Tables.players` works a division's out again from the results, as a table is, so nothing is saved.
+    Cricket keeps none (`PlayerChampionship.NONE`), and nothing is worked out or drawn for it.
+  - **Players can climb.** A structure may move players between clubs at the end of a season
+    (`CompetitionStructure.climb`, a list of `PlayerMove`s, judged on the championship of players), which the rollover
+    applies after the clubs' moves by moving each player's contract as it stands (`PlayerMoves`), with the news. The
+    motorsport's ladder is that rule; cricket's structure moves no one, and keeping no championship isn't even asked.
+    A page to show a championship of players waits for a sport founded in a career.
   - **A career's figures are the sport's.** `squad.CareerLine` is an interface, a line of some fixtures added up
     (`matches`, `plus`), which the sport's `StatBook` makes from each performance (`line`) and shows (`brief`,
     `figures`); `CareerRecord` keeps the lines by season, club, division and format as before. Cricket's is

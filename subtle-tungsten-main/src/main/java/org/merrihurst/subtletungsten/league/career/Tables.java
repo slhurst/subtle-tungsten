@@ -1,18 +1,24 @@
 package org.merrihurst.subtletungsten.league.career;
 
 import org.merrihurst.subtletungsten.league.competition.LeagueTable;
+import org.merrihurst.subtletungsten.league.competition.PlayerChampionship;
 import org.merrihurst.subtletungsten.league.competition.PointsDeduction;
 import org.merrihurst.subtletungsten.league.competition.Standing;
+import org.merrihurst.subtletungsten.league.competition.Standings;
 import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
 
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.TreeSet;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
@@ -92,5 +98,34 @@ public final class Tables {
             tables.put(division, of(career, division));
         }
         return tables;
+    }
+
+    /**
+     * A division's championship of players this season, worked out again from its events' results as a table is, or
+     * none for a sport that keeps none ({@link PlayerChampionship#NONE}). Its lots are drawn from a generator of their
+     * own, so a sport that keeps one draws nothing from the table's.
+     */
+    public static Optional<Standings> players(Career career, Division division) {
+        PlayerChampionship championship = career.sport().championship();
+        if (!championship.kept()) {
+            return Optional.empty();
+        }
+        Competition competition = career.competition();
+        Map<Long, FixtureResult> results = new HashMap<>();
+        competition.results().forEach(result -> results.put(result.fixtureId(), result));
+        List<Standings.Counted> counted = new ArrayList<>();
+        Set<Integer> entrants = new TreeSet<>();
+        for (Fixture fixture : competition.fixtures()) {
+            FixtureResult result = results.get(fixture.id());
+            if (fixture.isCup() || !division.equals(fixture.division()) || result == null) {
+                continue;
+            }
+            championship.classify(result).ifPresent(finish -> {
+                counted.add(new Standings.Counted(fixture, finish));
+                entrants.addAll(finish.entrants());
+            });
+        }
+        return Optional.of(Standings.of(List.copyOf(entrants), counted, championship.points(), Map.of(), List.of(),
+                Streams.of(career.seed(), Purpose.LOTS, career.season(), 0, 1)));
     }
 }
