@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.sport;
 
+import org.merrihurst.subtletungsten.league.career.CareerHooks;
 import org.merrihurst.subtletungsten.league.career.SeasonHonours;
 import org.merrihurst.subtletungsten.league.career.WeeklyStep;
 import java.util.List;
@@ -46,13 +47,15 @@ import org.merrihurst.subtletungsten.model.league.Pyramid;
  *                    cricket's marks down poor pitches and slow over rates, where a motorsport's would spend on
  *                    its cars' development
  * @param honours    what the sport makes of a finished season: its awards and the review its honours board keeps
+ * @param hooks      what the sport's own features do at the fixed points of a career's year: cricket's keep its record
+ *                   book and its groundspeople
  */
 public record Sport(String name, Pyramid pyramid, List<CompetitionFormat> formats, CompetitionStructure structure,
                     TableRules table, PointsRule points, PlayerChampionship championship,
                     PlayerModel players, Conditioning conditioning, LineUp lineUp,
                     AthleteGenerator athletes, StatBook statBook, Glossary glossary,
                     List<Extension<?>> extensions, List<WeeklyStep> weeklySteps,
-                    SeasonHonours honours) {
+                    SeasonHonours honours, List<CareerHooks> hooks) {
 
     public Sport {
         Objects.requireNonNull(name, "name");
@@ -71,6 +74,7 @@ public record Sport(String name, Pyramid pyramid, List<CompetitionFormat> format
         extensions = List.copyOf(extensions);
         weeklySteps = List.copyOf(weeklySteps);
         Objects.requireNonNull(honours, "honours");
+        hooks = List.copyOf(hooks);
     }
 
     @Override

@@ -5,7 +5,7 @@ breaks a record in a match the user plays, and tells of the week's broken record
 
 ## What's kept
 
-`league.records.RecordBook`, in a slot of its own on the career (`RecordBook.EXTENSION`), has one `Mark` for each
+`league.cricket.records.RecordBook`, in a slot of its own on the career (`RecordBook.EXTENSION`), has one `Mark` for each
 record set, apart for the men's and women's games and for each format:
 
 - the highest score, best figures and highest total;
@@ -29,7 +29,7 @@ breaks nothing.
 - **In a match.** `Occasion.records` carries the bars (`engine.moment.RecordBars`) to `MomentRule`, which makes the
   ball that goes past one a `RECORD` moment, with a `BATTING_RECORD` or `BOWLING_RECORD` celebration. An earlier innings
   of the same match raises the bar. A record chase is the match's winning ball, which is celebrated as the win.
-- **In the news.** `league.records.Records` compares the book before and after the week. Scores, figures and totals of
+- **In the news.** `league.cricket.records.Records` compares the book before and after the week. Scores, figures and totals of
   the user's game are news whoever sets them; partnerships and chases only when the user's side or ground is involved,
   as a young career breaks them weekly. A new all-time leading run scorer or wicket taker of the user's side is news.
 

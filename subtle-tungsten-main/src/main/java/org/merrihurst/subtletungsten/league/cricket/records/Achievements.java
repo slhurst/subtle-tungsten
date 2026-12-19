@@ -1,4 +1,4 @@
-package org.merrihurst.subtletungsten.league.records;
+package org.merrihurst.subtletungsten.league.cricket.records;
 
 import org.merrihurst.subtletungsten.league.board.UserSeason;
 import org.merrihurst.subtletungsten.league.cricket.CricketFormats;

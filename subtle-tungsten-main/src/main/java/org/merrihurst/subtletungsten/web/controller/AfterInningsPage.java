@@ -1,6 +1,6 @@
 package org.merrihurst.subtletungsten.web.controller;
 
-import org.merrihurst.subtletungsten.league.records.PlayerOfTheMatch;
+import org.merrihurst.subtletungsten.league.cricket.records.PlayerOfTheMatch;
 import org.merrihurst.subtletungsten.match.TopPerformers;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchResult;

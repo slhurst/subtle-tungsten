@@ -1,7 +1,7 @@
 package org.merrihurst.subtletungsten.league.career;
 
 import org.merrihurst.subtletungsten.league.cricket.CricketLine;
-import org.merrihurst.subtletungsten.league.records.Records;
+import org.merrihurst.subtletungsten.league.cricket.records.Records;
 import org.jooq.CloseableDSLContext;
 import org.jooq.impl.DSL;
 import org.merrihurst.subtletungsten.engine.RainForecast;
@@ -16,8 +16,8 @@ import org.merrihurst.subtletungsten.league.cricket.CricketEvents;
 import org.merrihurst.subtletungsten.league.cricket.FixturePlayer;
 import org.merrihurst.subtletungsten.league.cricket.MatchDayTakings;
 import org.merrihurst.subtletungsten.league.cricket.OwnMatches;
-import org.merrihurst.subtletungsten.league.records.RecordBook;
-import org.merrihurst.subtletungsten.league.records.RecordKind;
+import org.merrihurst.subtletungsten.league.cricket.records.RecordBook;
+import org.merrihurst.subtletungsten.league.cricket.records.RecordKind;
 import org.merrihurst.subtletungsten.league.squad.PlayerModel;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.league.world.PlayerGenerator;

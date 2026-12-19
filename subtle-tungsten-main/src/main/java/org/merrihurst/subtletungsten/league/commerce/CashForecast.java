@@ -15,7 +15,7 @@ import org.merrihurst.subtletungsten.league.finance.Stadium;
 import org.merrihurst.subtletungsten.league.finance.StaffBudget;
 import org.merrihurst.subtletungsten.league.finance.TicketPrices;
 import org.merrihurst.subtletungsten.league.finance.TierEconomics;
-import org.merrihurst.subtletungsten.league.groundspeople.Groundstaff;
+import org.merrihurst.subtletungsten.league.career.CareerHooks;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Contract;
@@ -74,7 +74,7 @@ public final class CashForecast {
         if (staff != null) {
             running.addAll(List.of(staff.coaching(), staff.medical(), staff.youth(), staff.groundStaff()));
         }
-        running.add(career.extension(Groundstaff.EXTENSION).annualWage(club));
+        running.add(CareerHooks.annualWages(career, club));
         running.add(FinanceEngine.upkeep(career.money().stadiums().get(club).ground()));
         long clubs = career.competition().divisions().values().stream().filter(d -> d == division).count();
 

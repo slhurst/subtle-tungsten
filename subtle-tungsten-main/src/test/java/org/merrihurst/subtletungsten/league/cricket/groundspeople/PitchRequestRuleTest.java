@@ -1,4 +1,4 @@
-package org.merrihurst.subtletungsten.league.groundspeople;
+package org.merrihurst.subtletungsten.league.cricket.groundspeople;
 
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.cricket.CricketFormats;

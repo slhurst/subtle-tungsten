@@ -1,18 +1,18 @@
-package org.merrihurst.subtletungsten.league.records;
+package org.merrihurst.subtletungsten.league.cricket.records;
 
 import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.Clubs;
 import org.merrihurst.subtletungsten.league.career.NewsItem;
 import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
-import org.merrihurst.subtletungsten.league.records.Achievement;
-import org.merrihurst.subtletungsten.league.records.Achievements;
-import org.merrihurst.subtletungsten.league.records.ClubLeaders;
-import org.merrihurst.subtletungsten.league.records.Feat;
-import org.merrihurst.subtletungsten.league.records.Feats;
-import org.merrihurst.subtletungsten.league.records.RecordBook;
+import org.merrihurst.subtletungsten.league.cricket.records.Achievement;
+import org.merrihurst.subtletungsten.league.cricket.records.Achievements;
+import org.merrihurst.subtletungsten.league.cricket.records.ClubLeaders;
+import org.merrihurst.subtletungsten.league.cricket.records.Feat;
+import org.merrihurst.subtletungsten.league.cricket.records.Feats;
+import org.merrihurst.subtletungsten.league.cricket.records.RecordBook;
 import java.util.Objects;
-import org.merrihurst.subtletungsten.league.records.Matchups;
-import org.merrihurst.subtletungsten.league.records.RecordKind;
+import org.merrihurst.subtletungsten.league.cricket.records.Matchups;
+import org.merrihurst.subtletungsten.league.cricket.records.RecordKind;
 import org.merrihurst.subtletungsten.league.cricket.CricketLine;
 import org.merrihurst.subtletungsten.league.versus.Sides;
 import org.merrihurst.subtletungsten.league.world.ClubIds;

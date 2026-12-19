@@ -1,4 +1,4 @@
-package org.merrihurst.subtletungsten.league.records;
+package org.merrihurst.subtletungsten.league.cricket.records;
 
 /**
  * A goal that rewards trying something ({@code docs/achievements.md}). Those of a season are found from the manager's

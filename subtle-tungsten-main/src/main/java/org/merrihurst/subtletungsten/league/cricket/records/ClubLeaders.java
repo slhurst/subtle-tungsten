@@ -1,4 +1,4 @@
-package org.merrihurst.subtletungsten.league.records;
+package org.merrihurst.subtletungsten.league.cricket.records;
 
 import org.merrihurst.subtletungsten.league.cricket.CricketLine;
 import org.merrihurst.subtletungsten.league.squad.CareerRecord;

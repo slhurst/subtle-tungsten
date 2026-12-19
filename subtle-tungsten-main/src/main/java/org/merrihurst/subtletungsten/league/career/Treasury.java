@@ -21,7 +21,7 @@ import java.util.Map;
  * Moving money between the ledgers and the market, which keeps its own picture of each club's cash. The ledgers are
  * the truth: the market's view is made from them whenever it's used, so a fee is only ever paid once.
  */
-final class Treasury {
+public final class Treasury {
 
     /**
      * How many seasons of ledger lines the user's club keeps in full; older ones are kept as a total each. A computer
@@ -33,7 +33,7 @@ final class Treasury {
     private Treasury() {
     }
 
-    static Money post(Money money, int sideId, int season, int week, List<Cash> cash) {
+    public static Money post(Money money, int sideId, int season, int week, List<Cash> cash) {
         // A side's money is its club's
         int clubId = ClubIds.clubOf(sideId);
         ClubFinances finances = money.finances().get(clubId);

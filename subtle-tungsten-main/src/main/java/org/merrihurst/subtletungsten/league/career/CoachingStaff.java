@@ -7,7 +7,6 @@ import org.merrihurst.subtletungsten.league.finance.Cash;
 import org.merrihurst.subtletungsten.league.finance.ClubFinances;
 import org.merrihurst.subtletungsten.league.finance.LedgerCategory;
 import org.merrihurst.subtletungsten.league.finance.StaffBudget;
-import org.merrihurst.subtletungsten.league.groundspeople.Groundstaff;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.model.league.Coach;
 import org.merrihurst.subtletungsten.model.league.CoachContract;
@@ -199,7 +198,7 @@ public final class CoachingStaff {
         Set<String> taken = new HashSet<>();
         career.market().players().stream().map(LeaguePlayer::name).forEach(taken::add);
         career.women().players().map(LeaguePlayer::name).forEach(taken::add);
-        career.extension(Groundstaff.EXTENSION).people().forEach(p -> taken.add(p.name()));
+        CareerHooks.allNames(career).forEach(taken::add);
         career.coaches().people().forEach(p -> taken.add(p.name()));
         return taken;
     }

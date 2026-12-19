@@ -1,11 +1,18 @@
-package org.merrihurst.subtletungsten.league.career;
+package org.merrihurst.subtletungsten.league.cricket;
 
+import org.merrihurst.subtletungsten.league.career.Career;
+import org.merrihurst.subtletungsten.league.career.Money;
+import org.merrihurst.subtletungsten.league.career.NewsItem;
+import org.merrihurst.subtletungsten.league.career.Purpose;
+import org.merrihurst.subtletungsten.league.career.Streams;
+import org.merrihurst.subtletungsten.league.career.Treasury;
+import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
 import org.merrihurst.subtletungsten.league.finance.Cash;
 import org.merrihurst.subtletungsten.league.finance.ClubFinances;
 import org.merrihurst.subtletungsten.league.finance.LedgerCategory;
 import org.merrihurst.subtletungsten.league.finance.Stadium;
-import org.merrihurst.subtletungsten.league.groundspeople.GroundspersonMarket;
-import org.merrihurst.subtletungsten.league.groundspeople.Groundstaff;
+import org.merrihurst.subtletungsten.league.cricket.groundspeople.GroundspersonMarket;
+import org.merrihurst.subtletungsten.league.cricket.groundspeople.Groundstaff;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Division;
@@ -34,7 +41,7 @@ public final class Groundspeople {
      * The week of the founding draw. The winter's is the season's last week, so the two never share a generator.
      */
     private static final int FOUNDING_WEEK = 0;
-    private static final int WINTER_WEEK = Weekly.SEASON_WEEKS;
+    private static final int WINTER_WEEK = SeasonCalendar.WEEKS;
 
     private Groundspeople() {
     }
@@ -57,7 +64,7 @@ public final class Groundspeople {
      * left without one fills the vacancy at once. Single requests for fixtures never played lapse. Its divisions must
      * be next season's already.
      */
-    static Career winter(Career career, List<NewsItem> news) {
+    public static Career winter(Career career, List<NewsItem> news) {
         int season = career.season();
         Map<Integer, Division> divisions = career.competition().divisions();
         RandomGenerator random = Streams.of(career.seed(), Purpose.GROUNDSPEOPLE, season, WINTER_WEEK);
@@ -74,10 +81,10 @@ public final class Groundspeople {
                             + " has retired as your head groundsperson")));
             winter.renewed().stream().filter(c -> c.clubId() == club).forEach(c -> news.add(new NewsItem(season,
                     WINTER_WEEK, name(filled.staff(), c) + " has signed a new contract as head groundsperson, at "
-                    + Transfers.pounds(c.annualWage()) + " a year until " + c.expirySeason())));
+                    + pounds(c.annualWage()) + " a year until " + c.expirySeason())));
             filled.hires().stream().filter(c -> c.clubId() == club).forEach(c -> news.add(new NewsItem(season,
                     WINTER_WEEK, name(filled.staff(), c) + " has been taken on as head groundsperson, at "
-                    + Transfers.pounds(c.annualWage()) + " a year. You can hire someone else from the stadium page")));
+                    + pounds(c.annualWage()) + " a year. You can hire someone else from the stadium page")));
         }
         Groundstaff staff = filled.staff();
         return career.withExtension(Groundstaff.EXTENSION, staff.withRequests(staff.requests().standingOnly()));
@@ -100,7 +107,7 @@ public final class Groundspeople {
         long severance = severance(career, clubId);
         if (severance > Math.max(0, finances.balance())) {
             throw new IllegalArgumentException("The club can't afford " + name(staff, current) + "'s severance of "
-                    + Transfers.pounds(severance));
+                    + pounds(severance));
         }
         Groundstaff hired = GroundspersonMarket.hire(staff, clubId, groundspersonId, wage, seasons,
                 career.competition().divisions().get(clubId), career.season());
@@ -108,9 +115,9 @@ public final class Groundspeople {
         Money money = Treasury.post(career.money(), clubId, career.season(), career.week(),
                 List.of(new Cash(LedgerCategory.SEVERANCE, severance, "Severance for " + name(staff, current))));
         String news = String.format(Locale.UK, "%s is your new head groundsperson, at %s a year until %d",
-                person.name(), Transfers.pounds(wage), career.season() + seasons - 1)
+                person.name(), pounds(wage), career.season() + seasons - 1)
                 + (current == null ? "" : ". " + name(staff, current) + " has left"
-                + (severance > 0 ? " with " + Transfers.pounds(severance) + " in severance" : ""));
+                + (severance > 0 ? " with " + pounds(severance) + " in severance" : ""));
         return career.withExtension(Groundstaff.EXTENSION, hired).withMoney(money)
                 .withNews(List.of(new NewsItem(career.season(), career.week(), news)));
     }
@@ -185,5 +192,12 @@ public final class Groundspeople {
         career.market().players().stream().map(LeaguePlayer::name).forEach(taken::add);
         career.extension(Groundstaff.EXTENSION).people().forEach(p -> taken.add(p.name()));
         return taken;
+    }
+
+    /**
+     * Words a sum as the transfer news does, so that a groundsperson's wage reads as a player's.
+     */
+    private static String pounds(long amount) {
+        return amount == 0 ? "nothing" : "£" + String.format("%,d", amount);
     }
 }

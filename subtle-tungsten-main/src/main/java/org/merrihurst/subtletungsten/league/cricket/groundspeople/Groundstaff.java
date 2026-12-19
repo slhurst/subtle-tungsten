@@ -1,4 +1,4 @@
-package org.merrihurst.subtletungsten.league.groundspeople;
+package org.merrihurst.subtletungsten.league.cricket.groundspeople;
 
 import org.merrihurst.subtletungsten.league.extension.Extension;
 import org.merrihurst.subtletungsten.model.league.Groundsperson;

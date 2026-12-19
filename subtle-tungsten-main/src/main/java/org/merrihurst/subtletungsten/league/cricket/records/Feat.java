@@ -1,4 +1,4 @@
-package org.merrihurst.subtletungsten.league.records;
+package org.merrihurst.subtletungsten.league.cricket.records;
 
 /**
  * The first time the manager did what an {@link Achievement} asks.

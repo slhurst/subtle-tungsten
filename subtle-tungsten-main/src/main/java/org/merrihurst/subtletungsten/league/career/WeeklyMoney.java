@@ -11,7 +11,6 @@ import org.merrihurst.subtletungsten.league.finance.Settlement;
 import org.merrihurst.subtletungsten.league.finance.StaffBudget;
 import org.merrihurst.subtletungsten.league.finance.TierEconomics;
 import org.merrihurst.subtletungsten.league.finance.WeekAccounts;
-import org.merrihurst.subtletungsten.league.groundspeople.Groundstaff;
 import org.merrihurst.subtletungsten.league.market.ComputerMarket;
 import org.merrihurst.subtletungsten.league.market.Deal;
 import org.merrihurst.subtletungsten.league.market.MarketAccounts;
@@ -87,7 +86,7 @@ final class WeeklyMoney implements WeeklyStep {
                             ? career.competition().divisions().get(clubId) : career.women().divisions().get(town),
                             clubs.ground(clubId))
                     .withStaff(town == null ? career.money().staff().get(clubId) : NO_STAFF)
-                    .withGroundsperson(career.extension(Groundstaff.EXTENSION).annualWage(clubId))
+                    .withGroundsperson(CareerHooks.annualWages(career, clubId))
                     .withSponsorships(career.money().sponsorships().getOrDefault(clubId, List.of()))
                     .withPopularity(career.money().popularity().getOrDefault(clubId, Popularity.ORDINARY))
                     .withCricket(club.hostedDays(), club.travelDays())

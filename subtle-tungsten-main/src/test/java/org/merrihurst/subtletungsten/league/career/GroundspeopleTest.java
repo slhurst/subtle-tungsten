@@ -1,14 +1,15 @@
 package org.merrihurst.subtletungsten.league.career;
 
+import org.merrihurst.subtletungsten.league.cricket.Groundspeople;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.league.finance.Administration;
 import org.merrihurst.subtletungsten.league.finance.Cash;
 import org.merrihurst.subtletungsten.league.finance.ClubFinances;
 import org.merrihurst.subtletungsten.league.finance.LedgerCategory;
-import org.merrihurst.subtletungsten.league.groundspeople.GroundspersonMarket;
-import org.merrihurst.subtletungsten.league.groundspeople.Groundstaff;
-import org.merrihurst.subtletungsten.league.groundspeople.PitchRequests;
+import org.merrihurst.subtletungsten.league.cricket.groundspeople.GroundspersonMarket;
+import org.merrihurst.subtletungsten.league.cricket.groundspeople.Groundstaff;
+import org.merrihurst.subtletungsten.league.cricket.groundspeople.PitchRequests;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Groundsperson;
 import org.merrihurst.subtletungsten.model.league.GroundspersonContract;

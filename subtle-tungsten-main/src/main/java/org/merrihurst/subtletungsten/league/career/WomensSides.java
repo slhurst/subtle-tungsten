@@ -2,7 +2,6 @@ package org.merrihurst.subtletungsten.league.career;
 
 import org.merrihurst.subtletungsten.league.board.JobMarket;
 import org.merrihurst.subtletungsten.league.board.ManagementState;
-import org.merrihurst.subtletungsten.league.groundspeople.Groundstaff;
 import org.merrihurst.subtletungsten.league.market.MarketState;
 import org.merrihurst.subtletungsten.league.world.ClubDirectory;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
@@ -121,7 +120,7 @@ final class WomensSides {
         career.world().amateurRosters().forEach(r -> r.players().forEach(p -> taken.add(p.name())));
         career.squads().academy().players().forEach(p -> taken.add(p.name()));
         career.women().players().forEach(p -> taken.add(p.name()));
-        career.extension(Groundstaff.EXTENSION).people().forEach(p -> taken.add(p.name()));
+        CareerHooks.allNames(career).forEach(taken::add);
         career.coaches().people().forEach(p -> taken.add(p.name()));
         return taken;
     }

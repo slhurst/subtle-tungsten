@@ -1,4 +1,4 @@
-package org.merrihurst.subtletungsten.league.groundspeople;
+package org.merrihurst.subtletungsten.league.cricket.groundspeople;
 
 import org.merrihurst.subtletungsten.league.competition.PointsDeduction;
 import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
