@@ -10,10 +10,9 @@ import com.google.common.collect.ImmutableList;
 import org.merrihurst.subtletungsten.model.ground.Boundary;
 import org.merrihurst.subtletungsten.model.ground.MatchGround;
 import org.junit.jupiter.api.Test;
-import org.merrihurst.subtletungsten.model.players.BattingAttributes;
-import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
+import org.merrihurst.subtletungsten.model.players.Teams;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.InningsFixtures;
 import org.merrihurst.subtletungsten.model.scorekeeping.PartOver;
@@ -30,11 +29,7 @@ class MatchTest {
     private final Team b = team("B", 2);
 
     private static Team team(String name, long id) {
-        ImmutableList.Builder<Player> players = ImmutableList.builder();
-        for (int i = 1; i <= 11; i++) {
-            players.add(new Player(name + i, new BattingAttributes(50), new BowlingAttributes(50)));
-        }
-        return new Team(players.build(), name, id);
+        return Teams.numbered(name, id, name);
     }
 
     /**

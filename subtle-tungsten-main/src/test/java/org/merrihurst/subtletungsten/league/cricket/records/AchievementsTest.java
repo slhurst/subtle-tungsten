@@ -9,10 +9,8 @@ import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.career.versus.Outcome;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
-import org.merrihurst.subtletungsten.model.players.BattingAttributes;
-import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
-import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
+import org.merrihurst.subtletungsten.model.players.Teams;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.InningsFixtures;
 import org.merrihurst.career.model.CompetitionFormat;
@@ -28,7 +26,6 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
-import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -109,8 +106,7 @@ class AchievementsTest {
     }
 
     private static Team team(String name, long id) {
-        return new Team(IntStream.rangeClosed(1, 11).mapToObj(i -> new Player(name + i, new BattingAttributes(50),
-                new BowlingAttributes(50))).collect(ImmutableList.toImmutableList()), name, id);
+        return Teams.numbered(name, id, name);
     }
 
     /** Which margins a real match's summary earns the side that won it. */

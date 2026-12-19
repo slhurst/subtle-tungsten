@@ -3,7 +3,6 @@ package org.merrihurst.subtletungsten.match;
 import org.merrihurst.subtletungsten.engine.mind.RulebookCaptain;
 import org.merrihurst.subtletungsten.model.MatchWeather;
 import org.merrihurst.subtletungsten.model.Reserves;
-import com.google.common.collect.ImmutableList;
 import org.merrihurst.subtletungsten.api.dto.Position;
 import org.merrihurst.subtletungsten.engine.ball.BallCalculator;
 import org.merrihurst.subtletungsten.engine.InningsCalculator;
@@ -20,10 +19,8 @@ import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.Toss;
 import org.merrihurst.career.model.Category;
 import org.merrihurst.subtletungsten.model.pitch.PitchSurface;
-import org.merrihurst.subtletungsten.model.players.BattingAttributes;
-import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
-import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
+import org.merrihurst.subtletungsten.model.players.Teams;
 import org.merrihurst.subtletungsten.persistence.MatchStore;
 import org.merrihurst.subtletungsten.repository.MatchRepository;
 import org.merrihurst.subtletungsten.model.ground.MatchGround;
@@ -82,11 +79,7 @@ abstract class MatchFixture {
     final MatchSetup setup = new MatchSetup(service, matchRepository, coin);
 
     static Team team(String name, long id) {
-        ImmutableList.Builder<Player> players = ImmutableList.builder();
-        for (int i = 1; i <= 11; i++) {
-            players.add(new Player(name + i, new BattingAttributes(50), new BowlingAttributes(50), i == 1));
-        }
-        return new Team(players.build(), name, id);
+        return Teams.numbered(name, id, name, (i, b) -> b.keeper(i == 1));
     }
 
     long newMatch() {

@@ -72,12 +72,8 @@ class FumblingTest {
     }
 
     private static Team side(int rating) {
-        List<Player> players = new ArrayList<>();
-        for (int i = 1; i <= 11; i++) {
-            players.add(Players.named("F" + i).keeper(i == 1).fielding(new FieldingAttributes(rating, rating,
-                    rating, rating, rating)).build());
-        }
-        return new Team(players, "Fielders", 3);
+        return Teams.numbered("Fielders", 3, "F", (i, b) -> b.keeper(i == 1)
+                .fielding(new FieldingAttributes(rating, rating, rating, rating, rating)));
     }
 
     private BallResult runs(int runs) {

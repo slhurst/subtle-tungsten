@@ -5,10 +5,8 @@ import com.samskivert.mustache.Mustache;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
-import org.merrihurst.subtletungsten.model.players.BattingAttributes;
-import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
-import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
+import org.merrihurst.subtletungsten.model.players.Teams;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.InningsFixtures;
 import org.merrihurst.subtletungsten.model.scorekeeping.Scorecard;
@@ -21,7 +19,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -31,9 +28,7 @@ class AfterInningsPageTest {
     private final Team them = team("Them", 2);
 
     private static Team team(String name, long id) {
-        return new Team(IntStream.rangeClosed(1, 11)
-                .mapToObj(i -> new Player(name + i, new BattingAttributes(50), new BowlingAttributes(50), i == 1))
-                .collect(ImmutableList.toImmutableList()), name, id);
+        return Teams.numbered(name, id, name, (i, b) -> b.keeper(i == 1));
     }
 
     private Match match(MatchType type, Innings... innings) {
