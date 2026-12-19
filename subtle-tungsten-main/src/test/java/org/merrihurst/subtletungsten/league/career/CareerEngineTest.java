@@ -5,6 +5,7 @@ import org.merrihurst.subtletungsten.model.MatchWeather;
 import org.merrihurst.subtletungsten.model.Stoppage;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.engine.RainForecast;
+import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.cricket.FixtureSetup;
 import org.merrihurst.subtletungsten.league.cricket.FixtureSimulator;
 import org.merrihurst.subtletungsten.league.finance.ClubFinances;
@@ -341,9 +342,9 @@ class CareerEngineTest {
         assertTrue(next.competition().fixtures().stream().allMatch(f -> f.season() == next.season()));
         Map<Division, Long> sizes = next.competition().divisions().values().stream()
                 .collect(Collectors.groupingBy(d -> d, Collectors.counting()));
-        assertEquals(12, sizes.get(Division.ONE));
-        assertEquals(12, sizes.get(Division.FOUR));
-        assertEquals(22, sizes.get(Division.NATIONAL_NORTH) + sizes.get(Division.NATIONAL_SOUTH));
+        assertEquals(12, sizes.get(CountyPyramid.ONE));
+        assertEquals(12, sizes.get(CountyPyramid.FOUR));
+        assertEquals(22, sizes.get(CountyPyramid.NATIONAL_NORTH) + sizes.get(CountyPyramid.NATIONAL_SOUTH));
         for (int club : next.competition().divisions().keySet()) {
             long players = next.market().contracts().stream().filter(c -> c.clubId() == club).count();
             assertTrue(players >= 18 && players <= 28, club + " has " + players);

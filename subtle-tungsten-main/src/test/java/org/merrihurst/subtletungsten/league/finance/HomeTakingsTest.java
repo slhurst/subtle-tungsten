@@ -1,8 +1,8 @@
 package org.merrihurst.subtletungsten.league.finance;
 
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
-import org.merrihurst.subtletungsten.model.league.Division;
 
 import java.util.List;
 import java.util.Map;
@@ -16,9 +16,9 @@ class HomeTakingsTest {
             CompetitionFormat.ONE_DAY, 5, CompetitionFormat.FOUR_DAY, 20);
 
     private static long takings(double popularity, int capacity) {
-        Support support = new Support(1_000_000, new Popularity(popularity), Division.TWO);
-        return HomeTakings.expected(support, TicketPrices.usual(Division.TWO), capacity,
-                Concessions.of(Division.TWO, support.popularity(), List.of(), 1900), SEASON);
+        Support support = new Support(1_000_000, new Popularity(popularity), CountyPyramid.TWO);
+        return HomeTakings.expected(support, TicketPrices.usual(CountyPyramid.TWO), capacity,
+                Concessions.of(CountyPyramid.TWO, support.popularity(), List.of(), 1900), SEASON);
     }
 
     @Test
@@ -34,8 +34,8 @@ class HomeTakingsTest {
 
     @Test
     void noHomeDaysTakeNothing() {
-        Support support = new Support(1_000_000, Popularity.ORDINARY, Division.TWO);
-        assertEquals(0, HomeTakings.expected(support, TicketPrices.usual(Division.TWO), 10_000,
+        Support support = new Support(1_000_000, Popularity.ORDINARY, CountyPyramid.TWO);
+        assertEquals(0, HomeTakings.expected(support, TicketPrices.usual(CountyPyramid.TWO), 10_000,
                 Concessions.of(support), Map.of()));
     }
 }

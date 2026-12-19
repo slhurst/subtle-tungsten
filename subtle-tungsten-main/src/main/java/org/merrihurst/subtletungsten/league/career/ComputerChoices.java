@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.career;
 
+import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.versus.GroundGrading;
 import org.merrihurst.subtletungsten.league.finance.BuildingPlan;
 import org.merrihurst.subtletungsten.league.finance.ClubFinances;
@@ -47,14 +48,7 @@ public final class ComputerChoices implements ClubChoices {
      * doesn't meet its grading.
      */
     private static Division aimedAt(Division division) {
-        return switch (division) {
-            case ONE, TWO -> Division.ONE;
-            case THREE -> Division.TWO;
-            case FOUR -> Division.THREE;
-            case NATIONAL_NORTH, NATIONAL_SOUTH -> Division.FOUR;
-            case WOMEN_PREMIER, WOMEN_CHAMPIONSHIP -> Division.WOMEN_PREMIER;
-            case WOMEN_NORTH, WOMEN_SOUTH -> Division.WOMEN_CHAMPIONSHIP;
-        };
+        return division.aimedAt();
     }
 
     @Override

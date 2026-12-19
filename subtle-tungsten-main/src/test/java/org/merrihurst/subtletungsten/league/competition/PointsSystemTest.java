@@ -3,10 +3,10 @@ package org.merrihurst.subtletungsten.league.competition;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.model.league.Classification;
 import org.merrihurst.subtletungsten.model.league.Classification.Status;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
-import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 
 class PointsSystemTest {
@@ -14,7 +14,7 @@ class PointsSystemTest {
     private static final PointsSystem POINTS = PointsSystem.STANDARD;
 
     private static Fixture fixture(CompetitionFormat format) {
-        return new Fixture(1, 2027, 1, format, Division.ONE, 0, 1, 2, false);
+        return new Fixture(1, 2027, 1, format, CountyPyramid.ONE, 0, 1, 2, false);
     }
 
     @Test

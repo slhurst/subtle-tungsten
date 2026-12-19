@@ -1,7 +1,7 @@
 package org.merrihurst.subtletungsten.web.controller;
 
 import org.junit.jupiter.api.Test;
-import org.merrihurst.subtletungsten.model.league.Division;
+import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 
 import java.util.List;
 
@@ -15,15 +15,15 @@ class CareerFixturesGroupsTest {
 
     @Test
     void theUsersDivisionComesFirstThenTheCupThenTheRestClosed() {
-        List<CareerFixturesController.Line> week = List.of(line(1, Division.ONE.label(), false),
-                line(2, "First round", false), line(3, Division.THREE.label(), true),
-                line(4, Division.THREE.label(), false), line(5, Division.NATIONAL_SOUTH.label(), false),
-                line(6, Division.TWO.label(), false));
+        List<CareerFixturesController.Line> week = List.of(line(1, CountyPyramid.ONE.label(), false),
+                line(2, "First round", false), line(3, CountyPyramid.THREE.label(), true),
+                line(4, CountyPyramid.THREE.label(), false), line(5, CountyPyramid.NATIONAL_SOUTH.label(), false),
+                line(6, CountyPyramid.TWO.label(), false));
 
-        List<CareerFixturesController.Group> groups = CareerFixturesController.groups(week, Division.THREE);
+        List<CareerFixturesController.Group> groups = CareerFixturesController.groups(week, CountyPyramid.THREE);
 
-        assertEquals(List.of(Division.THREE.label(), "First round", Division.ONE.label(), Division.TWO.label(),
-                Division.NATIONAL_SOUTH.label()), groups.stream().map(CareerFixturesController.Group::competition).toList());
+        assertEquals(List.of(CountyPyramid.THREE.label(), "First round", CountyPyramid.ONE.label(), CountyPyramid.TWO.label(),
+                CountyPyramid.NATIONAL_SOUTH.label()), groups.stream().map(CareerFixturesController.Group::competition).toList());
         assertEquals(List.of(true, true, false, false, false),
                 groups.stream().map(CareerFixturesController.Group::open).toList());
         assertEquals(List.of(4L), groups.getFirst().lines().stream().map(CareerFixturesController.Line::id).toList(),
@@ -33,8 +33,8 @@ class CareerFixturesGroupsTest {
     @Test
     void withoutAClubEveryDivisionIsAClickAway() {
         List<CareerFixturesController.Group> groups = CareerFixturesController.groups(
-                List.of(line(1, Division.ONE.label(), false)), null);
-        assertEquals(List.of(new CareerFixturesController.Group(Division.ONE.label(),
-                List.of(line(1, Division.ONE.label(), false)), false)), groups);
+                List.of(line(1, CountyPyramid.ONE.label(), false)), null);
+        assertEquals(List.of(new CareerFixturesController.Group(CountyPyramid.ONE.label(),
+                List.of(line(1, CountyPyramid.ONE.label(), false)), false)), groups);
     }
 }

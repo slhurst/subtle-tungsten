@@ -7,6 +7,7 @@ import org.merrihurst.subtletungsten.league.career.CareerService;
 import org.merrihurst.subtletungsten.league.career.Clubs;
 import org.merrihurst.subtletungsten.league.career.SquadDesk;
 import org.merrihurst.subtletungsten.league.career.WomensSeason;
+import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.cricket.SeasonStats;
 import org.merrihurst.subtletungsten.league.squad.CareerLine;
 import org.merrihurst.subtletungsten.model.Category;
@@ -158,7 +159,7 @@ public class CareerStatsController {
         // The user's own game's competitions, as the figures are
         String cup = career.userCategory() == Category.WOMEN ? WOMENS_CUP_LABEL : CUP_LABEL;
         List<Choice> competitions = new ArrayList<>();
-        for (Division d : Division.of(career.userCategory())) {
+        for (Division d : CountyPyramid.PYRAMID.of(career.userCategory())) {
             competitions.add(new Choice(href(d.name(), chosen), d.label(), d == division));
         }
         competitions.add(new Choice(href(CUP, chosen), cup, division == null));
@@ -249,10 +250,10 @@ public class CareerStatsController {
         if (asked == null) {
             OptionalInt mine = career.userClub();
             return mine.isPresent() ? career.competition().divisions().get(mine.getAsInt())
-                    : Division.of(career.userCategory()).getFirst();
+                    : CountyPyramid.PYRAMID.of(career.userCategory()).getFirst();
         }
         try {
-            return Division.valueOf(asked);
+            return CountyPyramid.PYRAMID.named(asked);
         } catch (IllegalArgumentException e) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No competition " + asked);
         }

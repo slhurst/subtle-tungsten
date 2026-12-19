@@ -12,6 +12,7 @@ import org.merrihurst.subtletungsten.league.board.Appointment;
 import org.merrihurst.subtletungsten.league.board.ManagementState;
 import org.merrihurst.subtletungsten.league.board.UserSeason;
 import org.merrihurst.subtletungsten.league.career.SeasonEnds.Did;
+import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.model.league.Club;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Ground;
@@ -62,7 +63,7 @@ class SeasonMomentsTest {
 
     @Test
     void aTitleThatBringsPromotionIsOneMomentThatSaysBoth() {
-        assertEquals(List.of(new SeasonMoment(SeasonScene.Kind.LEAGUE, season, club, division, Division.ONE)),
+        assertEquals(List.of(new SeasonMoment(SeasonScene.Kind.LEAGUE, season, club, division, CountyPyramid.ONE)),
                 SeasonMoments.current(having(Did.CHAMPIONS, Did.PROMOTED)));
     }
 
@@ -71,7 +72,7 @@ class SeasonMomentsTest {
         Career up = having(Did.PROMOTED);
 
         SeasonMoment moment = SeasonMoments.current(up).getFirst();
-        assertEquals(List.of(new SeasonMoment(SeasonScene.Kind.PROMOTION, season, club, Division.ONE, null)),
+        assertEquals(List.of(new SeasonMoment(SeasonScene.Kind.PROMOTION, season, club, CountyPyramid.ONE, null)),
                 SeasonMoments.current(up));
         assertEquals("Promoted to the County Championship" + ", " + season, moment.title());
         assertEquals(Optional.of(moment), SeasonMoments.current(up, SeasonScene.Kind.PROMOTION));
@@ -187,14 +188,14 @@ class SeasonMomentsTest {
 
     @Test
     void aMomentLooksTheSameEveryTimeAndUnlikeAnotherSeasonsOrKinds() {
-        SeasonMoment title = new SeasonMoment(SeasonScene.Kind.LEAGUE, 1987, 18, Division.TWO, null);
+        SeasonMoment title = new SeasonMoment(SeasonScene.Kind.LEAGUE, 1987, 18, CountyPyramid.TWO, null);
 
-        assertEquals(title.seed(), new SeasonMoment(SeasonScene.Kind.LEAGUE, 1987, 18, Division.TWO, null).seed());
-        assertNotEquals(title.seed(), new SeasonMoment(SeasonScene.Kind.LEAGUE, 1988, 18, Division.TWO, null).seed());
-        assertNotEquals(title.seed(), new SeasonMoment(SeasonScene.Kind.LEAGUE, 1987, 19, Division.TWO, null).seed());
+        assertEquals(title.seed(), new SeasonMoment(SeasonScene.Kind.LEAGUE, 1987, 18, CountyPyramid.TWO, null).seed());
+        assertNotEquals(title.seed(), new SeasonMoment(SeasonScene.Kind.LEAGUE, 1988, 18, CountyPyramid.TWO, null).seed());
+        assertNotEquals(title.seed(), new SeasonMoment(SeasonScene.Kind.LEAGUE, 1987, 19, CountyPyramid.TWO, null).seed());
         assertNotEquals(title.seed(), new SeasonMoment(SeasonScene.Kind.CUP, 1987, 18, null, null).seed());
         assertThrows(NullPointerException.class, () -> new SeasonMoment(SeasonScene.Kind.PROMOTION, 1987, 18, null,
                 null));
-        assertThrows(NullPointerException.class, () -> new SeasonMoment(null, 1987, 18, Division.TWO, null));
+        assertThrows(NullPointerException.class, () -> new SeasonMoment(null, 1987, 18, CountyPyramid.TWO, null));
     }
 }

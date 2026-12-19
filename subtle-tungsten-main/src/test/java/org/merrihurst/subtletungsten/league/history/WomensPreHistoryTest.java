@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.league.history;
 import org.jooq.CloseableDSLContext;
 import org.jooq.impl.DSL;
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.versus.ClubMove;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.model.Category;
@@ -46,7 +47,7 @@ class WomensPreHistoryTest {
             WomensPreHistory.Played played = play(seed);
             Map<Division, Long> sizes = played.startingDivisions().values().stream()
                     .collect(Collectors.groupingBy(d -> d, Collectors.counting()));
-            for (Division division : Division.of(Category.WOMEN)) {
+            for (Division division : CountyPyramid.PYRAMID.of(Category.WOMEN)) {
                 assertEquals(10L, sizes.get(division), seed + ": " + division);
             }
             long inPyramid = SIDES.keySet().stream().filter(s -> s.startingDivision() != null).count();
@@ -63,7 +64,7 @@ class WomensPreHistoryTest {
         assertEquals(2025, played.seasons().getLast().year());
         assertEquals(2025 - WomensPreHistory.FIRST_SEASON + 1, played.seasons().size());
         for (History.Season season : played.seasons()) {
-            assertTrue(season.champion(Division.WOMEN_PREMIER).isPresent(), "" + season.year());
+            assertTrue(season.champion(CountyPyramid.WOMEN_PREMIER).isPresent(), "" + season.year());
             assertEquals(season.year() >= WomensPreHistory.CUP_FROM, season.cupWinner() != 0, "" + season.year());
             if (season.cupWinner() != 0) {
                 assertNotEquals(season.cupWinner(), season.cupRunnerUp());
@@ -94,8 +95,8 @@ class WomensPreHistoryTest {
         int seeds = 20;
         for (long seed = 0; seed < seeds; seed++) {
             Map<Integer, Division> starting = play(seed).startingDivisions();
-            atTheTop += (int) SIDES.keySet().stream().filter(s -> s.startingDivision() == Division.WOMEN_PREMIER)
-                    .filter(s -> starting.get(ClubIds.sideOf(s.clubId(), Category.WOMEN)) == Division.WOMEN_PREMIER)
+            atTheTop += (int) SIDES.keySet().stream().filter(s -> s.startingDivision() == CountyPyramid.WOMEN_PREMIER)
+                    .filter(s -> starting.get(ClubIds.sideOf(s.clubId(), Category.WOMEN)) == CountyPyramid.WOMEN_PREMIER)
                     .count();
         }
         double share = atTheTop / (10.0 * seeds);

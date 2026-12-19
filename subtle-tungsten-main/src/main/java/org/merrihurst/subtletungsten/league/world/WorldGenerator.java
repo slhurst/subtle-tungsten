@@ -30,13 +30,12 @@ public final class WorldGenerator {
     private static final int WELSH_AMATEUR_CLUBS = 10;
     private static final int MAX_PLACE_ATTEMPTS = 200;
     /**
-     * The standards of the squads' worth of players a career starts with out of contract. Every club's players are
+     * The levels ({@link Division#level()}) of the squads' worth of players a career starts with out of contract. Every club's players are
      * under contract, so without them the user's first pre-season would have no free agents to look at.
      */
-    private static final List<Division> FREE_AGENT_STANDARDS = List.of(Division.TWO, Division.FOUR);
-    /** The women's, from the divisions standing nearest the men's. */
-    private static final List<Division> WOMEN_FREE_AGENT_STANDARDS = List.of(Division.WOMEN_CHAMPIONSHIP,
-            Division.WOMEN_NORTH);
+    private static final List<Integer> FREE_AGENT_LEVELS = List.of(2, 4);
+    /** The women's, at the levels their divisions stand with. */
+    private static final List<Integer> WOMEN_FREE_AGENT_LEVELS = List.of(2, Division.REGIONAL_LEVEL);
     private static final List<PitchType> PITCHES = List.of(PitchType.values());
     private static final List<String> COLOURS = List.of("#7a0019", "#00563f", "#0b1f66", "#111111", "#c8102e",
             "#4b0082", "#005a8d", "#6e1e3a");
@@ -91,10 +90,11 @@ public final class WorldGenerator {
         }
         // After everything else, so that the clubs and their players are drawn as they were before there were any
         List<LeaguePlayer> freeAgents = new ArrayList<>();
-        for (Division standard : FREE_AGENT_STANDARDS) {
+        for (int level : FREE_AGENT_LEVELS) {
             Region region = random.nextBoolean() ? Region.NORTH : Region.SOUTH;
             // Club id 0 stands for no club: only the players are kept, not the contracts made out to it
-            ClubRoster unattached = rosters.generate(0, region, false, standard, season, nextId, taken, random);
+            ClubRoster unattached = rosters.generate(0, region, false, Standard.ofLevel(level),
+                    level < Division.REGIONAL_LEVEL, Category.MEN, season, nextId, taken, random);
             freeAgents.addAll(unattached.players());
             nextId += unattached.players().size();
         }
@@ -115,10 +115,10 @@ public final class WorldGenerator {
         List<ClubRoster> made = womensRosters(sides, season, firstId, taken, random);
         int nextId = firstId + made.stream().mapToInt(r -> r.players().size()).sum();
         List<LeaguePlayer> freeAgents = new ArrayList<>();
-        for (Division standard : WOMEN_FREE_AGENT_STANDARDS) {
+        for (int level : WOMEN_FREE_AGENT_LEVELS) {
             Region region = random.nextBoolean() ? Region.NORTH : Region.SOUTH;
-            ClubRoster unattached = rosters.generate(0, region, false, standard, Category.WOMEN, season, nextId,
-                    taken, random);
+            ClubRoster unattached = rosters.generate(0, region, false, Standard.ofLevel(level),
+                    level < Division.REGIONAL_LEVEL, Category.WOMEN, season, nextId, taken, random);
             freeAgents.addAll(unattached.players());
             nextId += unattached.players().size();
         }

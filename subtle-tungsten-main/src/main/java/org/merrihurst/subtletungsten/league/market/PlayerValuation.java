@@ -48,13 +48,12 @@ public final class PlayerValuation {
      * @return the average wage a year in a division, in pounds
      */
     public static long averageWage(Division division) {
-        return switch (division) {
-            case ONE -> 400_000;
-            case TWO -> 150_000;
-            case THREE -> 70_000;
-            case FOUR -> 40_000;
-            case NATIONAL_NORTH, NATIONAL_SOUTH -> 8_000;
-            case WOMEN_PREMIER, WOMEN_CHAMPIONSHIP, WOMEN_NORTH, WOMEN_SOUTH -> averageWage(division.standing());
+        return switch (division.level()) {
+            case 1 -> 400_000;
+            case 2 -> 150_000;
+            case 3 -> 70_000;
+            case 4 -> 40_000;
+            default -> 8_000;
         };
     }
 

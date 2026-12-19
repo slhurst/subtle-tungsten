@@ -3,9 +3,9 @@ package org.merrihurst.subtletungsten.league.versus;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.Worlds;
+import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.finance.ClubFinances;
 import org.merrihurst.subtletungsten.league.finance.TierEconomics;
-import org.merrihurst.subtletungsten.model.league.Division;
 
 import java.util.Comparator;
 import java.util.HashMap;
@@ -71,9 +71,9 @@ class StadiumServiceTest {
         StadiumService.Report report = StadiumService.report(START);
         assertEquals(3, report.needs().size());
         assertEquals(StadiumService.target(START.competition().divisions().get(CLUB)), report.target());
-        assertEquals(Division.ONE, StadiumService.target(
-                Division.TWO));
-        assertEquals(Division.FOUR, StadiumService.target(
-                Division.NATIONAL_NORTH));
+        assertEquals(CountyPyramid.ONE, StadiumService.target(
+                CountyPyramid.TWO));
+        assertEquals(CountyPyramid.FOUR, StadiumService.target(
+                CountyPyramid.NATIONAL_NORTH));
     }
 }

@@ -1,11 +1,11 @@
 package org.merrihurst.subtletungsten.league.market;
 
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.finance.Cash;
 import org.merrihurst.subtletungsten.league.finance.Ledger;
 import org.merrihurst.subtletungsten.league.finance.LedgerCategory;
 import org.merrihurst.subtletungsten.league.finance.WeekAccounts;
-import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Ground;
 import org.merrihurst.subtletungsten.model.league.Stand;
 import org.merrihurst.subtletungsten.model.pitch.PitchType;
@@ -21,13 +21,13 @@ class MarketAccountsTest {
     private static final int LENT = 3;
 
     private static MarketWorld world() {
-        MarketWorld world = new MarketWorld().club(1, Division.ONE).club(2, Division.FOUR).squad(1, 76).squad(2, 56);
+        MarketWorld world = new MarketWorld().club(1, CountyPyramid.ONE).club(2, CountyPyramid.FOUR).squad(1, 76).squad(2, 56);
         world.loans.add(new PlayerLoan(LENT, 1, 2, 0, 20, 50, 0, true));
         return world;
     }
 
     private static WeekAccounts accounts(int clubId, int week) {
-        return WeekAccounts.of(2000, week, clubId == 1 ? Division.ONE : Division.FOUR, GROUND);
+        return WeekAccounts.of(2000, week, clubId == 1 ? CountyPyramid.ONE : CountyPyramid.FOUR, GROUND);
     }
 
     private static long total(WeekAccounts accounts, LedgerCategory category) {

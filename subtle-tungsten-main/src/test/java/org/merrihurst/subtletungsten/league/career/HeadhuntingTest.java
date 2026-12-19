@@ -3,8 +3,8 @@ package org.merrihurst.subtletungsten.league.career;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.board.JobEvent;
 import org.merrihurst.subtletungsten.league.board.JobMarket;
+import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.finance.LedgerCategory;
-import org.merrihurst.subtletungsten.model.league.Division;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -19,11 +19,11 @@ class HeadhuntingTest {
         Career career = Worlds.founded();
         int user = career.userClub().orElseThrow();
         int from = career.competition().divisions().entrySet().stream()
-                .filter(e -> e.getValue() == Division.TWO && e.getKey() != user).findFirst().orElseThrow().getKey();
+                .filter(e -> e.getValue() == CountyPyramid.TWO && e.getKey() != user).findFirst().orElseThrow().getKey();
         int to = career.competition().divisions().entrySet().stream()
-                .filter(e -> e.getValue() == Division.ONE && e.getKey() != user).findFirst().orElseThrow().getKey();
+                .filter(e -> e.getValue() == CountyPyramid.ONE && e.getKey() != user).findFirst().orElseThrow().getKey();
         int manager = career.management().appointment(from).orElseThrow().managerId();
-        long fee = JobMarket.compensation(Division.TWO);
+        long fee = JobMarket.compensation(CountyPyramid.TWO);
         JobEvent event = new JobEvent(JobEvent.Type.HEADHUNTED, to, manager, from, fee);
 
         Money paid = WeeklyBoards.compensate(career.money(), event, career.season(), 3);

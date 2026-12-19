@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.league.career;
 
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.cricket.CricketAthletes;
 import org.merrihurst.subtletungsten.league.market.MarketBook;
 import org.merrihurst.subtletungsten.league.market.MarketState;
@@ -79,7 +80,7 @@ class AcademiesTest {
     @Test
     void moreBackingMeansMoreGrowth() {
         var standard = org.merrihurst.subtletungsten.league.finance.StaffBudget.standard(
-                org.merrihurst.subtletungsten.model.league.Division.TWO);
+                org.merrihurst.subtletungsten.league.cricket.CountyPyramid.TWO);
         assertEquals(1, Academies.backing(standard, standard), 1e-9);
         var rich = new org.merrihurst.subtletungsten.league.finance.StaffBudget(standard.coaching(), 0,
                 standard.youth() * 2, 0);

@@ -5,6 +5,7 @@ import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.Worlds;
 import org.merrihurst.subtletungsten.league.coaches.CoachMarket;
 import org.merrihurst.subtletungsten.league.coaches.Coaches;
+import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.model.league.Coach;
 import org.merrihurst.subtletungsten.model.league.CoachRole;
 import org.merrihurst.subtletungsten.model.league.Division;
@@ -64,14 +65,14 @@ class CoachServiceTest {
 
     @Test
     void eachCoachSaysWhatTheyWouldDo() {
-        assertEquals("Batting comes on as usual.", CoachService.effect(CoachRole.BATTING, 50, Division.THREE));
+        assertEquals("Batting comes on as usual.", CoachService.effect(CoachRole.BATTING, 50, CountyPyramid.THREE));
         assertEquals("Bowling comes on 12% faster than usual.",
-                CoachService.effect(CoachRole.BOWLING, 70, Division.THREE));
+                CoachService.effect(CoachRole.BOWLING, 70, CountyPyramid.THREE));
         assertEquals("Fielding and keeping come on 6% slower than usual, and form is -0.3 a match.",
-                CoachService.effect(CoachRole.HEAD, 40, Division.THREE));
+                CoachService.effect(CoachRole.HEAD, 40, CountyPyramid.THREE));
         assertEquals("Fielding and keeping come on as usual, and form is as usual.",
-                CoachService.effect(CoachRole.HEAD, 50, Division.THREE));
+                CoachService.effect(CoachRole.HEAD, 50, CountyPyramid.THREE));
         assertEquals("Fielding and keeping come on 30% faster than usual, and form is +1.5 a match.",
-                CoachService.effect(CoachRole.HEAD, 100, Division.NATIONAL_NORTH));
+                CoachService.effect(CoachRole.HEAD, 100, CountyPyramid.NATIONAL_NORTH));
     }
 }

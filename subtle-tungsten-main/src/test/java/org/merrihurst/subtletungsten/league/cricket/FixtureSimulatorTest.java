@@ -19,7 +19,6 @@ import org.merrihurst.subtletungsten.model.ground.Boundary;
 import org.merrihurst.subtletungsten.model.ground.MatchGround;
 import org.merrihurst.subtletungsten.model.league.Classification;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
-import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
@@ -78,7 +77,7 @@ class FixtureSimulatorTest {
         int home = ClubIds.sideOf(Sides.home(f), Category.WOMEN);
         int away = ClubIds.sideOf(Sides.away(f), Category.WOMEN);
         FixtureSetup women = FixtureSetup.of(new Fixture(f.id(), f.season(), f.week(), f.format(),
-                        Division.WOMEN_PREMIER, 0, home, away, false),
+                        CountyPyramid.WOMEN_PREMIER, 0, home, away, false),
                 new FixtureSide(home, "Kent Women", men.home().xi(), men.home().wicketkeeperId()),
                 new FixtureSide(away, "Essex Women", men.away().xi(), men.away().wicketkeeperId()), PitchType.BALANCED,
                 men.seed());

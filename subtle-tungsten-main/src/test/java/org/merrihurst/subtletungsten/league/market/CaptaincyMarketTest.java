@@ -1,10 +1,10 @@
 package org.merrihurst.subtletungsten.league.market;
 
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.league.cricket.Role;
 import org.merrihurst.subtletungsten.model.Difficulty;
-import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.model.players.CaptaincyAttributes;
 import org.merrihurst.subtletungsten.model.players.Team;
@@ -30,9 +30,9 @@ class CaptaincyMarketTest {
     @Test
     void aGoodCaptainIsWorthMore() {
         LeaguePlayer captain = captaining(unrated, GOOD);
-        assertTrue(PlayerValuation.value(captain, Division.TWO, 60, 2)
-                > PlayerValuation.value(unrated, Division.TWO, 60, 2));
-        assertTrue(PlayerValuation.wage(captain, Division.TWO, 60) > PlayerValuation.wage(unrated, Division.TWO, 60));
+        assertTrue(PlayerValuation.value(captain, CountyPyramid.TWO, 60, 2)
+                > PlayerValuation.value(unrated, CountyPyramid.TWO, 60, 2));
+        assertTrue(PlayerValuation.wage(captain, CountyPyramid.TWO, 60) > PlayerValuation.wage(unrated, CountyPyramid.TWO, 60));
     }
 
     @Test
@@ -45,8 +45,8 @@ class CaptaincyMarketTest {
     @Test
     void captaincyNobodyWouldPickIsWorthNothing() {
         LeaguePlayer poor = captaining(unrated, POOR);
-        assertEquals(PlayerValuation.value(unrated, Division.TWO, 60, 2), PlayerValuation.value(poor, Division.TWO, 60, 2));
-        assertEquals(PlayerValuation.wage(unrated, Division.TWO, 60), PlayerValuation.wage(poor, Division.TWO, 60));
+        assertEquals(PlayerValuation.value(unrated, CountyPyramid.TWO, 60, 2), PlayerValuation.value(poor, CountyPyramid.TWO, 60, 2));
+        assertEquals(PlayerValuation.wage(unrated, CountyPyramid.TWO, 60), PlayerValuation.wage(poor, CountyPyramid.TWO, 60));
     }
 
     @Test
@@ -93,7 +93,7 @@ class CaptaincyMarketTest {
      * club 2's, so club 2 has no other reason to want him.
      */
     private static MarketWorld world(boolean captained) {
-        MarketWorld world = new MarketWorld().club(1, Division.TWO).club(2, Division.TWO).club(3, Division.TWO);
+        MarketWorld world = new MarketWorld().club(1, CountyPyramid.TWO).club(2, CountyPyramid.TWO).club(3, CountyPyramid.TWO);
         world.squad(2, 62).squad(3, 62);
         world.players.replaceAll(p -> captaining(p, ORDINARY));
         world.players.replaceAll(p -> p.id() == 3 && captained || p.id() == 23 ? captaining(p, GOOD) : p);

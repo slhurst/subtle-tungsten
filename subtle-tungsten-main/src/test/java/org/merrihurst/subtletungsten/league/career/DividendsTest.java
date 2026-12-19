@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.league.career;
 
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.board.ManagementState;
+import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.finance.ClubFinances;
 import org.merrihurst.subtletungsten.league.finance.LedgerCategory;
 import org.merrihurst.subtletungsten.league.finance.LedgerEntry;
@@ -32,9 +33,9 @@ class DividendsTest {
         int user = career.userBusiness().orElseThrow();
         // One with a women's side, whose wages count towards the reserve too
         int computer = career.women().market().contracts().stream().map(c -> ClubIds.clubOf(c.clubId()))
-                .filter(c -> c != user && career.competition().divisions().get(c) == Division.ONE)
+                .filter(c -> c != user && career.competition().divisions().get(c) == CountyPyramid.ONE)
                 .sorted().findFirst().orElseThrow();
-        int amateur = clubIn(career, Division.NATIONAL_NORTH, user);
+        int amateur = clubIn(career, CountyPyramid.NATIONAL_NORTH, user);
 
         Career paid = RolloverMoney.dividends(career);
 

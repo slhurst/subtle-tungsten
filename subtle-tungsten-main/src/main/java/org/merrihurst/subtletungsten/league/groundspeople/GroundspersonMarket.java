@@ -64,13 +64,12 @@ public final class GroundspersonMarket {
      * @return the skill of the head groundsperson a club at this level usually has
      */
     public static int typicalSkill(Division division) {
-        return switch (division) {
-            case ONE -> 70;
-            case TWO -> 60;
-            case THREE -> 50;
-            case FOUR -> 42;
-            case NATIONAL_NORTH, NATIONAL_SOUTH -> 32;
-            case WOMEN_PREMIER, WOMEN_CHAMPIONSHIP, WOMEN_NORTH, WOMEN_SOUTH -> typicalSkill(division.standing());
+        return switch (division.level()) {
+            case 1 -> 70;
+            case 2 -> 60;
+            case 3 -> 50;
+            case 4 -> 42;
+            default -> 32;
         };
     }
 
@@ -78,13 +77,12 @@ public final class GroundspersonMarket {
      * @return what a groundsperson of the {@linkplain #typicalSkill usual skill} earns a year at this level
      */
     public static long typicalWage(Division division) {
-        return switch (division) {
-            case ONE -> 90_000;
-            case TWO -> 40_000;
-            case THREE -> 20_000;
-            case FOUR -> 12_000;
-            case NATIONAL_NORTH, NATIONAL_SOUTH -> 3_000;
-            case WOMEN_PREMIER, WOMEN_CHAMPIONSHIP, WOMEN_NORTH, WOMEN_SOUTH -> typicalWage(division.standing());
+        return switch (division.level()) {
+            case 1 -> 90_000;
+            case 2 -> 40_000;
+            case 3 -> 20_000;
+            case 4 -> 12_000;
+            default -> 3_000;
         };
     }
 

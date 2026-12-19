@@ -9,6 +9,7 @@ import org.merrihurst.subtletungsten.league.career.Worlds;
 import org.merrihurst.subtletungsten.league.competition.PointsSystem;
 import org.merrihurst.subtletungsten.league.competition.PointsSystem.FormatPoints;
 import org.merrihurst.subtletungsten.league.competition.Standing;
+import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.model.league.Division;
 
 import java.io.InputStream;
@@ -68,19 +69,19 @@ class CareerTablesControllerTest {
 
     @Test
     void theTopAndBottomPlacesAreMarkedAsTheDivisionsMovementHasThem() {
-        assertEquals("st-up", CareerTablesController.zone(2, 12, Division.TWO));
-        assertNull(CareerTablesController.zone(3, 12, Division.TWO));
-        assertEquals("st-down", CareerTablesController.zone(11, 12, Division.TWO));
-        assertNull(CareerTablesController.zone(1, 18, Division.ONE), "nobody goes up from the top");
-        assertEquals("st-up", CareerTablesController.zone(1, 14, Division.NATIONAL_NORTH));
-        assertNull(CareerTablesController.zone(2, 14, Division.NATIONAL_NORTH), "only the champions go up");
-        assertNull(CareerTablesController.zone(14, 14, Division.NATIONAL_NORTH), "and nobody goes down");
+        assertEquals("st-up", CareerTablesController.zone(2, 12, CountyPyramid.TWO));
+        assertNull(CareerTablesController.zone(3, 12, CountyPyramid.TWO));
+        assertEquals("st-down", CareerTablesController.zone(11, 12, CountyPyramid.TWO));
+        assertNull(CareerTablesController.zone(1, 18, CountyPyramid.ONE), "nobody goes up from the top");
+        assertEquals("st-up", CareerTablesController.zone(1, 14, CountyPyramid.NATIONAL_NORTH));
+        assertNull(CareerTablesController.zone(2, 14, CountyPyramid.NATIONAL_NORTH), "only the champions go up");
+        assertNull(CareerTablesController.zone(14, 14, CountyPyramid.NATIONAL_NORTH), "and nobody goes down");
     }
 
     @Test
     void aClubsFormIsItsLastFiveLeagueResults() {
         Career career = Worlds.founded();
-        assertEquals(Map.of(), CareerTablesController.form(career, Division.TWO), "nothing is played before the season");
+        assertEquals(Map.of(), CareerTablesController.form(career, CountyPyramid.TWO), "nothing is played before the season");
         CareerTablesController.Row row = CareerTablesController.row(
                 new Standing(1, 1, 2, 2, 0, 0, 0, 0, 8, 0, new CricketTable.Row(0, 0.5)), new Clubs(Worlds.CLUBS, career),
                 OptionalInt.empty(), "st-up", List.of(new CareerTablesController.FormView("W", "text-bg-success", "Won")));

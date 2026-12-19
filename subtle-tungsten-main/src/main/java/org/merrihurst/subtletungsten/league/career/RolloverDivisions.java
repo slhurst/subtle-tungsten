@@ -97,7 +97,7 @@ final class RolloverDivisions {
                 case PROMOTED -> popularity.put(club, liked.promoted());
                 case RELEGATED -> {
                     popularity.put(club, liked.relegated());
-                    if (move.from() == Division.ONE) {
+                    if (move.from().top()) {
                         finances.put(club, FinanceEngine.relegatedFromTop(finances.get(club), season));
                     }
                 }

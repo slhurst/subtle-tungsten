@@ -36,11 +36,11 @@ import org.springframework.web.servlet.ModelAndView;
 
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.TreeMap;
 import java.util.function.Function;
 import java.util.stream.Stream;
 
@@ -338,7 +338,7 @@ public class CareerHistoryController {
         Clubs names = new Clubs(clubs, career);
         Map<Integer, Integer> titles = Titles.leagueTitles(career);
         Map<Integer, Integer> cups = Titles.cups(career);
-        Map<Division, List<ClubRow>> by = new EnumMap<>(Division.class);
+        Map<Division, List<ClubRow>> by = new TreeMap<>();
         career.competition().divisions().entrySet().stream().sorted(Map.Entry.comparingByKey())
                 .forEach(e -> by.computeIfAbsent(e.getValue(), _ -> new ArrayList<>()).add(row(career, names, e.getKey(), titles, cups)));
         return PageModel.view("careerClubs", new ClubsPage(CareerPages.menu(CareerPages.Page.CLUBS, career),

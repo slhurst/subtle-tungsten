@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.market;
 
+import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.league.cricket.Role;
 import org.merrihurst.subtletungsten.model.Category;
@@ -69,16 +70,16 @@ class MarketWorld {
         MarketWorld world = new MarketWorld();
         int[] abilities = {76, 68, 62, 56, 46, 46};
         int clubId = 1;
-        for (Division division : Division.of(Category.MEN)) {
+        for (Division division : CountyPyramid.PYRAMID.of(Category.MEN)) {
             for (int n = 0; n < 2; n++, clubId++) {
                 world.club(clubId, division);
                 for (int i = 0; i < 22; i++) {
                     Role role = i < 2 ? Role.KEEPER : i < 10 ? Role.BATTER : i < 18 ? Role.PACE : Role.SPIN;
                     LeaguePlayer player = player(world.players.size() + 1, role,
-                            abilities[division.ordinal()] + random.nextInt(13) - 6, 17 + random.nextInt(18), i % 11 == 5);
+                            abilities[division.rank()] + random.nextInt(13) - 6, 17 + random.nextInt(18), i % 11 == 5);
                     world.players.add(player);
                     world.contracts.add(new Contract(player.id(), clubId,
-                            PlayerValuation.wage(player, division, abilities[division.ordinal()]),
+                            PlayerValuation.wage(player, division, abilities[division.rank()]),
                             world.season + random.nextInt(3), division.professional()));
                 }
             }

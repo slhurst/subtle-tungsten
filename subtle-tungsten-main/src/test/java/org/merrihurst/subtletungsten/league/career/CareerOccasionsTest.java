@@ -3,7 +3,6 @@ package org.merrihurst.subtletungsten.league.career;
 import com.google.common.collect.ImmutableList;
 import org.merrihurst.subtletungsten.league.cricket.MatchDayTakings;
 import org.merrihurst.subtletungsten.league.versus.Sides;
-import org.merrihurst.subtletungsten.model.league.Division;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Brand;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Floodlights;
@@ -13,6 +12,7 @@ import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.MomentStand;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.StandState;
 import org.merrihurst.subtletungsten.engine.moment.Occasion;
 import org.merrihurst.subtletungsten.engine.moment.Stakes;
+import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.finance.AttendanceModel;
 import org.merrihurst.subtletungsten.league.finance.BuildingProject;
 import org.merrihurst.subtletungsten.league.finance.BuildingWork;
@@ -344,7 +344,7 @@ class CareerOccasionsTest {
 
     private static Sponsorship deal(SlotType type, String sponsor, int season) {
         return Sponsorship.of(new SponsorOffer(new SponsorSlot(type, null), sponsor, 1, 1_000, 0, 0, 0, false),
-                season, Division.TWO);
+                season, CountyPyramid.TWO);
     }
 
     @Test

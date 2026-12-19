@@ -4,10 +4,10 @@ import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.Honour;
 import org.merrihurst.subtletungsten.league.career.Worlds;
+import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.cricket.SeasonReview;
 import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.Contract;
-import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.repository.CareerRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -54,7 +54,7 @@ class CareerSeasonStatsPageTest {
         int season = career.season() - 1;
         int club = career.userClub().orElseThrow();
         SeasonReview review = career.competition().honours().getLast().review();
-        assertEquals(Division.of(Category.MEN).size() + 1, review.leaders().size(), "every division and the cup");
+        assertEquals(CountyPyramid.PYRAMID.of(Category.MEN).size() + 1, review.leaders().size(), "every division and the cup");
         assertTrue(review.leaders().stream().allMatch(l -> l.runs().size() == SeasonReview.LEADERS));
         assertFalse(review.awards().isEmpty());
 
@@ -81,7 +81,7 @@ class CareerSeasonStatsPageTest {
         int club = career.userClub().orElseThrow();
         List<Honour> honours = new ArrayList<>(career.competition().honours());
         Honour last = honours.removeLast();
-        SeasonReview.Leaders leaders = new SeasonReview.Leaders(Division.ONE,
+        SeasonReview.Leaders leaders = new SeasonReview.Leaders(CountyPyramid.ONE,
                 List.of(new SeasonReview.Leader(1, "Never Out", club, 3, 140, null)), List.of(),
                 List.of(new SeasonReview.Leader(2, "Long Gone", 0, 3, 9, null)));
         honours.add(new Honour(last.season(), last.champions(), last.cupWinner(), last.moves(),

@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.persistence;
 
 import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.CricketExtensions;
+import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.cricket.CricketFigures;
 import org.merrihurst.subtletungsten.league.cricket.ScoreSummary;
 import org.merrihurst.subtletungsten.league.finance.LedgerCategory;
@@ -68,6 +69,7 @@ public final class CareerMapper {
             // constructor can fill it in (see the loan ids)
             .disable(DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES)
             .addModule(CompactRecords.module())
+            .addModule(Divisions.module(CountyPyramid.PYRAMID))
             .addModule(AthleteCodec.cricket())
             .addModule(ExtensionStates.module(CricketExtensions.ALL))
             // Cricket brings no ledger lines of its own yet, so the career's are all there are

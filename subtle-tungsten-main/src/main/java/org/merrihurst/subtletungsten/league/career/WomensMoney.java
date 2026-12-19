@@ -17,7 +17,6 @@ import org.merrihurst.subtletungsten.repository.ClubRepository;
 import org.merrihurst.subtletungsten.model.league.Division;
 
 import java.util.ArrayList;
-import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -111,11 +110,11 @@ final class WomensMoney {
      * @return by men's division
      */
     static Map<Division, Long> commercial(Career career) {
-        Map<Division, List<Long>> fees = new EnumMap<>(Division.class);
+        Map<Division, List<Long>> fees = new TreeMap<>();
         career.competition().divisions().forEach((club, division) -> fees.computeIfAbsent(division,
                 _ -> new ArrayList<>()).add(career.money().sponsorships().getOrDefault(club, List.of())
                 .stream().filter(s -> s.activeIn(career.season())).mapToLong(s -> s.annualFee()).sum()));
-        Map<Division, Long> average = new EnumMap<>(Division.class);
+        Map<Division, Long> average = new TreeMap<>();
         fees.forEach((division, list) -> average.put(division,
                 Math.round(list.stream().mapToLong(Long::longValue).average().orElse(0) * SHIRT_SHARE)));
         return average;

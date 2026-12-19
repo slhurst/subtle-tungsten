@@ -22,13 +22,12 @@ public record StaffBudget(long coaching, long medical, long youth, long groundSt
      * @return what a club at this level ordinarily spends
      */
     public static StaffBudget standard(Division division) {
-        return switch (division) {
-            case ONE -> new StaffBudget(700_000, 350_000, 450_000, 250_000);
-            case TWO -> new StaffBudget(300_000, 120_000, 200_000, 110_000);
-            case THREE -> new StaffBudget(140_000, 60_000, 100_000, 50_000);
-            case FOUR -> new StaffBudget(90_000, 40_000, 60_000, 35_000);
-            case NATIONAL_NORTH, NATIONAL_SOUTH -> new StaffBudget(20_000, 6_000, 10_000, 6_000);
-            case WOMEN_PREMIER, WOMEN_CHAMPIONSHIP, WOMEN_NORTH, WOMEN_SOUTH -> standard(division.standing());
+        return switch (division.level()) {
+            case 1 -> new StaffBudget(700_000, 350_000, 450_000, 250_000);
+            case 2 -> new StaffBudget(300_000, 120_000, 200_000, 110_000);
+            case 3 -> new StaffBudget(140_000, 60_000, 100_000, 50_000);
+            case 4 -> new StaffBudget(90_000, 40_000, 60_000, 35_000);
+            default -> new StaffBudget(20_000, 6_000, 10_000, 6_000);
         };
     }
 

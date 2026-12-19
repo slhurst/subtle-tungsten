@@ -62,7 +62,7 @@ public final class SponsorshipMarket {
             names.add(name);
             long fee = Math.round(value * (0.75 + 0.5 * random.nextDouble()));
             int seasons = 1 + random.nextInt(LONGEST_DEAL);
-            long promotion = division == Division.ONE ? 0 : Math.round(fee * 0.3 * random.nextDouble());
+            long promotion = division.top() ? 0 : Math.round(fee * 0.3 * random.nextDouble());
             long trophy = Math.round(fee * 0.25 * random.nextDouble());
             int cut = 10 + random.nextInt(31);
             boolean release = random.nextDouble() < 0.2;

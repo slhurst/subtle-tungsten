@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.league.versus;
 
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
+import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.model.league.*;
 
 import java.time.DayOfWeek;
@@ -135,7 +136,7 @@ class SeasonSchedulerTest {
             Map<Division, List<Integer>> divisions = pyramid();
             List<Integer> changed = new ArrayList<>(ids(1, 8));
             clubs.stream().filter(club -> club > 12).limit(4).forEach(changed::add);
-            divisions = Map.of(Division.ONE, changed);
+            divisions = Map.of(CountyPyramid.ONE, changed);
             List<Fixture> next = scheduler.schedule(2028, divisions, derbies, previous, 1, random);
             for (int club : changed) {
                 long homes = homeMatches(next, club);
@@ -150,12 +151,12 @@ class SeasonSchedulerTest {
         List<Fixture> lopsided = new ArrayList<>();
         for (int i = 1; i <= 12; i++) {
             for (int j = i + 1; j <= 12; j++) {
-                lopsided.add(new Fixture(lopsided.size(), 2026, 1, CompetitionFormat.FOUR_DAY, Division.ONE, 0, i, j,
+                lopsided.add(new Fixture(lopsided.size(), 2026, 1, CompetitionFormat.FOUR_DAY, CountyPyramid.ONE, 0, i, j,
                         false));
             }
         }
         lopsided.add(new Fixture(999, 2026, 3, CompetitionFormat.ONE_DAY, null, 1, 2, 1, false));
-        List<Fixture> next = scheduler.schedule(2027, Map.of(Division.ONE, ids(1, 12)), List.of(), lopsided, 1,
+        List<Fixture> next = scheduler.schedule(2027, Map.of(CountyPyramid.ONE, ids(1, 12)), List.of(), lopsided, 1,
                 new Random(1));
         for (int club : ids(1, 12)) {
             long homes = homeMatches(next, club);
@@ -186,16 +187,16 @@ class SeasonSchedulerTest {
 
     @Test
     void aDivisionHoldsNoMoreThanTwelve() {
-        Map<Division, List<Integer>> divisions = Map.of(Division.ONE, ids(1, 13));
+        Map<Division, List<Integer>> divisions = Map.of(CountyPyramid.ONE, ids(1, 13));
         assertThrows(IllegalArgumentException.class,
                 () -> scheduler.schedule(2027, divisions, List.of(), List.of(), 1, new Random(1)));
     }
 
     @Test
     void theNationalLeaguePlaysAtWeekends() {
-        Fixture fourDay = new Fixture(1, 2027, 2, CompetitionFormat.FOUR_DAY, Division.ONE, 0, 1, 2, false);
-        Fixture t20 = new Fixture(2, 2027, 8, CompetitionFormat.T20, Division.ONE, 0, 1, 2, false);
-        Fixture oneDay = new Fixture(3, 2027, 1, CompetitionFormat.ONE_DAY, Division.ONE, 0, 1, 2, false);
+        Fixture fourDay = new Fixture(1, 2027, 2, CompetitionFormat.FOUR_DAY, CountyPyramid.ONE, 0, 1, 2, false);
+        Fixture t20 = new Fixture(2, 2027, 8, CompetitionFormat.T20, CountyPyramid.ONE, 0, 1, 2, false);
+        Fixture oneDay = new Fixture(3, 2027, 1, CompetitionFormat.ONE_DAY, CountyPyramid.ONE, 0, 1, 2, false);
         Fixture cup = new Fixture(4, 2027, 3, CompetitionFormat.ONE_DAY, null, 1, 1, 2, false);
         assertEquals(DayOfWeek.MONDAY, SeasonCalendar.matchDays(fourDay, true).first());
         assertEquals(DayOfWeek.FRIDAY, SeasonCalendar.matchDays(fourDay, false).first());

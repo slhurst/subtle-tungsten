@@ -1,7 +1,7 @@
 package org.merrihurst.subtletungsten.league.finance;
 
 import org.junit.jupiter.api.Test;
-import org.merrihurst.subtletungsten.model.league.Division;
+import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.model.league.Ground;
 import org.merrihurst.subtletungsten.model.league.Stand;
 import org.merrihurst.subtletungsten.model.pitch.PitchType;
@@ -91,8 +91,8 @@ class StadiumTest {
 
     @Test
     void computerClubsChargeMoreOnlyWhenTheirFollowingOutgrowsTheirGround() {
-        Support club = new Support(1_000_000, Popularity.ORDINARY, Division.TWO);
-        TicketPrices usual = TicketPrices.usual(Division.TWO);
+        Support club = new Support(1_000_000, Popularity.ORDINARY, CountyPyramid.TWO);
+        TicketPrices usual = TicketPrices.usual(CountyPyramid.TWO);
         TicketPrices roomy = ComputerClubPolicy.ticketPrices(club, 100_000);
         TicketPrices small = ComputerClubPolicy.ticketPrices(club, 4_000);
         // With seats to spare, a club charges a little under the going price for the crowd's spending inside
@@ -121,7 +121,7 @@ class StadiumTest {
 
     private static BuildingProject plan(Stadium stadium, ClubFinances finances, List<Double> fills,
                                         GroundRequirement requirement) {
-        return ComputerClubPolicy.building(stadium, finances, Division.FOUR, 800_000, fills, requirement)
+        return ComputerClubPolicy.building(stadium, finances, CountyPyramid.FOUR, 800_000, fills, requirement)
                 .orElseThrow().project();
     }
 
@@ -130,16 +130,16 @@ class StadiumTest {
         List<Double> full = List.of(1.0);
         Stadium stadium = Stadium.of(GROUND);
         // A wage bill as big as the balance leaves nothing to spare for improvements
-        assertTrue(ComputerClubPolicy.building(stadium, ClubFinances.opening(1, 10_000_000), Division.FOUR,
+        assertTrue(ComputerClubPolicy.building(stadium, ClubFinances.opening(1, 10_000_000), CountyPyramid.FOUR,
                 10_000_000, List.of(0.5), GroundRequirement.NONE).isEmpty());
         assertTrue(ComputerClubPolicy.building(stadium.start(BuildingProject.floodlights()),
-                ClubFinances.opening(1, 10_000_000), Division.FOUR, 10_000_000, full, GroundRequirement.NONE)
+                ClubFinances.opening(1, 10_000_000), CountyPyramid.FOUR, 10_000_000, full, GroundRequirement.NONE)
                 .isEmpty());
         assertTrue(ComputerClubPolicy.building(stadium,
-                ClubFinances.opening(1, 10_000_000).withAdministration(new Administration(1900, 1)), Division.FOUR,
+                ClubFinances.opening(1, 10_000_000).withAdministration(new Administration(1900, 1)), CountyPyramid.FOUR,
                 0, full, GroundRequirement.NONE).isEmpty());
         // Floodlights are beyond a National League club's cash and credit
-        assertTrue(ComputerClubPolicy.building(stadium, ClubFinances.opening(1, 0), Division.NATIONAL_NORTH, 0,
+        assertTrue(ComputerClubPolicy.building(stadium, ClubFinances.opening(1, 0), CountyPyramid.NATIONAL_NORTH, 0,
                 List.of(), new GroundRequirement(0, true, 0)).isEmpty());
     }
 
@@ -147,16 +147,16 @@ class StadiumTest {
     void buildingBorrowsWhatCashDoesNotCover() {
         Stadium stadium = Stadium.of(GROUND);
         ClubFinances finances = ClubFinances.opening(1, 30_000);
-        BuildingPlan plan = ComputerClubPolicy.building(stadium, finances, Division.FOUR, 0, List.of(1.0),
+        BuildingPlan plan = ComputerClubPolicy.building(stadium, finances, CountyPyramid.FOUR, 0, List.of(1.0),
                 GroundRequirement.NONE).orElseThrow();
         assertEquals(72_000, plan.cost());
         assertEquals(42_000, plan.borrow());
-        ComputerClubPolicy.Built built = ComputerClubPolicy.build(plan, stadium, finances, Division.FOUR, 1900, 30);
+        ComputerClubPolicy.Built built = ComputerClubPolicy.build(plan, stadium, finances, CountyPyramid.FOUR, 1900, 30);
         assertEquals(0, built.finances().balance());
         assertEquals(42_000, built.finances().debt());
         assertEquals(1, built.stadium().works().size());
         ComputerClubPolicy.Built cash = ComputerClubPolicy.build(new BuildingPlan(plan.project(), 72_000, 0),
-                stadium, ClubFinances.opening(1, 400_000), Division.FOUR, 1900, 30);
+                stadium, ClubFinances.opening(1, 400_000), CountyPyramid.FOUR, 1900, 30);
         assertEquals(328_000, cash.finances().balance());
     }
 
@@ -166,15 +166,15 @@ class StadiumTest {
         GroundRequirement grading = new GroundRequirement(2_500, false, 1);
         // The whole 1,600 seats are within the credit a National League club now has
         assertTrue(BuildingProject.extendStand("Main", 1_600).cost(1)
-                <= TierEconomics.of(Division.NATIONAL_NORTH).creditLimit());
+                <= TierEconomics.of(CountyPyramid.NATIONAL_NORTH).creditLimit());
         // A club with no cash and little credit left builds what it can instead of nothing
         ClubFinances thin = ClubFinances.opening(1, 0).withLoans(List.of(BankLoan.of(300_000, 10)));
-        BuildingPlan phase = ComputerClubPolicy.building(Stadium.of(small), thin, Division.NATIONAL_NORTH, 0,
+        BuildingPlan phase = ComputerClubPolicy.building(Stadium.of(small), thin, CountyPyramid.NATIONAL_NORTH, 0,
                 List.of(), grading).orElseThrow();
         assertTrue(phase.project().amount() < 1_600 && phase.project().amount() >= BuildingProject.PHASE_SEATS);
         assertTrue(phase.cost() <= 50_000);
         assertTrue(ComputerClubPolicy.building(Stadium.of(small),
-                ClubFinances.opening(1, 0).withLoans(List.of(BankLoan.of(349_000, 10))), Division.NATIONAL_NORTH, 0,
+                ClubFinances.opening(1, 0).withLoans(List.of(BankLoan.of(349_000, 10))), CountyPyramid.NATIONAL_NORTH, 0,
                 List.of(), grading).isEmpty());
     }
 
@@ -184,7 +184,7 @@ class StadiumTest {
         // Its limited-overs days sell out though its four-day days don't
         List<Double> fills = List.of(1.0, 0.4, 0.3, 0.5);
         Stadium stadium = Stadium.of(GROUND);
-        BuildingPlan seats = ComputerClubPolicy.building(stadium, rich, Division.FOUR, 800_000, fills,
+        BuildingPlan seats = ComputerClubPolicy.building(stadium, rich, CountyPyramid.FOUR, 800_000, fills,
                 GroundRequirement.NONE).orElseThrow();
         assertEquals(BuildingProject.Kind.EXTEND_STAND, seats.project().kind());
         assertEquals(0, seats.borrow());
@@ -195,30 +195,30 @@ class StadiumTest {
         stadium = stadium.start(BuildingProject.pavilion());
         assertEquals(BuildingProject.Kind.HOSPITALITY, plan(stadium, rich, fills).kind());
         stadium = stadium.start(plan(stadium, rich, fills));
-        assertTrue(ComputerClubPolicy.building(stadium, rich, Division.FOUR, 800_000, fills, GroundRequirement.NONE)
+        assertTrue(ComputerClubPolicy.building(stadium, rich, CountyPyramid.FOUR, 800_000, fills, GroundRequirement.NONE)
                 .isEmpty());
         // Without a surplus it waits for its crowds to fill the ground more often
-        assertTrue(ComputerClubPolicy.building(Stadium.of(GROUND), ClubFinances.opening(1, 850_000), Division.FOUR,
+        assertTrue(ComputerClubPolicy.building(Stadium.of(GROUND), ClubFinances.opening(1, 850_000), CountyPyramid.FOUR,
                 800_000, fills, GroundRequirement.NONE).isEmpty());
     }
 
     private static BuildingProject plan(Stadium stadium, ClubFinances finances, List<Double> fills) {
-        return ComputerClubPolicy.building(stadium, finances, Division.FOUR, 800_000, fills, GroundRequirement.NONE)
+        return ComputerClubPolicy.building(stadium, finances, CountyPyramid.FOUR, 800_000, fills, GroundRequirement.NONE)
                 .orElseThrow().project();
     }
 
     @Test
     void aClubWithMoneyToSpareSpendsUpToTwiceTheStandardOnItsStaff() {
-        StaffBudget standard = StaffBudget.standard(Division.ONE);
-        assertEquals(standard, ComputerClubPolicy.staff(Division.ONE, ClubFinances.opening(1, 5_000_000), 10_000_000));
-        StaffBudget some = ComputerClubPolicy.staff(Division.ONE,
+        StaffBudget standard = StaffBudget.standard(CountyPyramid.ONE);
+        assertEquals(standard, ComputerClubPolicy.staff(CountyPyramid.ONE, ClubFinances.opening(1, 5_000_000), 10_000_000));
+        StaffBudget some = ComputerClubPolicy.staff(CountyPyramid.ONE,
                 ClubFinances.opening(1, 10_000_000 + standard.total() * 5 / 2), 10_000_000);
         assertEquals(standard.coaching(), some.coaching());
         assertEquals(standard.medical() * 3 / 2, some.medical());
-        StaffBudget most = ComputerClubPolicy.staff(Division.ONE, ClubFinances.opening(1, 500_000_000), 10_000_000);
+        StaffBudget most = ComputerClubPolicy.staff(CountyPyramid.ONE, ClubFinances.opening(1, 500_000_000), 10_000_000);
         assertEquals(new StaffBudget(standard.coaching(), 2 * standard.medical(), 2 * standard.youth(),
                 2 * standard.groundStaff()), most);
-        assertEquals(standard, ComputerClubPolicy.staff(Division.ONE,
+        assertEquals(standard, ComputerClubPolicy.staff(CountyPyramid.ONE,
                 ClubFinances.opening(1, 500_000_000).withAdministration(new Administration(1900, 1)), 0));
     }
 }

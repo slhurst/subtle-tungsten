@@ -19,7 +19,7 @@ class SeasonAwardsTest {
     }
 
     private static SeasonReview.DivisionAwards top() {
-        return review().divisionAwards().stream().filter(a -> a.division() == Division.ONE).findFirst().orElseThrow();
+        return review().divisionAwards().stream().filter(a -> a.division() == CountyPyramid.ONE).findFirst().orElseThrow();
     }
 
     @Test
@@ -28,7 +28,7 @@ class SeasonAwardsTest {
                         Worlds.afterFirstSeason().women().competition().honours().getLast().review().divisionAwards()
                                 .stream())
                 .map(SeasonReview.DivisionAwards::division).toList();
-        assertEquals(List.of(Division.values()), awarded);
+        assertEquals(CountyPyramid.PYRAMID.divisions(), awarded);
     }
 
     @Test
@@ -51,7 +51,7 @@ class SeasonAwardsTest {
         int best = awards.getFirst().player().playerId();
         Career honoured = SeasonAwards.honour(career, awards);
         assertTrue(honoured.squads().accolades().get(best).stream()
-                .anyMatch(a -> a.kind() == Accolade.Kind.PLAYER_OF_THE_SEASON && a.division() == Division.ONE));
+                .anyMatch(a -> a.kind() == Accolade.Kind.PLAYER_OF_THE_SEASON && a.division() == CountyPyramid.ONE));
         LeaguePlayer player = honoured.market().players().stream().filter(p -> p.id() == best).findFirst()
                 .orElseThrow();
         assertTrue(player.acclaim() >= SeasonAwards.PLAYER_ACCLAIM);

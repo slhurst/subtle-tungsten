@@ -2,8 +2,8 @@ package org.merrihurst.subtletungsten.league.career;
 
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.competition.LeagueTable;
+import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.versus.Rivalries;
-import org.merrihurst.subtletungsten.model.league.Division;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -23,7 +23,7 @@ class RivalriesRolloverTest {
     @Test
     void theEndOfASeasonWarmsTheClubsThatRacedEachOther() {
         Career ended = Worlds.endOfFirstSeason();
-        LeagueTable top = Tables.of(ended, Division.ONE);
+        LeagueTable top = Tables.of(ended, CountyPyramid.ONE);
         int champions = top.clubIds().get(0);
         int runnersUp = top.clubIds().get(1);
         int before = new Clubs(Worlds.CLUBS, ended).rivalry(champions, runnersUp);

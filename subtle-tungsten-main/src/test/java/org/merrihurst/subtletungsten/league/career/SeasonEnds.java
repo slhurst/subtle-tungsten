@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.league.career;
 
 import org.merrihurst.subtletungsten.league.board.ManagementState;
 import org.merrihurst.subtletungsten.league.board.UserSeason;
+import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.model.league.Division;
 
 import java.util.ArrayList;
@@ -38,7 +39,7 @@ public final class SeasonEnds {
                 done.contains(Did.PROMOTED), done.contains(Did.RELEGATED), done.contains(Did.CUP)));
         Map<Integer, Division> divisions = new HashMap<>(career.competition().divisions());
         if (done.contains(Did.PROMOTED)) {
-            divisions.put(played.clubId(), Division.ONE);
+            divisions.put(played.clubId(), CountyPyramid.ONE);
         }
         return career.withCompetition(career.competition().withDivisions(divisions))
                 .withManagement(new ManagementState(management.season(), management.userManagerId(),

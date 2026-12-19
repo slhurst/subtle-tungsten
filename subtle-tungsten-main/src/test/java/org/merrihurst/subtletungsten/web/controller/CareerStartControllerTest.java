@@ -10,6 +10,7 @@ import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Region;
 import org.merrihurst.subtletungsten.repository.ClubRepository;
 import org.merrihurst.subtletungsten.league.career.CareerService;
+import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.model.Difficulty;
 import org.merrihurst.subtletungsten.web.ClientSession;
 import org.springframework.http.HttpStatus;
@@ -64,15 +65,15 @@ class CareerStartControllerTest {
     @Test
     @SuppressWarnings("unchecked")
     void thePickerShowsTheDivisionTheSeedStartsEachClubIn() {
-        Map<Integer, Division> staticData = Map.of(18, Division.ONE, 19, Division.TWO);
+        Map<Integer, Division> staticData = Map.of(18, CountyPyramid.ONE, 19, CountyPyramid.TWO);
         when(clubs.clubs()).thenReturn(List.of(KENT, BORDER));
         when(clubs.startingDivisions()).thenReturn(staticData);
         when(beginnings.begin(List.of(KENT, BORDER), 42L)).thenReturn(new Beginning(1990,
-                Map.of(18, Division.THREE, 19, Division.TWO), Map.of(), Map.of(), Map.of(), List.of(), null));
+                Map.of(18, CountyPyramid.THREE, 19, CountyPyramid.TWO), Map.of(), Map.of(), Map.of(), List.of(), null));
         Map<String, Object> model = controller.form(42L, request, new MockHttpServletResponse()).getModel();
         List<CareerStartController.ClubOption> options = (List<CareerStartController.ClubOption>) model.get("clubs");
         assertEquals(42L, model.get("seed"));
-        assertEquals(Division.THREE.label(), options.stream().filter(o -> o.id() == 18).findFirst().orElseThrow()
+        assertEquals(CountyPyramid.THREE.label(), options.stream().filter(o -> o.id() == 18).findFirst().orElseThrow()
                 .division(), "the career starts where the history leaves the club, not where the static data has it");
     }
 

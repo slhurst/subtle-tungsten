@@ -2,8 +2,8 @@ package org.merrihurst.subtletungsten.league.versus;
 
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
+import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
-import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 
 import java.time.DayOfWeek;
@@ -14,11 +14,11 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class SharedGroundsTest {
 
     private static Fixture mens(long id, CompetitionFormat format, int home, int away) {
-        return new Fixture(id, 2027, 8, format, Division.ONE, 0, home, away, false);
+        return new Fixture(id, 2027, 8, format, CountyPyramid.ONE, 0, home, away, false);
     }
 
     private static Fixture womens(long id, CompetitionFormat format, int home, int away) {
-        return new Fixture(id, 2027, 8, format, Division.WOMEN_PREMIER, 0, home + 10_000, away + 10_000, false);
+        return new Fixture(id, 2027, 8, format, CountyPyramid.WOMEN_PREMIER, 0, home + 10_000, away + 10_000, false);
     }
 
     @Test

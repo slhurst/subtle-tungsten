@@ -4,6 +4,7 @@ import org.merrihurst.subtletungsten.league.cricket.ScoreSummary;
 import com.google.common.collect.ImmutableList;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.board.UserSeason;
+import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.versus.Outcome;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
@@ -37,7 +38,7 @@ class AchievementsTest {
     private static final int THEM = 4;
 
     private static Fixture fixture(CompetitionFormat format) {
-        return new Fixture(1, 2027, 5, format, Division.ONE, 0, US, THEM, false);
+        return new Fixture(1, 2027, 5, format, CountyPyramid.ONE, 0, US, THEM, false);
     }
 
     private static InningsScore innings(int club, int runs, int wickets, int balls) {
@@ -144,8 +145,8 @@ class AchievementsTest {
 
     @Test
     void aNationalLeagueSideTakenToTheTopCounts() {
-        UserSeason bottom = season(2027, Division.NATIONAL_NORTH, 1, 0, true, true, false, false);
-        UserSeason top = season(2031, Division.TWO, 2, 0, false, true, false, false);
+        UserSeason bottom = season(2027, CountyPyramid.NATIONAL_NORTH, 1, 0, true, true, false, false);
+        UserSeason top = season(2031, CountyPyramid.TWO, 2, 0, false, true, false, false);
 
         assertEquals(EnumSet.of(Achievement.CHAMPIONS, Achievement.PROMOTION, Achievement.FROM_THE_NATIONAL_LEAGUE),
                 fromSeasons(bottom, top));
@@ -154,14 +155,14 @@ class AchievementsTest {
 
     @Test
     void runsOfSeasonsCount() {
-        UserSeason down = season(2027, Division.ONE, 8, 0, false, false, true, false);
-        UserSeason up = season(2028, Division.TWO, 1, 6, true, true, false, true);
+        UserSeason down = season(2027, CountyPyramid.ONE, 8, 0, false, false, true, false);
+        UserSeason up = season(2028, CountyPyramid.TWO, 1, 6, true, true, false, true);
 
         assertEquals(EnumSet.of(Achievement.CHAMPIONS, Achievement.PROMOTION, Achievement.CUP_WINNERS,
                 Achievement.THE_DOUBLE, Achievement.BOUNCE_BACK, Achievement.ABOVE_STATION),
                 fromSeasons(down, up));
         UserSeason[] ten = new UserSeason[10];
-        Arrays.setAll(ten, i -> season(2027 + i, Division.ONE, 1, 0, true, false, false, false));
+        Arrays.setAll(ten, i -> season(2027 + i, CountyPyramid.ONE, 1, 0, true, false, false, false));
         assertEquals(EnumSet.of(Achievement.CHAMPIONS, Achievement.THREE_IN_A_ROW, Achievement.LOYAL_SERVANT),
                 fromSeasons(ten));
     }

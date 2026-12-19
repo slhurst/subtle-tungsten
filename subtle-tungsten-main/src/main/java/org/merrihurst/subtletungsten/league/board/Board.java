@@ -5,10 +5,10 @@ import org.merrihurst.subtletungsten.league.market.PlayerValuation;
 import org.merrihurst.subtletungsten.model.league.Division;
 
 import java.util.Comparator;
-import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.SplittableRandom;
+import java.util.TreeMap;
 import java.util.random.RandomGenerator;
 import java.util.stream.Collectors;
 
@@ -63,7 +63,7 @@ public final class Board {
      */
     public static List<SeasonTargets> setTargets(List<ClubOutlook> clubs) {
         Map<Division, List<ClubOutlook>> divisions = clubs.stream().collect(Collectors.groupingBy(ClubOutlook::division,
-                () -> new EnumMap<>(Division.class), Collectors.toList()));
+                () -> new TreeMap<>(), Collectors.toList()));
         return divisions.values().stream().flatMap(division -> {
             List<ClubOutlook> ranked = division.stream()
                     .sorted(Comparator.comparingLong(ClubOutlook::wageBill).reversed()
@@ -87,12 +87,11 @@ public final class Board {
      * up the divisions
      */
     private static int entryRound(Division division) {
-        return switch (division) {
-            case ONE -> 5;
-            case TWO -> 4;
-            case THREE, FOUR -> 3;
-            case NATIONAL_NORTH, NATIONAL_SOUTH -> 2;
-            case WOMEN_PREMIER, WOMEN_CHAMPIONSHIP, WOMEN_NORTH, WOMEN_SOUTH -> entryRound(division.standing());
+        return switch (division.level()) {
+            case 1 -> 5;
+            case 2 -> 4;
+            case 3, 4 -> 3;
+            default -> 2;
         };
     }
 

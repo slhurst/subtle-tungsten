@@ -13,7 +13,6 @@ import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
-import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -147,7 +146,7 @@ public record SeasonReview(Map<Division, List<Row>> tables, List<Award> awards, 
     }
 
     public SeasonReview {
-        Map<Division, List<Row>> copy = new EnumMap<>(Division.class);
+        Map<Division, List<Row>> copy = new TreeMap<>();
         if (tables != null) {
             tables.forEach((division, rows) -> copy.put(division, List.copyOf(rows)));
         }
@@ -199,7 +198,7 @@ public record SeasonReview(Map<Division, List<Row>> tables, List<Award> awards, 
      * Reviews the season the career has just played, from its tables and its players' figures for the season.
      */
     public static SeasonReview of(Career career, Map<Division, LeagueTable> finals) {
-        Map<Division, List<Row>> tables = new EnumMap<>(Division.class);
+        Map<Division, List<Row>> tables = new TreeMap<>();
         finals.forEach((division, table) -> tables.put(division, table.standings().stream().map(SeasonReview::row)
                 .toList()));
         Map<Integer, String> names = new HashMap<>();
@@ -278,10 +277,10 @@ public record SeasonReview(Map<Division, List<Row>> tables, List<Award> awards, 
     }
 
     private static List<Leaders> leaders(Map<Integer, List<CareerRecord.Entry>> season, Map<Integer, String> names) {
-        Map<Division, List<Tally>> divisions = new EnumMap<>(Division.class);
+        Map<Division, List<Tally>> divisions = new TreeMap<>();
         List<Tally> cup = new ArrayList<>();
         season.forEach((id, entries) -> {
-            Map<Division, List<CareerRecord.Entry>> byDivision = new EnumMap<>(Division.class);
+            Map<Division, List<CareerRecord.Entry>> byDivision = new TreeMap<>();
             List<CareerRecord.Entry> inCup = new ArrayList<>();
             for (CareerRecord.Entry entry : entries) {
                 if (entry.division() == null) {

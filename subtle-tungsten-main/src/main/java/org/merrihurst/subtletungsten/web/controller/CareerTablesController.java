@@ -11,6 +11,7 @@ import org.merrihurst.subtletungsten.league.competition.LeagueTable;
 import org.merrihurst.subtletungsten.league.competition.PointsSystem;
 import org.merrihurst.subtletungsten.league.versus.PromotionRelegation;
 import org.merrihurst.subtletungsten.league.competition.Standing;
+import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.finance.Cash;
 import org.merrihurst.subtletungsten.league.finance.PrizeMoney;
 import org.merrihurst.subtletungsten.league.sport.StatBook;
@@ -154,13 +155,13 @@ public class CareerTablesController {
         }
         // A tab for each game, once there's more than one; each opens on its top division
         List<Choice> categories = !whole.women().founded() ? List.of() : Arrays.stream(Category.values())
-                .map(c -> Division.of(c).getFirst())
+                .map(c -> CountyPyramid.PYRAMID.of(c).getFirst())
                 .map(d -> new Choice(d.name(), d.category() == Category.MEN ? "Men's" : "Women's",
                         d.category() == shown.category())).toList();
         // The women's sides aren't paid prize money until the women's money is kept
         return PageModel.view("careerTables", new TablesPage(CareerPages.menu(CareerPages.Page.TABLES, whole),
                 shown.label(), rows, CareerPages.TABLE_RULES.columns(), CareerPages.TABLE_RULES.tieBreaks(),
-                categories, Division.of(shown.category()).stream()
+                categories, CountyPyramid.PYRAMID.of(shown.category()).stream()
                 .map(d -> new Choice(d.name(), d.label(), d == shown)).toList(), scoring(Tables.POINTS),
                 women ? List.of() : prizes(shown, rows.size()),
                 women || PrizeMoney.promotion(shown) == 0 ? null : PrizeMoney.pounds(PrizeMoney.promotion(shown)),
@@ -186,10 +187,10 @@ public class CareerTablesController {
             OptionalInt mine = career.userClub();
             // The user's own division, in their side's game
             return mine.isPresent() ? WomensSeason.forUser(career).competition().divisions().get(mine.getAsInt())
-                    : Division.ONE;
+                    : CountyPyramid.ONE;
         }
         try {
-            return Division.valueOf(asked);
+            return CountyPyramid.PYRAMID.named(asked);
         } catch (IllegalArgumentException e) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No division " + asked);
         }

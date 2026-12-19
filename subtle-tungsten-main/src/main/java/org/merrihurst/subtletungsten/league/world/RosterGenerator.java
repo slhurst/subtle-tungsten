@@ -68,7 +68,18 @@ final class RosterGenerator {
      */
     ClubRoster generate(int clubId, Region region, boolean welsh, Division division, Category category, int season,
                         int firstId, Set<String> taken, RandomGenerator random) {
-        Standard standard = Standard.of(division);
+        return generate(clubId, region, welsh, Standard.of(division), division != null && division.professional(),
+                category, season, firstId, taken, random);
+    }
+
+    /**
+     * As {@link #generate(int, Region, boolean, Division, Category, int, int, Set, RandomGenerator)}, for a squad of a
+     * standard, which is all a squad takes from a division, as unattached players have no division to take it from.
+     *
+     * @param professional whether the players' contracts are full-time
+     */
+    ClubRoster generate(int clubId, Region region, boolean welsh, Standard standard, boolean professional,
+                        Category category, int season, int firstId, Set<String> taken, RandomGenerator random) {
         List<PlayerRole> roles = new ArrayList<>(CORE);
         int size = Draws.between(standard.smallest(), standard.largest(), random);
         while (roles.size() < size) {
@@ -104,7 +115,7 @@ final class RosterGenerator {
                     random);
             squad.add(player);
             contracts.add(new Contract(player.id(), clubId, wage(player, standard),
-                    season + random.nextInt(LONGEST_CONTRACT), division != null && division.professional()));
+                    season + random.nextInt(LONGEST_CONTRACT), professional));
         }
         return new ClubRoster(clubId, squad, contracts);
     }

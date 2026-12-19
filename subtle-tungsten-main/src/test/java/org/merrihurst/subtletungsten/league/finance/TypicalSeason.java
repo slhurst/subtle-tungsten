@@ -23,13 +23,12 @@ final class TypicalSeason {
     }
 
     static int people(Division division) {
-        return switch (division) {
-            case ONE -> 1_500_000;
-            case TWO -> 900_000;
-            case THREE -> 600_000;
-            case FOUR -> 400_000;
-            case NATIONAL_NORTH, NATIONAL_SOUTH -> 250_000;
-            case WOMEN_PREMIER, WOMEN_CHAMPIONSHIP, WOMEN_NORTH, WOMEN_SOUTH -> people(division.standing());
+        return switch (division.level()) {
+            case 1 -> 1_500_000;
+            case 2 -> 900_000;
+            case 3 -> 600_000;
+            case 4 -> 400_000;
+            default -> 250_000;
         };
     }
 

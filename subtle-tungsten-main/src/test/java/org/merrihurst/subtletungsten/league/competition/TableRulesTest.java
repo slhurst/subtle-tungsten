@@ -1,9 +1,9 @@
 package org.merrihurst.subtletungsten.league.competition;
 
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.model.league.Classification;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
-import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
 
@@ -44,7 +44,7 @@ class TableRulesTest {
     };
 
     private static Fixture race(long id, int... field) {
-        return new Fixture(id, 2000, (int) id, CompetitionFormat.T20, Division.ONE, 0,
+        return new Fixture(id, 2000, (int) id, CompetitionFormat.T20, CountyPyramid.ONE, 0,
                 java.util.Arrays.stream(field).boxed().toList(), false);
     }
 
@@ -60,7 +60,7 @@ class TableRulesTest {
     void aFieldOfAnySizeIsCountedWithTheSportsOwnColumns() {
         List<Fixture> races = List.of(race(1, 1, 2, 3, 4), race(2, 1, 2, 3, 4));
         List<FixtureResult> results = List.of(result(1, 4, 3, 2, 1), result(2, 3, 4, 1, 2));
-        LeagueTable table = LeagueTable.of(Division.ONE, List.of(1, 2, 3, 4), races, results, List.of(),
+        LeagueTable table = LeagueTable.of(CountyPyramid.ONE, List.of(1, 2, 3, 4), races, results, List.of(),
                 PointsSystem.STANDARD, BY_PODIUMS, new Random(1));
         for (Standing standing : table.standings()) {
             assertEquals(2, standing.played());
@@ -76,7 +76,7 @@ class TableRulesTest {
         // With no points given at all, the order is the sport's tie-break, podiums, and the one off it is last
         List<Fixture> races = List.of(race(1, 1, 2, 3, 4));
         List<FixtureResult> results = List.of(result(1, 2, 3, 4, 1));
-        LeagueTable table = LeagueTable.of(Division.ONE, List.of(1, 2, 3, 4), races, results, List.of(),
+        LeagueTable table = LeagueTable.of(CountyPyramid.ONE, List.of(1, 2, 3, 4), races, results, List.of(),
                 (event, finish, entrant) -> 0, BY_PODIUMS, new Random(1));
         assertEquals(1, table.clubIds().getLast());
         assertEquals(List.of(2, 3, 4), table.clubIds().subList(0, 3).stream().sorted(Comparator.naturalOrder())

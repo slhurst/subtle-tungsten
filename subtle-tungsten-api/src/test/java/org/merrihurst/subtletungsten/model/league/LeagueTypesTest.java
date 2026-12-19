@@ -1,7 +1,6 @@
 package org.merrihurst.subtletungsten.model.league;
 
 import org.junit.jupiter.api.Test;
-import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.pitch.PitchType;
 
 import java.util.List;
@@ -9,6 +8,8 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 class LeagueTypesTest {
+
+    private static final Division DIVISION = PyramidTest.LADDER.divisions().getFirst();
 
     @Test
     void groundHoldsWhatItsStandsDo() {
@@ -19,18 +20,8 @@ class LeagueTypesTest {
     }
 
     @Test
-    void topDivisionIsTheCountyChampionshipAndTheRestAreNumberedBelowIt() {
-        assertEquals("County Championship", Division.ONE.label());
-        assertEquals("County Championship", Division.ONE.shortLabel());
-        assertEquals("the County Championship", Division.ONE.inSentence());
-        assertEquals("League Division One", Division.TWO.inSentence());
-        assertEquals("Division One", Division.TWO.shortLabel());
-        assertEquals("National North", Division.NATIONAL_NORTH.shortLabel());
-    }
-
-    @Test
     void fixtureIsInADivisionOrACupRound() {
-        Fixture league = new Fixture(1, 2027, 1, CompetitionFormat.T20, Division.ONE, 0, 1, 2, false);
+        Fixture league = new Fixture(1, 2027, 1, CompetitionFormat.T20, DIVISION, 0, 1, 2, false);
         Fixture cup = new Fixture(2, 2027, 1, CompetitionFormat.ONE_DAY, null, 3, 1, 2, false);
         assertFalse(league.isCup());
         assertTrue(cup.isCup());
@@ -40,9 +31,9 @@ class LeagueTypesTest {
         assertThrows(IllegalArgumentException.class,
                 () -> new Fixture(3, 2027, 1, CompetitionFormat.T20, null, 0, 1, 2, false));
         assertThrows(IllegalArgumentException.class,
-                () -> new Fixture(3, 2027, 1, CompetitionFormat.T20, Division.ONE, 1, 1, 2, false));
+                () -> new Fixture(3, 2027, 1, CompetitionFormat.T20, DIVISION, 1, 1, 2, false));
         assertThrows(IllegalArgumentException.class,
-                () -> new Fixture(3, 2027, 1, CompetitionFormat.T20, Division.ONE, 0, 1, 1, false));
+                () -> new Fixture(3, 2027, 1, CompetitionFormat.T20, DIVISION, 0, 1, 1, false));
         assertThrows(IllegalArgumentException.class,
                 () -> new Fixture(3, 2027, 1, CompetitionFormat.T20, null, -1, 1, 2, false));
     }
@@ -54,30 +45,6 @@ class LeagueTypesTest {
         assertTrue(rivalry.between(2, 1));
         assertFalse(rivalry.between(1, 3));
         assertFalse(rivalry.between(3, 1));
-    }
-
-    @Test
-    void onlyTheNationalLeaguesAreSemiProfessional() {
-        for (Division division : Division.of(Category.MEN)) {
-            assertEquals(division.tier() < 5, division.professional(), division.label());
-        }
-        for (Division division : Division.of(Category.WOMEN)) {
-            assertEquals(division.tier() < 3, division.professional(), division.label());
-        }
-    }
-
-    @Test
-    void eachPyramidIsItsOwnFromTheTopAndAWomensDivisionStandsWithAMens() {
-        assertEquals(List.of(Division.ONE, Division.TWO, Division.THREE, Division.FOUR, Division.NATIONAL_NORTH,
-                Division.NATIONAL_SOUTH), Division.of(Category.MEN));
-        assertEquals(List.of(Division.WOMEN_PREMIER, Division.WOMEN_CHAMPIONSHIP, Division.WOMEN_NORTH,
-                Division.WOMEN_SOUTH), Division.of(Category.WOMEN));
-        for (Division division : Division.values()) {
-            assertEquals(Category.MEN, division.standing().category(), division.label());
-            assertEquals(division.category() == Category.MEN, division.standing() == division, division.label());
-        }
-        assertEquals(Division.ONE, Division.WOMEN_PREMIER.standing());
-        assertEquals("the Women's Premier Division", Division.WOMEN_PREMIER.inSentence());
     }
 
     @Test

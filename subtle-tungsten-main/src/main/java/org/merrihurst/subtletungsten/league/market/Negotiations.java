@@ -6,11 +6,11 @@ import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.TreeMap;
 
 /**
  * What players and computer sellers want in a {@link MarketBook}: what a player is worth, what they ask of a club and
@@ -39,7 +39,7 @@ final class Negotiations {
     Negotiations(Registrations register, Collection<Contract> asOpened, int season) {
         this.register = register;
         this.season = season;
-        Map<Division, List<Integer>> abilities = new EnumMap<>(Division.class);
+        Map<Division, List<Integer>> abilities = new TreeMap<>();
         for (Contract contract : asOpened) {
             abilities.computeIfAbsent(register.club(contract.clubId()).division(), _ -> new ArrayList<>())
                     .add(PlayerValuation.ability(register.player(contract.playerId())));
@@ -100,8 +100,8 @@ final class Negotiations {
         // best, measured against a division's typical player, so a lower division's best would otherwise ask more of
         // his club than a division where he's only ordinary pays
         int ability = PlayerValuation.ability(player);
-        for (Division above = above(destination); above != null && ability >= typicalAbility(above);
-             above = above(above)) {
+        for (Division above = destination.above(); above != null && ability >= typicalAbility(above);
+             above = above.above()) {
             wage = Math.min(wage, PlayerValuation.wage(player, above, typicalAbility(above)));
         }
         Contract contract = register.contractOf(playerId);
@@ -112,17 +112,6 @@ final class Negotiations {
         return new PersonalTerms(wage, seasons, destination.professional());
     }
 
-    /**
-     * @return a division of the next tier up, of the same category, or null for the top
-     */
-    private static Division above(Division division) {
-        for (Division other : Division.of(division.category())) {
-            if (other.tier() == division.tier() - 1) {
-                return other;
-            }
-        }
-        return null;
-    }
 
     long leastWage(int playerId, int clubId, int seasons) {
         LeaguePlayer player = register.player(playerId);

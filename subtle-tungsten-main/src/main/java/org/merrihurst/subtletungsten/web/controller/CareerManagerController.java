@@ -16,6 +16,7 @@ import org.merrihurst.subtletungsten.league.career.ClubService;
 import org.merrihurst.subtletungsten.league.career.Clubs;
 import org.merrihurst.subtletungsten.league.career.NewsItem;
 import org.merrihurst.subtletungsten.league.career.WomensSeason;
+import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.repository.ClubRepository;
 import org.merrihurst.subtletungsten.web.ClientSession;
@@ -31,11 +32,11 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.TreeMap;
 import java.util.UUID;
 
 /**
@@ -175,7 +176,7 @@ public class CareerManagerController {
     private static ManagerReputation reputation(ManagementState management) {
         int reputation = management.user().reputation();
         List<String> open = new ArrayList<>();
-        for (Division division : List.of(Division.ONE, Division.TWO, Division.THREE, Division.FOUR)) {
+        for (Division division : List.of(CountyPyramid.ONE, CountyPyramid.TWO, CountyPyramid.THREE, CountyPyramid.FOUR)) {
             if (reputation >= Reputation.wantedBy(division)) {
                 open.add(division.label());
             }
@@ -269,7 +270,7 @@ public class CareerManagerController {
     }
 
     private static List<DivisionView> managers(Career career, Clubs names) {
-        Map<Division, List<ManagerView>> by = new EnumMap<>(Division.class);
+        Map<Division, List<ManagerView>> by = new TreeMap<>();
         career.management().appointments().stream().sorted(Comparator.comparingInt(a -> a.clubId())).forEach(a -> {
             var manager = career.management().manager(a.managerId());
             by.computeIfAbsent(WomensSeason.everySide(career).get(a.clubId()), _ -> new ArrayList<>())

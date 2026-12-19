@@ -14,7 +14,6 @@ import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -95,14 +94,14 @@ public final class SeasonAwards {
     public static List<SeasonReview.DivisionAwards> of(Career career) {
         Map<Integer, LeaguePlayer> players = players(career)
                 .collect(Collectors.toMap(LeaguePlayer::id, p -> p, (a, _) -> a));
-        Map<Division, List<Entrant>> divisions = new EnumMap<>(Division.class);
+        Map<Division, List<Entrant>> divisions = new TreeMap<>();
         // In id order, so that a tie goes the same way however the map is kept
         new TreeMap<>(career.squads().records()).forEach((id, record) -> {
             LeaguePlayer player = players.get(id);
             if (player == null) {
                 return;
             }
-            Map<Division, List<CareerRecord.Entry>> played = new EnumMap<>(Division.class);
+            Map<Division, List<CareerRecord.Entry>> played = new TreeMap<>();
             record.of(career.season()).stream().filter(e -> e.division() != null)
                     .forEach(e -> played.computeIfAbsent(e.division(), _ -> new ArrayList<>()).add(e));
             played.forEach((division, entries) -> {

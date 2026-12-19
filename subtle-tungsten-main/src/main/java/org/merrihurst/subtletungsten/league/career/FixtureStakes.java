@@ -104,11 +104,11 @@ final class FixtureStakes {
         int size = table.standings().size();
         // The County Championship's leaders play for the title; every other division's for promotion, the National
         // League's regions sending up only their champions
-        if (division == Division.ONE && inReach(table, club, 1, toPlayFor)) {
+        if (division.top() && inReach(table, club, 1, toPlayFor)) {
             return Set.of(Fight.TITLE);
         }
         Set<Fight> fights = EnumSet.noneOf(Fight.class);
-        if (division != Division.ONE && inReach(table, club, division.professional() ? PLACES : 1, toPlayFor)) {
+        if (!division.top() && inReach(table, club, division.professional() ? PLACES : 1, toPlayFor)) {
             fights.add(Fight.PROMOTION);
         }
         if (division.professional() && inReach(table, club, size - PLACES, toPlayFor)) {

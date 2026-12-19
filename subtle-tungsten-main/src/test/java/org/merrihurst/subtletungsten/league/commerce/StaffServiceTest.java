@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.Worlds;
 import org.merrihurst.subtletungsten.league.coaches.Coaches;
+import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.finance.StaffBudget;
 import org.merrihurst.subtletungsten.model.league.Division;
 
@@ -76,30 +77,30 @@ class StaffServiceTest {
     void eachLineSaysWhatItDoes() {
         assertEquals(List.of("Pays the head, batting and bowling coaches, so it follows whom the club hires."
                         + " Better coaches bring players on faster and keep them in better form."),
-                StaffService.effects(StaffService.Kind.COACHING, 1, 2, Division.ONE));
-        assertTrue(StaffService.effects(StaffService.Kind.MEDICAL, 200_000, 100_000, Division.ONE).getFirst()
+                StaffService.effects(StaffService.Kind.COACHING, 1, 2, CountyPyramid.ONE));
+        assertTrue(StaffService.effects(StaffService.Kind.MEDICAL, 200_000, 100_000, CountyPyramid.ONE).getFirst()
                 .contains("40% less long"));
         assertEquals("Bowlers carry 20% less of a match's tiredness into the next than usual.",
-                StaffService.effects(StaffService.Kind.MEDICAL, 200_000, 100_000, Division.ONE).get(1));
+                StaffService.effects(StaffService.Kind.MEDICAL, 200_000, 100_000, CountyPyramid.ONE).get(1));
         assertEquals("Bowlers carry 20% more of a match's tiredness into the next than usual.",
-                StaffService.effects(StaffService.Kind.MEDICAL, 0, 100_000, Division.ONE).get(1));
+                StaffService.effects(StaffService.Kind.MEDICAL, 0, 100_000, CountyPyramid.ONE).get(1));
         assertEquals("Bowlers carry a match's tiredness into the next as usual.",
-                StaffService.effects(StaffService.Kind.MEDICAL, 100_000, 100_000, Division.ONE).get(1));
+                StaffService.effects(StaffService.Kind.MEDICAL, 100_000, 100_000, CountyPyramid.ONE).get(1));
         assertEquals("Bowlers carry a match's tiredness into the next as usual.",
-                StaffService.effects(StaffService.Kind.MEDICAL, 100_100, 100_000, Division.ONE).get(1));
+                StaffService.effects(StaffService.Kind.MEDICAL, 100_100, 100_000, CountyPyramid.ONE).get(1));
         assertEquals(List.of("The academy's winter intake is as large as usual.", "Its youngsters' potential is as usual.",
                         "With the coaching, it decides how fast the academy's youngsters grow."),
-                StaffService.effects(StaffService.Kind.YOUTH, 60_000, 60_000, Division.FOUR));
-        List<String> more = StaffService.effects(StaffService.Kind.YOUTH, 150_000, 60_000, Division.FOUR);
+                StaffService.effects(StaffService.Kind.YOUTH, 60_000, 60_000, CountyPyramid.FOUR));
+        List<String> more = StaffService.effects(StaffService.Kind.YOUTH, 150_000, 60_000, CountyPyramid.FOUR);
         assertEquals("The academy's winter intake has 1 more youngster than usual.", more.get(0));
         assertTrue(more.get(1).endsWith("higher than usual."), more.get(1));
-        List<String> none = StaffService.effects(StaffService.Kind.YOUTH, 0, 60_000, Division.FOUR);
+        List<String> none = StaffService.effects(StaffService.Kind.YOUTH, 0, 60_000, CountyPyramid.FOUR);
         assertEquals("The academy's winter intake has 1 fewer youngster than usual.", none.get(0));
         assertTrue(none.get(1).endsWith("lower than usual."), none.get(1));
         assertEquals("The academy's winter intake has 2 fewer youngsters than usual.",
-                StaffService.effects(StaffService.Kind.YOUTH, 0, 150_000, Division.ONE).get(0));
-        assertEquals(1, StaffService.effects(StaffService.Kind.GROUND_STAFF, 35_000, 35_000, Division.FOUR).size());
-        List<String> poor = StaffService.effects(StaffService.Kind.GROUND_STAFF, 0, 35_000, Division.FOUR);
+                StaffService.effects(StaffService.Kind.YOUTH, 0, 150_000, CountyPyramid.ONE).get(0));
+        assertEquals(1, StaffService.effects(StaffService.Kind.GROUND_STAFF, 35_000, 35_000, CountyPyramid.FOUR).size());
+        List<String> poor = StaffService.effects(StaffService.Kind.GROUND_STAFF, 0, 35_000, CountyPyramid.FOUR);
         assertEquals(List.of("100% of pitches have a crack or patch their type doesn't call for.",
                 "Rain holds play up 30% more than usual."), poor);
     }

@@ -1,11 +1,13 @@
 package org.merrihurst.subtletungsten.league.competition;
 
+import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.cricket.CricketTable;
 import org.merrihurst.subtletungsten.league.cricket.ScoreSummary;
 import org.merrihurst.subtletungsten.league.cricket.SideScore;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.versus.Outcome;
 import org.merrihurst.subtletungsten.model.league.*;
+import org.merrihurst.subtletungsten.persistence.Divisions;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.module.SimpleModule;
 
@@ -27,13 +29,13 @@ class LeagueTableTest {
     private void play(CompetitionFormat format, int home, int away, Outcome outcome, SideScore homeScore,
                       SideScore awayScore) {
         long id = fixtures.size();
-        fixtures.add(new Fixture(id, 2027, 1, format, Division.ONE, 0, home, away, false));
+        fixtures.add(new Fixture(id, 2027, 1, format, CountyPyramid.ONE, 0, home, away, false));
         results.add(new FixtureResult(id, outcome.between(home, away), List.of(), "", 1,
                 new ScoreSummary(homeScore, awayScore)));
     }
 
     private LeagueTable table(List<Integer> clubs, PointsDeduction... deductions) {
-        return LeagueTable.of(Division.ONE, clubs, fixtures, results, List.of(deductions), PointsSystem.STANDARD,
+        return LeagueTable.of(CountyPyramid.ONE, clubs, fixtures, results, List.of(deductions), PointsSystem.STANDARD,
                 CricketTable.RULES, new Random(1));
     }
 
@@ -84,7 +86,7 @@ class LeagueTableTest {
     void onlyPlayedFixturesOfTheDivisionCount() {
         play(FOUR_DAY, 1, 2, HOME_WIN);
         play(FOUR_DAY, 3, 1, HOME_WIN);
-        fixtures.add(new Fixture(50, 2027, 1, T20, Division.ONE, 0, 2, 1, false));
+        fixtures.add(new Fixture(50, 2027, 1, T20, CountyPyramid.ONE, 0, 2, 1, false));
         fixtures.add(new Fixture(51, 2027, 1, ONE_DAY, null, 1, 2, 1, false));
         results.add(new FixtureResult(51, HOME_WIN.between(2, 1), List.of(), "", 1,
                 new ScoreSummary(SideScore.NONE, SideScore.NONE)));
@@ -162,9 +164,9 @@ class LeagueTableTest {
     void lotsDecideWhatNothingElseCanAndStayPut() {
         Set<List<Integer>> orders = new HashSet<>();
         for (int seed = 0; seed < 20; seed++) {
-            LeagueTable table = LeagueTable.of(Division.ONE, List.of(3, 1, 2), List.of(), List.of(), List.of(),
+            LeagueTable table = LeagueTable.of(CountyPyramid.ONE, List.of(3, 1, 2), List.of(), List.of(), List.of(),
                     PointsSystem.STANDARD, CricketTable.RULES, new Random(seed));
-            assertEquals(table, LeagueTable.of(Division.ONE, List.of(1, 2, 3), List.of(), List.of(), List.of(),
+            assertEquals(table, LeagueTable.of(CountyPyramid.ONE, List.of(1, 2, 3), List.of(), List.of(), List.of(),
                     PointsSystem.STANDARD, CricketTable.RULES, new Random(seed)));
             assertNull(CricketTable.Row.of(table.standings().getFirst()).netRunRate());
             orders.add(table.clubIds());
@@ -174,7 +176,7 @@ class LeagueTableTest {
 
     @Test
     void aResultThatIsntTheFixturesIsRefused() {
-        fixtures.add(new Fixture(0, 2027, 1, T20, Division.ONE, 0, 1, 2, false));
+        fixtures.add(new Fixture(0, 2027, 1, T20, CountyPyramid.ONE, 0, 1, 2, false));
         results.add(new FixtureResult(0, HOME_WIN.between(3, 4), List.of(), "", 1,
                 new ScoreSummary(SideScore.NONE, SideScore.NONE)));
         assertThrows(IllegalArgumentException.class, () -> table(List.of(1, 2)));
@@ -195,7 +197,7 @@ class LeagueTableTest {
         play(ONE_DAY, 1, 2, HOME_WIN, new SideScore(10, 0, 6), new SideScore(5, 0, 6));
         LeagueTable table = table(List.of(1, 2));
         // A sport's columns are saved as its own type, as a save maps a result's detail
-        JsonMapper json = JsonMapper.builder().addModule(new SimpleModule()
+        JsonMapper json = JsonMapper.builder().addModule(Divisions.module(CountyPyramid.PYRAMID)).addModule(new SimpleModule()
                 .addAbstractTypeMapping(Standing.Detail.class, CricketTable.Row.class)).build();
         assertEquals(table, json.readValue(json.writeValueAsString(table), LeagueTable.class));
     }

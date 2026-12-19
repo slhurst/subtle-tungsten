@@ -1,7 +1,6 @@
 package org.merrihurst.subtletungsten.league.cricket;
 
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
-import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.model.pitch.PitchType;
@@ -45,7 +44,7 @@ public final class LeagueFixtures {
     }
 
     public static FixtureSetup setup(long id, CompetitionFormat format, PitchType pitch, int cupRound) {
-        Fixture fixture = new Fixture(id, 2000, 1, format, cupRound == 0 ? Division.ONE : null, cupRound, KENT, ESSEX,
+        Fixture fixture = new Fixture(id, 2000, 1, format, cupRound == 0 ? CountyPyramid.ONE : null, cupRound, KENT, ESSEX,
                 false);
         return FixtureSetup.of(fixture, side(KENT, "Kent"), side(ESSEX, "Essex"), pitch,
                 FixtureSimulator.seedFor(42, id));

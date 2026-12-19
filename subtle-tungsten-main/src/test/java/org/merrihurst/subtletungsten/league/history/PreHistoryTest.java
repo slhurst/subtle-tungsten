@@ -9,22 +9,24 @@ import org.merrihurst.subtletungsten.persistence.AthleteCodec;
 import org.merrihurst.subtletungsten.league.versus.ClubMove;
 import org.merrihurst.subtletungsten.league.versus.GroundGrading;
 import org.merrihurst.subtletungsten.league.competition.PointsSystem;
+import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.world.PlayerGenerator;
 import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.Club;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Ground;
+import org.merrihurst.subtletungsten.persistence.Divisions;
 import org.merrihurst.subtletungsten.repository.ClubRepository;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.util.Comparator;
-import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
 
@@ -32,7 +34,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class PreHistoryTest {
 
-    private static final JsonMapper JSON = JsonMapper.builder().addModule(AthleteCodec.cricket()).build();
+    private static final JsonMapper JSON = JsonMapper.builder().addModule(Divisions.module(CountyPyramid.PYRAMID)).addModule(AthleteCodec.cricket()).build();
     private static final PreHistory PRE_HISTORY = new PreHistory(new PlayerGenerator(CricketAthletes.INSTANCE));
 
     private static ClubRepository repository;
@@ -82,7 +84,7 @@ class PreHistoryTest {
                 repository.northing());
         assertEquals(history.seasons().size(), byLatitude.seasons().size());
         assertEquals(11, byLatitude.startingDivisions().values().stream()
-                .filter(division -> division == Division.NATIONAL_SOUTH).count());
+                .filter(division -> division == CountyPyramid.NATIONAL_SOUTH).count());
     }
 
     @Test
@@ -117,10 +119,10 @@ class PreHistoryTest {
         assertEquals(ids, history.clubs().keySet());
         assertEquals(ids, history.grounds().keySet());
         Map<Division, Long> sizes = history.startingDivisions().values().stream()
-                .collect(Collectors.groupingBy(division -> division, () -> new EnumMap<>(Division.class),
+                .collect(Collectors.groupingBy(division -> division, () -> new TreeMap<>(),
                         Collectors.counting()));
-        assertEquals(Map.of(Division.ONE, 12L, Division.TWO, 12L, Division.THREE, 12L, Division.FOUR, 12L,
-                Division.NATIONAL_NORTH, 11L, Division.NATIONAL_SOUTH, 11L), sizes);
+        assertEquals(Map.of(CountyPyramid.ONE, 12L, CountyPyramid.TWO, 12L, CountyPyramid.THREE, 12L, CountyPyramid.FOUR, 12L,
+                CountyPyramid.NATIONAL_NORTH, 11L, CountyPyramid.NATIONAL_SOUTH, 11L), sizes);
     }
 
     @Test
@@ -128,17 +130,17 @@ class PreHistoryTest {
         assertEquals(1890, history.firstSeason());
         assertEquals(2026, history.lastSeason());
         assertEquals(137, history.seasons().size());
-        assertEquals(Set.of(Division.ONE), season(1890).tables().keySet());
-        assertEquals(10, season(1890).tables().get(Division.ONE).size());
-        assertEquals(12, season(1892).tables().get(Division.ONE).size());
-        assertEquals(Set.of(Division.ONE), season(1901).tables().keySet());
-        assertEquals(Set.of(Division.ONE, Division.TWO), season(1902).tables().keySet());
-        assertTrue(season(1920).tables().containsKey(Division.THREE));
-        assertFalse(season(1924).tables().containsKey(Division.NATIONAL_NORTH));
-        assertTrue(season(1925).tables().containsKey(Division.NATIONAL_NORTH));
-        assertFalse(season(1945).tables().containsKey(Division.FOUR));
-        assertTrue(season(1946).tables().containsKey(Division.FOUR));
-        for (Division division : Division.of(Category.MEN)) {
+        assertEquals(Set.of(CountyPyramid.ONE), season(1890).tables().keySet());
+        assertEquals(10, season(1890).tables().get(CountyPyramid.ONE).size());
+        assertEquals(12, season(1892).tables().get(CountyPyramid.ONE).size());
+        assertEquals(Set.of(CountyPyramid.ONE), season(1901).tables().keySet());
+        assertEquals(Set.of(CountyPyramid.ONE, CountyPyramid.TWO), season(1902).tables().keySet());
+        assertTrue(season(1920).tables().containsKey(CountyPyramid.THREE));
+        assertFalse(season(1924).tables().containsKey(CountyPyramid.NATIONAL_NORTH));
+        assertTrue(season(1925).tables().containsKey(CountyPyramid.NATIONAL_NORTH));
+        assertFalse(season(1945).tables().containsKey(CountyPyramid.FOUR));
+        assertTrue(season(1946).tables().containsKey(CountyPyramid.FOUR));
+        for (Division division : CountyPyramid.PYRAMID.of(Category.MEN)) {
             assertEquals(division.professional() ? 12 : 11, season(2026).tables().get(division).size());
         }
     }
@@ -176,7 +178,7 @@ class PreHistoryTest {
         long relegations = history.seasons().stream().flatMap(s -> s.moves().stream())
                 .filter(move -> move.reason() == ClubMove.Reason.RELEGATED).count();
         assertTrue(promotions > 400 && relegations > 400, promotions + " up and " + relegations + " down");
-        Map<Integer, Long> titles = history.seasons().stream().map(s -> s.champion(Division.ONE).orElseThrow())
+        Map<Integer, Long> titles = history.seasons().stream().map(s -> s.champion(CountyPyramid.ONE).orElseThrow())
                 .collect(Collectors.groupingBy(id -> id, Collectors.counting()));
         assertTrue(titles.size() >= 12, "Only " + titles.size() + " clubs have won the title");
         assertTrue(titles.values().stream().max(Comparator.naturalOrder()).orElseThrow() <= 45);
@@ -199,8 +201,8 @@ class PreHistoryTest {
             assertTrue(legacy.popularity() >= 0 && legacy.popularity() <= 100);
             assertTrue(legacy.cash() >= 0 && legacy.debt() >= 0);
         }
-        double top = average(Division.ONE);
-        assertTrue(top > average(Division.THREE) && average(Division.THREE) > average(Division.NATIONAL_NORTH),
+        double top = average(CountyPyramid.ONE);
+        assertTrue(top > average(CountyPyramid.THREE) && average(CountyPyramid.THREE) > average(CountyPyramid.NATIONAL_NORTH),
                 "Reputations don't fall with the divisions");
     }
 

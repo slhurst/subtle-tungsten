@@ -6,6 +6,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.Slow;
 import org.merrihurst.subtletungsten.engine.RainForecast;
+import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.cricket.CricketAthletes;
 import org.merrihurst.subtletungsten.league.cricket.CricketConditioning;
 import org.merrihurst.subtletungsten.league.cricket.FixtureSetup;
@@ -22,7 +23,6 @@ import org.merrihurst.subtletungsten.league.world.WorldGenerator;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
-import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.model.pitch.PitchType;
@@ -94,7 +94,7 @@ class MomentRateCalibrationTest {
     private static Count play(CompetitionFormat format) {
         FixtureSimulator simulator = new FixtureSimulator(new RainForecast());
         List<Integer> division = clubs.startingDivisions().entrySet().stream()
-                .filter(e -> e.getValue() == Division.TWO).map(Map.Entry::getKey).sorted().toList();
+                .filter(e -> e.getValue() == CountyPyramid.TWO).map(Map.Entry::getKey).sorted().toList();
         Random random = new Random(5);
         int inningses = 0;
         int overs = 0;
@@ -106,7 +106,7 @@ class MomentRateCalibrationTest {
         for (int i = 0; i < MATCHES; i++) {
             int home = division.get(i % division.size());
             int away = division.get((i + 1 + i / division.size() % (division.size() - 1)) % division.size());
-            Fixture fixture = new Fixture(i, 2027, 1, format, Division.TWO, 0, home, away, false);
+            Fixture fixture = new Fixture(i, 2027, 1, format, CountyPyramid.TWO, 0, home, away, false);
             FixtureSetup setup = FixtureSetup.of(fixture, side(home, "Home " + home, fixture, random),
                     side(away, "Away " + away, fixture, random), PitchType.BALANCED, FixtureSimulator.seedFor(7, i));
             Match match = simulator.simulate(setup).match();

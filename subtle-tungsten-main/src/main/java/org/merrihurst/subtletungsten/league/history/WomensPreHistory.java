@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.history;
 
+import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.versus.ClubMove;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.model.Category;
@@ -10,10 +11,10 @@ import org.merrihurst.subtletungsten.model.league.Region;
 
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 import java.util.random.RandomGenerator;
 import java.util.function.ToDoubleFunction;
 
@@ -97,9 +98,9 @@ public final class WomensPreHistory {
                 double target = (1 - DIVISION_PULL) * level(side.today) + DIVISION_PULL * level(side.division);
                 side.strength += DRIFT * (target - side.strength) + random.nextGaussian() * SPREAD;
             }
-            Map<Division, List<Integer>> tables = new EnumMap<>(Division.class);
-            Map<Division, List<Side>> orders = new EnumMap<>(Division.class);
-            for (Division division : Division.of(Category.WOMEN)) {
+            Map<Division, List<Integer>> tables = new TreeMap<>();
+            Map<Division, List<Side>> orders = new TreeMap<>();
+            for (Division division : CountyPyramid.PYRAMID.of(Category.WOMEN)) {
                 List<Side> in = playing.stream().filter(s -> s.division == division).toList();
                 if (in.isEmpty()) {
                     continue;
@@ -127,22 +128,22 @@ public final class WomensPreHistory {
                 .thenComparingInt(Side::id)).toList();
         for (int i = 0; i < strongest.size(); i++) {
             Side side = strongest.get(i);
-            side.division = i < DIVISION_SIZE ? Division.WOMEN_PREMIER
-                    : i < 2 * DIVISION_SIZE ? Division.WOMEN_CHAMPIONSHIP : regional(side);
+            side.division = i < DIVISION_SIZE ? CountyPyramid.WOMEN_PREMIER
+                    : i < 2 * DIVISION_SIZE ? CountyPyramid.WOMEN_CHAMPIONSHIP : regional(side);
         }
     }
 
     private static List<ClubMove> move(Map<Division, List<Side>> orders, ToDoubleFunction<Club> northing) {
         List<ClubMove> moves = new ArrayList<>();
-        List<Side> premier = orders.getOrDefault(Division.WOMEN_PREMIER, List.of());
-        List<Side> championship = orders.getOrDefault(Division.WOMEN_CHAMPIONSHIP, List.of());
-        List<Side> north = orders.getOrDefault(Division.WOMEN_NORTH, List.of());
-        List<Side> south = orders.getOrDefault(Division.WOMEN_SOUTH, List.of());
+        List<Side> premier = orders.getOrDefault(CountyPyramid.WOMEN_PREMIER, List.of());
+        List<Side> championship = orders.getOrDefault(CountyPyramid.WOMEN_CHAMPIONSHIP, List.of());
+        List<Side> north = orders.getOrDefault(CountyPyramid.WOMEN_NORTH, List.of());
+        List<Side> south = orders.getOrDefault(CountyPyramid.WOMEN_SOUTH, List.of());
         if (premier.size() >= DIVISION_SIZE && championship.size() >= PLACES) {
             premier.subList(premier.size() - PLACES, premier.size())
-                    .forEach(s -> moves.add(s.moveTo(Division.WOMEN_CHAMPIONSHIP, ClubMove.Reason.RELEGATED)));
+                    .forEach(s -> moves.add(s.moveTo(CountyPyramid.WOMEN_CHAMPIONSHIP, ClubMove.Reason.RELEGATED)));
             championship.subList(0, PLACES)
-                    .forEach(s -> moves.add(s.moveTo(Division.WOMEN_PREMIER, ClubMove.Reason.PROMOTED)));
+                    .forEach(s -> moves.add(s.moveTo(CountyPyramid.WOMEN_PREMIER, ClubMove.Reason.PROMOTED)));
         }
         // The regional champions go up for the bottom two, or the larger region's runner-up if one has none
         List<Side> up = new ArrayList<>();
@@ -161,7 +162,7 @@ public final class WomensPreHistory {
         if (championship.size() >= DIVISION_SIZE && up.size() == PLACES) {
             championship.subList(championship.size() - PLACES, championship.size())
                     .forEach(s -> moves.add(s.moveTo(regional(s), ClubMove.Reason.RELEGATED)));
-            up.forEach(s -> moves.add(s.moveTo(Division.WOMEN_CHAMPIONSHIP, ClubMove.Reason.PROMOTED)));
+            up.forEach(s -> moves.add(s.moveTo(CountyPyramid.WOMEN_CHAMPIONSHIP, ClubMove.Reason.PROMOTED)));
         }
         moves.addAll(balance(orders, northing));
         return moves;
@@ -172,20 +173,20 @@ public final class WomensPreHistory {
      */
     private static List<ClubMove> balance(Map<Division, List<Side>> orders, ToDoubleFunction<Club> northing) {
         List<Side> regional = new ArrayList<>(orders.values().stream().flatMap(List::stream)
-                .filter(s -> s.division == Division.WOMEN_NORTH || s.division == Division.WOMEN_SOUTH).toList());
+                .filter(s -> s.division == CountyPyramid.WOMEN_NORTH || s.division == CountyPyramid.WOMEN_SOUTH).toList());
         List<ClubMove> moves = new ArrayList<>();
         while (true) {
-            long north = regional.stream().filter(s -> s.division == Division.WOMEN_NORTH).count();
+            long north = regional.stream().filter(s -> s.division == CountyPyramid.WOMEN_NORTH).count();
             long south = regional.size() - north;
             if (Math.abs(north - south) <= 1) {
                 return moves;
             }
-            Division from = north > south ? Division.WOMEN_NORTH : Division.WOMEN_SOUTH;
+            Division from = north > south ? CountyPyramid.WOMEN_NORTH : CountyPyramid.WOMEN_SOUTH;
             Comparator<Side> border = Comparator.comparingDouble(s -> northing.applyAsDouble(s.club));
             Side crossing = regional.stream().filter(s -> s.division == from)
-                    .min(from == Division.WOMEN_NORTH ? border.thenComparingInt(Side::id)
+                    .min(from == CountyPyramid.WOMEN_NORTH ? border.thenComparingInt(Side::id)
                             : border.reversed().thenComparingInt(Side::id)).orElseThrow();
-            moves.add(crossing.moveTo(from == Division.WOMEN_NORTH ? Division.WOMEN_SOUTH : Division.WOMEN_NORTH,
+            moves.add(crossing.moveTo(from == CountyPyramid.WOMEN_NORTH ? CountyPyramid.WOMEN_SOUTH : CountyPyramid.WOMEN_NORTH,
                     ClubMove.Reason.REGION_TRANSFER));
         }
     }
@@ -222,16 +223,16 @@ public final class WomensPreHistory {
     }
 
     private static Division regional(Side side) {
-        return side.club.region() == Region.NORTH ? Division.WOMEN_NORTH : Division.WOMEN_SOUTH;
+        return side.club.region() == Region.NORTH ? CountyPyramid.WOMEN_NORTH : CountyPyramid.WOMEN_SOUTH;
     }
 
     /**
      * How strong a side in the division is, on the scale the sides' strengths are on.
      */
     private static double level(Division division) {
-        return switch (division) {
-            case WOMEN_PREMIER -> 70;
-            case WOMEN_CHAMPIONSHIP -> 62;
+        return switch (division.tier()) {
+            case 1 -> 70;
+            case 2 -> 62;
             default -> 54;
         };
     }

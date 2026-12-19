@@ -4,11 +4,11 @@ import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.Clubs;
 import org.merrihurst.subtletungsten.league.career.Worlds;
+import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.versus.Rivalries;
 import org.merrihurst.subtletungsten.league.squad.Candidate;
 import org.merrihurst.subtletungsten.league.squad.PlayerCondition;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
-import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 
 import java.util.List;
@@ -59,6 +59,6 @@ class RivalryPagesTest {
     }
 
     private static Fixture fixture(int home, int away) {
-        return new Fixture(1, 2027, 3, CompetitionFormat.T20, Division.ONE, 0, home, away, false);
+        return new Fixture(1, 2027, 3, CompetitionFormat.T20, CountyPyramid.ONE, 0, home, away, false);
     }
 }

@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.league.history;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.Slow;
 import org.merrihurst.subtletungsten.engine.RainForecast;
+import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.cricket.CricketAthletes;
 import org.merrihurst.subtletungsten.league.cricket.FixtureSetup;
 import org.merrihurst.subtletungsten.league.cricket.FixtureSide;
@@ -16,7 +17,6 @@ import org.merrihurst.subtletungsten.league.world.PlayerRole;
 import org.merrihurst.subtletungsten.model.ground.Boundary;
 import org.merrihurst.subtletungsten.model.ground.MatchGround;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
-import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.model.league.Region;
@@ -93,7 +93,7 @@ class PreHistoryCalibrationTest {
             FixtureSide home = side(1, MEAN_STRENGTH + gap / 2, random, taken);
             FixtureSide away = side(2, MEAN_STRENGTH - gap / 2, random, taken);
             for (int i = 0; i < Math.max(1, fixtures / pairs); i++) {
-                Fixture fixture = new Fixture(id, 2000, 1, format, Division.ONE, 0, 1, 2, false);
+                Fixture fixture = new Fixture(id, 2000, 1, format, CountyPyramid.ONE, 0, 1, 2, false);
                 setups.add(FixtureSetup.of(fixture, home, away, PitchType.BALANCED, FixtureSimulator.seedFor(7, id++))
                         .withGround(new MatchGround("Club 1's ground", Boundary.REFERENCE, OptionalLong.of(1))));
             }

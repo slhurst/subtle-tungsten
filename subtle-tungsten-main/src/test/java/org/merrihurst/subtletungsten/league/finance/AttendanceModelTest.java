@@ -1,9 +1,9 @@
 package org.merrihurst.subtletungsten.league.finance;
 
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.model.Weather;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
-import org.merrihurst.subtletungsten.model.league.Division;
 
 import java.time.DayOfWeek;
 import java.util.Random;
@@ -12,8 +12,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class AttendanceModelTest {
 
-    private static final Support HOME = new Support(1_000_000, Popularity.ORDINARY, Division.ONE);
-    private static final Support AWAY = new Support(500_000, Popularity.ORDINARY, Division.ONE);
+    private static final Support HOME = new Support(1_000_000, Popularity.ORDINARY, CountyPyramid.ONE);
+    private static final Support AWAY = new Support(500_000, Popularity.ORDINARY, CountyPyramid.ONE);
 
     private static MatchDay t20() {
         return MatchDay.of(CompetitionFormat.T20, HOME, AWAY, 25, 30_000);
@@ -113,7 +113,7 @@ class AttendanceModelTest {
 
     @Test
     void neutralGroundDrawsFromBothSidesAtTheHigherPrice() {
-        Support lower = new Support(1_000_000, Popularity.ORDINARY, Division.FOUR);
+        Support lower = new Support(1_000_000, Popularity.ORDINARY, CountyPyramid.FOUR);
         MatchDay fin = MatchDay.of(CompetitionFormat.ONE_DAY, lower, HOME, 25, 100_000).asCupTie(true);
         assertEquals(25, AttendanceModel.fairPrice(fin));
         MatchDay other = MatchDay.of(CompetitionFormat.ONE_DAY, HOME, lower, 25, 100_000).asCupTie(true);

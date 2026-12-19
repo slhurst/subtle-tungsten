@@ -45,7 +45,7 @@ class SeasonReviewTest {
     private static Career playing(FixtureResult... results) {
         Map<Integer, CareerRecord> records = CAREER.squads().records();
         for (FixtureResult result : results) {
-            records = CareerRecord.after(records, fixture(result.fixtureId(), Division.ONE), result);
+            records = CareerRecord.after(records, fixture(result.fixtureId(), CountyPyramid.ONE), result);
         }
         return CAREER.withSquads(CAREER.squads().withRecords(records));
     }
@@ -123,10 +123,10 @@ class SeasonReviewTest {
         Map<Division, LeagueTable> tables = Tables.all(CAREER);
         SeasonReview review = SeasonReview.of(CAREER, tables);
         assertEquals(tables.size(), review.tables().size());
-        List<SeasonReview.Row> top = review.tables().get(Division.ONE);
+        List<SeasonReview.Row> top = review.tables().get(CountyPyramid.ONE);
         assertEquals(1, top.getFirst().position());
-        assertEquals(tables.get(Division.ONE).standings().getFirst().clubId(), top.getFirst().clubId());
-        assertEquals(CAREER.competition().members().get(Division.ONE).size(), top.size());
+        assertEquals(tables.get(CountyPyramid.ONE).standings().getFirst().clubId(), top.getFirst().clubId());
+        assertEquals(CAREER.competition().members().get(CountyPyramid.ONE).size(), top.size());
     }
 
     @Test
@@ -141,7 +141,7 @@ class SeasonReviewTest {
     void anotherSeasonsFiguresDoNotCount() {
         int a = player(0);
         FixtureResult result = result(1, performance(a, 1, 40, 40, 0, 0));
-        Fixture earlier = new Fixture(1, CAREER.season() - 1, 1, CompetitionFormat.ONE_DAY, Division.ONE, 0, 1, 2,
+        Fixture earlier = new Fixture(1, CAREER.season() - 1, 1, CompetitionFormat.ONE_DAY, CountyPyramid.ONE, 0, 1, 2,
                 false);
         Career career = CAREER.withSquads(CAREER.squads().withRecords(CareerRecord.after(Map.of(), earlier, result)));
         SeasonReview review = SeasonReview.of(career, Map.of());
@@ -155,14 +155,14 @@ class SeasonReviewTest {
         int b = player(1);
         int c = player(2);
         PlayerPerformance catcher = new PlayerPerformance(c, 3, new CricketFigures(1, 1, 5, 10, 5, 0, 0, 0, 0, 4, 0));
-        Map<Integer, CareerRecord> records = CareerRecord.after(Map.of(), fixture(1, Division.TWO),
+        Map<Integer, CareerRecord> records = CareerRecord.after(Map.of(), fixture(1, CountyPyramid.TWO),
                 result(1, performance(a, 1, 80, 80, 0, 0), performance(b, 2, 20, 20, 4, 30), catcher));
-        records = CareerRecord.after(records, fixture(2, Division.ONE),
+        records = CareerRecord.after(records, fixture(2, CountyPyramid.ONE),
                 result(2, performance(b, 2, 10, 10, 2, 40)));
         records = CareerRecord.after(records, fixture(3, null), result(3, performance(a, 1, 30, 30, 1, 10)));
         SeasonReview review = SeasonReview.of(CAREER.withSquads(CAREER.squads().withRecords(records)), Map.of());
 
-        assertEquals(java.util.Arrays.asList(Division.ONE, Division.TWO, null),
+        assertEquals(java.util.Arrays.asList(CountyPyramid.ONE, CountyPyramid.TWO, null),
                 review.leaders().stream().map(SeasonReview.Leaders::division).toList());
         SeasonReview.Leaders two = review.leaders().get(1);
         assertEquals(List.of(a, b, c), two.runs().stream().map(SeasonReview.Leader::playerId).toList());

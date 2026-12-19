@@ -1,14 +1,15 @@
 package org.merrihurst.subtletungsten.league.career;
 
+import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.versus.Rivalries;
 import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
 
-import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 import java.util.stream.Collectors;
 
 /**
@@ -51,12 +52,12 @@ public record Competition(Map<Integer, Division> divisions, List<Fixture> fixtur
      * @return the clubs in each division, each list in id order
      */
     public Map<Division, List<Integer>> members() {
-        Map<Division, List<Integer>> members = new EnumMap<>(Division.class);
-        for (Division division : Division.of(Category.MEN)) {
+        Map<Division, List<Integer>> members = new TreeMap<>();
+        for (Division division : CountyPyramid.PYRAMID.of(Category.MEN)) {
             members.put(division, List.of());
         }
         divisions.entrySet().stream().collect(Collectors.groupingBy(Map.Entry::getValue,
-                () -> new EnumMap<>(Division.class), Collectors.mapping(Map.Entry::getKey, Collectors.toList())))
+                () -> new TreeMap<>(), Collectors.mapping(Map.Entry::getKey, Collectors.toList())))
                 .forEach((division, clubs) -> members.put(division, clubs.stream().sorted().toList()));
         return members;
     }

@@ -16,7 +16,7 @@ public record Parachute(int relegatedAfter) {
      * @return the year's payment, or 0
      */
     public long annual(int season, Division division) {
-        if (division == Division.ONE) {
+        if (division.top()) {
             return 0;
         }
         int seasonsDown = season - relegatedAfter;

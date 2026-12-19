@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.league.board;
 
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.model.league.Division;
 
 import java.util.HashSet;
@@ -15,12 +16,12 @@ class BoardTest {
     @Test
     void theTargetFollowsTheWageBillInTheDivision() {
         List<SeasonTargets> targets = Board.setTargets(List.of(
-                new ClubOutlook(1, Division.ONE, 5_000_000, 10_000_000, 4_000_000),
-                new ClubOutlook(2, Division.ONE, 9_000_000, 10_000_000, -2_000_000),
-                new ClubOutlook(3, Division.ONE, 7_000_000, 0, 0),
-                new ClubOutlook(4, Division.NATIONAL_NORTH, 100_000, 100, 0),
-                new ClubOutlook(5, Division.TWO, 1, 1, 0),
-                new ClubOutlook(6, Division.THREE, 1, 1, 0)));
+                new ClubOutlook(1, CountyPyramid.ONE, 5_000_000, 10_000_000, 4_000_000),
+                new ClubOutlook(2, CountyPyramid.ONE, 9_000_000, 10_000_000, -2_000_000),
+                new ClubOutlook(3, CountyPyramid.ONE, 7_000_000, 0, 0),
+                new ClubOutlook(4, CountyPyramid.NATIONAL_NORTH, 100_000, 100, 0),
+                new ClubOutlook(5, CountyPyramid.TWO, 1, 1, 0),
+                new ClubOutlook(6, CountyPyramid.THREE, 1, 1, 0)));
         assertTrue(targets.stream().allMatch(t -> t.raisedIn() == 0), "each season the budget can be asked about again");
         SeasonTargets richest = targets.stream().filter(t -> t.clubId() == 2).findFirst().orElseThrow();
         SeasonTargets poorest = targets.stream().filter(t -> t.clubId() == 1).findFirst().orElseThrow();
@@ -65,7 +66,7 @@ class BoardTest {
                 new SeasonOutcome(1, 12, 12, false, false, true, false, 5)));
         assertEquals(0, Reputation.afterSacking(5));
         assertEquals(7, Reputation.afterResigning(10));
-        for (Division division : Division.values()) {
+        for (Division division : CountyPyramid.PYRAMID.divisions()) {
             assertTrue(Reputation.of(division) >= Reputation.wantedBy(division));
         }
     }

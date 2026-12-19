@@ -22,11 +22,11 @@ import org.merrihurst.subtletungsten.model.league.Ground;
 import org.merrihurst.subtletungsten.repository.ClubRepository;
 
 import java.util.ArrayList;
-import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.stream.Collectors;
 
 /**
@@ -124,7 +124,7 @@ final class Rollover {
         Map<Integer, Coaching> coaching = CoachingStaff.coaching(start);
         career = money.sponsorDeals(career, tables, divisions, cup.winner());
         career = RolloverDivisions.change(career, clubs, movement, divisions, news);
-        Map<Division, Integer> champions = new EnumMap<>(Division.class);
+        Map<Division, Integer> champions = new TreeMap<>();
         tables.forEach((division, table) -> champions.put(division, table.clubIds().getFirst()));
         career = RolloverMoney.honoured(career, champions.values(), cup.winner());
         champions.forEach((division, club) -> news.add(new NewsItem(season, 24, clubs.club(club).name()

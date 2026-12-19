@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.league.career;
 
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.engine.RainForecast;
+import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.cricket.FixtureSetup;
 import org.merrihurst.subtletungsten.league.cricket.FixtureSimulator;
 import org.merrihurst.subtletungsten.league.cricket.MatchDayTakings;
@@ -11,7 +12,6 @@ import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.MatchWeather;
 import org.merrihurst.subtletungsten.model.Stoppage;
 import org.merrihurst.subtletungsten.model.Weather;
-import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 
 import java.util.List;
@@ -70,7 +70,7 @@ class OwnMatchFidelityTest {
         var book = MarketBook.open(career.market(), 0);
         int club = book.clubs().getFirst().clubId();
 
-        assertTrue(WeeklyBoards.stars(book, club, Division.NATIONAL_NORTH) >= WeeklyBoards.stars(book, club, Division.ONE));
-        assertTrue(WeeklyBoards.stars(book, club, Division.NATIONAL_NORTH) > 0);
+        assertTrue(WeeklyBoards.stars(book, club, CountyPyramid.NATIONAL_NORTH) >= WeeklyBoards.stars(book, club, CountyPyramid.ONE));
+        assertTrue(WeeklyBoards.stars(book, club, CountyPyramid.NATIONAL_NORTH) > 0);
     }
 }

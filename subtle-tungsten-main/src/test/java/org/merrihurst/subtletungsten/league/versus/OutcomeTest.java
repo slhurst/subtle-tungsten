@@ -8,15 +8,15 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.OptionalInt;
 
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.model.league.Classification;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
-import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 
 class OutcomeTest {
 
     private static Fixture fixture(CompetitionFormat format) {
-        return new Fixture(1, 2027, 1, format, Division.ONE, 0, 7, 8, false);
+        return new Fixture(1, 2027, 1, format, CountyPyramid.ONE, 0, 7, 8, false);
     }
 
     @Test
@@ -45,7 +45,7 @@ class OutcomeTest {
 
     @Test
     void aFinishedResultThatIsntTheFixturesIsRefused() {
-        Fixture fixture = new Fixture(1, 2027, 1, CompetitionFormat.T20, Division.ONE, 0, 1, 2, false);
+        Fixture fixture = new Fixture(1, 2027, 1, CompetitionFormat.T20, CountyPyramid.ONE, 0, 1, 2, false);
         assertThrows(IllegalArgumentException.class, () -> Outcome.of(fixture, Classification.finished(3, 4)));
     }
 }
