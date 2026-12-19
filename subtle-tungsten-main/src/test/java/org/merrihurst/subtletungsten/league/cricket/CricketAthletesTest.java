@@ -7,19 +7,24 @@ import org.merrihurst.career.model.NamedAthlete;
 import org.merrihurst.career.model.Region;
 import org.merrihurst.career.world.Nationality;
 import org.merrihurst.career.world.PlayerBrief;
+import org.merrihurst.career.world.PlayerGenerator;
+import org.merrihurst.career.world.YoungPlayers;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.FieldingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
 
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Random;
 import java.util.SplittableRandom;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class CricketAthletesTest {
 
@@ -77,5 +82,14 @@ class CricketAthletesTest {
     void anotherSportsAthleteIsRefusedPlainly() {
         Athlete driver = new NamedAthlete("D");
         assertThrows(IllegalArgumentException.class, () -> CricketAthletes.INSTANCE.mainAbility(driver));
+    }
+
+    @Test
+    void aStopgapForAClubWithoutAKeeperKeepsWicket() {
+        YoungPlayers young = new YoungPlayers(new PlayerGenerator(CricketAthletes.INSTANCE));
+        for (int i = 0; i < 20; i++) {
+            assertTrue(Cricketer.player(young.stopgap(new YoungPlayers.Origin(Region.SOUTH, true), true, 50,
+                    new HashSet<>(), i, new Random(i))).wicketkeeper());
+        }
     }
 }

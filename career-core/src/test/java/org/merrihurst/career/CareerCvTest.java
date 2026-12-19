@@ -6,7 +6,7 @@ import org.merrihurst.career.board.ManagementState;
 import org.merrihurst.career.board.SeasonOutcome;
 import org.merrihurst.career.board.UserJob;
 import org.merrihurst.career.board.UserSeason;
-import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
+import org.merrihurst.career.motorsport.Careers;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -15,7 +15,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class CareerCvTest {
 
-    private static final Career CAREER = Worlds.founded();
+    private static final Career CAREER = Careers.founded();
     private static final int CLUB = CAREER.userClub().orElseThrow();
 
     private static SeasonOutcome outcome(int club, int position, boolean champions, boolean promoted) {
@@ -60,7 +60,7 @@ class CareerCvTest {
     }
 
     private static UserSeason season(int year, int club) {
-        return new UserSeason(year, club, CountyPyramid.ONE, 5, 8, 4, false, false, false, false);
+        return new UserSeason(year, club, CAREER.competition().divisions().get(CLUB), 5, 8, 4, false, false, false, false);
     }
 
     @Test

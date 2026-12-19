@@ -3,7 +3,7 @@ package org.merrihurst.career.market;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.career.model.Difficulty;
 import org.merrihurst.career.model.LeaguePlayer;
-import org.merrihurst.subtletungsten.league.cricket.Role;
+import org.merrihurst.career.motorsport.Careers;
 
 import java.util.Random;
 import java.util.Set;
@@ -14,8 +14,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class MarketJudgementTest {
 
-    private final LeaguePlayer young = MarketWorld.player(1, Role.BATTER, 60, 20, false);
-    private final LeaguePlayer old = MarketWorld.player(2, Role.BATTER, 60, 35, false);
+    private final LeaguePlayer young = Careers.driver(1, 60, 20);
+    private final LeaguePlayer old = Careers.driver(2, 60, 35);
 
     @Test
     void anOrdinaryClubJudgesAPlayerByAbility() {
@@ -45,7 +45,7 @@ class MarketJudgementTest {
 
     @Test
     void normalDifficultyTradesAsBeforeAndTheOthersDifferently() {
-        MarketState state = MarketWorld.pyramid(7).state();
+        MarketState state = Careers.founded().market();
         MarketRound before = ComputerMarket.trade(state, 0, Set.of(1), new Random(3));
 
         assertEquals(before, ComputerMarket.trade(state, 0, Set.of(1), new Random(3), Stopgaps.NONE,

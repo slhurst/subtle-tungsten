@@ -1,6 +1,6 @@
 package org.merrihurst.career;
 
-import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
+import org.merrihurst.career.model.Tiers;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.career.finance.SlotType;
 import org.merrihurst.career.finance.SponsorOffer;
@@ -17,7 +17,7 @@ class MoneySponsorTest {
 
     private static Sponsorship deal(SlotType type, String sponsor, int first, int seasons) {
         return Sponsorship.of(new SponsorOffer(new SponsorSlot(type, null), sponsor, seasons, 1_000, 0, 0, 0, false),
-                first, CountyPyramid.TWO);
+                first, Tiers.SECOND);
     }
 
     @Test

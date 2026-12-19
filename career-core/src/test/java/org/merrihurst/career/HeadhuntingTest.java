@@ -4,7 +4,8 @@ import org.junit.jupiter.api.Test;
 import org.merrihurst.career.board.JobEvent;
 import org.merrihurst.career.board.JobMarket;
 import org.merrihurst.career.finance.LedgerCategory;
-import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
+import org.merrihurst.career.model.Division;
+import org.merrihurst.career.motorsport.Careers;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -16,14 +17,18 @@ class HeadhuntingTest {
 
     @Test
     void theClubLosingItsManagerIsPaidAndItIsNews() {
-        Career career = Worlds.founded();
+        Career career = Careers.founded();
         int user = career.userClub().orElseThrow();
+        // A manager lured from the second division up to the first
         int from = career.competition().divisions().entrySet().stream()
-                .filter(e -> e.getValue() == CountyPyramid.TWO && e.getKey() != user).findFirst().orElseThrow().getKey();
+                .filter(e -> !e.getValue().top() && e.getValue().above().top() && e.getKey() != user).findFirst()
+                .orElseThrow().getKey();
+        Division below = career.competition().divisions().get(from);
         int to = career.competition().divisions().entrySet().stream()
-                .filter(e -> e.getValue() == CountyPyramid.ONE && e.getKey() != user).findFirst().orElseThrow().getKey();
+                .filter(e -> e.getValue().equals(below.above()) && e.getKey() != user).findFirst().orElseThrow()
+                .getKey();
         int manager = career.management().appointment(from).orElseThrow().managerId();
-        long fee = JobMarket.compensation(CountyPyramid.TWO);
+        long fee = JobMarket.compensation(below);
         JobEvent event = new JobEvent(JobEvent.Type.HEADHUNTED, to, manager, from, fee);
 
         Money paid = WeeklyBoards.compensate(career.money(), event, career.season(), 3);
@@ -32,7 +37,7 @@ class HeadhuntingTest {
         assertEquals(fee, paid.finances().get(from).ledger().total(career.season(),
                 LedgerCategory.MANAGER_COMPENSATION_IN));
 
-        Clubs clubs = new Clubs(Worlds.CLUBS, career);
+        Clubs clubs = new Clubs(Careers.CLUBS, career);
         List<NewsItem> news = new ArrayList<>();
         List<Decision> arrivals = new ArrayList<>();
         WeeklyBoards.jobNews(career, clubs, List.of(event), 3, news, arrivals);

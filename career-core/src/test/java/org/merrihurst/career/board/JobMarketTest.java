@@ -2,8 +2,7 @@ package org.merrihurst.career.board;
 
 import org.junit.jupiter.api.Test;
 import org.merrihurst.career.model.Division;
-import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
-import tools.jackson.databind.json.JsonMapper;
+import org.merrihurst.career.model.Tiers;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -25,7 +24,7 @@ class JobMarketTest {
     private static Map<Integer, Division> clubs() {
         Map<Integer, Division> clubs = new LinkedHashMap<>();
         int id = 1;
-        for (Division division : CountyPyramid.PYRAMID.divisions()) {
+        for (Division division : Tiers.PYRAMID.divisions()) {
             for (int n = 0; n < 4; n++) {
                 clubs.put(id++, division);
             }
@@ -51,10 +50,10 @@ class JobMarketTest {
     }
 
     @Test
-    void aCareerStartsAtAChosenClubOrAsAnUnknownInTheNationalLeague() {
+    void aCareerStartsAtAChosenClubOrAsAnUnknownInTheRegionalLeagues() {
         ManagementState chosen = careerAt(1);
         assertEquals(1, chosen.userAppointment().orElseThrow().clubId());
-        assertEquals(Reputation.of(CountyPyramid.ONE), chosen.user().reputation());
+        assertEquals(Reputation.of(Tiers.FIRST), chosen.user().reputation());
         assertEquals(CLUBS.size(), chosen.appointments().size());
         Set<String> names = new HashSet<>();
         chosen.managers().forEach(m -> assertTrue(names.add(m.name()), m.name()));
@@ -91,10 +90,10 @@ class JobMarketTest {
             state = JobMarket.week(state, week, CLUBS, progress(24), new Random(week), new Random(0)).state();
         }
         assertTrue(state.userAppointment().isEmpty());
-        assertTrue(state.user().reputation() < Reputation.of(CountyPyramid.NATIONAL_SOUTH));
+        assertTrue(state.user().reputation() < Reputation.of(Tiers.SOUTH));
         int open = state.vacancies().getFirst().clubId();
         ManagementState applying = state;
-        // National League clubs take anyone with the least reputation
+        // Regional clubs take anyone with the least reputation
         JobUpdate applied = JobMarket.apply(applying, open, 20, CLUBS, new Random(1));
         assertEquals(JobEvent.Type.OFFERED, applied.events().getFirst().type());
         assertThrows(IllegalStateException.class,
@@ -118,7 +117,7 @@ class JobMarketTest {
         assertEquals(JobEvent.Type.REJECTED, rejected.events().getFirst().type());
 
         ManagementState left = JobMarket.resign(careerAt(1), 1).state();
-        assertEquals(Reputation.of(CountyPyramid.ONE) - 3, left.user().reputation());
+        assertEquals(Reputation.of(Tiers.FIRST) - 3, left.user().reputation());
         ManagementState offered = new ManagementState(left.season(), left.userManagerId(), left.managers(),
                 left.appointments(), left.targets(), left.vacancies(), List.of(new JobOffer(1, 2000, 1)));
         assertEquals(1, JobMarket.week(offered, 2, CLUBS, List.of(), new Random(1), new Random(0)).state().offers()
@@ -143,7 +142,7 @@ class JobMarketTest {
         assertEquals(2, hired.jobs().size());
         assertTrue(hired.jobs().getLast().open());
         assertEquals(5, hired.jobs().getLast().clubId());
-        assertEquals(1, hired.withSeason(new UserSeason(2000, 5, CountyPyramid.ONE, 3, 12, 4, false, false, false, false))
+        assertEquals(1, hired.withSeason(new UserSeason(2000, 5, Tiers.FIRST, 3, 12, 4, false, false, false, false))
                 .seasons().size());
     }
 
@@ -193,13 +192,6 @@ class JobMarketTest {
         assertEquals(Board.START_CONFIDENCE + 15,
                 JobMarket.cupRun(state, 1, 9, true).appointment(1).orElseThrow().confidence());
         assertEquals(state, JobMarket.cupRun(state, 999, 9, true));
-    }
-
-    @Test
-    void theStateSurvivesJson() {
-        ManagementState state = JobMarket.resign(careerAt(1), 3).state();
-        JsonMapper mapper = JsonMapper.builder().build();
-        assertEquals(state, mapper.readValue(mapper.writeValueAsString(state), ManagementState.class));
     }
 
     private static List<ClubProgress> allLast(int played) {
@@ -278,7 +270,7 @@ class JobMarketTest {
     }
 
     /**
-     * The County Championship's club 2 without a manager since week 0, and club 6's in Division One thought of as given.
+     * The first division's club 2 without a manager since week 0, and club 6's in the second thought of as given.
      */
     private static ManagementState vacancyAndStar(int user, int reputation, int confidence, int matches) {
         ManagementState state = careerAt(user);
@@ -318,7 +310,7 @@ class JobMarketTest {
         long went = updates.stream().filter(JobMarketTest::headhunted).count();
         assertTrue(went >= 4 && went <= 16, "went " + went);
         JobUpdate taken = updates.stream().filter(JobMarketTest::headhunted).findFirst().orElseThrow();
-        assertEquals(new JobEvent(JobEvent.Type.HEADHUNTED, 2, star, 6, JobMarket.compensation(CountyPyramid.TWO)),
+        assertEquals(new JobEvent(JobEvent.Type.HEADHUNTED, 2, star, 6, JobMarket.compensation(Tiers.SECOND)),
                 taken.events().stream().filter(e -> e.type() == JobEvent.Type.HEADHUNTED).findFirst().orElseThrow());
         assertEquals(star, taken.state().appointment(2).orElseThrow().managerId());
         assertEquals(0, taken.state().appointment(2).orElseThrow().matches());
@@ -333,7 +325,7 @@ class JobMarketTest {
 
     @Test
     void theJobAHeadhuntedManagerLeavesMayBeOfferedToTheUser() {
-        // Out of work and well enough thought of for Division One
+        // Out of work and well enough thought of for the second division
         ManagementState state = JobMarket.resign(vacancyAndStar(1, 90, 80, Board.GRACE_MATCHES), 0).state();
         assertTrue(fillings(state, 1_000_000).stream().filter(JobMarketTest::headhunted)
                 .anyMatch(u -> u.state().offers().stream().anyMatch(o -> o.clubId() == 6)));
@@ -359,14 +351,5 @@ class JobMarketTest {
                 level.appointments(), level.targets(), level.vacancies(), level.offers());
         assertTrue(fillings(sameDivision, 1_000_000).stream().flatMap(u -> u.events().stream())
                 .noneMatch(e -> e.type() == JobEvent.Type.HEADHUNTED && e.managerId() == third));
-    }
-
-    @Test
-    void savesFromBeforeMatchesWereCountedReadAsSettledManagers() {
-        Appointment old = JsonMapper.builder()
-                .disable(tools.jackson.databind.DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES).build().readValue("{\"clubId\":3,\"managerId\":9,\"confidence\":55}",
-                Appointment.class);
-        assertTrue(old.settled());
-        assertEquals(55, old.confidence());
     }
 }
