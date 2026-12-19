@@ -1,7 +1,7 @@
 package org.merrihurst.subtletungsten.web.controller;
 
 import org.merrihurst.subtletungsten.league.career.Career;
-import org.merrihurst.subtletungsten.league.career.CareerService;
+import org.merrihurst.subtletungsten.service.CareerService;
 import org.merrihurst.subtletungsten.league.career.Clubs;
 import org.merrihurst.subtletungsten.league.career.Decision;
 import org.merrihurst.subtletungsten.match.MatchService;

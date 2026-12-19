@@ -511,7 +511,7 @@ public final class CareerEngine {
     /**
      * @return the fixtures this week involving the user's club, in the order they're played
      */
-    List<Fixture> own(Career career) {
+    public List<Fixture> own(Career career) {
         OptionalInt club = career.userClub();
         if (club.isEmpty()) {
             return List.of();

@@ -1,5 +1,8 @@
-package org.merrihurst.subtletungsten.league.commerce;
+package org.merrihurst.subtletungsten.service;
 
+import org.merrihurst.subtletungsten.league.commerce.UserFinance;
+import org.merrihurst.subtletungsten.league.commerce.Commerce;
+import org.merrihurst.subtletungsten.league.commerce.Labels;
 import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.NewsItem;
 import org.merrihurst.subtletungsten.league.career.Purpose;

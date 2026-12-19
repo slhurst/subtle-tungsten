@@ -31,7 +31,7 @@ public class CricketSport {
             CricketLineUp.INSTANCE, CricketAthletes.INSTANCE,
             CricketStatBook.INSTANCE, CricketGlossary.GLOSSARY,
             List.of(Groundstaff.EXTENSION, RecordBook.EXTENSION, Matchups.EXTENSION, Feats.EXTENSION),
-            List.of(new WeeklyPitches(), new WeeklyOverRates()));
+            List.of(new WeeklyPitches(), new WeeklyOverRates(), new ResultsNews()));
 
     @Bean
     public Sport sport() {

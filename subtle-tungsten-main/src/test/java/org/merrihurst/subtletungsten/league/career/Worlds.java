@@ -67,7 +67,7 @@ public final class Worlds {
      * @return the user's own matches as the engine makes and takes them, summed up by the real simulator, as they're
      * real matches
      */
-    static OwnMatches own(CareerEngine engine) {
+    public static OwnMatches own(CareerEngine engine) {
         return new OwnMatches(CLUBS, new FixtureSimulator(new RainForecast()), engine);
     }
 
