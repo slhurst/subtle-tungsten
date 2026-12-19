@@ -34,7 +34,9 @@ public record CompetitionFormat(String name, int rank, boolean canBeDrawn, Trait
 
     /**
      * A format with {@link Traits#plain}'s traits: a one-day event on a Sunday that draws, sells and costs as the
-     * sport's yardstick does.
+     * sport's yardstick does. It's for a sport whose formats need nothing more, such as a race; since equality ignores
+     * the traits, one made with a sport's own name equals that sport's format but carries none of its numbers, so the
+     * money's rules are only ever handed formats read from the sport's list.
      */
     public CompetitionFormat(String name, int rank, boolean canBeDrawn) {
         this(name, rank, canBeDrawn, Traits.plain(name));
@@ -63,6 +65,11 @@ public record CompetitionFormat(String name, int rank, boolean canBeDrawn, Trait
             Objects.requireNonNull(pricedOn, "pricedOn");
             if (days < 1) {
                 throw new IllegalArgumentException(label + " must last at least a day");
+            }
+            for (double share : new double[] {crowdDraw, priceShare, foodAndDrink, merchandise}) {
+                if (!Double.isFinite(share) || share < 0) {
+                    throw new IllegalArgumentException(label + "'s shares must be finite and not negative");
+                }
             }
         }
 

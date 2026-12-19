@@ -95,4 +95,21 @@ class CricketFormatsTest {
         assertThrows(IllegalArgumentException.class, () -> new CompetitionFormat.Traits("Never", 0,
                 java.time.DayOfWeek.SUNDAY, java.time.DayOfWeek.SUNDAY, 1, 1, 1, 1));
     }
+
+    @Test
+    void aFormatsSharesMustBeFiniteAndNotNegative() {
+        assertThrows(IllegalArgumentException.class, () -> new CompetitionFormat.Traits("Odd", 1,
+                java.time.DayOfWeek.SUNDAY, java.time.DayOfWeek.SUNDAY, -0.1, 1, 1, 1));
+        assertThrows(IllegalArgumentException.class, () -> new CompetitionFormat.Traits("Odd", 1,
+                java.time.DayOfWeek.SUNDAY, java.time.DayOfWeek.SUNDAY, 1, Double.NaN, 1, 1));
+    }
+
+    @Test
+    void everySkyOfCricketsWeatherIsOneTheMoneyKnows() {
+        // MatchDayTakings hands a day's sky to the money by name
+        for (org.merrihurst.subtletungsten.model.Weather.Sky sky
+                : org.merrihurst.subtletungsten.model.Weather.Sky.values()) {
+            assertEquals(sky.name(), org.merrihurst.subtletungsten.league.finance.Sky.valueOf(sky.name()).name());
+        }
+    }
 }
