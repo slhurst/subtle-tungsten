@@ -25,7 +25,7 @@ class SquadSizesTest {
         assertThrows(IllegalArgumentException.class, () -> new SquadSizes(2, 3, 3, 4, 6, -1, 3));
         assertThrows(IllegalArgumentException.class, () -> new SquadSizes(2, 3, 3, 4, 6, 4, 3));
         assertThrows(IllegalArgumentException.class, () -> new SquadSizes(2, 3, 3, 4, 6, 0, -1));
-        assertThrows(IllegalArgumentException.class, () -> new SquadSizes(2, 3, 3, 4, 6, 0, 7));
+        assertThrows(IllegalArgumentException.class, () -> new SquadSizes(2, 3, 3, 4, 6, 0, 4));
     }
 
     @Test

@@ -14,7 +14,7 @@ package org.merrihurst.career.market;
  * @param homeMinimum     the fewest home players a club may be left with, enough that a side is always legal however
  *                        many from overseas the sport lets it field
  * @param fullTimeMinimum how many full-time contracts a club in a professional division must hold, which a promoted
- *                        club has to find
+ *                        club has to find; no more than the fewest players it may have
  */
 public record SquadSizes(int side, int hopefuls, int minimum, int target, int maximum, int homeMinimum,
                          int fullTimeMinimum) {
@@ -24,9 +24,9 @@ public record SquadSizes(int side, int hopefuls, int minimum, int target, int ma
             throw new IllegalArgumentException("Squad sizes out of order: side " + side + ", hopefuls " + hopefuls
                     + ", minimum " + minimum + ", target " + target + ", maximum " + maximum);
         }
-        if (homeMinimum < 0 || homeMinimum > minimum || fullTimeMinimum < 0 || fullTimeMinimum > maximum) {
+        if (homeMinimum < 0 || homeMinimum > minimum || fullTimeMinimum < 0 || fullTimeMinimum > minimum) {
             throw new IllegalArgumentException("Home players " + homeMinimum + " or full-timers " + fullTimeMinimum
-                    + " don't fit squads of " + minimum + " to " + maximum);
+                    + " don't fit squads of at least " + minimum);
         }
     }
 }

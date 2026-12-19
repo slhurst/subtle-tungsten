@@ -643,7 +643,8 @@ Add what later phases need to know here: where a seam ended up different from th
     fees go by what players earn and not by how many a club employs. How big a club is made, and how many of it from
     overseas, at each `world.Standard` is the sport's `AthleteGenerator`'s (`rosterSize`, a `RosterSize`).
     Cricket's are as the constants were (`CricketSport.SQUADS`, `CricketAthletes.rosterSize`), so it draws and plays
-    as before; a motorsport team keeps three to six drivers, four if the computer runs it, two of whom race.
+    as before; a motorsport team keeps three to six drivers, four if the computer runs it, two of whom race. A team
+    with its four seldom trades before a season, since a signing must beat its second driver.
     Its teams are founded with less money than when they carried some 28 drivers (`Founding.OPENING_BALANCES`), and
     every one still starts within its board's wage budget, which its `WageBudgetTest` now asks of three in four.
 - **`QuickFixtures` stays for what is cricket's.** A test of what a season does to the world that isn't about cricket
