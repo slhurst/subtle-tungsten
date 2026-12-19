@@ -20,12 +20,12 @@ public record BuildingProject(Kind kind, String stand, int amount) {
     public static final int PHASE_SEATS = 250;
     static final long COST_FLOODLIGHTS = 1_200_000;
     static final long COST_PER_BOX = 60_000;
-    /** The cost of improving a pavilion, from each standard to the next. */
-    private static final long[] PAVILION_COST = {250_000, 600_000, 1_500_000, 3_000_000};
-    static final int BEST_PAVILION = 5;
+    /** The cost of improving the club's facilities, from each standard to the next. */
+    private static final long[] FACILITIES_COST = {250_000, 600_000, 1_500_000, 3_000_000};
+    static final int BEST_FACILITIES = 5;
 
     public enum Kind {
-        NEW_STAND, EXTEND_STAND, FLOODLIGHTS, HOSPITALITY, PAVILION
+        NEW_STAND, EXTEND_STAND, FLOODLIGHTS, HOSPITALITY, FACILITIES
     }
 
     public BuildingProject {
@@ -53,10 +53,10 @@ public record BuildingProject(Kind kind, String stand, int amount) {
     }
 
     /**
-     * @return the work to raise the pavilion's standard by one
+     * @return the work to raise the facilities' standard by one
      */
-    public static BuildingProject pavilion() {
-        return new BuildingProject(Kind.PAVILION, null, 1);
+    public static BuildingProject facilities() {
+        return new BuildingProject(Kind.FACILITIES, null, 1);
     }
 
     private static long seatCost(int seats) {
@@ -81,27 +81,27 @@ public record BuildingProject(Kind kind, String stand, int amount) {
     }
 
     /**
-     * @param pavilion the pavilion's standard now
+     * @param facilities the facilities' standard now
      * @return the cost in pounds
      */
-    public long cost(int pavilion) {
+    public long cost(int facilities) {
         return switch (kind) {
             case NEW_STAND, EXTEND_STAND -> seatCost(amount);
             case FLOODLIGHTS -> COST_FLOODLIGHTS;
             case HOSPITALITY -> amount * COST_PER_BOX;
-            case PAVILION -> PAVILION_COST[Math.clamp(pavilion - 1, 0, PAVILION_COST.length - 1)];
+            case FACILITIES -> FACILITIES_COST[Math.clamp(facilities - 1, 0, FACILITIES_COST.length - 1)];
         };
     }
 
     /**
-     * @param pavilion the pavilion's standard now
+     * @param facilities the facilities' standard now
      */
-    public int weeks(int pavilion) {
+    public int weeks(int facilities) {
         return switch (kind) {
             case NEW_STAND, EXTEND_STAND -> 8 + amount / 250;
             case FLOODLIGHTS -> 12;
             case HOSPITALITY -> 6;
-            case PAVILION -> 6 + 6 * Math.clamp(pavilion, 1, PAVILION_COST.length);
+            case FACILITIES -> 6 + 6 * Math.clamp(facilities, 1, FACILITIES_COST.length);
         };
     }
 }

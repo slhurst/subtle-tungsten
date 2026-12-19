@@ -109,7 +109,7 @@ final class Academies {
             }
             Division division = divisions.get(clubId);
             int appearances = Academy.appearances(backing(budget, StaffBudget.standard(division)), model.fullSeason());
-            int facilities = clubs.ground(clubId).pavilion();
+            int facilities = clubs.ground(clubId).facilities();
             List<LeaguePlayer> grown = new ArrayList<>();
             for (LeaguePlayer player : academy.of(clubId)) {
                 grown.add(model.winter(player, PlayerModel.Season.of(appearances, facilities, division.professional()),

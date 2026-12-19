@@ -94,7 +94,7 @@ final class RolloverWinter {
             PlayerCondition condition = career.squads().conditions().get(player.id());
             int appearances = condition == null ? 0 : condition.appearances();
             int captained = condition == null ? 0 : condition.captained();
-            int facilities = contract == null ? 1 : clubs.ground(contract.clubId()).pavilion();
+            int facilities = contract == null ? 1 : clubs.ground(contract.clubId()).facilities();
             boolean fullTime = contract != null && contract.fullTime();
             boolean yours = contract != null && user.isPresent() && contract.clubId() == user.getAsInt();
             Coaching coached = contract == null ? Coaching.STANDARD

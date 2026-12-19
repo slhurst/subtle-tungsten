@@ -21,12 +21,13 @@ public final class SponsorshipMarket {
     }
 
     /**
+     * @param kinds the kinds of sponsorship the club's sport sells
      * @return the slots with no deal for the season, in the same order every time
      */
-    public static List<SponsorSlot> vacant(Ground ground, List<Sponsorship> deals, int season) {
+    public static List<SponsorSlot> vacant(Ground ground, SponsorSlots kinds, List<Sponsorship> deals, int season) {
         List<SponsorSlot> slots = new ArrayList<>();
-        for (SlotType type : SlotType.values()) {
-            if (type == SlotType.STAND_NAME) {
+        for (SlotType type : kinds.all()) {
+            if (type.perStand()) {
                 for (Stand stand : ground.stands()) {
                     slots.add(new SponsorSlot(type, stand.name()));
                 }

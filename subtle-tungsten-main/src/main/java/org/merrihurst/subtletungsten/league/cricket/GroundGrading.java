@@ -47,6 +47,6 @@ public record GroundGrading(Map<Division, GroundRequirement> requirements) {
         return needed == null
                 || ground.capacity() >= needed.capacity()
                 && (ground.floodlights() || !needed.floodlights())
-                && ground.pavilion() >= needed.pavilion();
+                && ground.facilities() >= needed.facilities();
     }
 }

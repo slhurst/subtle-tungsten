@@ -659,9 +659,9 @@ public final class PreHistory {
                 Stand largest = stands.stream().max(Comparator.comparingInt(Stand::capacity)).orElseThrow();
                 stands.set(stands.indexOf(largest), new Stand(largest.name(), largest.capacity() + shortfall));
             }
-            int pavilion = Math.max(needed == null ? 1 : needed.pavilion(), Math.clamp(1 + (int) wanted / 2_500, 1, 5));
+            int pavilion = Math.max(needed == null ? 1 : needed.facilities(), Math.clamp(1 + (int) wanted / 2_500, 1, 5));
             return new Ground(base.clubId(), base.name(), stands, side.floodlights || needed != null && needed.floodlights(),
-                    Math.max(pavilion, base.pavilion()), (int) Math.round(base.hospitalityBoxes() * factor),
+                    Math.max(pavilion, base.facilities()), (int) Math.round(base.hospitalityBoxes() * factor),
                     base.playing());
         }
 

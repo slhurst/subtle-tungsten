@@ -65,7 +65,8 @@ public final class SponsorDesk {
                 .filter(d -> d.lastSeason() >= career.season()).toList();
         Commerce commerce = career.money().commerce();
         List<OpenOffer> offers = commerce.offersFor(club);
-        List<SponsorSlot> vacant = SponsorshipMarket.vacant(career.money().stadiums().get(club).ground(), deals,
+        List<SponsorSlot> vacant = SponsorshipMarket.vacant(career.money().stadiums().get(club).ground(),
+                career.sport().sponsorSlots(), deals,
                 career.season()).stream()
                 .filter(s -> offers.stream().noneMatch(o -> o.slot().equals(s))).toList();
         return new Report(deals, offers, vacant, career.season());

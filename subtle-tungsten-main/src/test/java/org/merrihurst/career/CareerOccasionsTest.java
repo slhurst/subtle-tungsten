@@ -6,6 +6,7 @@ import org.merrihurst.career.finance.AttendanceModel;
 import org.merrihurst.career.finance.BuildingProject;
 import org.merrihurst.career.finance.BuildingWork;
 import org.merrihurst.career.finance.SlotType;
+import org.merrihurst.subtletungsten.league.cricket.CricketSponsors;
 import org.merrihurst.career.finance.SponsorOffer;
 import org.merrihurst.career.finance.SponsorProfile;
 import org.merrihurst.career.finance.SponsorSlot;
@@ -322,8 +323,8 @@ class CareerOccasionsTest {
         int season = weekOne.season();
         Map<Integer, List<Sponsorship>> deals = new HashMap<>(weekOne.money().sponsorships());
         deals.put(home, List.of(deal(SlotType.SHIRT, "Quillgate Brewery", season),
-                deal(SlotType.T20_SHIRT, "Wrenmere Motors", season),
-                deal(SlotType.BOUNDARY_BOARDS, "Heronfold Insurance", season)));
+                deal(CricketSponsors.T20_SHIRT, "Wrenmere Motors", season),
+                deal(CricketSponsors.BOUNDARY_BOARDS, "Heronfold Insurance", season)));
         deals.put(away, List.of(deal(SlotType.SHIRT, "Amberholt Cider", season)));
         Career sponsored = weekOne.withMoney(weekOne.money().withSponsorships(deals));
         boolean t20 = CricketFormats.T20.equals(fixture.format());
@@ -421,7 +422,7 @@ class CareerOccasionsTest {
         fixtures.replaceAll(fixture -> fixture.id() == first.id() ? t20 : fixture);
         Clubs clubs = new Clubs(Worlds.CLUBS, played.career());
         Ground ground = clubs.ground(Sides.home(first));
-        Ground lit = new Ground(ground.clubId(), ground.name(), ground.stands(), true, ground.pavilion(),
+        Ground lit = new Ground(ground.clubId(), ground.name(), ground.stands(), true, ground.facilities(),
                 ground.hospitalityBoxes(), ground.playing());
         Map<Integer, Stadium> stadiums = new HashMap<>(played.career().money().stadiums());
         stadiums.put(Sides.home(first), Stadium.of(lit));
@@ -434,7 +435,7 @@ class CareerOccasionsTest {
         assertEquals(Floodlights.ON, occasion.ground().floodlights());
 
         stadiums.put(Sides.home(first), Stadium.of(new Ground(ground.clubId(), ground.name(), ground.stands(),
-                false, ground.pavilion(), ground.hospitalityBoxes(), ground.playing())));
+                false, ground.facilities(), ground.hospitalityBoxes(), ground.playing())));
         Occasion unlit = occasions.of(career.withMoney(career.money().withStadiums(stadiums)), played.match())
                 .orElseThrow();
         assertEquals(false, unlit.dayNight(), "without lights it's played by day");

@@ -28,7 +28,7 @@ public final class FinanceEngine {
     static final long UPKEEP_PER_SEAT = 12;
     static final long UPKEEP_FLOODLIGHTS = 40_000;
     static final long UPKEEP_PER_BOX = 2_000;
-    static final long UPKEEP_PAVILION = 3_000;
+    static final long UPKEEP_FACILITIES = 3_000;
 
     private FinanceEngine() {
     }
@@ -115,7 +115,7 @@ public final class FinanceEngine {
         return ground.capacity() * UPKEEP_PER_SEAT
                 + (ground.floodlights() ? UPKEEP_FLOODLIGHTS : 0)
                 + ground.hospitalityBoxes() * UPKEEP_PER_BOX
-                + (long) ground.pavilion() * ground.pavilion() * UPKEEP_PAVILION;
+                + (long) ground.facilities() * ground.facilities() * UPKEEP_FACILITIES;
     }
 
     private static Settlement solvency(ClubFinances finances, WeekAccounts week, TierEconomics tier) {

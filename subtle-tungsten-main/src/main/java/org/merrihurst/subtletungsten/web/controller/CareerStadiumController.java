@@ -122,13 +122,13 @@ public class CareerStadiumController {
                 c.person().name(), c.person().age(), c.person().skill(), specialism(c.person()),
                 CareerMoney.pounds(c.demand()), c.demand(), record(c.person()))).toList();
         List<WorkView> works = report.works().stream()
-                .map(w -> new WorkView(Labels.project(w.project()), w.weeksLeft())).toList();
+                .map(w -> new WorkView(Labels.project(w.project(), career.sport().glossary()), w.weeksLeft())).toList();
         return PageModel.view("careerStadium", new StadiumPage(CareerMoney.menu(CareerMoney.Tab.STADIUM, career),
                 ground.name(), GroundCondition.dimensions(CricketGround.of(ground).boundary()),
                 pitches(CricketGround.of(ground).pitchLeaning()).toLowerCase(Locale.UK),
                 String.format(Locale.UK, "%,d", ground.capacity()),
                 String.format(Locale.UK, "%,d", report.openCapacity()), report.openCapacity() < ground.capacity(),
-                ground.floodlights(), ground.pavilion(), ground.hospitalityBoxes(), stands, works, !works.isEmpty(),
+                ground.floodlights(), ground.facilities(), ground.hospitalityBoxes(), stands, works, !works.isEmpty(),
                 report.target().label(), report.needs().stream()
                         .map(n -> new NeedView(n.what(), n.have(), n.need(), n.met())).toList(),
                 report.options().stream().map(o -> new OptionView(o.key(), o.label(), CareerMoney.pounds(o.cost()),

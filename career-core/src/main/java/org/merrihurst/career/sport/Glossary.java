@@ -19,9 +19,12 @@ import java.util.function.DoubleFunction;
  *                    the standard): sentences for the staff page. Motorsport, whose circuits aren't its teams': the
  *                    plain line, that they keep the team's base in order.
  * @param sponsorLines the sport's lines among those that say who a sponsor is on the sponsors page
+ * @param facilities what a club's own building is called ({@link org.merrihurst.career.model.Ground#facilities()}), in
+ *                   the middle of a sentence, as in "work on a better pavilion": cricket's "pavilion". Motorsport:
+ *                   "factory"
  */
 public record Glossary(String coaching, String tired, DoubleFunction<List<String>> groundStaff,
-                       SponsorLines sponsorLines) {
+                       SponsorLines sponsorLines, String facilities) {
 
     /** What a sport whose ground staff change nothing says of them. */
     public static final DoubleFunction<List<String>> PLAIN_GROUND_STAFF =
@@ -48,8 +51,8 @@ public record Glossary(String coaching, String tired, DoubleFunction<List<String
     /**
      * A sport whose ground staff change nothing on the day.
      */
-    public Glossary(String coaching, String tired, SponsorLines sponsorLines) {
-        this(coaching, tired, PLAIN_GROUND_STAFF, sponsorLines);
+    public Glossary(String coaching, String tired, SponsorLines sponsorLines, String facilities) {
+        this(coaching, tired, PLAIN_GROUND_STAFF, sponsorLines, facilities);
     }
 
     public Glossary {
@@ -57,6 +60,7 @@ public record Glossary(String coaching, String tired, DoubleFunction<List<String
         Objects.requireNonNull(tired, "tired");
         Objects.requireNonNull(groundStaff, "groundStaff");
         Objects.requireNonNull(sponsorLines, "sponsorLines");
+        Objects.requireNonNull(facilities, "facilities");
         if (!coaching.strip().endsWith(".")) {
             throw new IllegalArgumentException("coaching is a sentence, which the page follows with the next: " + coaching);
         }

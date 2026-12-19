@@ -599,6 +599,16 @@ Add what later phases need to know here: where a seam ended up different from th
     save writes a role by its key, as it wrote the enum (`persistence.CoachRoleKeys`). The motorsport has a team
     manager and a race engineer. Whom the medical staff's line speaks of (`Glossary.tired`, cricket's bowlers) is the
     glossary's, and the core's other messages no longer say XI or wicketkeeper.
+  - **What a club sells to sponsors is the sport's.** `Sport.sponsorSlots` (`finance.SponsorSlots`) lists each
+    `finance.SlotType`, a record that names itself and says what it's worth beside the main shirt and whether a stand
+    is sold at a time. The core offers the shirt, kit, ground and stand names, the ones its rules name; cricket's
+    (`CricketSponsors`) adds its T20 shirt and boundary boards in their old order, so its offers are drawn as before,
+    and the motorsport sells race suits, a livery, its kit and its pit wall. A save writes a kind by its key, as it
+    wrote the enum (`persistence.SlotTypeKeys`).
+  - **A club's own building is its facilities.** The pavilion was the core's: `Ground.facilities`, a 1-to-5
+    standard that brings players on, which a club builds up (`BuildingProject.Kind.FACILITIES`) and whose upkeep it
+    pays. Its name is the glossary's (`Glossary.facilities`, cricket's "pavilion", the motorsport's "factory"). The
+    stadium's other projects (stands, floodlights, boxes) stay the core's, as any club with a ground has them.
   - **A career's points are the sport's** (`Sport.points`, a `PointsRule`), which `Tables` counts a division by;
     cricket's is `PointsSystem.STANDARD`, as `Tables.POINTS` was. A run-in asks the rule for the most an event pays
     (`PointsRule.most`), not cricket's win. `PointsSystem` itself, a field for each of cricket's formats, is
