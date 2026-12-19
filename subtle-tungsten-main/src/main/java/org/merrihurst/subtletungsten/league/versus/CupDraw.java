@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.versus;
 
+import org.merrihurst.subtletungsten.league.competition.CupRoundDraw;
 import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
 import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
@@ -64,6 +65,6 @@ public class CupDraw {
                     CricketFormats.ONE_DAY, null, round.number(), hat.get(2 * i), hat.get(2 * i + 1),
                     round == CupRound.FINAL));
         }
-        return new CupRoundDraw(round, fixtures, hat.subList(2 * ties, hat.size()));
+        return new CupRoundDraw(round.number(), fixtures, hat.subList(2 * ties, hat.size()));
     }
 }

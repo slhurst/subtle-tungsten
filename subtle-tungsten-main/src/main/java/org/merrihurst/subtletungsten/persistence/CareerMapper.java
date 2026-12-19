@@ -55,8 +55,9 @@ public final class CareerMapper {
      * <p>
      * Version 19 saved a fixture's entrants in place of its home and away clubs.
      * Version 20 saved a market search's lowest figures and order by the sport's rating keys.
+     * Version 21 saved a drawn cup round by its number, as the core's draw holds it.
      */
-    public static final int FORMAT_VERSION = 20;
+    public static final int FORMAT_VERSION = 21;
 
     /**
      * What the user is told of a career saved by an older version of the app.

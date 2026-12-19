@@ -3,20 +3,8 @@
 # two sides at a home ground. Code moved into league.versus may add a line for each core class that still uses it, as
 # that only makes visible a coupling that was already there; anything else only shrinks the list.
 
-# The pre-history makes up two-sided results from odds of a home win, an away win and the rest
-
-# The weekly loop and the rollover still run the cup, promotion and relegation, the fixture list and the rivalries
-# themselves, rather than through a layer a sport plugs in
-league.career -> league.versus.CupDraw
-league.career -> league.versus.CupRound
-league.career -> league.versus.CupRoundDraw
-league.career -> league.versus.GroundGrading
-league.career -> league.versus.PromotionRelegation
+# The rivalries are kept on the core's competition, which the rollover updates and the press reads
 league.career -> league.versus.Rivalries
-league.career -> league.versus.SeasonScheduler
-league.career -> league.versus.SharedGrounds
-
-# The pre-history plays out seasons of the cup and the pyramid before the career starts
 
 # Home and away: who hosts (the ground, the gate, the pitch), who the opponent is, and cricket's scorecard read as
 # the home side's and the away side's. A fixture lists its entrants and only Sides says which is at home

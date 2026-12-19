@@ -2,10 +2,10 @@ package org.merrihurst.subtletungsten.league.career;
 
 import org.merrihurst.subtletungsten.league.board.JobMarket;
 import org.merrihurst.subtletungsten.league.board.ManagementState;
-import org.merrihurst.subtletungsten.league.versus.CupDraw;
-import org.merrihurst.subtletungsten.league.versus.CupRound;
-import org.merrihurst.subtletungsten.league.versus.CupRoundDraw;
+import org.merrihurst.subtletungsten.league.competition.CompetitionStructure;
+import org.merrihurst.subtletungsten.league.competition.CupRoundDraw;
 import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
+import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
 
@@ -22,8 +22,6 @@ import java.util.Set;
  */
 final class WeeklyCup implements WeeklyStep {
 
-    private final CupDraw cupDraw = new CupDraw();
-
     @Override
     public Career apply(Career career, Week week) {
         Clubs clubs = week.clubs();
@@ -34,7 +32,8 @@ final class WeeklyCup implements WeeklyStep {
         if (drawn == null || drawn.ties().stream().noneMatch(t -> fixtures.contains(t))) {
             return career;
         }
-        CupRound round = drawn.round();
+        CompetitionStructure structure = career.sport().structure();
+        int round = drawn.round();
         List<FixtureResult> results = career.competition().results().stream()
                 .filter(r -> drawn.ties().stream().anyMatch(t -> t.id() == r.fixtureId())).toList();
         List<Integer> through = drawn.winners(results);
@@ -43,26 +42,26 @@ final class WeeklyCup implements WeeklyStep {
         Set<Integer> winners = new HashSet<>(through);
         for (Fixture tie : drawn.ties()) {
             for (int club : tie.entrants()) {
-                reached.merge(club, round.number(), Math::max);
+                reached.merge(club, round, Math::max);
                 if (!winners.contains(club) && !clubs.amateur(club)) {
-                    management = JobMarket.cupRun(management, club, round.number(), false);
+                    management = JobMarket.cupRun(management, club, round, false);
                 }
             }
         }
-        drawn.byes().forEach(club -> reached.merge(club, round.number(), Math::max));
+        drawn.byes().forEach(club -> reached.merge(club, round, Math::max));
         int winner = 0;
-        if (round == CupRound.FINAL) {
+        if (structure.isFinal(round)) {
             winner = through.getFirst();
-            management = JobMarket.cupRun(management, winner, round.number(), true);
+            management = JobMarket.cupRun(management, winner, round, true);
             news.add(new NewsItem(career.season(), career.week(), clubs.club(winner).name() + " have won the Challenge Cup"));
         }
         OptionalInt user = career.userClub();
         if (user.isPresent() && drawn.ties().stream().anyMatch(t -> t.involves(user.getAsInt()))
-                && !winners.contains(user.getAsInt()) && round != CupRound.FINAL) {
+                && !winners.contains(user.getAsInt()) && !structure.isFinal(round)) {
             news.add(new NewsItem(career.season(), career.week(), "Your club is out of the cup, beaten in the "
-                    + round.label().toLowerCase()));
+                    + structure.cupRoundLabel(round).toLowerCase()));
         }
-        CupState next = new CupState(round.number() + 1, through, null, reached, winner);
+        CupState next = new CupState(round + 1, through, null, reached, winner);
         return career.withManagement(management).withCompetition(career.competition().withCup(next));
     }
 
@@ -72,16 +71,17 @@ final class WeeklyCup implements WeeklyStep {
      */
     Career drawCup(Career career) {
         CupState cup = career.competition().cup();
-        if (cup.drawn() != null || cup.over()) {
+        CompetitionStructure structure = career.sport().structure();
+        if (cup.drawn() != null || cup.over(structure.cupRounds())) {
             return career;
         }
-        CupRound round = CupRound.of(cup.nextRound());
-        if (SeasonCalendar.cupWeek(round.number()) != career.week()) {
+        int round = cup.nextRound();
+        if (SeasonCalendar.cupWeek(round) != career.week()) {
             return career;
         }
         List<Integer> amateurs = career.world().amateurClubs().stream().map(c -> c.id()).toList();
-        List<Integer> entrants = cupDraw.entrants(round, cup.through(), career.competition().members(career.sport().pyramid()), amateurs);
-        CupRoundDraw draw = cupDraw.draw(round, career.season(), entrants, career.competition().nextFixtureId(),
+        CupRoundDraw draw = structure.drawCup(Category.MEN, round, career.season(), cup.through(), amateurs,
+                career.competition().members(career.sport().pyramid()), career.competition().nextFixtureId(),
                 Streams.of(career.seed(), Purpose.CUP_DRAW, career.season(), career.week()));
         List<Fixture> fixtures = new ArrayList<>(career.competition().fixtures());
         fixtures.addAll(draw.ties());

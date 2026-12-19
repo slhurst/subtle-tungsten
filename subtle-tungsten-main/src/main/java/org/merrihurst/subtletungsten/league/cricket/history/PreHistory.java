@@ -14,7 +14,7 @@ import org.merrihurst.subtletungsten.league.competition.ClubMove;
 import org.merrihurst.subtletungsten.league.history.History;
 import org.merrihurst.subtletungsten.league.versus.CupDraw;
 import org.merrihurst.subtletungsten.league.versus.CupRound;
-import org.merrihurst.subtletungsten.league.versus.CupRoundDraw;
+import org.merrihurst.subtletungsten.league.competition.CupRoundDraw;
 import org.merrihurst.subtletungsten.league.versus.GroundGrading;
 import org.merrihurst.subtletungsten.league.versus.Outcome;
 import org.merrihurst.subtletungsten.league.versus.PromotionRelegation;

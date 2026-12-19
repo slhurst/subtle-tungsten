@@ -1,0 +1,84 @@
+package org.merrihurst.subtletungsten.league.competition;
+
+import java.util.List;
+import java.util.Map;
+import java.util.function.ToDoubleFunction;
+import java.util.random.RandomGenerator;
+
+import org.merrihurst.subtletungsten.league.finance.GroundRequirement;
+import org.merrihurst.subtletungsten.model.Category;
+import org.merrihurst.subtletungsten.model.league.Club;
+import org.merrihurst.subtletungsten.model.league.Division;
+import org.merrihurst.subtletungsten.model.league.Fixture;
+import org.merrihurst.subtletungsten.model.league.Ground;
+import org.merrihurst.subtletungsten.model.league.Rivalry;
+
+/**
+ * How a sport's competitions are made up, as the career's core asks it: what fixtures a season has, how its cup is
+ * drawn, and how clubs move between divisions when a season ends. Each is asked of the men's or the women's game
+ * ({@link Category}), which may be made up differently. The core keeps what these give (the fixtures, a round's draw,
+ * a season's movement) and never asks how they were made.
+ * <p>
+ * A two-sided sport's comes from the versus layer: cricket's is home and away within each division, the Challenge
+ * Cup's knockout and promotion and relegation by grounds that meet the division's standard. A motorsport's would
+ * schedule a calendar of races with every team in each, have no cup ({@link #cupRounds} of none), and move no team,
+ * since it's drivers who move up a ladder of series.
+ */
+public interface CompetitionStructure {
+
+    /**
+     * @return how many rounds the cup has, the last being its final; none for a sport without one
+     */
+    int cupRounds();
+
+    /**
+     * @param round the round's number, from 1
+     * @return what the round is called, as "Quarter-finals"
+     */
+    String cupRoundLabel(int round);
+
+    /**
+     * @return whether the cup's round is its final
+     */
+    default boolean isFinal(int round) {
+        return round == cupRounds();
+    }
+
+    /**
+     * Draws a round of the cup.
+     *
+     * @param through        those who came through the round before; none for the first
+     * @param outside        the clubs outside the divisions, which enter at the start
+     * @param members        the clubs in each division this season
+     * @param firstFixtureId the id of the round's first tie; the rest count up from it
+     */
+    CupRoundDraw drawCup(Category category, int round, int season, List<Integer> through, List<Integer> outside,
+                         Map<Division, List<Integer>> members, long firstFixtureId, RandomGenerator random);
+
+    /**
+     * Makes a season's fixtures in the divisions.
+     *
+     * @param rivalries   the rivalries between clubs, which a schedule may set apart
+     * @param lastFourDay the last season's fixtures in the format the schedule follows from season to season
+     * @param alongside   fixtures already made that these must fit around, as the women's give way to the men's at
+     *                    a shared ground
+     */
+    List<Fixture> schedule(Category category, int season, Map<Division, List<Integer>> members,
+                           List<Rivalry> rivalries, List<Fixture> lastFourDay, List<Fixture> alongside,
+                           long firstFixtureId, RandomGenerator random);
+
+    /**
+     * Settles who moves between the divisions at the end of a season.
+     *
+     * @param clubs   every club, by id
+     * @param grounds each division club's ground, which a move may depend on
+     * @param northing how far north a club is, which may decide a regional division
+     */
+    SeasonMovement settle(Category category, Map<Division, LeagueTable> tables, Map<Integer, Club> clubs,
+                          Map<Integer, Ground> grounds, ToDoubleFunction<Club> northing);
+
+    /**
+     * @return what a ground needs to host the division's fixtures
+     */
+    GroundRequirement requirementOf(Division division);
+}

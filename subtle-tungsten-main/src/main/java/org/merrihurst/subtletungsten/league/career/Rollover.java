@@ -2,17 +2,15 @@ package org.merrihurst.subtletungsten.league.career;
 
 import org.merrihurst.subtletungsten.league.board.SeasonOutcome;
 import org.merrihurst.subtletungsten.league.coaches.Coaching;
+import org.merrihurst.subtletungsten.league.competition.ClubMove;
 import org.merrihurst.subtletungsten.league.competition.LeagueTable;
+import org.merrihurst.subtletungsten.league.competition.SeasonMovement;
 import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.league.cricket.SeasonAwards;
 import org.merrihurst.subtletungsten.league.cricket.SeasonReview;
 import org.merrihurst.subtletungsten.league.finance.Ledger;
 import org.merrihurst.subtletungsten.league.squad.PlayerModel;
-import org.merrihurst.subtletungsten.league.competition.ClubMove;
-import org.merrihurst.subtletungsten.league.versus.GroundGrading;
-import org.merrihurst.subtletungsten.league.versus.PromotionRelegation;
 import org.merrihurst.subtletungsten.league.versus.Rivalries;
-import org.merrihurst.subtletungsten.league.competition.SeasonMovement;
 import org.merrihurst.subtletungsten.league.world.YoungPlayers;
 import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.Club;
@@ -60,7 +58,6 @@ final class Rollover {
     private final RolloverMoney money;
     private final RolloverDivisions clubDivisions;
     private final RolloverWinter winter;
-    private final PromotionRelegation promotion = new PromotionRelegation(GroundGrading.STANDARD);
 
     /** What starts a season, in the order it happens. */
     private final List<PreSeasonStep> preSeason;
@@ -109,7 +106,8 @@ final class Rollover {
                 .collect(Collectors.toMap(Club::id, c -> c));
         Map<Integer, Ground> grounds = new HashMap<>();
         start.competition().divisions().keySet().forEach(id -> grounds.put(id, before.ground(id)));
-        SeasonMovement movement = promotion.settle(tables, pyramid, grounds, repository.northing());
+        SeasonMovement movement = start.sport().structure().settle(Category.MEN, tables, pyramid, grounds,
+                repository.northing());
         Map<Integer, Division> divisions = new HashMap<>();
         movement.divisions().forEach((division, members) -> members.forEach(id -> divisions.put(id, division)));
         Set<Integer> promoted = RolloverDivisions.moved(movement, ClubMove.Reason.PROMOTED);
