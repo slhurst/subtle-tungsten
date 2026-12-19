@@ -10,7 +10,6 @@ import org.merrihurst.subtletungsten.league.squad.Accolade;
 import org.merrihurst.subtletungsten.league.squad.CareerRecord;
 import org.merrihurst.subtletungsten.league.squad.Conditioning;
 import org.merrihurst.subtletungsten.league.squad.PlayerCondition;
-import org.merrihurst.subtletungsten.league.squad.SeasonDays;
 import org.merrihurst.subtletungsten.league.world.ClubDirectory;
 import org.merrihurst.subtletungsten.league.world.YoungPlayers;
 import org.merrihurst.subtletungsten.model.league.Division;
@@ -125,7 +124,7 @@ final class Weekly {
         Map<Long, FixtureResult> full = new TreeMap<>();
 
         Map<Integer, List<Fixture>> days = new TreeMap<>(fixtures.stream()
-                .collect(Collectors.groupingBy(SeasonDays::start)));
+                .collect(Collectors.groupingBy(career.sport().structure()::startDay)));
         for (Map.Entry<Integer, List<Fixture>> day : days.entrySet()) {
             List<Fixture> todo = day.getValue().stream().filter(f -> !prepared.containsKey(f.id())).toList();
             List<PlayedFixture> played = matchday.play(todo, conditions);
@@ -213,7 +212,7 @@ final class Weekly {
         List<DecidedFixture> decided = new ArrayList<>();
         Map<Integer, List<Fixture>> days = new TreeMap<>(career.competition().fixtures().stream()
                 .filter(f -> f.week() == week).sorted(Comparator.comparingLong(Fixture::id))
-                .collect(Collectors.groupingBy(SeasonDays::start)));
+                .collect(Collectors.groupingBy(career.sport().structure()::startDay)));
         for (Map.Entry<Integer, List<Fixture>> day : days.entrySet()) {
             if (cancelled.getAsBoolean()) {
                 return List.of();

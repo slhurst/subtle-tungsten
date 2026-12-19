@@ -2,7 +2,6 @@ package org.merrihurst.subtletungsten.league.cricket;
 
 import org.merrihurst.subtletungsten.league.versus.Sides;
 import org.junit.jupiter.api.Test;
-import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
 import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
@@ -50,11 +49,11 @@ class SharedGroundsTest {
     @Test
     void theProfessionalWomensFiftyOversAreOnSaturdayAndTheirCupOnTuesday() {
         assertEquals(DayOfWeek.SATURDAY,
-                SeasonCalendar.matchDays(womens(1, CricketFormats.ONE_DAY, 1, 2), true).first());
+                CricketCalendar.matchDays(womens(1, CricketFormats.ONE_DAY, 1, 2), true).first());
         assertEquals(DayOfWeek.SUNDAY,
-                SeasonCalendar.matchDays(mens(1, CricketFormats.ONE_DAY, 1, 2), true).first());
+                CricketCalendar.matchDays(mens(1, CricketFormats.ONE_DAY, 1, 2), true).first());
         Fixture cupTie = new Fixture(1, 2027, 3, CricketFormats.ONE_DAY, null, 1, 10_001, 10_002, false);
-        assertEquals(DayOfWeek.TUESDAY, SeasonCalendar.matchDays(cupTie, false).first());
-        assertEquals(List.of(15), SeasonCalendar.days(cupTie));
+        assertEquals(DayOfWeek.TUESDAY, CricketCalendar.matchDays(cupTie, false).first());
+        assertEquals(List.of(15), CricketCalendar.days(cupTie));
     }
 }

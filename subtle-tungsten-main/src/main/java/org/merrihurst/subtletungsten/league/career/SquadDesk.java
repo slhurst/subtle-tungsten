@@ -9,9 +9,9 @@ import org.merrihurst.subtletungsten.league.squad.Candidate;
 import org.merrihurst.subtletungsten.league.squad.CareerRecord;
 import org.merrihurst.subtletungsten.league.squad.DressingRoom;
 import org.merrihurst.subtletungsten.league.squad.InjuryRisk;
+import org.merrihurst.subtletungsten.league.sport.Sport;
 import org.merrihurst.subtletungsten.league.squad.LineUp;
 import org.merrihurst.subtletungsten.league.squad.PlayerCondition;
-import org.merrihurst.subtletungsten.league.squad.SeasonDays;
 import org.merrihurst.subtletungsten.league.squad.Selection;
 import org.merrihurst.subtletungsten.league.world.ClubDirectory;
 import org.merrihurst.subtletungsten.model.league.Contract;
@@ -101,7 +101,7 @@ public final class SquadDesk {
         int from = Math.max(1, career.week());
         return career.competition().fixtures().stream()
                 .filter(f -> f.week() >= from && f.involves(club.getAsInt()))
-                .min(Comparator.comparingInt(Fixture::week).thenComparingInt(SeasonDays::start)
+                .min(Comparator.comparingInt(Fixture::week).thenComparingInt(career.sport().structure()::startDay)
                         .thenComparingLong(Fixture::id));
     }
 
@@ -112,7 +112,7 @@ public final class SquadDesk {
         int clubId = career.userClub().orElseThrow(() -> new IllegalStateException("You have no club"));
         MarketBook book = MarketBook.open(Treasury.sync(career), career.week());
         Optional<Fixture> next = nextFixture(career);
-        int day = next.map(SeasonDays::start).orElse(Math.max(0, career.week() - 1) * 7);
+        int day = next.map(career.sport().structure()::startDay).orElse(Math.max(0, career.week() - 1) * 7);
         Map<Integer, Boolean> free = next.map(f -> availability(career, book, clubId, f)).orElse(Map.of());
         List<Row> rows = book.roster(clubId).stream().map(p -> row(career, book, p, clubId, day, free)).toList();
         // From the contracts, as the club's own players (MarketBook.ownPlayers) leave out those it has lent
@@ -199,7 +199,7 @@ public final class SquadDesk {
         if (selection == null) {
             return Optional.empty();
         }
-        return problem(selection, roster, fixture, career.sport().lineUp()).isEmpty() ? Optional.of(selection)
+        return problem(selection, roster, fixture, career.sport()).isEmpty() ? Optional.of(selection)
                 : Optional.empty();
     }
 
@@ -208,12 +208,13 @@ public final class SquadDesk {
      */
     public Optional<String> lapsed(Career career, Fixture fixture, List<Candidate> roster) {
         return Optional.ofNullable(career.squads().desk().picks().get(fixture.id()))
-                .flatMap(selection -> problem(selection, roster, fixture, career.sport().lineUp()));
+                .flatMap(selection -> problem(selection, roster, fixture, career.sport()));
     }
 
     private static Optional<String> problem(Selection selection, List<Candidate> roster, Fixture fixture,
-                                            LineUp lineUp) {
-        int day = SeasonDays.start(fixture);
+                                            Sport sport) {
+        LineUp lineUp = sport.lineUp();
+        int day = sport.structure().startDay(fixture);
         Map<Integer, Candidate> byId = roster.stream().collect(Collectors.toMap(c -> c.player().id(), c -> c));
         if (selection.xi().size() != lineUp.size() || new HashSet<>(selection.xi()).size() != lineUp.size()) {
             return Optional.of(lineUp.wrongSize());
@@ -291,7 +292,7 @@ public final class SquadDesk {
             // The specialist or captain isn't in the XI, which the selection says
             throw new IllegalArgumentException(e.getMessage(), e);
         }
-        problem(selection, roster, fixture, career.sport().lineUp()).ifPresent(why -> {
+        problem(selection, roster, fixture, career.sport()).ifPresent(why -> {
             throw new IllegalArgumentException(why);
         });
         return career.withSquads(career.squads().withDesk(career.squads().desk().withPick(fixtureId, selection)));

@@ -7,7 +7,6 @@
 # coupling goes; add one only when the coupling belongs, and say why in the PR. A fully qualified name counts wherever
 # it is, even in a comment or a string, so name a type in prose without its package.
 
-league.career -> league.cricket.CricketFormats
 league.career -> league.cricket.Cricketer
 league.career -> league.cricket.Matchmaking
 league.career -> league.cricket.Role
@@ -19,13 +18,10 @@ league.career -> model.players.Squad
 league.career -> org.springframework.beans.factory.annotation.Autowired
 league.career -> org.springframework.stereotype.Component
 league.commerce -> engine.Groundkeeping
-league.commerce -> league.cricket.CricketFormats
 league.commerce -> model.pitch.PitchType
-league.competition -> league.cricket.CricketFormats
 league.competition -> model.Category
 league.finance -> league.cricket.CricketFormats
 league.finance -> model.Category
-league.finance -> model.Weather
 league.groundspeople -> league.cricket.CricketFormats
 league.groundspeople -> league.cricket.InningsScore
 league.groundspeople -> league.cricket.ScoreSummary
@@ -54,7 +50,6 @@ league.records -> model.players.Team
 league.records -> model.scorekeeping.Innings
 league.records -> model.scorekeeping.Over
 league.records -> model.scorekeeping.PartOver
-league.squad -> league.cricket.CricketFormats
 league.world -> model.Category
 league.world -> model.pitch.PitchType
 league.world -> org.springframework.stereotype.Component

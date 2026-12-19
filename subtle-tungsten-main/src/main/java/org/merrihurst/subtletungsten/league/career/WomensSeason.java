@@ -3,7 +3,6 @@ package org.merrihurst.subtletungsten.league.career;
 import org.merrihurst.subtletungsten.league.competition.CompetitionStructure;
 import org.merrihurst.subtletungsten.league.competition.CupRoundDraw;
 import org.merrihurst.subtletungsten.league.competition.LeagueTable;
-import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
 import org.merrihurst.subtletungsten.league.competition.SeasonMovement;
 import org.merrihurst.subtletungsten.league.event.EventPlayer;
 import org.merrihurst.subtletungsten.league.event.PlayedFixture;
@@ -17,7 +16,6 @@ import org.merrihurst.subtletungsten.league.records.Records;
 import org.merrihurst.subtletungsten.league.squad.Accolade;
 import org.merrihurst.subtletungsten.league.squad.CareerRecord;
 import org.merrihurst.subtletungsten.league.squad.PlayerCondition;
-import org.merrihurst.subtletungsten.league.squad.SeasonDays;
 import org.merrihurst.subtletungsten.league.world.ClubDirectory;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.league.world.ClubRoster;
@@ -199,7 +197,7 @@ public final class WomensSeason {
         List<FixtureResult> results = new ArrayList<>(career.women().competition().results().stream()
                 .filter(r -> !ahead.contains(r.fixtureId())).toList());
         Map<Long, FixtureResult> full = new HashMap<>();
-        for (List<Fixture> day : days(fixtures)) {
+        for (List<Fixture> day : days(career, fixtures)) {
             List<Fixture> todo = day.stream().filter(f -> !prepared.containsKey(f.id())).toList();
             Map<Long, PlayedFixture> played = playing.play(todo, conditions);
             for (Fixture fixture : day) {
@@ -244,7 +242,7 @@ public final class WomensSeason {
         Map<Integer, PlayerCondition> conditions = new HashMap<>(career.squads().conditions());
         Set<Integer> unsettled = new HashSet<>();
         List<DecidedFixture> decided = new ArrayList<>();
-        for (List<Fixture> day : days(fixtures)) {
+        for (List<Fixture> day : days(career, fixtures)) {
             if (cancelled.getAsBoolean()) {
                 return List.of();
             }
@@ -278,8 +276,9 @@ public final class WomensSeason {
                 .sorted(Comparator.comparingLong(Fixture::id)).toList();
     }
 
-    private static Collection<List<Fixture>> days(List<Fixture> fixtures) {
-        return new TreeMap<>(fixtures.stream().collect(Collectors.groupingBy(SeasonDays::start))).values();
+    private static Collection<List<Fixture>> days(Career career, List<Fixture> fixtures) {
+        return new TreeMap<>(fixtures.stream()
+                .collect(Collectors.groupingBy(career.sport().structure()::startDay))).values();
     }
 
     /**
@@ -347,7 +346,7 @@ public final class WomensSeason {
             return career;
         }
         int round = cup.nextRound();
-        if (SeasonCalendar.cupWeek(round) != career.week()) {
+        if (structure.cupWeek(round) != career.week()) {
             return career;
         }
         Competition competition = women.competition();

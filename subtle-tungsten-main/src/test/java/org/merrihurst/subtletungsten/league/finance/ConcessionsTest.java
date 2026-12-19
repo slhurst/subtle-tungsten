@@ -3,7 +3,6 @@ package org.merrihurst.subtletungsten.league.finance;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
-import org.merrihurst.subtletungsten.model.Weather;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 
 import java.util.List;
@@ -27,7 +26,7 @@ class ConcessionsTest {
     void anOrdinaryCrowdSpendsWhatItsDivisionDoes() {
         Concessions spend = ordinary(List.of());
         TierEconomics tier = TierEconomics.of(CountyPyramid.TWO);
-        assertEquals(tier.cateringPerHead(), spend.foodAndDrink(CricketFormats.ONE_DAY, Weather.Sky.CLOUDY), 1e-9);
+        assertEquals(tier.cateringPerHead(), spend.foodAndDrink(CricketFormats.ONE_DAY, Sky.CLOUDY), 1e-9);
         assertEquals(tier.merchandisePerHead(), spend.merchandise(CricketFormats.ONE_DAY), 1e-9);
         assertEquals(tier.cateringPerHead() + tier.merchandisePerHead(), spend.perHead(CricketFormats.ONE_DAY),
                 1e-9);
@@ -36,8 +35,8 @@ class ConcessionsTest {
     @Test
     void aSunnyT20SellsMostAndAGreyFourDayDayLeast() {
         Concessions spend = ordinary(List.of());
-        double sunnyT20 = spend.foodAndDrink(CricketFormats.T20, Weather.Sky.CLEAR);
-        double greyFourDay = spend.foodAndDrink(CricketFormats.FOUR_DAY, Weather.Sky.OVERCAST);
+        double sunnyT20 = spend.foodAndDrink(CricketFormats.T20, Sky.CLEAR);
+        double greyFourDay = spend.foodAndDrink(CricketFormats.FOUR_DAY, Sky.OVERCAST);
         assertTrue(sunnyT20 > spend.foodAndDrink(CricketFormats.ONE_DAY, null));
         assertTrue(greyFourDay < spend.foodAndDrink(CricketFormats.FOUR_DAY, null));
         assertTrue(spend.merchandise(CricketFormats.T20) > spend.merchandise(CricketFormats.FOUR_DAY));

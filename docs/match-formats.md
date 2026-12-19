@@ -27,6 +27,7 @@ A format is saved by its name alone (`TWENTY_OVER`, `OVERS_15`), as the enum it 
 ## Not done
 
 - A career still plays only four-day, 50-over and T20 cricket (`CompetitionFormat`, data whose values are
-  `league.cricket.CricketFormats`).
+  `league.cricket.CricketFormats`). What the career's money and calendar ask of a format (days, usual day, crowd,
+  spending, ticket price) is on the format itself (`CompetitionFormat.Traits`), so a new one needs only its traits.
 - T10 and the hundred have no rain or odds constants of their own, only a T20's, and no calibration targets beyond
   `CalibrationReport`'s.

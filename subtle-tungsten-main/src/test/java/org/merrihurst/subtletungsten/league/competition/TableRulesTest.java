@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.competition;
 
+import org.merrihurst.subtletungsten.league.cricket.PointsSystem;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.cricket.CricketFormats;

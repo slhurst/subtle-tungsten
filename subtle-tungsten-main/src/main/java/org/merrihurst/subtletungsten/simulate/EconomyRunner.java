@@ -15,7 +15,7 @@ import org.merrihurst.subtletungsten.league.career.MoneyObserver;
 import org.merrihurst.subtletungsten.league.cricket.history.PreHistoryBeginnings;
 import org.merrihurst.subtletungsten.league.career.UserClubChoices;
 import org.merrihurst.subtletungsten.league.competition.LeagueTable;
-import org.merrihurst.subtletungsten.league.competition.PointsSystem;
+import org.merrihurst.subtletungsten.league.cricket.PointsSystem;
 import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
 import org.merrihurst.subtletungsten.league.competition.Standing;
 import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;

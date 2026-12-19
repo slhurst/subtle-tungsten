@@ -9,16 +9,16 @@ import org.merrihurst.subtletungsten.league.career.Streams;
 import org.merrihurst.subtletungsten.league.career.Takings;
 import org.merrihurst.subtletungsten.league.career.WomensSeason;
 import org.merrihurst.subtletungsten.league.commerce.Commerce;
-import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
 import org.merrihurst.subtletungsten.league.finance.Attendance;
 import org.merrihurst.subtletungsten.league.finance.AttendanceModel;
 import org.merrihurst.subtletungsten.league.finance.Cash;
 import org.merrihurst.subtletungsten.league.finance.HostedDay;
 import org.merrihurst.subtletungsten.league.finance.LedgerCategory;
 import org.merrihurst.subtletungsten.league.finance.MatchDay;
+import org.merrihurst.subtletungsten.league.finance.Sky;
 import org.merrihurst.subtletungsten.league.finance.PrizeMoney;
 import org.merrihurst.subtletungsten.league.finance.TicketPrices;
-import org.merrihurst.subtletungsten.league.squad.SeasonDays;
+import org.merrihurst.subtletungsten.league.cricket.SeasonDays;
 import org.merrihurst.subtletungsten.league.versus.Sides;
 import org.merrihurst.subtletungsten.league.world.ClubDirectory;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
@@ -181,11 +181,11 @@ public final class MatchDayTakings implements IncomeSource {
         int away = Sides.away(fixture);
         boolean neutral = fixture.neutralVenue();
         boolean professional = !fixture.isCup() && fixture.division().professional();
-        var matchDays = SeasonCalendar.matchDays(fixture, professional);
+        var matchDays = CricketCalendar.matchDays(fixture, professional);
         boolean lit = clubs.ground(neutral ? 0 : home).floodlights();
         MatchType type = FixtureSetup.matchType(fixture.format());
         DayOfWeek day = matchDays.first().plus(d);
-        boolean holiday = SeasonCalendar.holidayWeeks().contains(fixture.week())
+        boolean holiday = CricketCalendar.holidayWeeks().contains(fixture.week())
                 && day.getValue() >= DayOfWeek.SATURDAY.getValue();
         MatchDay matchDay = MatchDay.of(fixture.format(), clubs.support(home), clubs.support(away),
                         ticketPrice(career, clubs, fixture), capacity(clubs, fixture))
@@ -193,7 +193,7 @@ public final class MatchDayTakings implements IncomeSource {
                 .withDay(day, holiday)
                 .withDayOfMatch(d)
                 .withFloodlights(lit && matchDays.evening())
-                .withWeather(forecast.skyOn(d + 1), washedOut ? 0.9 : rainShare(forecast, type, d), washedOut);
+                .withWeather(Sky.valueOf(forecast.skyOn(d + 1).name()), washedOut ? 0.9 : rainShare(forecast, type, d), washedOut);
         return fixture.isCup() ? matchDay.asCupTie(neutral) : matchDay;
     }
 

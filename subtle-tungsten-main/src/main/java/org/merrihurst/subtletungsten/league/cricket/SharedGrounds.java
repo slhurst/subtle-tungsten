@@ -1,7 +1,6 @@
 package org.merrihurst.subtletungsten.league.cricket;
 
 import org.merrihurst.subtletungsten.league.versus.Sides;
-import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
 import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
@@ -84,6 +83,6 @@ public final class SharedGrounds {
     }
 
     private static List<Integer> days(Fixture fixture) {
-        return SeasonCalendar.days(fixture);
+        return CricketCalendar.days(fixture);
     }
 }

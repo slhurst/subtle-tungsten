@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.model.league;
 
+import java.time.DayOfWeek;
 import java.util.Objects;
 
 /**
@@ -17,13 +18,67 @@ import java.util.Objects;
  * @param rank       its place in its sport's listing, from 0
  * @param canBeDrawn whether an event in the format that isn't finished is a draw: in cricket a multi-day match is, and
  *                   a limited-overs one is a no result instead
+ * @param traits     what the career's rules for money and the calendar ask of the format, which the sport gives it so
+ *                   that those rules name none of its formats; not part of what makes two formats equal
  */
-public record CompetitionFormat(String name, int rank, boolean canBeDrawn) implements Comparable<CompetitionFormat> {
+public record CompetitionFormat(String name, int rank, boolean canBeDrawn, Traits traits)
+        implements Comparable<CompetitionFormat> {
 
     public CompetitionFormat {
         Objects.requireNonNull(name, "name");
+        Objects.requireNonNull(traits, "traits");
         if (rank < 0) {
             throw new IllegalArgumentException(name + "'s rank must not be negative");
+        }
+    }
+
+    /**
+     * A format with {@link Traits#plain}'s traits: a one-day event on a Sunday that draws, sells and costs as the
+     * sport's yardstick does.
+     */
+    public CompetitionFormat(String name, int rank, boolean canBeDrawn) {
+        this(name, rank, canBeDrawn, Traits.plain(name));
+    }
+
+    /**
+     * What a format means to the people who pay to watch it and the calendar that holds it. Each number is against the
+     * sport's yardstick format, whose numbers are all 1: in cricket that's the T20, which draws the biggest crowd and
+     * sells the most; a race would be motorsport's.
+     *
+     * @param label        the format's name as it starts a sentence, e.g. {@code Four-day}
+     * @param days         how many days an event in it lasts, at most
+     * @param usualDay     the day of the week an ordinary event in it starts on, which a forecast assumes
+     * @param pricedOn     the day of the week its tickets are judged by
+     * @param crowdDraw    how many an ordinary day of it draws
+     * @param priceShare   what a day's ticket usually costs
+     * @param foodAndDrink what a spectator spends on food and drink
+     * @param merchandise  what a spectator spends on programmes and in the shop
+     */
+    public record Traits(String label, int days, DayOfWeek usualDay, DayOfWeek pricedOn, double crowdDraw,
+                         double priceShare, double foodAndDrink, double merchandise) {
+
+        public Traits {
+            Objects.requireNonNull(label, "label");
+            Objects.requireNonNull(usualDay, "usualDay");
+            Objects.requireNonNull(pricedOn, "pricedOn");
+            if (days < 1) {
+                throw new IllegalArgumentException(label + " must last at least a day");
+            }
+        }
+
+        /**
+         * @return the yardstick's traits: one day, a Sunday, and every number 1
+         */
+        public static Traits plain(String label) {
+            return new Traits(label, 1, DayOfWeek.SUNDAY, DayOfWeek.SUNDAY, 1, 1, 1, 1);
+        }
+
+        /**
+         * @return whether an event in the format lasts more than a day, which takes floodlights out of it and gives
+         * its crowd a shape over the days
+         */
+        public boolean multiDay() {
+            return days > 1;
         }
     }
 

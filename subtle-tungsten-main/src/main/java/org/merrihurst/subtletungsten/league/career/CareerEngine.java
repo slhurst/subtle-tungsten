@@ -18,7 +18,6 @@ import org.merrihurst.subtletungsten.league.records.Records;
 import org.merrihurst.subtletungsten.league.sport.Sport;
 import org.merrihurst.subtletungsten.league.squad.PlayerCondition;
 import org.merrihurst.subtletungsten.league.squad.PlayerModel;
-import org.merrihurst.subtletungsten.league.squad.SeasonDays;
 import org.merrihurst.subtletungsten.league.world.ClubDirectory;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.league.world.ClubRoster;
@@ -518,7 +517,7 @@ public final class CareerEngine {
         }
         return WomensSeason.forUser(career).competition().fixtures().stream()
                 .filter(f -> f.week() == career.week() && f.involves(club.getAsInt()))
-                .sorted(Comparator.comparingInt(SeasonDays::start).thenComparingLong(Fixture::id)).toList();
+                .sorted(Comparator.comparingInt(career.sport().structure()::startDay).thenComparingLong(Fixture::id)).toList();
     }
 
     /**

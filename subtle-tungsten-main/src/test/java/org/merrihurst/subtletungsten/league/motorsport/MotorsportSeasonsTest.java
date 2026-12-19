@@ -225,6 +225,15 @@ class MotorsportSeasonsTest {
     }
 
     @Test
+    void aRaceTakesItsWeeksSundayAsTheStructuresDaysHaveIt() {
+        Fixture race = new Fixture(1, 2030, 3, Ladder.GRAND_PRIX, Ladder.FORMULA_A, 0, List.of(1, 2, 3), true);
+        // Week 3's Sunday, numbered from 0 on the season's first Monday
+        assertEquals(List.of(20), SPORT.structure().days(race));
+        assertEquals(20, SPORT.structure().startDay(race));
+        assertThrows(IllegalStateException.class, () -> SPORT.structure().cupWeek(1));
+    }
+
+    @Test
     void everyRoleIsADriversAndDrawsNothing() {
         RandomGenerator drawsNothing = () -> {
             throw new AssertionError("A driver's role was drawn");

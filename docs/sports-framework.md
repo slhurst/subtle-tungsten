@@ -457,16 +457,21 @@ Add what later phases need to know here: where a seam ended up different from th
   `ClubDirectory` (#458) but still carrying cricket's `PitchType` and `Boundary` in `model.league.Ground`
   (`model.league`, `world`); and Spring's `@Component` and `@Autowired` in `career` and `world`.
 - **Cricket still in the core:**
-  - `CricketFormats` (career, commerce, competition, finance, squad, groundspeople, records): the money tables
-    (`TicketPrices`, `AttendanceModel`, `Concessions`, `MatchDay`), the calendar's weeks, `PointsSystem`,
-    `Availability`, `SeasonDays`, `PreSeasonTargets` and `CashForecast` pick by cricket's three formats. They want
-    each format's traits (days long, draw, spending, usual day, points) given by the sport, and `TicketPrices` and
-    `PointsSystem` keyed by format, which changes the save.
-  - `model.Weather` in finance (a day's sky in `MatchDay`, `HostedDay` and `Concessions`) goes with those tables.
+  - `CricketFormats` in finance: `TicketPrices`, which holds a field for each of cricket's three formats, so keying
+    it by format changes the save. The rest of the format axis is done (see "A format's traits are the sport's"
+    below); `groundspeople` and `records` still pick by cricket's formats, as cricket's own packages.
   - `SeasonAwards` and `SeasonReview` in `Rollover` and `Honour`, which the phase 9 work is putting behind the sport.
   - `PitchType` in career (`Groundspeople`, which uses the career's own transfers and treasury) and commerce
     (`GroundstaffDesk`, and `Groundkeeping` for `StaffDesk`'s words on the groundstaff line).
   - `Squad`, `Cricketer`, `Role` and `Matchmaking` in career (`SquadDesk`), left to the motorsport work.
+- **A format's traits are the sport's** (`CompetitionFormat.Traits`): its label, how many days it lasts, its usual day
+  and the day its tickets are judged by, and what it draws, costs and sells against the sport's yardstick format. So
+  the money (`AttendanceModel`, `Concessions`, `MatchDay`, `CashForecast`, `PreSeasonTargets`, `TicketDesk`) and the
+  core's calendar ask the format rather than naming cricket's; the traits aren't saved, a format read back being the
+  sport's own. A day's sky is the career's `finance.Sky`, which cricket's weather maps onto by name. What was
+  cricket's calendar is `league.cricket.CricketCalendar` (its weeks and days, the cup's weeks), reached through the
+  structure (`days`, `startDay`, `cupWeek`); `SeasonCalendar` keeps only the season's length. `PointsSystem`,
+  `Availability` and `SeasonDays` moved to `league.cricket`. The motorsport's race keeps `Traits.plain`.
 - **`records` and `groundspeople` stay where they are** until the core stops calling them: `Records` from `Weekly`,
   `WomensSeason`, `Rollover` and `RolloverVerdicts`, `PlayerOfTheMatch` from `Accolade`, and `Groundstaff` from the
   money (`WeeklyMoney`, `RolloverMoney`, `CashForecast`) and the name lists of new staff. Moved under
@@ -515,8 +520,8 @@ Add what later phases need to know here: where a seam ended up different from th
     rather than cricket's `Matchmaking`; an event that names none leaves nobody out.
   - **The record book and the newcomers' keeper are optional.** `Records` does nothing for a sport without the
     `RecordBook` extension, and an academy's stopgap needs only the sport's essential player (`Athlete.essential`).
-  - **A day that isn't cricket's is one day.** `SeasonCalendar` gives an event in a format that isn't one of
-    cricket's a single Sunday, since its days are worked out from cricket's formats.
+  - **An event's days are the structure's** (`CompetitionStructure.days`): unless a sport says otherwise, as many as
+    its format lasts from the format's usual day of its week, so a race is a Sunday.
   - **A race keeps each car's finish in its detail** (`Grid`), since a career keeps a fixture's result without its
     performances (`FixtureResult.slim`), and the constructors' points and the drivers' championship are worked out
     again from the results.
@@ -534,8 +539,8 @@ Add what later phases need to know here: where a seam ended up different from th
 - **Fixed since:**
   - **A career's points are the sport's** (`Sport.points`, a `PointsRule`), which `Tables` counts a division by;
     cricket's is `PointsSystem.STANDARD`, as `Tables.POINTS` was. A run-in asks the rule for the most an event pays
-    (`PointsRule.most`), not cricket's win. `PointsSystem` itself, a field for each of cricket's formats, is still in
-    `competition`; `History`'s seasons no longer hold it (see above).
+    (`PointsRule.most`), not cricket's win. `PointsSystem` itself, a field for each of cricket's formats, is
+    cricket's (`league.cricket`); `History`'s seasons no longer hold it (see above).
   - **The cup is optional.** `CompetitionStructure.cupRounds` is none unless a sport says otherwise, and then
     `cupRoundLabel` and `drawCup` needn't be written; the board's report leaves the cup out.
   - **A player's role is the sport's.** `league.world.Role` is what a brief passes on, and cricket's `PlayerRole` is

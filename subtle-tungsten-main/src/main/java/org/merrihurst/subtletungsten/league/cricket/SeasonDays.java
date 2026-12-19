@@ -1,14 +1,12 @@
-package org.merrihurst.subtletungsten.league.squad;
+package org.merrihurst.subtletungsten.league.cricket;
 
-import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
-import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 
 /**
  * Numbers the days of a season, from 0 on the first Monday, so that rest between fixtures can be counted. A fixture
  * only says which week it's in; the day follows from the week's slots, which differ for the semi-professionals, whose
- * four-day matches straddle the weekend, and for the women ({@link SeasonCalendar#matchDays}).
+ * four-day matches straddle the weekend, and for the women ({@link CricketCalendar#matchDays}).
  */
 public final class SeasonDays {
     private SeasonDays() {
@@ -18,7 +16,7 @@ public final class SeasonDays {
      * @return the day the fixture starts
      */
     public static int start(Fixture fixture) {
-        return SeasonCalendar.days(fixture).getFirst();
+        return CricketCalendar.days(fixture).getFirst();
     }
 
     /**

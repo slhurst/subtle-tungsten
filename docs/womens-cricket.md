@@ -198,7 +198,7 @@ are kept, in the women's `Competition`.
 ### The calendar and shared grounds
 
 - **Days.** A professional women's side plays its 50-over matches on Saturdays, and the Women's Cup is on Tuesdays
-  (`SeasonCalendar.matchDays`). The rest are on their standing's days, so the T20s are on the men's evenings.
+  (`CricketCalendar.matchDays`). The rest are on their standing's days, so the T20s are on the men's evenings.
 - **Shared grounds.** A ground holds one match a day. The men's fixtures are made first. Where a women's home fixture
   falls on a day its club's men are at home, `SharedGrounds.arranged` swaps it to the other side's ground, if that's
   free, drawing nothing. In a founded career's first season 36 of 540 women's fixtures clash anyway, because both

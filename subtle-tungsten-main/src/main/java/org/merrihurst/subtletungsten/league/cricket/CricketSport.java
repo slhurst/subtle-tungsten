@@ -3,7 +3,7 @@ package org.merrihurst.subtletungsten.league.cricket;
 import java.util.List;
 
 import org.merrihurst.subtletungsten.league.competition.PlayerChampionship;
-import org.merrihurst.subtletungsten.league.competition.PointsSystem;
+import org.merrihurst.subtletungsten.league.cricket.PointsSystem;
 import org.merrihurst.subtletungsten.league.groundspeople.Groundstaff;
 import org.merrihurst.subtletungsten.league.records.Feats;
 import org.merrihurst.subtletungsten.league.records.Matchups;

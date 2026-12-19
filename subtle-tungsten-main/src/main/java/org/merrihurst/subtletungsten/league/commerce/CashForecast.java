@@ -2,7 +2,6 @@ package org.merrihurst.subtletungsten.league.commerce;
 
 import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
-import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.league.finance.AttendanceModel;
 import org.merrihurst.subtletungsten.league.finance.BankLoan;
 import org.merrihurst.subtletungsten.league.finance.ClubFinances;
@@ -133,7 +132,8 @@ public final class CashForecast {
                 .mapToDouble(c -> c.crowd() / AttendanceModel.formatDraw(e.getKey()))).average();
         for (Fixture fixture : toCome) {
             CompetitionFormat format = fixture.format();
-            int days = CricketFormats.FOUR_DAY.equals(format) ? 3 : 1;
+            // A trip's nights: one for a day's event, and one fewer than its days for a longer one
+            int days = Math.max(1, format.traits().days() - 1);
             if (!career.sport().structure().hosts(fixture, club)) {
                 travel.merge(fixture.week(), days * tier.trip(), Long::sum);
                 continue;

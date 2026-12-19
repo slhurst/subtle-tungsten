@@ -1,7 +1,6 @@
 package org.merrihurst.subtletungsten.league.finance;
 
 import org.merrihurst.subtletungsten.model.Category;
-import org.merrihurst.subtletungsten.model.Weather;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 
 import java.util.Objects;
@@ -16,7 +15,7 @@ import java.util.Objects;
  * @param sky         the day's forecast, or {@code null} if it's not known
  * @param side        whose match it was, which its takings are posted as
  */
-public record HostedDay(int crowd, long ticketPrice, boolean cup, CompetitionFormat format, Weather.Sky sky,
+public record HostedDay(int crowd, long ticketPrice, boolean cup, CompetitionFormat format, Sky sky,
                         Category side) {
     public HostedDay {
         Objects.requireNonNull(format, "format");
@@ -26,7 +25,7 @@ public record HostedDay(int crowd, long ticketPrice, boolean cup, CompetitionFor
     /**
      * A day of the men's cricket.
      */
-    public HostedDay(int crowd, long ticketPrice, boolean cup, CompetitionFormat format, Weather.Sky sky) {
+    public HostedDay(int crowd, long ticketPrice, boolean cup, CompetitionFormat format, Sky sky) {
         this(crowd, ticketPrice, cup, format, sky, Category.MEN);
     }
 

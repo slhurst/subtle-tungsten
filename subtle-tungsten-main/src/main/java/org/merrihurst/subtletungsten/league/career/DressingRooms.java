@@ -6,7 +6,6 @@ import org.merrihurst.subtletungsten.league.market.PlayerValuation;
 import org.merrihurst.subtletungsten.league.squad.Candidate;
 import org.merrihurst.subtletungsten.league.squad.DressingRoom;
 import org.merrihurst.subtletungsten.league.squad.PlayerCondition;
-import org.merrihurst.subtletungsten.league.squad.SeasonDays;
 import org.merrihurst.subtletungsten.league.squad.Selection;
 import org.merrihurst.subtletungsten.league.world.ClubDirectory;
 import org.merrihurst.subtletungsten.model.league.Contract;
@@ -59,10 +58,10 @@ public final class DressingRooms {
         // the week's business is done before its fixtures, so nobody joins or leaves between them
         Integer clubCaptain = career.squads().desk().clubCaptain();
         boolean appointed = clubCaptain != null && squad.stream().anyMatch(m -> m.id() == clubCaptain.intValue());
-        for (Fixture fixture : mine.stream().sorted(Comparator.comparingInt(SeasonDays::start)).toList()) {
+        for (Fixture fixture : mine.stream().sorted(Comparator.comparingInt(career.sport().structure()::startDay)).toList()) {
             Set<Integer> played = results.get(fixture.id()).performances().stream()
                     .filter(p -> p.clubId() == me).map(PlayerPerformance::playerId).collect(Collectors.toSet());
-            int day = SeasonDays.start(fixture);
+            int day = career.sport().structure().startDay(fixture);
             Set<Integer> available = matchday
                     .candidates(me, fixture, career.squads().conditions()).stream()
                     .filter(c -> c.available() && fit(c, day)).map(c -> c.player().id()).collect(Collectors.toSet());

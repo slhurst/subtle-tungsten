@@ -4,7 +4,6 @@ import org.merrihurst.subtletungsten.league.career.UserEdit;
 import org.merrihurst.subtletungsten.league.commerce.TicketLimits;
 import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.Clubs;
-import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.league.finance.AttendanceModel;
 import org.merrihurst.subtletungsten.league.finance.Concessions;
 import org.merrihurst.subtletungsten.league.finance.MatchDay;
@@ -93,7 +92,7 @@ public final class TicketDesk {
     public static Career set(Career career, TicketPrices prices) {
         int club = UserEdit.club(career);
         TicketPrices usual = TicketPrices.usual(career.competition().divisions().get(club));
-        for (CompetitionFormat format : CricketFormats.ALL) {
+        for (CompetitionFormat format : career.sport().formats()) {
             long price = prices.price(format);
             long cheapest = TicketLimits.cheapest(usual.price(format));
             long dearest = TicketLimits.dearest(usual.price(format));
@@ -112,7 +111,7 @@ public final class TicketDesk {
      * @return the format's name as it starts a sentence
      */
     public static String label(CompetitionFormat format) {
-        return CricketFormats.pick(format, "Four-day", "One-day", "T20");
+        return format.traits().label();
     }
 
     /**
@@ -128,7 +127,7 @@ public final class TicketDesk {
         int capacity = names.capacity(club);
         List<Double> fills = career.money().fills().getOrDefault(club, List.of());
         List<FormatReport> formats = new ArrayList<>();
-        for (CompetitionFormat format : CricketFormats.ALL) {
+        for (CompetitionFormat format : career.sport().formats()) {
             formats.add(formatReport(format, prices.price(format), usual.price(format), support, capacity));
         }
         return new Report(prices, career.money().commerce().chosenPrices().containsKey(club),

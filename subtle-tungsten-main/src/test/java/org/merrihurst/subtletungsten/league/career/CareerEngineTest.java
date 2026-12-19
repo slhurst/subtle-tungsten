@@ -298,7 +298,7 @@ class CareerEngineTest {
         Match unhurt = simulator.simulate(setup).match();
         Match hurtInIt = simulator.simulate(setup).match();
         hurtInIt.getLatestInnings().injure(Cricketer.player(hurt));
-        int day = org.merrihurst.subtletungsten.league.squad.SeasonDays.start(fixture);
+        int day = org.merrihurst.subtletungsten.league.cricket.SeasonDays.start(fixture);
 
         Career after = ENGINE.advance(linked, Worlds.own(ENGINE).seen(_ -> Optional.of(hurtInIt))).career();
         Career otherwise = ENGINE.advance(linked, Worlds.own(ENGINE).seen(_ -> Optional.of(unhurt))).career();

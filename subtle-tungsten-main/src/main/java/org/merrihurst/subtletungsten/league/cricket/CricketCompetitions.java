@@ -149,6 +149,16 @@ public final class CricketCompetitions implements CompetitionStructure {
     }
 
     @Override
+    public int cupWeek(int round) {
+        return CricketCalendar.cupWeek(round);
+    }
+
+    @Override
+    public List<Integer> days(Fixture fixture) {
+        return CricketCalendar.days(fixture);
+    }
+
+    @Override
     public OptionalInt host(Fixture fixture) {
         return fixture.neutralVenue() ? OptionalInt.empty() : OptionalInt.of(Sides.home(fixture));
     }

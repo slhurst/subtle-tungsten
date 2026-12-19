@@ -1,7 +1,5 @@
 package org.merrihurst.subtletungsten.league.finance;
 
-import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
-import org.merrihurst.subtletungsten.model.Weather;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 
 import java.time.DayOfWeek;
@@ -93,7 +91,7 @@ public final class AttendanceModel {
         if (match.cup()) {
             demand *= 1.1;
         }
-        if (match.floodlights() && !CricketFormats.FOUR_DAY.equals(match.format())) {
+        if (match.floodlights() && !match.format().traits().multiDay()) {
             demand *= 1.15;
         }
         return demand;
@@ -138,12 +136,13 @@ public final class AttendanceModel {
     }
 
     /**
-     * @return the day of a format that prices are judged by: a Saturday T20, a Sunday one-day match, and the first day
-     * of a four-day match in midweek, between a club and one like it
+     * @return the day of a format that prices are judged by, the format's {@link CompetitionFormat.Traits#pricedOn}:
+     * in cricket a Saturday T20, a Sunday one-day match, and the first day of a four-day match in midweek, between a
+     * club and one like it
      */
     public static MatchDay typicalDay(CompetitionFormat format, Support support, long price, int capacity) {
         MatchDay day = MatchDay.of(format, support, support, price, capacity);
-        return CricketFormats.T20.equals(format) ? day.withDay(DayOfWeek.SATURDAY, false) : day;
+        return day.withDay(format.traits().pricedOn(), false);
     }
 
     /**
@@ -180,14 +179,14 @@ public final class AttendanceModel {
      * @return how many a format draws against a T20, on an ordinary day of it
      */
     public static double formatDraw(CompetitionFormat format) {
-        return CricketFormats.pick(format, 0.25, 0.7, 1.0);
+        return format.traits().crowdDraw();
     }
 
     private static double formatFactor(MatchDay match) {
-        if (!match.format().equals(CricketFormats.FOUR_DAY)) {
+        if (!match.format().traits().multiDay()) {
             return formatDraw(match.format());
         }
-        double factor = formatDraw(CricketFormats.FOUR_DAY) * FOUR_DAY_PROFILE[Math.min(match.dayOfMatch(), FOUR_DAY_PROFILE.length - 1)];
+        double factor = formatDraw(match.format()) * FOUR_DAY_PROFILE[Math.min(match.dayOfMatch(), FOUR_DAY_PROFILE.length - 1)];
         return match.lastDay() && !match.resultPossible() ? factor * DEAD_LAST_DAY : factor;
     }
 
@@ -203,8 +202,8 @@ public final class AttendanceModel {
     }
 
     private static double weatherFactor(MatchDay match) {
-        double sky = match.forecast() == Weather.Sky.CLEAR ? 1.1
-                : match.forecast() == Weather.Sky.OVERCAST ? 0.85 : 1;
+        double sky = match.forecast() == Sky.CLEAR ? 1.1
+                : match.forecast() == Sky.OVERCAST ? 0.85 : 1;
         return sky * (1 - 0.5 * match.rainChance());
     }
 

@@ -6,7 +6,7 @@ package org.merrihurst.subtletungsten.league.squad;
  *
  * @param form        rolling form, in the sport's rating points
  * @param load        carried tiredness, in the sport's measure of effort
- * @param asOfDay     the day of the season (see {@link SeasonDays}) that form and load are as of
+ * @param asOfDay     the day of the season (numbered from 0 on its first Monday) that form and load are as of
  * @param fitFromDay  the first day the player is fit again; no later than {@code asOfDay} if they aren't injured
  * @param appearances the fixtures played this season, which the winter's development counts
  * @param captained   the fixtures of those in which they captained their side, which the winter counts as experience

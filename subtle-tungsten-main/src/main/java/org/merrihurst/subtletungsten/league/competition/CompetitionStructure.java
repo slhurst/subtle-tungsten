@@ -8,10 +8,12 @@ import java.util.function.IntFunction;
 import java.util.function.IntUnaryOperator;
 import java.util.function.ToDoubleFunction;
 import java.util.random.RandomGenerator;
+import java.util.stream.IntStream;
 
 import org.merrihurst.subtletungsten.league.finance.GroundRequirement;
 import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.Club;
+import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
@@ -74,6 +76,35 @@ public interface CompetitionStructure {
                                  List<Integer> outside, Map<Division, List<Integer>> members, long firstFixtureId,
                                  RandomGenerator random) {
         throw new IllegalStateException("There's no cup to draw a round " + round + " of");
+    }
+
+    /**
+     * @param round the cup's round as a fixture has it, from 1
+     * @return the week the round is played in
+     * @throws IllegalStateException for a sport with no cup, as {@link #drawCup} does
+     */
+    default int cupWeek(int round) {
+        throw new IllegalStateException("There's no cup to play a round " + round + " of");
+    }
+
+    /**
+     * Numbers the event's days from 0 on the season's first Monday, so that rest between events can be counted and
+     * events put in the order they're played.
+     *
+     * @return the event's days, the first of them first: unless the sport says otherwise, as many as its format lasts
+     * from the format's usual day of its week
+     */
+    default List<Integer> days(Fixture fixture) {
+        CompetitionFormat.Traits traits = fixture.format().traits();
+        int first = (fixture.week() - 1) * 7 + traits.usualDay().getValue() - 1;
+        return IntStream.range(first, first + traits.days()).boxed().toList();
+    }
+
+    /**
+     * @return the event's first day ({@link #days})
+     */
+    default int startDay(Fixture fixture) {
+        return days(fixture).getFirst();
     }
 
     /**
