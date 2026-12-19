@@ -70,7 +70,7 @@ public final class YoungPlayers {
      */
     public LeaguePlayer stopgap(Origin origin, Category category, boolean keeper, int ability, Set<String> taken,
                                 int id, RandomGenerator random) {
-        PlayerRole role = keeper ? PlayerRole.WICKETKEEPER : PlayerGenerator.randomRole(random);
+        Role role = keeper ? players.athletes().specialist() : players.athletes().youngster(random);
         int age = Draws.between(STOPGAP_YOUNGEST, STOPGAP_OLDEST, random);
         LeaguePlayer made = players.generate(id, new PlayerBrief(role, Nationality.home(origin.welsh()),
                 origin.region(), age, PlayerGenerator.strengthFor(ability, age)), category, taken, random);
@@ -80,7 +80,7 @@ public final class YoungPlayers {
 
     private LeaguePlayer youngPlayer(Origin origin, YoungPlayerGenerator.Prospect prospect, Category category,
                                      Set<String> taken, int id, RandomGenerator random) {
-        PlayerRole role = PlayerGenerator.randomRole(random);
+        Role role = players.athletes().youngster(random);
         Nationality nationality = Nationality.home(origin.welsh());
         int strength = PlayerGenerator.strengthFor(prospect.ability(), prospect.age());
         LeaguePlayer made = players.generate(id, new PlayerBrief(role, nationality, origin.region(), prospect.age(),

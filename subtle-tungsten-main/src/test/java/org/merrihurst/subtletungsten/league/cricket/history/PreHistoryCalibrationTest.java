@@ -14,7 +14,7 @@ import org.merrihurst.subtletungsten.league.versus.Outcome;
 import org.merrihurst.subtletungsten.league.world.Nationality;
 import org.merrihurst.subtletungsten.league.world.PlayerBrief;
 import org.merrihurst.subtletungsten.league.world.PlayerGenerator;
-import org.merrihurst.subtletungsten.league.world.PlayerRole;
+import org.merrihurst.subtletungsten.league.cricket.PlayerRole;
 import org.merrihurst.subtletungsten.model.ground.Boundary;
 import org.merrihurst.subtletungsten.model.ground.MatchGround;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;

@@ -3,7 +3,7 @@ package org.merrihurst.subtletungsten.league.cricket;
 import org.merrihurst.subtletungsten.league.world.AthleteGenerator;
 import org.merrihurst.subtletungsten.league.world.Draws;
 import org.merrihurst.subtletungsten.league.world.PlayerBrief;
-import org.merrihurst.subtletungsten.league.world.PlayerRole;
+import org.merrihurst.subtletungsten.league.world.Role;
 import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.Athlete;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
@@ -15,6 +15,9 @@ import org.merrihurst.subtletungsten.model.players.FieldingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.springframework.stereotype.Component;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.random.RandomGenerator;
 
 /**
@@ -32,7 +35,7 @@ public final class CricketAthletes implements AthleteGenerator {
     @Override
     public Athlete athlete(int id, String name, PlayerBrief brief, int level, Category category,
                            RandomGenerator random) {
-        PlayerRole role = brief.role();
+        PlayerRole role = (PlayerRole) brief.role();
         boolean bats = role == PlayerRole.BATTER || role == PlayerRole.WICKETKEEPER || role == PlayerRole.ALL_ROUNDER;
         boolean bowls = role == PlayerRole.PACE_BOWLER || role == PlayerRole.SPINNER || role == PlayerRole.ALL_ROUNDER;
         int batting = switch (role) {
@@ -129,5 +132,54 @@ public final class CricketAthletes implements AthleteGenerator {
 
     private static int rating(double mean, double deviation, RandomGenerator random) {
         return Math.clamp(Draws.around(mean, deviation, random), 1, 99);
+    }
+
+    /**
+     * Two keepers, seven batters, two all-rounders, five quicks and two spinners.
+     */
+    private static final List<Role> ROSTER = roster(2, 7, 2, 5, 2);
+
+    private static List<Role> roster(int keepers, int batters, int allRounders, int quicks, int spinners) {
+        List<Role> roles = new ArrayList<>();
+        roles.addAll(Collections.nCopies(keepers, PlayerRole.WICKETKEEPER));
+        roles.addAll(Collections.nCopies(batters, PlayerRole.BATTER));
+        roles.addAll(Collections.nCopies(allRounders, PlayerRole.ALL_ROUNDER));
+        roles.addAll(Collections.nCopies(quicks, PlayerRole.PACE_BOWLER));
+        roles.addAll(Collections.nCopies(spinners, PlayerRole.SPINNER));
+        return List.copyOf(roles);
+    }
+
+    @Override
+    public List<Role> roster() {
+        return ROSTER;
+    }
+
+    @Override
+    public int specialists() {
+        return 2;
+    }
+
+    @Override
+    public Role filling(RandomGenerator random) {
+        int draw = random.nextInt(20);
+        return draw < 8 ? PlayerRole.BATTER
+                : draw < 14 ? PlayerRole.PACE_BOWLER
+                : draw < 17 ? PlayerRole.SPINNER
+                : PlayerRole.ALL_ROUNDER;
+    }
+
+    @Override
+    public Role youngster(RandomGenerator random) {
+        int draw = random.nextInt(20);
+        return draw < 7 ? PlayerRole.BATTER
+                : draw < 9 ? PlayerRole.WICKETKEEPER
+                : draw < 12 ? PlayerRole.ALL_ROUNDER
+                : draw < 17 ? PlayerRole.PACE_BOWLER
+                : PlayerRole.SPINNER;
+    }
+
+    @Override
+    public Role specialist() {
+        return PlayerRole.WICKETKEEPER;
     }
 }

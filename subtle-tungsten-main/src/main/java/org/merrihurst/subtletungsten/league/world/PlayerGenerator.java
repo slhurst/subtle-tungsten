@@ -58,7 +58,7 @@ public final class PlayerGenerator {
      */
     public LeaguePlayer youth(int id, Region region, boolean welsh, int strength, Set<String> taken,
                               RandomGenerator random) {
-        PlayerRole role = randomRole(random);
+        Role role = athletes.youngster(random);
         Nationality nationality = Nationality.home(welsh);
         int age = Draws.between(YOUNGEST, OLDEST_YOUTH, random);
         return generate(id, new PlayerBrief(role, nationality, region, age,
@@ -66,15 +66,10 @@ public final class PlayerGenerator {
     }
 
     /**
-     * @return the sort of player a club's youth system turns out, in the proportions of a squad
+     * @return the sport's way of making up a player's attributes, and the roles a squad is made of
      */
-    static PlayerRole randomRole(RandomGenerator random) {
-        int draw = random.nextInt(20);
-        return draw < 7 ? PlayerRole.BATTER
-                : draw < 9 ? PlayerRole.WICKETKEEPER
-                : draw < 12 ? PlayerRole.ALL_ROUNDER
-                : draw < 17 ? PlayerRole.PACE_BOWLER
-                : PlayerRole.SPINNER;
+    public AthleteGenerator athletes() {
+        return athletes;
     }
 
     /**

@@ -3,7 +3,6 @@ package org.merrihurst.subtletungsten.league.cricket;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.world.Nationality;
 import org.merrihurst.subtletungsten.league.world.PlayerBrief;
-import org.merrihurst.subtletungsten.league.world.PlayerRole;
 import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.Athlete;
 import org.merrihurst.subtletungsten.model.league.NamedAthlete;
@@ -13,7 +12,11 @@ import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.FieldingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
 
+import java.util.List;
+import java.util.Map;
 import java.util.SplittableRandom;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -22,6 +25,31 @@ class CricketAthletesTest {
 
     private static final PlayerBrief QUICK = new PlayerBrief(PlayerRole.PACE_BOWLER, Nationality.ENGLISH, Region.NORTH,
             25, 70);
+
+    @Test
+    void aRosterStartsWithItsTwoKeepersAndHoldsEveryRole() {
+        CricketAthletes athletes = CricketAthletes.INSTANCE;
+        assertEquals(2, athletes.specialists());
+        assertEquals(List.of(PlayerRole.WICKETKEEPER, PlayerRole.WICKETKEEPER), athletes.roster().subList(0, 2));
+        Map<Object, Long> counts = athletes.roster().stream()
+                .collect(Collectors.groupingBy(role -> role, Collectors.counting()));
+        assertEquals(Map.of(PlayerRole.WICKETKEEPER, 2L, PlayerRole.BATTER, 7L, PlayerRole.ALL_ROUNDER, 2L,
+                PlayerRole.PACE_BOWLER, 5L, PlayerRole.SPINNER, 2L), counts);
+        assertEquals(PlayerRole.WICKETKEEPER, athletes.specialist());
+    }
+
+    @Test
+    void aSquadFillsAndAYouthSystemProducesRolesInTheirProportions() {
+        SplittableRandom random = new SplittableRandom(3);
+        Map<Object, Long> filled = Stream.generate(() -> CricketAthletes.INSTANCE.filling(random)).limit(2000)
+                .collect(Collectors.groupingBy(role -> role, Collectors.counting()));
+        // Eight in twenty batters, six quicks, three spinners and three all-rounders, and never a keeper
+        assertEquals(null, filled.get(PlayerRole.WICKETKEEPER));
+        assertEquals(800, filled.get(PlayerRole.BATTER), 80);
+        Map<Object, Long> young = Stream.generate(() -> CricketAthletes.INSTANCE.youngster(random)).limit(2000)
+                .collect(Collectors.groupingBy(role -> role, Collectors.counting()));
+        assertEquals(200, young.get(PlayerRole.WICKETKEEPER), 50);
+    }
 
     @Test
     void aWomanIsDrawnWithTheNumbersAManWouldBe() {

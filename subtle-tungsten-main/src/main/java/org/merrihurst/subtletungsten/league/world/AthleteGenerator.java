@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.league.world;
 import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.Athlete;
 
+import java.util.List;
 import java.util.random.RandomGenerator;
 
 /**
@@ -27,4 +28,31 @@ public interface AthleteGenerator {
      * of. It needn't be {@link Athlete#ability}, which is how the market sees the whole player
      */
     int mainAbility(Athlete athlete);
+
+    /**
+     * @return the roles every club's roster has, whatever its size, its specialists first
+     */
+    List<Role> roster();
+
+    /**
+     * @return how many of the {@link #roster} come first as specialists, whom a club keeps home-grown and never makes
+     * its star, as cricket's two wicketkeepers
+     */
+    int specialists();
+
+    /**
+     * Draws the role of a player a roster takes on beyond the {@link #roster}, in the proportions a squad wants more of.
+     */
+    Role filling(RandomGenerator random);
+
+    /**
+     * Draws the role of a player a club's youth system turns out, or of a stopgap, in a squad's proportions.
+     */
+    Role youngster(RandomGenerator random);
+
+    /**
+     * @return the role of a player a side can't be without, which a club short of one signs a stopgap for, as a
+     * wicketkeeper
+     */
+    Role specialist();
 }

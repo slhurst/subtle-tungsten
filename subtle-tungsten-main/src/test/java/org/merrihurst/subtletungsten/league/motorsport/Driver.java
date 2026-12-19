@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.league.motorsport;
 
 import java.util.List;
 
+import org.merrihurst.subtletungsten.league.world.Role;
 import org.merrihurst.subtletungsten.model.league.Athlete;
 import org.merrihurst.subtletungsten.model.league.SquadPlace;
 
@@ -12,9 +13,10 @@ import org.merrihurst.subtletungsten.model.league.SquadPlace;
 record Driver(String name, int pace, int racecraft) implements Athlete {
 
     /**
-     * The one place in a team's squad: two race seats and a reserve are three drivers.
+     * The one place in a team's squad, and the one role a driver is made up for: two race seats and a reserve are
+     * three drivers.
      */
-    enum Seat implements SquadPlace {
+    enum Seat implements SquadPlace, Role {
         DRIVER;
 
         @Override

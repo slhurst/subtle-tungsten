@@ -17,11 +17,6 @@ import java.util.random.RandomGenerator;
  * rest that a legal XI can always be picked.
  */
 final class RosterGenerator {
-    /**
-     * The players every roster has, keepers first: 2 keepers, 7 batters, 2 all-rounders, 5 quicks and 2 spinners.
-     */
-    private static final List<PlayerRole> CORE = core();
-    private static final int KEEPERS = 2;
     private static final int LONGEST_CONTRACT = 4;
     /** How much stronger a club's best player usually is than the rest, so the best of a low division stand out. */
     private static final int STAR = 15;
@@ -35,22 +30,6 @@ final class RosterGenerator {
 
     RosterGenerator(PlayerGenerator players) {
         this.players = players;
-    }
-
-    private static List<PlayerRole> core() {
-        List<PlayerRole> roles = new ArrayList<>();
-        add(roles, PlayerRole.WICKETKEEPER, KEEPERS);
-        add(roles, PlayerRole.BATTER, 7);
-        add(roles, PlayerRole.ALL_ROUNDER, 2);
-        add(roles, PlayerRole.PACE_BOWLER, 5);
-        add(roles, PlayerRole.SPINNER, 2);
-        return List.copyOf(roles);
-    }
-
-    private static void add(List<PlayerRole> roles, PlayerRole role, int count) {
-        for (int i = 0; i < count; i++) {
-            roles.add(role);
-        }
     }
 
     /**
@@ -80,26 +59,24 @@ final class RosterGenerator {
      */
     ClubRoster generate(int clubId, Region region, boolean welsh, Standard standard, boolean professional,
                         Category category, int season, int firstId, Set<String> taken, RandomGenerator random) {
-        List<PlayerRole> roles = new ArrayList<>(CORE);
+        AthleteGenerator athletes = players.athletes();
+        int specialists = athletes.specialists();
+        List<Role> roles = new ArrayList<>(athletes.roster());
         int size = Draws.between(standard.smallest(), standard.largest(), random);
         while (roles.size() < size) {
-            int draw = random.nextInt(20);
-            roles.add(draw < 8 ? PlayerRole.BATTER
-                    : draw < 14 ? PlayerRole.PACE_BOWLER
-                    : draw < 17 ? PlayerRole.SPINNER
-                    : PlayerRole.ALL_ROUNDER);
+            roles.add(athletes.filling(random));
         }
 
         boolean[] overseas = new boolean[size];
         int imports = Draws.between(standard.fewestOverseas(), standard.mostOverseas(), random);
         while (imports > 0) {
-            int index = Draws.between(KEEPERS, size - 1, random);
+            int index = Draws.between(specialists, size - 1, random);
             if (!overseas[index]) {
                 overseas[index] = true;
                 imports--;
             }
         }
-        int star = Draws.between(KEEPERS, size - 1, random);
+        int star = Draws.between(specialists, size - 1, random);
         double clubStrength = standard.strength() + 2.5 * random.nextGaussian();
 
         List<LeaguePlayer> squad = new ArrayList<>();
