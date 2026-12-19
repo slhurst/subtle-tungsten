@@ -4,6 +4,8 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.OptionalInt;
+import java.util.function.IntFunction;
 import java.util.function.ToDoubleFunction;
 import java.util.random.RandomGenerator;
 
@@ -65,6 +67,19 @@ final class RaceCalendar implements CompetitionStructure {
                                  List<Fixture> fixtures, Collection<FixtureResult> results,
                                  Map<Integer, Division> next) {
         return before;
+    }
+
+    /**
+     * A race belongs to the calendar, at a circuit of its own, so no team hosts it.
+     */
+    @Override
+    public OptionalInt host(Fixture fixture) {
+        return OptionalInt.empty();
+    }
+
+    @Override
+    public String billing(Fixture fixture, IntFunction<String> names) {
+        return fixture.division().label() + ", round " + fixture.week();
     }
 
     @Override
