@@ -66,8 +66,8 @@ public record WeekAccounts(int season, int week, Division division, List<Contrac
                 travelDays, other, assets, groundsperson, popularity);
     }
 
-    public WeekAccounts withCricket(List<HostedDay> newHomeDays, int newTravelDays) {
-        return new WeekAccounts(season, week, division, contracts, staff, ground, sponsorships, newHomeDays,
+    public WeekAccounts withCricket(List<HostedDay> newHostedDays, int newTravelDays) {
+        return new WeekAccounts(season, week, division, contracts, staff, ground, sponsorships, newHostedDays,
                 newTravelDays, other, assets, groundsperson, popularity);
     }
 

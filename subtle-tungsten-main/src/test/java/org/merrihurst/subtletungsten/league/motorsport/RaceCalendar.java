@@ -92,6 +92,14 @@ final class RaceCalendar implements CompetitionStructure {
     }
 
     /**
+     * There's no cup, so nothing asks its name.
+     */
+    @Override
+    public String cupName(Category category) {
+        throw new UnsupportedOperationException("A ladder of series has no cup");
+    }
+
+    /**
      * A race is at a circuit of the calendar's, which belongs to no team.
      */
     @Override
