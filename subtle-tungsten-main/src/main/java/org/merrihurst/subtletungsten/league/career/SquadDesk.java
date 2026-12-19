@@ -1,6 +1,5 @@
 package org.merrihurst.subtletungsten.league.career;
 
-import org.merrihurst.subtletungsten.league.cricket.CricketConditioning;
 import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.league.cricket.Role;
 import org.merrihurst.subtletungsten.league.cricket.SquadSelector;
@@ -135,7 +134,7 @@ public final class SquadDesk {
         boolean borrowed = contract.clubId() != clubId;
         return new Row(player, contract, Role.of(Cricketer.player(player)), PlayerValuation.ability(player), borrowed,
                 !borrowed && contract.expirySeason() <= career.season(), (int) Math.round(condition.form()),
-                tiredness(condition.load()), CricketConditioning.INSTANCE.risk(player, condition.load()),
+                tiredness(condition.load()), career.sport().conditioning().risk(player, condition.load()),
                 contract.fullTime() || free.getOrDefault(player.id(), true), condition.weeksOut(day),
                 confidence(condition.confidence()));
     }
@@ -173,7 +172,7 @@ public final class SquadDesk {
      * @return the side the computer would pick for the user's fixture
      */
     public Selection suggest(Career career, Fixture fixture) {
-        return SquadSelector.select(candidates(career, fixture), fixture);
+        return career.sport().lineUp().select(candidates(career, fixture), fixture);
     }
 
     /**
@@ -268,7 +267,7 @@ public final class SquadDesk {
         List<Candidate> roster = candidates(career, fixture);
         Set<Integer> reserve = new HashSet<>(reserves);
         reserve.removeAll(batting);
-        Selection computer = SquadSelector.select(roster, fixture);
+        Selection computer = career.sport().lineUp().select(roster, fixture);
         List<Integer> squad = new ArrayList<>(batting);
         squad.addAll(roster.stream().map(c -> c.player().id()).filter(reserve::contains).toList());
         // The squad needs a minimum, which the computer's order of those ready to play makes up

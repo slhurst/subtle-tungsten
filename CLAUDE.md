@@ -117,7 +117,10 @@ ball calculator profiles.
   (`CareerPages.Menu.glossary`), and its ratings, figures and table columns from the sport's `StatBook` and
   `TableRules`; `CareerWordsTest` fails on any cricket word in such a page's template. A feature only
   cricket has keeps its state in a slot of the career's (`league.extension.Extension`, `Career.extension`), not in a
-  component of its own; a save reads back only the slots `CricketExtensions` lists.
+  component of its own; a save reads back only the slots its sport lists.
+  A career is founded with a `league.sport.Sport` (cricket's is `league.cricket.CricketSport.SPORT`, also the Spring bean)
+  holding the sport's rules, and the core asks `career.sport()` for them rather than naming cricket's. The sport isn't
+  saved: `CareerMapper` gives a career it reads back the app's.
   A career's player (`LeaguePlayer`) holds an `Athlete` the career doesn't look inside; cricket's is
   `league.cricket.Cricketer`, and cricket's code reaches the `Player` through `Cricketer.player`. `league.cricket` is
   cricket's side of the career's seams, so `CouplingTest` lets it use cricket. A mapper that reads a part of a career

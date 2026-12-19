@@ -126,7 +126,7 @@ class SeasonReviewTest {
         List<SeasonReview.Row> top = review.tables().get(CountyPyramid.ONE);
         assertEquals(1, top.getFirst().position());
         assertEquals(tables.get(CountyPyramid.ONE).standings().getFirst().clubId(), top.getFirst().clubId());
-        assertEquals(CAREER.competition().members().get(CountyPyramid.ONE).size(), top.size());
+        assertEquals(CAREER.competition().members(CountyPyramid.PYRAMID).get(CountyPyramid.ONE).size(), top.size());
     }
 
     @Test

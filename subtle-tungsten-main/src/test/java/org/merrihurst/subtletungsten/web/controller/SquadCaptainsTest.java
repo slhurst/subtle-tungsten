@@ -5,6 +5,7 @@ import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.SquadDesk;
 import org.merrihurst.subtletungsten.league.career.UserMarket;
 import org.merrihurst.subtletungsten.league.career.Worlds;
+import org.merrihurst.subtletungsten.league.cricket.CricketSport;
 import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.model.players.Team;
@@ -38,7 +39,7 @@ class SquadCaptainsTest {
         int other = career.market().contracts().stream().filter(c -> c.clubId() != 18).findFirst().orElseThrow()
                 .clubId();
         Career appointed = DESK.appoint(career, lent);
-        var loan = new UserMarket(Worlds.CLUBS).lendOut(appointed, lent, other, 100, 0, 10, true);
+        var loan = new UserMarket(Worlds.CLUBS, CricketSport.SPORT).lendOut(appointed, lent, other, 100, 0, 10, true);
         assertTrue(loan.done(), loan.message());
         SquadDesk.SquadView view = DESK.squad(loan.career());
         LeaguePlayer captain = DESK.clubCaptain(loan.career(), view).orElseThrow();

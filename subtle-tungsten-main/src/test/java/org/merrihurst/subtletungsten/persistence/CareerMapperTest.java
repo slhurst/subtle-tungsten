@@ -13,7 +13,7 @@ import org.merrihurst.subtletungsten.league.records.Feat;
 import org.merrihurst.subtletungsten.league.records.Matchups;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.career.Career;
-import org.merrihurst.subtletungsten.league.career.CricketExtensions;
+import org.merrihurst.subtletungsten.league.cricket.CricketSport;
 import org.merrihurst.subtletungsten.league.career.Worlds;
 import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.extension.Extension;
@@ -50,6 +50,14 @@ class CareerMapperTest {
         assertTrue(snapshot.seasonStart(), "it's the pre-season");
         Career read = CareerMapper.decode(snapshot);
         assertEquals(career, read);
+    }
+
+    @Test
+    void aCareersSportIsntSavedButGivenBack() {
+        Career career = Worlds.founded();
+        StoredSnapshot snapshot = CareerMapper.encode(career);
+        assertFalse(CareerMapper.decompress(snapshot.data()).contains("\"sport\""));
+        assertSame(CricketSport.SPORT, CareerMapper.decode(snapshot).sport());
     }
 
     @Test
@@ -306,8 +314,8 @@ class CareerMapperTest {
 
     @Test
     void everyFeatureOfACricketCareerHasAKeyOfItsOwn() {
-        assertEquals(CricketExtensions.ALL.size(),
-                CricketExtensions.ALL.stream().map(Extension::key).distinct().count());
+        assertEquals(CricketSport.SPORT.extensions().size(),
+                CricketSport.SPORT.extensions().stream().map(Extension::key).distinct().count());
     }
 
     @Test

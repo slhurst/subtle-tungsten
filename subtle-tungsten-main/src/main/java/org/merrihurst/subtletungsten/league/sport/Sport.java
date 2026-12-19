@@ -1,0 +1,56 @@
+package org.merrihurst.subtletungsten.league.sport;
+
+import java.util.List;
+import java.util.Objects;
+
+import org.merrihurst.subtletungsten.league.competition.TableRules;
+import org.merrihurst.subtletungsten.league.extension.Extension;
+import org.merrihurst.subtletungsten.league.squad.Conditioning;
+import org.merrihurst.subtletungsten.league.squad.LineUp;
+import org.merrihurst.subtletungsten.league.squad.PlayerModel;
+import org.merrihurst.subtletungsten.league.world.AthleteGenerator;
+import org.merrihurst.subtletungsten.model.league.Pyramid;
+
+/**
+ * A sport's rules, as the career's core asks them: what a career is founded with, so that the core reaches a sport's
+ * answers through it rather than naming them. It holds only rules that keep nothing between calls; what plays a
+ * sport's events, or earns its clubs money, needs the app's data and is wired into the engine beside it.
+ * <p>
+ * A career carries its sport ({@link org.merrihurst.subtletungsten.league.career.Career#sport}), which isn't saved:
+ * the app knows which sport it plays and gives it back to a career it reads. A motorsport's would hold a ladder of
+ * series as its pyramid, a championship's points as its table, two drivers and a reserve as its line-up, and a car's
+ * development among its extensions.
+ *
+ * @param name       what the sport is called, for messages
+ * @param pyramid    the divisions a career's clubs play in
+ * @param table      how a division's table is counted and its ties broken
+ * @param players    how a player develops and ages
+ * @param conditioning what playing does to a player's form, tiredness and fitness
+ * @param lineUp     whom a side fields
+ * @param athletes   how a new player's attributes are made up
+ * @param statBook   which of a player's figures the pages show
+ * @param glossary   the words the pages borrow
+ * @param extensions the sport's own state on a career, every slot a save may hold
+ */
+public record Sport(String name, Pyramid pyramid, TableRules table, PlayerModel players, Conditioning conditioning,
+                    LineUp lineUp, AthleteGenerator athletes, StatBook statBook, Glossary glossary,
+                    List<Extension<?>> extensions) {
+
+    public Sport {
+        Objects.requireNonNull(name, "name");
+        Objects.requireNonNull(pyramid, "pyramid");
+        Objects.requireNonNull(table, "table");
+        Objects.requireNonNull(players, "players");
+        Objects.requireNonNull(conditioning, "conditioning");
+        Objects.requireNonNull(lineUp, "lineUp");
+        Objects.requireNonNull(athletes, "athletes");
+        Objects.requireNonNull(statBook, "statBook");
+        Objects.requireNonNull(glossary, "glossary");
+        extensions = List.copyOf(extensions);
+    }
+
+    @Override
+    public String toString() {
+        return name;
+    }
+}

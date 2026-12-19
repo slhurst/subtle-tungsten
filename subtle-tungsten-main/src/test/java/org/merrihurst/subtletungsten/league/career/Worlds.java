@@ -6,6 +6,7 @@ import org.merrihurst.subtletungsten.engine.RainForecast;
 import org.merrihurst.subtletungsten.league.cricket.CricketAthletes;
 import org.merrihurst.subtletungsten.league.cricket.CricketLineUp;
 import org.merrihurst.subtletungsten.league.cricket.CricketPlayerModel;
+import org.merrihurst.subtletungsten.league.cricket.CricketSport;
 import org.merrihurst.subtletungsten.league.cricket.FixtureSimulator;
 import org.merrihurst.subtletungsten.league.cricket.history.PreHistory;
 import org.merrihurst.subtletungsten.league.cricket.history.PreHistoryBeginnings;
@@ -50,7 +51,7 @@ public final class Worlds {
      * are the given player's.
      */
     private static CareerEngine engine(PlayerGenerator players, ComputerChoices computer, EventPlayer events) {
-        return new CareerEngine(CLUBS, new org.merrihurst.subtletungsten.league.world.YoungPlayers(players), MODEL,
+        return new CareerEngine(CLUBS, new org.merrihurst.subtletungsten.league.world.YoungPlayers(players), CricketSport.SPORT,
                 new WorldGenerator(players),
                 new FixtureSimulator(new RainForecast()), events,
                 new PreHistoryBeginnings(new PreHistory(players), CLUBS), computer, new UserClubChoices(computer));

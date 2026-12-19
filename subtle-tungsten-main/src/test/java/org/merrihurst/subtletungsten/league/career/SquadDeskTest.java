@@ -1,14 +1,15 @@
 package org.merrihurst.subtletungsten.league.career;
 
 import org.merrihurst.subtletungsten.league.cricket.CricketLineUp;
+import org.merrihurst.subtletungsten.league.cricket.CricketSport;
 import org.merrihurst.subtletungsten.league.cricket.Cricketer;
-import org.merrihurst.subtletungsten.model.players.Team;
-import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.squad.Candidate;
+import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.squad.PlayerCondition;
 import org.merrihurst.subtletungsten.league.squad.Selection;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.players.Player;
+import org.merrihurst.subtletungsten.model.players.Team;
 
 import java.util.HashSet;
 import java.util.List;
@@ -303,7 +304,7 @@ class SquadDeskTest {
         int other = career.market().contracts().stream().filter(c -> c.clubId() != 18).findFirst().orElseThrow()
                 .clubId();
         Career appointed = DESK.appoint(career, lent);
-        var loan = new UserMarket(Worlds.CLUBS).lendOut(appointed, lent, other, 100, 0, 10, true);
+        var loan = new UserMarket(Worlds.CLUBS, CricketSport.SPORT).lendOut(appointed, lent, other, 100, 0, 10, true);
         assertTrue(loan.done(), loan.message());
         assertEquals(lent, DESK.clubCaptain(loan.career()).orElseThrow().id(), "still the club's");
         assertSame(loan.career(), DESK.appoint(loan.career(), lent), "keeping them while they're away is no change");
@@ -313,7 +314,7 @@ class SquadDeskTest {
         // Back from the loan, they lead the side they play in
         // A loan can be ended from the week after it was made
         Career later = loan.career().at(loan.career().season(), loan.career().week() + 1);
-        var back = new UserMarket(Worlds.CLUBS).recall(later, lent);
+        var back = new UserMarket(Worlds.CLUBS, CricketSport.SPORT).recall(later, lent);
         assertTrue(back.done(), back.message());
         Fixture next = DESK.nextFixture(back.career()).orElseThrow();
         Selection suggested = DESK.suggest(back.career(), next);

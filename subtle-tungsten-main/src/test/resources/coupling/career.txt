@@ -14,11 +14,7 @@ league.career -> engine.moment.SeasonDirector
 league.career -> engine.moment.SeasonScene
 league.career -> engine.moment.Stakes
 league.career -> engine.moment.Stands
-league.career -> league.cricket.CountyPyramid
-league.career -> league.cricket.CricketConditioning
 league.career -> league.cricket.CricketLineUp
-league.career -> league.cricket.CricketStatBook
-league.career -> league.cricket.CricketTable
 league.career -> league.cricket.Cricketer
 league.career -> league.cricket.FixtureSetup
 league.career -> league.cricket.FixtureSide

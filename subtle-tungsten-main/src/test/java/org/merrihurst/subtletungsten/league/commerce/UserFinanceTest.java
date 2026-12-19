@@ -93,7 +93,7 @@ class UserFinanceTest {
             Career other = new Career(seed, START.season(), START.week(), START.userName(), START.world(),
                     START.market(), START.squads(), START.competition(), START.money(), START.management(),
                     START.news(), START.own(), START.id(), START.decided(), START.coaches(),
-                    START.women(), START.difficulty(), START.extensions());
+                    START.women(), START.difficulty(), START.extensions(), START.sport());
             OpenOffer open = other.money().commerce().offersFor(CLUB).getFirst();
             Edits.Result<SponsorService.Outcome> result = SponsorService.negotiate(other, key(open));
             seen.merge(result.value(), 1, Integer::sum);

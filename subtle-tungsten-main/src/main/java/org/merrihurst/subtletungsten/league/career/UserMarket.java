@@ -4,7 +4,6 @@ import org.merrihurst.subtletungsten.league.board.Appointment;
 import org.merrihurst.subtletungsten.league.board.JobMarket;
 import org.merrihurst.subtletungsten.league.board.SeasonTargets;
 import org.merrihurst.subtletungsten.league.board.WageRequest;
-import org.merrihurst.subtletungsten.league.cricket.CricketStatBook;
 import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.league.cricket.Role;
 import org.merrihurst.subtletungsten.league.finance.ClubFinances;
@@ -19,6 +18,7 @@ import org.merrihurst.subtletungsten.league.market.PlayerValuation;
 import org.merrihurst.subtletungsten.league.market.TermsResponse;
 import org.merrihurst.subtletungsten.league.market.TransferWindow;
 import org.merrihurst.subtletungsten.league.market.Verdict;
+import org.merrihurst.subtletungsten.league.sport.Sport;
 import org.merrihurst.subtletungsten.league.sport.StatBook;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.model.league.Contract;
@@ -68,13 +68,13 @@ public final class UserMarket {
     private final ClubRepository repository;
 
     /**
-     * The sport's ratings, which a search asks for and orders by. There's one sport, so it's cricket's; once a career
-     * is founded with a sport (docs/sports-framework.md), it's that sport's.
+     * The sport's ratings, which a search asks for and orders by.
      */
-    private final StatBook ratings = CricketStatBook.INSTANCE;
+    private final StatBook ratings;
 
-    public UserMarket(ClubRepository repository) {
+    public UserMarket(ClubRepository repository, Sport sport) {
         this.repository = repository;
+        this.ratings = sport.statBook();
     }
 
     /**

@@ -49,7 +49,7 @@ public record BoardReport(int confidence, SeasonTargets targets, int position, i
         }
         SeasonTargets targets = asked.get();
         Standing standing = Tables.of(career, division).standingOf(clubId);
-        int clubs = career.competition().members().get(division).size();
+        int clubs = career.competition().members(career.sport().pyramid()).get(division).size();
         long wages = MarketBook.open(career.market(), career.week()).wageBill(clubId);
         long balance = career.money().finances().get(ClubIds.clubOf(clubId)).balance();
         List<Double> fills = career.money().fills().getOrDefault(clubId, List.of());

@@ -26,7 +26,7 @@ class PressTest {
     private final ClubRepository repository = Worlds.CLUBS;
     private final List<Fixture> fixtures = new ArrayList<>();
     private final List<FixtureResult> results = new ArrayList<>();
-    private final List<Integer> two = founded.competition().members().get(CountyPyramid.TWO);
+    private final List<Integer> two = founded.competition().members(CountyPyramid.PYRAMID).get(CountyPyramid.TWO);
     private final int us = two.get(0);
     private final int them = two.get(1);
     private long nextId = 1;

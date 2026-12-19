@@ -2,7 +2,6 @@ package org.merrihurst.subtletungsten.league.career;
 
 import org.merrihurst.subtletungsten.league.competition.LeagueTable;
 import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
-import org.merrihurst.subtletungsten.league.cricket.CricketConditioning;
 import org.merrihurst.subtletungsten.league.event.EventPlayer;
 import org.merrihurst.subtletungsten.league.event.PlayedFixture;
 import org.merrihurst.subtletungsten.league.finance.ClubFinances;
@@ -162,7 +161,7 @@ public final class WomensSeason {
             return career;
         }
         Map<Division, List<Integer>> members = new TreeMap<>();
-        competition.members().forEach((division, sides) -> {
+        competition.members(career.sport().pyramid()).forEach((division, sides) -> {
             if (division.category() == Category.WOMEN) {
                 members.put(division, sides);
             }
@@ -176,7 +175,7 @@ public final class WomensSeason {
         RandomGenerator form = Streams.of(career.seed(), Purpose.WOMEN, career.season(), FORM);
         Map<Integer, PlayerCondition> conditions = new HashMap<>(career.squads().conditions());
         women.players().map(LeaguePlayer::id).sorted()
-                .forEach(id -> conditions.put(id, CricketConditioning.INSTANCE.atStartOfSeason(form)));
+                .forEach(id -> conditions.put(id, career.sport().conditioning().atStartOfSeason(form)));
         return career.withSquads(career.squads().withConditions(conditions))
                 .withWomen(new Women(competition.withFixtures(fixtures)
                         .withNextFixtureId(competition.nextFixtureId() + fixtures.size()), women.market(),
@@ -339,9 +338,9 @@ public final class WomensSeason {
          * its own so that they don't depend on which others have been played.
          */
         void after(Map<Integer, PlayerCondition> conditions, Fixture fixture, DecidedFixture played) {
-            Map<Integer, PlayerCondition> after = CricketConditioning.INSTANCE.afterFixture(conditions, everyone, fixture,
+            Map<Integer, PlayerCondition> after = career.sport().conditioning().afterFixture(conditions, everyone, fixture,
                     played.result(), shares);
-            after = CricketConditioning.INSTANCE.injuries(after, everyone, played.result(), played.injured(), medical,
+            after = career.sport().conditioning().injuries(after, everyone, played.result(), played.injured(), medical,
                     Streams.of(career.seed(), Purpose.INJURIES, career.season(), fixture.week(), fixture.id()));
             conditions.clear();
             conditions.putAll(after);
@@ -367,7 +366,7 @@ public final class WomensSeason {
         }
         List<Integer> entrants = new ArrayList<>(round == CupRound.FIRST_QUALIFYING
                 ? women.outside().stream().map(ClubRoster::clubId).sorted().toList() : cup.through());
-        women.competition().members().forEach((division, sides) -> {
+        women.competition().members(career.sport().pyramid()).forEach((division, sides) -> {
             if (division.category() == Category.WOMEN && joining(division) == round) {
                 entrants.addAll(sides);
             }
