@@ -2,7 +2,7 @@ package org.merrihurst.subtletungsten.league.career;
 
 import org.merrihurst.subtletungsten.league.competition.LeagueTable;
 import org.merrihurst.subtletungsten.league.squad.SeasonDays;
-import org.merrihurst.subtletungsten.league.versus.Rivalries;
+import org.merrihurst.subtletungsten.league.competition.Rivalries;
 import org.merrihurst.subtletungsten.league.versus.Sides;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.model.Category;

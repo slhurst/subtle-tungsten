@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.competition;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.function.ToDoubleFunction;
@@ -10,6 +11,7 @@ import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.Club;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
+import org.merrihurst.subtletungsten.model.league.FixtureResult;
 import org.merrihurst.subtletungsten.model.league.Ground;
 import org.merrihurst.subtletungsten.model.league.Rivalry;
 
@@ -76,6 +78,19 @@ public interface CompetitionStructure {
      */
     SeasonMovement settle(Category category, Map<Division, LeagueTable> tables, Map<Integer, Club> clubs,
                           Map<Integer, Ground> grounds, ToDoubleFunction<Club> northing);
+
+    /**
+     * What a season did to the clubs' rivalries.
+     *
+     * @param before    the rivalries the season began with
+     * @param geography the static data's rivalries
+     * @param tables    the season's final tables
+     * @param fixtures  its fixtures, league and cup, and their results
+     * @param next      each club's division next season
+     * @return the rivalries for the next season
+     */
+    Rivalries afterSeason(Rivalries before, List<Rivalry> geography, Collection<LeagueTable> tables,
+                          List<Fixture> fixtures, Collection<FixtureResult> results, Map<Integer, Division> next);
 
     /**
      * @return what a ground needs to host the division's fixtures

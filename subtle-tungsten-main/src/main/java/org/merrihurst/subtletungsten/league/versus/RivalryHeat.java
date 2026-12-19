@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.league.versus;
 
 import org.merrihurst.subtletungsten.league.competition.LeagueTable;
+import org.merrihurst.subtletungsten.league.competition.Rivalries;
 import org.merrihurst.subtletungsten.league.competition.Standing;
 import org.merrihurst.subtletungsten.league.cricket.InningsScore;
 import org.merrihurst.subtletungsten.league.cricket.ScoreSummary;
@@ -18,25 +19,12 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * A career's rivalries, as its seasons have made them. Every career starts from geography, the static data's
- * rivalries, and each season's competition adds heat to a pair of clubs or lets it cool: a race for a title, promotion
- * or survival, close finishes between them and meetings in the cup's later rounds warm it, and the warmth fades over a
- * few seasons unless it's kept up. Neighbours who end up far apart in the pyramid drift apart too, though never by more
- * than half of what geography gave them. Only the change from geography is kept, so a career saved before rivalries
- * changed reads as geography alone.
- *
- * @param heat each pair's change from its geographic strength, positive or negative; a pair not listed is as geography
- *             has it
+ * How a season of two-sided cricket heats a career's {@link Rivalries} or lets them cool: a race between two clubs for
+ * a title, promotion or survival, close finishes between them and meetings in the cup's later rounds warm a rivalry,
+ * the warmth fades over a few seasons unless it's kept up, and neighbours who end up far apart in the pyramid drift
+ * apart too, though never by more than half of what geography gave them.
  */
-public record Rivalries(List<Heat> heat) {
-
-    /**
-     * A career's rivalries before it has played a season: geography's.
-     */
-    public static final Rivalries GEOGRAPHIC = new Rivalries(List.of());
-
-    /** The fiercest a rivalry can be, as the static data counts it. */
-    public static final int FIERCEST = 10;
+public final class RivalryHeat {
 
     /** The share of a pair's heat that lasts into the next season, so a rivalry built in one race fades in a few. */
     static final double KEPT = 0.75;
@@ -72,93 +60,9 @@ public record Rivalries(List<Heat> heat) {
     static final int CLOSE_FOUR_DAY_RUNS = 30;
 
     /**
-     * One pair's change from geography.
-     *
-     * @param clubId      the smaller id of the two
-     * @param otherClubId the larger
-     */
-    public record Heat(int clubId, int otherClubId, double amount) {
-        public Heat {
-            if (clubId >= otherClubId) {
-                throw new IllegalArgumentException("A pair's smaller id comes first, and a club has no rivalry with"
-                        + " itself");
-            }
-        }
-    }
-
-    public Rivalries {
-        heat = heat == null ? List.of() : List.copyOf(heat);
-    }
-
-    /**
-     * @param geography the static data's rivalries
-     * @return how strong the clubs' rivalry is now, from 0 (none) to {@value #FIERCEST}, in either order
-     */
-    public int strength(int clubId, int otherClubId, List<Rivalry> geography) {
-        if (clubId == otherClubId) {
-            return 0;
-        }
-        int low = Math.min(clubId, otherClubId);
-        int high = Math.max(clubId, otherClubId);
-        double change = heat.stream().filter(h -> h.clubId() == low && h.otherClubId() == high)
-                .mapToDouble(Heat::amount).findFirst().orElse(0);
-        return strength(geographic(low, high, geography), change);
-    }
-
-    /**
-     * @return every rivalry there is now, smaller id first in each, in order of the pairs
-     */
-    public List<Rivalry> all(List<Rivalry> geography) {
-        Map<Pair, Double> base = new HashMap<>();
-        geography.forEach(r -> base.put(Pair.of(r.clubId(), r.otherClubId()), (double) r.strength()));
-        Map<Pair, Double> changes = new HashMap<>();
-        heat.forEach(h -> changes.put(new Pair(h.clubId(), h.otherClubId()), h.amount()));
-        List<Pair> pairs = new ArrayList<>(base.keySet());
-        changes.keySet().stream().filter(p -> !base.containsKey(p)).forEach(pairs::add);
-        pairs.sort(Pair.ORDER);
-        List<Rivalry> all = new ArrayList<>();
-        for (Pair pair : pairs) {
-            int strength = strength(base.getOrDefault(pair, 0.0).intValue(), changes.getOrDefault(pair, 0.0));
-            if (strength > 0) {
-                all.add(new Rivalry(pair.low(), pair.high(), strength));
-            }
-        }
-        return all;
-    }
-
-    /**
-     * @return a club's rivals now, fiercest first
-     */
-    public List<Rivalry> of(int clubId, List<Rivalry> geography) {
-        return all(geography).stream().filter(r -> r.clubId() == clubId || r.otherClubId() == clubId)
-                .sorted(Comparator.comparingInt(Rivalry::strength).reversed()
-                        .thenComparingInt(r -> r.clubId() == clubId ? r.otherClubId() : r.clubId()))
-                .toList();
-    }
-
-    /**
-     * @return a rivalry of this strength in words, for the pages: {@code null} for none
-     */
-    public static String describe(int strength) {
-        if (strength <= 0) {
-            return null;
-        }
-        return strength <= 3 ? "Neighbours" : strength <= 6 ? "Rivals" : strength <= 8 ? "Fierce rivals"
-                : "Bitter rivals";
-    }
-
-    /**
-     * @return whether a fixture between clubs whose rivalry is this strong is a derby, which the pages flag and a
-     * crowd turns out for: neighbours' meetings are only a little more than ordinary. A derby always has a
-     * {@link #describe description}, which the pages rely on
-     */
-    public static boolean derby(int strength) {
-        return strength > 3;
-    }
-
-    /**
      * What a season did to the rivalries.
      *
+     * @param before    the rivalries the season began with
      * @param geography the static data's rivalries
      * @param tables    the season's final tables
      * @param fixtures  its fixtures, league and cup
@@ -167,10 +71,11 @@ public record Rivalries(List<Heat> heat) {
      *                  pyramid's clubs are in it, so the cup's amateurs make no lasting rivals
      * @return the rivalries for the next season
      */
-    public Rivalries afterSeason(List<Rivalry> geography, Collection<LeagueTable> tables, List<Fixture> fixtures,
-                                 Collection<FixtureResult> results, Map<Integer, Division> next) {
+    public static Rivalries afterSeason(Rivalries before, List<Rivalry> geography, Collection<LeagueTable> tables,
+                                        List<Fixture> fixtures, Collection<FixtureResult> results,
+                                        Map<Integer, Division> next) {
         Map<Pair, Double> changes = new HashMap<>();
-        heat.forEach(h -> changes.put(new Pair(h.clubId(), h.otherClubId()), h.amount() * KEPT));
+        before.heat().forEach(h -> changes.put(new Pair(h.clubId(), h.otherClubId()), h.amount() * KEPT));
 
         for (LeagueTable table : tables) {
             List<Standing> standings = table.standings();
@@ -215,7 +120,7 @@ public record Rivalries(List<Heat> heat) {
 
         Map<Pair, Integer> base = new HashMap<>();
         geography.forEach(r -> base.put(Pair.of(r.clubId(), r.otherClubId()), r.strength()));
-        List<Heat> kept = new ArrayList<>();
+        List<Rivalries.Heat> kept = new ArrayList<>();
         changes.entrySet().stream().sorted(Map.Entry.comparingByKey(Pair.ORDER)).forEach(entry -> {
             Pair pair = entry.getKey();
             if (!next.containsKey(pair.low()) || !next.containsKey(pair.high())) {
@@ -223,9 +128,9 @@ public record Rivalries(List<Heat> heat) {
             }
             int geographic = base.getOrDefault(pair, 0);
             // Heat beyond the fiercest would only take seasons longer to cool without showing
-            double amount = Math.clamp(entry.getValue(), -geographic * FLOOR, FIERCEST - geographic);
+            double amount = Math.clamp(entry.getValue(), -geographic * FLOOR, Rivalries.FIERCEST - geographic);
             if (Math.abs(amount) >= FORGOTTEN) {
-                kept.add(new Heat(pair.low(), pair.high(), amount));
+                kept.add(new Rivalries.Heat(pair.low(), pair.high(), amount));
             }
         });
         return new Rivalries(kept);
@@ -253,20 +158,14 @@ public record Rivalries(List<Heat> heat) {
         return margin <= (fixture.format() == CompetitionFormat.FOUR_DAY ? CLOSE_FOUR_DAY_RUNS : CLOSE_RUNS);
     }
 
-    private static int geographic(int low, int high, List<Rivalry> geography) {
-        return geography.stream().filter(r -> r.between(low, high)).mapToInt(Rivalry::strength).findFirst()
-                .orElse(0);
-    }
-
-    private static int strength(int geographic, double change) {
-        return (int) Math.clamp(Math.round(geographic + change), 0, FIERCEST);
-    }
-
     private record Pair(int low, int high) {
         static final Comparator<Pair> ORDER = Comparator.comparingInt(Pair::low).thenComparingInt(Pair::high);
 
         static Pair of(int one, int other) {
             return new Pair(Math.min(one, other), Math.max(one, other));
         }
+    }
+
+    private RivalryHeat() {
     }
 }

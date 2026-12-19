@@ -9,7 +9,7 @@ import org.merrihurst.subtletungsten.league.cricket.SeasonAwards;
 import org.merrihurst.subtletungsten.league.cricket.SeasonReview;
 import org.merrihurst.subtletungsten.league.finance.Ledger;
 import org.merrihurst.subtletungsten.league.squad.PlayerModel;
-import org.merrihurst.subtletungsten.league.versus.Rivalries;
+import org.merrihurst.subtletungsten.league.competition.Rivalries;
 import org.merrihurst.subtletungsten.league.world.YoungPlayers;
 import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.Club;
@@ -164,8 +164,9 @@ final class Rollover {
                 .filter(d -> d.season() > season).toList();
         List<Honour> honours = new ArrayList<>(career.competition().honours());
         honours.add(honour);
-        Rivalries rivalries = start.competition().rivalries().afterSeason(repository.rivalries(), tables.values(),
-                start.competition().fixtures(), start.competition().results(), divisions);
+        Rivalries rivalries = start.sport().structure().afterSeason(start.competition().rivalries(),
+                repository.rivalries(), tables.values(), start.competition().fixtures(),
+                start.competition().results(), divisions);
         clubDivisions.rivalryNews(start, career, rivalries, news);
         Competition competition = new Competition(divisions, List.of(), List.of(), carried, CupState.start(),
                 fourDay, career.competition().nextFixtureId(), honours, rivalries);
