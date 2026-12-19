@@ -163,7 +163,7 @@ public class CareerTablesController {
         return PageModel.view("careerTables", new TablesPage(CareerPages.menu(CareerPages.Page.TABLES, whole),
                 shown.label(), rows, CareerPages.TABLE_RULES.columns(), CareerPages.TABLE_RULES.tieBreaks(),
                 categories, CountyPyramid.PYRAMID.of(shown.category()).stream()
-                .map(d -> new Choice(d.name(), d.label(), d == shown)).toList(), scoring(Tables.POINTS),
+                .map(d -> new Choice(d.name(), d.label(), d == shown)).toList(), scoring(PointsSystem.STANDARD),
                 women ? List.of() : prizes(shown, rows.size()),
                 women || PrizeMoney.promotion(shown) == 0 ? null : PrizeMoney.pounds(PrizeMoney.promotion(shown)),
                 visit.othersPending(), !categories.isEmpty(), !women, chart));

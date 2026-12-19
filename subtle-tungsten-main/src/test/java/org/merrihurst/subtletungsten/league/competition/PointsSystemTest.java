@@ -26,6 +26,12 @@ class PointsSystemTest {
     }
 
     @Test
+    void theMostAMatchPaysIsAWin() {
+        assertEquals(12, POINTS.most(fixture(CricketFormats.FOUR_DAY)));
+        assertEquals(5, POINTS.most(fixture(CricketFormats.T20)));
+    }
+
+    @Test
     void aTieIsWorthTheSameToBoth() {
         Classification tied = Classification.level(Status.FINISHED, 1, 2);
         assertEquals(3, POINTS.points(fixture(CricketFormats.T20), tied, 1));

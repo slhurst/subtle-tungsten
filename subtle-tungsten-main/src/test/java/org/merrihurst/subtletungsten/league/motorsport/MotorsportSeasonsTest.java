@@ -121,7 +121,7 @@ class MotorsportSeasonsTest {
             Map<Division, Standings> drivers = new HashMap<>();
             for (Map.Entry<Division, List<Integer>> entry : series.entrySet()) {
                 tables.put(entry.getKey(), LeagueTable.of(entry.getKey(), entry.getValue(), races, results.values(),
-                        List.of(), Championship.CONSTRUCTORS, SPORT.table(), random));
+                        List.of(), SPORT.points(), SPORT.table(), random));
                 List<Standings.Counted> classified = races.stream()
                         .filter(r -> r.division().equals(entry.getKey()))
                         .map(r -> new Standings.Counted(r, Race.drivers(results.get(r.id())))).toList();
@@ -248,6 +248,16 @@ class MotorsportSeasonsTest {
                 assertEquals(RaceCalendar.ROUNDS, wins);
             }
         }
+    }
+
+    @Test
+    void theMostATeamCanTakeFromARaceIsAOneTwo() {
+        Fixture race = PLAYED.getFirst().races().getFirst();
+        assertEquals(43, SPORT.points().most(race));
+        assertTrue(PLAYED.stream().flatMap(p -> p.races().stream()).allMatch(r -> PLAYED.stream()
+                .map(p -> p.results().get(r.id())).filter(java.util.Objects::nonNull).findFirst()
+                .map(result -> r.entrants().stream().allMatch(t -> SPORT.points().points(r, result, t) <= 43))
+                .orElseThrow()));
     }
 
     @Test

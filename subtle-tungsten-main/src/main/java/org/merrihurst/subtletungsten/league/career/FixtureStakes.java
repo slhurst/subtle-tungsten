@@ -3,7 +3,6 @@ package org.merrihurst.subtletungsten.league.career;
 import org.merrihurst.subtletungsten.engine.moment.Stakes;
 import org.merrihurst.subtletungsten.league.competition.CompetitionStructure;
 import org.merrihurst.subtletungsten.league.competition.LeagueTable;
-import org.merrihurst.subtletungsten.league.competition.PointsSystem;
 import org.merrihurst.subtletungsten.league.competition.Standing;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
@@ -88,7 +87,7 @@ final class FixtureStakes {
         }
         // Only worked out for a fixture in somebody's run-in, as it reads every result of the season
         LeagueTable table = standings.get();
-        int toPlayFor = own.stream().mapToInt(f -> PointsSystem.STANDARD.of(f.format()).win()).sum();
+        int toPlayFor = own.stream().mapToInt(f -> career.sport().points().most(f)).sum();
         return fights(table, club, toPlayFor);
     }
 

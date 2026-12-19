@@ -25,4 +25,12 @@ public interface PointsRule {
     default int points(Fixture event, FixtureResult result, int entrant) {
         return points(event, result.classification(), entrant);
     }
+
+    /**
+     * @return the most one entrant can take from the event, which a run-in adds up to see who can still be caught: a
+     * win in cricket, and in a constructors' standing what its cars take for finishing first and second
+     */
+    default int most(Fixture event) {
+        throw new UnsupportedOperationException(getClass().getSimpleName() + " doesn't say the most an event pays");
+    }
 }
