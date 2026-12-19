@@ -47,4 +47,16 @@ public record Fixture(long id, int season, int week, CompetitionFormat format, D
     public boolean involves(int clubId) {
         return entrants.contains(clubId);
     }
+
+    /**
+     * @return the entrants the given club plays against, in the fixture's order: one in a match between two sides,
+     * the rest of the field in a race
+     * @throws IllegalArgumentException if the club isn't in the fixture
+     */
+    public List<Integer> opponents(int clubId) {
+        if (!involves(clubId)) {
+            throw new IllegalArgumentException("Club " + clubId + " isn't in fixture " + id);
+        }
+        return entrants.stream().filter(e -> e != clubId).toList();
+    }
 }

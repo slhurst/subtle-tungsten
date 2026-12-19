@@ -3,6 +3,8 @@ package org.merrihurst.subtletungsten.league.competition;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.OptionalInt;
+import java.util.function.IntFunction;
 import java.util.function.ToDoubleFunction;
 import java.util.random.RandomGenerator;
 
@@ -96,4 +98,26 @@ public interface CompetitionStructure {
      * @return what a ground needs to host the division's fixtures
      */
     GroundRequirement requirementOf(Division division);
+
+    /**
+     * @return the entrant whose ground the event is played at, if one is: none at a neutral venue, and never one for
+     * a sport whose events belong to the calendar rather than to a club, as a motorsport's races do. It's who takes
+     * the gate and prepares the venue
+     */
+    OptionalInt host(Fixture fixture);
+
+    /**
+     * @return whether the club hosts the event
+     */
+    default boolean hosts(Fixture fixture, int clubId) {
+        OptionalInt host = host(fixture);
+        return host.isPresent() && host.getAsInt() == clubId;
+    }
+
+    /**
+     * @param names each entrant's name, by club id
+     * @return the event as a fixture list bills it: a match by its sides, as "Kent v Surrey", where a motorsport's
+     * would name the race
+     */
+    String billing(Fixture fixture, IntFunction<String> names);
 }

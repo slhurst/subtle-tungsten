@@ -6,4 +6,3 @@
 # Home and away: who hosts (the ground, the gate, the pitch), who the opponent is, and cricket's scorecard read as
 # the home side's and the away side's. A fixture lists its entrants and only Sides says which is at home
 league.career -> league.versus.Sides
-league.commerce -> league.versus.Sides

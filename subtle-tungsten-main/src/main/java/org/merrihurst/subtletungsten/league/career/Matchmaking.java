@@ -67,8 +67,8 @@ final class Matchmaking {
     /**
      * @param conditions the players' conditions, which the caller moves on after each day's play
      */
-    Picked pick(int clubId, int opponentId, Fixture fixture, Map<Integer, PlayerCondition> conditions) {
-        List<Candidate> roster = candidates(clubId, opponentId, fixture, conditions);
+    Picked pick(int clubId, Fixture fixture, Map<Integer, PlayerCondition> conditions) {
+        List<Candidate> roster = candidates(clubId, fixture, conditions);
         ClubChoices club = choices.of(clubId);
         return new Picked(club.selection(career, clubId, fixture, roster), roster);
     }
@@ -77,12 +77,12 @@ final class Matchmaking {
      * Everyone a club can pick from for a fixture, as the match will find them: the draw of who is free is the
      * fixture's, so asking before the match gives the same answer, as long as the roster hasn't changed.
      */
-    List<Candidate> candidates(int clubId, int opponentId, Fixture fixture, Map<Integer, PlayerCondition> conditions) {
+    List<Candidate> candidates(int clubId, Fixture fixture, Map<Integer, PlayerCondition> conditions) {
         RandomGenerator availability = Streams.of(career.seed(), Purpose.AVAILABILITY, career.season(),
-                fixture.week(), Math.toIntExact(fixture.id() * 2 + (clubId == Sides.home(fixture) ? 0 : 1)));
+                fixture.week(), Math.toIntExact(fixture.id() * 2 + fixture.entrants().indexOf(clubId)));
         PlayerCondition start = new PlayerCondition(0, 0, 0, 0, 0);
         List<Candidate> roster = new ArrayList<>();
-        for (LeaguePlayer player : players(clubId, opponentId)) {
+        for (LeaguePlayer player : players(clubId, Sides.opponent(fixture, clubId))) {
             boolean fullTime = !clubs.amateur(clubId) && book.contract(player.id()).map(Contract::fullTime).orElse(false);
             roster.add(new Candidate(player, conditions.getOrDefault(player.id(), start),
                     Availability.free(fullTime, fixture, availability)));
@@ -105,8 +105,8 @@ final class Matchmaking {
      * @return the fixture ready to play, from its clubs' sides and conditions
      */
     FixtureSetup setup(Fixture fixture, Map<Integer, PlayerCondition> conditions) {
-        Picked home = pick(Sides.home(fixture), Sides.away(fixture), fixture, conditions);
-        Picked away = pick(Sides.away(fixture), Sides.home(fixture), fixture, conditions);
+        Picked home = pick(Sides.home(fixture), fixture, conditions);
+        Picked away = pick(Sides.away(fixture), fixture, conditions);
         return setup(fixture, home, away, conditions);
     }
 

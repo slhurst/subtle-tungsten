@@ -6,7 +6,6 @@ import org.merrihurst.subtletungsten.league.finance.LedgerCategory;
 import org.merrihurst.subtletungsten.league.finance.Stadium;
 import org.merrihurst.subtletungsten.league.groundspeople.GroundspersonMarket;
 import org.merrihurst.subtletungsten.league.groundspeople.Groundstaff;
-import org.merrihurst.subtletungsten.league.versus.Sides;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Division;
@@ -143,7 +142,7 @@ public final class Groundspeople {
     public static Career askFor(Career career, int clubId, long fixtureId, PitchType type) {
         Fixture fixture = career.competition().fixtures().stream().filter(f -> f.id() == fixtureId).findFirst()
                 .orElseThrow(() -> new IllegalArgumentException("There's no such fixture this season"));
-        if (Sides.home(fixture) != clubId || Clubs.groundOwner(fixture) != clubId) {
+        if (!career.sport().structure().hosts(fixture, clubId)) {
             throw new IllegalArgumentException("That fixture isn't at your ground");
         }
         if (fixture.week() < career.week() || career.own().stream().anyMatch(o -> o.fixtureId() == fixtureId)

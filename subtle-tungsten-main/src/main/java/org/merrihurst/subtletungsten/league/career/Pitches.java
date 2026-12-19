@@ -66,10 +66,10 @@ public final class Pitches {
      * @param squads every club's players, which are worked out only if the computer's rule needs them
      */
     private static Order of(Career career, Clubs clubs, Fixture fixture, Supplier<Map<Integer, List<Player>>> squads) {
-        int owner = Clubs.groundOwner(fixture);
+        int owner = clubs.groundOwner(fixture);
         PitchType leaning = clubs.ground(owner).pitchLeaning();
         Groundkeeping keeping = clubs.groundkeeping(fixture);
-        boolean neutral = owner != Sides.home(fixture);
+        boolean neutral = fixture.neutralVenue();
         Groundsperson groundsperson = neutral ? null : career.extension(Groundstaff.EXTENSION).employedBy(owner).orElse(null);
         if (groundsperson == null) {
             return new Order(leaning, keeping, PitchRequest.AS_IT_COMES, null);

@@ -598,9 +598,9 @@ public final class CareerEngine {
         Clubs clubs = new Clubs(repository, career);
         MarketBook book = MarketBook.open(career.market(), career.week());
         Matchmaking matchmaking = new Matchmaking(career, clubs, book, choicesFor(career)::of);
-        Matchmaking.Picked home = matchmaking.pick(Sides.home(fixture), Sides.away(fixture), fixture,
+        Matchmaking.Picked home = matchmaking.pick(Sides.home(fixture), fixture,
                 career.squads().conditions());
-        Matchmaking.Picked away = matchmaking.pick(Sides.away(fixture), Sides.home(fixture), fixture,
+        Matchmaking.Picked away = matchmaking.pick(Sides.away(fixture), fixture,
                 career.squads().conditions());
         RandomGenerator form = Streams.of(career.seed(), Purpose.FORM, career.season(), career.week(),
                 Math.toIntExact(fixture.id()));

@@ -51,7 +51,8 @@ public final class Records {
         for (Fixture fixture : fixtures.stream().sorted(Comparator.comparingLong(Fixture::id)).toList()) {
             FixtureResult result = results.get(fixture.id());
             if (result != null) {
-                int ground = fixture.neutralVenue() ? 0 : ClubIds.clubOf(Sides.home(fixture));
+                int ground = career.sport().structure().host(fixture).stream().map(ClubIds::clubOf).findFirst()
+                        .orElse(0);
                 book = book.after(fixture, result, ground, ClubIds.categoryOf(fixture.entrants().getFirst()));
             }
         }
