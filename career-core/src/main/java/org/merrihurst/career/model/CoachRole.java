@@ -18,6 +18,9 @@ public record CoachRole(String key, String label, String comesOn) {
         Objects.requireNonNull(key, "key");
         Objects.requireNonNull(label, "label");
         Objects.requireNonNull(comesOn, "comesOn");
+        if (key.isBlank()) {
+            throw new IllegalArgumentException("A coaching role needs a key");
+        }
     }
 
     @Override

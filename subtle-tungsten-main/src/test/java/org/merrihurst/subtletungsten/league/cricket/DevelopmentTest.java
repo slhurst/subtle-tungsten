@@ -92,7 +92,7 @@ class DevelopmentTest {
     void betterCoachesBringPlayersOnFasterAndOnlyInWhatTheyCoach() {
         LeaguePlayer batter = SquadFixtures.player(1, 30, 30, BowlingStyle.MEDIUM, false, 18, false);
         LeaguePlayer bowler = SquadFixtures.player(2, 30, 30, BowlingStyle.FAST, false, 18, false);
-        Coaching batting = new Coaching(0, Map.of(CricketCoaches.BATTING, 50));
+        Coaching batting = new Coaching(CricketCoaches.HEAD, Map.of(CricketCoaches.BATTING, 50));
         double usualBatter = 0;
         double coachedBatter = 0;
         double usualBowler = 0;

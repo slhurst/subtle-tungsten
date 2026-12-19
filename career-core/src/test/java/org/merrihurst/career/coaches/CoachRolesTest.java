@@ -29,6 +29,11 @@ class CoachRolesTest {
     }
 
     @Test
+    void aRoleNeedsAKey() {
+        assertThrows(IllegalArgumentException.class, () -> new CoachRole(" ", "Team manager", "Racecraft comes on"));
+    }
+
+    @Test
     void twoRolesCantShareAKey() {
         CoachRole another = new CoachRole("MANAGER", "Sporting director", "Form comes on");
         assertThrows(IllegalArgumentException.class, () -> new CoachRoles(MANAGER, List.of(another)));

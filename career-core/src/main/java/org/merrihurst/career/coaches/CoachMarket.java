@@ -22,8 +22,8 @@ import java.util.random.RandomGenerator;
 /**
  * How coaches are hired, paid, kept and lost. Staff aren't bound by the transfer windows, so all of it can happen in
  * any week. A coach's wage follows their skill against what's usual at the club's level, and the usual wages of a
- * club's coaches, one in each of its sport's {@link CoachRoles}, add up to its division's standard coaching spending, so a club with the usual coaches spends
- * what every club spent on coaching before there were coaches.
+ * club's coaches, one in each of its sport's {@link CoachRoles}, add up to its division's standard coaching spending,
+ * so a club with the usual coaches spends what every club spent on coaching before there were coaches.
  * <p>
  * The computer keeps to the standard: it hires coaches of no more than the usual skill, and when a contract ends it
  * keeps the coach only if they're still near the usual skill for the club's level.

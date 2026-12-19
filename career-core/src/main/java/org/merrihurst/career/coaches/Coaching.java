@@ -5,20 +5,22 @@ import org.merrihurst.career.model.Division;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * What a club's coaches do for its players, from each one's skill against what's usual at the club's level. With
  * {@link #STANDARD}, which coaches of the usual skill give, players develop and play exactly as they did before there
  * were coaches.
  *
- * @param head   the head coach's skill against the usual, in points, which lifts the side's form
+ * @param head   the head coach's role, whose points also lift the side's form; {@code null} when every coach is the
+ *               usual, as it's then never asked
  * @param points each role's coach's skill against the usual, the head coach's among them; a role not listed is the
  *               usual, so none is listed at 0
  */
-public record Coaching(int head, Map<CoachRole, Integer> points) {
+public record Coaching(CoachRole head, Map<CoachRole, Integer> points) {
 
     /** Coaches of the usual skill, or none, which counts the same. */
-    public static final Coaching STANDARD = new Coaching(0, Map.of());
+    public static final Coaching STANDARD = new Coaching(null, Map.of());
 
     /** How much faster a player grows towards their potential for each point of a coach's skill above the usual. */
     static final double GROWTH_PER_POINT = 0.006;
@@ -40,6 +42,11 @@ public record Coaching(int head, Map<CoachRole, Integer> points) {
             }
         });
         points = Map.copyOf(kept);
+        if (points.isEmpty()) {
+            head = null;
+        } else {
+            Objects.requireNonNull(head, "head");
+        }
     }
 
     /**
@@ -61,7 +68,7 @@ public record Coaching(int head, Map<CoachRole, Integer> points) {
         int usual = CoachMarket.typicalSkill(division);
         Map<CoachRole, Integer> points = new HashMap<>();
         skills.forEach((role, skill) -> points.put(role, skill - usual));
-        return new Coaching(points.getOrDefault(roles.head(), 0), points);
+        return new Coaching(roles.head(), points);
     }
 
     /**
@@ -77,6 +84,7 @@ public record Coaching(int head, Map<CoachRole, Integer> points) {
      * coach of the usual skill
      */
     public double formLift() {
-        return Math.clamp(head * FORM_PER_POINT, -MOST_FORM, MOST_FORM);
+        int points = head == null ? 0 : this.points.getOrDefault(head, 0);
+        return Math.clamp(points * FORM_PER_POINT, -MOST_FORM, MOST_FORM);
     }
 }

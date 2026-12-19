@@ -19,7 +19,7 @@ import static org.merrihurst.subtletungsten.league.cricket.CricketCoaches.ROLES;
 class CoachingTest {
 
     private static Coaching coaching(int head, int batting, int bowling) {
-        return new Coaching(head, Map.of(HEAD, head, BATTING, batting, BOWLING, bowling));
+        return new Coaching(HEAD, Map.of(HEAD, head, BATTING, batting, BOWLING, bowling));
     }
 
     @Test

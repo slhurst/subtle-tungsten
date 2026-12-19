@@ -2,8 +2,10 @@ package org.merrihurst.career;
 
 import org.junit.jupiter.api.Test;
 import org.merrihurst.career.coaches.CoachMarket;
+import org.merrihurst.career.coaches.CoachRoles;
 import org.merrihurst.career.coaches.Coaches;
 import org.merrihurst.career.coaches.Coaching;
+import org.merrihurst.career.commerce.StaffDesk;
 import org.merrihurst.career.finance.Administration;
 import org.merrihurst.career.finance.Cash;
 import org.merrihurst.career.finance.ClubFinances;
@@ -50,6 +52,27 @@ class CoachingStaffTest {
             spent += career.money().staff().get(entry.getKey()).coaching();
         }
         assertEquals(1, (double) spent / standard, 0.05);
+    }
+
+    @Test
+    void aSportWithOneOtherCoachSplitsTheUsualSpendingInFifths() {
+        Career career = Careers.founded();
+        CoachRoles roles = CoachingStaff.roles(career);
+        assertEquals(1, roles.others().size());
+        Division division = career.competition().divisions().values().iterator().next();
+        long standard = StaffBudget.standard(division).coaching();
+        assertEquals(standard * 3 / 5.0, CoachMarket.typicalWage(division, roles, roles.head()), 500);
+        assertEquals(standard * 2 / 5.0, CoachMarket.typicalWage(division, roles, roles.others().getFirst()), 500);
+    }
+
+    @Test
+    void theStaffPageSpeaksOfTheSportsOwnStaff() {
+        Career career = Careers.founded();
+        Division division = career.competition().divisions().values().iterator().next();
+        assertTrue(StaffDesk.effects(StaffDesk.Kind.COACHING, 1, 1, division, career.sport()).getFirst()
+                .startsWith("Pays the team manager and race engineer, "));
+        assertEquals("Drivers carry a match's tiredness into the next as usual.",
+                StaffDesk.effects(StaffDesk.Kind.MEDICAL, 1, 1, division, career.sport()).get(1));
     }
 
     @Test
