@@ -79,7 +79,7 @@ class FixtureStakesTest {
 
     @Test
     void aLeagueFixtureEarlyInTheSeasonIsPlayedForItself() {
-        Career weekOne = Worlds.ENGINE.advance(founded, _ -> java.util.Optional.empty()).career();
+        Career weekOne = Worlds.ENGINE.advance(founded, UserEvents.NONE).career();
         Fixture first = Worlds.ENGINE.own(weekOne).getFirst();
         assertEquals(Stakes.NONE, FixtureStakes.of(weekOne, first));
     }

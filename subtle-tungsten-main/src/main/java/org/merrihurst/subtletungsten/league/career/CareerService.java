@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.league.career;
 
 import org.merrihurst.subtletungsten.engine.moment.Stakes;
+import org.merrihurst.subtletungsten.league.cricket.OwnMatches;
 import org.merrihurst.subtletungsten.match.MatchService;
 import org.merrihurst.subtletungsten.match.MatchSetup;
 import org.merrihurst.subtletungsten.model.Difficulty;
@@ -56,16 +57,18 @@ public class CareerService {
     private final MatchService matches;
     private final MatchSetup setup;
     private final DecidingAhead ahead;
+    private final OwnMatches own;
 
     @Autowired
     public CareerService(CareerRepository careers, CareerEngine engine, MatchService matches, MatchSetup setup,
-                         DecidingAhead ahead) {
-        this(careers, engine, matches, setup, ahead, MAX_FOUNDING);
+                         DecidingAhead ahead, OwnMatches own) {
+        this(careers, engine, matches, setup, ahead, own, MAX_FOUNDING);
     }
 
     CareerService(CareerRepository careers, CareerEngine engine, MatchService matches, MatchSetup setup,
-                  DecidingAhead ahead, int maxFounding) {
+                  DecidingAhead ahead, OwnMatches own, int maxFounding) {
         this.ahead = ahead;
+        this.own = own;
         this.founding = new Semaphore(maxFounding);
         this.careers = careers;
         this.engine = engine;
@@ -180,7 +183,7 @@ public class CareerService {
         ahead.await(clientId);
         Decision decision = careers.update(clientId, current -> {
             Career career = current.orElseThrow(() -> new IllegalStateException("There's no career"));
-            Advance advance = engine.advance(career, matchId -> match(clientId, matchId));
+            Advance advance = engine.advance(career, seen(clientId));
             return new Change<>(advance.career(), advance.played(), advance.decision());
         });
         ahead.submit(clientId);
@@ -195,8 +198,8 @@ public class CareerService {
             if (current.isEmpty()) {
                 return Change.unchanged(Optional.empty());
             }
-            Career career = engine.withReserveDays(current.get(), matchId -> match(clientId, matchId));
-            Optional<Decision> pending = engine.pending(career, matchId -> match(clientId, matchId));
+            Career career = engine.withReserveDays(current.get(), seen(clientId));
+            Optional<Decision> pending = engine.pending(career, seen(clientId));
             // A washout is saved as soon as it's seen, so that picking the side shows the reserve day's weather
             return career == current.get() ? Change.unchanged(pending) : Change.of(career, pending);
         });
@@ -215,7 +218,7 @@ public class CareerService {
         long started = careers.update(clientId, current -> {
             Career career = engine.withReserveDays(
                     current.orElseThrow(() -> new IllegalStateException("There's no career")),
-                    matchId -> match(clientId, matchId));
+                    seen(clientId));
             Optional<OwnFixture> existing = career.own().stream()
                     .filter(o -> o.fixtureId() == fixtureId && !o.isSimulated() && !o.awaitsReserveDay())
                     .findFirst();
@@ -224,7 +227,7 @@ public class CareerService {
             }
             // A career saved before careers had ids gets one now
             Career identified = career.id() == null ? career.withId(UUID.randomUUID()) : career;
-            CareerEngine.OwnMatch prepared = engine.prepareOwn(identified, fixtureId);
+            OwnMatches.OwnMatch prepared = own.prepare(identified, fixtureId);
             UUID token = tokenFor(identified, fixtureId);
             if (engine.isReserveDay(identified, fixtureId)) {
                 // The reserve day is another match
@@ -236,7 +239,7 @@ public class CareerService {
             // Before anyone can toss for it: the client isn't told of the match until this call, under the career's
             // lock, returns
             setup.setDifficulty(clientId, match.id(), identified.difficulty());
-            return Change.of(engine.linked(identified, prepared, match.id()), match.id());
+            return Change.of(engine.linked(identified, prepared.link(), match.id()), match.id());
         });
         ahead.submit(clientId);
         return started;
@@ -265,7 +268,7 @@ public class CareerService {
         Decision decision = careers.update(clientId, current -> {
             Career career = current.orElseThrow(() -> new IllegalStateException("There's no career"));
             // Advancing stops by itself once the user's week is played, with OwnWeekPlayed if nothing else came up
-            Advance advance = engine.advance(engine.simulateOwn(career, fixtureId), matchId -> match(clientId, matchId));
+            Advance advance = engine.advance(engine.simulateOwn(career, fixtureId), seen(clientId));
             return new Change<>(advance.career(), advance.played(), advance.decision());
         });
         ahead.submit(clientId);
@@ -299,6 +302,10 @@ public class CareerService {
             Career career = current.orElseThrow(() -> new IllegalStateException("There's no career"));
             return Change.of(change.apply(career), null);
         });
+    }
+
+    private UserEvents seen(UUID clientId) {
+        return own.seen(matchId -> match(clientId, matchId));
     }
 
     private Optional<Match> match(UUID clientId, long matchId) {

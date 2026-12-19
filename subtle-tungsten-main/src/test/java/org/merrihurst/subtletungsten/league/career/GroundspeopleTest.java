@@ -9,7 +9,6 @@ import org.merrihurst.subtletungsten.league.finance.LedgerCategory;
 import org.merrihurst.subtletungsten.league.groundspeople.GroundspersonMarket;
 import org.merrihurst.subtletungsten.league.groundspeople.Groundstaff;
 import org.merrihurst.subtletungsten.league.groundspeople.PitchRequests;
-import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Groundsperson;
 import org.merrihurst.subtletungsten.model.league.GroundspersonContract;

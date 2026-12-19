@@ -2,7 +2,6 @@ package org.merrihurst.subtletungsten.league.career;
 
 import org.junit.jupiter.api.Test;
 
-import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -24,7 +23,7 @@ class ContinueSpeedTest {
         int weeksPlayed = 0;
         while (weeksPlayed < 2) {
             long start = System.nanoTime();
-            Advance advance = Worlds.ENGINE.advance(career, _ -> Optional.empty());
+            Advance advance = Worlds.ENGINE.advance(career, UserEvents.NONE);
             long took = (System.nanoTime() - start) / 1_000_000;
             career = advance.career();
             if (!advance.played().isEmpty()) {

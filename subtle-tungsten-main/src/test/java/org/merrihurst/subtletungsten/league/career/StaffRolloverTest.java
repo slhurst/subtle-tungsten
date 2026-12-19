@@ -5,7 +5,6 @@ import org.merrihurst.subtletungsten.league.finance.StaffBudget;
 import org.merrihurst.subtletungsten.model.league.Division;
 
 import java.util.HashMap;
-import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -26,7 +25,7 @@ class StaffRolloverTest {
         Career career = held.withMoney(held.money().withStaff(staff));
 
         while (career.season() == held.season()) {
-            Advance advance = Worlds.QUICK.advance(career, _ -> Optional.empty());
+            Advance advance = Worlds.QUICK.advance(career, UserEvents.NONE);
             career = advance.career();
             if (advance.decision() instanceof Decision.OwnFixture own) {
                 career = Worlds.QUICK.simulateOwn(career, own.fixture().id());

@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.league.career;
 
 import org.merrihurst.subtletungsten.league.cricket.Cricketer;
+import org.merrihurst.subtletungsten.league.cricket.OwnMatches;
 import org.merrihurst.subtletungsten.model.MatchWeather;
 import org.merrihurst.subtletungsten.model.Stoppage;
 import org.junit.jupiter.api.Test;
@@ -41,7 +42,7 @@ class CareerEngineTest {
     }
 
     private static Advance carryOn(CareerEngine engine, Career career) {
-        return engine.advance(career, _ -> Optional.empty());
+        return engine.advance(career, UserEvents.NONE);
     }
 
     /**
@@ -143,7 +144,7 @@ class CareerEngineTest {
         Advance again = carryOn(first.career());
         assertEquals(first.decision(), again.decision());
         assertEquals(first.career(), again.career());
-        assertEquals(Optional.of(first.decision()), ENGINE.pending(first.career(), _ -> Optional.empty()));
+        assertEquals(Optional.of(first.decision()), ENGINE.pending(first.career(), UserEvents.NONE));
     }
 
     @Test
@@ -174,7 +175,7 @@ class CareerEngineTest {
         long other = week1.competition().fixtures().stream().filter(f -> f.week() == 1 && !f.involves(KENT))
                 .findFirst().orElseThrow().id();
         assertThrows(IllegalArgumentException.class, () -> ENGINE.simulateOwn(week1, other));
-        assertThrows(IllegalArgumentException.class, () -> ENGINE.prepareOwn(week1, other));
+        assertThrows(IllegalArgumentException.class, () -> Worlds.own(ENGINE).prepare(week1, other));
     }
 
     @Test
@@ -236,22 +237,22 @@ class CareerEngineTest {
     void aMatchTheUserPlaysFeedsItsResultBack() {
         Career career = carryOn(Worlds.founded()).career();
         Fixture fixture = ENGINE.own(career).getFirst();
-        CareerEngine.OwnMatch prepared = ENGINE.prepareOwn(career, fixture.id());
+        OwnMatches.OwnMatch prepared = Worlds.own(ENGINE).prepare(career, fixture.id());
         assertEquals(KENT, prepared.playerTeam().id());
         assertEquals(11, prepared.playerTeam().players().size());
-        Career linked = ENGINE.linked(career, prepared, 7);
+        Career linked = ENGINE.linked(career, prepared.link(), 7);
         Decision waiting = carryOn(linked).decision();
         assertEquals(new Decision.AwaitingMatch(fixture, 7), waiting);
         assertEquals(linked, carryOn(linked).career());
         FixtureSimulator simulator = new FixtureSimulator(new RainForecast());
-        Match match = simulator.simulate(ENGINE.setup(linked, fixture, linked.own().getFirst())).match();
+        Match match = simulator.simulate(Worlds.own(ENGINE).setup(linked, fixture, linked.own().getFirst())).match();
         Career rest = simulateRest(linked, fixture.id());
-        Advance advance = ENGINE.advance(rest, id -> id == 7 ? Optional.of(match) : Optional.empty());
+        Advance advance = ENGINE.advance(rest, Worlds.own(ENGINE).seen(id -> id == 7 ? Optional.of(match) : Optional.empty()));
         assertTrue(advance.career().week() > 1);
         FixtureResult result = advance.career().competition().results().stream()
                 .filter(r -> r.fixtureId() == fixture.id()).findFirst().orElseThrow();
         assertNotNull(result.classification());
-        assertEquals(simulator.resultOf(ENGINE.setup(rest, fixture, rest.own().stream()
+        assertEquals(simulator.resultOf(Worlds.own(ENGINE).setup(rest, fixture, rest.own().stream()
                 .filter(o -> o.fixtureId() == fixture.id()).findFirst().orElseThrow()), match).classification(), result.classification());
     }
 
@@ -259,15 +260,15 @@ class CareerEngineTest {
     void aFixturesConditionsAreKnownBeforeTheSideIsPickedAndAreTheOnesItIsPlayedIn() {
         Career career = carryOn(Worlds.founded()).career();
         Fixture fixture = ENGINE.own(career).getFirst();
-        CareerEngine.Conditions conditions = ENGINE.conditionsOf(career, fixture);
+        OwnMatches.Conditions conditions = Worlds.own(ENGINE).conditionsOf(career, fixture);
 
-        CareerEngine.OwnMatch prepared = ENGINE.prepareOwn(career, fixture.id());
+        OwnMatches.OwnMatch prepared = Worlds.own(ENGINE).prepare(career, fixture.id());
         assertEquals(prepared.type(), conditions.type());
         assertEquals(prepared.weather(), conditions.weather(), "as played by the user");
         assertEquals(prepared.surface(), conditions.surface());
-        Career linked = ENGINE.linked(career, prepared, 7);
+        Career linked = ENGINE.linked(career, prepared.link(), 7);
         Match simulated = new FixtureSimulator(new RainForecast())
-                .simulate(ENGINE.setup(linked, fixture, linked.own().getFirst())).match();
+                .simulate(Worlds.own(ENGINE).setup(linked, fixture, linked.own().getFirst())).match();
         assertEquals(simulated.surface(), conditions.surface(), "as simulated");
         assertEquals(simulated.weather().skies(), conditions.weather().skies());
     }
@@ -276,7 +277,7 @@ class CareerEngineTest {
     void aUsersMatchIsPlayedWithTheFixturesTirednessAndInjuryChances() {
         Career career = carryOn(Worlds.founded()).career();
         Fixture fixture = ENGINE.own(career).getFirst();
-        CareerEngine.OwnMatch prepared = ENGINE.prepareOwn(career, fixture.id());
+        OwnMatches.OwnMatch prepared = Worlds.own(ENGINE).prepare(career, fixture.id());
 
         Set<String> playing = new HashSet<>();
         prepared.playerTeam().players().forEach(p -> playing.add(p.name()));
@@ -289,8 +290,8 @@ class CareerEngineTest {
     void someoneHurtInAMatchTheUserPlaysIsOutAfterwards() {
         Career career = carryOn(Worlds.founded()).career();
         Fixture fixture = ENGINE.own(career).getFirst();
-        Career linked = simulateRest(ENGINE.linked(career, ENGINE.prepareOwn(career, fixture.id()), 7), fixture.id());
-        FixtureSetup setup = ENGINE.setup(linked, fixture, linked.own().stream()
+        Career linked = simulateRest(ENGINE.linked(career, Worlds.own(ENGINE).prepare(career, fixture.id()).link(), 7), fixture.id());
+        FixtureSetup setup = Worlds.own(ENGINE).setup(linked, fixture, linked.own().stream()
                 .filter(o -> o.fixtureId() == fixture.id()).findFirst().orElseThrow());
         LeaguePlayer hurt = (setup.home().clubId() == KENT ? setup.home() : setup.away()).xi().get(5);
         FixtureSimulator simulator = new FixtureSimulator(new RainForecast());
@@ -299,8 +300,8 @@ class CareerEngineTest {
         hurtInIt.getLatestInnings().injure(Cricketer.player(hurt));
         int day = org.merrihurst.subtletungsten.league.squad.SeasonDays.start(fixture);
 
-        Career after = ENGINE.advance(linked, _ -> Optional.of(hurtInIt)).career();
-        Career otherwise = ENGINE.advance(linked, _ -> Optional.of(unhurt)).career();
+        Career after = ENGINE.advance(linked, Worlds.own(ENGINE).seen(_ -> Optional.of(hurtInIt))).career();
+        Career otherwise = ENGINE.advance(linked, Worlds.own(ENGINE).seen(_ -> Optional.of(unhurt))).career();
 
         assertFalse(after.squads().conditions().get(hurt.id()).fitOn(day + 1), "out for a spell");
         assertTrue(otherwise.squads().conditions().get(hurt.id()).fitOn(day + 1));
@@ -310,11 +311,11 @@ class CareerEngineTest {
     void aMatchThatIsntOverKeepsTheWorldWaiting() {
         Career career = carryOn(Worlds.founded()).career();
         Fixture fixture = ENGINE.own(career).getFirst();
-        Career linked = ENGINE.linked(career, ENGINE.prepareOwn(career, fixture.id()), 7);
+        Career linked = ENGINE.linked(career, Worlds.own(ENGINE).prepare(career, fixture.id()).link(), 7);
         Match unfinished = new Match(7, com.google.common.collect.ImmutableList.of(),
-                ENGINE.prepareOwn(career, fixture.id()).playerTeam(), ENGINE.prepareOwn(career, fixture.id()).opposition(),
+                Worlds.own(ENGINE).prepare(career, fixture.id()).playerTeam(), Worlds.own(ENGINE).prepare(career, fixture.id()).opposition(),
                 org.merrihurst.subtletungsten.model.MatchType.TWENTY_OVER);
-        Advance advance = ENGINE.advance(linked, _ -> Optional.of(unfinished));
+        Advance advance = ENGINE.advance(linked, Worlds.own(ENGINE).seen(_ -> Optional.of(unfinished)));
         assertInstanceOf(Decision.AwaitingMatch.class, advance.decision());
         // The user can give it up
         Career simulated = ENGINE.simulateOwn(linked, fixture.id());
@@ -414,21 +415,21 @@ class CareerEngineTest {
             career = carryOn(career).career();
         }
         Fixture tie = ENGINE.own(career).stream().filter(Fixture::isCup).findFirst().orElseThrow();
-        CareerEngine.OwnMatch prepared = ENGINE.prepareOwn(career, tie.id());
-        Career linked = ENGINE.linked(career, prepared, 7);
+        OwnMatches.OwnMatch prepared = Worlds.own(ENGINE).prepare(career, tie.id());
+        Career linked = ENGINE.linked(career, prepared.link(), 7);
         Match washedOut = new Match(7, com.google.common.collect.ImmutableList.of(), prepared.playerTeam(),
                 prepared.opposition(), prepared.type(), null, MatchWeather.NEUTRAL.withStoppages(
                 List.of(new Stoppage(Stoppage.Cause.RAIN, 0, prepared.type().getMaxOvers()))));
 
-        Career waiting = ENGINE.withReserveDays(linked, _ -> Optional.of(washedOut));
+        Career waiting = ENGINE.withReserveDays(linked, Worlds.own(ENGINE).seen(_ -> Optional.of(washedOut)));
 
         OwnFixture own = waiting.own().stream().filter(o -> o.fixtureId() == tie.id()).findFirst().orElseThrow();
         assertTrue(own.awaitsReserveDay());
         assertTrue(ENGINE.isReserveDay(waiting, tie.id()));
-        assertSame(waiting, ENGINE.withReserveDays(waiting, _ -> Optional.of(washedOut)));
-        CareerEngine.OwnMatch again = ENGINE.prepareOwn(waiting, tie.id());
-        assertEquals(ENGINE.conditionsOf(waiting, tie).weather(), again.weather());
-        OwnFixture replay = ENGINE.linked(waiting, again, 8).own().stream()
+        assertSame(waiting, ENGINE.withReserveDays(waiting, Worlds.own(ENGINE).seen(_ -> Optional.of(washedOut))));
+        OwnMatches.OwnMatch again = Worlds.own(ENGINE).prepare(waiting, tie.id());
+        assertEquals(Worlds.own(ENGINE).conditionsOf(waiting, tie).weather(), again.weather());
+        OwnFixture replay = ENGINE.linked(waiting, again.link(), 8).own().stream()
                 .filter(o -> o.fixtureId() == tie.id()).findFirst().orElseThrow();
         assertEquals(0, replay.washedOutDays());
     }
