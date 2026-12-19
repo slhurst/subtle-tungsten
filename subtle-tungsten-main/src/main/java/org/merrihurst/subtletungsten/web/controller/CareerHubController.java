@@ -307,7 +307,8 @@ public class CareerHubController {
                 targets.map(SeasonTargets::targetFinish).orElse(null),
                 targets.map(t -> CareerPages.pounds(t.wageBudget())).orElse(null),
                 career.money().sponsor(id, SlotType.SHIRT, career.season())
-                        .map(CareerSponsorsController.SponsorView::of).orElse(null),
+                        .map(s -> CareerSponsorsController.SponsorView.of(s, career.sport().glossary().sponsorLines()))
+                        .orElse(null),
                 CareerMoney.ticketPrices(career, id), standing.played() > 0);
     }
 

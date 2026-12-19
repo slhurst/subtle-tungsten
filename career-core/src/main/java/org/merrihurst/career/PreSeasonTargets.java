@@ -100,7 +100,7 @@ final class PreSeasonTargets implements PreSeasonStep {
     }
 
     /**
-     * @return the days of league cricket a side of the division has at home in a season, before its fixtures are made:
+     * @return the days of league events a side of the division has at home in a season, before its fixtures are made:
      * half its matches against the rest, once in each format
      */
     private static Map<CompetitionFormat, Integer> usualHostedDays(Career career, Division division) {
@@ -114,7 +114,7 @@ final class PreSeasonTargets implements PreSeasonStep {
     }
 
     /**
-     * @return the days of league cricket each club has at home this season, by format, counting each of a
+     * @return the days of league events each club has at home this season, by format, counting each of a
      * longer event's days
      */
     private static Map<Integer, Map<CompetitionFormat, Integer>> hostedDays(Career career) {

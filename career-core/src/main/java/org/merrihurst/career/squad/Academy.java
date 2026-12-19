@@ -32,10 +32,10 @@ public record Academy(Map<Integer, List<LeaguePlayer>> clubs, Map<Integer, Integ
     public static final int MOST = 12;
 
     /**
-     * The share of a season's first-team cricket that a year in an academy at the standard spending is worth to a
-     * youngster's growth.
+     * The share of a regular's season of first-team appearances that a year in an academy at the standard spending is
+     * worth to a youngster's growth.
      */
-    static final double STANDARD_CRICKET = 0.5;
+    static final double STANDARD_SHARE = 0.5;
 
     /**
      * How far below its division's typical player a youngster's potential may be for a computer club to keep them on
@@ -147,8 +147,8 @@ public record Academy(Map<Integer, List<LeaguePlayer>> clubs, Map<Integer, Integ
      * @return the appearances a year in the academy is worth to a youngster's growth (see {@link PlayerModel#winter}):
      * half a season's at the standard spending, a full season's at double it, and nothing for nothing
      */
-    public static int cricket(double backing, int fullSeason) {
-        return (int) Math.round(Math.clamp(fullSeason * STANDARD_CRICKET * backing, 0, fullSeason));
+    public static int appearances(double backing, int fullSeason) {
+        return (int) Math.round(Math.clamp(fullSeason * STANDARD_SHARE * backing, 0, fullSeason));
     }
 
     /**

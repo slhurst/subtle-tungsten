@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Something that happens to every career once a week, after the week's cricket. {@link Weekly} runs its steps in a
+ * Something that happens to every career once a week, after the week's events. {@link Weekly} runs its steps in a
  * fixed order, each on the career the one before left, so a feature that acts every week is a new step in that list
  * rather than another stage written into {@code Weekly}.
  * <p>

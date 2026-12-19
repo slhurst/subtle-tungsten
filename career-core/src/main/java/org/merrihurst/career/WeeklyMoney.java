@@ -89,7 +89,7 @@ final class WeeklyMoney implements WeeklyStep {
                     .withGroundsperson(CareerHooks.annualWages(career, clubId))
                     .withSponsorships(career.money().sponsorships().getOrDefault(clubId, List.of()))
                     .withPopularity(career.money().popularity().getOrDefault(clubId, Popularity.ORDINARY))
-                    .withCricket(club.hostedDays(), club.travelDays())
+                    .withDays(club.hostedDays(), club.travelDays())
                     .withOther(club.other());
             accounts = MarketAccounts.apply(accounts, book, clubId, List.of());
             Settlement settlement = FinanceEngine.settle(before, accounts);

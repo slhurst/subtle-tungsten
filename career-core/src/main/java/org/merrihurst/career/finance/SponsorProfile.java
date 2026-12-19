@@ -1,5 +1,7 @@
 package org.merrihurst.career.finance;
 
+import org.merrihurst.career.sport.Glossary;
+
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -11,15 +13,16 @@ import java.util.Objects;
  * <p>
  * A sponsor is saved only as its name, so all of this comes from the name alone and the same sponsor reads the same
  * way on every page and in every career. It's worked out from a hash of the name rather than any generator, so it
- * draws nothing from the engine's or the world's random numbers.
+ * draws nothing from the engine's or the world's random numbers. A few of its lines are about the sport, so the sport
+ * words them ({@link Glossary.SponsorLines}), and a page asks for its description in the career's sport's words.
  *
  * @param name      the sponsor's name, e.g. {@code Quillgate Brewery}
  * @param trade     what it does, in a few words, e.g. {@code brewery}
  * @param town      where it's from
- * @param character a line about it, e.g. {@code family firm since 1882}
+ * @param trait     a line about it, e.g. {@code family firm since 1882}, to be worded
  * @param badge     its brand: colours and a simple badge
  */
-public record SponsorProfile(String name, String trade, String town, String character, Badge badge) {
+public record SponsorProfile(String name, String trade, String town, Trait trait, Badge badge) {
 
     // Changing these lists, even their order, changes who every sponsor is. Nothing is saved from them, but news
     // already written would then disagree with the sponsors page, so add to their ends rather than reorder them
@@ -38,13 +41,18 @@ public record SponsorProfile(String name, String trade, String town, String char
             "Ipswich", "Carlisle", "Hull", "Bath", "Preston", "Lincoln", "Taunton", "Worcester", "Oldham", "Swindon",
             "Halifax", "Kendal", "Luton", "Shrewsbury", "Hereford", "Durham", "Grimsby", "Truro");
 
+    /** Stands in {@link #CHARACTERS} for the sport's line about a sponsor that follows it. */
+    private static final String FAN = "fan";
+    /** Stands in {@link #CHARACTERS} for the sport's line about a sponsor whose founder took part in it. */
+    private static final String FOUNDER = "founder";
+
     /** Lines about a sponsor; {@code %d} is a year it gets from its name. */
     private static final List<String> CHARACTERS = List.of("family firm since %d", "founded in a back yard in %d",
             "run by the founder's great-granddaughter", "known for its radio jingle",
-            "keen to be seen at the cricket", "quietly profitable for a century", "new money, loud ambitions",
+            FAN, "quietly profitable for a century", "new money, loud ambitions",
             "on the stock exchange since %d", "its chairman never misses a home game",
             "rescued from receivership in %d", "makes much of its royal warrant", "owned by its workers since %d",
-            "its founder played for the county in %d", "famous for its Christmas adverts");
+            FOUNDER, "famous for its Christmas adverts");
 
     /**
      * Brand colours, each a ground and what's written on it, chosen to read well together on a board or a shirt.
@@ -80,6 +88,31 @@ public record SponsorProfile(String name, String trade, String town, String char
         }
     }
 
+    /**
+     * The line about a sponsor before it's worded, since some of the lines are the sport's.
+     *
+     * @param line which of the lines it is
+     * @param year the year a line with one in it names
+     */
+    public record Trait(int line, int year) {
+        public Trait {
+            Objects.checkIndex(line, CHARACTERS.size());
+        }
+
+        /**
+         * @param sport the sport's lines about a sponsor
+         * @return the line in words, e.g. {@code family firm since 1882}
+         */
+        public String in(Glossary.SponsorLines sport) {
+            String text = switch (CHARACTERS.get(line)) {
+                case FAN -> sport.fan();
+                case FOUNDER -> sport.founder();
+                case String other -> other;
+            };
+            return text.replace("%d", Integer.toString(year));
+        }
+    }
+
     /** The outlines a badge can have. */
     public enum Shape {
         ROUNDEL("M20 2a18 18 0 1 1 0 36a18 18 0 1 1 0-36z"),
@@ -99,7 +132,7 @@ public record SponsorProfile(String name, String trade, String town, String char
         Objects.requireNonNull(name, "name");
         Objects.requireNonNull(trade, "trade");
         Objects.requireNonNull(town, "town");
-        Objects.requireNonNull(character, "character");
+        Objects.requireNonNull(trait, "trait");
         Objects.requireNonNull(badge, "badge");
     }
 
@@ -113,7 +146,7 @@ public record SponsorProfile(String name, String trade, String town, String char
         long hash = mix(name.hashCode());
         String town = TOWNS.get(Math.floorMod(hash, TOWNS.size()));
         hash = mix(hash);
-        String character = CHARACTERS.get(Math.floorMod(hash, CHARACTERS.size()));
+        int line = Math.floorMod(hash, CHARACTERS.size());
         hash = mix(hash);
         // From 1890, so that a telephone company or an energy supplier isn't older than its trade
         int year = 1890 + Math.floorMod(hash, 85);
@@ -121,7 +154,7 @@ public record SponsorProfile(String name, String trade, String town, String char
         List<String> colours = COLOURS.get(Math.floorMod(hash, COLOURS.size()));
         hash = mix(hash);
         Shape shape = Shape.values()[Math.floorMod(hash, Shape.values().length)];
-        return new SponsorProfile(name, trade, town, character.replace("%d", Integer.toString(year)),
+        return new SponsorProfile(name, trade, town, new Trait(line, year),
                 new Badge(colours.get(0), colours.get(1), initials(name), shape));
     }
 
@@ -147,11 +180,12 @@ public record SponsorProfile(String name, String trade, String town, String char
     }
 
     /**
+     * @param sport the career's sport's lines about a sponsor
      * @return what it is in a line, e.g. {@code A Leeds brewery, family firm since 1882}
      */
-    public String description() {
+    public String description(Glossary.SponsorLines sport) {
         String kind = kind();
-        return Character.toUpperCase(kind.charAt(0)) + kind.substring(1) + ", " + character;
+        return Character.toUpperCase(kind.charAt(0)) + kind.substring(1) + ", " + trait.in(sport);
     }
 
     /**

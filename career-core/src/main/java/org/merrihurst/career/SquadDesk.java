@@ -35,8 +35,8 @@ import java.util.stream.Stream;
 public final class SquadDesk {
 
     /**
-     * Carried tiredness, in overs of a fast bowler's effort, at which a player is feeling it and at which they should
-     * be rested, which selection also uses.
+     * Carried tiredness, in the sport's measure of it (cricket's is overs of a fast bowler's effort), at which a player
+     * is feeling it and at which they should be rested, which selection also uses.
      */
     private static final double TIRED = 8;
     private static final double VERY_TIRED = 20;
@@ -236,12 +236,12 @@ public final class SquadDesk {
     /**
      * Picks the user's side for a fixture.
      *
-     * @param batting  the XI's player ids in batting order
+     * @param xi       the XI's player ids, in the order the sport plays them, as cricket's batting order
      * @param reserves those in the squad but not the XI; short of a squad's minimum, the computer adds to them
      * @throws IllegalArgumentException if the side isn't a legal one, with why
      */
-    public Career pick(Career career, long fixtureId, List<Integer> batting, Set<Integer> reserves, int keeper) {
-        return pick(career, fixtureId, batting, reserves, keeper, null);
+    public Career pick(Career career, long fixtureId, List<Integer> xi, Set<Integer> reserves, int keeper) {
+        return pick(career, fixtureId, xi, reserves, keeper, null);
     }
 
     /**
@@ -250,15 +250,15 @@ public final class SquadDesk {
      * @param captain the id of who captains, or {@code null} to leave it to the selectors, who choose whoever of the
      *                XI would best captain it
      */
-    public Career pick(Career career, long fixtureId, List<Integer> batting, Set<Integer> reserves, int keeper,
+    public Career pick(Career career, long fixtureId, List<Integer> xi, Set<Integer> reserves, int keeper,
                        Integer captain) {
         Fixture fixture = upcoming(career, fixtureId);
         List<Candidate> roster = candidates(career, fixture);
         Set<Integer> reserve = new HashSet<>(reserves);
-        reserve.removeAll(batting);
+        reserve.removeAll(xi);
         LineUp lineUp = career.sport().lineUp();
         Selection computer = lineUp.select(roster, fixture);
-        List<Integer> squad = new ArrayList<>(batting);
+        List<Integer> squad = new ArrayList<>(xi);
         squad.addAll(roster.stream().map(c -> c.player().id()).filter(reserve::contains).toList());
         // The squad needs a minimum, which the computer's order of those ready to play makes up
         int fewest = lineUp.squadMinimum();
@@ -270,12 +270,12 @@ public final class SquadDesk {
                 squad.add(id);
             }
         }
-        if (captain != null && !batting.contains(captain)) {
+        if (captain != null && !xi.contains(captain)) {
             throw new IllegalArgumentException("The captain must be in the XI");
         }
         // A club captain captains whenever they play, so naming another over them would be ignored: say so instead
         Integer clubCaptain = career.squads().desk().clubCaptain();
-        if (captain != null && clubCaptain != null && batting.contains(clubCaptain) && !captain.equals(clubCaptain)) {
+        if (captain != null && clubCaptain != null && xi.contains(clubCaptain) && !captain.equals(clubCaptain)) {
             String name = roster.stream().filter(c -> c.player().id() == clubCaptain.intValue()).findFirst()
                     .map(c -> c.player().name()).orElse("The club captain");
             throw new IllegalArgumentException(name + " is club captain, and captains whenever they play");
@@ -283,7 +283,7 @@ public final class SquadDesk {
         Selection selection;
         try {
             List<Integer> named = squad.stream().limit(lineUp.squadMaximum()).toList();
-            selection = new Selection(named, batting, keeper, captain);
+            selection = new Selection(named, xi, keeper, captain);
         } catch (IllegalArgumentException e) {
             // The specialist or captain isn't in the XI, which the selection says
             throw new IllegalArgumentException(e.getMessage(), e);

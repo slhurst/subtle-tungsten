@@ -37,8 +37,8 @@ public final class ComputerClubPolicy {
      */
     static final double SURPLUS_RESERVE = 1;
     /**
-     * Crowds must have been full this often for a club with a surplus to build more seats: its limited-overs days
-     * selling out is reason enough, though its four-day crowds never fill the ground.
+     * Crowds must have been full this often for a club with a surplus to build more seats: its busiest days selling out
+     * is reason enough, as in cricket its limited-overs days do though its four-day crowds never fill the ground.
      */
     static final double OFTEN_FULL_WITH_SURPLUS = 0.25;
     /**

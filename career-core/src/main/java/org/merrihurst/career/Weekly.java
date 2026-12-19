@@ -30,7 +30,7 @@ import java.util.stream.Collectors;
 
 /**
  * Plays one week of a season: the market's business, the week's fixtures and what they do to players' conditions and
- * careers' statistics, and then the {@link WeeklyStep}s, which work out everything else the cricket moves: crowds and
+ * careers' statistics, and then the {@link WeeklyStep}s, which work out everything else the events move: crowds and
  * money, the cup, popularity and the boards.
  * <p>
  * The fixtures are played a day's worth at a time, in parallel, and merged in fixture order, so the outcome doesn't
@@ -60,7 +60,7 @@ final class Weekly {
     private final WeeklyCup cup = new WeeklyCup();
 
     /**
-     * What happens after the cricket and the sport's own steps ({@link Sport#weeklySteps}), in the order it happens.
+     * What happens after the events and the sport's own steps ({@link Sport#weeklySteps}), in the order it happens.
      * A step reads what the ones before it did, and the order is also the order of the week's news.
      */
     private final List<WeeklyStep> steps;
@@ -192,7 +192,7 @@ final class Weekly {
      * <p>
      * The week's business is done first, as {@link #play} does it, so that clubs pick from the players they'll have,
      * but it's only looked at: {@link #play} does it again, and tells of it. It draws from the career's own generators,
-     * so it comes out the same both times, and it costs little beside the cricket.
+     * so it comes out the same both times, and it costs little beside the events.
      *
      * @param waiting   the ids of the fixtures whose results aren't known yet
      * @param cancelled asked before each day's play whether to give up, as the simulator's parallel stream ignores

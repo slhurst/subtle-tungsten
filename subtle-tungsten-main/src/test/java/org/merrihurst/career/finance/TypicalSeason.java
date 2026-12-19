@@ -87,7 +87,7 @@ final class TypicalSeason {
                     FinanceEngine.meritPayment(division, 6, 12)) : List.of();
             Settlement settled = FinanceEngine.settle(finances, WeekAccounts.of(1900, week, division, ground)
                     .withPopularity(popularity)
-                    .withContracts(contracts).withSponsorships(deals).withCricket(days, travel).withOther(other));
+                    .withContracts(contracts).withSponsorships(deals).withDays(days, travel).withOther(other));
             finances = settled.finances();
         }
         return finances;

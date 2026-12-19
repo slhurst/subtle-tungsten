@@ -1,6 +1,7 @@
 package org.merrihurst.career.finance;
 
 import org.junit.jupiter.api.Test;
+import org.merrihurst.career.sport.Glossary;
 
 import java.util.HashSet;
 import java.util.Set;
@@ -9,6 +10,9 @@ import java.util.SplittableRandom;
 import static org.junit.jupiter.api.Assertions.*;
 
 class SponsorProfileTest {
+
+    private static final Glossary.SponsorLines LINES =
+            new Glossary.SponsorLines("keen to be seen at the races", "its founder raced in %d");
 
     @Test
     void sameNameIsAlwaysTheSameSponsor() {
@@ -32,11 +36,19 @@ class SponsorProfileTest {
     @Test
     void describesItselfInALine() {
         SponsorProfile profile = SponsorProfile.of("Quillgate Brewery");
-        String description = profile.description();
+        String description = profile.description(LINES);
         assertTrue(description.matches("An? " + profile.town() + " brewery, .+"), description);
         assertFalse(description.contains("%d"), description);
         assertEquals(Character.toLowerCase(description.charAt(0)) + description.substring(1),
-                profile.kind() + ", " + profile.character());
+                profile.kind() + ", " + profile.trait().in(LINES));
+    }
+
+    @Test
+    void theSportWordsItsOwnLines() {
+        assertEquals("keen to be seen at the races", new SponsorProfile.Trait(4, 1900).in(LINES));
+        assertEquals("its founder raced in 1950", new SponsorProfile.Trait(12, 1950).in(LINES));
+        assertEquals("family firm since 1882", new SponsorProfile.Trait(0, 1882).in(LINES));
+        assertThrows(IndexOutOfBoundsException.class, () -> new SponsorProfile.Trait(14, 1900));
     }
 
     @Test
@@ -60,7 +72,7 @@ class SponsorProfileTest {
         for (int i = 0; i < 200; i++) {
             SponsorProfile profile = SponsorProfile.of(SponsorNames.draw(Set.of(), random));
             towns.add(profile.town());
-            characters.add(profile.character().replaceAll("\\d+", ""));
+            characters.add(profile.trait().in(LINES).replaceAll("\\d+", ""));
             assertNotEquals("firm", profile.trade(), profile.name());
             brands.add(profile.badge().colour() + profile.badge().shape());
         }

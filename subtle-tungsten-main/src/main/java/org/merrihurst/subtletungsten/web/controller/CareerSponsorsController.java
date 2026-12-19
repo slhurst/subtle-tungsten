@@ -11,6 +11,7 @@ import org.merrihurst.subtletungsten.service.SponsorService;
 import org.merrihurst.career.finance.SponsorOffer;
 import org.merrihurst.career.finance.SponsorProfile;
 import org.merrihurst.career.model.Division;
+import org.merrihurst.career.sport.Glossary;
 import org.merrihurst.subtletungsten.web.ClientSession;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -45,9 +46,9 @@ public class CareerSponsorsController {
      * A sponsor as a page names it: its name, who it is in a line, and its badge.
      */
     public record SponsorView(String name, String about, SponsorProfile.Badge badge) {
-        public static SponsorView of(String name) {
+        public static SponsorView of(String name, Glossary.SponsorLines lines) {
             SponsorProfile profile = SponsorProfile.of(name);
-            return new SponsorView(name, profile.description(), profile.badge());
+            return new SponsorView(name, profile.description(lines), profile.badge());
         }
     }
 
@@ -93,7 +94,8 @@ public class CareerSponsorsController {
             return new ModelAndView("redirect:/career");
         }
         SponsorDesk.Report report = SponsorDesk.report(career);
-        List<DealView> deals = report.deals().stream().map(d -> new DealView(Labels.slot(d.slot()), SponsorView.of(d.sponsor()),
+        Glossary.SponsorLines lines = career.sport().glossary().sponsorLines();
+        List<DealView> deals = report.deals().stream().map(d -> new DealView(Labels.slot(d.slot()), SponsorView.of(d.sponsor(), lines),
                 CareerMoney.pounds(d.annualFee()),
                 d.firstSeason() == d.lastSeason() ? "Season " + d.firstSeason()
                         : "Seasons " + d.firstSeason() + " to " + d.lastSeason(),
@@ -103,7 +105,7 @@ public class CareerSponsorsController {
             SponsorOffer offer = open.offer();
             bySlot.computeIfAbsent(Labels.slot(offer.slot()), slot -> new SlotView(slot, new ArrayList<>()))
                     .offers().add(new OfferView(Labels.key(offer.slot(), offer.sponsor()),
-                            SponsorView.of(offer.sponsor()), CareerMoney.pounds(offer.annualFee()), offer.seasons(),
+                            SponsorView.of(offer.sponsor(), lines), CareerMoney.pounds(offer.annualFee()), offer.seasons(),
                             bonuses(offer), clauses(offer, null),
                             !open.negotiated(), Labels.perk(offer.slot(), offer.sponsor())));
         });

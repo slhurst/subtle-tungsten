@@ -108,11 +108,12 @@ final class Academies {
                 continue;
             }
             Division division = divisions.get(clubId);
-            int cricket = Academy.cricket(backing(budget, StaffBudget.standard(division)), model.fullSeason());
+            int appearances = Academy.appearances(backing(budget, StaffBudget.standard(division)), model.fullSeason());
             int facilities = clubs.ground(clubId).pavilion();
             List<LeaguePlayer> grown = new ArrayList<>();
             for (LeaguePlayer player : academy.of(clubId)) {
-                grown.add(model.winter(player, PlayerModel.Season.of(cricket, facilities, division.professional()), growth));
+                grown.add(model.winter(player, PlayerModel.Season.of(appearances, facilities, division.professional()),
+                        growth));
             }
             int staying = (int) grown.stream().filter(p -> !Academy.leaving(p)).count();
             grown.addAll(YouthIntake.intake(clubId, budget.youth(), people, staying, generator, intakes));

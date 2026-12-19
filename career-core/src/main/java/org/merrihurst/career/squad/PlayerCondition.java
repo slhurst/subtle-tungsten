@@ -60,9 +60,10 @@ public record PlayerCondition(double form, double load, int asOfDay, int fitFrom
 
     /**
      * How sure of themselves the player is from the matches before, as {@code PlayerMind.confidence} has it: their
-     * rolling form against the furthest it can go, which a run of scores or wickets against what's expected of them
-     * lifts and a run of failures lowers, and time off fades (see {@link #restedTo}). It's the carried part of form
-     * only, without the luck on the day, as a player knows how they've been going but not how the day will go.
+     * rolling form against the furthest it can go, which a run of good games against what's expected of them (in
+     * cricket, of scores or wickets) lifts and a run of failures lowers, and time off fades (see {@link #restedTo}).
+     * It's the carried part of form only, without the luck on the day, as a player knows how they've been going but
+     * not how the day will go.
      *
      * @return from -1, out of form as far as it goes, through 0, which changes nothing, to 1
      */

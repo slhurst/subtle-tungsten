@@ -23,7 +23,7 @@ public record HostedDay(int crowd, long ticketPrice, boolean cup, CompetitionFor
     }
 
     /**
-     * A day of the men's cricket.
+     * A day of the men's events.
      */
     public HostedDay(int crowd, long ticketPrice, boolean cup, CompetitionFormat format, Sky sky) {
         this(crowd, ticketPrice, cup, format, sky, Category.MEN);

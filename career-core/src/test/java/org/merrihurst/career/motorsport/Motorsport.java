@@ -16,7 +16,8 @@ final class Motorsport {
             RaceCalendar.INSTANCE, Championship.INSTANCE, Championship.CONSTRUCTORS, Championship.DRIVERS_CHAMPIONSHIP,
             DriverModel.INSTANCE, Fitness.INSTANCE, Cockpits.INSTANCE,
             Drivers.INSTANCE, Timing.INSTANCE,
-            new Glossary("The engineers work on each driver's racecraft and set the car up for the next circuit."),
+            new Glossary("The engineers work on each driver's racecraft and set the car up for the next circuit.",
+                    new Glossary.SponsorLines("keen to be seen at the races", "its founder raced in %d")),
             List.of(Garage.SLOT), List.of(new Workshop()), SeasonHonours.NONE, List.of());
 
     private Motorsport() {
