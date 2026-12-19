@@ -6,6 +6,7 @@ import org.merrihurst.subtletungsten.api.dto.toclient.ChanceReport;
 import org.merrihurst.subtletungsten.engine.RainForecast;
 import org.merrihurst.subtletungsten.engine.chance.Chance;
 import org.merrihurst.subtletungsten.engine.moment.MomentRule;
+import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.cricket.CricketAthletes;
 import org.merrihurst.subtletungsten.league.cricket.FixtureSetup;
 import org.merrihurst.subtletungsten.league.cricket.FixtureSide;
@@ -17,7 +18,6 @@ import org.merrihurst.subtletungsten.league.world.PlayerRole;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchResult;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
-import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.model.league.Region;
@@ -49,7 +49,7 @@ class WinChancesTest {
         Set<String> taken = new HashSet<>();
         FixtureSide home = side(1, players, taken, random);
         FixtureSide away = side(2, players, taken, random);
-        Fixture fixture = new Fixture(seed, 2000, 1, format, Division.ONE, 0, 1, 2, false);
+        Fixture fixture = new Fixture(seed, 2000, 1, format, CountyPyramid.ONE, 0, 1, 2, false);
         return new FixtureSimulator(new RainForecast())
                 .simulate(FixtureSetup.of(fixture, home, away, PitchType.values()[0], seed)).match();
     }

@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class FixtureTest {
 
     private static Fixture race(List<Integer> entrants) {
-        return new Fixture(1, 2000, 1, CompetitionFormat.T20, Division.ONE, 0, entrants, false);
+        return new Fixture(1, 2000, 1, CompetitionFormat.T20, PyramidTest.LADDER.divisions().getFirst(), 0, entrants, false);
     }
 
     @Test
@@ -45,7 +45,7 @@ class FixtureTest {
 
     @Test
     void twoClubsAreEnteredInTheOrderNamed() {
-        assertEquals(List.of(5, 3), new Fixture(1, 2000, 1, CompetitionFormat.T20, Division.ONE, 0, 5, 3, false)
+        assertEquals(List.of(5, 3), new Fixture(1, 2000, 1, CompetitionFormat.T20, PyramidTest.LADDER.divisions().getFirst(), 0, 5, 3, false)
                 .entrants());
     }
 }

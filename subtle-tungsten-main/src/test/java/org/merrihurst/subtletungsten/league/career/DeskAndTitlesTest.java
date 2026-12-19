@@ -3,10 +3,10 @@ package org.merrihurst.subtletungsten.league.career;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.board.Board;
 import org.merrihurst.subtletungsten.league.board.Reputation;
+import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.cricket.Role;
 import org.merrihurst.subtletungsten.league.history.History;
 import org.merrihurst.subtletungsten.league.market.Bid;
-import org.merrihurst.subtletungsten.model.league.Division;
 
 import java.util.List;
 
@@ -68,9 +68,9 @@ class DeskAndTitlesTest {
         assertEquals("Unknown", Reputation.label(0));
         assertEquals("Legend", Reputation.label(90));
         assertEquals("Respected", Reputation.label(30));
-        assertEquals("Certain", Reputation.chance(100, Division.ONE));
-        assertEquals("Hopeless", Reputation.chance(0, Division.ONE));
-        assertEquals("Certain", Reputation.chance(10, Division.NATIONAL_NORTH));
+        assertEquals("Certain", Reputation.chance(100, CountyPyramid.ONE));
+        assertEquals("Hopeless", Reputation.chance(0, CountyPyramid.ONE));
+        assertEquals("Certain", Reputation.chance(10, CountyPyramid.NATIONAL_NORTH));
         assertEquals("The board is happy with you.", Board.mood(60));
         assertEquals("The board is watching.", Board.mood(40));
         assertEquals("The board is losing patience.", Board.mood(20));

@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.league.finance;
 
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Contract;
 import org.merrihurst.subtletungsten.model.league.Division;
@@ -12,10 +13,10 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class FinanceEngineTest {
 
-    private static final Ground GROUND = TypicalSeason.ground(Division.FOUR);
+    private static final Ground GROUND = TypicalSeason.ground(CountyPyramid.FOUR);
 
     private static WeekAccounts week(int week) {
-        return WeekAccounts.of(1900, week, Division.FOUR, GROUND);
+        return WeekAccounts.of(1900, week, CountyPyramid.FOUR, GROUND);
     }
 
     @Test
@@ -28,7 +29,7 @@ class FinanceEngineTest {
         }
         assertEquals(-100_001, finances.ledger().total(1900, LedgerCategory.WAGES));
         assertEquals(-90_000, finances.ledger().total(1900, LedgerCategory.COACHING));
-        assertEquals(TierEconomics.of(Division.FOUR).centralMoney(), finances.ledger().total(1900, LedgerCategory.CENTRAL));
+        assertEquals(TierEconomics.of(CountyPyramid.FOUR).centralMoney(), finances.ledger().total(1900, LedgerCategory.CENTRAL));
         assertEquals(35_000, finances.ledger().total(1900, LedgerCategory.GROUNDS_GRANT));
         assertEquals(-35_000, finances.ledger().total(1900, LedgerCategory.GROUND_STAFF));
         assertEquals(-FinanceEngine.upkeep(GROUND), finances.ledger().total(1900, LedgerCategory.UPKEEP));
@@ -38,7 +39,7 @@ class FinanceEngineTest {
 
     @Test
     void groundstaffBeyondTheStandardCostTheClubTheDifference() {
-        StaffBudget more = StaffBudget.standard(Division.FOUR).withGroundStaff(60_000);
+        StaffBudget more = StaffBudget.standard(CountyPyramid.FOUR).withGroundStaff(60_000);
         ClubFinances standard = ClubFinances.opening(1, 0);
         ClubFinances generous = ClubFinances.opening(1, 0);
         for (int w = 1; w <= Ledger.WEEKS; w++) {
@@ -54,7 +55,7 @@ class FinanceEngineTest {
                 .withCricket(List.of(new HomeDay(1_000, 12, false, CompetitionFormat.ONE_DAY, null),
                         new HomeDay(2_000, 12, true, CompetitionFormat.ONE_DAY, null),
                         new HomeDay(0, 12, false, CompetitionFormat.ONE_DAY, null)), 2)).finances();
-        TierEconomics tier = TierEconomics.of(Division.FOUR);
+        TierEconomics tier = TierEconomics.of(CountyPyramid.FOUR);
         assertEquals(12_000, after.ledger().total(1900, LedgerCategory.GATE));
         assertEquals(Math.round(3_000 * tier.cateringPerHead()), after.ledger().total(1900, LedgerCategory.CATERING));
         // An ordinary following buys less in the shop than a typical club's
@@ -69,7 +70,7 @@ class FinanceEngineTest {
         SponsorOffer offer = new SponsorOffer(new SponsorSlot(SlotType.KIT, null), "Wrenfold Mills", 1, 52_000, 0,
                 0, 20, false);
         ClubFinances after = FinanceEngine.settle(ClubFinances.opening(1, 0), week(1)
-                .withSponsorships(List.of(Sponsorship.of(offer, 1900, Division.TWO), Sponsorship.of(offer, 1950, Division.TWO)))
+                .withSponsorships(List.of(Sponsorship.of(offer, 1900, CountyPyramid.TWO), Sponsorship.of(offer, 1950, CountyPyramid.TWO)))
                 .withOther(List.of(new Cash(LedgerCategory.TRANSFER_FEE_IN, 5_000, "A. Player"),
                         new Cash(LedgerCategory.TRANSFER_FEE_OUT, 2_000, "B. Player")))).finances();
         assertEquals(1_000, after.ledger().total(1900, LedgerCategory.SPONSORSHIP));
@@ -87,7 +88,7 @@ class FinanceEngineTest {
         assertEquals(List.of(new FinanceDecision.PointsDeduction(1, 1900, 12),
                 new FinanceDecision.TransferEmbargo(1),
                 new FinanceDecision.ForcedSale(1, List.of(2, 3, 4))), settled.decisions());
-        assertEquals(0, FinanceEngine.borrowingLimit(settled.finances(), Division.FOUR));
+        assertEquals(0, FinanceEngine.borrowingLimit(settled.finances(), CountyPyramid.FOUR));
         assertTrue(FinanceEngine.settle(settled.finances(), week(4)).decisions().isEmpty());
     }
 
@@ -110,11 +111,11 @@ class FinanceEngineTest {
 
     @Test
     void loansAreRepaidWithInterest() {
-        ClubFinances finances = FinanceEngine.borrow(ClubFinances.opening(1, 1_000_000), Division.FOUR, 100_000, 1,
+        ClubFinances finances = FinanceEngine.borrow(ClubFinances.opening(1, 1_000_000), CountyPyramid.FOUR, 100_000, 1,
                 1900, 1);
         assertEquals(1_100_000, finances.balance());
         assertEquals(100_000, finances.debt());
-        assertEquals(1_100_000, FinanceEngine.borrowingLimit(finances, Division.FOUR));
+        assertEquals(1_100_000, FinanceEngine.borrowingLimit(finances, CountyPyramid.FOUR));
         for (int w = 1; w <= Ledger.WEEKS; w++) {
             finances = FinanceEngine.settle(finances, week(w)).finances();
         }
@@ -125,7 +126,7 @@ class FinanceEngineTest {
         assertTrue(interest > 6_000 && interest < 7_000, "interest " + interest);
         ClubFinances now = finances;
         assertThrows(IllegalArgumentException.class,
-                () -> FinanceEngine.borrow(now, Division.FOUR, 2_000_000, 5, 1900, 1));
+                () -> FinanceEngine.borrow(now, CountyPyramid.FOUR, 2_000_000, 5, 1900, 1));
         assertThrows(IllegalArgumentException.class, () -> BankLoan.of(0, 1));
         assertThrows(IllegalArgumentException.class, () -> new BankLoan(1, 1, -1, 1));
     }
@@ -134,11 +135,11 @@ class FinanceEngineTest {
     void parachutePaysForTwoSeasonsBelowTheTop() {
         ClubFinances finances = FinanceEngine.relegatedFromTop(ClubFinances.opening(1, 0), 1899);
         Parachute parachute = finances.parachute();
-        assertTrue(parachute.annual(1900, Division.TWO) > parachute.annual(1901, Division.TWO));
-        assertTrue(parachute.annual(1901, Division.TWO) > 0);
-        assertEquals(0, parachute.annual(1902, Division.TWO));
-        assertEquals(0, parachute.annual(1899, Division.TWO));
-        assertEquals(0, parachute.annual(1900, Division.ONE));
+        assertTrue(parachute.annual(1900, CountyPyramid.TWO) > parachute.annual(1901, CountyPyramid.TWO));
+        assertTrue(parachute.annual(1901, CountyPyramid.TWO) > 0);
+        assertEquals(0, parachute.annual(1902, CountyPyramid.TWO));
+        assertEquals(0, parachute.annual(1899, CountyPyramid.TWO));
+        assertEquals(0, parachute.annual(1900, CountyPyramid.ONE));
         ClubFinances paid = FinanceEngine.settle(finances, week(1)).finances();
         assertTrue(paid.ledger().total(1900, LedgerCategory.PARACHUTE) > 0);
     }
@@ -146,19 +147,19 @@ class FinanceEngineTest {
     @Test
     void championsAndPromotedClubsWinPrizesOnTopOfMerit() {
         assertEquals(List.of(LedgerCategory.MERIT, LedgerCategory.PRIZE, LedgerCategory.PRIZE),
-                PrizeMoney.season(Division.TWO, 1, 12, true).stream().map(Cash::category).toList());
-        assertEquals(List.of(), PrizeMoney.season(Division.ONE, 12, 12, false));
-        for (Division division : Division.values()) {
+                PrizeMoney.season(CountyPyramid.TWO, 1, 12, true).stream().map(Cash::category).toList());
+        assertEquals(List.of(), PrizeMoney.season(CountyPyramid.ONE, 12, 12, false));
+        for (Division division : CountyPyramid.PYRAMID.divisions()) {
             assertTrue(PrizeMoney.champions(division) > PrizeMoney.promotion(division));
         }
     }
 
     @Test
     void meritRisesWithPosition() {
-        assertTrue(FinanceEngine.meritPayment(Division.ONE, 1, 12).amount()
-                > FinanceEngine.meritPayment(Division.ONE, 2, 12).amount());
-        assertEquals(0, FinanceEngine.meritPayment(Division.ONE, 12, 12).amount());
-        assertThrows(IllegalArgumentException.class, () -> FinanceEngine.meritPayment(Division.ONE, 13, 12));
+        assertTrue(FinanceEngine.meritPayment(CountyPyramid.ONE, 1, 12).amount()
+                > FinanceEngine.meritPayment(CountyPyramid.ONE, 2, 12).amount());
+        assertEquals(0, FinanceEngine.meritPayment(CountyPyramid.ONE, 12, 12).amount());
+        assertThrows(IllegalArgumentException.class, () -> FinanceEngine.meritPayment(CountyPyramid.ONE, 13, 12));
     }
 
     @Test

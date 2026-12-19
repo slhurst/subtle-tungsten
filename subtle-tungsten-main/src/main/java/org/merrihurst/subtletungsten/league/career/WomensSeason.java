@@ -40,7 +40,6 @@ import org.merrihurst.subtletungsten.repository.ClubRepository;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
-import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -163,7 +162,7 @@ public final class WomensSeason {
         if (women.divisions().isEmpty() || !competition.fixtures().isEmpty()) {
             return career;
         }
-        Map<Division, List<Integer>> members = new EnumMap<>(Division.class);
+        Map<Division, List<Integer>> members = new TreeMap<>();
         competition.members().forEach((division, sides) -> {
             if (division.category() == Category.WOMEN) {
                 members.put(division, sides);
@@ -397,9 +396,9 @@ public final class WomensSeason {
      * @return the round a women's division joins the cup in
      */
     static CupRound joining(Division division) {
-        return switch (division.standing()) {
-            case ONE -> CupRound.THIRD;
-            case TWO -> CupRound.SECOND;
+        return switch (division.level()) {
+            case 1 -> CupRound.THIRD;
+            case 2 -> CupRound.SECOND;
             default -> CupRound.FIRST;
         };
     }
@@ -463,7 +462,7 @@ public final class WomensSeason {
         SeasonMovement movement = PROMOTION.settle(Category.WOMEN, tables, sides, grounds, repository.northing());
         Map<Integer, Division> divisions = new HashMap<>();
         movement.divisions().forEach((division, members) -> members.forEach(id -> divisions.put(id, division)));
-        Map<Division, Integer> champions = new EnumMap<>(Division.class);
+        Map<Division, Integer> champions = new TreeMap<>();
         tables.forEach((division, table) -> champions.put(division, table.clubIds().getFirst()));
         Competition competition = women.competition();
         List<Honour> honours = new ArrayList<>(competition.honours());

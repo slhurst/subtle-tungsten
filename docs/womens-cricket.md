@@ -152,11 +152,12 @@ in the figures above, but the 3D stage draws it.
 - **What a side shares.** Finances, sponsorships, the stadium, groundstaff, staff budgets and the board are keyed by
   club id; anything holding a side id asks `ClubIds.clubOf` first.
 - **Naming.** `Clubs` shows a women's side as "Kent Women".
-- **`Division`.** The women's divisions are `WOMEN_PREMIER`, `WOMEN_CHAMPIONSHIP`, `WOMEN_NORTH` and `WOMEN_SOUTH`.
-  `category()` says whose they are, `of(category)` lists a pyramid, and `standing()` is the men's division whose worth
-  a women's one has: the Premier Division stands with the County Championship, the Championship with League Division
-  One, and the regional leagues, which are semi-professional, with the National League. Switches over `Division`
-  answer a women's one with its standing's, so changing one is a change of that case alone.
+- **`Division`.** The women's divisions are `CountyPyramid`'s `WOMEN_PREMIER`, `WOMEN_CHAMPIONSHIP`, `WOMEN_NORTH`
+  and `WOMEN_SOUTH`. `category()` says whose they are, `Pyramid.of(category)` lists a pyramid, and `standing()` is the
+  men's division whose worth a women's one has: the Premier Division stands with the County Championship, the
+  Championship with League Division One, and the regional leagues, which are semi-professional, with the National
+  League. The tables of money and standards go by a division's `level()`, its standing's tier, so a women's division
+  has its standing's answer without a case of its own.
 
 ## The alternate history
 

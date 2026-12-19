@@ -1,7 +1,7 @@
 package org.merrihurst.subtletungsten.simulate;
 
 import org.junit.jupiter.api.Test;
-import org.merrihurst.subtletungsten.model.league.Division;
+import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -26,14 +26,14 @@ class EconomyReportTest {
     private static EconomyReport.Season season(int number, double wage, double topIncome, EconomyReport.Shares shares,
                                                 int administrations, double headroom, EconomyReport.FreeAgency pool,
                                                 int champion, Set<Integer> up, Set<Integer> down) {
-        return new EconomyReport.Season(number, wage, wage * 10, 40, 10, headroom, pool, Map.of(Division.ONE, topIncome, Division.FOUR, 1.0),
-                Map.of(Division.ONE, 1.0), Map.of(Division.ONE, 0.1), shares,
-                administrations == 0 ? Map.of() : Map.of(Division.FOUR, administrations), 60, Map.of(Division.ONE, champion), up, down,
-                Map.of(Division.ONE, new EconomyReport.Spread(2, 3)),
-                Map.of(Division.ONE, new EconomyReport.Sources(10, 2, 3, 1, 40, 70)),
-                Map.of(Division.WOMEN_PREMIER, new EconomyReport.Books(5_000_000, 2_000_000, 1_500_000,
+        return new EconomyReport.Season(number, wage, wage * 10, 40, 10, headroom, pool, Map.of(CountyPyramid.ONE, topIncome, CountyPyramid.FOUR, 1.0),
+                Map.of(CountyPyramid.ONE, 1.0), Map.of(CountyPyramid.ONE, 0.1), shares,
+                administrations == 0 ? Map.of() : Map.of(CountyPyramid.FOUR, administrations), 60, Map.of(CountyPyramid.ONE, champion), up, down,
+                Map.of(CountyPyramid.ONE, new EconomyReport.Spread(2, 3)),
+                Map.of(CountyPyramid.ONE, new EconomyReport.Sources(10, 2, 3, 1, 40, 70)),
+                Map.of(CountyPyramid.WOMEN_PREMIER, new EconomyReport.Books(5_000_000, 2_000_000, 1_500_000,
                         new EconomyReport.Spread(1.5, 1.25))),
-                Map.of(Division.ONE, new EconomyReport.Holdings(2_000_000, 9_000_000, 12_000, 20_000, 500_000,
+                Map.of(CountyPyramid.ONE, new EconomyReport.Holdings(2_000_000, 9_000_000, 12_000, 20_000, 500_000,
                         1_800_000, 400_000, 900_000, 0)));
     }
 
@@ -148,7 +148,7 @@ class EconomyReportTest {
         assertEquals(0, EconomyReport.Spread.of(List.of(1.0, 2.0)), 1e-9);
         assertEquals(0, EconomyReport.Spread.of(List.of(0.0, 2.0, 3.0)), 1e-9);
         EconomyReport report = report(0, 10, GOOD, 0, false);
-        assertEquals(2, report.spread(EconomyReport.Spread::income, Division.ONE), 1e-9);
+        assertEquals(2, report.spread(EconomyReport.Spread::income, CountyPyramid.ONE), 1e-9);
         assertTrue(report.render().contains("spread 2.00 / 3.00"), report.render());
         assertTrue(report.render().contains("popularity 40 to 70"), report.render());
     }

@@ -20,13 +20,12 @@ public final class Reputation {
      * @return the reputation of someone already managing in the division
      */
     public static int of(Division division) {
-        return switch (division) {
-            case ONE -> 70;
-            case TWO -> 55;
-            case THREE -> 45;
-            case FOUR -> 35;
-            case NATIONAL_NORTH, NATIONAL_SOUTH -> 20;
-            case WOMEN_PREMIER, WOMEN_CHAMPIONSHIP, WOMEN_NORTH, WOMEN_SOUTH -> of(division.standing());
+        return switch (division.level()) {
+            case 1 -> 70;
+            case 2 -> 55;
+            case 3 -> 45;
+            case 4 -> 35;
+            default -> 20;
         };
     }
 
@@ -34,13 +33,12 @@ public final class Reputation {
      * @return the reputation a club in the division looks for; anyone may manage in the National League
      */
     public static int wantedBy(Division division) {
-        return switch (division) {
-            case ONE -> 60;
-            case TWO -> 48;
-            case THREE -> 38;
-            case FOUR -> 28;
-            case NATIONAL_NORTH, NATIONAL_SOUTH -> 0;
-            case WOMEN_PREMIER, WOMEN_CHAMPIONSHIP, WOMEN_NORTH, WOMEN_SOUTH -> wantedBy(division.standing());
+        return switch (division.level()) {
+            case 1 -> 60;
+            case 2 -> 48;
+            case 3 -> 38;
+            case 4 -> 28;
+            default -> 0;
         };
     }
 

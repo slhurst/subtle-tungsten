@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.league.versus;
 
 import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
+import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
@@ -50,7 +51,7 @@ public class SeasonScheduler {
         List<Draft> drafts = new ArrayList<>();
         // The divisions given, in their order: the men's or the women's, as a category's season is scheduled on its
         // own. A division with nobody in it draws nothing, so it makes no difference whether it's given
-        for (Division division : Division.values()) {
+        for (Division division : CountyPyramid.PYRAMID.divisions()) {
             if (!divisions.containsKey(division)) {
                 continue;
             }

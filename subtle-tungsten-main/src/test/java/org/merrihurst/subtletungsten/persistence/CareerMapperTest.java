@@ -15,12 +15,12 @@ import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.CricketExtensions;
 import org.merrihurst.subtletungsten.league.career.Worlds;
+import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.extension.Extension;
 import org.merrihurst.subtletungsten.league.groundspeople.Groundstaff;
 import org.merrihurst.subtletungsten.league.squad.CareerLine;
 import org.merrihurst.subtletungsten.league.squad.CareerRecord;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
-import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
 import org.merrihurst.subtletungsten.league.cricket.InningsScore;
@@ -78,7 +78,7 @@ class CareerMapperTest {
     @Test
     void playersFiguresReadBackAsTheyWere() {
         Career career = withRecords(Map.of(7, new CareerRecord(List.of(
-                new CareerRecord.Entry(2027, 4, Division.TWO, CompetitionFormat.T20, LINE),
+                new CareerRecord.Entry(2027, 4, CountyPyramid.TWO, CompetitionFormat.T20, LINE),
                 new CareerRecord.Entry(2028, 5, null, CompetitionFormat.FOUR_DAY, LINE)))));
         assertEquals(career.squads().records(), CareerMapper.decode(CareerMapper.encode(career)).squads().records());
     }
@@ -224,7 +224,7 @@ class CareerMapperTest {
     @Test
     void figuresThatArentAnArrayAreRefused() throws Exception {
         Career career = withRecords(Map.of(7, new CareerRecord(List.of(
-                new CareerRecord.Entry(2027, 4, Division.ONE, CompetitionFormat.T20, LINE)))));
+                new CareerRecord.Entry(2027, 4, CountyPyramid.ONE, CompetitionFormat.T20, LINE)))));
         String json = json(CareerMapper.encode(career));
         String objects = json.replace("[2027,4,\"ONE\",\"T20\",3,4,2,120,150,70,60,45,3,2,1,1]",
                 "{\"division\":\"ONE\",\"format\":\"T20\",\"line\":{\"matches\":3}}");

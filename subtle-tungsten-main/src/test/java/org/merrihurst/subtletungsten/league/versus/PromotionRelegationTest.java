@@ -5,10 +5,12 @@ import org.merrihurst.subtletungsten.league.competition.LeagueTable;
 import org.merrihurst.subtletungsten.league.competition.Leagues;
 import org.merrihurst.subtletungsten.league.competition.PointsSystem;
 import org.merrihurst.subtletungsten.league.competition.Standing;
+import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.finance.GroundRequirement;
 import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.*;
 import org.merrihurst.subtletungsten.model.pitch.PitchType;
+import org.merrihurst.subtletungsten.persistence.Divisions;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.util.*;
@@ -20,13 +22,13 @@ class PromotionRelegationTest {
     private final PromotionRelegation rules = new PromotionRelegation(GroundGrading.STANDARD);
     private final Map<Integer, Club> clubs = new HashMap<>();
     private final Map<Integer, Ground> grounds = new HashMap<>();
-    private final Map<Division, LeagueTable> tables = new EnumMap<>(Division.class);
+    private final Map<Division, LeagueTable> tables = new TreeMap<>();
 
     PromotionRelegationTest() {
         Leagues.pyramid().forEach((division, ids) -> {
             tables.put(division, table(division, ids));
             for (int id : ids) {
-                clubs.put(id, club(id, division == Division.NATIONAL_SOUTH ? Region.SOUTH : Region.NORTH));
+                clubs.put(id, club(id, division == CountyPyramid.NATIONAL_SOUTH ? Region.SOUTH : Region.NORTH));
                 grounds.put(id, ground(id, 20_000, true, 5));
             }
         });
@@ -69,9 +71,9 @@ class PromotionRelegationTest {
 
     @Test
     void theWomensPyramidMovesAsTheMensDoes() {
-        assertEquals(List.of(0, 2, 1, 1), Division.of(Category.WOMEN).stream()
+        assertEquals(List.of(0, 2, 1, 1), CountyPyramid.PYRAMID.of(Category.WOMEN).stream()
                 .map(PromotionRelegation::promotionPlaces).toList());
-        assertEquals(List.of(2, 2, 0, 0), Division.of(Category.WOMEN).stream()
+        assertEquals(List.of(2, 2, 0, 0), CountyPyramid.PYRAMID.of(Category.WOMEN).stream()
                 .map(PromotionRelegation::relegationPlaces).toList());
     }
 
@@ -81,12 +83,12 @@ class PromotionRelegationTest {
         clubs.put(48, club(48, Region.SOUTH));
         SeasonMovement movement = settle();
         assertSizes(movement);
-        assertMoved(movement, Division.ONE, 13, 14);
-        assertMoved(movement, Division.TWO, 11, 12, 25, 26);
-        assertMoved(movement, Division.THREE, 23, 24, 37, 38);
-        assertMoved(movement, Division.FOUR, 35, 36, 49, 60);
-        assertMoved(movement, Division.NATIONAL_NORTH, 47);
-        assertMoved(movement, Division.NATIONAL_SOUTH, 48);
+        assertMoved(movement, CountyPyramid.ONE, 13, 14);
+        assertMoved(movement, CountyPyramid.TWO, 11, 12, 25, 26);
+        assertMoved(movement, CountyPyramid.THREE, 23, 24, 37, 38);
+        assertMoved(movement, CountyPyramid.FOUR, 35, 36, 49, 60);
+        assertMoved(movement, CountyPyramid.NATIONAL_NORTH, 47);
+        assertMoved(movement, CountyPyramid.NATIONAL_SOUTH, 48);
         assertTrue(movement.refusedGrading().isEmpty());
         assertTrue(movement.moves().stream().noneMatch(move -> move.reason() == ClubMove.Reason.REGION_TRANSFER));
     }
@@ -96,7 +98,7 @@ class PromotionRelegationTest {
         SeasonMovement movement = settle();
         assertSizes(movement);
         // Both relegated clubs are northern; 59 is the furthest south of the north's thirteen.
-        assertTrue(movement.moves().contains(new ClubMove(59, Division.NATIONAL_NORTH, Division.NATIONAL_SOUTH,
+        assertTrue(movement.moves().contains(new ClubMove(59, CountyPyramid.NATIONAL_NORTH, CountyPyramid.NATIONAL_SOUTH,
                 ClubMove.Reason.REGION_TRANSFER)));
     }
 
@@ -106,7 +108,7 @@ class PromotionRelegationTest {
         clubs.put(48, club(48, Region.SOUTH));
         SeasonMovement movement = settle();
         assertSizes(movement);
-        assertTrue(movement.moves().contains(new ClubMove(47, Division.NATIONAL_SOUTH, Division.NATIONAL_NORTH,
+        assertTrue(movement.moves().contains(new ClubMove(47, CountyPyramid.NATIONAL_SOUTH, CountyPyramid.NATIONAL_NORTH,
                 ClubMove.Reason.REGION_TRANSFER)));
     }
 
@@ -117,9 +119,9 @@ class PromotionRelegationTest {
         grounds.put(49, ground(49, 100, false, 1));
         SeasonMovement movement = settle();
         assertSizes(movement);
-        assertMoved(movement, Division.ONE, 15, 16);
-        assertMoved(movement, Division.TWO, 13, 14);
-        assertMoved(movement, Division.FOUR, 50);
+        assertMoved(movement, CountyPyramid.ONE, 15, 16);
+        assertMoved(movement, CountyPyramid.TWO, 13, 14);
+        assertMoved(movement, CountyPyramid.FOUR, 50);
         assertEquals(List.of(13, 14, 49), movement.refusedGrading());
     }
 
@@ -133,13 +135,13 @@ class PromotionRelegationTest {
             grounds.put(id, ground(id, 100, false, 1));
         }
         SeasonMovement movement = settle();
-        assertEquals(12, movement.divisions().get(Division.ONE).size());
-        assertMoved(movement, Division.ONE, 11, 24);
-        assertMoved(movement, Division.TWO, 12);
+        assertEquals(12, movement.divisions().get(CountyPyramid.ONE).size());
+        assertMoved(movement, CountyPyramid.ONE, 11, 24);
+        assertMoved(movement, CountyPyramid.TWO, 12);
         // Only the south sent a champion up, so only the bottom club went down.
-        assertMoved(movement, Division.FOUR, 47, 60);
-        assertEquals(11, movement.divisions().get(Division.NATIONAL_NORTH).size());
-        assertEquals(11, movement.divisions().get(Division.NATIONAL_SOUTH).size());
+        assertMoved(movement, CountyPyramid.FOUR, 47, 60);
+        assertEquals(11, movement.divisions().get(CountyPyramid.NATIONAL_NORTH).size());
+        assertEquals(11, movement.divisions().get(CountyPyramid.NATIONAL_SOUTH).size());
     }
 
     @Test
@@ -150,8 +152,8 @@ class PromotionRelegationTest {
         }
         SeasonMovement movement = settle();
         assertSizes(movement);
-        assertMoved(movement, Division.THREE, 47, 48);
-        assertTrue(movement.moves().contains(new ClubMove(46, Division.FOUR, Division.NATIONAL_NORTH,
+        assertMoved(movement, CountyPyramid.THREE, 47, 48);
+        assertTrue(movement.moves().contains(new ClubMove(46, CountyPyramid.FOUR, CountyPyramid.NATIONAL_NORTH,
                 ClubMove.Reason.RELEGATED)));
     }
 
@@ -159,16 +161,16 @@ class PromotionRelegationTest {
     void gradingAsksMoreOfHigherDivisions() {
         GroundGrading grading = GroundGrading.STANDARD;
         Ground modest = ground(1, 5_000, false, 3);
-        assertTrue(grading.meets(modest, Division.NATIONAL_NORTH));
-        assertTrue(grading.meets(modest, Division.THREE));
-        assertFalse(grading.meets(modest, Division.TWO));
-        assertFalse(grading.meets(ground(1, 4_999, false, 3), Division.THREE));
+        assertTrue(grading.meets(modest, CountyPyramid.NATIONAL_NORTH));
+        assertTrue(grading.meets(modest, CountyPyramid.THREE));
+        assertFalse(grading.meets(modest, CountyPyramid.TWO));
+        assertFalse(grading.meets(ground(1, 4_999, false, 3), CountyPyramid.THREE));
     }
 
     @Test
     void survivesBeingSaved() {
         SeasonMovement movement = settle();
-        JsonMapper json = JsonMapper.builder().build();
+        JsonMapper json = JsonMapper.builder().addModule(Divisions.module(CountyPyramid.PYRAMID)).build();
         assertEquals(movement, json.readValue(json.writeValueAsString(movement), SeasonMovement.class));
         assertEquals(GroundGrading.STANDARD,
                 json.readValue(json.writeValueAsString(GroundGrading.STANDARD), GroundGrading.class));
@@ -178,7 +180,7 @@ class PromotionRelegationTest {
 
     @Test
     void groundGradingSaysWhatEachDivisionNeeds() {
-        assertEquals(new GroundRequirement(12_000, true, 4), GroundGrading.STANDARD.requirementOf(Division.ONE));
-        assertEquals(GroundRequirement.NONE, GroundGrading.STANDARD.requirementOf(Division.NATIONAL_NORTH));
+        assertEquals(new GroundRequirement(12_000, true, 4), GroundGrading.STANDARD.requirementOf(CountyPyramid.ONE));
+        assertEquals(GroundRequirement.NONE, GroundGrading.STANDARD.requirementOf(CountyPyramid.NATIONAL_NORTH));
     }
 }

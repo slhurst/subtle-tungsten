@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.league.history;
 import org.merrihurst.subtletungsten.league.cricket.CricketTable;
 import org.merrihurst.subtletungsten.league.competition.LeagueTable;
 import org.merrihurst.subtletungsten.league.competition.Standing;
+import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.cricket.ScoreSummary;
 import org.merrihurst.subtletungsten.league.cricket.SideScore;
 import org.merrihurst.subtletungsten.league.finance.GroundRequirement;
@@ -38,7 +39,6 @@ import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -210,8 +210,8 @@ public final class PreHistory {
         }
 
         private History.Season playSeason(Era era, int season) {
-            Map<Division, LeagueTable> played = new EnumMap<>(Division.class);
-            for (Division division : Division.of(Category.MEN)) {
+            Map<Division, LeagueTable> played = new TreeMap<>();
+            for (Division division : CountyPyramid.PYRAMID.of(Category.MEN)) {
                 List<Integer> members = members(division, era);
                 if (members.size() >= 2) {
                     played.put(division, playDivision(division, members, era, season));
@@ -219,8 +219,8 @@ public final class PreHistory {
             }
             int[] cup = playCup(era, season);
             List<ClubMove> moves = new ArrayList<>();
-            Map<Division, LeagueTable> settling = new EnumMap<>(Division.class);
-            for (Division division : Division.of(Category.MEN)) {
+            Map<Division, LeagueTable> settling = new TreeMap<>();
+            for (Division division : CountyPyramid.PYRAMID.of(Category.MEN)) {
                 boolean counts = division.professional() || season >= 1946;
                 settling.put(division, counts && played.containsKey(division) ? played.get(division)
                         : new LeagueTable(division, List.of()));
@@ -235,7 +235,7 @@ public final class PreHistory {
                 voteOut(era, played, moves);
             }
 
-            Map<Division, List<Integer>> tables = new EnumMap<>(Division.class);
+            Map<Division, List<Integer>> tables = new TreeMap<>();
             played.forEach((division, table) -> tables.put(division, table.clubIds()));
             honour(era, season, played, cup);
             History.Season record = new History.Season(season, tables, cup[0], cup[1], moves, era.points(),
@@ -251,7 +251,7 @@ public final class PreHistory {
                 capacity[level] = level == 0 ? era.leagueClubs() - Era.CLUBS_PER_DIVISION * (era.divisions() - 1)
                         : Era.CLUBS_PER_DIVISION;
             }
-            Division[] levels = {Division.ONE, Division.TWO, Division.THREE, Division.FOUR};
+            Division[] levels = {CountyPyramid.ONE, CountyPyramid.TWO, CountyPyramid.THREE, CountyPyramid.FOUR};
             for (int level = 0; level < era.divisions(); level++) {
                 int missing = capacity[level] - leagueSize(levels[level]);
                 for (int added = 0; added < missing; added++) {
@@ -265,8 +265,8 @@ public final class PreHistory {
             if (season >= 1946) {
                 for (Side side : sides.values()) {
                     if (side.exists && side.division == null) {
-                        side.division = side.club.region() == Region.NORTH ? Division.NATIONAL_NORTH
-                                : Division.NATIONAL_SOUTH;
+                        side.division = side.club.region() == Region.NORTH ? CountyPyramid.NATIONAL_NORTH
+                                : CountyPyramid.NATIONAL_SOUTH;
                     }
                 }
             }
@@ -313,7 +313,7 @@ public final class PreHistory {
         /** The clubs that play in the division this season. Outside the League they play in their regions. */
         private List<Integer> members(Division division, Era era) {
             boolean national = !division.professional();
-            Region region = division == Division.NATIONAL_NORTH ? Region.NORTH : Region.SOUTH;
+            Region region = division == CountyPyramid.NATIONAL_NORTH ? Region.NORTH : Region.SOUTH;
             if (national && !era.nonLeague()) {
                 return List.of();
             }
@@ -345,7 +345,7 @@ public final class PreHistory {
                 }
             }
             return LeagueTable.of(division, ids, fixtures, played, List.of(), era.points(), CricketTable.RULES,
-                    new SplittableRandom(lotsSeed + season * 10L + division.ordinal()));
+                    new SplittableRandom(lotsSeed + season * 10L + division.rank()));
         }
 
         private ResultOdds odds(CompetitionFormat format, Side home, Side away, boolean threeDay, boolean neutral) {
@@ -457,7 +457,7 @@ public final class PreHistory {
          * club of its own region outside the League.
          */
         private void voteOut(Era era, Map<Division, LeagueTable> played, List<ClubMove> moves) {
-            Division lowest = new Division[]{Division.ONE, Division.TWO, Division.THREE, Division.FOUR}[era.divisions() - 1];
+            Division lowest = new Division[]{CountyPyramid.ONE, CountyPyramid.TWO, CountyPyramid.THREE, CountyPyramid.FOUR}[era.divisions() - 1];
             LeagueTable table = played.get(lowest);
             if (table == null) {
                 return;
@@ -478,7 +478,7 @@ public final class PreHistory {
                 }
             }
             if (challenger != null && best > bottom.rating - 1.5) {
-                Division outside = bottom.club.region() == Region.NORTH ? Division.NATIONAL_NORTH : Division.NATIONAL_SOUTH;
+                Division outside = bottom.club.region() == Region.NORTH ? CountyPyramid.NATIONAL_NORTH : CountyPyramid.NATIONAL_SOUTH;
                 moves.add(new ClubMove(bottom.club.id(), lowest, outside, ClubMove.Reason.RELEGATED));
                 moves.add(new ClubMove(challenger.club.id(), outside, lowest, ClubMove.Reason.PROMOTED));
                 bottom.division = null;
@@ -487,8 +487,8 @@ public final class PreHistory {
         }
 
         private double championBonus(Side side, Map<Division, LeagueTable> played) {
-            LeagueTable table = played.get(side.club.region() == Region.NORTH ? Division.NATIONAL_NORTH
-                    : Division.NATIONAL_SOUTH);
+            LeagueTable table = played.get(side.club.region() == Region.NORTH ? CountyPyramid.NATIONAL_NORTH
+                    : CountyPyramid.NATIONAL_SOUTH);
             return table != null && table.clubIds().getFirst() == side.club.id() ? 4 : 0;
         }
 
@@ -499,7 +499,7 @@ public final class PreHistory {
                 Side champion = sides.get(table.clubIds().getFirst());
                 champion.titles++;
                 champion.lastTitle = season;
-                if (division == Division.ONE) {
+                if (division == CountyPyramid.ONE) {
                     champion.topTitles++;
                     champion.honours.add(season);
                     topFlightRecord(era, season, table, champion);
@@ -521,7 +521,7 @@ public final class PreHistory {
                 return;
             }
             int share = (int) Math.round(100.0 * top.points() / best);
-            String name = "Most points in a " + Division.ONE.label() + " season, as a share of the most possible";
+            String name = "Most points in a " + CountyPyramid.ONE.label() + " season, as a share of the most possible";
             History.ClubRecord held = records.get(name);
             if (held == null || share > Integer.parseInt(held.value().replace("%", ""))) {
                 records.put(name, new History.ClubRecord(name, champion.club.id(), season, share + "%"));
@@ -602,9 +602,9 @@ public final class PreHistory {
         }
 
         private void checkShape(Map<Integer, Division> start) {
-            Map<Division, Integer> counts = new EnumMap<>(Division.class);
+            Map<Division, Integer> counts = new TreeMap<>();
             start.values().forEach(division -> counts.merge(division, 1, Integer::sum));
-            for (Division division : Division.of(Category.MEN)) {
+            for (Division division : CountyPyramid.PYRAMID.of(Category.MEN)) {
                 int wanted = division.professional() ? 12 : 11;
                 if (counts.getOrDefault(division, 0) != wanted) {
                     throw new IllegalStateException("The history left " + counts.getOrDefault(division, 0) + " clubs in "
@@ -620,7 +620,7 @@ public final class PreHistory {
          * top two have a ground that grades, few enough that grading still bites.
          */
         private Set<Integer> ambitious() {
-            Map<Division, List<Side>> byDivision = new EnumMap<>(Division.class);
+            Map<Division, List<Side>> byDivision = new TreeMap<>();
             sides.values().forEach(side -> byDivision.computeIfAbsent(side.division, _ -> new ArrayList<>()).add(side));
             Set<Integer> chosen = new HashSet<>();
             byDivision.values().forEach(list -> list.stream()
@@ -630,15 +630,7 @@ public final class PreHistory {
         }
 
         private static Division above(Division division) {
-            return switch (division) {
-                case ONE -> Division.ONE;
-                case TWO -> Division.ONE;
-                case THREE -> Division.TWO;
-                case FOUR -> Division.THREE;
-                case NATIONAL_NORTH, NATIONAL_SOUTH -> Division.FOUR;
-                case WOMEN_PREMIER, WOMEN_CHAMPIONSHIP -> Division.WOMEN_PREMIER;
-                case WOMEN_NORTH, WOMEN_SOUTH -> Division.WOMEN_CHAMPIONSHIP;
-            };
+            return division.aimedAt();
         }
 
         private Ground startingGround(Side side, boolean ambitious) {
@@ -685,9 +677,9 @@ public final class PreHistory {
         }
 
         private void addCountRecords(List<History.ClubRecord> list) {
-            addMost(list, "Most " + Division.ONE.label() + " titles", s -> s.topTitles);
+            addMost(list, "Most " + CountyPyramid.ONE.label() + " titles", s -> s.topTitles);
             addMost(list, "Most Challenge Cups", s -> s.cups);
-            addMost(list, "Most seasons in " + Division.ONE.inSentence(), s -> s.topSeasons);
+            addMost(list, "Most seasons in " + CountyPyramid.ONE.inSentence(), s -> s.topSeasons);
         }
 
         private void addMost(List<History.ClubRecord> list, String name, java.util.function.ToIntFunction<Side> count) {
@@ -759,24 +751,22 @@ public final class PreHistory {
     }
 
     private static double prestige(Division division) {
-        return division == null ? 10 : switch (division) {
-            case ONE -> 80;
-            case TWO -> 55;
-            case THREE -> 40;
-            case FOUR -> 30;
-            case NATIONAL_NORTH, NATIONAL_SOUTH -> 15;
-            case WOMEN_PREMIER, WOMEN_CHAMPIONSHIP, WOMEN_NORTH, WOMEN_SOUTH -> prestige(division.standing());
+        return division == null ? 10 : switch (division.level()) {
+            case 1 -> 80;
+            case 2 -> 55;
+            case 3 -> 40;
+            case 4 -> 30;
+            default -> 15;
         };
     }
 
     private static double tierBase(Division division) {
-        return division == null ? 1_200 : switch (division) {
-            case ONE -> 22_000;
-            case TWO -> 11_000;
-            case THREE -> 6_500;
-            case FOUR -> 3_800;
-            case NATIONAL_NORTH, NATIONAL_SOUTH -> 2_000;
-            case WOMEN_PREMIER, WOMEN_CHAMPIONSHIP, WOMEN_NORTH, WOMEN_SOUTH -> tierBase(division.standing());
+        return division == null ? 1_200 : switch (division.level()) {
+            case 1 -> 22_000;
+            case 2 -> 11_000;
+            case 3 -> 6_500;
+            case 4 -> 3_800;
+            default -> 2_000;
         };
     }
 

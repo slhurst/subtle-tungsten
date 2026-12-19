@@ -10,6 +10,7 @@ import org.merrihurst.subtletungsten.league.career.Clubs;
 import org.merrihurst.subtletungsten.league.commerce.Commerce;
 import org.merrihurst.subtletungsten.league.commerce.GroundstaffService;
 import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
+import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.groundspeople.Groundstaff;
 import org.merrihurst.subtletungsten.league.versus.Sides;
 import org.merrihurst.subtletungsten.model.league.Division;
@@ -25,7 +26,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.ModelAndView;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -150,7 +150,7 @@ public class CareerFixturesController {
             by.put(ownLabel, new ArrayList<>());
         }
         week.stream().filter(l -> !l.mine()).forEach(l -> by.computeIfAbsent(l.competition(), _ -> new ArrayList<>()).add(l));
-        List<String> divisions = Arrays.stream(Division.values()).map(Division::label).toList();
+        List<String> divisions = CountyPyramid.PYRAMID.divisions().stream().map(Division::label).toList();
         return by.entrySet().stream().filter(e -> !e.getValue().isEmpty())
                 .sorted(Comparator.comparingInt((Map.Entry<String, List<Line>> e) -> e.getKey().equals(ownLabel) ? 0
                         : divisions.contains(e.getKey()) ? 2 : 1)

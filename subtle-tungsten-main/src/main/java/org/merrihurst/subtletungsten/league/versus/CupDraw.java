@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.league.versus;
 
 import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
+import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Division;
@@ -24,7 +25,7 @@ public class CupDraw {
     public List<Integer> entrants(CupRound round, List<Integer> winners, Map<Division, List<Integer>> divisions,
                                   List<Integer> amateurs) {
         List<Integer> entrants = new ArrayList<>(round == CupRound.FIRST_QUALIFYING ? amateurs : winners);
-        for (Division division : Division.of(Category.MEN)) {
+        for (Division division : CountyPyramid.PYRAMID.of(Category.MEN)) {
             if (round.joining().contains(division)) {
                 entrants.addAll(divisions.getOrDefault(division, List.of()));
             }

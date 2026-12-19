@@ -1,7 +1,9 @@
 package org.merrihurst.subtletungsten.league.finance;
 
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.model.league.Division;
+import org.merrihurst.subtletungsten.persistence.Divisions;
 import org.merrihurst.subtletungsten.persistence.LedgerLines;
 import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.json.JsonMapper;
@@ -13,7 +15,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class FinanceSerialisationTest {
 
-    private static final JsonMapper MAPPER = JsonMapper.builder()
+    private static final JsonMapper MAPPER = JsonMapper.builder().addModule(Divisions.module(CountyPyramid.PYRAMID))
             .addModule(LedgerLines.module(List.of(LedgerCategory.values())))
             .enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
             .build();
@@ -25,14 +27,14 @@ class FinanceSerialisationTest {
     @Test
     void stateSurvivesJson() {
         ClubFinances finances = FinanceEngine.relegatedFromTop(
-                TypicalSeason.play(Division.FOUR, new Random(1)), 1900)
+                TypicalSeason.play(CountyPyramid.FOUR, new Random(1)), 1900)
                 .withLoans(List.of(BankLoan.of(1_000, 5)))
                 .withAdministration(new Administration(1900, 3));
         assertSurvives(finances);
         assertSurvives(new Popularity(61.5));
         assertSurvives(Sponsorship.of(new SponsorOffer(new SponsorSlot(SlotType.STAND_NAME, "North"),
-                "Larchholt Cider", 2, 10, 1, 1, 10, true), 1900, Division.TWO));
-        assertSurvives(Stadium.of(TypicalSeason.ground(Division.ONE))
+                "Larchholt Cider", 2, 10, 1, 1, 10, true), 1900, CountyPyramid.TWO));
+        assertSurvives(Stadium.of(TypicalSeason.ground(CountyPyramid.ONE))
                 .start(BuildingProject.extendStand("North", 100)));
     }
 
@@ -51,7 +53,7 @@ class FinanceSerialisationTest {
     // transfers use up in a career, which the report measures.
     @Test
     void typicalClubsPayTheirWayAtEveryLevel() {
-        for (Division division : Division.values()) {
+        for (Division division : CountyPyramid.PYRAMID.divisions()) {
             ClubFinances finances = TypicalSeason.play(division, new Random(1));
             long income = income(finances);
             long costs = income - finances.balance();
@@ -61,16 +63,16 @@ class FinanceSerialisationTest {
 
     @Test
     void anUnlovedClubAtTheTopLosesMoneyWhereAPopularOneMakesIt() {
-        ClubFinances unloved = TypicalSeason.play(Division.ONE, Popularity.ORDINARY, new Random(1));
-        ClubFinances popular = TypicalSeason.play(Division.ONE, new Popularity(90), new Random(1));
+        ClubFinances unloved = TypicalSeason.play(CountyPyramid.ONE, Popularity.ORDINARY, new Random(1));
+        ClubFinances popular = TypicalSeason.play(CountyPyramid.ONE, new Popularity(90), new Random(1));
         assertTrue(unloved.balance() < 0, "unloved " + unloved.balance());
         assertTrue(income(popular) > 1.5 * income(unloved), income(popular) + " to " + income(unloved));
     }
 
     @Test
     void divisionOneTakesManyTimesDivisionFour() {
-        long one = income(Division.ONE);
-        long four = income(Division.FOUR);
+        long one = income(CountyPyramid.ONE);
+        long four = income(CountyPyramid.FOUR);
         assertTrue(one > 5 * four && one < 20 * four, one + " to " + four);
     }
 

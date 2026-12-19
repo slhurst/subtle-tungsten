@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.league.career;
 
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.cricket.CricketAthletes;
 import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
@@ -9,7 +10,6 @@ import org.merrihurst.subtletungsten.league.world.PlayerGenerator;
 import org.merrihurst.subtletungsten.league.world.WorldGenerator;
 import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.Contract;
-import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.model.players.BowlingStyle;
 
@@ -29,8 +29,8 @@ class WomensSidesTest {
     void aNewCareerHasEveryWomensSideWithItsSquad() {
         Women women = Worlds.founded().women();
         assertTrue(women.founded());
-        assertEquals(Map.of(Division.WOMEN_PREMIER, 10L, Division.WOMEN_CHAMPIONSHIP, 10L, Division.WOMEN_NORTH, 10L,
-                Division.WOMEN_SOUTH, 10L), women.divisions().values().stream()
+        assertEquals(Map.of(CountyPyramid.WOMEN_PREMIER, 10L, CountyPyramid.WOMEN_CHAMPIONSHIP, 10L, CountyPyramid.WOMEN_NORTH, 10L,
+                CountyPyramid.WOMEN_SOUTH, 10L), women.divisions().values().stream()
                 .collect(Collectors.groupingBy(d -> d, Collectors.counting())));
         // Eight of the static data's sides, and the cup's amateurs
         assertEquals(8, women.outside().stream().filter(r -> ClubIds.clubOf(r.clubId()) < ClubIds.FIRST_AMATEUR)

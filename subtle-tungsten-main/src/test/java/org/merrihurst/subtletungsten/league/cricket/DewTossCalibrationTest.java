@@ -10,7 +10,6 @@ import org.merrihurst.subtletungsten.league.world.PlayerRole;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchResult;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
-import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.model.league.Region;
@@ -79,7 +78,7 @@ class DewTossCalibrationTest {
             FixtureSide home = side(1, random, taken);
             FixtureSide away = side(2, random, taken);
             for (int leg = 0; leg < 4 && setups.size() < fixtures; leg++) {
-                Fixture fixture = new Fixture(id, 2000, 1, format, Division.ONE, 0, home.clubId(), away.clubId(),
+                Fixture fixture = new Fixture(id, 2000, 1, format, CountyPyramid.ONE, 0, home.clubId(), away.clubId(),
                         false);
                 setups.add(FixtureSetup.of(fixture, home, away, PitchType.BALANCED,
                         FixtureSimulator.seedFor(23, id++)));

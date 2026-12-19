@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.competition;
 
+import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.model.league.Division;
 
 import java.util.*;
@@ -19,13 +20,13 @@ public final class Leagues {
     }
 
     public static Map<Division, List<Integer>> pyramid() {
-        Map<Division, List<Integer>> divisions = new EnumMap<>(Division.class);
-        divisions.put(Division.ONE, ids(1, 12));
-        divisions.put(Division.TWO, ids(13, 24));
-        divisions.put(Division.THREE, ids(25, 36));
-        divisions.put(Division.FOUR, ids(37, 48));
-        divisions.put(Division.NATIONAL_NORTH, ids(49, 59));
-        divisions.put(Division.NATIONAL_SOUTH, ids(60, 70));
+        Map<Division, List<Integer>> divisions = new TreeMap<>();
+        divisions.put(CountyPyramid.ONE, ids(1, 12));
+        divisions.put(CountyPyramid.TWO, ids(13, 24));
+        divisions.put(CountyPyramid.THREE, ids(25, 36));
+        divisions.put(CountyPyramid.FOUR, ids(37, 48));
+        divisions.put(CountyPyramid.NATIONAL_NORTH, ids(49, 59));
+        divisions.put(CountyPyramid.NATIONAL_SOUTH, ids(60, 70));
         return divisions;
     }
 }

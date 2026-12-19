@@ -131,7 +131,7 @@ final class PlayerPages {
     static Awards awards(Career career, int id) {
         List<String> awards = career.squads().accolades().getOrDefault(id, List.of()).stream()
                 .sorted(Comparator.comparingInt(Accolade::season).reversed().thenComparing(Accolade::kind)
-                        .thenComparing(a -> a.division() == null ? Integer.MAX_VALUE : a.division().ordinal()))
+                        .thenComparing(a -> a.division() == null ? Integer.MAX_VALUE : a.division().rank()))
                 .map(a -> a.season() + ": " + a.kind().label() + (a.count() > 1 ? " " + a.count() + " times" : "")
                         + " (" + (a.division() == null ? "Cup" : a.division().label()) + ")")
                 .toList();

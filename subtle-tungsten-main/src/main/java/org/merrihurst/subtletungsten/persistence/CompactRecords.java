@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.persistence;
 
+import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.squad.CareerLine;
 import org.merrihurst.subtletungsten.league.squad.CareerRecord;
 import org.merrihurst.subtletungsten.model.Dismissals;
@@ -89,7 +90,7 @@ final class CompactRecords {
             }
             int season = nextInt(in);
             int clubId = nextInt(in);
-            Division division = in.nextToken() == JsonToken.VALUE_NULL ? null : Division.valueOf(in.getString());
+            Division division = in.nextToken() == JsonToken.VALUE_NULL ? null : CountyPyramid.PYRAMID.named(in.getString());
             in.nextToken();
             CompetitionFormat format = CompetitionFormat.valueOf(in.getString());
             int[] n = new int[12];

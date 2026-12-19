@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.league.career;
 import org.merrihurst.subtletungsten.league.cricket.ScoreSummary;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.engine.moment.Stakes;
+import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.versus.CupRound;
 import org.merrihurst.subtletungsten.league.versus.Outcome;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
@@ -84,15 +85,15 @@ class FixtureStakesTest {
 
     @Test
     void aFixtureThatCanSettleTheTitleIsADecider() {
-        List<Integer> one = clubs(Division.ONE);
+        List<Integer> one = clubs(CountyPyramid.ONE);
         // Nobody has a point, and these two have one match left, so either can still finish top
-        Fixture last = fixture(Division.ONE, CompetitionFormat.T20, one.get(0), one.get(1));
+        Fixture last = fixture(CountyPyramid.ONE, CompetitionFormat.T20, one.get(0), one.get(1));
         assertEquals(FixtureStakes.TITLE, stakes(last));
     }
 
     @Test
     void aFixtureThatCanSettlePromotionOrRelegationIsADecider() {
-        for (Division division : List.of(Division.TWO, Division.FOUR, Division.NATIONAL_NORTH)) {
+        for (Division division : List.of(CountyPyramid.TWO, CountyPyramid.FOUR, CountyPyramid.NATIONAL_NORTH)) {
             List<Integer> clubs = clubs(division);
             Fixture last = fixture(division, CompetitionFormat.T20, clubs.get(0), clubs.get(1));
             assertEquals(FixtureStakes.PROMOTION_OR_RELEGATION, stakes(last), division.label());
@@ -101,44 +102,44 @@ class FixtureStakesTest {
 
     @Test
     void aFixtureBetweenClubsWithNothingLeftToPlayForIsPlayedForItself() {
-        settle(Division.ONE);
-        List<Integer> one = clubs(Division.ONE);
+        settle(CountyPyramid.ONE);
+        List<Integer> one = clubs(CountyPyramid.ONE);
         // Mid-table, a win short of the leader and a long way clear of the bottom two
-        Fixture last = fixture(Division.ONE, CompetitionFormat.T20, one.get(2), one.get(3));
+        Fixture last = fixture(CountyPyramid.ONE, CompetitionFormat.T20, one.get(2), one.get(3));
         assertEquals(Stakes.NONE, stakes(last));
     }
 
     @Test
     void oneClubWithSomethingToPlayForMakesItADecider() {
-        settle(Division.TWO);
-        List<Integer> two = clubs(Division.TWO);
+        settle(CountyPyramid.TWO);
+        List<Integer> two = clubs(CountyPyramid.TWO);
         // Second and third are level, with one promotion place between them and a match each to play
-        Fixture last = fixture(Division.TWO, CompetitionFormat.T20, two.get(1), two.get(two.size() - 1));
+        Fixture last = fixture(CountyPyramid.TWO, CompetitionFormat.T20, two.get(1), two.get(two.size() - 1));
         assertEquals(FixtureStakes.PROMOTION_OR_RELEGATION, stakes(last));
     }
 
     @Test
     void theBottomClubsOfTheLeaguePlayToStayUp() {
-        settle(Division.ONE);
-        List<Integer> one = clubs(Division.ONE);
+        settle(CountyPyramid.ONE);
+        List<Integer> one = clubs(CountyPyramid.ONE);
         // The bottom two are far behind the rest, so can't escape; but give one of the rest a long losing run...
         int bottom = one.getLast();
-        Fixture hopeless = fixture(Division.ONE, CompetitionFormat.T20, bottom, one.get(2));
+        Fixture hopeless = fixture(CountyPyramid.ONE, CompetitionFormat.T20, bottom, one.get(2));
         assertEquals(Stakes.NONE, stakes(hopeless), "too far adrift for one match to save them");
         fixtures.remove(hopeless);
         // ...and a four-day match is worth enough to nobody here either, but two wins' worth of matches would be
-        Fixture oneOfThree = fixture(Division.ONE, CompetitionFormat.FOUR_DAY, bottom, one.get(2));
-        fixture(Division.ONE, CompetitionFormat.FOUR_DAY, bottom, one.get(3));
+        Fixture oneOfThree = fixture(CountyPyramid.ONE, CompetitionFormat.FOUR_DAY, bottom, one.get(2));
+        fixture(CountyPyramid.ONE, CompetitionFormat.FOUR_DAY, bottom, one.get(3));
         assertEquals(FixtureStakes.PROMOTION_OR_RELEGATION, stakes(oneOfThree));
     }
 
     @Test
     void aClubWithMoreThanItsRunInLeftIsNotYetPlayingADecider() {
-        List<Integer> one = clubs(Division.ONE);
-        Fixture next = fixture(Division.ONE, CompetitionFormat.T20, one.get(0), one.get(1));
+        List<Integer> one = clubs(CountyPyramid.ONE);
+        Fixture next = fixture(CountyPyramid.ONE, CompetitionFormat.T20, one.get(0), one.get(1));
         for (int i = 0; i < FixtureStakes.RUN_IN; i++) {
-            fixture(Division.ONE, CompetitionFormat.T20, one.get(0), one.get(2));
-            fixture(Division.ONE, CompetitionFormat.T20, one.get(1), one.get(3));
+            fixture(CountyPyramid.ONE, CompetitionFormat.T20, one.get(0), one.get(2));
+            fixture(CountyPyramid.ONE, CompetitionFormat.T20, one.get(1), one.get(3));
         }
         assertEquals(Stakes.NONE, stakes(next));
     }

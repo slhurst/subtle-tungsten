@@ -33,14 +33,20 @@ public enum Standard {
      * @return the standard of a division's squads, or the amateurs' for no division
      */
     public static Standard of(Division division) {
-        return switch (division) {
-            case ONE -> DIVISION_ONE;
-            case TWO -> DIVISION_TWO;
-            case THREE -> DIVISION_THREE;
-            case FOUR -> DIVISION_FOUR;
-            case NATIONAL_NORTH, NATIONAL_SOUTH -> NATIONAL;
-            case WOMEN_PREMIER, WOMEN_CHAMPIONSHIP, WOMEN_NORTH, WOMEN_SOUTH -> of(division.standing());
-            case null -> AMATEUR;
+        return division == null ? AMATEUR : ofLevel(division.level());
+    }
+
+    /**
+     * @return the standard of a division at that level of its pyramid ({@link Division#level()}), the lowest level's
+     *         for any below the fourth
+     */
+    public static Standard ofLevel(int level) {
+        return switch (level) {
+            case 1 -> DIVISION_ONE;
+            case 2 -> DIVISION_TWO;
+            case 3 -> DIVISION_THREE;
+            case 4 -> DIVISION_FOUR;
+            default -> NATIONAL;
         };
     }
 

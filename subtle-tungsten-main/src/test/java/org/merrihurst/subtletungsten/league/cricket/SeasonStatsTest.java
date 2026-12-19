@@ -6,7 +6,6 @@ import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.squad.CareerLine;
 import org.merrihurst.subtletungsten.league.squad.CareerRecord;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
-import org.merrihurst.subtletungsten.model.league.Division;
 
 import java.util.List;
 import java.util.Map;
@@ -80,13 +79,13 @@ class SeasonStatsTest {
         CareerLine one = new CareerLine(1, 1, 1, 10, 10, 10, 0, 0, 0, 0, 0, 0);
         CareerLine two = new CareerLine(2, 2, 2, 50, 40, 40, 0, 0, 0, 0, 0, 0);
         Career career = founded.withSquads(founded.squads().withRecords(Map.of(7, new CareerRecord(List.of(
-                new CareerRecord.Entry(season, 3, Division.ONE, CompetitionFormat.T20, one),
+                new CareerRecord.Entry(season, 3, CountyPyramid.ONE, CompetitionFormat.T20, one),
                 new CareerRecord.Entry(season, 4, null, CompetitionFormat.T20, two),
-                new CareerRecord.Entry(season - 1, 3, Division.ONE, CompetitionFormat.T20, two))))));
+                new CareerRecord.Entry(season - 1, 3, CountyPyramid.ONE, CompetitionFormat.T20, two))))));
 
         assertEquals(List.of(new SeasonStats.Player(7, 4, one.plus(two))), SeasonStats.of(career, _ -> true));
         assertEquals(List.of(new SeasonStats.Player(7, 3, one)),
-                SeasonStats.of(career, e -> e.division() == Division.ONE));
-        assertEquals(List.of(), SeasonStats.of(career, e -> e.division() == Division.TWO));
+                SeasonStats.of(career, e -> e.division() == CountyPyramid.ONE));
+        assertEquals(List.of(), SeasonStats.of(career, e -> e.division() == CountyPyramid.TWO));
     }
 }

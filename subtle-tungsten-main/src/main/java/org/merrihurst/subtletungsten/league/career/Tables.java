@@ -5,16 +5,17 @@ import org.merrihurst.subtletungsten.league.competition.LeagueTable;
 import org.merrihurst.subtletungsten.league.competition.PointsDeduction;
 import org.merrihurst.subtletungsten.league.competition.PointsSystem;
 import org.merrihurst.subtletungsten.league.competition.Standing;
+import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
 
-import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.OptionalInt;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
@@ -94,8 +95,8 @@ public final class Tables {
      * @param career the career, or for the women's, the women's game seen as one ({@link WomensSeason#view})
      */
     public static Map<Division, LeagueTable> all(Career career, Category category) {
-        Map<Division, LeagueTable> tables = new EnumMap<>(Division.class);
-        for (Division division : Division.of(category)) {
+        Map<Division, LeagueTable> tables = new TreeMap<>();
+        for (Division division : CountyPyramid.PYRAMID.of(category)) {
             tables.put(division, of(career, division));
         }
         return tables;

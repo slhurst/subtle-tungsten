@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.league.versus;
 
+import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.model.league.Division;
 
 import java.util.Set;
@@ -11,10 +12,10 @@ import java.util.Set;
 public enum CupRound {
     FIRST_QUALIFYING("First qualifying round", 42, 1_000, Set.of()),
     SECOND_QUALIFYING("Second qualifying round", 32, 2_000,
-            Set.of(Division.NATIONAL_NORTH, Division.NATIONAL_SOUTH)),
-    FIRST("First round", 28, 5_000, Set.of(Division.THREE, Division.FOUR)),
-    SECOND("Second round", 20, 10_000, Set.of(Division.TWO)),
-    THIRD("Third round", 16, 20_000, Set.of(Division.ONE)),
+            Set.of(CountyPyramid.NATIONAL_NORTH, CountyPyramid.NATIONAL_SOUTH)),
+    FIRST("First round", 28, 5_000, Set.of(CountyPyramid.THREE, CountyPyramid.FOUR)),
+    SECOND("Second round", 20, 10_000, Set.of(CountyPyramid.TWO)),
+    THIRD("Third round", 16, 20_000, Set.of(CountyPyramid.ONE)),
     FOURTH("Fourth round", 8, 40_000, Set.of()),
     QUARTER_FINAL("Quarter-finals", 4, 80_000, Set.of()),
     SEMI_FINAL("Semi-finals", 2, 150_000, Set.of()),

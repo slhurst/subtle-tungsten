@@ -255,13 +255,12 @@ public final class JobMarket {
      * @param from the division of the club losing its manager
      */
     public static long compensation(Division from) {
-        return switch (from) {
-            case ONE -> 100_000;
-            case TWO -> 60_000;
-            case THREE -> 40_000;
-            case FOUR -> 25_000;
-            case NATIONAL_NORTH, NATIONAL_SOUTH -> 10_000;
-            case WOMEN_PREMIER, WOMEN_CHAMPIONSHIP, WOMEN_NORTH, WOMEN_SOUTH -> compensation(from.standing());
+        return switch (from.level()) {
+            case 1 -> 100_000;
+            case 2 -> 60_000;
+            case 3 -> 40_000;
+            case 4 -> 25_000;
+            default -> 10_000;
         };
     }
 

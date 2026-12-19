@@ -3,10 +3,10 @@ package org.merrihurst.subtletungsten.league.records;
 import org.merrihurst.subtletungsten.league.cricket.ScoreSummary;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.engine.moment.RecordBars;
+import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.versus.Outcome;
 import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
-import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
 import org.merrihurst.subtletungsten.league.cricket.InningsScore;
@@ -21,7 +21,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class RecordBookTest {
 
-    private static final Fixture FIXTURE = new Fixture(1, 2030, 3, CompetitionFormat.T20, Division.ONE, 0, 1, 2, false);
+    private static final Fixture FIXTURE = new Fixture(1, 2030, 3, CompetitionFormat.T20, CountyPyramid.ONE, 0, 1, 2, false);
 
     private static InningsScore innings(int club, int runs, int score, int wickets, int conceded, int stand) {
         return new InningsScore(club, runs, 5, 120, false,

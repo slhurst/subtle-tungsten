@@ -4,11 +4,11 @@ import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.Clubs;
 import org.merrihurst.subtletungsten.league.career.Worlds;
+import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.cricket.SeasonReview;
 import org.merrihurst.subtletungsten.league.squad.CareerLine;
 import org.merrihurst.subtletungsten.league.squad.CareerRecord;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
-import org.merrihurst.subtletungsten.model.league.Division;
 
 import java.util.List;
 import java.util.OptionalInt;
@@ -35,7 +35,7 @@ class SeasonFiguresViewTest {
         assertNull(view.wickets().getFirst().average());
         assertNull(view.catches().getFirst().club());
         assertFalse(CareerHistoryController.leaders(leaders, NAMES, OptionalInt.empty()).runs().getFirst().mine());
-        assertEquals(Division.TWO.label(), CareerHistoryController.leaders(new SeasonReview.Leaders(Division.TWO,
+        assertEquals(CountyPyramid.TWO.label(), CareerHistoryController.leaders(new SeasonReview.Leaders(CountyPyramid.TWO,
                 List.of(), List.of(), List.of()), NAMES, OptionalInt.empty()).competition());
     }
 
@@ -43,8 +43,8 @@ class SeasonFiguresViewTest {
     void aSeasonLineNamesEveryClubAndCountsTheOvers() {
         CareerLine line = new CareerLine(4, 6, 4, 200, 300, 90, 125, 80, 5, 3, 2, 0);
         CareerRecord record = new CareerRecord(List.of(
-                new CareerRecord.Entry(2028, 18, Division.ONE, CompetitionFormat.T20, line),
-                new CareerRecord.Entry(2028, 3, Division.TWO, CompetitionFormat.T20, line)));
+                new CareerRecord.Entry(2028, 18, CountyPyramid.ONE, CompetitionFormat.T20, line),
+                new CareerRecord.Entry(2028, 3, CountyPyramid.TWO, CompetitionFormat.T20, line)));
         List<SquadController.SeasonFigures> seasons = SquadController.seasons(record, NAMES);
         assertEquals(1, seasons.size());
         SquadController.SeasonFigures season = seasons.getFirst();

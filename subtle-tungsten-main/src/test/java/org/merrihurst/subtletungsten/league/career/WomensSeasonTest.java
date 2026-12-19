@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.league.career;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.versus.CupRound;
 import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
+import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.versus.SharedGrounds;
 import org.merrihurst.subtletungsten.league.history.WomensPreHistory;
 import org.merrihurst.subtletungsten.league.squad.SeasonDays;
@@ -100,13 +101,13 @@ class WomensSeasonTest {
         assertEquals(career.season() - WomensPreHistory.FIRST_SEASON, women.honours().size());
         Honour honour = women.honours().getLast();
         assertEquals(career.season() - 1, honour.season());
-        assertEquals(Set.copyOf(Division.of(Category.WOMEN)), honour.champions().keySet());
+        assertEquals(Set.copyOf(CountyPyramid.PYRAMID.of(Category.WOMEN)), honour.champions().keySet());
         assertTrue(honour.moves().size() >= 4, "two up and two down at least, if every ground grades");
         Map<Division, Long> sizes = women.divisions().values().stream()
                 .collect(Collectors.groupingBy(d -> d, Collectors.counting()));
-        assertEquals(10, sizes.get(Division.WOMEN_PREMIER));
-        assertEquals(10, sizes.get(Division.WOMEN_CHAMPIONSHIP));
-        assertEquals(20, sizes.get(Division.WOMEN_NORTH) + sizes.get(Division.WOMEN_SOUTH));
+        assertEquals(10, sizes.get(CountyPyramid.WOMEN_PREMIER));
+        assertEquals(10, sizes.get(CountyPyramid.WOMEN_CHAMPIONSHIP));
+        assertEquals(20, sizes.get(CountyPyramid.WOMEN_NORTH) + sizes.get(CountyPyramid.WOMEN_SOUTH));
         assertTrue(women.results().isEmpty());
         assertFalse(women.fixtures().isEmpty());
         assertTrue(women.fixtures().stream().allMatch(f -> f.season() == career.season()));

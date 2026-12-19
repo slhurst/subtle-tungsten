@@ -5,6 +5,7 @@ import org.merrihurst.subtletungsten.league.career.NewsItem;
 import org.merrihurst.subtletungsten.league.commerce.Edits;
 import org.merrihurst.subtletungsten.league.commerce.Labels;
 import org.merrihurst.subtletungsten.league.commerce.UserFinance;
+import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.finance.BuildingPlan;
 import org.merrihurst.subtletungsten.league.finance.BuildingProject;
 import org.merrihurst.subtletungsten.league.finance.BuildingWork;
@@ -85,14 +86,7 @@ public class StadiumService {
      * @return the division whose ground grading matters to a club in this one: the next one up
      */
     static Division target(Division division) {
-        return switch (division) {
-            case ONE, TWO -> Division.ONE;
-            case THREE -> Division.TWO;
-            case FOUR -> Division.THREE;
-            case NATIONAL_NORTH, NATIONAL_SOUTH -> Division.FOUR;
-            case WOMEN_PREMIER, WOMEN_CHAMPIONSHIP -> Division.WOMEN_PREMIER;
-            case WOMEN_NORTH, WOMEN_SOUTH -> Division.WOMEN_CHAMPIONSHIP;
-        };
+        return division.aimedAt();
     }
 
     public static Report report(Career career) {

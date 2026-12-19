@@ -1,12 +1,12 @@
 package org.merrihurst.subtletungsten.league.career;
 
+import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.cricket.ScoreSummary;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.versus.CupRound;
 import org.merrihurst.subtletungsten.league.versus.Rivalries;
 import org.merrihurst.subtletungsten.league.versus.Outcome;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
-import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
 import org.merrihurst.subtletungsten.league.versus.Outcome;
@@ -26,13 +26,13 @@ class PressTest {
     private final ClubRepository repository = Worlds.CLUBS;
     private final List<Fixture> fixtures = new ArrayList<>();
     private final List<FixtureResult> results = new ArrayList<>();
-    private final List<Integer> two = founded.competition().members().get(Division.TWO);
+    private final List<Integer> two = founded.competition().members().get(CountyPyramid.TWO);
     private final int us = two.get(0);
     private final int them = two.get(1);
     private long nextId = 1;
 
     private Fixture fixture(int week, int home, int away) {
-        Fixture fixture = new Fixture(nextId++, founded.season(), week, CompetitionFormat.T20, Division.TWO, 0, home,
+        Fixture fixture = new Fixture(nextId++, founded.season(), week, CompetitionFormat.T20, CountyPyramid.TWO, 0, home,
                 away, false);
         fixtures.add(fixture);
         return fixture;

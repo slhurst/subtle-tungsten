@@ -28,7 +28,6 @@ import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.MatchWeather;
 import org.merrihurst.subtletungsten.model.Stoppage;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
-import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
 import org.merrihurst.subtletungsten.repository.ClubRepository;
@@ -159,8 +158,8 @@ public final class MatchDayTakings implements IncomeSource {
     public static long ticketPrice(Career career, Clubs clubs, Fixture fixture) {
         int home = Sides.home(fixture);
         CompetitionFormat format = fixture.format();
-        return fixture.neutralVenue() ? TicketPrices.usual(Division.ONE).price(format)
-                : clubs.amateur(home) ? TicketPrices.usual(Division.NATIONAL_NORTH).price(format) / 2
+        return fixture.neutralVenue() ? TicketPrices.usual(CountyPyramid.ONE).price(format)
+                : clubs.amateur(home) ? TicketPrices.usual(CountyPyramid.NATIONAL_NORTH).price(format) / 2
                 : career.money().ticketPrices(home, career.competition().divisions().get(home)).price(format);
     }
 

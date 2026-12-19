@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.simulate;
 
 import org.merrihurst.subtletungsten.engine.RainForecast;
+import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.cricket.CricketAthletes;
 import org.merrihurst.subtletungsten.league.cricket.FixtureSetup;
 import org.merrihurst.subtletungsten.league.cricket.FixtureSide;
@@ -11,7 +12,6 @@ import org.merrihurst.subtletungsten.league.world.PlayerGenerator;
 import org.merrihurst.subtletungsten.league.world.PlayerRole;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
-import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.model.league.Region;
@@ -70,7 +70,7 @@ public final class FixtureBenchmark {
         for (CompetitionFormat format : formats) {
             List<FixtureSetup> setups = new ArrayList<>();
             for (int i = 0; i < matches; i++) {
-                Fixture fixture = new Fixture(i + 1, 2000, 1, format, Division.ONE, 0, HOME, AWAY, false);
+                Fixture fixture = new Fixture(i + 1, 2000, 1, format, CountyPyramid.ONE, 0, HOME, AWAY, false);
                 setups.add(FixtureSetup.of(fixture, home, away, PitchType.values()[i % PitchType.values().length],
                         FixtureSimulator.seedFor(42, i + 1)));
             }

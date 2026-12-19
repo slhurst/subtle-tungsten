@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.league.versus;
 
 import org.merrihurst.subtletungsten.league.competition.LeagueTable;
 import org.merrihurst.subtletungsten.league.competition.Standing;
+import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.cricket.ScoreSummary;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
@@ -27,7 +28,7 @@ class RivalriesTest {
     private static final List<Rivalry> GEOGRAPHY = List.of(new Rivalry(1, 2, 8), new Rivalry(3, 4, 4));
 
     /** Twelve clubs, 1 to 12, all in Division Two next season. */
-    private static final Map<Integer, Division> NEXT = next(Division.TWO);
+    private static final Map<Integer, Division> NEXT = next(CountyPyramid.TWO);
 
     private static Map<Integer, Division> next(Division division) {
         Map<Integer, Division> next = new HashMap<>();
@@ -43,11 +44,11 @@ class RivalriesTest {
         for (int i = 0; i < order.length; i++) {
             standings.add(new Standing(i + 1, order[i], 0, 0, 0, 0, 0, 0, 0, 0, null));
         }
-        return new LeagueTable(Division.TWO, standings);
+        return new LeagueTable(CountyPyramid.TWO, standings);
     }
 
     private static Fixture league(long id, int home, int away, CompetitionFormat format) {
-        return new Fixture(id, 2027, 5, format, Division.TWO, 0, home, away, false);
+        return new Fixture(id, 2027, 5, format, CountyPyramid.TWO, 0, home, away, false);
     }
 
     private static Fixture cup(long id, CupRound round, int home, int away) {
@@ -168,15 +169,15 @@ class RivalriesTest {
     @Test
     void neighboursFarApartDriftButNeverForget() {
         Map<Integer, Division> apart = new HashMap<>(NEXT);
-        apart.put(1, Division.ONE);
-        apart.put(2, Division.FOUR);
+        apart.put(1, CountyPyramid.ONE);
+        apart.put(2, CountyPyramid.FOUR);
         Rivalries rivalries = Rivalries.GEOGRAPHIC;
         for (int season = 0; season < 20; season++) {
             rivalries = afterQuietSeason(rivalries, apart);
         }
         assertEquals(6, rivalries.strength(1, 2, GEOGRAPHY));
         // One tier apart isn't far
-        apart.put(2, Division.TWO);
+        apart.put(2, CountyPyramid.TWO);
         assertEquals(8, afterQuietSeason(Rivalries.GEOGRAPHIC, apart).strength(1, 2, GEOGRAPHY));
     }
 

@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.simulate;
 
+import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.Division;
 
@@ -314,8 +315,8 @@ public record EconomyReport(List<Career> careers) {
     }
 
     public double moneyGap() {
-        double bottom = divisionMean(Season::income, Division.FOUR);
-        return bottom == 0 ? 0 : divisionMean(Season::income, Division.ONE) / bottom;
+        double bottom = divisionMean(Season::income, CountyPyramid.FOUR);
+        return bottom == 0 ? 0 : divisionMean(Season::income, CountyPyramid.ONE) / bottom;
     }
 
     public Shares shares() {
@@ -352,7 +353,7 @@ public record EconomyReport(List<Career> careers) {
      */
     public double topTitleShare() {
         return careers.stream().mapToDouble(c -> {
-            Map<Integer, Long> titles = c.seasons().stream().map(s -> s.champions().get(Division.ONE))
+            Map<Integer, Long> titles = c.seasons().stream().map(s -> s.champions().get(CountyPyramid.ONE))
                     .filter(java.util.Objects::nonNull)
                     .collect(Collectors.groupingBy(id -> id, Collectors.counting()));
             long all = titles.values().stream().mapToLong(Long::longValue).sum();
@@ -368,9 +369,9 @@ public record EconomyReport(List<Career> careers) {
         inflation(checks, "Wages", Season::meanWage);
         inflation(checks, "Transfer fees", Season::meanFee);
         double gap = moneyGap();
-        String top = Division.ONE.inSentence();
+        String top = CountyPyramid.ONE.inSentence();
         checks.add(new Check("Money gap", String.format(Locale.ROOT, "%s earns %.1f times %s",
-                Character.toUpperCase(top.charAt(0)) + top.substring(1), gap, Division.FOUR.shortLabel()),
+                Character.toUpperCase(top.charAt(0)) + top.substring(1), gap, CountyPyramid.FOUR.shortLabel()),
                 MIN_MONEY_GAP + " to " + MAX_MONEY_GAP + " times", gap >= MIN_MONEY_GAP && gap <= MAX_MONEY_GAP));
         double rate = administrationRate();
         checks.add(new Check("Administrations", String.format(Locale.ROOT, "%.2f%% of club-seasons", rate * 100),
@@ -380,7 +381,7 @@ public record EconomyReport(List<Career> careers) {
                 bouncers >= MIN_BOUNCERS));
         double share = topTitleShare();
         checks.add(new Check("Titles", String.format(Locale.ROOT,
-                "the most successful club won %.0f%% of %s's", share * 100, Division.ONE.inSentence()),
+                "the most successful club won %.0f%% of %s's", share * 100, CountyPyramid.ONE.inSentence()),
                 "at most " + (int) (MAX_TOP_TITLE_SHARE * 100) + "%", share <= MAX_TOP_TITLE_SHARE));
         market(checks);
         Shares shares = shares();
@@ -456,7 +457,7 @@ public record EconomyReport(List<Career> careers) {
         out.append("Per division, after the winter, the median and the richest club's balance, the mean and the biggest"
                 + " ground, a club's mean spending a season on building and staff, and its mean dividend (the whole"
                 + " career; then its last half's balances):\n");
-        for (Division division : Division.of(Category.MEN)) {
+        for (Division division : CountyPyramid.PYRAMID.of(Category.MEN)) {
             if (!division.professional() || holding(Holdings::meanCapacity, division, 0, years) == 0) {
                 continue;
             }
@@ -474,7 +475,7 @@ public record EconomyReport(List<Career> careers) {
         }
         out.append("Per division, a club's best-paid player's wage and the division's highest, by third of the career:\n");
         int third = Math.max(1, years / 3);
-        for (Division division : Division.of(Category.MEN)) {
+        for (Division division : CountyPyramid.PYRAMID.of(Category.MEN)) {
             if (!division.professional() || holding(Holdings::meanCapacity, division, 0, years) == 0) {
                 continue;
             }
@@ -488,11 +489,11 @@ public record EconomyReport(List<Career> careers) {
             out.append('\n');
         }
         out.append(String.format(Locale.ROOT, "%s balance after each winter, the median and the richest (£m):%n",
-                Division.ONE.label()));
+                CountyPyramid.ONE.label()));
         for (int season = 0; season < years; season++) {
             out.append(String.format(Locale.ROOT, "  %2d %6.1f / %6.1f%n", season + 1,
-                    holding(Holdings::medianBalance, Division.ONE, season, season + 1) / 1e6,
-                    holding(Holdings::topBalance, Division.ONE, season, season + 1) / 1e6));
+                    holding(Holdings::medianBalance, CountyPyramid.ONE, season, season + 1) / 1e6,
+                    holding(Holdings::topBalance, CountyPyramid.ONE, season, season + 1) / 1e6));
         }
     }
 
@@ -502,7 +503,7 @@ public record EconomyReport(List<Career> careers) {
         }
         out.append("Women's sides, counted apart from their clubs' men's: per division, a side's mean a season (income /"
                 + " wage bill / net of its own costs), and its spreads:\n");
-        for (Division division : Division.of(Category.WOMEN)) {
+        for (Division division : CountyPyramid.PYRAMID.of(Category.WOMEN)) {
             double income = women(Books::income, division);
             if (income > 0) {
                 out.append(String.format(Locale.ROOT, "  %-30s %,12.0f / %,12.0f / %,12.0f  spread %.2f / %.2f%n",
@@ -529,7 +530,7 @@ public record EconomyReport(List<Career> careers) {
         }
         out.append("Per division, a club's mean a season (income / wage bill / net), and how many times the bottom"
                 + " third's the top third's income and wages were:\n");
-        for (Division division : Division.of(Category.MEN)) {
+        for (Division division : CountyPyramid.PYRAMID.of(Category.MEN)) {
             double income = divisionMean(Season::income, division);
             if (income > 0) {
                 out.append(String.format(Locale.ROOT,
@@ -543,7 +544,7 @@ public record EconomyReport(List<Career> careers) {
         }
         out.append("Per division, a club's mean a season from gates / concessions / sponsors / central money, and the"
                 + " popularity of its bottom and top thirds:\n");
-        for (Division division : Division.of(Category.MEN)) {
+        for (Division division : CountyPyramid.PYRAMID.of(Category.MEN)) {
             List<Sources> sources = everySeason().stream().map(s -> s.sources().get(division))
                     .filter(java.util.Objects::nonNull).toList();
             if (!sources.isEmpty()) {
@@ -582,12 +583,12 @@ public record EconomyReport(List<Career> careers) {
         }
         Map<Integer, Integer> titleCounts = new HashMap<>();
         everySeason().forEach(s -> {
-            Integer champion = s.champions().get(Division.ONE);
+            Integer champion = s.champions().get(CountyPyramid.ONE);
             if (champion != null) {
                 titleCounts.merge(champion, 1, Integer::sum);
             }
         });
-        out.append(String.format(Locale.ROOT, "%s titles: %d different winners in %d seasons%n", Division.ONE.label(),
+        out.append(String.format(Locale.ROOT, "%s titles: %d different winners in %d seasons%n", CountyPyramid.ONE.label(),
                 titleCounts.size(), everySeason().size()));
         return out.toString();
     }

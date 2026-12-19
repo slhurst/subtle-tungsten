@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.league.market;
 
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.league.cricket.Role;
 import org.merrihurst.subtletungsten.model.league.Contract;
@@ -18,7 +19,7 @@ class MarketBookTest {
 
     /** Clubs 1 (County Championship), 2 (Division Three) and 3 (National League), each with twenty players. */
     private static MarketWorld world() {
-        return new MarketWorld().club(1, Division.ONE).club(2, Division.FOUR).club(3, Division.NATIONAL_NORTH)
+        return new MarketWorld().club(1, CountyPyramid.ONE).club(2, CountyPyramid.FOUR).club(3, CountyPyramid.NATIONAL_NORTH)
                 .squad(1, 76).squad(2, 56).squad(3, 46);
     }
 
@@ -36,11 +37,11 @@ class MarketBookTest {
     void youthAndTimeLeftAndABigSellerRaiseTheValue() {
         LeaguePlayer young = MarketWorld.player(1, Role.BATTER, 70, 20, false);
         LeaguePlayer old = MarketWorld.player(2, Role.BATTER, 70, 34, false);
-        long value = PlayerValuation.value(young, Division.TWO, 68, 2);
-        assertTrue(value > PlayerValuation.value(old, Division.TWO, 68, 2));
-        assertTrue(value > PlayerValuation.value(young, Division.TWO, 68, 0));
-        assertTrue(value > PlayerValuation.value(young, Division.FOUR, 68, 2));
-        assertTrue(PlayerValuation.wage(old, Division.ONE, 76) > PlayerValuation.wage(old, Division.NATIONAL_SOUTH, 46));
+        long value = PlayerValuation.value(young, CountyPyramid.TWO, 68, 2);
+        assertTrue(value > PlayerValuation.value(old, CountyPyramid.TWO, 68, 2));
+        assertTrue(value > PlayerValuation.value(young, CountyPyramid.TWO, 68, 0));
+        assertTrue(value > PlayerValuation.value(young, CountyPyramid.FOUR, 68, 2));
+        assertTrue(PlayerValuation.wage(old, CountyPyramid.ONE, 76) > PlayerValuation.wage(old, CountyPyramid.NATIONAL_SOUTH, 46));
     }
 
     @Test
@@ -79,7 +80,7 @@ class MarketBookTest {
         assertTrue(open.transferBlock(new Bid(1, free.id(), 1)).isPresent());
         assertTrue(open.transferBlock(new Bid(1, FIRST_AT_TWO, -1)).isPresent());
         assertTrue(open.transferBlock(new Bid(1, FIRST_AT_TWO, Long.MAX_VALUE)).isPresent());
-        world.clubs.set(0, new MarketClub(1, Division.ONE, 100_000_000, 100_000_000, true));
+        world.clubs.set(0, new MarketClub(1, CountyPyramid.ONE, 100_000_000, 100_000_000, true));
         assertTrue(world.open(0).transferBlock(new Bid(1, FIRST_AT_TWO, 1)).isPresent());
         assertEquals(0, open.value(free.id()));
         assertEquals(0, open.askingPrice(free.id()));
@@ -126,7 +127,7 @@ class MarketBookTest {
         assertEquals(0, deal.fee());
         assertEquals(world.season + terms.seasons() - 1, book.contract(free.id()).orElseThrow().expirySeason());
         assertThrows(IllegalStateException.class, () -> book.signFreeAgent(free.id(), 2, terms));
-        world.clubs.set(1, new MarketClub(2, Division.FOUR, 0, 0, false));
+        world.clubs.set(1, new MarketClub(2, CountyPyramid.FOUR, 0, 0, false));
         assertThrows(IllegalStateException.class, () -> world.open(5).signFreeAgent(free.id(), 2, terms));
     }
 
@@ -161,7 +162,7 @@ class MarketBookTest {
 
     @Test
     void severanceIsHalfTheWagesStillToCome() {
-        long wage = PlayerValuation.averageWage(Division.ONE);
+        long wage = PlayerValuation.averageWage(CountyPyramid.ONE);
         // In the off-season the whole of this year and next are still to come
         assertEquals(wage, world().open(0).severance(3));
         // By week 13 twelve weeks' wages have gone out
@@ -185,7 +186,7 @@ class MarketBookTest {
     @Test
     void aClubThatCannotAffordTheSeveranceCannotRelease() {
         MarketWorld world = world();
-        world.clubs.set(0, new MarketClub(1, Division.ONE, 100_000_000, 1, false));
+        world.clubs.set(0, new MarketClub(1, CountyPyramid.ONE, 100_000_000, 1, false));
         IllegalStateException refused = assertThrows(IllegalStateException.class, () -> world.open(0).release(3));
         assertTrue(refused.getMessage().contains("severance"), refused.getMessage());
         MarketBook book = world.open(0);
@@ -196,7 +197,7 @@ class MarketBookTest {
 
     @Test
     void aClubKeepsEnoughHomePlayers() {
-        MarketWorld world = new MarketWorld().club(1, Division.ONE);
+        MarketWorld world = new MarketWorld().club(1, CountyPyramid.ONE);
         for (int i = 1; i <= 20; i++) {
             world.players.add(MarketWorld.player(i, i == 1 ? Role.KEEPER : Role.BATTER, 70, 25, i > 9));
             world.contracts.add(new Contract(i, 1, 1000, 2000, true));
@@ -317,13 +318,13 @@ class MarketBookTest {
 
     @Test
     void aPromotedClubIsShortOfFullTimeContracts() {
-        MarketWorld world = new MarketWorld().club(1, Division.FOUR).squad(1, 56);
+        MarketWorld world = new MarketWorld().club(1, CountyPyramid.FOUR).squad(1, 56);
         world.contracts.replaceAll(c -> new Contract(c.playerId(), 1, 8000, c.expirySeason(), false));
         MarketBook book = world.open(0);
         assertEquals(MarketRules.FULL_TIME_MINIMUM, book.fullTimeShortfall(1));
         ComputerMarket.professionalise(book, 1);
         assertEquals(0, book.fullTimeShortfall(1));
-        assertEquals(0, new MarketWorld().club(2, Division.NATIONAL_SOUTH).open(0).fullTimeShortfall(2));
+        assertEquals(0, new MarketWorld().club(2, CountyPyramid.NATIONAL_SOUTH).open(0).fullTimeShortfall(2));
     }
 
     @Test
@@ -364,14 +365,14 @@ class MarketBookTest {
     @Test
     void theBestDontAllAskTheSame() {
         List<Long> wages = java.util.stream.IntStream.range(1, 40).mapToObj(id -> PlayerValuation.wage(
-                MarketWorld.player(id, Role.BATTER, 98, 27, false), Division.ONE, 75)).toList();
+                MarketWorld.player(id, Role.BATTER, 98, 27, false), CountyPyramid.ONE, 75)).toList();
         assertTrue(wages.stream().distinct().count() > 30, wages.toString());
-        long most = PlayerValuation.averageWage(Division.ONE) * 16 * 115 / 100;
-        assertTrue(wages.stream().allMatch(w -> w > PlayerValuation.averageWage(Division.ONE) * 2 && w < most),
+        long most = PlayerValuation.averageWage(CountyPyramid.ONE) * 16 * 115 / 100;
+        assertTrue(wages.stream().allMatch(w -> w > PlayerValuation.averageWage(CountyPyramid.ONE) * 2 && w < most),
                 wages.toString());
         long before = 0;
         for (int ability = 60; ability <= 90; ability += 5) {
-            long wage = PlayerValuation.wage(MarketWorld.player(1, Role.BATTER, ability, 27, false), Division.ONE, 75);
+            long wage = PlayerValuation.wage(MarketWorld.player(1, Role.BATTER, ability, 27, false), CountyPyramid.ONE, 75);
             assertTrue(wage > before, "a better player asks more, at any level");
             before = wage;
         }
@@ -381,7 +382,7 @@ class MarketBookTest {
     void wagesRiseSteeplyOnlyForTheBest() {
         // A player's own idea of his worth is the same at any ability, so ratios of one player's wages show the curve
         java.util.function.IntToDoubleFunction wage = ability -> PlayerValuation.wage(
-                MarketWorld.player(1, Role.BATTER, ability, 27, false), Division.ONE, 70);
+                MarketWorld.player(1, Role.BATTER, ability, 27, false), CountyPyramid.ONE, 70);
         // Ten points double an ordinary player's wage, as they always did...
         assertEquals(2, wage.applyAsDouble(70) / wage.applyAsDouble(60), 0.02);
         // ...but past that each point adds more, so that ten points at the top far more than double one
@@ -395,24 +396,24 @@ class MarketBookTest {
 
     @Test
     void aLowerDivisionsBestAsksNoMoreThanTheDivisionAbovePays() {
-        MarketWorld world = new MarketWorld().club(1, Division.ONE).club(2, Division.TWO).club(3, Division.THREE);
+        MarketWorld world = new MarketWorld().club(1, CountyPyramid.ONE).club(2, CountyPyramid.TWO).club(3, CountyPyramid.THREE);
         LeaguePlayer ordinary = world.signed(3, Role.BATTER, 50, 27);
         LeaguePlayer star = world.freeAgent(Role.BATTER, 75, 27);
         MarketBook book = world.open(0);
         long first = book.goingRate(star.id(), 1).annualWage();
         long second = book.goingRate(star.id(), 2).annualWage();
         // Far above his division's typical player, the curve alone would have him ask more of it than of the top
-        assertTrue(PlayerValuation.wage(star, Division.THREE, book.typicalAbility(Division.THREE)) > first);
+        assertTrue(PlayerValuation.wage(star, CountyPyramid.THREE, book.typicalAbility(CountyPyramid.THREE)) > first);
         assertTrue(book.goingRate(star.id(), 3).annualWage() <= second);
         assertTrue(second <= first);
         // A player not good enough for the division above asks what his own division's going rate says
-        assertEquals(PlayerValuation.wage(ordinary, Division.THREE, book.typicalAbility(Division.THREE)),
+        assertEquals(PlayerValuation.wage(ordinary, CountyPyramid.THREE, book.typicalAbility(CountyPyramid.THREE)),
                 book.goingRate(ordinary.id(), 3).annualWage());
     }
 
     @Test
     void aPlayerAsksAtLeastWhatHesPaidToMoveWithinHisDivisionButNotToDropOne() {
-        MarketWorld world = new MarketWorld().club(1, Division.ONE).club(2, Division.ONE).club(3, Division.TWO);
+        MarketWorld world = new MarketWorld().club(1, CountyPyramid.ONE).club(2, CountyPyramid.ONE).club(3, CountyPyramid.TWO);
         LeaguePlayer player = world.signed(1, Role.BATTER, 70, 26);
         long going = world.open(0).goingRate(player.id(), 2).annualWage();
         world.contracts.set(0, new Contract(player.id(), 1, going * 2, world.season + 1, true));

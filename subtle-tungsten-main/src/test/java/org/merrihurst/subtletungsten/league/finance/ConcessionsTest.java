@@ -1,9 +1,9 @@
 package org.merrihurst.subtletungsten.league.finance;
 
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.model.Weather;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
-import org.merrihurst.subtletungsten.model.league.Division;
 
 import java.util.List;
 
@@ -15,17 +15,17 @@ class ConcessionsTest {
 
     private static Sponsorship deal(SlotType slot, String sponsor) {
         return Sponsorship.of(new SponsorOffer(new SponsorSlot(slot, null), sponsor, 2, 10_000, 0, 0, 20, false),
-                1900, Division.TWO);
+                1900, CountyPyramid.TWO);
     }
 
     private static Concessions ordinary(List<Sponsorship> deals) {
-        return Concessions.of(Division.TWO, new Popularity(Popularity.TYPICAL), deals, 1900);
+        return Concessions.of(CountyPyramid.TWO, new Popularity(Popularity.TYPICAL), deals, 1900);
     }
 
     @Test
     void anOrdinaryCrowdSpendsWhatItsDivisionDoes() {
         Concessions spend = ordinary(List.of());
-        TierEconomics tier = TierEconomics.of(Division.TWO);
+        TierEconomics tier = TierEconomics.of(CountyPyramid.TWO);
         assertEquals(tier.cateringPerHead(), spend.foodAndDrink(CompetitionFormat.ONE_DAY, Weather.Sky.CLOUDY), 1e-9);
         assertEquals(tier.merchandisePerHead(), spend.merchandise(CompetitionFormat.ONE_DAY), 1e-9);
         assertEquals(tier.cateringPerHead() + tier.merchandisePerHead(), spend.perHead(CompetitionFormat.ONE_DAY),
@@ -45,7 +45,7 @@ class ConcessionsTest {
     @Test
     void popularClubsSellMoreInTheShopButNotAtTheBar() {
         Concessions ordinary = ordinary(List.of());
-        Concessions popular = Concessions.of(Division.TWO, new Popularity(95), List.of(), 1900);
+        Concessions popular = Concessions.of(CountyPyramid.TWO, new Popularity(95), List.of(), 1900);
         assertTrue(popular.merchandise(CompetitionFormat.T20) > ordinary.merchandise(CompetitionFormat.T20) * 1.5);
         assertEquals(ordinary.foodAndDrink(CompetitionFormat.T20, null),
                 popular.foodAndDrink(CompetitionFormat.T20, null), 1e-9);
@@ -55,7 +55,7 @@ class ConcessionsTest {
     void aBrewerySponsorSellsMoreDrink() {
         Concessions spend = ordinary(List.of(deal(SlotType.BOUNDARY_BOARDS, "Quillgate Brewery")));
         assertTrue(spend.caterer());
-        assertEquals(TierEconomics.of(Division.TWO).cateringPerHead() * Concessions.CATERER_LIFT,
+        assertEquals(TierEconomics.of(CountyPyramid.TWO).cateringPerHead() * Concessions.CATERER_LIFT,
                 spend.foodAndDrink(CompetitionFormat.ONE_DAY, null), 1e-9);
         assertFalse(spend.outfitter());
     }
@@ -65,14 +65,14 @@ class ConcessionsTest {
         assertTrue(ordinary(List.of(deal(SlotType.KIT, "Quillgate Sportswear"))).outfitter());
         assertFalse(ordinary(List.of(deal(SlotType.SHIRT, "Quillgate Sportswear"))).outfitter());
         assertFalse(ordinary(List.of(deal(SlotType.KIT, "Quillgate Insurance"))).outfitter());
-        assertEquals(TierEconomics.of(Division.TWO).merchandisePerHead() * Concessions.OUTFITTER_LIFT,
+        assertEquals(TierEconomics.of(CountyPyramid.TWO).merchandisePerHead() * Concessions.OUTFITTER_LIFT,
                 ordinary(List.of(deal(SlotType.KIT, "Quillgate Sportswear"))).merchandise(CompetitionFormat.ONE_DAY),
                 1e-9);
     }
 
     @Test
     void aDealOutOfItsSeasonsDoesNothing() {
-        Concessions spend = Concessions.of(Division.TWO, Popularity.ORDINARY,
+        Concessions spend = Concessions.of(CountyPyramid.TWO, Popularity.ORDINARY,
                 List.of(deal(SlotType.GROUND_NAME, "Quillgate Brewery")), 1950);
         assertFalse(spend.caterer());
     }

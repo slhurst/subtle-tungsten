@@ -4,6 +4,7 @@ import org.jooq.CloseableDSLContext;
 import org.jooq.impl.DSL;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.Club;
@@ -80,19 +81,19 @@ class ClubRepositoryTest {
                 .containsAll(clubs.towns().stream().map(Club::id).toList()));
         Map<Division, Long> sizes = womens.stream().filter(side -> side.startingDivision() != null)
                 .collect(Collectors.groupingBy(ClubSide::startingDivision, Collectors.counting()));
-        assertEquals(Map.of(Division.WOMEN_PREMIER, 10L, Division.WOMEN_CHAMPIONSHIP, 10L, Division.WOMEN_NORTH, 10L,
-                Division.WOMEN_SOUTH, 10L), sizes);
+        assertEquals(Map.of(CountyPyramid.WOMEN_PREMIER, 10L, CountyPyramid.WOMEN_CHAMPIONSHIP, 10L, CountyPyramid.WOMEN_NORTH, 10L,
+                CountyPyramid.WOMEN_SOUTH, 10L), sizes);
         for (ClubSide side : womens) {
             Club club = clubs.club(side.clubId());
             assertTrue(side.founded() >= club.founded(), club.name() + "'s women can't be older than the club");
-            if (side.startingDivision() == Division.WOMEN_NORTH || side.startingDivision() == Division.WOMEN_SOUTH) {
-                assertEquals(side.startingDivision() == Division.WOMEN_NORTH, club.region() == Region.NORTH,
+            if (side.startingDivision() == CountyPyramid.WOMEN_NORTH || side.startingDivision() == CountyPyramid.WOMEN_SOUTH) {
+                assertEquals(side.startingDivision() == CountyPyramid.WOMEN_NORTH, club.region() == Region.NORTH,
                         club.name());
             }
         }
         assertTrue(womens.stream().anyMatch(side -> side.startingDivision() == null), "some start outside it");
         assertTrue(clubs.sides(Category.MEN).stream().map(side -> clubs.startingDivisions().get(side.clubId()))
-                .filter(Division.ONE::equals).count() > 0);
+                .filter(CountyPyramid.ONE::equals).count() > 0);
     }
 
     @Test
@@ -140,12 +141,12 @@ class ClubRepositoryTest {
     void everyClubStartsInADivisionOfTheRightSize() {
         Map<Division, Long> sizes = clubs.startingDivisions().values().stream()
                 .collect(Collectors.groupingBy(Function.identity(), Collectors.counting()));
-        assertEquals(Map.of(Division.ONE, 12L, Division.TWO, 12L, Division.THREE, 12L, Division.FOUR, 12L,
-                Division.NATIONAL_NORTH, 11L, Division.NATIONAL_SOUTH, 11L), sizes);
+        assertEquals(Map.of(CountyPyramid.ONE, 12L, CountyPyramid.TWO, 12L, CountyPyramid.THREE, 12L, CountyPyramid.FOUR, 12L,
+                CountyPyramid.NATIONAL_NORTH, 11L, CountyPyramid.NATIONAL_SOUTH, 11L), sizes);
         clubs.startingDivisions().forEach((id, division) -> {
-            if (division == Division.NATIONAL_NORTH) {
+            if (division == CountyPyramid.NATIONAL_NORTH) {
                 assertEquals(Region.NORTH, clubs.club(id).region(), clubs.club(id).name());
-            } else if (division == Division.NATIONAL_SOUTH) {
+            } else if (division == CountyPyramid.NATIONAL_SOUTH) {
                 assertEquals(Region.SOUTH, clubs.club(id).region(), clubs.club(id).name());
             }
         });

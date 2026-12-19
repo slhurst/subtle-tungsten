@@ -16,6 +16,7 @@ import org.merrihurst.subtletungsten.league.competition.LeagueTable;
 import org.merrihurst.subtletungsten.league.competition.PointsSystem;
 import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
 import org.merrihurst.subtletungsten.league.competition.Standing;
+import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.cricket.CricketAthletes;
 import org.merrihurst.subtletungsten.league.cricket.CricketLineUp;
 import org.merrihurst.subtletungsten.league.cricket.CricketPlayerModel;
@@ -41,7 +42,6 @@ import org.merrihurst.subtletungsten.model.league.FixtureResult;
 import org.merrihurst.subtletungsten.repository.ClubRepository;
 
 import java.util.ArrayList;
-import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -307,9 +307,9 @@ public final class EconomyRunner {
             }
             MarketBook book = MarketBook.open(career.market(), career.week());
             int[] pool = pools.computeIfAbsent(career.season(), _ -> new int[3]);
-            pool[slot] = atLeast(book, Division.FOUR);
+            pool[slot] = atLeast(book, CountyPyramid.FOUR);
             if (slot == 0) {
-                pool[2] = atLeast(book, Division.TWO);
+                pool[2] = atLeast(book, CountyPyramid.TWO);
             }
             computerClubs.put(career.season(), (int) career.market().clubs().stream()
                     .filter(c -> !career.userClubs().contains(c.clubId())).count());
@@ -365,14 +365,14 @@ public final class EconomyRunner {
 
     private static EconomyReport.Season season(Seen seen, int number, Ledgers ledgers,
                                                EconomyReport.FreeAgency freeAgency) {
-        Map<Division, List<Integer>> clubs = new EnumMap<>(Division.class);
+        Map<Division, List<Integer>> clubs = new TreeMap<>();
         seen.divisions().forEach((club, division) ->
                 clubs.computeIfAbsent(division, _ -> new ArrayList<>()).add(club));
-        Map<Division, Double> income = new EnumMap<>(Division.class);
-        Map<Division, Double> wages = new EnumMap<>(Division.class);
-        Map<Division, Double> net = new EnumMap<>(Division.class);
-        Map<Division, EconomyReport.Spread> spread = new EnumMap<>(Division.class);
-        Map<Division, EconomyReport.Sources> sources = new EnumMap<>(Division.class);
+        Map<Division, Double> income = new TreeMap<>();
+        Map<Division, Double> wages = new TreeMap<>();
+        Map<Division, Double> net = new TreeMap<>();
+        Map<Division, EconomyReport.Spread> spread = new TreeMap<>();
+        Map<Division, EconomyReport.Sources> sources = new TreeMap<>();
         Map<Integer, Map<LedgerLine, Long>> ledger = ledgers.bySeason.getOrDefault(seen.season(), Map.of());
         clubs.forEach((division, members) -> {
             if (!division.professional()) {
@@ -405,7 +405,7 @@ public final class EconomyRunner {
                             .average().orElse(0)));
         });
         int fees = ledgers.feeCounts.getOrDefault(seen.season(), 0);
-        Map<Division, EconomyReport.Holdings> holdings = new EnumMap<>(Division.class);
+        Map<Division, EconomyReport.Holdings> holdings = new TreeMap<>();
         clubs.forEach((division, members) -> {
             if (!division.professional() || members.isEmpty()) {
                 return;
@@ -423,7 +423,7 @@ public final class EconomyRunner {
         });
         Map<Division, EconomyReport.Books> women = womensBooks(seen,
                 ledgers.womenBySeason.getOrDefault(seen.season(), Map.of()));
-        Map<Division, Integer> under = new EnumMap<>(Division.class);
+        Map<Division, Integer> under = new TreeMap<>();
         ledgers.administrations.stream().filter(a -> a.endsWith("/" + seen.season()))
                 .map(a -> seen.divisions().get(Integer.parseInt(a.substring(0, a.indexOf('/')))))
                 .filter(java.util.Objects::nonNull).forEach(d -> under.merge(d, 1, Integer::sum));
@@ -449,14 +449,14 @@ public final class EconomyRunner {
      */
     private static Map<Division, EconomyReport.Books> womensBooks(Seen seen,
                                                                    Map<Integer, Map<LedgerLine, Long>> ledger) {
-        Map<Division, List<Integer>> clubs = new EnumMap<>(Division.class);
+        Map<Division, List<Integer>> clubs = new TreeMap<>();
         seen.women().forEach((side, division) -> {
             int club = ClubIds.clubOf(side);
             if (club < ClubIds.FIRST_AMATEUR) {
                 clubs.computeIfAbsent(division, _ -> new ArrayList<>()).add(club);
             }
         });
-        Map<Division, EconomyReport.Books> books = new EnumMap<>(Division.class);
+        Map<Division, EconomyReport.Books> books = new TreeMap<>();
         clubs.forEach((division, members) -> {
             List<Double> income = members.stream().map(c -> (double) sum(ledger, c,
                     OPERATING_INCOME::contains)).toList();

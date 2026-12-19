@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.Slow;
 import org.merrihurst.subtletungsten.engine.RainForecast;
 import org.merrihurst.subtletungsten.engine.mind.MatchMinds;
+import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.cricket.CricketAthletes;
 import org.merrihurst.subtletungsten.league.cricket.FixtureSetup;
 import org.merrihurst.subtletungsten.league.cricket.FixtureSide;
@@ -17,7 +18,6 @@ import org.merrihurst.subtletungsten.league.world.PlayerRole;
 import org.merrihurst.subtletungsten.model.ground.Boundary;
 import org.merrihurst.subtletungsten.model.ground.MatchGround;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
-import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.model.league.Region;
@@ -79,7 +79,7 @@ class HomeAdvantageCalibrationTest {
             for (int leg = 0; leg < 4 && setups.size() < fixtures; leg++) {
                 FixtureSide home = leg % 2 == 0 ? first : second;
                 FixtureSide away = leg % 2 == 0 ? second : first;
-                Fixture fixture = new Fixture(id, 2000, 1, format, Division.ONE, 0, home.clubId(), away.clubId(),
+                Fixture fixture = new Fixture(id, 2000, 1, format, CountyPyramid.ONE, 0, home.clubId(), away.clubId(),
                         false);
                 MatchGround ground = new MatchGround(home.name() + "'s ground", Boundary.REFERENCE,
                         OptionalLong.of(home.clubId()));

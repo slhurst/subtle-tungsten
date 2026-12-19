@@ -5,7 +5,6 @@ import org.merrihurst.subtletungsten.league.career.BoardReport;
 import org.merrihurst.subtletungsten.league.career.Clubs;
 import org.merrihurst.subtletungsten.league.career.Honour;
 import org.merrihurst.subtletungsten.league.versus.ClubMove;
-import org.merrihurst.subtletungsten.model.league.Division;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -41,8 +40,8 @@ public final class SeasonWriteUp {
 
     private static Optional<String> honours(Honour honour, Clubs names) {
         List<String> said = new ArrayList<>();
-        Integer champions = honour.champions().get(Division.ONE);
-        List<SeasonReview.Row> top = honour.review().tables().getOrDefault(Division.ONE, List.of());
+        Integer champions = honour.champions().get(CountyPyramid.ONE);
+        List<SeasonReview.Row> top = honour.review().tables().getOrDefault(CountyPyramid.ONE, List.of());
         if (champions != null) {
             String name = names.club(champions).name();
             if (top.size() > 1) {

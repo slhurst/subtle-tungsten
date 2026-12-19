@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.league.versus;
 
 import org.merrihurst.subtletungsten.league.competition.LeagueTable;
+import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.Club;
 import org.merrihurst.subtletungsten.model.league.Division;
@@ -29,10 +30,10 @@ public class PromotionRelegation {
      * League below the top, a National League region's champions, and the same in the women's pyramid
      */
     public static int promotionPlaces(Division division) {
-        return switch (division) {
-            case ONE, WOMEN_PREMIER -> 0;
-            case TWO, THREE, FOUR, WOMEN_CHAMPIONSHIP -> PLACES;
-            case NATIONAL_NORTH, NATIONAL_SOUTH, WOMEN_NORTH, WOMEN_SOUTH -> 1;
+        return switch (division.level()) {
+            case 1 -> 0;
+            case 2, 3, 4 -> PLACES;
+            default -> 1;
         };
     }
 
@@ -42,9 +43,9 @@ public class PromotionRelegation {
      * bottom one, and the same in the women's pyramid
      */
     public static int relegationPlaces(Division division) {
-        return switch (division) {
-            case ONE, TWO, THREE, FOUR, WOMEN_PREMIER, WOMEN_CHAMPIONSHIP -> PLACES;
-            case NATIONAL_NORTH, NATIONAL_SOUTH, WOMEN_NORTH, WOMEN_SOUTH -> 0;
+        return switch (division.level()) {
+            case 1, 2, 3, 4 -> PLACES;
+            default -> 0;
         };
     }
 
@@ -68,12 +69,12 @@ public class PromotionRelegation {
      */
     public SeasonMovement settle(Category category, Map<Division, LeagueTable> tables, Map<Integer, Club> clubs,
                                  Map<Integer, Ground> grounds, ToDoubleFunction<Club> northing) {
-        List<Division> pyramid = Division.of(category);
-        Division northern = region(pyramid, Division.NATIONAL_NORTH);
-        Division southern = region(pyramid, Division.NATIONAL_SOUTH);
+        List<Division> pyramid = CountyPyramid.PYRAMID.of(category);
+        Division northern = region(pyramid, CountyPyramid.NATIONAL_NORTH);
+        Division southern = region(pyramid, CountyPyramid.NATIONAL_SOUTH);
         List<Division> league = pyramid.stream().filter(d -> d != northern && d != southern).toList();
         Division lowest = league.getLast();
-        Map<Division, List<Integer>> divisions = new EnumMap<>(Division.class);
+        Map<Division, List<Integer>> divisions = new TreeMap<>();
         for (Division division : pyramid) {
             LeagueTable table = Objects.requireNonNull(tables.get(division), () -> "No table for " + division.inSentence());
             divisions.put(division, new ArrayList<>(table.clubIds()));

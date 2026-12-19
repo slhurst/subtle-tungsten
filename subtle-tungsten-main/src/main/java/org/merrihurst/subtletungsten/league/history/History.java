@@ -2,12 +2,12 @@ package org.merrihurst.subtletungsten.league.history;
 
 import org.merrihurst.subtletungsten.league.versus.ClubMove;
 import org.merrihurst.subtletungsten.league.competition.PointsSystem;
+import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Ground;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 
 import java.util.Collections;
-import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -61,7 +61,7 @@ public record History(int firstSeason, int lastSeason, List<Season> seasons, Map
 
         public Season {
             Objects.requireNonNull(points, "points");
-            Map<Division, List<Integer>> copy = new EnumMap<>(Division.class);
+            Map<Division, List<Integer>> copy = new TreeMap<>();
             tables.forEach((division, order) -> copy.put(division, List.copyOf(order)));
             tables = Collections.unmodifiableMap(copy);
             moves = List.copyOf(moves);
@@ -131,8 +131,8 @@ public record History(int firstSeason, int lastSeason, List<Season> seasons, Map
             Objects.requireNonNull(name, "name");
             if (name.contains("Division One")) {
                 // "in Division One" first, as it needs "the" that the bare name doesn't
-                name = name.replace("in Division One", "in " + Division.ONE.inSentence())
-                        .replace("Division One", Division.ONE.label());
+                name = name.replace("in Division One", "in " + CountyPyramid.ONE.inSentence())
+                        .replace("Division One", CountyPyramid.ONE.label());
             }
         }
     }

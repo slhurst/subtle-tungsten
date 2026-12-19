@@ -2,11 +2,11 @@ package org.merrihurst.subtletungsten.league.squad;
 
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.cricket.AfterFixture;
+import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.cricket.CricketConditioning;
 import org.merrihurst.subtletungsten.league.cricket.CricketFigures;
 import org.merrihurst.subtletungsten.league.cricket.SquadSelector;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
-import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.model.league.PlayerPerformance;
@@ -122,11 +122,11 @@ class CarriedTest {
 
     @Test
     void daysFollowTheWeeksSlots() {
-        Fixture semiPro = new Fixture(3, 2030, 2, CompetitionFormat.FOUR_DAY, Division.NATIONAL_NORTH, 0, 1, 2, false);
+        Fixture semiPro = new Fixture(3, 2030, 2, CompetitionFormat.FOUR_DAY, CountyPyramid.NATIONAL_NORTH, 0, 1, 2, false);
         assertEquals(11, SeasonDays.start(semiPro));
         assertEquals(14, SeasonDays.end(semiPro, 4));
         assertEquals(11, SeasonDays.end(semiPro, 0));
-        assertEquals(12, SeasonDays.start(new Fixture(3, 2030, 2, CompetitionFormat.T20, Division.NATIONAL_SOUTH, 0,
+        assertEquals(12, SeasonDays.start(new Fixture(3, 2030, 2, CompetitionFormat.T20, CountyPyramid.NATIONAL_SOUTH, 0,
                 1, 2, false)));
         assertEquals(4, SeasonDays.start(SquadFixtures.fixture(CompetitionFormat.T20)));
         assertEquals(6, SeasonDays.start(SquadFixtures.fixture(CompetitionFormat.ONE_DAY)));
@@ -167,7 +167,7 @@ class CarriedTest {
         CareerRecord record = careers.get(1);
         assertEquals(4, record.total().matches());
         assertEquals(3, record.in(CompetitionFormat.ONE_DAY).matches());
-        assertEquals(2, record.in(Division.ONE, CompetitionFormat.ONE_DAY).matches());
+        assertEquals(2, record.in(CountyPyramid.ONE, CompetitionFormat.ONE_DAY).matches());
         assertEquals(1, record.inCup(CompetitionFormat.ONE_DAY).matches());
         assertEquals(40, record.total().battingAverage());
         assertEquals(50, record.total().strikeRate());
@@ -185,7 +185,7 @@ class CarriedTest {
     void eachSeasonIsKeptApartAndShownByFormat() {
         var result = SquadFixtures.result(1, SquadFixtures.performance(1, 1, 1, 40, 12, 10, 2));
         Fixture league = SquadFixtures.fixture(CompetitionFormat.ONE_DAY);
-        Fixture nextSeason = new Fixture(9, league.season() + 1, 1, CompetitionFormat.ONE_DAY, Division.TWO, 0, 1, 2,
+        Fixture nextSeason = new Fixture(9, league.season() + 1, 1, CompetitionFormat.ONE_DAY, CountyPyramid.TWO, 0, 1, 2,
                 false);
         Map<Integer, CareerRecord> careers = CareerRecord.after(Map.of(), league, result);
         careers = CareerRecord.after(careers, SquadFixtures.cupTie(1), result);
@@ -193,7 +193,7 @@ class CarriedTest {
         careers = CareerRecord.after(careers, nextSeason, result);
         CareerRecord moved = careers.get(1).plus(nextSeason, new PlayerPerformance(1, 7, new CricketFigures(1, 0, 10,
                 10, 10, 0, 0, 0, 0, 0, 0)));
-        CareerRecord old = new CareerRecord(List.of(new CareerRecord.Entry(0, 0, Division.ONE,
+        CareerRecord old = new CareerRecord(List.of(new CareerRecord.Entry(0, 0, CountyPyramid.ONE,
                 CompetitionFormat.FOUR_DAY, CareerLine.of(result.performances().getFirst()))));
         CareerRecord record = new CareerRecord(java.util.stream.Stream.concat(old.entries().stream(),
                 moved.entries().stream()).toList());

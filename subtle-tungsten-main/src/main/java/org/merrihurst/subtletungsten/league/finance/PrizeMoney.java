@@ -20,13 +20,12 @@ public final class PrizeMoney {
      * @return the prize for winning a division
      */
     public static long champions(Division division) {
-        return switch (division) {
-            case ONE -> 500_000;
-            case TWO -> 150_000;
-            case THREE -> 75_000;
-            case FOUR -> 50_000;
-            case NATIONAL_NORTH, NATIONAL_SOUTH -> 20_000;
-            case WOMEN_PREMIER, WOMEN_CHAMPIONSHIP, WOMEN_NORTH, WOMEN_SOUTH -> champions(division.standing());
+        return switch (division.level()) {
+            case 1 -> 500_000;
+            case 2 -> 150_000;
+            case 3 -> 75_000;
+            case 4 -> 50_000;
+            default -> 20_000;
         };
     }
 
@@ -34,13 +33,12 @@ public final class PrizeMoney {
      * @return the prize for going up out of a division, which nobody can from the top one
      */
     public static long promotion(Division division) {
-        return switch (division) {
-            case ONE -> 0;
-            case TWO -> 100_000;
-            case THREE -> 50_000;
-            case FOUR -> 30_000;
-            case NATIONAL_NORTH, NATIONAL_SOUTH -> 15_000;
-            case WOMEN_PREMIER, WOMEN_CHAMPIONSHIP, WOMEN_NORTH, WOMEN_SOUTH -> promotion(division.standing());
+        return switch (division.level()) {
+            case 1 -> 0;
+            case 2 -> 100_000;
+            case 3 -> 50_000;
+            case 4 -> 30_000;
+            default -> 15_000;
         };
     }
 

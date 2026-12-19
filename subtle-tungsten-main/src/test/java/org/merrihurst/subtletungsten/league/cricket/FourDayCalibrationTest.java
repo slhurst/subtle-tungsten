@@ -15,7 +15,6 @@ import org.merrihurst.subtletungsten.league.world.GeneratedWorld;
 import org.merrihurst.subtletungsten.league.world.PlayerGenerator;
 import org.merrihurst.subtletungsten.league.world.WorldGenerator;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
-import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.model.pitch.PitchType;
@@ -70,7 +69,7 @@ class FourDayCalibrationTest {
     void fourDayMatchesBetweenGeneratedSidesHaveAPlausibleMixOfResults() {
         FixtureSimulator simulator = new FixtureSimulator(new RainForecast());
         List<Integer> division = clubs.startingDivisions().entrySet().stream()
-                .filter(e -> e.getValue() == Division.TWO).map(Map.Entry::getKey).sorted().toList();
+                .filter(e -> e.getValue() == CountyPyramid.TWO).map(Map.Entry::getKey).sorted().toList();
         Map<Outcome, Integer> outcomes = new EnumMap<>(Outcome.class);
         List<Integer> firstInningsRuns = new ArrayList<>();
         int[] declared = new int[4];
@@ -79,7 +78,7 @@ class FourDayCalibrationTest {
         IntStream.range(0, MATCHES).forEach(i -> {
             int home = division.get(i % division.size());
             int away = division.get((i + 1 + i / division.size() % (division.size() - 1)) % division.size());
-            Fixture fixture = new Fixture(i, 2027, 1, CompetitionFormat.FOUR_DAY, Division.TWO, 0, home, away, false);
+            Fixture fixture = new Fixture(i, 2027, 1, CompetitionFormat.FOUR_DAY, CountyPyramid.TWO, 0, home, away, false);
             FixtureSetup setup = FixtureSetup.of(fixture, side(home, "Home " + home, fixture, random),
                     side(away, "Away " + away, fixture, random), PitchType.BALANCED, FixtureSimulator.seedFor(7, i));
             FixtureSimulator.Simulation simulation = simulator.simulate(setup);

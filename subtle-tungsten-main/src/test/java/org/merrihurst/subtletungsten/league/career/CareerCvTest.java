@@ -6,7 +6,7 @@ import org.merrihurst.subtletungsten.league.board.ManagementState;
 import org.merrihurst.subtletungsten.league.board.SeasonOutcome;
 import org.merrihurst.subtletungsten.league.board.UserJob;
 import org.merrihurst.subtletungsten.league.board.UserSeason;
-import org.merrihurst.subtletungsten.model.league.Division;
+import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -60,7 +60,7 @@ class CareerCvTest {
     }
 
     private static UserSeason season(int year, int club) {
-        return new UserSeason(year, club, Division.ONE, 5, 8, 4, false, false, false, false);
+        return new UserSeason(year, club, CountyPyramid.ONE, 5, 8, 4, false, false, false, false);
     }
 
     @Test

@@ -17,7 +17,6 @@ import org.merrihurst.subtletungsten.model.RainRule;
 import org.merrihurst.subtletungsten.model.ground.Boundary;
 import org.merrihurst.subtletungsten.model.ground.MatchGround;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
-import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.model.league.Region;
@@ -186,7 +185,7 @@ class RainRuleCalibrationTest {
                     taken);
             for (int i = 0; i < Math.ceilDiv(innings, pairs); i++) {
                 Fixture fixture = new Fixture(id, 2000, 1, format,
-                        category == Category.WOMEN ? Division.WOMEN_PREMIER : Division.ONE, 0, first, second, false);
+                        category == Category.WOMEN ? CountyPyramid.WOMEN_PREMIER : CountyPyramid.ONE, 0, first, second, false);
                 setups.add(FixtureSetup.of(fixture, home, away, PitchType.BALANCED, FixtureSimulator.seedFor(11, id++))
                         .withInfluences(new Influences(true, false, true, false))
                         .withGround(new MatchGround("Club 1's ground", Boundary.REFERENCE, OptionalLong.of(first))));

@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.repository;
 
 import com.google.common.base.Preconditions;
 import org.jooq.DSLContext;
+import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.ground.Boundary;
 import org.merrihurst.subtletungsten.model.league.Club;
@@ -64,7 +65,7 @@ public final class ClubRepository {
                 r -> Math.toIntExact(r.getId()), r -> Math.toIntExact(r.getCountyId())));
         startingDivisions = records.stream().filter(r -> r.getStartingDivision() != null)
                 .collect(Collectors.toUnmodifiableMap(
-                r -> Math.toIntExact(r.getId()), r -> Division.valueOf(r.getStartingDivision())));
+                r -> Math.toIntExact(r.getId()), r -> CountyPyramid.PYRAMID.named(r.getStartingDivision())));
         latitudes = records.stream().collect(Collectors.toUnmodifiableMap(
                 r -> Math.toIntExact(r.getId()), r -> r.getLatitude().doubleValue()));
 
@@ -89,7 +90,7 @@ public final class ClubRepository {
         sides = create.selectFrom(CLUB_SIDE).orderBy(CLUB_SIDE.CLUB_ID, CLUB_SIDE.CATEGORY).fetch()
                 .map(r -> new ClubSide(Math.toIntExact(r.getClubId()), Category.valueOf(r.getCategory()),
                         r.getFounded(), r.getStartingDivision() == null ? null
-                        : Division.valueOf(r.getStartingDivision())));
+                        : CountyPyramid.PYRAMID.named(r.getStartingDivision())));
         Preconditions.checkState(sides.stream().filter(side -> side.category() == Category.MEN)
                         .map(ClubSide::clubId).toList().equals(clubs.stream().map(Club::id).toList()),
                 "Every county and city club has a men's side, and no town club has");

@@ -1,11 +1,11 @@
 package org.merrihurst.subtletungsten.league.squad;
 
+import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.cricket.CricketFigures;
 import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.league.cricket.ScoreSummary;
 import org.merrihurst.subtletungsten.league.versus.Outcome;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
-import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
@@ -68,7 +68,7 @@ public final class SquadFixtures {
     }
 
     public static Fixture fixture(CompetitionFormat format) {
-        return new Fixture(1, 2030, 1, format, Division.ONE, 0, 1, 2, false);
+        return new Fixture(1, 2030, 1, format, CountyPyramid.ONE, 0, 1, 2, false);
     }
 
     public static Fixture cupTie(int week) {

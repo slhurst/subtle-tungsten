@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.league.career;
 
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.board.SeasonTargets;
+import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.league.cricket.Role;
 import org.merrihurst.subtletungsten.league.finance.LedgerCategory;
@@ -183,7 +184,7 @@ class UserMarketTest {
 
     @Test
     void aLowBidIsRejectedAndAnAdequateOneAccepted() {
-        UserMarket.Listing wanted = target(Division.THREE);
+        UserMarket.Listing wanted = target(CountyPyramid.THREE);
         PersonalTerms terms = MARKET.demand(career, wanted.player().id());
         UserMarket.Outcome low = MARKET.offer(career, wanted.player().id(), wanted.asking() / 2, terms);
         assertFalse(low.done());
@@ -206,7 +207,7 @@ class UserMarketTest {
 
     @Test
     void aCounterOfferNamesWhatTheyWant() {
-        UserMarket.Listing wanted = target(Division.THREE);
+        UserMarket.Listing wanted = target(CountyPyramid.THREE);
         PersonalTerms terms = MARKET.demand(career, wanted.player().id());
         long bid = Math.round(wanted.asking() * 0.8 / 100) * 100;
         UserMarket.Outcome countered = MARKET.offer(career, wanted.player().id(), bid, terms);
@@ -218,7 +219,7 @@ class UserMarketTest {
 
     @Test
     void aPlayerWantsHisWage() {
-        UserMarket.Listing wanted = target(Division.THREE);
+        UserMarket.Listing wanted = target(CountyPyramid.THREE);
         PersonalTerms asked = MARKET.demand(career, wanted.player().id());
         UserMarket.Outcome low = MARKET.offer(career, wanted.player().id(), wanted.asking(),
                 new PersonalTerms(asked.annualWage() * 4 / 5, asked.seasons(), asked.fullTime()));
@@ -238,7 +239,7 @@ class UserMarketTest {
     @Test
     void nobodyIsBoughtWhenTheWindowIsShut() {
         Career shut = career.at(career.season(), 5);
-        UserMarket.Listing wanted = target(Division.THREE);
+        UserMarket.Listing wanted = target(CountyPyramid.THREE);
         UserMarket.Outcome offered = MARKET.offer(shut, wanted.player().id(), wanted.asking() * 2,
                 MARKET.demand(shut, wanted.player().id()));
         assertFalse(offered.done());
@@ -269,7 +270,7 @@ class UserMarketTest {
         assertEquals(career.season() + asked.seasons() - 1, contract.expirySeason());
         assertTrue(renewed.career().news().getFirst().text().contains("new contract"));
         assertFalse(MARKET.renew(career, id, new PersonalTerms(1, 1, asked.fullTime())).done());
-        assertFalse(MARKET.renew(career, target(Division.THREE).player().id(), asked).done(), "not yours");
+        assertFalse(MARKET.renew(career, target(CountyPyramid.THREE).player().id(), asked).done(), "not yours");
 
         long severance = MARKET.severance(career, id);
         assertTrue(severance > 0);
@@ -282,9 +283,9 @@ class UserMarketTest {
         assertEquals(before - severance, released.career().money().finances().get(KENT).balance());
         assertTrue(released.career().money().finances().get(KENT).ledger().entries().stream()
                 .anyMatch(e -> e.category() == LedgerCategory.SEVERANCE && e.amount() == -severance));
-        assertFalse(MARKET.release(career, target(Division.THREE).player().id()).done());
+        assertFalse(MARKET.release(career, target(CountyPyramid.THREE).player().id()).done());
         assertThrows(IllegalArgumentException.class,
-                () -> MARKET.severance(career, target(Division.THREE).player().id()));
+                () -> MARKET.severance(career, target(CountyPyramid.THREE).player().id()));
     }
 
     @Test
@@ -366,7 +367,7 @@ class UserMarketTest {
 
     private int richClub() {
         return career.competition().divisions().entrySet().stream()
-                .filter(e -> e.getValue() == Division.ONE && e.getKey() != KENT).map(java.util.Map.Entry::getKey)
+                .filter(e -> e.getValue() == CountyPyramid.ONE && e.getKey() != KENT).map(java.util.Map.Entry::getKey)
                 .findFirst().orElseThrow();
     }
 
@@ -445,7 +446,7 @@ class UserMarketTest {
 
     @Test
     void aPlayerPushedTooOftenStopsHaggling() {
-        UserMarket.Listing wanted = target(Division.THREE);
+        UserMarket.Listing wanted = target(CountyPyramid.THREE);
         int id = wanted.player().id();
         PersonalTerms asked = MARKET.demand(career, id);
         PersonalTerms cheap = new PersonalTerms(asked.annualWage() * 4 / 5, asked.seasons(), asked.fullTime());

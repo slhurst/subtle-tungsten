@@ -5,6 +5,7 @@ import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.Decision;
 import org.merrihurst.subtletungsten.league.career.Worlds;
 import org.merrihurst.subtletungsten.league.commerce.Commerce.OpenOffer;
+import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.finance.BankLoan;
 import org.merrihurst.subtletungsten.league.finance.BuildingProject;
 import org.merrihurst.subtletungsten.league.finance.ClubFinances;
@@ -155,7 +156,7 @@ class UserFinanceTest {
         Career set = TicketService.set(START, dearest);
         Map<Integer, org.merrihurst.subtletungsten.model.league.Division> divisions = new HashMap<>(
                 set.competition().divisions());
-        divisions.put(CLUB, org.merrihurst.subtletungsten.model.league.Division.NATIONAL_NORTH);
+        divisions.put(CLUB, org.merrihurst.subtletungsten.league.cricket.CountyPyramid.NATIONAL_NORTH);
         Career relegated = set.withCompetition(set.competition().withDivisions(divisions));
         assertTrue(TicketService.clamped(relegated, CLUB, dearest).t20() < dearest.t20());
         var choices = new org.merrihurst.subtletungsten.league.career.UserClubChoices(

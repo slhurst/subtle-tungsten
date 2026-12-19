@@ -98,7 +98,7 @@ public final class Achievements {
      */
     private static boolean reachedTheTop(UserSeason s) {
         Division standing = s.division().standing();
-        return standing == Division.ONE || standing == Division.TWO && s.promoted();
+        return standing.top() || standing.aimedAt().top() && s.promoted();
     }
 
     /**

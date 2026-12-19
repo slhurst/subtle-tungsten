@@ -42,13 +42,12 @@ public record TierEconomics(double crowdFactor, long ticketPrice, long centralMo
             800, 1.5, 0.4, 25, 15_000, 100_000, 350_000);
 
     public static TierEconomics of(Division division) {
-        return switch (division) {
-            case ONE -> ONE;
-            case TWO -> TWO;
-            case THREE -> THREE;
-            case FOUR -> FOUR;
-            case NATIONAL_NORTH, NATIONAL_SOUTH -> NATIONAL;
-            case WOMEN_PREMIER, WOMEN_CHAMPIONSHIP, WOMEN_NORTH, WOMEN_SOUTH -> of(division.standing());
+        return switch (division.level()) {
+            case 1 -> ONE;
+            case 2 -> TWO;
+            case 3 -> THREE;
+            case 4 -> FOUR;
+            default -> NATIONAL;
         };
     }
 }

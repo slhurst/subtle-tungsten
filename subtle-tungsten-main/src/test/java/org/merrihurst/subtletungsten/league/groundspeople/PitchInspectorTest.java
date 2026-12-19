@@ -3,9 +3,9 @@ package org.merrihurst.subtletungsten.league.groundspeople;
 import org.merrihurst.subtletungsten.league.cricket.ScoreSummary;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.competition.PointsDeduction;
+import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.versus.Outcome;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
-import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
 import org.merrihurst.subtletungsten.model.league.FixtureResult;
 import org.merrihurst.subtletungsten.league.cricket.InningsScore;
@@ -21,7 +21,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class PitchInspectorTest {
 
     private static Fixture fixture(CompetitionFormat format) {
-        return new Fixture(1, 1990, 5, format, Division.ONE, 0, 7, 8, false);
+        return new Fixture(1, 1990, 5, format, CountyPyramid.ONE, 0, 7, 8, false);
     }
 
     private static FixtureResult result(Outcome outcome, int days, InningsScore... innings) {

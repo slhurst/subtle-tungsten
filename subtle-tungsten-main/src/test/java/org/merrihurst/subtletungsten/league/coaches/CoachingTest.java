@@ -1,10 +1,10 @@
 package org.merrihurst.subtletungsten.league.coaches;
 
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.model.league.Coach;
 import org.merrihurst.subtletungsten.model.league.CoachContract;
 import org.merrihurst.subtletungsten.model.league.CoachRole;
-import org.merrihurst.subtletungsten.model.league.Division;
 
 import java.util.List;
 import java.util.Map;
@@ -20,8 +20,8 @@ class CoachingTest {
             assertEquals(1.0, Coaching.STANDARD.growth(role));
         }
         assertEquals(0.0, Coaching.STANDARD.formLift());
-        assertEquals(Coaching.STANDARD, Coaching.of(Map.of(), Division.THREE));
-        assertEquals(Coaching.STANDARD, Coaching.of(Coaches.NONE, 1, Division.ONE));
+        assertEquals(Coaching.STANDARD, Coaching.of(Map.of(), CountyPyramid.THREE));
+        assertEquals(Coaching.STANDARD, Coaching.of(Coaches.NONE, 1, CountyPyramid.ONE));
     }
 
     @Test
@@ -48,10 +48,10 @@ class CoachingTest {
         Coaches coaches = new Coaches(List.of(new Coach(1, "A", 40, CoachRole.HEAD, 60),
                 new Coach(2, "B", 40, CoachRole.BATTING, 50)),
                 List.of(new CoachContract(1, 7, 1_000, 2030), new CoachContract(2, 7, 1_000, 2030)));
-        assertEquals(new Coaching(-10, -20, 0), Coaching.of(coaches, 7, Division.ONE));
-        assertEquals(new Coaching(28, 18, 0), Coaching.of(coaches, 7, Division.NATIONAL_NORTH));
-        assertEquals(Coaching.of(coaches, 7, Division.TWO),
-                Coaching.of(Map.of(CoachRole.HEAD, 60, CoachRole.BATTING, 50), Division.TWO));
-        assertTrue(Coaching.of(coaches, 7, Division.TWO).growth(CoachRole.BATTING) < 1);
+        assertEquals(new Coaching(-10, -20, 0), Coaching.of(coaches, 7, CountyPyramid.ONE));
+        assertEquals(new Coaching(28, 18, 0), Coaching.of(coaches, 7, CountyPyramid.NATIONAL_NORTH));
+        assertEquals(Coaching.of(coaches, 7, CountyPyramid.TWO),
+                Coaching.of(Map.of(CoachRole.HEAD, 60, CoachRole.BATTING, 50), CountyPyramid.TWO));
+        assertTrue(Coaching.of(coaches, 7, CountyPyramid.TWO).growth(CoachRole.BATTING) < 1);
     }
 }

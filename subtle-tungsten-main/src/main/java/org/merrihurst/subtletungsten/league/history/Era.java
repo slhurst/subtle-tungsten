@@ -7,9 +7,9 @@ import org.merrihurst.subtletungsten.league.finance.GroundRequirement;
 import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import org.merrihurst.subtletungsten.model.league.Division;
 
-import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 
 /**
  * How the League was run in a season of its history: which formats it played, how the points were worth, how many
@@ -62,7 +62,7 @@ record Era(boolean threeDay, List<CompetitionFormat> formats, int longLegs, Poin
 
     static {
         Map<Division, GroundRequirement> sizes =
-                new EnumMap<>(Division.class);
+                new TreeMap<>();
         GroundGrading.STANDARD.requirements().forEach((division, needed) ->
                 sizes.put(division, new GroundRequirement(needed.capacity() / 2, false, 1)));
         SIZE_ONLY = new GroundGrading(sizes);

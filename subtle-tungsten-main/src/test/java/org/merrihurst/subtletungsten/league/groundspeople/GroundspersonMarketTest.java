@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.league.groundspeople;
 
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.finance.Ledger;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Groundsperson;
@@ -33,8 +34,8 @@ class GroundspersonMarketTest {
 
     private static Map<Integer, Division> divisions() {
         Map<Integer, Division> divisions = new HashMap<>();
-        IntStream.rangeClosed(1, 10).forEach(club -> divisions.put(club, Division.ONE));
-        IntStream.rangeClosed(11, 20).forEach(club -> divisions.put(club, Division.NATIONAL_NORTH));
+        IntStream.rangeClosed(1, 10).forEach(club -> divisions.put(club, CountyPyramid.ONE));
+        IntStream.rangeClosed(11, 20).forEach(club -> divisions.put(club, CountyPyramid.NATIONAL_NORTH));
         return divisions;
     }
 
@@ -72,13 +73,13 @@ class GroundspersonMarketTest {
 
     @Test
     void theBetterTheGroundspersonAndTheHigherTheClubTheMoreTheyWant() {
-        Groundsperson usual = person(1, 40, GroundspersonMarket.typicalSkill(Division.TWO), null);
-        Groundsperson better = person(2, 40, GroundspersonMarket.typicalSkill(Division.TWO) + 15, null);
-        assertEquals(GroundspersonMarket.typicalWage(Division.TWO), GroundspersonMarket.demand(usual, Division.TWO));
-        assertTrue(GroundspersonMarket.demand(better, Division.TWO) > GroundspersonMarket.demand(usual, Division.TWO));
-        assertTrue(GroundspersonMarket.demand(usual, Division.ONE) > GroundspersonMarket.demand(usual, Division.TWO));
+        Groundsperson usual = person(1, 40, GroundspersonMarket.typicalSkill(CountyPyramid.TWO), null);
+        Groundsperson better = person(2, 40, GroundspersonMarket.typicalSkill(CountyPyramid.TWO) + 15, null);
+        assertEquals(GroundspersonMarket.typicalWage(CountyPyramid.TWO), GroundspersonMarket.demand(usual, CountyPyramid.TWO));
+        assertTrue(GroundspersonMarket.demand(better, CountyPyramid.TWO) > GroundspersonMarket.demand(usual, CountyPyramid.TWO));
+        assertTrue(GroundspersonMarket.demand(usual, CountyPyramid.ONE) > GroundspersonMarket.demand(usual, CountyPyramid.TWO));
         assertEquals(GroundspersonMarket.LEAST_WAGE, GroundspersonMarket.demand(person(3, 40, 1, null),
-                Division.NATIONAL_SOUTH));
+                CountyPyramid.NATIONAL_SOUTH));
     }
 
     @Test
@@ -96,9 +97,9 @@ class GroundspersonMarketTest {
         Groundstaff staff = founded();
         int old = staff.contract(1).orElseThrow().groundspersonId();
         Groundsperson free = staff.pool().getFirst();
-        long demand = GroundspersonMarket.demand(free, Division.ONE);
+        long demand = GroundspersonMarket.demand(free, CountyPyramid.ONE);
 
-        Groundstaff hired = GroundspersonMarket.hire(staff, 1, free.id(), demand, 2, Division.ONE, SEASON);
+        Groundstaff hired = GroundspersonMarket.hire(staff, 1, free.id(), demand, 2, CountyPyramid.ONE, SEASON);
 
         assertEquals(new GroundspersonContract(free.id(), 1, demand, SEASON + 1), hired.contract(1).orElseThrow());
         assertTrue(hired.pool().stream().anyMatch(p -> p.id() == old));
@@ -109,9 +110,9 @@ class GroundspersonMarketTest {
     void aGroundspersonTurnsDownLessThanTheirSkillEarns() {
         Groundstaff staff = founded();
         Groundsperson free = staff.pool().getFirst();
-        long demand = GroundspersonMarket.demand(free, Division.ONE);
+        long demand = GroundspersonMarket.demand(free, CountyPyramid.ONE);
         IllegalArgumentException refusal = assertThrows(IllegalArgumentException.class,
-                () -> GroundspersonMarket.hire(staff, 1, free.id(), demand - 1, 2, Division.ONE, SEASON));
+                () -> GroundspersonMarket.hire(staff, 1, free.id(), demand - 1, 2, CountyPyramid.ONE, SEASON));
         assertTrue(refusal.getMessage().contains("won't work for less than"), refusal.getMessage());
     }
 
@@ -121,13 +122,13 @@ class GroundspersonMarketTest {
         int employed = staff.contract(2).orElseThrow().groundspersonId();
         Groundsperson free = staff.pool().getFirst();
         assertThrows(IllegalArgumentException.class,
-                () -> GroundspersonMarket.hire(staff, 1, employed, 1_000_000, 2, Division.ONE, SEASON));
+                () -> GroundspersonMarket.hire(staff, 1, employed, 1_000_000, 2, CountyPyramid.ONE, SEASON));
         assertThrows(IllegalArgumentException.class,
-                () -> GroundspersonMarket.hire(staff, 1, 9_999, 1_000_000, 2, Division.ONE, SEASON));
+                () -> GroundspersonMarket.hire(staff, 1, 9_999, 1_000_000, 2, CountyPyramid.ONE, SEASON));
         assertThrows(IllegalArgumentException.class,
-                () -> GroundspersonMarket.hire(staff, 1, free.id(), 1_000_000, 0, Division.ONE, SEASON));
+                () -> GroundspersonMarket.hire(staff, 1, free.id(), 1_000_000, 0, CountyPyramid.ONE, SEASON));
         assertThrows(IllegalArgumentException.class, () -> GroundspersonMarket.hire(staff, 1, free.id(), 1_000_000,
-                GroundspersonMarket.MOST_SEASONS + 1, Division.ONE, SEASON));
+                GroundspersonMarket.MOST_SEASONS + 1, CountyPyramid.ONE, SEASON));
     }
 
     @Test
@@ -136,19 +137,19 @@ class GroundspersonMarketTest {
         Groundsperson good = person(2, 40, 72, null);
         Groundsperson specialist = person(3, 40, 63, PitchType.GREEN_SEAMER);
         List<Groundsperson> pool = List.of(star, good, specialist);
-        assertEquals(good, GroundspersonMarket.choose(pool, Division.ONE, null, 1_000_000));
-        assertEquals(specialist, GroundspersonMarket.choose(pool, Division.ONE, PitchType.GREEN_SEAMER, 1_000_000));
+        assertEquals(good, GroundspersonMarket.choose(pool, CountyPyramid.ONE, null, 1_000_000));
+        assertEquals(specialist, GroundspersonMarket.choose(pool, CountyPyramid.ONE, PitchType.GREEN_SEAMER, 1_000_000));
         // In the red, it pays no more than what's usual
-        assertEquals(specialist, GroundspersonMarket.choose(pool, Division.ONE, null, -1));
+        assertEquals(specialist, GroundspersonMarket.choose(pool, CountyPyramid.ONE, null, -1));
         // And when it can afford no one, the cheapest
         assertEquals(person(4, 40, 90, null), GroundspersonMarket.choose(
-                List.of(person(5, 40, 99, null), person(4, 40, 90, null)), Division.ONE, null, -1));
+                List.of(person(5, 40, 99, null), person(4, 40, 90, null)), CountyPyramid.ONE, null, -1));
     }
 
     @Test
     void theComputerFillsEveryVacancyTheHighestClubsFirst() {
         Groundstaff staff = new Groundstaff(List.of(person(1, 40, 75, null), person(2, 40, 30, null)), List.of());
-        Map<Integer, Division> divisions = Map.of(5, Division.NATIONAL_NORTH, 9, Division.ONE, 7, Division.TWO);
+        Map<Integer, Division> divisions = Map.of(5, CountyPyramid.NATIONAL_NORTH, 9, CountyPyramid.ONE, 7, CountyPyramid.TWO);
 
         GroundspersonMarket.Filled filled = GroundspersonMarket.fill(staff, divisions, Map.of(), Map.of(9, 1L),
                 SEASON + 1, new HashSet<>(), new SplittableRandom(1));
@@ -202,13 +203,13 @@ class GroundspersonMarketTest {
         Groundstaff staff = new Groundstaff(List.of(person, other), List.of(
                 new GroundspersonContract(1, 7, 1_000, SEASON), new GroundspersonContract(2, 8, 1_000, SEASON + 1)));
 
-        GroundspersonMarket.Winter winter = GroundspersonMarket.winter(staff, Map.of(7, Division.ONE, 8,
-                Division.ONE), SEASON, new HashSet<>(), new SplittableRandom(5));
+        GroundspersonMarket.Winter winter = GroundspersonMarket.winter(staff, Map.of(7, CountyPyramid.ONE, 8,
+                CountyPyramid.ONE), SEASON, new HashSet<>(), new SplittableRandom(5));
 
         GroundspersonContract renewed = winter.staff().contract(7).orElseThrow();
         assertEquals(List.of(renewed), winter.renewed());
         assertEquals(SEASON + GroundspersonMarket.MOST_SEASONS, renewed.expirySeason());
-        assertEquals(GroundspersonMarket.demand(winter.staff().person(1).orElseThrow(), Division.ONE),
+        assertEquals(GroundspersonMarket.demand(winter.staff().person(1).orElseThrow(), CountyPyramid.ONE),
                 renewed.annualWage());
         assertNotEquals(1_000, renewed.annualWage());
         assertEquals(new GroundspersonContract(2, 8, 1_000, SEASON + 1), winter.staff().contract(8).orElseThrow());
@@ -218,7 +219,7 @@ class GroundspersonMarketTest {
     void aRetiringGroundspersonLeavesTheirClubToFill() {
         Groundstaff staff = new Groundstaff(List.of(person(1, GroundspersonMarket.LAST_AGE, 60, null)),
                 List.of(new GroundspersonContract(1, 7, 1_000, SEASON + 2)));
-        GroundspersonMarket.Winter winter = GroundspersonMarket.winter(staff, Map.of(7, Division.ONE), SEASON,
+        GroundspersonMarket.Winter winter = GroundspersonMarket.winter(staff, Map.of(7, CountyPyramid.ONE), SEASON,
                 new HashSet<>(), new SplittableRandom(5));
         assertEquals(List.of(OptionalInt.of(7)), winter.retired().stream().map(GroundspersonMarket.Retirement::clubId).toList());
         assertTrue(winter.staff().contract(7).isEmpty());

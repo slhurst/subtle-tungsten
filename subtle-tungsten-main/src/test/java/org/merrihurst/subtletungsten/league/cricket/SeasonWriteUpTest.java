@@ -7,7 +7,6 @@ import org.merrihurst.subtletungsten.league.career.Worlds;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.board.UserSeason;
 import org.merrihurst.subtletungsten.league.versus.ClubMove;
-import org.merrihurst.subtletungsten.model.league.Division;
 
 import java.util.List;
 import java.util.Map;
@@ -19,23 +18,23 @@ class SeasonWriteUpTest {
 
     private final Career founded = Worlds.founded();
     private final Clubs names = new Clubs(Worlds.CLUBS, founded);
-    private final List<Integer> one = founded.competition().members().get(Division.ONE);
-    private final List<Integer> two = founded.competition().members().get(Division.TWO);
+    private final List<Integer> one = founded.competition().members().get(CountyPyramid.ONE);
+    private final List<Integer> two = founded.competition().members().get(CountyPyramid.TWO);
 
     private String name(int club) {
         return names.club(club).name();
     }
 
     private Honour honour(int cupWinner, int secondPoints) {
-        SeasonReview review = new SeasonReview(Map.of(Division.ONE, List.of(
+        SeasonReview review = new SeasonReview(Map.of(CountyPyramid.ONE, List.of(
                 new SeasonReview.Row(1, one.get(0), 14, 9, 2, 3, 200),
                 new SeasonReview.Row(2, one.get(1), 14, 8, 3, 3, secondPoints))),
                 List.of(new SeasonReview.Award("Top run-scorer", "A Batter", one.get(0), "900 runs"),
                         new SeasonReview.Award("Top wicket-taker", "A Bowler", 0, "60 wickets")),
                 List.of(), List.of());
-        return new Honour(2030, Map.of(Division.ONE, one.get(0)), cupWinner,
-                List.of(new ClubMove(two.get(0), Division.TWO, Division.ONE, ClubMove.Reason.PROMOTED),
-                        new ClubMove(one.get(9), Division.ONE, Division.TWO, ClubMove.Reason.RELEGATED)), review);
+        return new Honour(2030, Map.of(CountyPyramid.ONE, one.get(0)), cupWinner,
+                List.of(new ClubMove(two.get(0), CountyPyramid.TWO, CountyPyramid.ONE, ClubMove.Reason.PROMOTED),
+                        new ClubMove(one.get(9), CountyPyramid.ONE, CountyPyramid.TWO, ClubMove.Reason.RELEGATED)), review);
     }
 
     private static String text(List<String> paragraphs) {
@@ -57,7 +56,7 @@ class SeasonWriteUpTest {
 
     @Test
     void theUsersSeasonIsJudgedAgainstTheBoardsAim() {
-        UserSeason season = new UserSeason(2030, one.get(0), Division.ONE, 1, 10, 3, true, false, false, true);
+        UserSeason season = new UserSeason(2030, one.get(0), CountyPyramid.ONE, 1, 10, 3, true, false, false, true);
 
         String text = text(SeasonWriteUp.of(honour(one.get(0), 200), Optional.of(season), names));
 
