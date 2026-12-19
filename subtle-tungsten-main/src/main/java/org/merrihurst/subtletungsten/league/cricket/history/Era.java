@@ -1,4 +1,4 @@
-package org.merrihurst.subtletungsten.league.history;
+package org.merrihurst.subtletungsten.league.cricket.history;
 
 import org.merrihurst.subtletungsten.league.versus.GroundGrading;
 import org.merrihurst.subtletungsten.league.competition.PointsSystem;

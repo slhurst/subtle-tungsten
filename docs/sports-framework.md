@@ -22,7 +22,7 @@ These were decided by Sam on 2026-12-18 and shouldn't be reopened without asking
 | 1. Guard rails | Done | #409 |
 | 2. Drop save compatibility | Done | #410 |
 | 3. Generalise the event | In progress: phase 5's part left | #412, #417, #421, #422, #424, #427, #429, #430, #432 |
-| 4. Player and line-up seams | Seams and divisions done; `CompetitionFormat` as data, and the move of `Category` and `Difficulty`, left | #408, #414, #418, #419, #420, #423 |
+| 4. Player and line-up seams | Seams and divisions done; `CompetitionFormat` as data, and the move of `Category` and `Difficulty`, left | #408, #414, #418, #419, #420, #423, #436 |
 | 5. Separate the versus layer | In progress | #412 (package), #428, #431, #434 |
 | 6. Extensions | Done | #413, #416 |
 | 7. Module split | Not started | |
@@ -233,7 +233,9 @@ all running.
   save is refused by another rather than misread.
 - Whether men's and women's competitions (`Career.women`, `WomensSeason`) are a core idea, several competitions in
   one career, or cricket's.
-- Whether `history`, which makes up the seasons before a career starts, belongs to the core or to the versus layer.
+- ~~Whether `history`, which makes up the seasons before a career starts, belongs to the core or to the versus
+  layer.~~ Settled: the record and the seam are the core's, and making up the seasons is the sport's (see the phase 5
+  notes).
 - How much of the press (`Press`, `SeasonWriteUp`) is framework and how much is wording.
 
 ## Notes from the work
@@ -271,8 +273,8 @@ Add what later phases need to know here: where a seam ended up different from th
   result's detail did once a second sport has a season to review.
 - **Left for phase 5.** Outside `league.cricket` and `league.versus`, what still reads cricket's payload is the
   money and match-day code (`WeeklyMoney`, `WeeklyOverRates`, `Matchmaking`) and `squad.CareerLine`, which is
-  phase 5's; and `history.PreHistory`, which makes up cricket's scores for the seasons before a career, and waits on
-  the open question of whether the pre-history is the core's or the versus layer's. What still asks home or away
+  phase 5's; and `history.PreHistory`, which makes up cricket's scores for the seasons before a career (since moved
+  to `cricket.history`, see phase 5's notes). What still asks home or away
   goes through `league.versus.Sides`, and `versus.txt` lists where; phase 3 is done when phase 5 has emptied those
   lines.
 
@@ -348,9 +350,16 @@ Add what later phases need to know here: where a seam ended up different from th
   - One `PlayerModel` bean, and likewise for the others: with a second sport they go with the `Sport`.
   - `CricketConditioning.tiredness`, which turns a condition's load into the engine's tiredness, stays outside the
     seam: only cricket's own match reads it, so a sport's event player is where its equivalent belongs.
-- **Not done in phase 4:** `Pyramid` (Division and CompetitionFormat as data), because phase 3 was reshaping the
-  competition, tables and `CompetitionFormat` at the same time; and moving `Category` and `Difficulty` to the core,
-  left for phase 7 when the core has a root of its own.
+- **Divisions are data** (#436). `model.league.Division` is a record (name, labels, tier, category, standing, the
+  division above, rank) and `Pyramid` lists a sport's; cricket's are `league.cricket.CountyPyramid`'s. The career's
+  tables of money and standards go by `Division.level()`, its standing's tier, so no rule names a division and a women's
+  division answers as the men's it stands with. The levels are a shared scale (`Division.REGIONAL_LEVEL` is the
+  semi-professional one), which a motorsport ladder would use too. Divisions sort by rank and are equal by name, so
+  sorted maps iterate as the enum's did; saves keep the name (`persistence.Divisions`).
+- **Left of phase 4:** `career`, `versus` and the pre-history still list cricket's pyramid (`CountyPyramid`), until a
+  career is founded with a `Sport` holding it. `CompetitionFormat` is still an enum: it's the axis of the money tables
+  (`TicketPrices`, `AttendanceModel`, `Concessions`), which want to be cricket's before the format can be data. Moving
+  `Category` and `Difficulty` to the core waits for phase 7's root.
 
 ### The versus layer (phase 5)
 
@@ -375,3 +384,11 @@ Add what later phases need to know here: where a seam ended up different from th
   the core's records that name a cup round or a club move (`Honour`, the press's wording) have to become the layer's
   payload first, as phase 3 did with a result's scorecard. Deciding whether `history` is the core's or the versus
   layer's (an open question) comes first, since most of its lines go with that choice.
+- **The pre-history is the sport's; its record is the core's.** `history.History` (the seasons before a career, as the
+  honours board and the records show them) and `career.Beginnings` (the seam a career's start comes from) stay in the
+  core. Making those seasons up is the sport's, so cricket's `PreHistory`, `WomensPreHistory`, `Era`, `ResultOdds` and
+  `PreHistoryBeginnings` are `league.cricket.history`'s: they play a two-sided pyramid's seasons with cricket's scores.
+  `Beginnings.women` gives the women's pyramid's start the same way, so nothing in `career` calls a pre-history. A
+  motorsport's `Beginnings` would make up past champions from a ladder of series. `ClubMove` and `SeasonMovement` (a
+  club's move between divisions, and a season's) are the core's `competition`'s, since a ladder moves too; the rule
+  that settles them (`PromotionRelegation`) is the versus layer's.

@@ -3,6 +3,8 @@ package org.merrihurst.subtletungsten.league.career;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.cricket.CricketAthletes;
+import org.merrihurst.subtletungsten.league.cricket.history.PreHistory;
+import org.merrihurst.subtletungsten.league.cricket.history.PreHistoryBeginnings;
 import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.league.world.ClubRoster;
@@ -10,7 +12,6 @@ import org.merrihurst.subtletungsten.league.world.PlayerGenerator;
 import org.merrihurst.subtletungsten.league.world.WorldGenerator;
 import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.Contract;
-import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
 import org.merrihurst.subtletungsten.model.players.BowlingStyle;
 
 import java.util.List;
@@ -24,6 +25,8 @@ import static org.junit.jupiter.api.Assertions.*;
 class WomensSidesTest {
 
     private static final WorldGenerator WORLDS = new WorldGenerator(new PlayerGenerator(CricketAthletes.INSTANCE));
+    private static final Beginnings BEGINNINGS = new PreHistoryBeginnings(
+            new PreHistory(new PlayerGenerator(CricketAthletes.INSTANCE)), Worlds.CLUBS);
 
     @Test
     void aNewCareerHasEveryWomensSideWithItsSquad() {
@@ -76,11 +79,11 @@ class WomensSidesTest {
     @Test
     void foundingIsTheSameEachTimeAndOnlyOnce() {
         Career career = Worlds.founded();
-        assertSame(career, WomensSides.found(career, Worlds.CLUBS, WORLDS));
+        assertSame(career, WomensSides.found(career, Worlds.CLUBS, WORLDS, BEGINNINGS));
         assertSame(career, WomensSides.amateurs(career, WORLDS));
-        Women once = WomensSides.amateurs(WomensSides.found(career.withWomen(Women.NONE), Worlds.CLUBS, WORLDS),
+        Women once = WomensSides.amateurs(WomensSides.found(career.withWomen(Women.NONE), Worlds.CLUBS, WORLDS, BEGINNINGS),
                 WORLDS).women();
-        Women again = WomensSides.amateurs(WomensSides.found(career.withWomen(Women.NONE), Worlds.CLUBS, WORLDS),
+        Women again = WomensSides.amateurs(WomensSides.found(career.withWomen(Women.NONE), Worlds.CLUBS, WORLDS, BEGINNINGS),
                 WORLDS).women();
         assertEquals(once, again);
         assertEquals(career.women().divisions(), again.divisions());
@@ -107,10 +110,10 @@ class WomensSidesTest {
     @Test
     void theWomensSidesStartWhereTheirHistoryLeavesThemWithItsHonours() {
         Career career = Worlds.founded();
-        assertEquals(WomensSeason.startingSides(Worlds.CLUBS, career.seed(), career.season()),
+        assertEquals(BEGINNINGS.women(career.seed(), career.season()).startingDivisions(),
                 career.women().competition().divisions());
         List<Honour> honours = career.women().competition().honours();
-        assertEquals(org.merrihurst.subtletungsten.league.history.WomensPreHistory.FIRST_SEASON,
+        assertEquals(org.merrihurst.subtletungsten.league.cricket.history.WomensPreHistory.FIRST_SEASON,
                 honours.getFirst().season());
         assertEquals(career.season() - 1, honours.getLast().season());
         // A side's titles are counted from the honours, as the women's history keeps no totals

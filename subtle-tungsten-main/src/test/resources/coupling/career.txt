@@ -82,14 +82,6 @@ league.groundspeople -> model.pitch.PitchType
 league.groundspeople -> model.players.BowlingAttributes
 league.groundspeople -> model.players.Player
 
-league.history -> engine.mind.MatchMinds
-league.history -> league.cricket.CountyPyramid
-league.history -> league.cricket.CricketTable
-league.history -> league.cricket.ScoreSummary
-league.history -> league.cricket.SideScore
-league.history -> model.Category
-league.history -> org.springframework.stereotype.Component
-
 league.market -> model.Difficulty
 
 league.records -> engine.moment.RecordBars

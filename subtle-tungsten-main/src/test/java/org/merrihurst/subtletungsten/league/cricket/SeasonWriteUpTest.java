@@ -6,7 +6,7 @@ import org.merrihurst.subtletungsten.league.career.Honour;
 import org.merrihurst.subtletungsten.league.career.Worlds;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.league.board.UserSeason;
-import org.merrihurst.subtletungsten.league.versus.ClubMove;
+import org.merrihurst.subtletungsten.league.competition.ClubMove;
 
 import java.util.List;
 import java.util.Map;

@@ -55,7 +55,8 @@ class CouplingTest {
 
     /**
      * The career's packages outside the core: cricket's own, and the versus layer itself, which the rule forbids the
-     * core and so mustn't watch. {@code history} is in the core until the plan's open question about it is settled.
+     * core and so mustn't watch. {@code history} is the core's record of the seasons before a career; how a sport makes
+     * them up is its own ({@code league.cricket.history}).
      */
     private static final List<String> NOT_CORE = List.of("league.cricket", "league.groundspeople", "league.records",
             "league.versus");

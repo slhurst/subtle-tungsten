@@ -8,7 +8,6 @@ import org.merrihurst.subtletungsten.league.career.Beginnings;
 import org.merrihurst.subtletungsten.league.career.Career;
 import org.merrihurst.subtletungsten.league.career.CareerService;
 import org.merrihurst.subtletungsten.league.career.Clubs;
-import org.merrihurst.subtletungsten.league.career.WomensSeason;
 import org.merrihurst.subtletungsten.league.world.ClubIds;
 import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.Club;
@@ -114,7 +113,7 @@ public class CareerStartController {
                 .map(c -> new ClubOption(c.id(), c.name(), starting.get(c.id()).label(), about(c)))
                 .toList();
         // Likewise the women's sides, where the Women's League's history leaves them
-        Map<Integer, Division> women = WomensSeason.startingSides(clubs, seed, beginning.firstSeason());
+        Map<Integer, Division> women = beginnings.women(seed, beginning.firstSeason()).startingDivisions();
         List<ClubOption> womensSides = women.entrySet().stream()
                 .map(e -> {
                     Club club = clubs.club(ClubIds.clubOf(e.getKey()));

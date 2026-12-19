@@ -1,8 +1,7 @@
 package org.merrihurst.subtletungsten.league.history;
 
-import org.merrihurst.subtletungsten.league.versus.ClubMove;
+import org.merrihurst.subtletungsten.league.competition.ClubMove;
 import org.merrihurst.subtletungsten.league.competition.PointsSystem;
-import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Ground;
 import org.merrihurst.subtletungsten.model.league.LeaguePlayer;
@@ -122,18 +121,8 @@ public record History(int firstSeason, int lastSeason, List<Season> seasons, Map
      */
     public record ClubRecord(String name, int clubId, int season, String value) {
 
-        /**
-         * Careers saved before the top division was renamed have records named for "Division One", which then meant
-         * the top division, so those are named again as they're loaded, without changing what's saved. Records are
-         * only ever about the top division, so none named since mentions today's Division One.
-         */
         public ClubRecord {
             Objects.requireNonNull(name, "name");
-            if (name.contains("Division One")) {
-                // "in Division One" first, as it needs "the" that the bare name doesn't
-                name = name.replace("in Division One", "in " + CountyPyramid.ONE.inSentence())
-                        .replace("Division One", CountyPyramid.ONE.label());
-            }
         }
     }
 
