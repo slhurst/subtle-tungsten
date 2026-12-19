@@ -30,8 +30,9 @@ public final class WorldGenerator {
     private static final int WELSH_AMATEUR_CLUBS = 10;
     private static final int MAX_PLACE_ATTEMPTS = 200;
     /**
-     * The levels ({@link Division#level()}) of the squads' worth of players a career starts with out of contract. Every club's players are
-     * under contract, so without them the user's first pre-season would have no free agents to look at.
+     * The levels ({@link Division#level()}) of the squads' worth of players a career starts with out of contract.
+     * Every club's players are under contract, so without them the user's first pre-season would have no free agents
+     * to look at.
      */
     private static final List<Integer> FREE_AGENT_LEVELS = List.of(2, 4);
     /** The women's, at the levels their divisions stand with. */
