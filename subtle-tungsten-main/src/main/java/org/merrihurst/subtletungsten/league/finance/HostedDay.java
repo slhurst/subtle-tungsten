@@ -7,7 +7,7 @@ import org.merrihurst.subtletungsten.model.league.CompetitionFormat;
 import java.util.Objects;
 
 /**
- * A day of cricket at a club's ground.
+ * A day of a club's events at its own ground: the days it hosts, whose gate and takings are its own.
  *
  * @param crowd       how many came
  * @param ticketPrice in pounds
@@ -16,9 +16,9 @@ import java.util.Objects;
  * @param sky         the day's forecast, or {@code null} if it's not known
  * @param side        whose match it was, which its takings are posted as
  */
-public record HomeDay(int crowd, long ticketPrice, boolean cup, CompetitionFormat format, Weather.Sky sky,
-                      Category side) {
-    public HomeDay {
+public record HostedDay(int crowd, long ticketPrice, boolean cup, CompetitionFormat format, Weather.Sky sky,
+                        Category side) {
+    public HostedDay {
         Objects.requireNonNull(format, "format");
         Objects.requireNonNull(side, "side");
     }
@@ -26,21 +26,21 @@ public record HomeDay(int crowd, long ticketPrice, boolean cup, CompetitionForma
     /**
      * A day of the men's cricket.
      */
-    public HomeDay(int crowd, long ticketPrice, boolean cup, CompetitionFormat format, Weather.Sky sky) {
+    public HostedDay(int crowd, long ticketPrice, boolean cup, CompetitionFormat format, Weather.Sky sky) {
         this(crowd, ticketPrice, cup, format, sky, Category.MEN);
     }
 
     /**
      * @return the same day with another crowd, as when a double-header's is shared
      */
-    public HomeDay withCrowd(int newCrowd) {
-        return new HomeDay(newCrowd, ticketPrice, cup, format, sky, side);
+    public HostedDay withCrowd(int newCrowd) {
+        return new HostedDay(newCrowd, ticketPrice, cup, format, sky, side);
     }
 
     /**
      * @return the same day, for another side's match
      */
-    public HomeDay forSide(Category newSide) {
-        return new HomeDay(crowd, ticketPrice, cup, format, sky, newSide);
+    public HostedDay forSide(Category newSide) {
+        return new HostedDay(crowd, ticketPrice, cup, format, sky, newSide);
     }
 }

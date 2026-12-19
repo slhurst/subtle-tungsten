@@ -30,7 +30,8 @@ public interface PlayerChampionship {
     }
 
     /**
-     * @return whether the sport keeps one at all
+     * @return whether the sport keeps one at all: every championship but {@link #NONE} itself, which is the one way to
+     * keep none, so a championship that keeps one must give its {@link #points}
      */
     default boolean kept() {
         return this != NONE;

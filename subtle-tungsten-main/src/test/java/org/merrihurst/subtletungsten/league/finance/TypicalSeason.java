@@ -63,7 +63,7 @@ final class TypicalSeason {
         }
         ClubFinances finances = ClubFinances.opening(1, 0);
         for (int week = 1; week <= Ledger.WEEKS; week++) {
-            List<HomeDay> days = new ArrayList<>();
+            List<HostedDay> days = new ArrayList<>();
             int travel = 0;
             // Seventeen weeks of cricket at home and away: 6 T20s, 5 one-day matches and 5 four-day matches of each
             if (week <= FinanceEngine.SEASON_WEEKS) {
@@ -92,12 +92,12 @@ final class TypicalSeason {
         return finances;
     }
 
-    private static HomeDay day(CompetitionFormat format, int dayOfMatch, Support support, Ground ground,
+    private static HostedDay day(CompetitionFormat format, int dayOfMatch, Support support, Ground ground,
                                RandomGenerator random) {
         MatchDay match = MatchDay.of(format, support, support, 0, ground.capacity())
                 .withFloodlights(ground.floodlights()).withDayOfMatch(dayOfMatch);
         match = match.withTicketPrice(AttendanceModel.fairPrice(match));
-        return new HomeDay(AttendanceModel.attendance(match, random).crowd(), match.ticketPrice(), false, format,
+        return new HostedDay(AttendanceModel.attendance(match, random).crowd(), match.ticketPrice(), false, format,
                 match.forecast());
     }
 }

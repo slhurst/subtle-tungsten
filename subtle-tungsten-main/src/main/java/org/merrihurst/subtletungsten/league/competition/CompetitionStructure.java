@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.OptionalInt;
 import java.util.function.IntFunction;
+import java.util.function.IntUnaryOperator;
 import java.util.function.ToDoubleFunction;
 import java.util.random.RandomGenerator;
 
@@ -36,6 +37,14 @@ public interface CompetitionStructure {
      */
     default int cupRounds() {
         return 0;
+    }
+
+    /**
+     * @return what the cup of the men's or the women's game is called, as "Challenge Cup"; a sport without a cup never
+     * asks
+     */
+    default String cupName(Category category) {
+        throw new IllegalStateException("There's no cup to name");
     }
 
     /**
@@ -98,7 +107,7 @@ public interface CompetitionStructure {
      */
     default List<PlayerMove> climb(Category category, Map<Division, Standings> players,
                                    Map<Division, List<Integer>> members, Map<Integer, List<Integer>> rosters,
-                                   java.util.function.IntUnaryOperator ability) {
+                                   IntUnaryOperator ability) {
         return List.of();
     }
 

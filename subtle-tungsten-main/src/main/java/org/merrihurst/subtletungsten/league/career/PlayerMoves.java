@@ -2,9 +2,12 @@ package org.merrihurst.subtletungsten.league.career;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.TreeMap;
 
 import org.merrihurst.subtletungsten.league.competition.PlayerMove;
@@ -42,39 +45,48 @@ final class PlayerMoves {
                 .add(c.playerId()));
         Map<Integer, LeaguePlayer> byId = new HashMap<>();
         career.market().players().forEach(p -> byId.put(p.id(), p));
+        // Only the men's game has a ladder so far: the women's season ends on its own (WomensSeason)
         List<PlayerMove> moves = career.sport().structure().climb(Category.MEN, players, members, rosters,
-                id -> byId.get(id).athlete().ability());
+                id -> ability(byId, id));
         return apply(career, moves, clubs, news);
     }
 
+    private static int ability(Map<Integer, LeaguePlayer> players, int id) {
+        LeaguePlayer player = players.get(id);
+        if (player == null) {
+            throw new IllegalStateException("Player " + id + " is under contract but not in the market");
+        }
+        return player.athlete().ability();
+    }
+
     /**
-     * Moves each player's contract to their new club as it stands.
+     * Moves each player's contract to their new club as it stands. A player is moved only while under contract at the
+     * club they're moved from and not out on loan, since a loan would be left with the club they've left.
      *
-     * @throws IllegalArgumentException if a player isn't under contract at the club they're moved from
+     * @throws IllegalArgumentException if a player isn't under contract at the club they're moved from, or is on loan
      */
     static Career apply(Career career, List<PlayerMove> moves, Clubs clubs, List<NewsItem> news) {
         if (moves.isEmpty()) {
             return career;
         }
-        List<Contract> contracts = new ArrayList<>(career.market().contracts());
+        Map<Integer, Contract> contracts = new LinkedHashMap<>();
+        career.market().contracts().forEach(c -> contracts.put(c.playerId(), c));
+        Map<Integer, String> names = career.market().names();
+        Set<Integer> loaned = new HashSet<>();
+        career.market().loans().forEach(loan -> loaned.add(loan.playerId()));
         for (PlayerMove move : moves) {
-            int at = -1;
-            for (int i = 0; i < contracts.size(); i++) {
-                if (contracts.get(i).playerId() == move.playerId()) {
-                    at = i;
-                }
-            }
-            if (at < 0 || contracts.get(at).clubId() != move.fromClub()) {
+            Contract was = contracts.get(move.playerId());
+            if (was == null || was.clubId() != move.fromClub()) {
                 throw new IllegalArgumentException(move.playerId() + " isn't under contract at " + move.fromClub());
             }
-            Contract was = contracts.get(at);
-            contracts.set(at, new Contract(was.playerId(), move.toClub(), was.annualWage(), was.expirySeason(),
-                    was.fullTime()));
-            String name = career.market().players().stream().filter(p -> p.id() == move.playerId())
-                    .map(LeaguePlayer::name).findFirst().orElse("A player");
-            news.add(new NewsItem(career.season(), 24, name + " moves from " + clubs.club(move.fromClub()).name()
-                    + " to " + clubs.club(move.toClub()).name()));
+            if (loaned.contains(move.playerId())) {
+                throw new IllegalArgumentException(move.playerId() + " is out on loan, so can't move");
+            }
+            contracts.put(move.playerId(), new Contract(was.playerId(), move.toClub(), was.annualWage(),
+                    was.expirySeason(), was.fullTime()));
+            news.add(new NewsItem(career.season(), 24, names.getOrDefault(move.playerId(), "A player") + " moves from "
+                    + clubs.club(move.fromClub()).name() + " to " + clubs.club(move.toClub()).name()));
         }
-        return career.withMarket(career.market().withContracts(contracts));
+        return career.withMarket(career.market().withContracts(List.copyOf(contracts.values())));
     }
 }

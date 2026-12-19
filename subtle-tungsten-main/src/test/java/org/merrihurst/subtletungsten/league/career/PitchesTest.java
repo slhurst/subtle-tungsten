@@ -98,7 +98,7 @@ class PitchesTest {
                 () -> Groundspeople.askFor(later, club, fixture.id(), PitchType.ROAD));
         // Nor once its match has been made, as the pitch is made with it
         Career made = career.at(career.season(), fixture.week()).withOwn(java.util.List.of(
-                new OwnFixture(fixture.id(), 1, java.util.List.of(), 0, java.util.List.of(), 0, null)));
+                new OwnFixture(fixture.id(), 1, java.util.List.of(), null)));
         assertThrows(IllegalArgumentException.class,
                 () -> Groundspeople.askFor(made, club, fixture.id(), PitchType.ROAD));
         Career thisWeek = career.at(career.season(), fixture.week());

@@ -13,7 +13,7 @@ import org.merrihurst.subtletungsten.league.competition.SeasonCalendar;
 import org.merrihurst.subtletungsten.league.finance.Attendance;
 import org.merrihurst.subtletungsten.league.finance.AttendanceModel;
 import org.merrihurst.subtletungsten.league.finance.Cash;
-import org.merrihurst.subtletungsten.league.finance.HomeDay;
+import org.merrihurst.subtletungsten.league.finance.HostedDay;
 import org.merrihurst.subtletungsten.league.finance.LedgerCategory;
 import org.merrihurst.subtletungsten.league.finance.MatchDay;
 import org.merrihurst.subtletungsten.league.finance.PrizeMoney;
@@ -117,9 +117,9 @@ public final class MatchDayTakings implements IncomeSource {
                     }
                     int w = side.evenings().get(f.id());
                     int m = club.evenings().get(men.id());
-                    int[] shared = sharedCrowd(club.homeDays().get(m).crowd(), side.homeDays().get(w).crowd());
-                    club.homeDays().set(m, club.homeDays().get(m).withCrowd(shared[0]));
-                    side.homeDays().set(w, side.homeDays().get(w).withCrowd(shared[1]));
+                    int[] shared = sharedCrowd(club.hostedDays().get(m).crowd(), side.hostedDays().get(w).crowd());
+                    club.hostedDays().set(m, club.hostedDays().get(m).withCrowd(shared[0]));
+                    side.hostedDays().set(w, side.hostedDays().get(w).withCrowd(shared[1]));
                 });
     }
 
@@ -252,10 +252,10 @@ public final class MatchDayTakings implements IncomeSource {
             if (!neutral) {
                 Takings into = takings.computeIfAbsent(home, _ -> new Takings());
                 if (SharedGrounds.doubleHeader(fixture)) {
-                    into.evenings().put(fixture.id(), into.homeDays().size());
+                    into.evenings().put(fixture.id(), into.hostedDays().size());
                 }
-                into.homeDays()
-                        .add(new HomeDay(attendance.crowd(), price, fixture.isCup(), fixture.format(),
+                into.hostedDays()
+                        .add(new HostedDay(attendance.crowd(), price, fixture.isCup(), fixture.format(),
                                 matchDay.forecast()));
             }
         }

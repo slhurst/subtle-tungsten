@@ -2,7 +2,7 @@ package org.merrihurst.subtletungsten.league.career;
 
 import org.merrihurst.subtletungsten.league.commerce.Commerce;
 import org.merrihurst.subtletungsten.league.finance.Cash;
-import org.merrihurst.subtletungsten.league.finance.HomeDay;
+import org.merrihurst.subtletungsten.league.finance.HostedDay;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -15,7 +15,7 @@ import java.util.Map;
  * beyond the week.
  */
 public final class Takings {
-    private final List<HomeDay> homeDays = new ArrayList<>();
+    private final List<HostedDay> hostedDays = new ArrayList<>();
     private final List<Cash> other = new ArrayList<>();
     private int travelDays;
     private final Map<Long, Commerce.Crowd> crowds = new HashMap<>();
@@ -24,8 +24,8 @@ public final class Takings {
     /**
      * @return the days the club was at home, whose gates and what the crowd spent are posted when the week is settled
      */
-    public List<HomeDay> homeDays() {
-        return homeDays;
+    public List<HostedDay> hostedDays() {
+        return hostedDays;
     }
 
     /**

@@ -116,8 +116,19 @@ public final class Matchmaking {
      * would have.
      *
      * @param userAtHome whether the user's side is the one at home, which a match lists first
+     * @param picks      both sides as the user's fixture keeps them, home side first
      */
-    public record Made(Picked home, Picked away, Team homeTeam, Team awayTeam, boolean userAtHome) {
+    public record Made(Picked home, Picked away, Team homeTeam, Team awayTeam, boolean userAtHome,
+                       List<OwnFixture.Pick> picks) {
+
+        /**
+         * @param seed the fixture's seed, which draws the match's own form as a simulation would
+         * @return the two teams ready to play, the user's first
+         */
+        public List<Team> userFirst(int seed) {
+            List<Team> formed = FixtureSimulator.formed(homeTeam, awayTeam, seed);
+            return userAtHome ? formed : List.of(formed.get(1), formed.get(0));
+        }
     }
 
     /**
@@ -131,7 +142,9 @@ public final class Matchmaking {
         Picked away = pick(awayId, fixture, conditions);
         Team homeTeam = CricketLineUp.team(home.selection(), home.roster(), clubs.club(homeId).name(), homeId, form);
         Team awayTeam = CricketLineUp.team(away.selection(), away.roster(), clubs.club(awayId).name(), awayId, form);
-        return new Made(home, away, homeTeam, awayTeam, homeId == user);
+        return new Made(home, away, homeTeam, awayTeam, homeId == user, List.of(
+                new OwnFixture.Pick(homeId, home.selection().xi(), home.selection().keeperId()),
+                new OwnFixture.Pick(awayId, away.selection().xi(), away.selection().keeperId())));
     }
 
     /**
@@ -141,18 +154,17 @@ public final class Matchmaking {
      */
     public static FixtureSetup played(Career career, Clubs clubs, Fixture fixture, OwnFixture own,
                                       Map<Integer, LeaguePlayer> everyone) {
-        FixtureSide home = side(clubs, Sides.home(fixture), own.homeXi(), own.homeKeeper(), everyone);
-        FixtureSide away = side(clubs, Sides.away(fixture), own.awayXi(), own.awayKeeper(), everyone);
+        FixtureSide home = side(clubs, own.pickOf(Sides.home(fixture)), everyone);
+        FixtureSide away = side(clubs, own.pickOf(Sides.away(fixture)), everyone);
         Pitches.Order pitch = Pitches.of(career, clubs, fixture);
         return pitch.onto(FixtureSetup.of(fixture, home, away, pitch.leaning(),
                 FixtureSimulator.seedFor(career.seed(), fixture.id()))).withGround(clubs.venue(fixture));
     }
 
-    private static FixtureSide side(Clubs clubs, int clubId, List<Integer> xi, int keeper,
-                                    Map<Integer, LeaguePlayer> everyone) {
-        List<LeaguePlayer> picked = xi.stream().map(everyone::get).toList();
-        Preconditions.checkState(!picked.contains(null), "A player picked for club %s has gone", clubId);
-        return new FixtureSide(clubId, clubs.club(clubId).name(), picked, keeper);
+    private static FixtureSide side(Clubs clubs, OwnFixture.Pick pick, Map<Integer, LeaguePlayer> everyone) {
+        List<LeaguePlayer> picked = pick.players().stream().map(everyone::get).toList();
+        Preconditions.checkState(!picked.contains(null), "A player picked for club %s has gone", pick.clubId());
+        return new FixtureSide(pick.clubId(), clubs.club(pick.clubId()).name(), picked, pick.keeper());
     }
 
     /**
