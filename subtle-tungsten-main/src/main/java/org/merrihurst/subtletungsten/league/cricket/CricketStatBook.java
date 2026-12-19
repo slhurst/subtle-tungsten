@@ -42,6 +42,8 @@ public final class CricketStatBook implements StatBook {
      */
     private static final List<Rating> FINER = List.of(COMPOSURE, STAMINA, DEATH, CLOSE_CATCHING, THROWING);
 
+    private static final List<Part> PARTS = Arrays.stream(Role.values()).map(Role::part).toList();
+
     private static final List<Column> COLUMNS = List.of(new Column("Bat", "BATTING", "Batting", true),
             new Column("Bowl", "BOWLING", "Bowling", true), new Column("Bowls", null, null, false),
             new Column("Keep", "KEEPING", "Wicketkeeping", true));
@@ -70,7 +72,7 @@ public final class CricketStatBook implements StatBook {
 
     @Override
     public List<Part> parts() {
-        return Arrays.stream(Role.values()).map(Role::part).toList();
+        return PARTS;
     }
 
     @Override

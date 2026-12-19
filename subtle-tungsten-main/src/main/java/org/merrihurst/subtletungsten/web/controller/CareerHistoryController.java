@@ -41,6 +41,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Objects;
 import java.util.OptionalInt;
 import java.util.TreeMap;
 import java.util.function.Function;
@@ -194,24 +195,25 @@ public class CareerHistoryController {
         Honour honour = honours.stream().filter(h -> h.season() == year).findFirst()
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No season " + year));
         Clubs names = new Clubs(clubs, career);
-        OptionalInt mine = review(honour) == null ? OptionalInt.empty() : userClub(career, year);
+        SeasonReview review = SeasonReview.of(honour);
+        OptionalInt mine = review == null ? OptionalInt.empty() : userClub(career, year);
         return PageModel.view("careerReview", new ReviewPage(menu, year, year == honours.getLast().season(),
                 honours.stream().map(Honour::season).filter(y -> y < year).max(Integer::compare).orElse(0),
                 honours.stream().map(Honour::season).filter(y -> y > year).min(Integer::compare).orElse(0),
                 honour.cupWinner() == 0 ? "" : names.club(honour.cupWinner()).name(),
                 tables(career, honour, year, names, mine),
                 honour.moves().stream().map(m -> move(m, names)).toList(),
-                review(honour) == null ? List.of() : review(honour).awards().stream()
+                review == null ? List.of() : review.awards().stream()
                         .map(a -> new AwardView(a.title(), a.player(),
                                 a.clubId() == 0 ? "" : names.club(a.clubId()).name(), a.figure())).toList(),
-                review(honour) == null ? List.of() : review(honour).leaders().stream()
+                review == null ? List.of() : review.leaders().stream()
                         .map(l -> leaders(l, names, mine)).toList(),
                 Stream.concat(Stream.of(honour), career.women().competition().honours().stream()
                                 .filter(h -> h.season() == year))
-                        .filter(h -> review(h) != null)
-                        .flatMap(h -> review(h).divisionAwards().stream())
+                        .map(SeasonReview::of).filter(Objects::nonNull)
+                        .flatMap(r -> r.divisionAwards().stream())
                         .map(a -> divisionAwards(a, names, mine)).toList(),
-                review(honour) == null ? List.of() : review(honour).retirements().stream()
+                review == null ? List.of() : review.retirements().stream()
                         .map(r -> retirement(r, names, mine)).toList(),
                 career.management().seasons().stream().filter(s -> s.season() == year).findFirst()
                         .map(s -> yours(s, names)).orElse(null), prizes(career, year),
@@ -285,13 +287,6 @@ public class CareerHistoryController {
                 .findFirst();
     }
 
-    /**
-     * @return the cricket review a season's honours keep, or null for a season of the pre-history, which kept none
-     */
-    private static SeasonReview review(Honour honour) {
-        return SeasonReview.of(honour);
-    }
-
     private static String yours(UserSeason s, Clubs names) {
         return names.club(s.clubId()).name() + " finished " + BoardReport.ordinal(s.finalPosition()) + " of "
                 + s.clubsInDivision() + " in " + s.division().inSentence()
@@ -301,7 +296,7 @@ public class CareerHistoryController {
 
     private List<TableView> tables(Career career, Honour honour, int year, Clubs names, OptionalInt mine) {
         List<TableView> views = new ArrayList<>();
-        SeasonReview review = review(honour);
+        SeasonReview review = SeasonReview.of(honour);
         if (review != null) {
             review.tables().forEach((division, rows) -> views.add(new TableView(division.label(), true, rows.stream()
                     .map(r -> new TableRowView(r.position(), names.club(r.clubId()).name(), r.clubId(),
