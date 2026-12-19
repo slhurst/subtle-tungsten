@@ -11,8 +11,12 @@ CI runs them in their own job (`javascript` in `.github/workflows/maven.yml`); M
 
 - `load.js` runs a script in a `node:vm` context holding only the stand-ins a test gives it, so the scripts need no
   exports.
-- `fakeQuery.js` stands in for the little of jQuery the tested functions use. It throws on a selector it doesn't
-  know, and lacks every method it hasn't been taught, so extend it when a script starts to use one.
+- `fakeQuery.js` stands in for the little of jQuery the tested functions use, over a page of plain objects. It throws
+  on a selector it doesn't know, and lacks every method it hasn't been taught, so extend it when a script starts to use
+  one. An element asked for by id is made the first time, as an empty `div`; a test that needs a button, a list or a
+  hidden or disabled control adds it with `page.add`. Handlers bound with `on` run on `trigger` or `page.dispatch`
+  (which can give an event a key), bubbling as a browser's do, and what a script leaves until the document is ready
+  runs on `page.ready()`.
 
 ## What's covered
 
@@ -20,8 +24,16 @@ CI runs them in their own job (`javascript` in `.github/workflows/maven.yml`); M
   holding up for a moment, and how a ball is described.
 - `commentary.js`: adding, rewording and trimming the feed, and what a screen reader is told.
 - `insight.js`: the partnership, conditions, last overs, fall of wickets, and the charts' series and axis steps.
+- `winChance.js`: when the chances are asked for, the readout, legend, table and turning point, the plotted lines, and
+  redrawing on a resize.
+- `playOvers.js`: the line under the controls, and when a run of overs plays on, stops or leaves a decision to the
+  captain.
+- `shortcuts.js`: what each key presses, the keys left alone, and switching them off.
+- `fieldEditor.js`: moving fielders by clicking and from the lists, the restrictions' counts, zooming, resetting and
+  applying.
 
 ## What isn't
 
-Drawing a chart (`drawPlot`, the legend and table, resizing and the pointer and keyboard readout) depends on layout
-and real events, so it belongs in a browser test (`browser-tests.md`), as do the other scripts.
+Drawing an insight chart (`drawPlot`, the legend and table, resizing and the pointer and keyboard readout) depends on
+layout and real events, so it belongs in a browser test (`browser-tests.md`), as do the other scripts. Where the
+field editor puts each place on the picture is `ground.js`'s, which its tests stand in for.
