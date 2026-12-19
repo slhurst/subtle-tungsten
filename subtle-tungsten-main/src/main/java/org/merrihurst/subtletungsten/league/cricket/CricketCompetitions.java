@@ -151,6 +151,11 @@ public final class CricketCompetitions implements CompetitionStructure {
     }
 
     @Override
+    public String cupName(Category category) {
+        return category == Category.WOMEN ? "Women's Cup" : "Challenge Cup";
+    }
+
+    @Override
     public OptionalInt host(Fixture fixture) {
         return fixture.neutralVenue() ? OptionalInt.empty() : OptionalInt.of(Sides.home(fixture));
     }

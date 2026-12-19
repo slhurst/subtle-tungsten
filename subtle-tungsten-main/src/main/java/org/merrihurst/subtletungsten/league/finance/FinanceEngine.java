@@ -62,7 +62,7 @@ public final class FinanceEngine {
         annual(cash, week, LedgerCategory.GROUNDSPERSON, week.groundsperson(), "Head groundsperson");
         annual(cash, week, LedgerCategory.GROUND_STAFF, week.staff().groundStaff(), "Ground staff");
         annual(cash, week, LedgerCategory.UPKEEP, upkeep(week.ground()), "Ground upkeep");
-        cash.add(new Cash(LedgerCategory.TRAVEL, week.travelDays() * tier.awayTrip(), "Travel"));
+        cash.add(new Cash(LedgerCategory.TRAVEL, week.travelDays() * tier.trip(), "Travel"));
 
         List<BankLoan> loans = new ArrayList<>();
         for (BankLoan loan : finances.loans()) {
@@ -81,7 +81,7 @@ public final class FinanceEngine {
 
     private static void gameDays(List<Cash> cash, WeekAccounts week, TierEconomics tier) {
         Concessions spend = Concessions.of(week.division(), week.popularity(), week.sponsorships(), week.season());
-        for (HomeDay day : week.homeDays()) {
+        for (HostedDay day : week.hostedDays()) {
             if (!day.cup()) {
                 cash.add(new Cash(LedgerCategory.GATE, day.crowd() * day.ticketPrice(), "Gate", day.side()));
             }

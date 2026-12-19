@@ -11,7 +11,7 @@ import org.merrihurst.subtletungsten.model.league.Division;
  * @param centralMoney    the share of the League's broadcasting deal
  * @param meritStep       the merit payment for each place finished above bottom
  * @param averageWage     the starting point for a player's wage
- * @param awayTrip        the cost of taking a side away for a day's match
+ * @param trip            the cost of taking a side to a day of an event it doesn't host
  * @param cateringPerHead what a spectator spends on food and drink at a one-day match, after its cost (see
  *                        {@link Concessions})
  * @param merchandisePerHead what a spectator of a club of typical popularity spends on programmes and in the club
@@ -22,7 +22,7 @@ import org.merrihurst.subtletungsten.model.league.Division;
  * @param creditLimit     the most a club can owe in building loans
  */
 public record TierEconomics(double crowdFactor, long ticketPrice, long centralMoney, long meritStep, long averageWage,
-                            long awayTrip, double cateringPerHead, double merchandisePerHead, long boxSeatPrice,
+                            long trip, double cateringPerHead, double merchandisePerHead, long boxSeatPrice,
                             long shirtSponsor, long overdraft, long creditLimit) {
 
     // Division One's central money is above the County Championship's on purpose. The County Championship's clubs earn

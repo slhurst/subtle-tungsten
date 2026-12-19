@@ -602,18 +602,14 @@ public final class CareerEngine {
         // The carried form is drawn as in Matchmaking, then the match's own, away side first, as in a simulation: so
         // the user plays the fixture a simulation would have
         Matchmaking.Made made = matchmaking.make(fixture, mine, career.squads().conditions(), form);
-        Matchmaking.Picked home = made.home();
-        Matchmaking.Picked away = made.away();
         int seed = FixtureSimulator.seedFor(career.seed(), fixture.id());
-        List<Team> formed = FixtureSimulator.formed(made.homeTeam(), made.awayTeam(), seed);
-        boolean userHome = made.userAtHome();
+        List<Team> teams = made.userFirst(seed);
         MatchType type = FixtureSetup.matchType(fixture.format());
-        OwnFixture link = new OwnFixture(fixtureId, 1, home.selection().xi(), home.selection().keeperId(),
-                away.selection().xi(), away.selection().keeperId(), null);
+        OwnFixture link = new OwnFixture(fixtureId, 1, made.picks(), null);
         boolean reserveDay = isReserveDay(career, fixtureId);
         Conditions conditions = conditionsOf(whole, fixture);
-        FixtureSetup setup = matchmaking.setup(fixture, home, away, career.squads().conditions());
-        return new OwnMatch(fixture, formed.get(userHome ? 0 : 1), formed.get(userHome ? 1 : 0), type,
+        FixtureSetup setup = matchmaking.setup(fixture, made.home(), made.away(), career.squads().conditions());
+        return new OwnMatch(fixture, teams.get(0), teams.get(1), type,
                 conditions.weather(), conditions.surface(),
                 reserveDay ? FixtureSimulator.reserveDayCoinOf(seed) : FixtureSimulator.coinOf(seed), link,
                 FixtureSimulator.fitnessOf(setup), clubs.venue(fixture), FixtureSimulator.reservesOf(setup));
@@ -629,9 +625,8 @@ public final class CareerEngine {
         // What the washed-out attempt left is kept for the reserve day
         Optional<OwnFixture> before = career.own().stream()
                 .filter(o -> o.fixtureId() == link.fixtureId() && o.washedOutDays() != null).findFirst();
-        own.add(new OwnFixture(link.fixtureId(), matchId, link.homeXi(), link.homeKeeper(), link.awayXi(),
-                link.awayKeeper(), null, before.map(OwnFixture::injured).orElse(Set.of()),
-                before.map(OwnFixture::washedOutDays).orElse(null)));
+        own.add(new OwnFixture(link.fixtureId(), matchId, link.picks(), null,
+                before.map(OwnFixture::injured).orElse(Set.of()), before.map(OwnFixture::washedOutDays).orElse(null)));
         return career.withOwn(own);
     }
 

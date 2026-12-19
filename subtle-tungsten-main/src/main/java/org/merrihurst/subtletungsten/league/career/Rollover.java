@@ -130,7 +130,8 @@ final class Rollover {
         champions.forEach((division, club) -> news.add(new NewsItem(season, 24, clubs.club(club).name()
                 + " are champions of " + division.inSentence())));
         if (cup.winner() != 0) {
-            news.add(new NewsItem(season, 24, clubs.club(cup.winner()).name() + " won the Challenge Cup"));
+            news.add(new NewsItem(season, 24, clubs.club(cup.winner()).name() + " won the "
+                    + career.sport().structure().cupName(Category.MEN)));
         }
         RolloverDivisions.refusals(movement, clubs, season, career.userClub(), news);
 

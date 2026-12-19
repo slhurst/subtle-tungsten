@@ -45,7 +45,7 @@ final class PreSeasonTargets implements PreSeasonStep {
         Clubs clubs = new Clubs(repository, career);
         MarketBook book = MarketBook.open(Treasury.sync(career), 0);
         List<ClubOutlook> outlooks = new ArrayList<>();
-        Map<Integer, Map<CompetitionFormat, Integer>> days = homeDays(career);
+        Map<Integer, Map<CompetitionFormat, Integer>> days = hostedDays(career);
         for (var entry : career.competition().divisions().entrySet()) {
             int clubId = entry.getKey();
             Division division = entry.getValue();
@@ -80,7 +80,7 @@ final class PreSeasonTargets implements PreSeasonStep {
         }
         Career view = WomensSeason.view(career);
         Clubs clubs = new Clubs(repository, view);
-        Map<Integer, Map<CompetitionFormat, Integer>> days = homeDays(view);
+        Map<Integer, Map<CompetitionFormat, Integer>> days = hostedDays(view);
         MarketBook book = MarketBook.open(view.market(), 0);
         Map<Division, Long> commercial = WomensMoney.commercial(career);
         List<ClubOutlook> outlooks = new ArrayList<>();
@@ -91,7 +91,7 @@ final class PreSeasonTargets implements PreSeasonStep {
                     career.money().popularity().getOrDefault(club, Popularity.ORDINARY),
                     career.money().sponsorships().getOrDefault(club, List.of()), career.season());
             long gates = HomeTakings.expected(clubs.support(side), view.money().ticketPrices(side, division),
-                    clubs.capacity(side), spend, days.getOrDefault(side, usualHomeDays(view, division)));
+                    clubs.capacity(side), spend, days.getOrDefault(side, usualHostedDays(view, division)));
             outlooks.add(new ClubOutlook(side, division, book.wageBill(side), TierEconomics.of(division).centralMoney()
                     + commercial.getOrDefault(division.standing(), 0L) + gates,
                     finances == null ? 0 : finances.balance()));
@@ -104,7 +104,7 @@ final class PreSeasonTargets implements PreSeasonStep {
      * @return the days of league cricket a side of the division has at home in a season, before its fixtures are made:
      * half its matches against the rest, once in each format
      */
-    private static Map<CompetitionFormat, Integer> usualHomeDays(Career career, Division division) {
+    private static Map<CompetitionFormat, Integer> usualHostedDays(Career career, Division division) {
         long sides = career.competition().divisions().values().stream().filter(d -> d == division).count();
         int home = (int) ((sides - 1) / 2);
         Map<CompetitionFormat, Integer> days = new TreeMap<>();
@@ -118,7 +118,7 @@ final class PreSeasonTargets implements PreSeasonStep {
      * @return the days of league cricket each club has at home this season, by format, counting four for a four-day
      * match
      */
-    private static Map<Integer, Map<CompetitionFormat, Integer>> homeDays(Career career) {
+    private static Map<Integer, Map<CompetitionFormat, Integer>> hostedDays(Career career) {
         Map<Integer, Map<CompetitionFormat, Integer>> days = new HashMap<>();
         for (Fixture fixture : career.competition().fixtures()) {
             if (fixture.season() != career.season() || fixture.isCup() || fixture.neutralVenue()) {

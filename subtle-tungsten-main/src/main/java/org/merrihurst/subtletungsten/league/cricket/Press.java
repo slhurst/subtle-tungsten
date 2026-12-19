@@ -93,7 +93,7 @@ public final class Press {
         String home = names.club(Sides.home(fixture)).name();
         String away = names.club(Sides.away(fixture)).name();
         String ground = names.ground(names.groundOwner(fixture)).name();
-        String cup = ClubIds.categoryOf(club) == Category.WOMEN ? "Women's Cup" : "Challenge Cup";
+        String cup = before.sport().structure().cupName(ClubIds.categoryOf(club));
         String competition = fixture.isCup()
                 ? "the " + cup + " " + before.sport().structure().cupRoundLabel(fixture.cupRound()).toLowerCase(Locale.ROOT)
                 : fixture.division().inSentence();

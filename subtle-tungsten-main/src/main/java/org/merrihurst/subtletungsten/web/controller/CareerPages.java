@@ -134,7 +134,7 @@ final class CareerPages {
 
     static Menu menu(Page shown, Career career) {
         List<Link> tabs = links(shown);
-        return new Menu(groups(shown), tabs, tabs.size() > 1, career.season(), GLOSSARY);
+        return new Menu(groups(shown), tabs, tabs.size() > 1, career.season(), career.sport().glossary());
     }
 
     /**
