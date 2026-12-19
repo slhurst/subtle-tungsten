@@ -31,6 +31,9 @@ import org.merrihurst.subtletungsten.league.squad.Candidate;
 import org.merrihurst.subtletungsten.league.squad.PlayerCondition;
 import org.merrihurst.subtletungsten.league.squad.PlayerModel;
 import org.merrihurst.subtletungsten.league.squad.Selection;
+import org.merrihurst.subtletungsten.league.world.Nationality;
+import org.merrihurst.subtletungsten.league.world.PlayerBrief;
+import org.merrihurst.subtletungsten.model.league.Region;
 import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.Division;
 import org.merrihurst.subtletungsten.model.league.Fixture;
@@ -94,7 +97,7 @@ class MotorsportSeasonsTest {
                         .withBudget(team, 10_000L * (1 + random.nextInt(4)));
                 for (int d = 0; d < DRIVERS_PER_TEAM; d++, driverId++) {
                     LeaguePlayer driver = new LeaguePlayer(driverId, SPORT.athletes().athlete(driverId,
-                            "Driver " + driverId, null, level, Category.MEN, random), 18 + random.nextInt(16),
+                            "Driver " + driverId, brief(level), level, Category.MEN, random), 18 + random.nextInt(16),
                             "British", false, level + random.nextInt(15), Category.MEN, 0);
                     players.put(driverId, driver);
                     teamOf.put(driverId, team);
@@ -207,10 +210,27 @@ class MotorsportSeasonsTest {
                 players.get(id), PlayerModel.Season.of(conditions.get(id).appearances(), 0, true), random)));
     }
 
+    private static PlayerBrief brief(int level) {
+        return new PlayerBrief(SPORT.athletes().youngster(new SplittableRandom(0)), Nationality.ENGLISH,
+                Region.SOUTH, 25, level);
+    }
+
     private static <K, V> Map<K, V> with(Map<K, V> map, K key, V value) {
         Map<K, V> next = new HashMap<>(map);
         next.put(key, value);
         return next;
+    }
+
+    @Test
+    void everyRoleIsADriversAndDrawsNothing() {
+        RandomGenerator drawsNothing = () -> {
+            throw new AssertionError("A driver's role was drawn");
+        };
+        assertEquals(List.of(Driver.Seat.DRIVER, Driver.Seat.DRIVER, Driver.Seat.DRIVER), SPORT.athletes().roster());
+        assertEquals(0, SPORT.athletes().specialists());
+        assertEquals(Driver.Seat.DRIVER, SPORT.athletes().filling(drawsNothing));
+        assertEquals(Driver.Seat.DRIVER, SPORT.athletes().youngster(drawsNothing));
+        assertEquals(Driver.Seat.DRIVER, SPORT.athletes().specialist());
     }
 
     @Test

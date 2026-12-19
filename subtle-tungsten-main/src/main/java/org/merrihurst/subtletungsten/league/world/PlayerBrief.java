@@ -10,7 +10,7 @@ import java.util.Objects;
  * @param region   where their club is, which weights home players' names
  * @param strength roughly what their main ability would be in their prime, out of 100. A young or old player is weaker
  */
-public record PlayerBrief(PlayerRole role, Nationality nationality, Region region, int age, int strength) {
+public record PlayerBrief(Role role, Nationality nationality, Region region, int age, int strength) {
     public PlayerBrief {
         Objects.requireNonNull(role, "role");
         Objects.requireNonNull(nationality, "nationality");

@@ -353,7 +353,7 @@ Add what later phases need to know here: where a seam ended up different from th
 - **Still cricket-shaped**, to change when a second sport needs it:
   - `Selection.keeperId`, which is saved. It wants to become a list of essential places (`Athlete.essential`) or the
     sport's own payload.
-  - `PlayerRole`, `PlayerBrief.role` and the roster's make-up in `RosterGenerator`. A roster of drivers would have one
+  - `PlayerRole`, `PlayerBrief.role` and the roster's make-up in `RosterGenerator` (since the sport's, see phase 9). A roster of drivers would have one
     role, so the roles and their mix belong to the `AthleteGenerator`.
   - `Athlete`'s captaincy, which is cricket's measure. A sport without captains answers it as unrated.
   - `PlayerModel.Season.captained` and `fullSeason`.
@@ -478,7 +478,6 @@ Add what later phases need to know here: where a seam ended up different from th
   - **Players don't climb.** The structure moves clubs (`ClubMove`); a driver moving up the ladder is a transfer, which
     the proof does by its own rule. In a career it would be the market's, and the market knows nothing of a ladder.
   - **Cricket's shape in the seams:** `Selection.keeperId` makes the lead driver stand in as a keeper;
-    `AthleteGenerator` is given a `PlayerBrief` with cricket's `PlayerRole`, which the motorsport ignores;
     `CareerLine` is cricket's figures, so `Timing`'s brief and full figures are empty; `IncomeSource` needs a whole `Career` and the app's `Clubs`, so the proof pays its sponsors and prize money on
     the career's own `SPONSORSHIP` and `PRIZE` lines directly.
 - **Fixed since:**
@@ -488,6 +487,10 @@ Add what later phases need to know here: where a seam ended up different from th
     `competition` and still held by `History`'s seasons, which save it.
   - **The cup is optional.** `CompetitionStructure.cupRounds` is none unless a sport says otherwise, and then
     `cupRoundLabel` and `drawCup` needn't be written; the board's report leaves the cup out.
+  - **A player's role is the sport's.** `league.world.Role` is what a brief passes on, and cricket's `PlayerRole` is
+    `league.cricket`'s. The sport's `AthleteGenerator` says what a roster is made of (`roster`, its `specialists`
+    first), and draws a squad's extra players (`filling`), a youngster's or stopgap's role (`youngster`) and the one a
+    side can't be without (`specialist`); cricket's draw as the world's did. A motorsport's roster is three drivers.
   - **What a schedule follows on from is the structure's.** It says what of a season's fixtures to keep over the
     winter (`carriedOver`: cricket's four-day fixtures, none for a race calendar), which `Competition.carried` saves
     (format 22) and `schedule` is given back.

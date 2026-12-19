@@ -1,15 +1,18 @@
 package org.merrihurst.subtletungsten.league.motorsport;
 
+import java.util.Collections;
+import java.util.List;
 import java.util.random.RandomGenerator;
 
 import org.merrihurst.subtletungsten.league.world.AthleteGenerator;
 import org.merrihurst.subtletungsten.league.world.PlayerBrief;
+import org.merrihurst.subtletungsten.league.world.Role;
 import org.merrihurst.subtletungsten.model.Category;
 import org.merrihurst.subtletungsten.model.league.Athlete;
 
 /**
- * Makes up a new driver around the level the world asks for. A driver has one role, so the brief's role, which is
- * cricket's, goes unread.
+ * Makes up a new driver around the level the world asks for. A driver has one role, so a roster is three drivers and
+ * every role drawn is a driver's, drawing nothing.
  */
 final class Drivers implements AthleteGenerator {
 
@@ -29,5 +32,30 @@ final class Drivers implements AthleteGenerator {
     @Override
     public int mainAbility(Athlete athlete) {
         return athlete.ability();
+    }
+
+    @Override
+    public List<Role> roster() {
+        return Collections.nCopies(Driver.Seat.DRIVER.wanted(), Driver.Seat.DRIVER);
+    }
+
+    @Override
+    public int specialists() {
+        return 0;
+    }
+
+    @Override
+    public Role filling(RandomGenerator random) {
+        return Driver.Seat.DRIVER;
+    }
+
+    @Override
+    public Role youngster(RandomGenerator random) {
+        return Driver.Seat.DRIVER;
+    }
+
+    @Override
+    public Role specialist() {
+        return Driver.Seat.DRIVER;
     }
 }
