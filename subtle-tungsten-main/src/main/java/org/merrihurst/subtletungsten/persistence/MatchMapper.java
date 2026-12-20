@@ -734,7 +734,9 @@ public final class MatchMapper {
                         saved.keptFields().entrySet().stream()
                                 .collect(Collectors.toMap(e -> bowling.player(e.getKey()),
                                         e -> setting(e.getValue()))),
-                        saved.unfit().stream().map(bowling::player).collect(Collectors.toSet())));
+                        saved.unfit().stream().map(bowling::player).collect(Collectors.toSet())))
+                // Those who could field for anyone hurt, as when it started, which isn't saved as it follows
+                .withSubstitutes(before.reservesLeft(bowling.team()));
     }
 
     private static ImmutableList<BallResult> balls(List<SavedBall> saved, Side batting, Side bowling) {

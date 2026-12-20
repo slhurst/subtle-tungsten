@@ -4,6 +4,7 @@ import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Extra;
 import org.merrihurst.subtletungsten.model.RetiredHurt;
 import org.merrihurst.subtletungsten.model.players.Player;
+import org.merrihurst.subtletungsten.model.players.Team;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -121,10 +122,22 @@ public record Scorecard(String battingTeamName, String bowlingTeamName, int runs
      * How a batter was out, in scorecard notation, e.g. {@code c Smith b Jones}, {@code lbw b Jones}, {@code b Jones} or {@code run out (Smith)}.
      */
     public static String dismissal(BallResult ball, Player bowler) {
+        return dismissal(ball, bowler, null);
+    }
+
+    /**
+     * As {@link #dismissal(BallResult, Player)}, naming a fielder from outside the side's XI as a substitute, e.g.
+     * {@code c sub (Smith) b Jones}.
+     *
+     * @param fielding the side in the field, as it started the innings, or {@code null} to name no substitutes
+     */
+    public static String dismissal(BallResult ball, Player bowler, Team fielding) {
         if (ball.wicketType() == null) {
             return "out";
         }
-        String fielder = ball.fielder() == null ? null : ball.fielder().name();
+        String fielder = ball.fielder() == null ? null
+                : fielding != null && !fielding.players().contains(ball.fielder()) ? "sub (" + ball.fielder().name() + ")"
+                : ball.fielder().name();
         return switch (ball.wicketType()) {
             case CAUGHT -> fielder == null ? "caught b " + bowler.name()
                     : fielder.equals(bowler.name()) ? "c & b " + bowler.name() : "c " + fielder + " b " + bowler.name();
@@ -201,7 +214,7 @@ public record Scorecard(String battingTeamName, String bowlingTeamName, int runs
                 }
                 overRuns += ball.bowlerRuns();
                 if (ball.wicket()) {
-                    String how = dismissal(ball, over.bowler());
+                    String how = dismissal(ball, over.bowler(), innings.getBowlingTeam());
                     if (ball.wicketType() != null && ball.wicketType().bowlerCredit) {
                         figures[3]++;
                     }

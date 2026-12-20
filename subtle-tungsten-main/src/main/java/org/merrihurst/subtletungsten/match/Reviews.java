@@ -32,7 +32,7 @@ final class Reviews {
             BallResult ball = partOver.balls().getLast();
             Appeal appeal = ball.appeal();
             decision = appeal.givenOut()
-                    ? ball.batter().name() + " is given out: " + Scorecard.dismissal(ball, partOver.bowler())
+                    ? ball.batter().name() + " is given out: " + Scorecard.dismissal(ball, partOver.bowler(), innings.getBowlingTeam())
                     : "Not out! The umpire turns down the appeal for " + appealedFor(appeal) + " against "
                     + ball.batter().name() + ", bowled by " + partOver.bowler().name();
             Player judge = appeal.givenOut() ? ball.batter()
@@ -70,7 +70,7 @@ final class Reviews {
         String team = (appeal.reviewer() == Appeal.Side.BATTING ? innings.getBattingTeam() : innings.getBowlingTeam())
                 .name();
         String result = appeal.status() == Appeal.Status.OVERTURNED ? "overturned" : "the decision stands";
-        String batter = ball.wicket() ? ball.batter().name() + " is out, " + Scorecard.dismissal(ball, bowler)
+        String batter = ball.wicket() ? ball.batter().name() + " is out, " + Scorecard.dismissal(ball, bowler, innings.getBowlingTeam())
                 : ball.batter().name() + " is not out";
         return "Review by " + team + ": " + result + ". " + batter;
     }

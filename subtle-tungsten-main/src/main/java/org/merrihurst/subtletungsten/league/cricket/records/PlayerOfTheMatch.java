@@ -133,9 +133,12 @@ public final class PlayerOfTheMatch {
                         continue;
                     }
                     bowler.wickets += ball.wicketType().bowlerCredit ? 1 : 0;
-                    if (ball.fielder() != null && ball.wicketType() == WicketType.CAUGHT) {
+                    // A substitute's catch isn't theirs to be player of the match for, as they weren't picked
+                    boolean picked = ball.fielder() != null
+                            && innings.getBowlingTeam().players().contains(ball.fielder());
+                    if (picked && ball.wicketType() == WicketType.CAUGHT) {
                         tally(tallies, ball.fielder(), bowling).catches++;
-                    } else if (ball.fielder() != null && ball.wicketType() == WicketType.STUMPED) {
+                    } else if (picked && ball.wicketType() == WicketType.STUMPED) {
                         tally(tallies, ball.fielder(), bowling).stumpings++;
                     }
                 }

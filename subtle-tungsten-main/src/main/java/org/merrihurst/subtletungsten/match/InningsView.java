@@ -187,7 +187,7 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
             BallResult out = partOver.balls().getLast();
             Player gone = out.retired() != null ? out.batter() : out.dismissed();
             String how = out.retired() != null ? Scorecard.retiredHurt(out.retired())
-                    : Scorecard.dismissal(out, partOver.bowler());
+                    : Scorecard.dismissal(out, partOver.bowler(), innings.getBowlingTeam());
             wicket = gone.name() + " " + how + " " + runsScored(innings, gone);
             List<Player> bench = playerBatting && partOver.awaitingReplacement() != null
                     ? innings.bench(match.reservesLeft(innings.getBattingTeam()), partOver) : List.of();
@@ -270,7 +270,7 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
 
     static MatchState.FieldView view(Innings innings, FieldSetting setting, Player bowler) {
         Player striker = innings.nextStriker();
-        return FieldViews.view(setting, FieldPlacement.of(setting.field(), innings.getBowlingTeam(), bowler),
+        return FieldViews.view(setting, FieldPlacement.of(setting.field(), innings.getFieldingTeam(), bowler),
                 striker == null ? BattingHand.RIGHT : striker.battingAttributes().hand(),
                 FieldViews.reading(innings, setting, bowler, striker));
     }
@@ -385,14 +385,15 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
                 after = endsAfterLastBall(last);
             }
             FieldSetting setting = FieldViews.setting(innings, bowledBefore + i, earlier.size(), bowler);
-            FieldPlacement placement = FieldPlacement.of(setting.field(), innings.getBowlingTeam(), bowler);
+            FieldPlacement placement = FieldPlacement.of(setting.field(), innings.fieldingSide(earlier.size()),
+                    bowler);
             Player dismissed = ball.dismissed();
             // The same numbers the shot is made up from, so the script and the ground picture show the same ball
             int delivery = i + 1;
             MatchState.Ball described = new MatchState.Ball(overNumber, number, bowler.name(),
                     ball.batter().name(), symbol(ball),
                     ball.wicket(), dismissed == null ? null : dismissed.name(),
-                    dismissed == null ? null : Scorecard.dismissal(ball, bowler),
+                    dismissed == null ? null : Scorecard.dismissal(ball, bowler, innings.getBowlingTeam()),
                     dismissed == null || ball.fielder() == null ? null : ball.fielder().name(),
                     tally.runs, tally.wickets, Scorecard.formatOvers(tally.legalBalls, innings.getMatchType().ballsPerOver()),
                     tally.atCrease(innings, after.striker()), tally.atCrease(innings, after.nonStriker()),

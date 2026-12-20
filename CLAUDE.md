@@ -260,7 +260,10 @@ ball calculator profiles.
 - **Domain.** A part-over together with `needsBatter` means a wicket, or a batter retiring hurt, has stopped the over
   until the batting side chooses who goes in. A concussed batter's side first chooses a replacement from its reserves
   (`Match.reserves`), who takes their place in the side (`Innings.battingSide`, `Match.asItStands`), so an innings'
-  side isn't always the eleven it started with. Multi-day matches have sessions (lunch, tea, stumps).
+  side isn't always the eleven it started with. In the field, a reserve fields for each player hurt (`Innings.getUnfit`,
+  but not the keeper) while there are reserves, though only the XI bowl: so the fielding side
+  (`Innings.fieldingSide`, which is what a `FieldPlacement` of an innings is made from) isn't always the bowling side,
+  and a catch may be a substitute's (`c sub (Name) b Bowler`). When each left follows from the overs, so it isn't saved. Multi-day matches have sessions (lunch, tea, stumps).
 
 ## CI and pull requests
 
