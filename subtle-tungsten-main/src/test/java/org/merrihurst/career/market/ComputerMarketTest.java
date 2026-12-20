@@ -353,7 +353,7 @@ class ComputerMarketTest {
         long wage = 4_000_000;
         MarketWorld world = starForSale(wage, 100_000_000);
         MarketBook book = world.open(0);
-        long asking = book.askingPrice(star(world));
+        long asking = book.baseAskingPrice(star(world));
         assertTrue(asking <= book.wageBill(1) / 8, "the wage bill doesn't stand in the way");
         assertFalse(starBought(starForSale(wage, asking)), "it could pay, but it would empty the bank");
         assertTrue(starBought(starForSale(wage, asking * 4 / 3 + 100)));

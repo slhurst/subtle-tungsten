@@ -210,7 +210,7 @@ public final class MarketBook {
      * @return what a computer club wants for its player from a buyer no richer than it needs to be. Outside the market,
      * ask with the buyer ({@link #askingPrice(int, int)}), so that a rich one isn't quoted too little
      */
-    long askingPrice(int playerId) {
+    long baseAskingPrice(int playerId) {
         return negotiations.askingPrice(playerId);
     }
 

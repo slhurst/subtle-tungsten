@@ -62,8 +62,8 @@ class WealthTest {
         assertEquals(1, book.wealth(1));
         assertEquals(PlayerValuation.roundToHundred(book.goingRate(star.id(), 1).annualWage() * premium),
                 book.goingRate(star.id(), 2).annualWage(), 100);
-        assertEquals(book.askingPrice(star.id()), book.askingPrice(star.id(), 1));
-        assertEquals(PlayerValuation.roundToHundred(book.askingPrice(star.id()) * premium),
+        assertEquals(book.baseAskingPrice(star.id()), book.askingPrice(star.id(), 1));
+        assertEquals(PlayerValuation.roundToHundred(book.baseAskingPrice(star.id()) * premium),
                 book.askingPrice(star.id(), 2));
     }
 

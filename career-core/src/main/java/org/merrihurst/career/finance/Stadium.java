@@ -45,6 +45,7 @@ public record Stadium(Ground ground, List<BuildingWork> works) {
             case EXTEND_STAND -> standExists;
             case FLOODLIGHTS -> !ground.floodlights();
             case HOSPITALITY -> true;
+            // There's no best standard: each beyond the graded best costs twice the last, which is limit enough
             case FACILITIES -> true;
         };
     }

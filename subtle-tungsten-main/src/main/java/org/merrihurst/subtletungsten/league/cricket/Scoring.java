@@ -20,6 +20,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 /**
@@ -230,7 +231,7 @@ final class Scoring {
         // A concussion replacement takes a batter's place in the side but isn't in the XI the clubs were told apart by,
         // so the side is known by the first of its players who is
         int club = innings.getBattingTeam().players().stream().map(p -> clubs.get(p.name()))
-                .filter(java.util.Objects::nonNull).findFirst().orElse(0);
+                .filter(Objects::nonNull).findFirst().orElse(0);
         return new InningsScore(club, innings.getRuns(), innings.getWickets(), balls,
                 innings.isDeclared(), batters, bowlers, partnerships.stands().stream()
                 .map(s -> new InningsScore.Partnership(s.wicket(), s.runs(), idOf(s.first(), players),
