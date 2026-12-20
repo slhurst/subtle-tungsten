@@ -198,11 +198,30 @@ public final class Injuries {
             return conditions;
         }
         Map<Integer, PlayerCondition> updated = new HashMap<>(conditions);
+        updated.putAll(hurt(conditions, players, result, injuredInMatch, medicalSpending, random));
+        return ById.copyOf(updated);
+    }
+
+    /**
+     * As {@link #afterFixture(Map, Map, FixtureResult, Set, Map, RandomGenerator)}, but only of those hurt, which is
+     * what a career asks for ({@code Conditioning.injuries}), rather than a copy of every player's for each fixture.
+     *
+     * @return the conditions of those hurt, now out of action
+     */
+    public Map<Integer, PlayerCondition> hurt(Map<Integer, PlayerCondition> conditions,
+                                              Map<Integer, LeaguePlayer> players, FixtureResult result,
+                                              Set<Integer> injuredInMatch, Map<Integer, Long> medicalSpending,
+                                              RandomGenerator random) {
+        if (!enabled) {
+            return Map.of();
+        }
+        Map<Integer, PlayerCondition> updated = new HashMap<>();
         for (PlayerPerformance performance : result.performances()) {
-            PlayerCondition condition = updated.get(performance.playerId());
+            PlayerCondition condition = updated.getOrDefault(performance.playerId(),
+                    conditions.get(performance.playerId()));
             if (condition == null || !players.containsKey(performance.playerId())) {
                 throw new IllegalArgumentException("No condition or player for " + performance.playerId()
-                        + "; run AfterFixture.conditions first");
+                        + "; put AfterFixture's conditions among them first");
             }
             boolean hurt = injuredInMatch.contains(performance.playerId())
                     || random.nextDouble() < chance(players.get(performance.playerId()), condition.load());
@@ -211,6 +230,6 @@ public final class Injuries {
                 updated.put(performance.playerId(), condition.injuredFor(weeks));
             }
         }
-        return ById.copyOf(updated);
+        return updated;
     }
 }

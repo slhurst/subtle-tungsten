@@ -38,12 +38,12 @@ final class Fitness implements Conditioning {
     public Map<Integer, PlayerCondition> afterFixture(Map<Integer, PlayerCondition> conditions,
                                                       Map<Integer, LeaguePlayer> players, Fixture fixture,
                                                       FixtureResult result, Map<Integer, Double> medicalShares) {
-        Map<Integer, PlayerCondition> after = new HashMap<>(conditions);
+        Map<Integer, PlayerCondition> after = new HashMap<>();
         int field = result.performances().size();
         for (PlayerPerformance p : result.performances()) {
             RaceFigures figures = (RaceFigures) p.figures();
             // A driver signed since the season began has no condition yet, and starts from fresh
-            PlayerCondition before = after.getOrDefault(p.playerId(), new PlayerCondition(0, 0, 0, 0, 0));
+            PlayerCondition before = conditions.getOrDefault(p.playerId(), new PlayerCondition(0, 0, 0, 0, 0));
             double swing = figures.finished() ? (field / 2.0 - figures.place()) / field * 4 : -1;
             after.put(p.playerId(), new PlayerCondition(
                     Math.clamp(before.form() * 0.8 + swing, -PlayerCondition.FORM_LIMIT, PlayerCondition.FORM_LIMIT),
@@ -58,10 +58,11 @@ final class Fitness implements Conditioning {
                                                   Map<Integer, LeaguePlayer> players, FixtureResult result,
                                                   Set<Integer> injuredInMatch, Map<Integer, Long> medicalSpending,
                                                   RandomGenerator random) {
-        Map<Integer, PlayerCondition> after = new HashMap<>(conditions);
+        Map<Integer, PlayerCondition> after = new HashMap<>();
         for (PlayerPerformance p : result.performances()) {
-            if (((RaceFigures) p.figures()).crashed() && random.nextDouble() < CRASH_INJURES) {
-                after.computeIfPresent(p.playerId(), (_, c) -> c.injuredFor(1 + random.nextInt(3)));
+            PlayerCondition condition = conditions.get(p.playerId());
+            if (((RaceFigures) p.figures()).crashed() && random.nextDouble() < CRASH_INJURES && condition != null) {
+                after.put(p.playerId(), condition.injuredFor(1 + random.nextInt(3)));
             }
         }
         return after;

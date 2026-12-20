@@ -17,6 +17,7 @@ import org.merrihurst.career.model.PlayerPerformance;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
@@ -183,6 +184,29 @@ class CarriedTest {
         assertNull(CricketLine.NONE.bowlingAverage());
         assertNull(CricketLine.NONE.economy());
         assertFalse(record.entries().isEmpty());
+    }
+
+    @Test
+    void addingAFixtureToTheWeeksOwnMapsComesToWhatACopyHolds() {
+        var result = SquadFixtures.result(1, SquadFixtures.performance(1, 1, 1, 40, 12, 10, 2),
+                SquadFixtures.performance(2, 2, 1, 5, 12, 0, 0));
+        Fixture league = SquadFixtures.fixture(CricketFormats.ONE_DAY);
+        Map<Integer, CareerRecord> records = new HashMap<>();
+        Map<Integer, List<Accolade>> accolades = new HashMap<>();
+        for (int i = 0; i < 2; i++) {
+            CareerRecord.add(records, league, result, CricketStatBook.INSTANCE);
+            Accolade.add(accolades, league, result, CricketStatBook.INSTANCE);
+        }
+
+        Map<Integer, CareerRecord> copied = CareerRecord.after(CareerRecord.after(Map.of(), league, result,
+                CricketStatBook.INSTANCE), league, result, CricketStatBook.INSTANCE);
+        assertEquals(copied, records);
+        int standout = CricketStatBook.INSTANCE.standout(league, result).orElseThrow().playerId();
+        Map<Integer, List<Accolade>> once = Accolade.plus(Map.of(), standout, league.season(), league.division(),
+                Accolade.Kind.PLAYER_OF_THE_MATCH);
+        assertEquals(Accolade.plus(once, standout, league.season(), league.division(),
+                Accolade.Kind.PLAYER_OF_THE_MATCH), accolades);
+        assertEquals(2, accolades.get(standout).getFirst().count());
     }
 
     @Test

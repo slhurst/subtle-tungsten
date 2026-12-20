@@ -40,6 +40,13 @@ public record Accolade(int season, Division division, Kind kind, int count) {
      */
     public static Map<Integer, List<Accolade>> plus(Map<Integer, List<Accolade>> accolades, int playerId, int season,
                                                     Division division, Kind kind) {
+        Map<Integer, List<Accolade>> updated = new HashMap<>(accolades);
+        add(updated, playerId, season, division, kind);
+        return ById.copyOf(updated);
+    }
+
+    private static void add(Map<Integer, List<Accolade>> accolades, int playerId, int season, Division division,
+                            Kind kind) {
         List<Accolade> theirs = new ArrayList<>(accolades.getOrDefault(playerId, List.of()));
         boolean counted = false;
         for (int i = 0; i < theirs.size() && !counted; i++) {
@@ -52,19 +59,19 @@ public record Accolade(int season, Division division, Kind kind, int count) {
         if (!counted) {
             theirs.add(new Accolade(season, division, kind, 1));
         }
-        Map<Integer, List<Accolade>> updated = new HashMap<>(accolades);
-        updated.put(playerId, List.copyOf(theirs));
-        return ById.copyOf(updated);
+        accolades.put(playerId, List.copyOf(theirs));
     }
 
     /**
-     * @param book the sport's, which says who stood out
-     * @return the accolades with the fixture's player of the match added
+     * Adds the fixture's player of the match to the accolades given, rather than to a copy of every player's, which a
+     * week's hundreds of fixtures would each make.
+     *
+     * @param accolades every player's, by player id, which is changed
+     * @param book      the sport's, which says who stood out
      */
-    public static Map<Integer, List<Accolade>> after(Map<Integer, List<Accolade>> accolades, Fixture fixture,
-                                                     FixtureResult result, StatBook book) {
-        return book.standout(fixture, result)
-                .map(p -> plus(accolades, p.playerId(), fixture.season(), fixture.division(), Kind.PLAYER_OF_THE_MATCH))
-                .orElse(accolades);
+    public static void add(Map<Integer, List<Accolade>> accolades, Fixture fixture, FixtureResult result,
+                           StatBook book) {
+        book.standout(fixture, result).ifPresent(p -> add(accolades, p.playerId(), fixture.season(),
+                fixture.division(), Kind.PLAYER_OF_THE_MATCH));
     }
 }

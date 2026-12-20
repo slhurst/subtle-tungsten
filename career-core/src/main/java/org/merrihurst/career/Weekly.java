@@ -116,7 +116,7 @@ final class Weekly {
 
         Map<Integer, PlayerCondition> conditions = new HashMap<>(career.squads().conditions());
         Map<Integer, CareerRecord> records = new HashMap<>(career.squads().records());
-        Map<Integer, List<Accolade>> accolades = career.squads().accolades();
+        Map<Integer, List<Accolade>> accolades = new HashMap<>(career.squads().accolades());
         EventPlayer.Matchday matchday = events.matchday(career, clubs, book, choices);
         // Kept for the steps, which may need to know what the week's fixtures were set up from, whatever the week
         // changes afterwards
@@ -138,14 +138,12 @@ final class Weekly {
                 Set<Integer> hurt = playedFixture == null ? preparedHurt.getOrDefault(fixture.id(), Set.of())
                         : playedFixture.injured();
                 full.put(fixture.id(), result);
-                Map<Integer, PlayerCondition> after = career.sport().conditioning().afterFixture(conditions, everyone,
-                        fixture, result, medicalShares);
-                conditions.clear();
-                conditions.putAll(after);
+                conditions.putAll(career.sport().conditioning().afterFixture(conditions, everyone, fixture, result,
+                        medicalShares));
                 injure(career.sport().conditioning(), conditions, everyone, result, hurt, medical,
                         injuries(career, fixture));
-                records = new HashMap<>(CareerRecord.after(records, fixture, result, career.sport().statBook()));
-                accolades = Accolade.after(accolades, fixture, result, career.sport().statBook());
+                CareerRecord.add(records, fixture, result, career.sport().statBook());
+                Accolade.add(accolades, fixture, result, career.sport().statBook());
             }
         }
 
@@ -236,10 +234,8 @@ final class Weekly {
                 }
                 decided.add(new DecidedFixture(playedFixture.result(), playedFixture.injured()));
                 FixtureResult result = playedFixture.result();
-                Map<Integer, PlayerCondition> after = career.sport().conditioning().afterFixture(conditions, everyone,
-                        fixture, result, medicalShares);
-                conditions.clear();
-                conditions.putAll(after);
+                conditions.putAll(career.sport().conditioning().afterFixture(conditions, everyone, fixture, result,
+                        medicalShares));
                 injure(career.sport().conditioning(), conditions, everyone, result, playedFixture.injured(), medical,
                         injuries(career, fixture));
             }
@@ -311,9 +307,6 @@ final class Weekly {
                                Map<Integer, LeaguePlayer> everyone,
                                FixtureResult result, Set<Integer> hurt, Map<Integer, Long> medical,
                                RandomGenerator random) {
-        Map<Integer, PlayerCondition> after = conditioning.injuries(conditions, everyone, result, hurt,
-                medical, random);
-        conditions.clear();
-        conditions.putAll(after);
+        conditions.putAll(conditioning.injuries(conditions, everyone, result, hurt, medical, random));
     }
 }
