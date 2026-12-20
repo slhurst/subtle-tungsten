@@ -48,7 +48,7 @@ class MarketBookTest {
     @Test
     void aSellerAcceptsCountersOrRejectsByTheFee() {
         MarketBook book = world().open(0);
-        long asking = book.askingPrice(FIRST_AT_TWO);
+        long asking = book.baseAskingPrice(FIRST_AT_TWO);
         assertEquals(Verdict.ACCEPT, book.respondToBid(new Bid(1, FIRST_AT_TWO, asking)).verdict());
         BidResponse counter = book.respondToBid(new Bid(1, FIRST_AT_TWO, asking * 8 / 10));
         assertEquals(Verdict.COUNTER, counter.verdict());
@@ -59,7 +59,7 @@ class MarketBookTest {
     @Test
     void aTransferMovesThePlayerAndTheFee() {
         MarketBook book = world().open(0);
-        long fee = book.askingPrice(FIRST_AT_TWO);
+        long fee = book.baseAskingPrice(FIRST_AT_TWO);
         long cash = book.club(1).cash();
         long sellerCash = book.club(2).cash();
         Deal deal = book.transfer(new Bid(1, FIRST_AT_TWO, fee), book.demand(FIRST_AT_TWO, 1));
@@ -84,7 +84,7 @@ class MarketBookTest {
         world.clubs.set(0, new MarketClub(1, CountyPyramid.ONE, 100_000_000, 100_000_000, true));
         assertTrue(world.open(0).transferBlock(new Bid(1, FIRST_AT_TWO, 1)).isPresent());
         assertEquals(0, open.value(free.id()));
-        assertEquals(0, open.askingPrice(free.id()));
+        assertEquals(0, open.baseAskingPrice(free.id()));
         assertThrows(IllegalArgumentException.class, () -> open.player(999));
         assertThrows(IllegalArgumentException.class, () -> open.club(999));
     }
@@ -247,7 +247,7 @@ class MarketBookTest {
                 List.of(new PlayerLoan(lent.id(), 2, 3, 0, 24, 25, 0, true))), CricketSport.SQUADS, 12);
         assertSameAsOpenedAfresh(book);
 
-        book.transfer(new Bid(1, FIRST_AT_TWO, book.askingPrice(FIRST_AT_TWO)), book.demand(FIRST_AT_TWO, 1));
+        book.transfer(new Bid(1, FIRST_AT_TWO, book.baseAskingPrice(FIRST_AT_TWO)), book.demand(FIRST_AT_TWO, 1));
         assertSameAsOpenedAfresh(book);
         book.signFreeAgent(free.id(), 2, book.demand(free.id(), 2));
         assertSameAsOpenedAfresh(book);
@@ -268,9 +268,9 @@ class MarketBookTest {
         LeaguePlayer fringe = world.signed(1, Role.BATTER, 30, 25);
         MarketBook book = world.open(0);
 
-        assertEquals(PlayerValuation.roundToHundred(book.value(star.id()) * 1.5), book.askingPrice(star.id()));
-        assertEquals(PlayerValuation.roundToHundred(book.value(fringe.id()) * 0.85), book.askingPrice(fringe.id()));
-        assertEquals(0, book.askingPrice(world.freeAgent(Role.PACE, 50, 25).id()));
+        assertEquals(PlayerValuation.roundToHundred(book.value(star.id()) * 1.5), book.baseAskingPrice(star.id()));
+        assertEquals(PlayerValuation.roundToHundred(book.value(fringe.id()) * 0.85), book.baseAskingPrice(fringe.id()));
+        assertEquals(0, book.baseAskingPrice(world.freeAgent(Role.PACE, 50, 25).id()));
     }
 
     /**

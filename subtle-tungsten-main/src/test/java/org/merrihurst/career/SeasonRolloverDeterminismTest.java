@@ -47,5 +47,8 @@ class SeasonRolloverDeterminismTest {
     // Repinned when season awards began raising what their winners ask to be paid (SeasonAwards)
     // Repinned when a good captain began to be worth more (PlayerValuation.worth) and clubs without one to look for one
     // (ComputerMarket.seekCaptain)
-    private static final String PINNED_DIGEST = "1726 1573 366223397 225676500 40 16 4 {ONE=4, TWO=47, THREE=58, FOUR=15, NATIONAL_NORTH=45, NATIONAL_SOUTH=3}";
+    // Repinned when the owners stopped taking dividends, players and sellers began asking rich clubs more
+    // (market.Wealth), sponsors and concessions paid less at the top and a pavilion could be raised beyond the graded
+    // best (BuildingProject.BEST_FACILITIES)
+    private static final String PINNED_DIGEST = "1731 1573 283544494 210035100 40 16 4 {ONE=4, TWO=47, THREE=58, FOUR=15, NATIONAL_NORTH=45, NATIONAL_SOUTH=3}";
 }

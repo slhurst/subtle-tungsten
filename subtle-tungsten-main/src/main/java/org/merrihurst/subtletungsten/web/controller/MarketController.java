@@ -159,7 +159,8 @@ public class MarketController {
                       String wageRoomText, List<Approach> approaches, boolean anyApproaches, List<LoanLine> loans,
                       boolean anyLoans, List<Found> results, boolean anyResults, String resultsTitle, boolean showing,
                       List<HiddenField> fields, List<Saved> saved, boolean anySaved, boolean full,
-                      String sameInterest, String finerHeading, List<StatBook.Column> columns) {
+                      String sameInterest, String finerHeading, List<StatBook.Column> columns,
+                      String wealthText) {
     }
 
     /**
@@ -295,7 +296,18 @@ public class MarketController {
                 params.entrySet().stream().map(e -> new HiddenField(e.getKey(), e.getValue())).toList(), saved,
                 !saved.isEmpty(), full, sameInterest(shownFound),
                 market.finer(search.order()) ? orderLabel(book, search.order()) : null,
-                book.scoutColumns()));
+                book.scoutColumns(), wealthText(means.wealth())));
+    }
+
+    /**
+     * @return what the club's money costs it in the market, in words, or null when it isn't rich enough to be asked more
+     */
+    static String wealthText(double wealth) {
+        long percent = Math.round((wealth - 1) * 100);
+        return percent <= 0 ? null
+                : "Everyone knows what you have in the bank: players ask you " + percent
+                + "% more in wages than they ask most clubs, your own players included when they renew, and clubs ask "
+                + percent + "% more for their players.";
     }
 
     /**

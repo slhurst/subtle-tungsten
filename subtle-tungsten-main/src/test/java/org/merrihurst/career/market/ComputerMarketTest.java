@@ -338,7 +338,7 @@ class ComputerMarketTest {
         long cash = 100_000_000;
         MarketWorld poor = starForSale(400_000, cash);
         MarketBook book = poor.open(0);
-        long asking = book.askingPrice(star(poor));
+        long asking = book.askingPrice(star(poor), 1);
         int best = poor.players.stream().mapToInt(p -> PlayerValuation.ability(p)).max().orElseThrow();
         assertEquals(best, PlayerValuation.ability(book.player(star(poor))), "the star is tried first");
         assertTrue(asking > book.wageBill(1) / 8 && asking <= cash * 3 / 4, "only the wage bill stands in the way");
@@ -353,7 +353,7 @@ class ComputerMarketTest {
         long wage = 4_000_000;
         MarketWorld world = starForSale(wage, 100_000_000);
         MarketBook book = world.open(0);
-        long asking = book.askingPrice(star(world));
+        long asking = book.baseAskingPrice(star(world));
         assertTrue(asking <= book.wageBill(1) / 8, "the wage bill doesn't stand in the way");
         assertFalse(starBought(starForSale(wage, asking)), "it could pay, but it would empty the bank");
         assertTrue(starBought(starForSale(wage, asking * 4 / 3 + 100)));
@@ -475,7 +475,10 @@ class ComputerMarketTest {
         world.signed(1, Role.PACE, 74, 25);
         MarketBook book = world.open(0);
         long going = world.contracts.stream().mapToLong(c -> book.goingRate(c.playerId(), 1).annualWage()).sum();
-        world.clubs.set(0, new MarketClub(1, CountyPyramid.ONE, (long) (going * times), 100_000_000, false));
+        // Enough to pay a fee, but not so much that players ask the club more for it (Wealth)
+        long cash = Math.round(PlayerValuation.averageWage(CountyPyramid.ONE) * CricketSport.SQUADS.target()
+                * Wealth.FREE_SEASONS);
+        world.clubs.set(0, new MarketClub(1, CountyPyramid.ONE, (long) (going * times), cash, false));
         return world;
     }
 

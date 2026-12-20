@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.league.cricket;
 
 import org.junit.jupiter.api.Test;
+import org.merrihurst.career.finance.BuildingProject;
 import org.merrihurst.career.coaches.Coaching;
 import org.merrihurst.career.model.LeaguePlayer;
 import org.merrihurst.career.squad.SquadFixtures;
@@ -256,5 +257,21 @@ class DevelopmentTest {
         assertEquals(Cricketer.player(uncaptained).bowlingAttributes(), Cricketer.player(captained).bowlingAttributes());
         assertEquals(Cricketer.player(uncaptained).fielding(), Cricketer.player(captained).fielding());
         assertEquals(uncaptained.age(), captained.age());
+    }
+
+    @Test
+    void facilitiesBeyondTheGradedBestEachDoHalfAsMuchAsTheLast() {
+        int best = BuildingProject.BEST_FACILITIES;
+        assertEquals(0.85, Development.facilities(1), 1e-9);
+        assertEquals(1.15, Development.facilities(best), 1e-9);
+        double step = Development.facilities(best) - Development.facilities(best - 1);
+        for (int standard = best + 1; standard <= best + 6; standard++) {
+            double gain = Development.facilities(standard) - Development.facilities(standard - 1);
+            assertEquals(step / 2, gain, 1e-9);
+            step = gain;
+        }
+        assertTrue(Development.facilities(100) < 1.225 + 1e-9);
+        double far = Development.facilities(1_000);
+        assertTrue(Double.isFinite(far) && far >= Development.facilities(best), "a standard nobody reaches still helps");
     }
 }

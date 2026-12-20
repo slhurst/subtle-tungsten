@@ -46,7 +46,7 @@ public final class MarketBook {
         this.week = week;
         this.squads = squads;
         this.register = new Registrations(state, squads, week);
-        this.negotiations = new Negotiations(register, state.contracts(), season);
+        this.negotiations = new Negotiations(register, state.contracts(), season, squads.target());
     }
 
     /**
@@ -188,7 +188,7 @@ public final class MarketBook {
         if (refusal.isPresent()) {
             return new BidResponse(Verdict.REJECT, 0, refusal.get());
         }
-        long asking = askingPrice(bid.playerId());
+        long asking = askingPrice(bid.playerId(), bid.buyerClubId());
         if (bid.fee() >= asking) {
             return new BidResponse(Verdict.ACCEPT, bid.fee(), "The fee is agreed");
         }
@@ -199,10 +199,26 @@ public final class MarketBook {
     }
 
     /**
-     * @return what a computer club wants for its player: more for one of its best, less for one it hardly uses
+     * @return what a computer club wants for its player from a buyer: more for one of its best, less for one it hardly
+     * uses, and more from a rich buyer ({@link Wealth})
      */
-    public long askingPrice(int playerId) {
+    public long askingPrice(int playerId, int buyerId) {
+        return negotiations.askingPrice(playerId, buyerId);
+    }
+
+    /**
+     * @return what a computer club wants for its player from a buyer no richer than it needs to be. Outside the market,
+     * ask with the buyer ({@link #askingPrice(int, int)}), so that a rich one isn't quoted too little
+     */
+    long baseAskingPrice(int playerId) {
         return negotiations.askingPrice(playerId);
+    }
+
+    /**
+     * @return how much more than the going rate players and sellers ask of the club, for how rich it is
+     */
+    public double wealth(int clubId) {
+        return negotiations.wealth(clubId);
     }
 
     /**

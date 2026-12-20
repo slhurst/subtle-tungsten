@@ -4,10 +4,8 @@ import org.merrihurst.career.competition.LeagueTable;
 import org.merrihurst.career.competition.Standing;
 import org.merrihurst.career.finance.Cash;
 import org.merrihurst.career.finance.ClubFinances;
-import org.merrihurst.career.finance.ComputerClubPolicy;
 import org.merrihurst.career.finance.FinanceDecision;
 import org.merrihurst.career.finance.FinanceEngine;
-import org.merrihurst.career.finance.Ledger;
 import org.merrihurst.career.finance.Popularity;
 import org.merrihurst.career.finance.PrizeMoney;
 import org.merrihurst.career.finance.Settlement;
@@ -18,23 +16,20 @@ import org.merrihurst.career.finance.WeekAccounts;
 import org.merrihurst.career.model.Contract;
 import org.merrihurst.career.model.Division;
 import org.merrihurst.career.world.ClubDirectory;
-import org.merrihurst.career.world.ClubIds;
 
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 /**
- * The money of a season's end: prizes and sponsors' bonuses, the winter's wages and bills, the computer clubs'
- * dividends, what becomes of the sponsors' deals and the lift that winning gives a club's following.
+ * The money of a season's end: prizes and sponsors' bonuses, the winter's wages and bills,
+ * what becomes of the sponsors' deals and the lift that winning gives a club's following.
  */
 final class RolloverMoney {
 
@@ -107,33 +102,6 @@ final class RolloverMoney {
             career = weekly.forcedSale(career, sale.clubId(), sale.playerIds().size(), news);
         }
         return career;
-    }
-
-    /**
-     * The owners of the computer's professional clubs take a dividend from the year's spare cash, once its last week's
-     * money is in. The user's club keeps its money, as what it does with it is the user's to decide. An amateur club
-     * pays none, as its players' wages are too small a reserve to judge by.
-     */
-    static Career dividends(Career career) {
-        Set<Integer> userClubs = CoachingStaff.businesses(career);
-        Map<Integer, Long> wageBills = Stream.concat(career.market().contracts().stream(),
-                        career.women().market().contracts().stream())
-                .collect(Collectors.groupingBy(c -> ClubIds.clubOf(c.clubId()),
-                        Collectors.summingLong(Contract::annualWage)));
-        Money money = career.money();
-        for (var entry : career.competition().divisions().entrySet().stream()
-                .sorted(Map.Entry.comparingByKey()).toList()) {
-            int club = entry.getKey();
-            ClubFinances finances = money.finances().get(club);
-            if (userClubs.contains(club) || !entry.getValue().professional() || finances == null) {
-                continue;
-            }
-            Optional<Cash> dividend = ComputerClubPolicy.dividend(finances, wageBills.getOrDefault(club, 0L));
-            if (dividend.isPresent()) {
-                money = Treasury.post(money, club, career.season(), Ledger.WEEKS, List.of(dividend.get()));
-            }
-        }
-        return career.withMoney(money);
     }
 
     /**

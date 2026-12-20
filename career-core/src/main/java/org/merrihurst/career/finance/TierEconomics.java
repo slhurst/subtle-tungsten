@@ -30,12 +30,18 @@ public record TierEconomics(double crowdFactor, long ticketPrice, long centralMo
     // checks it), while Division One's smaller crowds needed the extra central money for its clubs to stay viable when
     // it was tuned. Central money was cut when concessions were added and crowds made to follow popularity more
     // steeply, so that more of a club's money follows its crowds (see docs/league.md, "Matchday concessions").
+    //
+    // Sponsors and concessions were cut in the top three divisions when the owners stopped taking dividends from the
+    // computer clubs, so that a typical club earns less than it can spend and a rich one's balance levels off, as it
+    // would grow for ever otherwise (see docs/league.md, "Where the money goes"). Sponsors were cut most, as they pay
+    // the square of a club's popularity and so are most of what the richest clubs have to spare. Division Two now takes
+    // what Division Three does from both, rather than less, as a cut below a lower division's would make no sense.
     private static final TierEconomics ONE = new TierEconomics(1, 25, 600_000, 100_000, 400_000,
-            12_000, 5, 2, 100, 600_000, 2_500_000, 10_000_000);
+            12_000, 4.5, 1.8, 90, 360_000, 2_500_000, 10_000_000);
     private static final TierEconomics TWO = new TierEconomics(0.65, 20, 1_100_000, 20_000, 150_000,
-            7_000, 4, 1.5, 70, 200_000, 1_000_000, 4_000_000);
+            7_000, 3, 1.125, 53, 120_000, 1_000_000, 4_000_000);
     private static final TierEconomics THREE = new TierEconomics(0.45, 15, 920_000, 8_000, 70_000,
-            4_000, 3, 1, 50, 80_000, 400_000, 1_500_000);
+            4_000, 2.5, 0.8, 40, 60_000, 400_000, 1_500_000);
     private static final TierEconomics FOUR = new TierEconomics(0.3, 12, 820_000, 4_000, 40_000,
             3_000, 2.5, 0.8, 40, 60_000, 250_000, 1_200_000);
     private static final TierEconomics NATIONAL = new TierEconomics(0.15, 9, 200_000, 1_000, 8_000,

@@ -445,7 +445,7 @@ public final class ComputerMarket {
                                      double premium) {
         Optional<Contract> contract = book.contract(player.id());
         if (contract.isPresent()) {
-            Bid bid = new Bid(clubId, player.id(), book.askingPrice(player.id()));
+            Bid bid = new Bid(clubId, player.id(), book.askingPrice(player.id(), clubId));
             if (userClubs.contains(contract.get().clubId()) || book.transferBlock(bid).isPresent()) {
                 return false;
             }
@@ -477,7 +477,7 @@ public final class ComputerMarket {
         BidResponse response = book.respondToBid(new Bid(clubId, playerId, book.value(playerId)));
         long fee = response.fee();
         if (response.verdict() == Verdict.REJECT) {
-            fee = book.askingPrice(playerId);
+            fee = book.askingPrice(playerId, clubId);
         }
         // Rich clubs mustn't bid ever higher as their cash piles up, or fees would inflate: a fee is also held to a share
         // of what the club pays its players in a year

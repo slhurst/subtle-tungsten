@@ -55,18 +55,6 @@ public final class ComputerClubPolicy {
     /** What a staff line can be raised to against the standard, beyond which it buys nothing more. */
     static final double MOST_STAFF = 2;
 
-    /**
-     * The seasons of wages a club's owners leave in the bank before they take a dividend. It is a season more than the
-     * {@link #SURPLUS_RESERVE}, so a club still has a season's wages to spare for its ground and its staff, which is
-     * more than either can use.
-     */
-    static final double DIVIDEND_RESERVE = 2;
-    /**
-     * The share of the cash above the {@link #DIVIDEND_RESERVE} the owners take in a year. Taking part of it rather
-     * than all lets a balance settle a little above the reserve, and a club that had one good year keeps some of it.
-     */
-    static final double DIVIDEND_SHARE = 0.5;
-
     private ComputerClubPolicy() {
     }
 
@@ -102,26 +90,6 @@ public final class ComputerClubPolicy {
      */
     public static long surplus(ClubFinances finances, long annualWages) {
         return finances.embargoed() ? 0 : Math.max(0, finances.balance() - Math.round(annualWages * SURPLUS_RESERVE));
-    }
-
-    /**
-     * What a computer club's owners take out at the end of a money year. A rich club earns more than its board can
-     * spend: it may only pay so far above the going rate, there are only so many good players, and wage bills catch up
-     * only as contracts come up. Without this its balance would grow for ever, though nothing it does would change.
-     * A club in debt to the bank or in administration pays nothing, and so does one with no wage bill to keep a reserve
-     * against, as half of everything it had would be too much to take.
-     *
-     * @param annualWages the wage bill of the club's sides
-     * @return the dividend, or nothing
-     */
-    public static Optional<Cash> dividend(ClubFinances finances, long annualWages) {
-        if (finances.embargoed() || finances.debt() > 0 || annualWages <= 0) {
-            return Optional.empty();
-        }
-        long spare = finances.balance() - Math.round(annualWages * DIVIDEND_RESERVE);
-        long paid = Math.round(spare * DIVIDEND_SHARE);
-        return paid > 0 ? Optional.of(new Cash(LedgerCategory.DIVIDEND, paid, "Dividend to the owners"))
-                : Optional.empty();
     }
 
     /**
@@ -167,9 +135,8 @@ public final class ComputerClubPolicy {
         if (!ground.floodlights()) {
             wanted.add(BuildingProject.floodlights());
         }
-        if (ground.facilities() < BuildingProject.BEST_FACILITIES) {
-            wanted.add(BuildingProject.facilities());
-        }
+        // Beyond the graded best each standard costs twice the last, so a club builds them only as its surplus grows
+        wanted.add(BuildingProject.facilities());
         int boxes = ground.capacity() / SEATS_PER_BOX - ground.hospitalityBoxes();
         if (boxes > 0) {
             wanted.add(BuildingProject.hospitality(Math.min(BOXES_AT_ONCE, boxes)));

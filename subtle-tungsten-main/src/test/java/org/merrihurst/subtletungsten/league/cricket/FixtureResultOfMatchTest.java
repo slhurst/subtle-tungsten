@@ -136,6 +136,19 @@ class FixtureResultOfMatchTest {
     }
 
     @Test
+    void anInningsWhoseOpenerWasReplacedIsStillItsClubs() {
+        FixtureSide home = oneDay.home();
+        Player reserve = Players.named("Kent 12").batting(50, BattingHand.RIGHT).build();
+        Team replaced = FixtureSetup.of(oneDay.fixture(), home, oneDay.away(), PitchType.BALANCED, oneDay.seed())
+                .home().team().withReplacement(Cricketer.player(home.xi().getFirst()), reserve);
+        Innings kentBat = InningsFixtures.innings(replaced, essex, MatchType.FIFTY_OVER)
+                .runs(200).wickets(10).overs(40).build();
+        Match match = match(MatchType.FIFTY_OVER, kentBat, innings(essex, MatchType.FIFTY_OVER, 150, 3, 50));
+
+        assertEquals(home.clubId(), Scoring.innings(match, home, oneDay.away()).getFirst().clubId());
+    }
+
+    @Test
     void battersWhoChangeEndsEveryBallEachKeepTheirOwnFigures() {
         Player first = kent.players().get(0);
         Player second = kent.players().get(1);
