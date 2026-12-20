@@ -28,6 +28,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
 
 /**
  * The chances of each result at any ball of a match (docs/win-probability.md), from {@link WinSimulator}. Nothing is
@@ -212,18 +213,29 @@ public class WinChances {
         if (runs == 0 || !waiting.add(key)) {
             return CompletableFuture.completedFuture(null);
         }
-        return CompletableFuture.runAsync(() -> {
-            // Before the match is read, so that an over played from here on asks again
+        try {
+            return CompletableFuture.runAsync(() -> {
+                // Before the match is read, so that an over played from here on asks again
+                waiting.remove(key);
+                try {
+                    report(detached(match), true);
+                } catch (RuntimeException e) {
+                    // The chart will work out whatever is missing when it's asked for
+                    LOG.warn("Couldn't work out the chances in match {} ahead of its chart", match.id(), e);
+                }
+            }, warming);
+        } catch (RejectedExecutionException e) {
+            // The app is stopping. Warming is only a head start, so it must never cost the user the reply to the
+            // over they played, nor leave the match waiting for a turn that won't come
             waiting.remove(key);
-            try {
-                report(detached(match), true);
-            } catch (RuntimeException e) {
-                // The chart will work out whatever is missing when it's asked for
-                LOG.warn("Couldn't work out the chances in match {} ahead of its chart", match.id(), e);
-            }
-        }, warming);
+            return CompletableFuture.completedFuture(null);
+        }
     }
 
+    /**
+     * @return the balls of each finished over of the innings, without the over in progress, which {@link #overs}
+     * adds
+     */
     private static List<List<BallResult>> finished(Innings innings) {
         List<List<BallResult>> overs = new ArrayList<>();
         innings.getOvers().forEach(o -> overs.add(o.ballResults()));

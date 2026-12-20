@@ -193,6 +193,17 @@ class WinChancesTest {
     }
 
     @Test
+    void onceTheAppIsStoppingWarmingDoesNothingAndNeverFails() {
+        Match match = match(CricketFormats.T20, 3);
+        WinChances stopping = new WinChances(8);
+        stopping.shutDown();
+
+        assertTrue(stopping.warm(match).isDone());
+        assertTrue(stopping.warm(match).isDone(), "it isn't left waiting for a turn that won't come");
+        assertFalse(stopping.known(match, 0, 0));
+    }
+
+    @Test
     void switchedOffNothingIsWarmed() {
         Match match = match(CricketFormats.T20, 3);
 
