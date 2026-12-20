@@ -28,8 +28,8 @@
         <!-- JaCoCo's agent, which prepare-agent puts here; empty so that a build without coverage still has it to read -->
         <argLine/>
         <!-- A test JVM otherwise takes up to a quarter of the machine's memory, and four of them most of it. The
-             parallel collector is as fast here as G1, in less memory. -Dtest.jvmArgs gives the test JVMs others,
-             as -DargLine no longer can. -->
+             parallel collector is as fast here as G1, in less memory. -Dtest.jvmArgs gives the test JVMs others
+             in place of both, as -DargLine no longer can. -->
         <test.jvmArgs>-Xmx768m -XX:+UseParallelGC</test.jvmArgs>
         <!-- Coverage is counted unless -Pfast or -Pmutation says otherwise; career-core's is counted in subtle-tungsten-main -->
         <jacoco.skip>false</jacoco.skip>
