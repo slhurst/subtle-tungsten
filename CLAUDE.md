@@ -263,7 +263,8 @@ ball calculator profiles.
   side isn't always the eleven it started with. In the field, a reserve fields for each player hurt (`Innings.getUnfit`,
   but not the keeper) while there are reserves, though only the XI bowl: so the fielding side
   (`Innings.fieldingSide`, which is what a `FieldPlacement` of an innings is made from) isn't always the bowling side,
-  and a catch may be a substitute's (`c sub (Name) b Bowler`). When each left follows from the overs, so it isn't saved. Multi-day matches have sessions (lunch, tea, stumps).
+  and a catch may be a substitute's (`c sub (Name) b Bowler`). When each one left isn't saved: it follows from the
+  overs. Multi-day matches have sessions (lunch, tea, stumps).
 
 ## CI and pull requests
 

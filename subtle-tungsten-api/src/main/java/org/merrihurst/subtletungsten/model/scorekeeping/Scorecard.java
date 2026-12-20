@@ -122,21 +122,28 @@ public record Scorecard(String battingTeamName, String bowlingTeamName, int runs
      * How a batter was out, in scorecard notation, e.g. {@code c Smith b Jones}, {@code lbw b Jones}, {@code b Jones} or {@code run out (Smith)}.
      */
     public static String dismissal(BallResult ball, Player bowler) {
-        return dismissal(ball, bowler, null);
+        return dismissal(ball, bowler, Set.of());
     }
 
     /**
      * As {@link #dismissal(BallResult, Player)}, naming a fielder from outside the side's XI as a substitute, e.g.
      * {@code c sub (Smith) b Jones}.
      *
-     * @param fielding the side in the field, as it started the innings, or {@code null} to name no substitutes
+     * @param fielding the side in the field, as it started the innings
      */
     public static String dismissal(BallResult ball, Player bowler, Team fielding) {
+        return dismissal(ball, bowler, Set.copyOf(fielding.players()));
+    }
+
+    /**
+     * @param picked the fielding side's XI, or none to name nobody a substitute
+     */
+    private static String dismissal(BallResult ball, Player bowler, Set<Player> picked) {
         if (ball.wicketType() == null) {
             return "out";
         }
         String fielder = ball.fielder() == null ? null
-                : fielding != null && !fielding.players().contains(ball.fielder()) ? "sub (" + ball.fielder().name() + ")"
+                : !picked.isEmpty() && !picked.contains(ball.fielder()) ? "sub (" + ball.fielder().name() + ")"
                 : ball.fielder().name();
         return switch (ball.wicketType()) {
             case CAUGHT -> fielder == null ? "caught b " + bowler.name()

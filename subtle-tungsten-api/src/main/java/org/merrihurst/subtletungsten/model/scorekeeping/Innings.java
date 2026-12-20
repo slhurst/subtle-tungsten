@@ -416,17 +416,16 @@ public class Innings {
             return bowlingTeam;
         }
         List<Player> side = bowlingTeam.players();
+        Map<Player, Integer> lastBowled = new HashMap<>();
+        for (int i = 0; i < this.overs.size(); i++) {
+            lastBowled.put(this.overs.get(i).bowler(), i + 1);
+        }
         Map<Player, Integer> left = new HashMap<>();
         for (Player player : unfit) {
             if (player.equals(bowlingTeam.wicketkeeper()) || !side.contains(player)) {
                 continue;
             }
-            int since = 0;
-            for (int i = 0; i < this.overs.size(); i++) {
-                if (this.overs.get(i).bowler().equals(player)) {
-                    since = i + 1;
-                }
-            }
+            int since = lastBowled.getOrDefault(player, 0);
             if (since <= overs) {
                 left.put(player, since);
             }
@@ -846,7 +845,9 @@ public class Innings {
     }
 
     /**
-     * Stops a fielder bowling again in the innings, as they're hurt.
+     * Stops a fielder bowling again in the innings, as they're hurt. Only a bowler is hurt during an innings, by
+     * their bowling, and anyone else before it began, which is how {@link #fieldingSide} knows when each left the
+     * field: a fielder hurt in the field would need when it happened saving.
      */
     public void injure(Player bowler) {
         unfit.add(Objects.requireNonNull(bowler, "bowler"));
