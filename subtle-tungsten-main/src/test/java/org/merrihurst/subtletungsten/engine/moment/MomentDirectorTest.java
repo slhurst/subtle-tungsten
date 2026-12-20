@@ -905,7 +905,7 @@ class MomentDirectorTest {
                     assertTrue(Math.abs(ball.x()) <= HALF_STUMPS_M && ball.y() <= STUMPS_HIGH_M);
                     Keyframe out = at(script, nonStrikerOut ? "nonStriker" : "striker", stumps.t());
                     double shortBy = 8.84 - out.z() * end;
-                    assertTrue(shortBy >= 0.9 - MILLIMETRE && shortBy <= 1.8 + MILLIMETRE, "short by " + shortBy);
+                    assertTrue(shortBy >= 1.5 - MILLIMETRE && shortBy <= 1.8 + MILLIMETRE, "short by " + shortBy);
                     assertEquals(strikersEnd ? "squareLegUmpire" : "umpire", cue(script, CueKind.FINGER).actor());
                     assertTrue(cue(script, CueKind.CELEBRATE).t() > cue(script, CueKind.FINGER).t());
                     // The fielder has the ball where they gathered it until they throw it
