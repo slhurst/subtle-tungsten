@@ -624,7 +624,10 @@ public class InningsCalculator {
             if (behindTheRate && fieldSet) {
                 bringOneIn(innings, current);
             }
-            int runsSoFar = runsInFinishedOvers + state.balls().stream().mapToInt(BallResult::runs).sum();
+            int runsSoFar = runsInFinishedOvers;
+            for (BallResult ball : state.balls()) {
+                runsSoFar += ball.runs();
+            }
             OptionalInt runsNeeded = innings.getRunsToWin() == null ? OptionalInt.empty()
                     : OptionalInt.of(innings.getRunsToWin() - runsSoFar);
             OverCalculator.Result result = overCalculator.bowl(state, new OverCalculator.Conditions(innings.getMatchType(),

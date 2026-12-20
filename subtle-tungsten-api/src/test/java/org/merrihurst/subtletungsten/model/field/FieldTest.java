@@ -35,6 +35,19 @@ class FieldTest {
     }
 
     @Test
+    void countsFieldersByDepthAndZone() {
+        for (Depth depth : Depth.values()) {
+            assertEquals(FIELD.count(p -> p.depth() == depth), FIELD.count(depth), depth.toString());
+            for (Zone zone : Zone.values()) {
+                assertEquals(FIELD.count(p -> p.depth() == depth && p.zone() == zone), FIELD.count(zone, depth),
+                        zone + " " + depth);
+            }
+        }
+        assertEquals(2, FIELD.count(Depth.CLOSE));
+        assertEquals(1, FIELD.count(LONG_LEG.zone(), Depth.DEEP));
+    }
+
+    @Test
     void cannotMoveNobodyOrOntoSomebody() {
         assertThrows(IllegalArgumentException.class, () -> FIELD.move(DEEP_POINT, COW_CORNER));
         assertThrows(IllegalArgumentException.class, () -> FIELD.move(GULLY, POINT));

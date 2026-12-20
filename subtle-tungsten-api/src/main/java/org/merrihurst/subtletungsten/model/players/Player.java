@@ -66,7 +66,7 @@ public record Player(String name, BattingAttributes battingAttributes, BowlingAt
 
     @Override
     public boolean equals(Object o) {
-        return o instanceof Player player && Objects.equals(name, player.name);
+        return this == o || (o instanceof Player player && Objects.equals(name, player.name));
     }
 
     @Override

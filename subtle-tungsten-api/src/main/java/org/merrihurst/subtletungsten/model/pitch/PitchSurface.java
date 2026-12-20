@@ -30,7 +30,15 @@ public record PitchSurface(PitchType type, List<PitchFeature> features) {
      * in what the ball does there
      */
     public PitchSurface visible() {
-        return new PitchSurface(type, features.stream().filter(PitchFeature.Crack.class::isInstance).toList());
+        // Not a stream, as a simulated match asks this of its pitch before every over
+        List<PitchFeature> cracks = new ArrayList<>();
+        for (PitchFeature feature : features) {
+            if (feature instanceof PitchFeature.Crack) {
+                cracks.add(feature);
+            }
+        }
+        // A pitch with nothing hidden is already what can be seen of it
+        return cracks.size() == features.size() ? this : new PitchSurface(type, cracks);
     }
 
     /**

@@ -221,7 +221,12 @@ public final class FieldChooser {
     }
 
     private static int runs(Innings innings, PartOver current) {
-        return innings.getOvers().stream().flatMap(o -> o.ballResults().stream()).mapToInt(BallResult::runs).sum()
-                + current.balls().stream().mapToInt(BallResult::runs).sum();
+        // The innings keeps what its finished overs come to, where adding up every ball of a long chase before each
+        // over was one of the larger costs of setting a field
+        int runs = innings.getRunsInFinishedOvers();
+        for (BallResult ball : current.balls()) {
+            runs += ball.runs();
+        }
+        return runs;
     }
 }

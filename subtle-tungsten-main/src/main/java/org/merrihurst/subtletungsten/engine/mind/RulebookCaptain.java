@@ -137,7 +137,10 @@ public class RulebookCaptain implements Captain {
         BattingAggression told = misses(side, Captaincy.Call.BATTING, innings, null)
                 ? misjudged(approach, innings) : approach;
         // Every batter on the side, so that one who comes in part way through the over plays the same way
-        side.players().forEach(batter -> innings.setAggression(batter, told));
+        List<Player> batters = side.players();
+        for (int i = 0; i < batters.size(); i++) {
+            innings.setAggression(batters.get(i), told);
+        }
     }
 
     /**

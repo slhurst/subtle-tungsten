@@ -189,15 +189,16 @@ public class OverCalculator {
                 // Planning and reading a set-up draw nothing, so only Delivering's generator is drawn from here
                 BowlingSituation situation = situation(delivery, endInView, balls);
                 BowlingPlan plan = conditions.minds().bowling().mind(bowler).plan(situation);
-                trajectory = trajectory(situation, plan, conditions);
+                LandedOn surface = new LandedOn(conditions.landingOn(), conditions.end());
+                trajectory = trajectoryModel.bowl(situation, plan, surface);
                 if (plan.setUp() != SetUp.Kind.NONE) {
                     delivery = delivery.withSetUp(conditions.minds().batting().mind(striker).readSetUp(plan.setUp()));
                 }
                 // Where a shot goes is only modelled for a ball that lands somewhere, which decides where it's hit
                 towards = strokeplay.aim(trajectory, striker, bowler, conditions.fieldFor(bowler),
                         delivery.reading());
-                delivery = delivery.withLanding(new Landing.Pitched(trajectory,
-                        conditions.landingOn().at(conditions.end(), trajectory.landed()))).withTowards(towards);
+                delivery = delivery.withLanding(new Landing.Pitched(trajectory, surface.at(trajectory.landed())),
+                        towards);
                 if (Bouncer.is(trajectory, bowler.bowlingAttributes())) {
                     bouncers++;
                 }
@@ -366,22 +367,35 @@ public class OverCalculator {
     }
 
     /**
-     * Bowls the ball the bowler means to.
+     * The end of the pitch one ball is bowled towards. It remembers how the pitch plays at the spot it was last asked
+     * about, as the ball is bowled onto the spot it lands on and the calculator is then told how that spot plays, and
+     * finding the features and rough under a spot twice was one of the larger costs of a simulated ball. It lasts one
+     * ball, so it's never shared between threads.
      */
-    private Trajectory trajectory(BowlingSituation situation, BowlingPlan plan, Conditions conditions) {
-        PitchInPlay pitch = conditions.landingOn();
-        End end = conditions.end();
-        return trajectoryModel.bowl(situation, plan, new TrajectoryModel.Surface() {
-            @Override
-            public PitchAttributes at(PitchSpot spot) {
-                return pitch.at(end, spot);
-            }
+    private static final class LandedOn implements TrajectoryModel.Surface {
+        private final PitchInPlay pitch;
+        private final End end;
+        private PitchSpot asked;
+        private PitchAttributes found;
 
-            @Override
-            public Bounce bounceBias(PitchSpot spot) {
-                return pitch.bounceBiasAt(end, spot);
+        LandedOn(PitchInPlay pitch, End end) {
+            this.pitch = pitch;
+            this.end = end;
+        }
+
+        @Override
+        public PitchAttributes at(PitchSpot spot) {
+            if (!spot.equals(asked)) {
+                found = pitch.at(end, spot);
+                asked = spot;
             }
-        });
+            return found;
+        }
+
+        @Override
+        public Bounce bounceBias(PitchSpot spot) {
+            return pitch.bounceBiasAt(end, spot);
+        }
     }
 
     /**
@@ -701,7 +715,9 @@ public class OverCalculator {
         Player keeper = bowlingTeam.wicketkeeper();
         int gap = 0;
         int fielders = 0;
-        for (Player player : bowlingTeam.players()) {
+        List<Player> side = bowlingTeam.players();
+        for (int i = 0; i < side.size(); i++) {
+            Player player = side.get(i);
             if (player.equals(keeper) || player.equals(bowler)) {
                 continue;
             }

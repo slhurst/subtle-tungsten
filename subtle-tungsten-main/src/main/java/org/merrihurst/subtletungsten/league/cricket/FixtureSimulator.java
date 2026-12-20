@@ -581,7 +581,7 @@ public class FixtureSimulator implements FixturePlayer {
             }
             MatchStage stage = MatchStage.of(match, workload, wear).withHistory(setup.history());
             Team bowling = innings.getBowlingTeam();
-            Player bowler = bowling.players().stream().noneMatch(unfit::contains)
+            Player bowler = unfit.isEmpty() || bowling.players().stream().noneMatch(unfit::contains)
                     ? captain.chooseBowler(innings, stage)
                     : bowlerChooser.choose(bowling, innings.getOvers(), innings.getMaxOversPerBowler(), stage,
                     innings.battersAtTheCrease(), unfit);

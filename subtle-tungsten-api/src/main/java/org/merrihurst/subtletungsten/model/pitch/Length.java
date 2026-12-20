@@ -40,8 +40,10 @@ public enum Length {
      * evenly from one to the other. A ball exactly on the boundary between two lengths counts as the fuller one.
      */
     public static Length of(PitchSpot spot, int speedInMph) {
+        // How far the speed is from a spinner's to a fast bowler's is the same for every length, so it's worked out once
+        double pace = pace(speedInMph);
         for (Length length : LENGTHS) {
-            if (length != SHORT && spot.fromStumpsM() <= length.upToM(speedInMph)) {
+            if (length != SHORT && spot.fromStumpsM() <= length.upToM(pace)) {
                 return length;
             }
         }
@@ -78,11 +80,21 @@ public enum Length {
      * @return where this length ends, in metres from the stumps, for a ball of this speed
      */
     public double upToM(int speedInMph) {
+        return upToM(pace(speedInMph));
+    }
+
+    /**
+     * @return how far a speed is from a spinner's, 0, to a fast bowler's, 1
+     */
+    private static double pace(int speedInMph) {
+        return Math.clamp((speedInMph - SPIN_MPH) / (double) (PACE_MPH - SPIN_MPH), 0, 1);
+    }
+
+    private double upToM(double pace) {
         if (Double.isInfinite(paceUpToM)) {
             // Interpolating between two infinities would give NaN
             return paceUpToM;
         }
-        double pace = Math.clamp((speedInMph - SPIN_MPH) / (double) (PACE_MPH - SPIN_MPH), 0, 1);
         return spinUpToM + (paceUpToM - spinUpToM) * pace;
     }
 }

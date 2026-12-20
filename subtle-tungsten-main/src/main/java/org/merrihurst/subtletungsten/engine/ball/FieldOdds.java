@@ -60,7 +60,8 @@ final class FieldOdds {
     /** The zone weights of a ball that wasn't landed, whatever the batter's hand and the bowler's speed. */
     private static final int[] USUAL = ShotZones.shots(null, null, 0);
 
-    private static final double USUAL_TOTAL = sum(USUAL);
+    /** Each zone's usual share of the shots, worked out once, as every ball to a set field asks for all of them. */
+    private static final double[] USUAL_SHARE = usualShares();
 
     /** Kept, as {@code values()} copies the array, and this is asked on every ball. */
     private static final Zone[] ZONES = Zone.values();
@@ -200,7 +201,7 @@ final class FieldOdds {
             double deep = COVERED[fielders[index(zone, Depth.DEEP)]];
             // Close catchers wait for edges, which are far commoner than their zones' share of shots would suggest, so
             // they're only weighted by how much busier than usual the zone is
-            double busy = share / (USUAL[zone.ordinal()] / USUAL_TOTAL);
+            double busy = share / USUAL_SHARE[zone.ordinal()];
             double catchers = CATCHERS[fielders[index(zone, Depth.CLOSE)]];
             wickets += CLOSE_CATCHES * busy * catchers + aimed * (RING_CATCHES * ring + DEEP_CATCHES * deep);
             scoring += aimed * (DEEP_GIVES_SINGLES * deep - RING_SAVES_RUNS * ring);
@@ -221,6 +222,15 @@ final class FieldOdds {
             fielders[index(position.zone(), position.depth())]++;
         }
         return fielders;
+    }
+
+    private static double[] usualShares() {
+        double total = sum(USUAL);
+        double[] shares = new double[USUAL.length];
+        for (int i = 0; i < shares.length; i++) {
+            shares[i] = USUAL[i] / total;
+        }
+        return shares;
     }
 
     private static int index(Zone zone, Depth depth) {

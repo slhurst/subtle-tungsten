@@ -816,7 +816,11 @@ public class Innings {
     public void setField(FieldSetting setting, PartOver current) {
         Objects.requireNonNull(setting, "setting");
         int ball = ballsBowled(current);
-        fieldChanges.removeIf(change -> change.ball() >= ball);
+        // The changes are in the order of their balls, so those to replace are the last ones, and a simulated match,
+        // which sets a field every over, needn't go through every change of the innings each time
+        while (!fieldChanges.isEmpty() && fieldChanges.getLast().ball() >= ball) {
+            fieldChanges.removeLast();
+        }
         if (fieldChanges.isEmpty() || !fieldChanges.getLast().setting().equals(setting)) {
             fieldChanges.add(new FieldChange(ball, setting));
         }
