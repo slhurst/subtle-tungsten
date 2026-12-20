@@ -18,7 +18,7 @@ public interface PlayerModel {
      *
      * @param appearances the fixtures they played in the season just gone
      * @param captained   those of them in which they captained their side
-     * @param facilities  the club's, from 1 to 5, as its facilities' standard
+     * @param facilities  the club's, from 1, as its facilities' standard
      *                    ({@link org.merrihurst.career.model.Ground#facilities()})
      * @param fullTime    whether they're a professional
      * @param coached     what the club's coaches do
@@ -30,7 +30,7 @@ public interface PlayerModel {
          * in the order of the record's own, less those it fixes.
          *
          * @param appearances the fixtures they played, or their academy year's worth of them
-         * @param facilities  the club's, from 1 to 5
+         * @param facilities  the club's, from 1
          * @param fullTime    whether they're a professional
          */
         public static Season of(int appearances, int facilities, boolean fullTime) {

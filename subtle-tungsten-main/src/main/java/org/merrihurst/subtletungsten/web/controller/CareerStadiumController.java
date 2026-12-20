@@ -94,7 +94,21 @@ public class CareerStadiumController {
                 boolean anyWorks, String target, List<NeedView> needs, List<OptionView> options, String loanRate, String balance,
                 String borrowing, boolean embargoed, HeadView head, boolean hasHead,
                 List<CandidateView> groundspeople, int mostSeasons, int severanceShare,
-                List<StandingView> standing) {
+                List<StandingView> standing, String beyondBest) {
+    }
+
+    /**
+     * @return what the next standard of a pavilion already at the graded best would cost and do, or null for one below
+     * it, whose next standard grading may ask for
+     */
+    static String beyondBest(int pavilion) {
+        if (pavilion < BuildingProject.BEST_FACILITIES) {
+            return null;
+        }
+        long upkeep = BuildingProject.upkeepBeyondBest(pavilion + 1) - BuildingProject.upkeepBeyondBest(pavilion);
+        return "No ground grading asks for a better pavilion than yours. Raising it again costs "
+                + CareerMoney.pounds(BuildingProject.facilities().cost(pavilion)) + " and " + CareerMoney.pounds(upkeep)
+                + " a year more to keep up, and brings your players on half as much as the last standard did.";
     }
 
     @GetMapping("/career/stadium")
@@ -138,7 +152,8 @@ public class CareerStadiumController {
                 report.embargoed(), head, head != null, candidates, GroundspersonMarket.MOST_SEASONS,
                 MarketRules.SEVERANCE_SHARE, CricketFormats.ALL.stream()
                         .map(f -> new StandingView(f.name(), TicketDesk.label(f),
-                                choices(staff.standing().get(f), "As it comes"))).toList()));
+                                choices(staff.standing().get(f), "As it comes"))).toList(),
+                beyondBest(ground.facilities())));
     }
 
     /**

@@ -53,7 +53,10 @@ public enum LedgerCategory implements LedgerLine {
     LOAN_FEE_OUT(false),
     MANAGER_COMPENSATION_OUT(false),
     BUILDING(false),
-    /** What a computer club's owners take out of cash it has no use for, which is no running cost. */
+    /**
+     * What a computer club's owners once took out of cash it had no use for, which is no running cost. Nothing posts it
+     * now, but a saved ledger may still hold it.
+     */
     DIVIDEND(false);
 
     private final boolean income;

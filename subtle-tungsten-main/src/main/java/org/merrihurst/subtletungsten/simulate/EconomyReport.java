@@ -173,21 +173,14 @@ public record EconomyReport(List<Career> careers) {
      * @param staff         a club's mean spending on coaching, medical, youth and ground staff and its groundsperson
      * @param bestPaid      a club's mean highest wage, at the season's end
      * @param topWage       the division's highest wage
-     * @param dividends     a club's mean dividend to its owners in the season
-     * @param keptBalance   the middle club's balance with every dividend it has paid in the career added back, which is
-     *                      about what a club that did its business as the computer does would hold if its owners took
-     *                      nothing, as the user's don't. It's the most such a club could hold, since a bigger balance
-     *                      raises its board's budget and with it what the club spends on wages
      */
     public record Holdings(double medianBalance, double topBalance, double meanCapacity, double topCapacity,
-                           double building, double staff, double bestPaid, double topWage, double dividends,
-                           double keptBalance) {
+                           double building, double staff, double bestPaid, double topWage) {
     }
 
     /**
      * The user's club in a season. The runner makes no choices for it, so it does no business in the market, builds
-     * nothing, keeps its staff at what they were and pays its owners nothing: the books of a user who leaves the money
-     * alone.
+     * nothing and keeps its staff at what they were: the books of a user who leaves the money alone.
      *
      * @param balance    after the winter
      * @param income     operating income
@@ -485,21 +478,20 @@ public record EconomyReport(List<Career> careers) {
         int years = seasonsPlayed();
         int half = years / 2;
         out.append("Per division, after the winter, the median and the richest club's balance, the mean and the biggest"
-                + " ground, a club's mean spending a season on building and staff, and its mean dividend (the whole"
-                + " career; then its last half's balances):\n");
+                + " ground, and a club's mean spending a season on building and staff (the whole career; then its last"
+                + " half's balances):\n");
         for (Division division : CountyPyramid.PYRAMID.of(Category.MEN)) {
             if (!division.professional() || holding(Holdings::meanCapacity, division, 0, years) == 0) {
                 continue;
             }
             out.append(String.format(Locale.ROOT,
                     "  %-22s balance %,12.0f / %,12.0f  ground %,7.0f / %,7.0f  building %,10.0f  staff %,10.0f"
-                            + "  dividend %,11.0f  (last half: balance %,12.0f / %,12.0f)%n",
+                            + "  (last half: balance %,12.0f / %,12.0f)%n",
                     division.label(), holding(Holdings::medianBalance, division, 0, years),
                     holding(Holdings::topBalance, division, 0, years),
                     holding(Holdings::meanCapacity, division, 0, years),
                     holding(Holdings::topCapacity, division, 0, years),
                     holding(Holdings::building, division, 0, years), holding(Holdings::staff, division, 0, years),
-                    holding(Holdings::dividends, division, 0, years),
                     holding(Holdings::medianBalance, division, half, years),
                     holding(Holdings::topBalance, division, half, years)));
         }
@@ -518,15 +510,14 @@ public record EconomyReport(List<Career> careers) {
             }
             out.append('\n');
         }
-        out.append(String.format(Locale.ROOT, "%s balance after each winter, the median and the richest, and the"
-                + " median with its dividends added back (£m):%n", CountyPyramid.ONE.label()));
+        out.append(String.format(Locale.ROOT, "%s balance after each winter, the median and the richest (£m):%n",
+                CountyPyramid.ONE.label()));
         for (int season = 0; season < years; season++) {
-            out.append(String.format(Locale.ROOT, "  %2d %6.1f / %6.1f  kept %6.1f%n", season + 1,
+            out.append(String.format(Locale.ROOT, "  %2d %6.1f / %6.1f%n", season + 1,
                     holding(Holdings::medianBalance, CountyPyramid.ONE, season, season + 1) / 1e6,
-                    holding(Holdings::topBalance, CountyPyramid.ONE, season, season + 1) / 1e6,
-                    holding(Holdings::keptBalance, CountyPyramid.ONE, season, season + 1) / 1e6));
+                    holding(Holdings::topBalance, CountyPyramid.ONE, season, season + 1) / 1e6));
         }
-        out.append("Per division, the median club's balance with its dividends added back, by third of the career (£m):\n");
+        out.append("Per division, the median club's balance after the winter, by third of the career (£m):\n");
         for (Division division : CountyPyramid.PYRAMID.of(Category.MEN)) {
             if (!division.professional() || holding(Holdings::meanCapacity, division, 0, years) == 0) {
                 continue;
@@ -535,7 +526,7 @@ public record EconomyReport(List<Career> careers) {
             for (int part = 0; part < 3; part++) {
                 int from = part * third;
                 int to = part == 2 ? years : from + third;
-                out.append(String.format(Locale.ROOT, "  %8.1f", holding(Holdings::keptBalance, division, from, to) / 1e6));
+                out.append(String.format(Locale.ROOT, "  %8.1f", holding(Holdings::medianBalance, division, from, to) / 1e6));
             }
             out.append('\n');
         }
@@ -545,7 +536,7 @@ public record EconomyReport(List<Career> careers) {
         if (careers.stream().allMatch(c -> c.user().isEmpty())) {
             return;
         }
-        out.append("The user's club, left alone (no business, building or dividends): each season's division, balance"
+        out.append("The user's club, left alone (no business or building): each season's division, balance"
                 + " after the winter, income / wages / net, and its wage bill against the board's budget (£k), and"
                 + " its players:\n");
         for (Career career : careers) {

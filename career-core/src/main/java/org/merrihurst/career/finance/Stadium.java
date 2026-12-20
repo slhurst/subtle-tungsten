@@ -45,7 +45,7 @@ public record Stadium(Ground ground, List<BuildingWork> works) {
             case EXTEND_STAND -> standExists;
             case FLOODLIGHTS -> !ground.floodlights();
             case HOSPITALITY -> true;
-            case FACILITIES -> ground.facilities() < BuildingProject.BEST_FACILITIES;
+            case FACILITIES -> true;
         };
     }
 

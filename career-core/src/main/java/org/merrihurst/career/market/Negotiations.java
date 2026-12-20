@@ -31,14 +31,17 @@ final class Negotiations {
 
     private final Registrations register;
     private final int season;
+    private final int squad;
     private final Map<Integer, Double> typical = new LinkedHashMap<>();
 
     /**
      * @param asOpened the contracts the book was opened with, which fix each division's typical player
+     * @param squad    the players in a typical squad, which measures how rich a club is ({@link Wealth})
      */
-    Negotiations(Registrations register, Collection<Contract> asOpened, int season) {
+    Negotiations(Registrations register, Collection<Contract> asOpened, int season, int squad) {
         this.register = register;
         this.season = season;
+        this.squad = squad;
         Map<Division, List<Integer>> abilities = new TreeMap<>();
         for (Contract contract : asOpened) {
             abilities.computeIfAbsent(register.club(contract.clubId()).division(), _ -> new ArrayList<>())
@@ -64,6 +67,18 @@ final class Negotiations {
         Division division = register.club(contract.clubId()).division();
         return PlayerValuation.value(register.player(playerId), division, typicalAbility(division),
                 contract.expirySeason() - season);
+    }
+
+    /**
+     * @return how much more than the going rate a club is asked, for how rich it is
+     */
+    double wealth(int clubId) {
+        MarketClub club = register.club(clubId);
+        return Wealth.premium(club.cash(), club.division(), squad);
+    }
+
+    long askingPrice(int playerId, int buyerId) {
+        return PlayerValuation.roundToHundred(askingPrice(playerId) * wealth(buyerId));
     }
 
     long askingPrice(int playerId) {
@@ -105,8 +120,12 @@ final class Negotiations {
             wage = Math.min(wage, PlayerValuation.wage(player, above, typicalAbility(above)));
         }
         Contract contract = register.contractOf(playerId);
+        double asked = wealth(clubId);
         if (contract != null && destination.tier() > register.club(contract.clubId()).division().tier()) {
-            wage = PlayerValuation.roundToHundred(wage * 1.15);
+            asked *= 1.15;
+        }
+        if (asked != 1) {
+            wage = PlayerValuation.roundToHundred(wage * asked);
         }
         int seasons = player.age() >= 33 ? 1 : player.age() >= 30 ? 2 : 3;
         return new PersonalTerms(wage, seasons, destination.professional());

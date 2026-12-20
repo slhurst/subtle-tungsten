@@ -457,8 +457,6 @@ public final class EconomyRunner {
                 return;
             }
             List<Long> balances = members.stream().map(c -> seen.balances().getOrDefault(c, 0L)).sorted().toList();
-            List<Long> kept = members.stream().map(c -> seen.balances().getOrDefault(c, 0L)
-                    - dividendsSoFar(ledgers, c, seen.season())).sorted().toList();
             holdings.put(division, new EconomyReport.Holdings(balances.get(balances.size() / 2), balances.getLast(),
                     members.stream().mapToInt(c -> seen.capacities().getOrDefault(c, 0)).average().orElse(0),
                     members.stream().mapToInt(c -> seen.capacities().getOrDefault(c, 0)).max().orElse(0),
@@ -466,8 +464,7 @@ public final class EconomyRunner {
                     -mean(members, ledger, LedgerCategory.COACHING, LedgerCategory.MEDICAL, LedgerCategory.YOUTH,
                             LedgerCategory.GROUND_STAFF, LedgerCategory.GROUNDSPERSON),
                     members.stream().mapToLong(c -> seen.bestPaid().getOrDefault(c, 0L)).average().orElse(0),
-                    members.stream().mapToLong(c -> seen.bestPaid().getOrDefault(c, 0L)).max().orElse(0),
-                    -mean(members, ledger, LedgerCategory.DIVIDEND), kept.get(kept.size() / 2)));
+                    members.stream().mapToLong(c -> seen.bestPaid().getOrDefault(c, 0L)).max().orElse(0)));
         });
         Map<Division, EconomyReport.Books> women = womensBooks(seen,
                 ledgers.womenBySeason.getOrDefault(seen.season(), Map.of()));
@@ -490,25 +487,6 @@ public final class EconomyRunner {
                 seen.loans(), seen.headroom(), freeAgency, income,
                 wages, net, seen.shares(), under, seen.divisions().size(), seen.honour().champions(), promoted, relegated, spread,
                 sources, women, holdings);
-    }
-
-    /**
-     * @return what a club has paid its owners in the career up to the end of a season, as a ledger's sum: negative
-     */
-    private static long dividendsSoFar(Ledgers ledgers, int club, int season) {
-        long paid = 0;
-        for (var entry : ledgers.bySeason.entrySet()) {
-            if (entry.getKey() <= season) {
-                paid += entry.getValue().getOrDefault(club, Map.of()).getOrDefault(LedgerCategory.DIVIDEND, 0L);
-            }
-        }
-        // A women's side's share is posted to its own lines, but the club's balance holds it too
-        for (var entry : ledgers.womenBySeason.entrySet()) {
-            if (entry.getKey() <= season) {
-                paid += entry.getValue().getOrDefault(club, Map.of()).getOrDefault(LedgerCategory.DIVIDEND, 0L);
-            }
-        }
-        return paid;
     }
 
     /**

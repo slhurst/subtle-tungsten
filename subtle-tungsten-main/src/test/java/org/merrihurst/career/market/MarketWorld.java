@@ -50,7 +50,7 @@ class MarketWorld {
 
     MarketWorld club(int clubId, Division division) {
         clubs.add(new MarketClub(clubId, division, PlayerValuation.averageWage(division) * 60,
-                PlayerValuation.averageWage(division) * 40, false));
+                PlayerValuation.averageWage(division) * 30, false));
         return this;
     }
 

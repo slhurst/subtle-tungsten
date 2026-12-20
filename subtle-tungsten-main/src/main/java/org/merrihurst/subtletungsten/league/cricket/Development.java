@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.league.cricket;
 
 import org.merrihurst.career.coaches.Coaching;
+import org.merrihurst.career.finance.BuildingProject;
 import org.merrihurst.career.model.LeaguePlayer;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
@@ -74,8 +75,19 @@ public final class Development {
     }
 
     /**
+     * What a club's facilities do for its players' growth: from 0.85 at the first standard to 1.15 at the graded best,
+     * and beyond it each standard half as much as the last, towards 1.225. A standard past the best costs twice the
+     * last ({@code BuildingProject}), so it buys less and less, but never nothing.
+     */
+    static double facilities(int standard) {
+        int best = BuildingProject.BEST_FACILITIES;
+        double graded = 0.85 + 0.075 * (Math.clamp(standard, 1, best) - 1);
+        return standard <= best ? graded : graded + 0.075 * (1 - Math.pow(0.5, standard - best));
+    }
+
+    /**
      * @param appearances the fixtures they played in the season just gone
-     * @param facilities  the club's, from 1 to 5, as its pavilion's standard
+     * @param facilities  the club's, from 1, as its pavilion's standard (see {@link #facilities})
      * @param fullTime    whether they're a professional
      * @return the player a year older, with their abilities moved
      */
@@ -103,7 +115,7 @@ public final class Development {
         PlayerType type = PlayerType.of(before);
         int age = player.age() + 1;
         double coaching = (0.6 + 0.4 * Math.min(1, (double) appearances / FULL_SEASON))
-                * (0.85 + 0.075 * (Math.clamp(facilities, 1, 5) - 1))
+                * facilities(facilities)
                 * (fullTime ? 1 : PART_TIME);
 
         Ageing bat = Ageing.batting(before);

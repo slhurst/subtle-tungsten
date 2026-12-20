@@ -115,7 +115,8 @@ public final class FinanceEngine {
         return ground.capacity() * UPKEEP_PER_SEAT
                 + (ground.floodlights() ? UPKEEP_FLOODLIGHTS : 0)
                 + ground.hospitalityBoxes() * UPKEEP_PER_BOX
-                + (long) ground.facilities() * ground.facilities() * UPKEEP_FACILITIES;
+                + (long) ground.facilities() * ground.facilities() * UPKEEP_FACILITIES
+                + BuildingProject.upkeepBeyondBest(ground.facilities());
     }
 
     private static Settlement solvency(ClubFinances finances, WeekAccounts week, TierEconomics tier) {

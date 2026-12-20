@@ -319,6 +319,8 @@ Every winter each player's abilities move towards their potential, or away from 
 - A player's batting and bowling each decline at their own rate. When they retire follows their bowling if it trails
   their batting by no more than 10 points, so an all-rounder needs no rule of their own.
 - Matches played, the club's facilities, its coaches (see "Coaches") and professional status all speed up growth.
+  The facilities do from 0.85 times the usual at the first standard to 1.15 at the fifth, the best ground grading asks
+  for, and each standard beyond it half as much as the last, towards 1.225 (see "The stadium").
   Semi-professionals train less and grow more slowly.
 - The chance of retiring rises each year, and is higher for the weak and for those no club has under contract.
 - A player of any age who goes without a club drifts out of the game: nobody after one season, a rising chance from
@@ -556,9 +558,9 @@ so a full ground is worth more than its gate and a popular club more than its cr
 
 | Division | Food and drink | Programmes and the shop |
 |----------|---------------|-------------------------|
-| County Championship | £5.00 | £2.00 |
-| Division One | £4.00 | £1.50 |
-| Division Two | £3.00 | £1.00 |
+| County Championship | £4.50 | £1.80 |
+| Division One | £3.00 | £1.13 |
+| Division Two | £2.50 | £0.80 |
 | Division Three | £2.50 | £0.80 |
 | National League | £1.50 | £0.40 |
 
@@ -733,7 +735,10 @@ A ground is a set of parts:
 - Stands, each with a capacity, a cost per seat and weeks to build.
 - Floodlights, which allow day-night T20s and bigger crowds, and are needed for ground grading from Division One up.
 - Hospitality boxes.
-- The pavilion, whose standard ground grading also checks.
+- The pavilion, whose standard ground grading also checks. It can be raised beyond the fifth standard, the best any
+  grading asks for: each standard beyond costs twice the last (£6m for the sixth, then £12m and so on), costs 5% of
+  that a year to keep up, and brings the club's players on by half as much as the last (`BuildingProject`,
+  `Development.facilities`). It buys less and less but never nothing, so a club always has something to spend on.
 
 Building happens in the off-season, or during the season with the stand closed. It's paid for from cash or with a loan
 whose repayments go on the ledger. A club whose crowds keep hitting capacity is losing money every week, and a club that
@@ -775,6 +780,14 @@ the curve is measured against each division's typical player: a lower division's
 club than a division where he's ordinary would pay.
 A player under contract asks at least what he's paid now to move within his division or up (`MarketBook.demand`),
 since nobody moves sideways for a pay cut: a club that pays above the going rate keeps its players from those that don't.
+
+**Rich clubs pay more.** Everyone knows what a club has in the bank, so players ask a rich club more and selling clubs
+want more from it (`market.Wealth`). A club holding more than one and a half seasons of a typical squad's wages at its
+level (twenty-two players at the division's average wage) is asked a quarter more for each season's beyond that, up to
+twice the going rate, in wages and in fees alike. The middle club of a professional division holds about two to three
+seasons', so it's the richer half who pay more. It goes on the going rate, so renewals pay it too, and the user's club
+pays it as the computer's do; the transfer market says how much more the user is asked. National League players are
+part-timers, paid too little for a club's savings to be measured against, so they ask no more of anyone.
 
 **Haggling.** A player signs for a little less than they ask, down to somewhere between 88% and 98% of it, which they
 don't say. An older player gives up wages for a longer contract, and a young one wants more to be tied down longer. To
@@ -916,8 +929,6 @@ Computer clubs decide by rule:
 - **Stadium.** Build when crowds keep hitting capacity and the cash or credit is there, and improve the ground with a
   surplus.
 - **Staff.** The division's standard, raised with a surplus.
-- **Dividends.** The owners take half of what is in the bank beyond two seasons' wages each year (see "Owners'
-  dividends").
 - **The market.** As above.
 
 ## Pre-history
@@ -1047,7 +1058,9 @@ division earns as a men's side there does. The report also shows, for
 each division after the winter, the median and the richest club's balance, the mean and the biggest ground, and what a
 club spent a season on building and staff. It shows each division's wage bill as a share of its income, a club's best-paid player's
 wage and the division's highest by third of the career, and the County Championship's median and richest balance after
-each winter, so that whether the balances still grow can be read season by season.
+each winter, so that whether the balances still grow can be read season by season. It also shows the user's club, which the runner
+leaves alone (it does no business and builds nothing), season by season: what a user who leaves the money alone would
+have.
 
 ### As tuned
 
@@ -1082,6 +1095,8 @@ What the figures rest on, besides the tables above:
   crowd-based budgets.
 - **Money buys quality:** a club with money to spare pays above the going rate, signs for a smaller upgrade, and keeps
   the players it pays well, since they ask as much again to move sideways (see "Transfers, contracts and loans").
+- **But less of it the more a club has:** players and sellers ask a rich club more, and a pavilion beyond the graded
+  best costs ever more, so a rich club's balance levels off (see "Where the money goes").
 
 The report counts each side of a club separately: the men's figures take only the men's lines of a ledger, and the
 women's sides are shown on their own. Their lower divisions' spreads are wide because some sides are a town club's and
@@ -1096,8 +1111,9 @@ what a club can already buy. The user's club is left alone: it does its own busi
 - **Its ground.** Each pre-season, once it has started whatever grading or a full ground needs, it improves the ground
   in cash from its surplus, and may have several works going at once (at most four started a pre-season): more seats
   if its crowds filled the ground on a quarter of its recent days (its limited-overs days selling out is enough, though
-  its four-day crowds never fill it), floodlights, the pavilion up to its best, which brings its players on, and
-  hospitality boxes until it has one for every 400 seats, ten at a time. A box earns its cost back in a few seasons at
+  its four-day crowds never fill it), floodlights, the pavilion, which brings its players on, beyond the graded best
+  as its surplus covers each standard's doubling cost, and hospitality boxes until it has one for every 400 seats, ten
+  at a time. A box earns its cost back in a few seasons at
   the top, so popular clubs with full grounds earn more from it, as the user wants.
 - **Its staff.** Each winter its medical, youth and ground staff go from its division's standard towards twice it as
   its surplus grows, reaching twice it at five seasons' standard staff spending (£8.75m in the County Championship).
@@ -1127,27 +1143,45 @@ A saved career keeps its contracts' wages; new contracts and renewals follow the
 most (four for a founded world's), so a saved career settles within about three seasons. A founded world's wages come
 from its own generator (`RosterGenerator`).
 
-The richest County Championship club holds about £75m to £130m after the first few seasons. The middle of the
+The richest County Championship club holds about £50m to £60m after the first few seasons (see "Where the money goes"). The middle of the
 division has few stars to pay, and a club's wage bill follows its budget only as contracts come up.
 
-### Owners' dividends
+### Where the money goes
 
-A rich club earns more than its board can spend: it may pay at most two and a half times the going rate, there are only
-so many good players, and wage bills catch up only as contracts come up. So some money leaves the game: once a money
-year's last week is in, the owners of each computer club in the four professional divisions take half of what it has
-beyond two seasons' wages, men's and women's (`ComputerClubPolicy.dividend`, `Rollover.dividends`). It is posted to the
-club's ledger as a dividend, at the year's last week, and counts as neither earnings nor a running cost, as building
-doesn't. With it, the median County Championship balance levels off at about £50m from the tenth season.
+A rich club earns more than it can spend on a better side: it may pay at most two and a half times the going rate,
+there are only so many good players, and wage bills catch up only as contracts come up. Computer clubs' owners once
+took half of anything beyond two seasons' wages as a dividend, which kept balances level but left the user's club, which
+paid none, piling up money with nothing to spend it on. Instead, three things now take a rich club's money, the user's
+and the computer's alike:
 
-- **Two seasons' wages, and half the rest.** The reserve is a season more than the surplus a club spends on its ground
-  and staff, so a club paying a dividend still has a season's wages to spare for them, more than either can use.
-  Taking half rather than all lets a balance settle a little above the reserve and keeps some of a good year.
-- **Not a club in debt or in administration.** The bank and the administrators come first.
-- **Not the user's club.** What the user's club does with its money is theirs to decide, so its balance is left alone,
-  as its ground, staff and market are. A club the user leaves pays its owners again from the next year's end.
-- **Not an amateur club,** whose wages are too small a reserve to judge by.
+- **Less income at the top.** Sponsors pay 40% less in the top three divisions than they did, and concessions 10% to
+  25% less (`TierEconomics`). Sponsors were cut most, as they pay the square of a club's popularity and so are most of
+  what the richest clubs have to spare; Division Three, whose clubs have little to spare, is as it was.
+- **Rich clubs pay more** for players, in wages and fees (`market.Wealth`, see "Transfers, contracts and loans"), so
+  that money still buys a better side, but less of one the more a club has. It also drains a rich club's bank as its
+  players' contracts come up.
+- **A pavilion beyond the graded best** (see "The stadium"), each standard costing twice the last and a share of that
+  every year, so that a club always has something to spend on, which buys a little more however much it has spent.
+  Computer clubs build it as their surplus covers it.
+
+The money a club pays its owners in older saves stays on its ledger as a dividend, which counts as neither earnings nor
+a running cost.
+
+In a run of 20 seasons of 4 careers the median County Championship balance after the winter is about £17m in the
+first third, £21m in the second and £30m in the last, against £33m, £55m and £80m with neither the dividend nor these,
+so its growth slows to a little over £1m a season by the end and the richest club holds about £50m to £60m. A
+computer club spends about £3.3m a season on building in the County Championship, twice what it did, most of it on
+the pavilion. A runner of 20 seasons is short and its figures move by several million from one change to the next.
 
 ### Alternatives dismissed
+
+- **Cutting income alone**, sponsors by 40% and more, slows the growth of balances by about a third but doesn't stop it:
+  a club's wage budget is three quarters of its income, so a cut comes back partly as lower wages, and cutting until
+  the richest stop gaining pushes the poorest into administration. Deeper cuts also raised fee inflation to +42%.
+- **Measuring riches from one season's wages, in every division,** sent National League clubs into administration:
+  their wages are so small that modest savings had them asked twice the going rate.
+- **Upkeep of 8% of a standard's cost** beyond the graded best, rather than 5%, gave no flatter balances than the
+  noise between runs.
 
 - **A premium on the player's own wage** (up to 1.75 on 80% of the budget) compounds with every move and more than
   doubles the mean wage within a career.

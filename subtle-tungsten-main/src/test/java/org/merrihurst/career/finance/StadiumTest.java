@@ -76,9 +76,31 @@ class StadiumTest {
         assertThrows(IllegalArgumentException.class, () -> stadium.start(BuildingProject.floodlights()));
         Ground best = new Ground(1, "Lights", List.of(), true, 5, 0, new CricketGround(PitchType.BALANCED, 70));
         assertFalse(Stadium.of(best).canStart(BuildingProject.floodlights()));
-        assertFalse(Stadium.of(best).canStart(BuildingProject.facilities()));
         assertThrows(IllegalArgumentException.class, () -> BuildingProject.newStand(null, 5));
         assertThrows(IllegalArgumentException.class, () -> BuildingProject.hospitality(0));
+    }
+
+    @Test
+    void aPavilionCanBeRaisedBeyondTheGradedBestAtTwiceTheLastCost() {
+        Ground best = new Ground(1, "Lights", List.of(), true, BuildingProject.BEST_FACILITIES, 0,
+                new CricketGround(PitchType.BALANCED, 70));
+        assertTrue(Stadium.of(best).canStart(BuildingProject.facilities()));
+        int top = BuildingProject.BEST_FACILITIES;
+        assertEquals(2 * BuildingProject.facilities().cost(top - 1), BuildingProject.facilities().cost(top));
+        assertEquals(2 * BuildingProject.facilities().cost(top), BuildingProject.facilities().cost(top + 1));
+        assertTrue(BuildingProject.facilities().cost(1_000) > 0, "a standard nobody reaches doesn't overflow");
+    }
+
+    @Test
+    void aStandardBeyondTheGradedBestCostsAShareOfWhatItCostToKeepUp() {
+        int top = BuildingProject.BEST_FACILITIES;
+        assertEquals(0, BuildingProject.upkeepBeyondBest(top));
+        long built = BuildingProject.facilities().cost(top) + BuildingProject.facilities().cost(top + 1);
+        assertEquals(Math.round(built * BuildingProject.UPKEEP_BEYOND_BEST), BuildingProject.upkeepBeyondBest(top + 2),
+                1);
+        Ground graded = new Ground(1, "Lights", List.of(), true, top, 0, new CricketGround(PitchType.BALANCED, 70));
+        Ground beyond = new Ground(1, "Lights", List.of(), true, top + 1, 0, new CricketGround(PitchType.BALANCED, 70));
+        assertTrue(FinanceEngine.upkeep(beyond) - FinanceEngine.upkeep(graded) > BuildingProject.upkeepBeyondBest(top + 1));
     }
 
     @Test

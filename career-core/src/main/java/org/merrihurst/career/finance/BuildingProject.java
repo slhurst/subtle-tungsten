@@ -20,9 +20,16 @@ public record BuildingProject(Kind kind, String stand, int amount) {
     public static final int PHASE_SEATS = 250;
     static final long COST_FLOODLIGHTS = 1_200_000;
     static final long COST_PER_BOX = 60_000;
-    /** The cost of improving the club's facilities, from each standard to the next. */
+    /** The cost of improving the club's facilities, from each standard to the next, up to the graded best. */
     private static final long[] FACILITIES_COST = {250_000, 600_000, 1_500_000, 3_000_000};
-    static final int BEST_FACILITIES = 5;
+    /**
+     * The best standard ground grading asks for. Facilities can be built beyond it, each standard costing twice the
+     * last and bringing players on by half as much as the last did, so that a rich club always has something to
+     * spend on, which buys a little more however much it has spent already.
+     */
+    public static final int BEST_FACILITIES = 5;
+    /** The share of what a standard beyond the graded best cost to build that it costs a year to keep up. */
+    static final double UPKEEP_BEYOND_BEST = 0.05;
 
     public enum Kind {
         NEW_STAND, EXTEND_STAND, FLOODLIGHTS, HOSPITALITY, FACILITIES
@@ -89,8 +96,32 @@ public record BuildingProject(Kind kind, String stand, int amount) {
             case NEW_STAND, EXTEND_STAND -> seatCost(amount);
             case FLOODLIGHTS -> COST_FLOODLIGHTS;
             case HOSPITALITY -> amount * COST_PER_BOX;
-            case FACILITIES -> FACILITIES_COST[Math.clamp(facilities - 1, 0, FACILITIES_COST.length - 1)];
+            case FACILITIES -> facilitiesCost(facilities);
         };
+    }
+
+    /**
+     * @param facilities the standard built from
+     * @return what it costs to raise the facilities from a standard to the next
+     */
+    static long facilitiesCost(int facilities) {
+        if (facilities < BEST_FACILITIES) {
+            return FACILITIES_COST[Math.clamp(facilities - 1, 0, FACILITIES_COST.length - 1)];
+        }
+        // Doubling past the last graded step, with the doublings capped so that a standard nobody can reach can't
+        // overflow
+        return FACILITIES_COST[FACILITIES_COST.length - 1] << Math.min(30, facilities - BEST_FACILITIES + 1);
+    }
+
+    /**
+     * @return what the standards beyond the graded best cost a year to keep up, beyond what every standard does
+     */
+    public static long upkeepBeyondBest(int facilities) {
+        long upkeep = 0;
+        for (int standard = BEST_FACILITIES; standard < facilities; standard++) {
+            upkeep += Math.round(facilitiesCost(standard) * UPKEEP_BEYOND_BEST);
+        }
+        return upkeep;
     }
 
     /**

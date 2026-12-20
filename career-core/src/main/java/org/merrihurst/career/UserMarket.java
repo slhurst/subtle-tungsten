@@ -243,14 +243,16 @@ public final class UserMarket {
     /**
      * @param cash     what the club can spend on fees
      * @param wageRoom what it can add to its wage bill before it breaks the board's budget
+     * @param wealth   how much more than the going rate players and sellers ask of it, for how rich it is
+     *                 ({@link org.merrihurst.career.market.Wealth}), from 1
      */
-    public record Means(long cash, long wageRoom) {
+    public record Means(long cash, long wageRoom, double wealth) {
     }
 
     public Means means(Career career) {
         int me = club(career);
         MarketBook book = open(career);
-        return new Means(book.club(me).cash(), book.club(me).wageBudget() - book.wageBill(me));
+        return new Means(book.club(me).cash(), book.club(me).wageBudget() - book.wageBill(me), book.wealth(me));
     }
 
     /**
@@ -321,7 +323,7 @@ public final class UserMarket {
         return new Listing(player, ratings.part(player), PlayerValuation.ability(player), club,
                 // A woman's club is a side, which only the career's own view of the clubs can name
                 club == null ? null : new Clubs(repository, career).club(club).name(), contract.orElse(null), book.value(player.id()),
-                club == null ? 0 : book.askingPrice(player.id()), book.demand(player.id(), me).annualWage(),
+                club == null ? 0 : book.askingPrice(player.id(), me), book.demand(player.id(), me).annualWage(),
                 book.unwilling(player.id(), me), Scouting.impression(career, book, player.id(), me));
     }
 

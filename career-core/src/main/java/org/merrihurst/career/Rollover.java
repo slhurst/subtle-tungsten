@@ -116,8 +116,8 @@ final class Rollover {
 
         // The season's prize money is banked before the winter's bills, which a club may need it to pay. The sponsors'
         // deals only change afterwards, as they pay through the winter as they stood.
-        Career career = RolloverMoney.dividends(money.offSeason(money.season(start, before, tables, divisions,
-                promoted, cup.winner(), news), news));
+        Career career = money.offSeason(money.season(start, before, tables, divisions, promoted, cup.winner(), news),
+                news);
         Clubs clubs = new Clubs(repository, career);
         // Players are coached by the clubs they ended the season with, judged against the divisions they played in
         Map<Integer, Coaching> coaching = CoachingStaff.coaching(start);
