@@ -154,13 +154,22 @@ final class DevMomentBalls {
      */
     static Optional<MomentScript> script(String kind, BattingHand hand, BowlingArm arm, BowlingStyle style,
                                          Category category) {
+        return script(kind, hand, arm, style, category, "Bowler");
+    }
+
+    /**
+     * As {@link #script(String, BattingHand, BowlingArm, BowlingStyle, Category)}, bowled by someone of that name,
+     * whose action is their own.
+     */
+    static Optional<MomentScript> script(String kind, BattingHand hand, BowlingArm arm, BowlingStyle style,
+                                         Category category, String name) {
         Function<Setup, Made> maker = KINDS.get(kind);
         if (maker == null) {
             return Optional.empty();
         }
         boolean women = category == Category.WOMEN;
         BowlingAttributes bowling = new BowlingAttributes(RATING, arm, style);
-        Player bowler = new Player("Bowler", new BattingAttributes(RATING),
+        Player bowler = new Player(name, new BattingAttributes(RATING),
                 women ? bowling.atWomensSpeed() : bowling);
         Boundary rope = women ? Boundary.round(BOUNDARY_M).forWomen() : Boundary.round(BOUNDARY_M);
         List<Player> fielders = new ArrayList<>(IntStream.rangeClosed(1, 10)

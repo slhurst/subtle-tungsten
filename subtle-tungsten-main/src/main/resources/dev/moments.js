@@ -504,7 +504,8 @@ function start(stage, fetched) {
     const category = document.getElementById("category");
     const cameraChoice = document.getElementById("camera");
     hand.value = query.get("hand") === "left" ? "left" : "right";
-    bowler.value = query.get("bowler") === "spin" ? "SPIN" : query.get("bowler") === "medium" ? "MEDIUM" : "FAST";
+    bowler.value = query.get("bowler") === "spin" ? "SPIN" : query.get("bowler") === "wrist" ? "WRIST"
+            : query.get("bowler") === "medium" ? "MEDIUM" : "FAST";
     arm.value = query.get("arm") === "left" ? "left" : "right";
     category.value = query.get("category") === "women" ? "WOMEN" : "MEN";
     cameraChoice.value = query.get("camera") || "";
@@ -535,7 +536,8 @@ function start(stage, fetched) {
             return "/dev/moments/season/" + SEASON[chosen] + "?seed=" + number(query.get("seed"), 1987);
         }
         return "/dev/moments/script/" + chosen + "?hand=" + hand.value + "&arm=" + arm.value + "&bowler="
-                + bowler.value + "&category=" + category.value;
+                + bowler.value + "&category=" + category.value
+                + (query.has("name") ? "&name=" + encodeURIComponent(query.get("name")) : "");
     };
     // Fetches the director's script of the chosen kind, if it is one of those and hasn't been fetched yet
     const ready = function () {
@@ -555,7 +557,7 @@ function start(stage, fetched) {
         ROPE = dressed ? dressed.ground.boundaryM : 64;
         const made = fetched || (DIRECTED[chosen] ? JSON.parse(JSON.stringify(directed[asked()]))
                 : scriptOf(chosen, { leftHanded: hand.value === "left", leftArm: arm.value === "left",
-                    pace: bowler.value, reach: number(query.get("reach"), 0), salute: query.has("salute") }));
+                    pace: bowler.value === "WRIST" ? "SPIN" : bowler.value, reach: number(query.get("reach"), 0), salute: query.has("salute") }));
         if (!fetched && !DIRECTED[chosen] && category.value === "WOMEN") {
             // The director's are made for the category; a written-out one is a men's until it's told otherwise
             made.cast.category = "WOMEN";

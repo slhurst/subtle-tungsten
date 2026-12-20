@@ -236,7 +236,14 @@ The script is what the Java and the JavaScript agree on, so its shape is fixed h
   its rope and its sky, with everything else `null`, which is the plain ground and the page's own colours. The
   ground is about 100 bytes a stand, so sending it in every script would add a tenth to a fifth to each.
 - **`cast`** is `MomentCast(strikerLeftHanded, bowlerLeftArm, bowlerPace, batting, fielding, category,
-  ballRadiusM)`, with `bowlerPace` one of `FAST`, `MEDIUM` or `SPIN`, which sets the run-up. `category` is `MEN` or
+  ballRadiusM, bowlerAction)`, with `bowlerPace` one of `FAST`, `MEDIUM` or `SPIN`, which sets the run-up.
+  `bowlerAction` is how the bowler's action looks, `BowlerAction(style, armDeg, openness, leap, frontArm, flourish,
+  stoop)`, or `null` for the plain action of the pace: the kind of bowler (`FAST`, `FAST_MEDIUM`, `MEDIUM`,
+  `FINGER_SPIN` or `WRIST_SPIN`), how far the arm is from upright as the ball goes, how chest-on the gather is, how
+  high the bound, how high the leading arm reaches, how much is made of the follow-through and how bent the bowler
+  runs in. The engine models none of it, so `BowlingAction.look` makes it up within what bowlers of the kind do,
+  from the bowler's name, so that a bowler always bowls alike and no two quite alike. Where the ball is let go
+  follows from the arm, and is in the ball's track, so the stage only puts the hand there. `category` is `MEN` or
   `WOMEN`, and draws the players (not the umpires) as men or women; `ballRadiusM` is the ball's size. A script without
   them is a men's (`docs/womens-cricket.md`). `batting` and `fielding` are each a
   `Kit(shirt, trousers, cap, sponsor)` of CSS hex colours, or `null` to take the setting's, as a script from the

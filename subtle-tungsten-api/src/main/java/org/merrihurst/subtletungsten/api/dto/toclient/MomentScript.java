@@ -168,9 +168,10 @@ public record MomentScript(int seed, int durationMs, End end, MomentGround groun
      * @param fielding    what the fielding side wears, likewise
      * @param category    whose game it is, which the players' figures show. The umpires are the same in either
      * @param ballRadiusM how big the ball is, which is a little smaller in the women's game
+     * @param bowlerAction how the bowler looks as they bowl, or {@code null} for the plain action of their pace
      */
     public record MomentCast(boolean strikerLeftHanded, boolean bowlerLeftArm, Pace bowlerPace, Kit batting,
-                             Kit fielding, Category category, double ballRadiusM) {
+                             Kit fielding, Category category, double ballRadiusM, BowlerAction bowlerAction) {
 
         /** A men's ball, 22.4 to 22.9 cm round. */
         public static final double MENS_BALL_RADIUS_M = 0.036;
@@ -179,6 +180,11 @@ public record MomentScript(int seed, int durationMs, End end, MomentGround groun
 
         public MomentCast {
             Objects.requireNonNull(category, "category");
+        }
+
+        public MomentCast(boolean strikerLeftHanded, boolean bowlerLeftArm, Pace bowlerPace, Kit batting,
+                          Kit fielding, Category category, double ballRadiusM) {
+            this(strikerLeftHanded, bowlerLeftArm, bowlerPace, batting, fielding, category, ballRadiusM, null);
         }
 
         /**
@@ -201,8 +207,39 @@ public record MomentScript(int seed, int durationMs, End end, MomentGround groun
          */
         public MomentCast withCategory(Category category) {
             return new MomentCast(strikerLeftHanded, bowlerLeftArm, bowlerPace, batting, fielding, category,
-                    category == Category.WOMEN ? WOMENS_BALL_RADIUS_M : MENS_BALL_RADIUS_M);
+                    category == Category.WOMEN ? WOMENS_BALL_RADIUS_M : MENS_BALL_RADIUS_M, bowlerAction);
         }
+
+        /**
+         * @return the cast with the bowler bowling so
+         */
+        public MomentCast withBowlerAction(BowlerAction bowlerAction) {
+            return new MomentCast(strikerLeftHanded, bowlerLeftArm, bowlerPace, batting, fielding, category,
+                    ballRadiusM, bowlerAction);
+        }
+    }
+
+    /**
+     * How a bowler looks as they bowl, which is their own: no two bowlers' actions are quite alike. Where the ball is
+     * let go follows from it, and is in the ball's track.
+     *
+     * @param style    the kind of bowler, which the pace alone doesn't say: a wrist spinner's action isn't a finger
+     *                 spinner's
+     * @param armDeg   how far the bowling arm is from upright as the ball goes, from 0 for a high arm to round-arm
+     * @param openness how far the bowler's chest is turned to the batter at the gather, from 0 for side-on to 1 for
+     *                 chest-on
+     * @param leap     how high the bowler bounds into the crease, in metres
+     * @param frontArm how high the leading arm reaches at the gather, in metres from the ground
+     * @param flourish how much the bowler makes of the follow-through, from 0 to 1
+     * @param stoop    how far the bowler bends forward running in and at the crease, from 0 for upright to 1
+     */
+    public record BowlerAction(BowlerStyle style, double armDeg, double openness, double leap, double frontArm,
+                               double flourish, double stoop) {
+    }
+
+    /** The kinds of bowler, as the stage draws their actions. */
+    public enum BowlerStyle {
+        FAST, FAST_MEDIUM, MEDIUM, FINGER_SPIN, WRIST_SPIN
     }
 
     /**

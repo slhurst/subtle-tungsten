@@ -193,7 +193,7 @@ class MomentScriptsTest extends MatchFixture {
                 List.copyOf(script.get("ground").propertyNames()));
         assertTrue(script.get("ground").get("stands").isNull());
         assertEquals(List.of("strikerLeftHanded", "bowlerLeftArm", "bowlerPace", "batting", "fielding", "category",
-                "ballRadiusM"), List.copyOf(script.get("cast").propertyNames()));
+                "ballRadiusM", "bowlerAction"), List.copyOf(script.get("cast").propertyNames()));
         assertEquals("MEN", script.get("cast").get("category").asString());
         assertTrue(script.get("cast").get("batting").isNull());
         JsonNode track = script.get("tracks").get(0);

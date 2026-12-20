@@ -146,30 +146,52 @@ export function poseBowler(figure, playing, t) {
     let made = mix(STAND, running(motion.gone / strideOf(playing) * 2 * Math.PI, run), smooth(0, .3, run));
 
     const pace = playing.cast.bowlerPace;
+    // How this bowler's action looks, which a script made up by hand may not say: then it's the plain one of the pace
+    const look = playing.cast.bowlerAction || {
+        style: pace, armDeg: 0, openness: pace === "SPIN" ? .3 : 0, leap: pace === "FAST" ? .24 : pace === "SPIN"
+            ? .03 : .13, frontArm: 1.95, flourish: .5, stoop: .3
+    };
+    const wrist = look.style === "WRIST_SPIN";
+    const round = look.armDeg * Math.PI / 180;
+    // Some run in bent forward and some upright
+    if (run > 0) {
+        made = Object.assign({}, made, { lean: made.lean + (look.stoop - .3) * .5 * run });
+    }
     const slow = pace === "SPIN" ? 1.15 : 1;
     const since = (t - playing.released) / slow;
     const acting = smooth(-600, -400, since) * (1 - smooth(260, 620, since));
     if (acting > 0) {
-        const leap = pace === "FAST" ? .24 : pace === "SPIN" ? .03 : .13;
-        const sideOn = pace === "SPIN" ? -.8 : -1.1;
+        const leap = look.leap;
+        // Side-on, the back is turned to the batter at the gather, and the leading arm reaches up past the head;
+        // chest-on, the chest is to them, and it reaches out towards them
+        const sideOn = -1.35 + 1.15 * look.openness;
         const gather = pose({
-            hip: [0, .9, 0], lean: -.2, twist: sideOn, handL: [.15, 1.95, .3],
-            footR: [-.1, BODY.ankle, -.15], footL: [.1, .5, .45]
+            hip: [0, .9, 0], lean: -.15 - .15 * look.flourish, twist: sideOn,
+            handL: [.15 - .1 * look.openness, look.frontArm, .25 + .35 * look.openness],
+            footR: [-.1, BODY.ankle, -.15], footL: [.1, .32 + 1.2 * leap, .45]
         });
+        // Tall at the crease as the ball goes, braced on the front leg. An arm well round from upright has the
+        // body falling away to the other side
         const landed = pose({
-            hip: [0, .88, .3], lean: .35, twist: .1, roll: -.22, handL: [.27, .95, -.05],
-            footL: [.1, BODY.ankle, .7], footR: [-.1, .2, -.45]
+            hip: [0, .92, .25], lean: .08 + .15 * look.stoop, twist: .1, roll: -.15 - .5 * Math.sin(round),
+            handL: [.27, .95 + .2 * look.openness, -.05], footL: [.1, BODY.ankle, .7], footR: [-.1, .2, -.45]
         });
+        // The follow-through: a quick bowler's carries them down and across, and some make more of it than others.
+        // A wrist spinner's spins them round further than a finger spinner's
         const through = pose({
-            hip: [0, .84, .2], lean: pace === "SPIN" ? .45 : .8, twist: .9, handL: [.3, .9, -.3],
-            footL: [.1, BODY.ankle, -.2], footR: [-.1, .25, .5]
+            hip: [0, .84 - .1 * look.flourish, .2], lean: (pace === "SPIN" ? .2 : .45) + .6 * look.flourish,
+            twist: .5 + .8 * look.flourish + (wrist ? .6 : 0), roll: -.4 * Math.sin(round),
+            handL: [.3, .9, -.3], footL: [.1, BODY.ankle, -.2], footR: [-.1, .25 + .2 * look.flourish, .5]
         });
         const action = keyed([[-320, gather], [0, landed], [280, through]], since);
-        // The bowling arm comes over straight, from down behind the bowler to straight up as the ball goes
+        // The bowling arm comes over from down behind the bowler to as high as the action has it as the ball goes,
+        // which for some is upright and for others a good way round
         const angle = keyedNumber([[-320, -3.05], [-160, -1.66], [0, .14], [160, 2.1], [340, 3.05]], since);
         const shoulder = onBody(action, -BODY.halfShoulders, BODY.shoulder);
         const length = BODY.upperArm + BODY.forearm;
-        let hand = add3(shoulder, [-.05, Math.cos(angle) * length, Math.sin(angle) * length]);
+        const up = Math.cos(angle) * length;
+        let hand = add3(shoulder, [-.05 - Math.sin(round) * Math.abs(up), Math.cos(round) * up,
+            Math.sin(angle) * length]);
         const first = playing.ball ? playing.ball.keys[0] : null;
         if (first) {
             // At the moment it's let go, the hand is where the script's ball starts
