@@ -34,7 +34,7 @@ class EconomyReportTest {
                 Map.of(CountyPyramid.WOMEN_PREMIER, new EconomyReport.Books(5_000_000, 2_000_000, 1_500_000,
                         new EconomyReport.Spread(1.5, 1.25))),
                 Map.of(CountyPyramid.ONE, new EconomyReport.Holdings(2_000_000, 9_000_000, 12_000, 20_000, 500_000,
-                        1_800_000, 400_000, 900_000, 0)));
+                        1_800_000, 400_000, 900_000, 0, 2_000_000)));
     }
 
     private static EconomyReport report(double wageGrowth, double topIncome, EconomyReport.Shares shares,

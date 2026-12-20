@@ -174,9 +174,31 @@ public record EconomyReport(List<Career> careers) {
      * @param bestPaid      a club's mean highest wage, at the season's end
      * @param topWage       the division's highest wage
      * @param dividends     a club's mean dividend to its owners in the season
+     * @param keptBalance   the middle club's balance with every dividend it has paid in the career added back, which is
+     *                      about what a club that did its business as the computer does would hold if its owners took
+     *                      nothing, as the user's don't. It's the most such a club could hold, since a bigger balance
+     *                      raises its board's budget and with it what the club spends on wages
      */
     public record Holdings(double medianBalance, double topBalance, double meanCapacity, double topCapacity,
-                           double building, double staff, double bestPaid, double topWage, double dividends) {
+                           double building, double staff, double bestPaid, double topWage, double dividends,
+                           double keptBalance) {
+    }
+
+    /**
+     * The user's club in a season. The runner makes no choices for it, so it does no business in the market, builds
+     * nothing, keeps its staff at what they were and pays its owners nothing: the books of a user who leaves the money
+     * alone.
+     *
+     * @param balance    after the winter
+     * @param income     operating income
+     * @param wages      the wage bill paid in the season
+     * @param net        income less everything spent, as {@link Season#net} counts it
+     * @param wageBudget the board's budget at the season's end
+     * @param wageBill   the wages of its contracts at the season's end
+     * @param players    the players under contract to it then
+     */
+    public record UserClub(Division division, long balance, double income, double wages, double net, long wageBudget,
+                           long wageBill, int players) {
     }
 
     /**
@@ -209,9 +231,17 @@ public record EconomyReport(List<Career> careers) {
                              int signingClubs, int computerClubs) {
     }
 
-    public record Career(long seed, List<Season> seasons) {
+    /**
+     * @param user the user's club in each season, in order, or none where it wasn't seen
+     */
+    public record Career(long seed, List<Season> seasons, List<UserClub> user) {
         public Career {
             seasons = List.copyOf(seasons);
+            user = List.copyOf(user);
+        }
+
+        public Career(long seed, List<Season> seasons) {
+            this(seed, seasons, List.of());
         }
     }
 
@@ -488,12 +518,45 @@ public record EconomyReport(List<Career> careers) {
             }
             out.append('\n');
         }
-        out.append(String.format(Locale.ROOT, "%s balance after each winter, the median and the richest (£m):%n",
-                CountyPyramid.ONE.label()));
+        out.append(String.format(Locale.ROOT, "%s balance after each winter, the median and the richest, and the"
+                + " median with its dividends added back (£m):%n", CountyPyramid.ONE.label()));
         for (int season = 0; season < years; season++) {
-            out.append(String.format(Locale.ROOT, "  %2d %6.1f / %6.1f%n", season + 1,
+            out.append(String.format(Locale.ROOT, "  %2d %6.1f / %6.1f  kept %6.1f%n", season + 1,
                     holding(Holdings::medianBalance, CountyPyramid.ONE, season, season + 1) / 1e6,
-                    holding(Holdings::topBalance, CountyPyramid.ONE, season, season + 1) / 1e6));
+                    holding(Holdings::topBalance, CountyPyramid.ONE, season, season + 1) / 1e6,
+                    holding(Holdings::keptBalance, CountyPyramid.ONE, season, season + 1) / 1e6));
+        }
+        out.append("Per division, the median club's balance with its dividends added back, by third of the career (£m):\n");
+        for (Division division : CountyPyramid.PYRAMID.of(Category.MEN)) {
+            if (!division.professional() || holding(Holdings::meanCapacity, division, 0, years) == 0) {
+                continue;
+            }
+            out.append(String.format(Locale.ROOT, "  %-22s", division.label()));
+            for (int part = 0; part < 3; part++) {
+                int from = part * third;
+                int to = part == 2 ? years : from + third;
+                out.append(String.format(Locale.ROOT, "  %8.1f", holding(Holdings::keptBalance, division, from, to) / 1e6));
+            }
+            out.append('\n');
+        }
+    }
+
+    private void user(StringBuilder out) {
+        if (careers.stream().allMatch(c -> c.user().isEmpty())) {
+            return;
+        }
+        out.append("The user's club, left alone (no business, building or dividends): each season's division, balance"
+                + " after the winter, income / wages / net, and its wage bill against the board's budget (£k), and"
+                + " its players:\n");
+        for (Career career : careers) {
+            out.append(String.format(Locale.ROOT, "  career %d%n", career.seed()));
+            for (int i = 0; i < career.user().size(); i++) {
+                UserClub club = career.user().get(i);
+                out.append(String.format(Locale.ROOT,
+                        "    %2d %-22s %,12d  %,11.0f / %,11.0f / %,11.0f  bill %,7d of %,7d  players %d%n", i + 1,
+                        club.division().label(), club.balance(), club.income(), club.wages(), club.net(),
+                        club.wageBill() / 1000, club.wageBudget() / 1000, club.players()));
+            }
         }
     }
 
@@ -556,6 +619,7 @@ public record EconomyReport(List<Career> careers) {
             }
         }
         holdings(out);
+        user(out);
         women(out);
         List<Season> seasons = everySeason();
         out.append(String.format(Locale.ROOT, "Free agents as good as a typical Division Three player: %.0f at pre-season, %.0f at mid-season"

@@ -174,7 +174,14 @@ public final class EconomyRunner {
     private record Seen(int season, double meanWage, Map<Integer, Division> divisions, Map<Integer, Division> women,
                         EconomyReport.Shares shares, Honour honour, int loans, double headroom,
                         Map<Integer, Double> popularity, Map<Integer, Long> balances, Map<Integer, Integer> capacities,
-                        Map<Integer, Long> bestPaid) {
+                        Map<Integer, Long> bestPaid, UserSeen user) {
+    }
+
+    /**
+     * What was seen of the user's club at a season's end, before its ledger was finished.
+     */
+    private record UserSeen(int clubId, Division division, long balance, long wageBudget, long wageBill,
+                            int players) {
     }
 
     /**
@@ -211,14 +218,48 @@ public final class EconomyRunner {
                         shares(beforeLastWeek, lastWeek),
                         career.competition().honours().getLast(), beforeLastWeek.market().loans().size(),
                         headroom(beforeLastWeek), popularity(beforeLastWeek), balances(career),
-                        capacities(career), bestPaid(beforeLastWeek)));
+                        capacities(career), bestPaid(beforeLastWeek), user(beforeLastWeek, career)));
             }
         }
         List<EconomyReport.Season> played = new ArrayList<>();
+        List<EconomyReport.UserClub> user = new ArrayList<>();
         for (int i = 0; i < seasons; i++) {
             played.add(season(seen.get(i), i + 1, ledgers, freeAgents.of(seen.get(i).season())));
+            UserSeen club = seen.get(i).user();
+            if (club != null) {
+                Map<LedgerLine, Long> lines = ledgers.bySeason.getOrDefault(seen.get(i).season(), Map.of())
+                        .getOrDefault(club.clubId(), Map.of());
+                user.add(new EconomyReport.UserClub(club.division(), club.balance(),
+                        lines.entrySet().stream().filter(e -> OPERATING_INCOME.contains(e.getKey()))
+                                .mapToLong(Map.Entry::getValue).sum(),
+                        -lines.getOrDefault(LedgerCategory.WAGES, 0L),
+                        lines.entrySet().stream().filter(e -> !EXCLUDED_FROM_NET.contains(e.getKey()))
+                                .mapToLong(Map.Entry::getValue).sum(),
+                        club.wageBudget(), club.wageBill(), club.players()));
+            }
         }
-        return new EconomyReport.Career(seed, played);
+        return new EconomyReport.Career(seed, played, user);
+    }
+
+    /**
+     * @param end   the career in the season's last week, whose market still holds the season's budgets
+     * @param after the career once the season has rolled over, whose balances are after the winter
+     * @return the user's club as the season left it, or null if there's none
+     */
+    private static UserSeen user(org.merrihurst.career.Career end, org.merrihurst.career.Career after) {
+        if (end.userClub().isEmpty()) {
+            return null;
+        }
+        int club = end.userClub().getAsInt();
+        Division division = end.competition().divisions().get(club);
+        var state = end.market().clubs().stream().filter(c -> c.clubId() == club).findFirst();
+        var finances = after.money().finances().get(club);
+        if (division == null || state.isEmpty() || finances == null) {
+            return null;
+        }
+        List<Contract> contracts = end.market().contracts().stream().filter(c -> c.clubId() == club).toList();
+        return new UserSeen(club, division, finances.balance(), state.get().wageBudget(),
+                contracts.stream().mapToLong(Contract::annualWage).sum(), contracts.size());
     }
 
     private static Map<Integer, Long> balances(org.merrihurst.career.Career career) {
@@ -416,6 +457,8 @@ public final class EconomyRunner {
                 return;
             }
             List<Long> balances = members.stream().map(c -> seen.balances().getOrDefault(c, 0L)).sorted().toList();
+            List<Long> kept = members.stream().map(c -> seen.balances().getOrDefault(c, 0L)
+                    - dividendsSoFar(ledgers, c, seen.season())).sorted().toList();
             holdings.put(division, new EconomyReport.Holdings(balances.get(balances.size() / 2), balances.getLast(),
                     members.stream().mapToInt(c -> seen.capacities().getOrDefault(c, 0)).average().orElse(0),
                     members.stream().mapToInt(c -> seen.capacities().getOrDefault(c, 0)).max().orElse(0),
@@ -424,7 +467,7 @@ public final class EconomyRunner {
                             LedgerCategory.GROUND_STAFF, LedgerCategory.GROUNDSPERSON),
                     members.stream().mapToLong(c -> seen.bestPaid().getOrDefault(c, 0L)).average().orElse(0),
                     members.stream().mapToLong(c -> seen.bestPaid().getOrDefault(c, 0L)).max().orElse(0),
-                    -mean(members, ledger, LedgerCategory.DIVIDEND)));
+                    -mean(members, ledger, LedgerCategory.DIVIDEND), kept.get(kept.size() / 2)));
         });
         Map<Division, EconomyReport.Books> women = womensBooks(seen,
                 ledgers.womenBySeason.getOrDefault(seen.season(), Map.of()));
@@ -447,6 +490,25 @@ public final class EconomyRunner {
                 seen.loans(), seen.headroom(), freeAgency, income,
                 wages, net, seen.shares(), under, seen.divisions().size(), seen.honour().champions(), promoted, relegated, spread,
                 sources, women, holdings);
+    }
+
+    /**
+     * @return what a club has paid its owners in the career up to the end of a season, as a ledger's sum: negative
+     */
+    private static long dividendsSoFar(Ledgers ledgers, int club, int season) {
+        long paid = 0;
+        for (var entry : ledgers.bySeason.entrySet()) {
+            if (entry.getKey() <= season) {
+                paid += entry.getValue().getOrDefault(club, Map.of()).getOrDefault(LedgerCategory.DIVIDEND, 0L);
+            }
+        }
+        // A women's side's share is posted to its own lines, but the club's balance holds it too
+        for (var entry : ledgers.womenBySeason.entrySet()) {
+            if (entry.getKey() <= season) {
+                paid += entry.getValue().getOrDefault(club, Map.of()).getOrDefault(LedgerCategory.DIVIDEND, 0L);
+            }
+        }
+        return paid;
     }
 
     /**
