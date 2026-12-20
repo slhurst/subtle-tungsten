@@ -551,7 +551,7 @@ function renderScorecard(sc) {
         return $("<tr>").append(
             playerCell(b.name, "batting", "fw-semibold"), cell(b.dismissal, "text-body-secondary small"),
             cell(b.runs, "text-end fw-semibold"), cell(b.balls, "text-end"),
-            cell(b.fours, "text-end"), cell(b.sixes, "text-end"));
+            cell(b.fours, "text-end"), cell(b.sixes, "text-end"), cell(b.strikeRate, "text-end"));
     }));
     $("#extrasDetail").text(sc.extras.detail);
     $("#extrasTotal").text(sc.extras.total);
@@ -563,7 +563,7 @@ function renderScorecard(sc) {
         }
         return $("<tr>").append(
             bowler, cell(b.overs, "text-end"), cell(b.maidens, "text-end"),
-            cell(b.runs, "text-end"), cell(b.wickets, "text-end fw-semibold"));
+            cell(b.runs, "text-end"), cell(b.wickets, "text-end fw-semibold"), cell(b.economy, "text-end"));
     }));
     $("#scorecard").removeClass("hidden");
 }

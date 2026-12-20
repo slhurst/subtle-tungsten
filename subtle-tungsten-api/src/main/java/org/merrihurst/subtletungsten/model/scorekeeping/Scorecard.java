@@ -22,15 +22,33 @@ public record Scorecard(String battingTeamName, String bowlingTeamName, int runs
                         String runsPerOver, List<Batter> batters, List<String> didNotBat, Extras extras,
                         List<Bowler> bowlers, boolean declared, String lead) {
 
-    public record Batter(String name, String dismissal, int runs, int balls, int fours, int sixes) {
+    /**
+     * @param strikeRate the runs scored per hundred balls faced, worked out up front so that it reaches the page in
+     *                   the JSON as well as in the templates: see {@link #formatStrikeRate(int, int)}
+     */
+    public record Batter(String name, String dismissal, int runs, int balls, int fours, int sixes, String strikeRate) {
+        public Batter(String name, String dismissal, int runs, int balls, int fours, int sixes) {
+            this(name, dismissal, runs, balls, fours, sixes, formatStrikeRate(runs, balls));
+        }
     }
 
     /**
+     * @param economy the runs conceded per over, worked out up front as the strike rate is: see
+     *                {@link #formatRunsPerOver(int, int, int)}
      * @param injured whether they broke down in the innings, so bowl no more in the match
      */
-    public record Bowler(String name, String overs, int maidens, int runs, int wickets, boolean injured) {
+    public record Bowler(String name, String overs, int maidens, int runs, int wickets, String economy,
+                         boolean injured) {
+        /**
+         * Figures from six-ball overs, as the hundred's aren't.
+         */
         public Bowler(String name, String overs, int maidens, int runs, int wickets) {
-            this(name, overs, maidens, runs, wickets, false);
+            this(name, overs, maidens, runs, wickets, formatRunsPerOver(runs, balls(overs)), false);
+        }
+
+        private static int balls(String overs) {
+            String[] parts = overs.split("\\.");
+            return Integer.parseInt(parts[0]) * BALLS_PER_OVER + (parts.length > 1 ? Integer.parseInt(parts[1]) : 0);
         }
     }
 
@@ -89,6 +107,14 @@ public record Scorecard(String battingTeamName, String bowlingTeamName, int runs
      */
     public static String formatRunsPerOver(int runs, int balls, int ballsPerOver) {
         return balls == 0 ? "-" : String.format(Locale.ROOT, "%.2f", runs * (double) ballsPerOver / balls);
+    }
+
+    /**
+     * @return the runs scored per hundred balls faced, to two decimal places, e.g. {@code 125.00} for 5 runs off 4
+     * balls, or {@code -} if no balls have been faced
+     */
+    public static String formatStrikeRate(int runs, int balls) {
+        return balls == 0 ? "-" : String.format(Locale.ROOT, "%.2f", runs * 100.0 / balls);
     }
 
     /**
@@ -231,7 +257,7 @@ public record Scorecard(String battingTeamName, String bowlingTeamName, int runs
         List<Bowler> bowlers = new ArrayList<>();
         Set<String> injured = innings.getUnfit().stream().map(Player::name).collect(Collectors.toSet());
         bowling.forEach((name, f) -> bowlers.add(new Bowler(name, formatOvers(f[0], ballsPerOver), f[1], f[2], f[3],
-                injured.contains(name))));
+                formatRunsPerOver(f[2], f[0], ballsPerOver), injured.contains(name))));
 
         return new Scorecard(innings.getBattingTeam().name(), innings.getBowlingTeam().name(),
                 innings.getRuns(), innings.getWickets(), formatOvers(totalBalls, ballsPerOver),

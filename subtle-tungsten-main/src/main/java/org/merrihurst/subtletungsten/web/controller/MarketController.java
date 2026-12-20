@@ -9,6 +9,7 @@ import org.merrihurst.career.Scouting;
 import org.merrihurst.career.UserMarket;
 import org.merrihurst.career.WomensSeason;
 import org.merrihurst.career.market.PersonalTerms;
+import org.merrihurst.career.market.TransferWindow;
 import org.merrihurst.career.market.Verdict;
 import org.merrihurst.career.model.Contract;
 import org.merrihurst.career.sport.StatBook;
@@ -432,11 +433,23 @@ public class MarketController {
     }
 
     static String windowText(Career career) {
-        return UserMarket.window(career).map(w -> switch (w) {
+        return windowText(career.week());
+    }
+
+    /**
+     * @return what the transfer window allows in the week, as the user's market does
+     */
+    static String windowText(int week) {
+        return TransferWindow.at(week).map(w -> switch (w) {
             case PRE_SEASON -> "The pre-season window is open. It shuts when the first week is played";
-            case MID_SEASON -> career.week() >= 13 ? "The mid-season window is in its last week"
+            case MID_SEASON -> TransferWindow.closing(week) ? "The mid-season window is in its last week"
                     : "The mid-season window is open. It shuts after week 13";
-        }).orElse("The transfer window is shut: it reopens in week 12. Free agents can be signed at any time");
+        }).orElse((TransferWindow.latest(week) == TransferWindow.MID_SEASON
+                // Past the mid-season window, the next is the coming winter's, not this season's week 12
+                ? "The mid-season window shut after week 13. The transfer window reopens in the pre-season"
+                : "The transfer window is shut until the mid-season window opens in week "
+                        + TransferWindow.MID_SEASON_OPENS)
+                + ". Free agents can be signed at any time");
     }
 
     private Found found(StatBook book, UserMarket.Listing l) {
