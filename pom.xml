@@ -187,6 +187,30 @@
                 </plugins>
             </build>
         </profile>
+        <!-- With the tests skipped there's no coverage data, and career-core's check in the main module would fail
+             reading it rather than skip, so a build without tests leaves coverage out. -->
+        <profile>
+            <id>no-tests</id>
+            <activation>
+                <property>
+                    <name>skipTests</name>
+                </property>
+            </activation>
+            <properties>
+                <jacoco.skip>true</jacoco.skip>
+            </properties>
+        </profile>
+        <profile>
+            <id>no-test-compile</id>
+            <activation>
+                <property>
+                    <name>maven.test.skip</name>
+                </property>
+            </activation>
+            <properties>
+                <jacoco.skip>true</jacoco.skip>
+            </properties>
+        </profile>
         <!-- PIT mutation testing of the rule packages, on demand: see docs/mutation-testing.md. It's bound to
              process-test-classes so that running that phase runs it without the ordinary tests first. -->
         <profile>
