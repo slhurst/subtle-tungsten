@@ -70,6 +70,39 @@ class ScorecardTest {
         assertEquals("1", scorecard.bowlers().get(0).overs());
         assertEquals("0.3", scorecard.bowlers().get(1).overs());
         assertEquals(0, scorecard.bowlers().get(1).maidens());
+        assertEquals("6.00", scorecard.bowlers().get(0).economy());
+        assertEquals("0.00", scorecard.bowlers().get(1).economy());
+        assertEquals("66.67", scorecard.batters().get(0).strikeRate());
+        assertEquals("-", scorecard.batters().get(1).strikeRate(), "the non-striker has faced nothing");
+    }
+
+    @Test
+    void strikeRateIsRunsPerHundredBallsToTwoPlaces() {
+        assertEquals("-", Scorecard.formatStrikeRate(0, 0));
+        assertEquals("0.00", Scorecard.formatStrikeRate(0, 5));
+        assertEquals("125.00", Scorecard.formatStrikeRate(5, 4));
+        assertEquals("33.33", Scorecard.formatStrikeRate(1, 3));
+    }
+
+    @Test
+    void economyGoesByTheFormatsOvers() {
+        Team batting = team("A", 1);
+        Team bowling = team("B", 2);
+        Player batter = batting.players().get(0);
+        ImmutableList.Builder<BallResult> balls = ImmutableList.builder();
+        for (int i = 0; i < 5; i++) {
+            balls.add(new BallResult(2, false, batter, null));
+        }
+        Innings innings = new Innings(bowling, batting, overs -> false, MatchType.HUNDRED);
+        innings.addOver(new Over(bowling.players().get(0), balls.build(), batter, batting.players().get(1)));
+
+        assertEquals("10.00", Scorecard.of(innings).bowlers().getFirst().economy(), "ten off a five-ball over");
+    }
+
+    @Test
+    void figuresFromSixBallOversWorkOutTheirEconomy() {
+        assertEquals("7.50", new Scorecard.Bowler("A", "2", 0, 15, 1).economy());
+        assertEquals("6.00", new Scorecard.Bowler("A", "2.3", 0, 15, 1).economy());
     }
 
     @Test

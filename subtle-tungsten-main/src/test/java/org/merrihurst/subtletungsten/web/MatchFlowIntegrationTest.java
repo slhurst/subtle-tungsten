@@ -117,7 +117,8 @@ class MatchFlowIntegrationTest {
 
     private static final Pattern BOWLER_OPTION = Pattern.compile("name=\"bowler\" value=\"([^\"]+)\"");
     private static final Pattern BOWLERS_WICKETS =
-            Pattern.compile("<td class=\"text-end fw-semibold\">[1-9]\\d*</td>\\s*</tr>");
+            Pattern.compile("<td class=\"text-end fw-semibold\">[1-9]\\d*</td>\\s*"
+                    + "<td class=\"text-end\">[\\d.-]+</td>\\s*</tr>");
 
     @LocalServerPort
     int port;

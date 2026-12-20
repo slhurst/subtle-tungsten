@@ -14,7 +14,7 @@
         <table class="table table-sm mb-0 align-middle scorecard">
             <thead>
             <tr class="text-body-secondary small">
-                <th>Batter</th><th></th><th class="text-end">R</th><th class="text-end">B</th><th class="text-end">4s</th><th class="text-end">6s</th>
+                <th>Batter</th><th></th><th class="text-end">R</th><th class="text-end">B</th><th class="text-end">4s</th><th class="text-end">6s</th><th class="text-end"><abbr title="Strike rate">SR</abbr></th>
             </tr>
             </thead>
             <tbody>
@@ -26,6 +26,7 @@
                 <td class="text-end">{{balls}}</td>
                 <td class="text-end">{{fours}}</td>
                 <td class="text-end">{{sixes}}</td>
+                <td class="text-end">{{strikeRate}}</td>
             </tr>
             {{/batters}}
             </tbody>
@@ -35,7 +36,7 @@
                 <td class="fw-semibold">Extras</td>
                 <td class="text-body-secondary small">{{detail}}</td>
                 <td class="text-end fw-semibold">{{total}}</td>
-                <td colspan="3"></td>
+                <td colspan="4"></td>
             </tr>
             {{/extras}}
             </tfoot>
@@ -48,7 +49,7 @@
         <table class="table table-sm mb-0 align-middle scorecard">
             <thead>
             <tr class="text-body-secondary small">
-                <th>Bowler ({{bowlingTeamName}})</th><th class="text-end">O</th><th class="text-end">M</th><th class="text-end">R</th><th class="text-end">W</th>
+                <th>Bowler ({{bowlingTeamName}})</th><th class="text-end">O</th><th class="text-end">M</th><th class="text-end">R</th><th class="text-end">W</th><th class="text-end"><abbr title="Economy rate">Econ</abbr></th>
             </tr>
             </thead>
             <tbody>
@@ -59,6 +60,7 @@
                 <td class="text-end">{{maidens}}</td>
                 <td class="text-end">{{runs}}</td>
                 <td class="text-end fw-semibold">{{wickets}}</td>
+                <td class="text-end">{{economy}}</td>
             </tr>
             {{/bowlers}}
             </tbody>
