@@ -34,7 +34,8 @@ public record TierEconomics(double crowdFactor, long ticketPrice, long centralMo
     // Sponsors and concessions were cut in the top three divisions when the owners stopped taking dividends from the
     // computer clubs, so that a typical club earns less than it can spend and a rich one's balance levels off, as it
     // would grow for ever otherwise (see docs/league.md, "Where the money goes"). Sponsors were cut most, as they pay
-    // the square of a club's popularity and so are most of what the richest clubs have to spare.
+    // the square of a club's popularity and so are most of what the richest clubs have to spare. Division Two now takes
+    // what Division Three does from both, rather than less, as a cut below a lower division's would make no sense.
     private static final TierEconomics ONE = new TierEconomics(1, 25, 600_000, 100_000, 400_000,
             12_000, 4.5, 1.8, 90, 360_000, 2_500_000, 10_000_000);
     private static final TierEconomics TWO = new TierEconomics(0.65, 20, 1_100_000, 20_000, 150_000,

@@ -306,7 +306,8 @@ public class MarketController {
         long percent = Math.round((wealth - 1) * 100);
         return percent <= 0 ? null
                 : "Everyone knows what you have in the bank: players ask you " + percent
-                + "% more in wages than they ask most clubs, and clubs ask " + percent + "% more for their players.";
+                + "% more in wages than they ask most clubs, your own players included when they renew, and clubs ask "
+                + percent + "% more for their players.";
     }
 
     /**

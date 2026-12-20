@@ -271,5 +271,7 @@ class DevelopmentTest {
             step = gain;
         }
         assertTrue(Development.facilities(100) < 1.225 + 1e-9);
+        double far = Development.facilities(1_000);
+        assertTrue(Double.isFinite(far) && far >= Development.facilities(best), "a standard nobody reaches still helps");
     }
 }

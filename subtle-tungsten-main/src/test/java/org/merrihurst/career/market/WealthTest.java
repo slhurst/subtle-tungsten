@@ -66,4 +66,18 @@ class WealthTest {
         assertEquals(PlayerValuation.roundToHundred(book.askingPrice(star.id()) * premium),
                 book.askingPrice(star.id(), 2));
     }
+
+    @Test
+    void aRichClubInALowerDivisionIsAskedForItsRichesOnTopOfTheStepDown() {
+        MarketWorld world = new MarketWorld().club(1, CountyPyramid.ONE).club(2, CountyPyramid.TWO)
+                .club(3, CountyPyramid.TWO);
+        LeaguePlayer player = world.signed(1, Role.BATTER, 70, 26);
+        world.clubs.set(2, new MarketClub(3, CountyPyramid.TWO, world.clubs.get(2).wageBudget(),
+                seasons(Wealth.FREE_SEASONS + 1, CountyPyramid.TWO), false));
+        MarketBook book = world.open(0);
+
+        long plain = book.goingRate(player.id(), 2).annualWage();
+        long rich = book.goingRate(player.id(), 3).annualWage();
+        assertEquals(plain * (1 + Wealth.PER_SEASON), rich, 200);
+    }
 }

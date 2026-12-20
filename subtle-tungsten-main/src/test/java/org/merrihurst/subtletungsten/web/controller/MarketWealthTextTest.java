@@ -16,6 +16,7 @@ class MarketWealthTextTest {
     @Test
     void aRichClubIsToldHowMuchMoreItsAsked() {
         assertEquals("Everyone knows what you have in the bank: players ask you 35% more in wages than they ask most"
-                + " clubs, and clubs ask 35% more for their players.", MarketController.wealthText(1.35));
+                + " clubs, your own players included when they renew, and clubs ask 35% more for their players.",
+                MarketController.wealthText(1.35));
     }
 }
