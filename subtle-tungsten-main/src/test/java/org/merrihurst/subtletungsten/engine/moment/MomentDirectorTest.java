@@ -906,6 +906,11 @@ class MomentDirectorTest {
                     Keyframe out = at(script, nonStrikerOut ? "nonStriker" : "striker", stumps.t());
                     double shortBy = 8.84 - out.z() * end;
                     assertTrue(shortBy >= 1.5 - MILLIMETRE && shortBy <= 1.8 + MILLIMETRE, "short by " + shortBy);
+                    // The replay side on ends with them still short, or they'd look in
+                    MomentScript.CameraShot sideOn = script.shots().getLast();
+                    assertEquals(MomentScript.CameraKind.SIDE_ON, sideOn.kind());
+                    Keyframe replayed = at(script, nonStrikerOut ? "nonStriker" : "striker", sideOn.toMs());
+                    assertTrue(8.84 - replayed.z() * end > 0.5, "short by " + (8.84 - replayed.z() * end) + " at the end");
                     assertEquals(strikersEnd ? "squareLegUmpire" : "umpire", cue(script, CueKind.FINGER).actor());
                     assertTrue(cue(script, CueKind.CELEBRATE).t() > cue(script, CueKind.FINGER).t());
                     // The fielder has the ball where they gathered it until they throw it
