@@ -227,8 +227,11 @@ final class Scoring {
                 .map(e -> new InningsScore.Bowling(idOf(e.getKey(), players), e.getKey().name(), e.getValue()[0],
                         e.getValue()[1], e.getValue()[2]))
                 .toList();
-        String first = innings.getBattingTeam().players().getFirst().name();
-        return new InningsScore(clubs.getOrDefault(first, 0), innings.getRuns(), innings.getWickets(), balls,
+        // A concussion replacement takes a batter's place in the side but isn't in the XI the clubs were told apart by,
+        // so the side is known by the first of its players who is
+        int club = innings.getBattingTeam().players().stream().map(p -> clubs.get(p.name()))
+                .filter(java.util.Objects::nonNull).findFirst().orElse(0);
+        return new InningsScore(club, innings.getRuns(), innings.getWickets(), balls,
                 innings.isDeclared(), batters, bowlers, partnerships.stands().stream()
                 .map(s -> new InningsScore.Partnership(s.wicket(), s.runs(), idOf(s.first(), players),
                         s.first().name(), idOf(s.second(), players), s.second().name(), s.unbroken()))
