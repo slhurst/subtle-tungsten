@@ -63,6 +63,9 @@ class ScorebookPropertiesTest {
         int ballsPerOver = innings.getMatchType().ballsPerOver();
         assertEquals(balls.stream().mapToInt(BallResult::runs).sum(), innings.getRuns(), "runs");
         assertEquals(balls.stream().filter(BallResult::wicket).count(), innings.getWickets(), "wickets");
+        // What the innings keeps of its finished overs is what the engine reads in place of adding them up again
+        assertEquals(innings.getOvers().stream().flatMap(over -> over.ballResults().stream())
+                .mapToInt(BallResult::runs).sum(), innings.getRunsInFinishedOvers(), "runs in finished overs");
         assertTrue(innings.getWickets() <= 10, () -> innings.getWickets() + " wickets");
         assertEquals(balls.size(), innings.ballsBowled(innings.getPartOver()));
         assertTrue(innings.getOvers().size() <= innings.getMaxOvers(), "too many overs");
