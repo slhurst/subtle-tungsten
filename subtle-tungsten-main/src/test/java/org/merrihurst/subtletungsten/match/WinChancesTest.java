@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.match;
 
+import com.google.common.collect.ImmutableList;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.career.model.CompetitionFormat;
 import org.merrihurst.career.model.Fixture;
@@ -121,6 +122,93 @@ class WinChancesTest {
             assertTrue(report.points().stream().allMatch(p -> p.win() + p.draw() + p.loss() == 100));
             assertNotNull(report.turningPoint());
         }
+    }
+
+    /**
+     * @return the finished match as it stood with one of its inningses still in progress, after some of its overs
+     */
+    private static Match inProgress(Match match, int innings, int overs) {
+        List<Innings> inningses = new ArrayList<>(match.inningses().subList(0, innings));
+        inningses.add(match.inningses().get(innings).copyAt(overs, null, _ -> false));
+        return new Match(match.id(), ImmutableList.copyOf(inningses), match.playerTeam(), match.opposingTeam(),
+                match.type(), match.toss(), match.weather(), match.surface(), match.fitness(), match.ground(),
+                match.category(), match.reserves());
+    }
+
+    private static int balls(Innings innings, int overs) {
+        return innings.getOvers().stream().limit(overs).mapToInt(o -> o.ballResults().size()).sum();
+    }
+
+    @Test
+    void warmingWorksOutThePointsOfTheOversPlayed() {
+        Match match = inProgress(match(CricketFormats.T20, 3), 1, 7);
+        Innings first = match.inningses().getFirst();
+        Innings chase = match.inningses().get(1);
+        assertFalse(chances.known(match, 0, 0));
+
+        chances.warm(match).join();
+
+        assertTrue(chances.known(match, 0, 0));
+        assertTrue(chances.known(match, 0, balls(first, 3)));
+        assertTrue(chances.known(match, 0, balls(first)), "the end of a finished innings");
+        assertTrue(chances.known(match, 1, balls(chase, 7)), "the latest over");
+    }
+
+    @Test
+    void aPositionIsStillKnownOnceMoreHasBeenBowled() {
+        Match finished = match(CricketFormats.T20, 3);
+        Innings chase = finished.inningses().get(1);
+        chances.warm(inProgress(finished, 1, 7)).join();
+
+        Match later = inProgress(finished, 1, 9);
+
+        assertTrue(chances.known(later, 1, balls(chase, 7)));
+        assertTrue(chances.known(finished, 1, balls(chase, 7)));
+        assertFalse(chances.known(later, 1, balls(chase, 9)));
+    }
+
+    @Test
+    void warmingLeavesOutWhatMorePlayWouldMove() {
+        Match match = inProgress(match(CricketFormats.FOUR_DAY, 5), 0, 15);
+        Innings first = match.inningses().getFirst();
+
+        chances.warm(match).join();
+
+        assertTrue(chances.known(match, 0, balls(first, WinChances.MULTI_DAY_OVERS)));
+        assertTrue(chances.known(match, 0, balls(first, 4)), "an over of the only stretch, where the turning point is");
+        assertFalse(chances.known(match, 0, balls(first, 15)), "the chart will have no point here once more is bowled");
+    }
+
+    @Test
+    void warmingAFinishedMatchLeavesItsReportNothingToWorkOut() {
+        Match match = match(CricketFormats.T20, 3);
+        int last = match.inningses().size() - 1;
+
+        chances.warm(match).join();
+
+        assertTrue(chances.known(match, last, balls(match.inningses().get(last))));
+        assertTrue(chances.known(match, 0, balls(match.inningses().getFirst(), 1)));
+        ChanceReport report = chances.report(match);
+        assertEquals(report, new WinChances(8).report(match), "as one that was never warmed");
+    }
+
+    @Test
+    void onceTheAppIsStoppingWarmingDoesNothingAndNeverFails() {
+        Match match = match(CricketFormats.T20, 3);
+        WinChances stopping = new WinChances(8);
+        stopping.shutDown();
+
+        assertTrue(stopping.warm(match).isDone());
+        assertTrue(stopping.warm(match).isDone(), "it isn't left waiting for a turn that won't come");
+        assertFalse(stopping.known(match, 0, 0));
+    }
+
+    @Test
+    void switchedOffNothingIsWarmed() {
+        Match match = match(CricketFormats.T20, 3);
+
+        assertTrue(WinChances.NONE.warm(match).isDone());
+        assertFalse(WinChances.NONE.known(match, 0, 0));
     }
 
     @Test

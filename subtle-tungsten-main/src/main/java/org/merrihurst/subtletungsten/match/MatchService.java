@@ -536,6 +536,11 @@ public class MatchService {
         // The innings' lock has been released by now
         if (reply instanceof Reply.InPlay || reply instanceof Reply.InningsComplete) {
             save(clientId, matchId);
+            // So that the chart of the chances has less to work out when it's asked for, most of all at the end
+            Match played = matchRepository.getMatch(clientId, matchId);
+            if (played != null) {
+                chances.warm(played);
+            }
         }
         return withSaveWarning(clientId, reply);
     }
