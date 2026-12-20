@@ -39,7 +39,7 @@ public interface Conditioning {
      * Carries a played fixture into the form, tiredness and appearances of those who took part. Injuries aren't drawn
      * here; see {@link #injuries}, which comes next.
      * <p>
-     * Only those who took part are returned, for the career to put among the rest: it keeps a condition for every
+     * Only those who took part are returned, for the career to put among the rest ({@code putAll}): it keeps a condition for every
      * player in the world, and copying them all for each fixture took longer than a week's other rules together.
      *
      * @param players       the players who took part, by id, and any others
@@ -59,7 +59,8 @@ public interface Conditioning {
      * @param conditions      everyone's, with what {@link #afterFixture} returned put among them
      * @param injuredInMatch  the ids of those the fixture itself hurt, who are out for a spell and not drawn for again
      * @param medicalSpending each club's, by club id; a club not listed spends nothing
-     * @return the conditions of those hurt, now out of action, and of nobody else
+     * @return the conditions of those hurt, now out of action, and of nobody else, to be put among the rest
+     *         ({@code putAll}) as {@link #afterFixture}'s are
      */
     Map<Integer, PlayerCondition> injuries(Map<Integer, PlayerCondition> conditions,
                                            Map<Integer, LeaguePlayer> players, FixtureResult result,

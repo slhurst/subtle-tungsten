@@ -66,8 +66,8 @@ public final class AfterFixture {
             if (player == null) {
                 throw new IllegalArgumentException("No player " + performance.playerId());
             }
-            PlayerCondition known = updated.containsKey(performance.playerId()) ? updated.get(performance.playerId())
-                    : conditions.get(performance.playerId());
+            PlayerCondition known = updated.getOrDefault(performance.playerId(),
+                    conditions.get(performance.playerId()));
             PlayerCondition before = (known == null ? new PlayerCondition(0, 0, start, 0, 0) : known).restedTo(start);
             double form = RollingForm.after(before.form(), Cricketer.player(player), fixture.format(), performance);
             BowlingStyle style = Cricketer.player(player).bowlingAttributes().style();

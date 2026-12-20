@@ -217,8 +217,8 @@ public final class Injuries {
         }
         Map<Integer, PlayerCondition> updated = new HashMap<>();
         for (PlayerPerformance performance : result.performances()) {
-            PlayerCondition condition = updated.containsKey(performance.playerId())
-                    ? updated.get(performance.playerId()) : conditions.get(performance.playerId());
+            PlayerCondition condition = updated.getOrDefault(performance.playerId(),
+                    conditions.get(performance.playerId()));
             if (condition == null || !players.containsKey(performance.playerId())) {
                 throw new IllegalArgumentException("No condition or player for " + performance.playerId()
                         + "; run AfterFixture.conditions first");
