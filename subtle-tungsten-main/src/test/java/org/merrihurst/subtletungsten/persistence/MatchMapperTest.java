@@ -57,6 +57,7 @@ import org.merrihurst.subtletungsten.model.scorekeeping.InningsFixtures;
 import org.merrihurst.subtletungsten.model.scorekeeping.InningsStatus;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 import org.merrihurst.subtletungsten.model.scorekeeping.PartOver;
+import org.merrihurst.subtletungsten.model.scorekeeping.Scorecard;
 import org.merrihurst.subtletungsten.persistence.MatchStore.Progress;
 import org.merrihurst.subtletungsten.persistence.MatchStore.StoredInnings;
 import org.merrihurst.subtletungsten.persistence.MatchStore.StoredMatch;
@@ -521,6 +522,32 @@ class MatchMapperTest {
         assertEquals(Set.of(concussed), loaded.injured());
         assertEquals(List.of(), loaded.reservesLeft(you));
         assertEquals(0.002, loaded.fitness().knockRisk());
+    }
+
+    @Test
+    void aSubstituteFieldsAgainAfterLoading() {
+        Player reserve = new Player("Them12", them.players().getFirst().battingAttributes(),
+                them.players().getFirst().bowlingAttributes(), false, 0, them.players().getFirst().fielding());
+        Player hurt = them.players().get(5);
+        Player striker = you.players().get(0);
+        Player partner = you.players().get(1);
+        BallResult caught = new BallResult(0, true, striker, WicketType.CAUGHT, reserve, null).withNonStriker(partner);
+        BallResult dot = new BallResult(0, false, you.players().get(2), null).withNonStriker(partner);
+        Match before = match(MatchType.TEST).withReserves(new Reserves(Map.of(them.id(), List.of(reserve))));
+        Innings first = new Innings(them, you, _ -> false, MatchType.TEST)
+                .withSubstitutes(before.reservesLeft(them));
+        first.injure(hurt);
+        first.addOver(new Over(them.players().getLast(), ImmutableList.of(caught, dot, dot, dot, dot, dot), partner,
+                you.players().get(2)));
+
+        Match loaded = roundTrip(before.withInnings(first));
+
+        Innings innings = loaded.getLatestInnings();
+        assertEquals(reserve, innings.getOvers().getFirst().ballResults().getFirst().fielder());
+        assertTrue(innings.getFieldingTeam().players().contains(reserve));
+        assertFalse(innings.getFieldingTeam().players().contains(hurt));
+        assertEquals("c sub (Them12) b " + them.players().getLast().name(),
+                Scorecard.of(innings).batters().getFirst().dismissal());
     }
 
     /**

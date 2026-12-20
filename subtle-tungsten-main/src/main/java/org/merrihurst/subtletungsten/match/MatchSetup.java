@@ -427,7 +427,8 @@ public class MatchSetup {
                     : battingTeam.name() + " batted last; it's " + due.name() + "'s turn");
         }
         Innings innings = new Innings(bowlingTeam, battingTeam,
-                matches.captainOf(match, battingTeam).declare(match, battingTeam), match.type());
+                matches.captainOf(match, battingTeam).declare(match, battingTeam), match.type())
+                .withSubstitutes(match.reservesLeft(bowlingTeam));
         if (match.isFinalInningsNext()) {
             // Only the last innings of a match can end early, as soon as the batting side has passed the target
             innings.setRunsToWin(match.type().isMultiDay()
@@ -435,7 +436,7 @@ public class MatchSetup {
         }
         // The innings can't outlast the match
         innings.setMaxOvers(match.maxOversForNextInnings());
-        // Anyone hurt earlier in the match bowls no more in it
+        // Anyone hurt earlier in the match bowls no more in it, and a substitute fields for them
         match.injured().stream().filter(bowlingTeam.players()::contains).forEach(innings::injure);
         return innings;
     }

@@ -268,7 +268,7 @@ final class Commentator {
             conceded += ball.bowlerRuns();
             wicket |= ball.wicket();
             FieldSetting setting = FieldViews.setting(innings, bowled++, number - 1, bowler);
-            FieldPlacement placement = FieldPlacement.of(setting.field(), innings.getBowlingTeam(), bowler);
+            FieldPlacement placement = FieldPlacement.of(setting.field(), innings.fieldingSide(number - 1), bowler);
             MatchState.Shot shot = ShotDirection.of(matchId, inningsNumber, number, i + 1, ball, bowler,
                     innings.getBowlingTeam().wicketkeeper(), ball.trajectory(), placement);
             String fieldChange = fieldChange(setting, bowler);
@@ -464,7 +464,7 @@ final class Commentator {
         }
         if (ball.wicket()) {
             Player out = ball.dismissed();
-            callouts.add(new Callout(Kind.WICKET, "Wicket! " + out.name() + " " + Scorecard.dismissal(ball, bowler)
+            callouts.add(new Callout(Kind.WICKET, "Wicket! " + out.name() + " " + Scorecard.dismissal(ball, bowler, innings.getBowlingTeam())
                     + " " + scores.getOrDefault(out, 0) + " " + ballsFaced(out)));
         }
         if (ball.appeal() != null && ball.appeal().status() == Appeal.Status.OVERTURNED) {
@@ -654,7 +654,8 @@ final class Commentator {
             return pick(OTHER_OUT, wording);
         }
         Player fielder = ball.fielder();
-        String by = fielder == null ? "" : " by " + shortName(fielder);
+        String by = fielder == null ? "" : " by " + (innings.getBowlingTeam().players().contains(fielder) ? ""
+                : "the substitute ") + shortName(fielder);
         return switch (ball.wicketType()) {
             case BOWLED -> "bowled, " + pick(BOWLED, wording);
             case LBW -> "lbw, " + pick(LBW, wording);

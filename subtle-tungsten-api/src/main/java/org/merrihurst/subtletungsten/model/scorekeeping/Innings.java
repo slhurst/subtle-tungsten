@@ -16,9 +16,11 @@ import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -67,6 +69,8 @@ public class Innings {
     private final List<FieldChange> fieldChanges = new ArrayList<>();
     private final Map<Player, FieldSetting> keptFields = new HashMap<>();
     private final Set<Player> unfit = new HashSet<>();
+    /** The fielding side's players outside its XI who may field for one who's hurt, in the order they'd come on. */
+    private List<Player> substitutes = List.of();
     /*
      * What the finished overs come to, counted as each is added rather than from every ball each time it's asked: a
      * whole match is simulated by asking these before every over. A part-over's balls are never in them.
@@ -350,7 +354,8 @@ public class Innings {
         InningsStatus then = exact ? status : overCount == 0 && part == null ? NEW : IN_PROGRESS;
         return restore(bowlingTeam, startingTeam, shouldDeclare, matchType, new State(earlier, part, then,
                 exact && declared, runsToWin, getMaxOvers(), aggression,
-                fieldChanges.stream().filter(c -> exact || c.ball() <= balls).toList(), keptFields, unfit));
+                fieldChanges.stream().filter(c -> exact || c.ball() <= balls).toList(), keptFields, unfit))
+                .withSubstitutes(substitutes);
     }
 
     /**
@@ -370,6 +375,73 @@ public class Innings {
 
     public Team getBowlingTeam() {
         return bowlingTeam;
+    }
+
+    /**
+     * Gives the fielding side players who may field for any of it who's hurt.
+     *
+     * @param substitutes the side's players outside its XI as it stands, in the order they'd come on, which a match
+     *                    has as its reserves who haven't come on before this innings
+     * @return this innings
+     */
+    public Innings withSubstitutes(List<Player> substitutes) {
+        this.substitutes = List.copyOf(substitutes);
+        return this;
+    }
+
+    public List<Player> getSubstitutes() {
+        return substitutes;
+    }
+
+    /**
+     * @return the side in the field for the next over, as {@link #fieldingSide(int)}
+     */
+    public Team getFieldingTeam() {
+        return fieldingSide(overs.size());
+    }
+
+    /**
+     * Who is in the field. A player who's hurt leaves it, and a substitute fields in their place, for as long as
+     * there are substitutes: the first for whoever left first. The keeper keeps wicket hurt or not. Nobody bowls who
+     * isn't in the XI, so the bowling side is still {@link #getBowlingTeam()}.
+     * <p>
+     * When each left isn't saved, as it follows from the overs: a bowler who broke down in this innings did so
+     * bowling, so left after the last over they bowled in it, and anyone else hurt was hurt before it began.
+     *
+     * @param overs how many overs had been bowled before the one being fielded
+     * @return the side as it fields that over, with any substitutes in place of those who've left
+     */
+    public Team fieldingSide(int overs) {
+        if (unfit.isEmpty() || substitutes.isEmpty()) {
+            return bowlingTeam;
+        }
+        List<Player> side = bowlingTeam.players();
+        Map<Player, Integer> lastBowled = new HashMap<>();
+        for (int i = 0; i < this.overs.size(); i++) {
+            lastBowled.put(this.overs.get(i).bowler(), i + 1);
+        }
+        Map<Player, Integer> left = new HashMap<>();
+        for (Player player : unfit) {
+            if (player.equals(bowlingTeam.wicketkeeper()) || !side.contains(player)) {
+                continue;
+            }
+            int since = lastBowled.getOrDefault(player, 0);
+            if (since <= overs) {
+                left.put(player, since);
+            }
+        }
+        List<Player> leaving = left.keySet().stream()
+                .sorted(Comparator.comparingInt((Player p) -> left.get(p)).thenComparingInt(side::indexOf))
+                .toList();
+        Team fielding = bowlingTeam;
+        Iterator<Player> coming = substitutes.stream().filter(p -> !side.contains(p)).iterator();
+        for (Player player : leaving) {
+            if (!coming.hasNext()) {
+                break;
+            }
+            fielding = fielding.withReplacement(player, coming.next());
+        }
+        return fielding;
     }
 
     @Override
@@ -773,7 +845,9 @@ public class Innings {
     }
 
     /**
-     * Stops a fielder bowling again in the innings, as they're hurt.
+     * Stops a fielder bowling again in the innings, as they're hurt. Only a bowler is hurt during an innings, by
+     * their bowling, and anyone else before it began, which is how {@link #fieldingSide} knows when each left the
+     * field: a fielder hurt in the field would need when it happened saving.
      */
     public void injure(Player bowler) {
         unfit.add(Objects.requireNonNull(bowler, "bowler"));

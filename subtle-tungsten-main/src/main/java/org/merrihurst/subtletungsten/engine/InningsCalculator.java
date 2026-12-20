@@ -628,7 +628,7 @@ public class InningsCalculator {
             OptionalInt runsNeeded = innings.getRunsToWin() == null ? OptionalInt.empty()
                     : OptionalInt.of(innings.getRunsToWin() - runsSoFar);
             OverCalculator.Result result = overCalculator.bowl(state, new OverCalculator.Conditions(innings.getMatchType(),
-                    innings.yetToBat(state), innings.getBowlingTeam(), runsNeeded,
+                    innings.yetToBat(state), innings.getFieldingTeam(), runsNeeded,
                     OverCalculator.OnWicket.STOP, pitch, minds, ballAge, weather,
                     innings.phase(),
                     new OverCalculator.Reviews(innings.reviewsLeft(Appeal.Side.BATTING, current),
