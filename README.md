@@ -94,6 +94,9 @@ To time a whole career instead, run `org.merrihurst.subtletungsten.simulate.Care
 plays a career headless, as the economy runner does, and prints how long founding it and each season took, with a
 checksum of every result. Nothing is warmed up, so the first season is the slowest.
 
+The simulator's neutral innings are also written in Rust, in `subtle-tungsten-native` (see "The engine in Rust"
+below), which plays each seed ball for ball as this one does and far faster.
+
 To run the batch innings simulator instead, run `org.merrihurst.subtletungsten.simulate.InningsSimulatorRunner`.
 For each format it also prints a calibration report: runs per innings, balls per wicket, the share of runs in
 boundaries and the dismissal mix against rough target ranges, then each player's batting and bowling figures.
@@ -603,6 +606,62 @@ they take it:
 
 The wicket odds are a little higher than they were before chances could be missed, so the rated squads score about
 what they did before.
+
+### The engine in Rust
+
+`subtle-tungsten-native` is a Rust crate (no dependencies, and not part of the Maven build) that plays the batch
+simulator's neutral innings: the ball calculator, the over and the innings, the computer captain's rules, the
+bowlers' tiredness, the fielders and the umpire. It draws from copies of Java's generators and does its sums in
+the Java's order, so a seed's innings is the same ball for ball. Balls that land somewhere, set fields, grounds,
+weather, whole matches and careers are still the Java engine's alone. Only the batch simulator can use the crate,
+and the app's ball calculator, and each only when it's told to.
+
+```
+cd subtle-tungsten-native
+cargo test --release
+cargo run --release -- run --format TEST --innings 100000
+cargo run --release -- bench
+```
+
+`run` plays seeds 1 to `--innings` on every core (`--threads` for fewer) between the determinism test's sides, or
+`--bowling` and `--batting` files of a player a line (as in `tests/golden`), and `--women` plays the women's game.
+`bench` times each format on one thread and on all of them. `NativeEngineHarness` (in the main module's tests)
+times the same innings in Java with `bench`, and its checksums are the crate's when the two play alike.
+
+Java draws form with McFarland's ziggurat, so the crate does too: `src/ziggurat.rs` follows his fast_prng (MIT,
+`LICENSE-fast_prng`), and `tools/zig_tables.py` works its tables out from the mathematics.
+
+To have the batch simulator's neutral innings (`massAnalysis`, so the innings simulator's first report of each format
+and the balance report's odds) played by the crate, build it and give its program's path as
+`subtletungsten.native-engine`, for example `--subtletungsten.native-engine=subtle-tungsten-native/target/release/innings-sim`
+or the `SUBTLETUNGSTEN_NATIVE_ENGINE` environment variable. `NativeEngine` runs the program, which prints every ball,
+and writes them into the same scorebooks the Java engine would have, so the reports are the same. Left blank, as it is
+by default, the Java engine plays them. Innings in detail, whole matches and the app's own matches are always the Java
+engine's.
+
+To have the app decide the balls of its matches with the crate, give the path of its library as
+`subtletungsten.native-library` (an absolute path, as `spring-boot:run` runs in the module's directory):
+
+```sh
+(cd subtle-tungsten-native && cargo build --release)
+./mvnw -pl subtle-tungsten-main spring-boot:run \
+  -Dspring-boot.run.jvmArguments=--enable-native-access=ALL-UNNAMED \
+  -Dspring-boot.run.arguments=--subtletungsten.native-library=$PWD/subtle-tungsten-native/target/release/libsubtle_tungsten_native.so
+```
+
+The app then logs "Balls are decided by the native library" as it starts, and `NativeBallCalculator` takes the place
+of whichever calculator the profile chose. It calls the library in the app's own process (`java.lang.foreign`), a ball
+at a time, and with the same seed decides every ball as `AttributeBasedBallCalculator` does. Where a ball lands, the
+field and the ground are still modelled in Java, which passes what they come to across with the delivery; and the
+simulators that make calculators of their own (the win chances, a career's other fixtures) still make the Java one.
+It's no faster: deciding a ball is a small part of playing one in the app.
+
+The crate's tests check it against innings the Java engine wrote to `tests/golden`, and `NativeEngineGoldensTest`
+fails when the Java engine no longer plays them (`NativeEngineTest` checks every ball of the scorebooks,
+`NativeBallCalculatorTest` the calculator ball for ball over innings in detail and deliveries of every kind, and
+`NativeMatchFlowIntegrationTest` the app's matches end to end, but only where the crate has been built, which CI
+doesn't do). After a change to how the engine plays, write them again with
+`NativeEngineHarness goldens subtle-tungsten-native/tests/golden` and change the crate until its tests pass.
 
 ## Plans
 

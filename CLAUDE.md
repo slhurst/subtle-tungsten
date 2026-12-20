@@ -150,6 +150,17 @@ ball calculator profiles.
   women in 3D. A match's `career.model.Category` (on `Match`, `Conditions` and `Delivery`) says whose game it is, and `MEN`
   must play exactly as every match did before.
 
+- `subtle-tungsten-native` is a Rust port of the simulator's neutral innings (`InningsSimulator.massAnalysis`), outside
+  the Maven build, and of the ball calculator in full. Neither is used unless asked for: the batch simulator plays its
+  neutral innings with it when `subtletungsten.native-engine` is the path of its program (`simulate.NativeEngine`,
+  which rebuilds each `Innings` from the balls it prints), and the app decides its balls with it when
+  `subtletungsten.native-library` is the path of its library (`engine.ball.NativeBallCalculator`, which passes a
+  `Delivery` across as a row of numbers that `ffi.rs` reads in the same order, so a new component of `Delivery` the
+  calculator uses is added to both). It plays each seed ball for ball as the Java does, with copies of Java's
+  generators and its sums in the Java's order, so a change to how a neutral innings is played or drawn fails
+  `NativeEngineGoldensTest` until the goldens are written again and the crate changed to match (README, "The engine
+  in Rust").
+
 ## Building and testing
 
 - **Static analysis.** SpotBugs runs in `verify` on every module and fails the build on Medium-or-higher bugs. Its
