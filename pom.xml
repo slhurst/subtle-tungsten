@@ -192,19 +192,23 @@
         <profile>
             <id>no-tests</id>
             <activation>
+                <!-- True, as a bare -DskipTests sets it, so that -DskipTests=false still checks coverage -->
                 <property>
                     <name>skipTests</name>
+                    <value>true</value>
                 </property>
             </activation>
             <properties>
                 <jacoco.skip>true</jacoco.skip>
             </properties>
         </profile>
+        <!-- The same for maven.test.skip: a profile's activation can't take either of two properties -->
         <profile>
             <id>no-test-compile</id>
             <activation>
                 <property>
                     <name>maven.test.skip</name>
+                    <value>true</value>
                 </property>
             </activation>
             <properties>
