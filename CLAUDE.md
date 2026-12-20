@@ -65,8 +65,9 @@ ball calculator profiles.
   `Occasions` before it takes any lock: `CareerOccasions` reads the career for it, and the career's lock comes before
   a match's. It reaches the page once a reply (`MatchState.setting`), not in every script.
 - `engine.chance.WinSimulator` finds the chances of each result from any ball by playing the rest of the match out on
-  copies, with generators of its own; `match.WinChances` keeps them, and tells `MomentRule` which balls swung the
-  match. `docs/win-probability.md` has the design.
+  copies, with generators of its own; `match.WinChances` keeps them, works the chart's points out in the background
+  as the user plays each over (`warm`), and tells `MomentRule` which balls swung the match.
+  `docs/win-probability.md` has the design.
 - `static/moments3d.js` is the 3D stage those moments are shown on (`docs/3d-moments.md`): the page's only ES
   modules, it and its parts in `static/moments3d/` (ground, figures, poses, cameras and so on, imported by relative
   paths), imported with `import()` when a moment is played, which find three.js (a webjar) through

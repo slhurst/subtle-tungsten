@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.match;
 import com.google.common.cache.Cache;
 import com.google.common.cache.CacheBuilder;
 import com.google.common.collect.ImmutableList;
+import jakarta.annotation.PreDestroy;
 import org.merrihurst.subtletungsten.api.dto.toclient.ChanceReport;
 import org.merrihurst.subtletungsten.engine.chance.Chance;
 import org.merrihurst.subtletungsten.engine.chance.WinSimulator;
@@ -11,6 +12,7 @@ import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
+import org.merrihurst.subtletungsten.model.scorekeeping.InningsStatus;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 import org.merrihurst.subtletungsten.model.scorekeeping.PartOver;
 import org.slf4j.Logger;
@@ -21,6 +23,11 @@ import org.springframework.stereotype.Service;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /**
  * The chances of each result at any ball of a match (docs/win-probability.md), from {@link WinSimulator}. Nothing is
@@ -28,7 +35,11 @@ import java.util.Objects;
  * is in memory.
  * <p>
  * The methods that take a match read its inningses, so call them while holding the latest innings' lock, apart from
- * {@link #report}, which takes it itself and works from a copy.
+ * {@link #report} and {@link #warm}, which take it themselves and work from a copy.
+ * <p>
+ * A chart worked out only when the end page asks for it keeps the user waiting, as it plays the rest of the match out
+ * from every point at once. So {@link #warm} works its points out as the overs are played, on a thread of its own,
+ * which leaves the end page the last of them to find.
  */
 @Service
 public class WinChances {
@@ -51,6 +62,25 @@ public class WinChances {
     private static final Logger LOG = LoggerFactory.getLogger(WinChances.class);
 
     private final int runs;
+
+    /**
+     * One thread, so that a match's points are worked out one at a time, in order. It only hands the positions to
+     * {@link WinSimulator}, whose pool plays them, and it's a daemon, so it never keeps the app from stopping.
+     */
+    private final ExecutorService warming = Executors.newSingleThreadExecutor(task -> {
+        Thread thread = new Thread(task, "win-chances");
+        thread.setDaemon(true);
+        return thread;
+    });
+
+    /** The matches waiting to be warmed, so that overs played faster than they're worked out don't queue one each. */
+    private final Set<Waiting> waiting = ConcurrentHashMap.newKeySet();
+
+    /**
+     * @param side the match's player team, by identity, as two clients' matches can share an id
+     */
+    private record Waiting(long matchId, Identity side) {
+    }
 
     /**
      * By the identity of the side, so that a match's chances go when it's no longer in memory.
@@ -163,15 +193,83 @@ public class WinChances {
     }
 
     /**
+     * Works out, in the background, the chances the match's chart will ask for that more play can't move: the start,
+     * each finished over the chart has a point for, the end of each finished innings, and the balls of the stretch
+     * that has moved the chances furthest so far, which the turning point is found among unless a later one moves
+     * them further. For a finished match that is the whole report. The over in progress, and in a multi-day match
+     * the latest over when it isn't one the chart shows, will have been bowled past by the time the chart is drawn.
+     * <p>
+     * Call it once an over has been played, and never while holding a lock, though it takes none itself until its
+     * thread runs.
+     * <p>
+     * It reads the match when its turn comes, not when it's asked, so a match asked about twice before then is worked
+     * out once, as it then stands. The match is held only until then.
+     *
+     * @return what's done when the points are known, or already if nothing is worked out or the match is waiting
+     */
+    public CompletableFuture<Void> warm(Match match) {
+        Waiting key = new Waiting(match.id(), new Identity(match.playerTeam()));
+        if (runs == 0 || !waiting.add(key)) {
+            return CompletableFuture.completedFuture(null);
+        }
+        return CompletableFuture.runAsync(() -> {
+            // Before the match is read, so that an over played from here on asks again
+            waiting.remove(key);
+            try {
+                report(detached(match), true);
+            } catch (RuntimeException e) {
+                // The chart will work out whatever is missing when it's asked for
+                LOG.warn("Couldn't work out the chances in match {} ahead of its chart", match.id(), e);
+            }
+        }, warming);
+    }
+
+    private static List<List<BallResult>> finished(Innings innings) {
+        List<List<BallResult>> overs = new ArrayList<>();
+        innings.getOvers().forEach(o -> overs.add(o.ballResults()));
+        return overs;
+    }
+
+    /**
+     * @return how many overs apart the chart's points are
+     */
+    private static int every(Match match) {
+        return match.type().isMultiDay() ? MULTI_DAY_OVERS : 1;
+    }
+
+    /**
+     * @return whether the chances at a position have been worked out and are still kept
+     */
+    boolean known(Match match, int innings, int balls) {
+        Cache<Key, Chance> ofSide = known.getIfPresent(match.playerTeam());
+        return ofSide != null && ofSide.getIfPresent(new Key(match.id(), new Identity(match.opposingTeam()), innings,
+                balls, history(match, innings, balls))) != null;
+    }
+
+    @PreDestroy
+    void shutDown() {
+        warming.shutdownNow();
+    }
+
+    /**
      * @return the chances over the match so far, and for a finished one the ball they turned on
      */
     public ChanceReport report(Match match) {
-        Match copy = detached(match);
+        return report(detached(match), false);
+    }
+
+    /**
+     * @param copy    a copy of the match that nothing else changes
+     * @param settled whether to leave out what more play would move, as {@link #warm} does: the latest overs of an
+     *                innings in progress that aren't yet a point of the chart. The turning point is then found for a
+     *                match in progress too, for the sake of working out the chances it's found from
+     */
+    private ChanceReport report(Match copy, boolean settled) {
         List<ChanceReport.Point> points = new ArrayList<>();
         if (runs == 0 || copy.inningses().isEmpty()) {
             return new ChanceReport(copy.playerTeam().name(), copy.opposingTeam().name(), points, null);
         }
-        int every = copy.type().isMultiDay() ? MULTI_DAY_OVERS : 1;
+        int every = every(copy);
         double oversBefore = 0;
         // The stretch between points that moved the chances furthest
         int turnInnings = 0;
@@ -181,12 +279,15 @@ public class WinChances {
         Chance previous = at(copy, 0, 0);
         points.add(point(0, previous));
         for (int i = 0; i < copy.inningses().size(); i++) {
-            List<List<BallResult>> overs = overs(copy.inningses().get(i));
+            Innings innings = copy.inningses().get(i);
+            // The latest over of an innings still going is a point only until the next is bowled
+            boolean toItsEnd = !settled || innings.getStatus() == InningsStatus.COMPLETE;
+            List<List<BallResult>> overs = toItsEnd ? overs(innings) : finished(innings);
             int balls = 0;
             int from = 0;
             for (int o = 0; o < overs.size(); o++) {
                 balls += overs.get(o).size();
-                if ((o + 1) % every == 0 || o == overs.size() - 1) {
+                if ((o + 1) % every == 0 || (toItsEnd && o == overs.size() - 1)) {
                     Chance chance = at(copy, i, balls);
                     points.add(point(oversBefore + o + Math.min(1, (double) Over.legalBalls(overs.get(o)) / copy.type().ballsPerOver()), chance));
                     if (chance.swingFrom(previous) > turned) {
@@ -201,7 +302,7 @@ public class WinChances {
             }
             oversBefore += overs.size();
         }
-        String turningPoint = copy.isComplete() ? turningPoint(copy, turnInnings, turnFrom, turnTo) : null;
+        String turningPoint = copy.isComplete() || settled ? turningPoint(copy, turnInnings, turnFrom, turnTo) : null;
         return new ChanceReport(copy.playerTeam().name(), copy.opposingTeam().name(), List.copyOf(points),
                 turningPoint);
     }
@@ -275,13 +376,22 @@ public class WinChances {
         return overs;
     }
 
+    /**
+     * @return a hash of what the position was played from: every ball before it, and who bowled each of their overs.
+     * Nothing after it counts, so the position is still known once more has been bowled
+     */
     private static long history(Match match, int innings, int balls) {
         long hash = 17;
         for (int i = 0; i <= innings; i++) {
             int left = i == innings ? balls : Integer.MAX_VALUE;
             Innings played = match.inningses().get(i);
-            hash = 31 * hash + played.getOvers().stream().map(o -> o.bowler().name()).toList().hashCode();
-            for (List<BallResult> over : overs(played)) {
+            List<Over> finished = played.getOvers();
+            PartOver partOver = played.getPartOver();
+            int overs = finished.size() + (partOver != null && !partOver.balls().isEmpty() ? 1 : 0);
+            for (int o = 0; o < overs && left > 0; o++) {
+                boolean bowled = o < finished.size();
+                List<BallResult> over = bowled ? finished.get(o).ballResults() : partOver.balls();
+                hash = 31 * hash + (bowled ? finished.get(o).bowler() : partOver.bowler()).name().hashCode();
                 for (int b = 0; b < over.size() && left > 0; b++, left--) {
                     BallResult ball = over.get(b);
                     hash = 31 * hash + Objects.hash(ball.runs(), ball.wicket(), String.valueOf(ball.extra()),
