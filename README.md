@@ -159,7 +159,7 @@ browser:
 |---|---|
 | `moment` | `bowled`, `lbw`, `caughtSlip`, `caughtDeep`, `caughtBehind`, `four`, `six`, or a review: `reviewOut`, `reviewOverturned`, `reviewLeg`, `reviewOff`, `reviewMissing`, `reviewCall` or `reviewCatch`; or, from the director, `stumped`, `missedStumping`, `runOut`, `runOutDirect`, `runOutSecond`, `dropped`, `droppedSlip`, `hitWicket`, `fifty`, `hundred`, `fiveFor`, `winningRuns` or `finalWicket`; or a season's: `seasonLeague`, `seasonCup` or `seasonPromotion` |
 | `seed=1988` | Another of the same season's moment; an even one is in the evening |
-| `hand=left`, `arm=left`, `bowler=spin`, `wrist` or `medium` | A left-handed striker, a left-arm bowler, and the bowler's pace |
+| `hand=left`, `arm=left`, `bowler=spin`, `wrist` or `medium` | A left-handed striker, a left-arm bowler, and the bowler's pace (`wrist` differs from `spin` only in the director's scripts, which give the bowler an action of their own) |
 | `name=Jones` | Who bowls the director's ball, as each bowler's action is their own |
 | `category=women` | A women's match: the players drawn as women, the ball a little smaller, and the director's balls bowled at women's speeds inside the women's rope |
 | `w=3.5` | Shows the one frame that many seconds into watching the moment, as an image |

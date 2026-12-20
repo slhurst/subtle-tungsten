@@ -33,7 +33,10 @@ record BowlingAction(Pace pace, double bodyX, double handX, double heightM, doub
     /** Where a bowler wide of the crease runs in: most of the way out to the return crease, 1.32 m from the middle. */
     private static final double WIDE_OF_STUMPS_M = 1.1;
     private static final double ARM_M = 0.35;
-    /** How far the hand is from the shoulder with the arm straight, as the stage draws a figure. */
+    /**
+     * How far the hand is from the shoulder with the arm straight, as the stage draws a figure: {@code BODY.upperArm
+     * + BODY.forearm} in {@code figures.js}, which must change with it or the hand won't meet the ball.
+     */
     private static final double ARM_LENGTH_M = 0.56;
     /** How high the stage's figure lets the ball go, braced at the crease with the arm upright. */
     private static final double HIGHEST_RELEASE_M = 1.95;

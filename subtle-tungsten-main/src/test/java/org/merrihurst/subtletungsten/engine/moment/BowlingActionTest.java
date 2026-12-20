@@ -44,9 +44,9 @@ class BowlingActionTest {
 
     @Test
     void aWristSpinnerIsMoreChestOnThanAFingerSpinner() {
-        double finger = looks(FINGER).stream().mapToDouble(BowlerAction::openness).max().orElseThrow();
-        double wrist = looks(WRIST).stream().mapToDouble(BowlerAction::openness).min().orElseThrow();
-        assertTrue(wrist >= finger);
+        double finger = looks(FINGER).stream().mapToDouble(BowlerAction::openness).average().orElseThrow();
+        double wrist = looks(WRIST).stream().mapToDouble(BowlerAction::openness).average().orElseThrow();
+        assertTrue(wrist > finger + 0.3, wrist + " against " + finger);
         assertEquals(BowlerStyle.WRIST_SPIN, BowlingAction.look(WRIST, "Jones").style());
     }
 
@@ -63,6 +63,20 @@ class BowlingActionTest {
         // A right-armer over the wicket has the arm on -x of the body
         assertTrue(slung.handX() < upright.handX() - 0.2);
         assertEquals(upright.bodyX(), slung.bodyX());
+    }
+
+    @Test
+    void theQuickerTheBowlerTheHigherTheyLetGo() {
+        BowlingAttributes medium = new BowlingAttributes(60, BowlingArm.RIGHT, BowlingStyle.MEDIUM);
+        // A bowler whose arm is upright at each pace, so that only the pace tells their releases apart
+        String name = IntStream.range(0, 200).mapToObj(i -> "Bowler " + i)
+                .filter(n -> BowlingAction.look(FAST, n).armDeg() < 3 && BowlingAction.look(medium, n).armDeg() < 3
+                        && BowlingAction.look(FINGER, n).armDeg() < 3)
+                .findFirst().orElseThrow();
+        double fast = BowlingAction.of(FAST, Angle.OVER_THE_WICKET, name, Category.MEN).heightM();
+        double steady = BowlingAction.of(medium, Angle.OVER_THE_WICKET, name, Category.MEN).heightM();
+        double spun = BowlingAction.of(FINGER, Angle.OVER_THE_WICKET, name, Category.MEN).heightM();
+        assertTrue(fast > steady && steady > spun, fast + ", " + steady + ", " + spun);
     }
 
     @Test

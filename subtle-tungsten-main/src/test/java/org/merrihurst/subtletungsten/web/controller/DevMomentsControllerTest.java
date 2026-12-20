@@ -56,7 +56,7 @@ class DevMomentsControllerTest {
         DevMomentsController controller = new DevMomentsController();
         assertEquals(13, DevMomentBalls.names().size());
         for (String kind : DevMomentBalls.names()) {
-            for (String bowler : List.of("FAST", "medium", "spin")) {
+            for (String bowler : List.of("FAST", "medium", "spin", "wrist")) {
                 for (String side : List.of("right", "left")) {
                     String category = side.equals("left") ? "women" : "MEN";
                     ResponseEntity<MomentScript> script = controller.directed(kind, side, side, bowler, category,
@@ -65,7 +65,8 @@ class DevMomentsControllerTest {
                     assertNotNull(script.getBody());
                     assertEquals(side.equals("left"), script.getBody().cast().strikerLeftHanded());
                     assertEquals(side.equals("left"), script.getBody().cast().bowlerLeftArm());
-                    assertEquals(bowler.toUpperCase(Locale.ROOT), script.getBody().cast().bowlerPace().name());
+                    assertEquals(bowler.equals("wrist") ? "SPIN" : bowler.toUpperCase(Locale.ROOT),
+                            script.getBody().cast().bowlerPace().name());
                     assertEquals(category.toUpperCase(Locale.ROOT), script.getBody().cast().category().name());
                 }
             }
