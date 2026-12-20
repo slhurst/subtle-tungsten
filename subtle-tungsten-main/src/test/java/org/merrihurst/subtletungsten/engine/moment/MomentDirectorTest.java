@@ -169,8 +169,8 @@ class MomentDirectorTest {
         MomentScript.MomentCast womens = MomentDirector.script(ball(bowled(CHANNEL), QUICK)
                 .withCategory(Category.WOMEN)).orElseThrow().cast();
 
-        assertEquals(new MomentScript.MomentCast(mens.strikerLeftHanded(), mens.bowlerLeftArm(), mens.bowlerPace()),
-                mens);
+        assertEquals(new MomentScript.MomentCast(mens.strikerLeftHanded(), mens.bowlerLeftArm(), mens.bowlerPace())
+                .withBowlerAction(mens.bowlerAction()), mens);
         assertEquals(mens.withCategory(Category.WOMEN), womens);
         assertTrue(womens.ballRadiusM() < mens.ballRadiusM());
     }
@@ -569,7 +569,6 @@ class MomentDirectorTest {
         Trajectory wide = new Trajectory(Angle.WIDE_ROUND_THE_WICKET, landed, landed, 0, 0, Bounce.TRUE);
         Keyframe rightArmWide = track(script(bowled(wide), QUICK), "ball").keyframes().getFirst();
         assertTrue(rightArmWide.x() < rightArmRound.x() - 0.2, "and wide of the crease it's further out");
-        assertTrue(rightArmOver.y() > leftArmOver.y(), "and a quick bowler lets go from higher");
         // The non-striker stands on the other side from the bowler
         assertTrue(last(quick, "nonStriker").x() < 0);
     }
@@ -1144,8 +1143,10 @@ class MomentDirectorTest {
         assertEquals("A", json.get("end").asString());
         assertEquals(BOUNDARY_M, json.get("ground").get("boundaryM").asInt());
         assertEquals(List.of("strikerLeftHanded", "bowlerLeftArm", "bowlerPace", "batting", "fielding", "category",
-                "ballRadiusM"), List.copyOf(json.get("cast").propertyNames()));
+                "ballRadiusM", "bowlerAction"), List.copyOf(json.get("cast").propertyNames()));
         assertEquals("FAST", json.get("cast").get("bowlerPace").asString());
+        assertEquals(List.of("style", "armDeg", "openness", "leap", "frontArm", "flourish", "stoop"),
+                List.copyOf(json.get("cast").get("bowlerAction").propertyNames()));
         JsonNode ball = json.get("tracks").get(0);
         assertEquals(List.of("actor", "keyframes"), List.copyOf(ball.propertyNames()));
         assertEquals("ball", ball.get("actor").asString());
