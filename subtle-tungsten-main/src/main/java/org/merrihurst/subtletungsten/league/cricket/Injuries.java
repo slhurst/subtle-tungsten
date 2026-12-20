@@ -221,7 +221,7 @@ public final class Injuries {
                     conditions.get(performance.playerId()));
             if (condition == null || !players.containsKey(performance.playerId())) {
                 throw new IllegalArgumentException("No condition or player for " + performance.playerId()
-                        + "; run AfterFixture.conditions first");
+                        + "; put AfterFixture's conditions among them first");
             }
             boolean hurt = injuredInMatch.contains(performance.playerId())
                     || random.nextDouble() < chance(players.get(performance.playerId()), condition.load());

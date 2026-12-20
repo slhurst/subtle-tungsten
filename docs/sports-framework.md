@@ -106,7 +106,8 @@ suggestions.
 - **`PlayerModel`.** Generating, developing, ageing, valuing and classifying a player, so that the core's player
   holds a sport's attributes without knowing them.
 - **`LineUp`.** Who a sport fields from a squad.
-- **`Conditioning`.** Injuries, workload and form.
+- **`Conditioning`.** Injuries, workload and form. After a fixture it returns only the conditions it changed, which
+  the career puts among everyone's.
 - **`Pyramid`.** Divisions, formats and the calendar as data, as `MatchType` went from an enum to a record
   (`docs/match-formats.md`). Promotion of teams is optional.
 - **`IncomeSource`.** The ledger takes lines from whatever a sport or layer supplies, so gate money is one source
