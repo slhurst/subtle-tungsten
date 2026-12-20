@@ -43,16 +43,32 @@ public final class AfterFixture {
     public static Map<Integer, PlayerCondition> conditions(Map<Integer, PlayerCondition> conditions,
                                                            Map<Integer, LeaguePlayer> players, Fixture fixture,
                                                            FixtureResult result, Map<Integer, Double> medicalShares) {
+        Map<Integer, PlayerCondition> updated = new HashMap<>(conditions);
+        updated.putAll(changes(conditions, players, fixture, result, medicalShares));
+        return ById.copyOf(updated);
+    }
+
+    /**
+     * As {@link #conditions}, but only of those who played, which is what a career asks for
+     * ({@code Conditioning.afterFixture}): it has every player in the world's, and a copy of them all for each of a
+     * week's fixtures took longer than its other rules together.
+     *
+     * @return the conditions of those who played, as they now are
+     */
+    public static Map<Integer, PlayerCondition> changes(Map<Integer, PlayerCondition> conditions,
+                                                        Map<Integer, LeaguePlayer> players, Fixture fixture,
+                                                        FixtureResult result, Map<Integer, Double> medicalShares) {
         int start = SeasonDays.start(fixture);
         int end = SeasonDays.end(fixture, result.daysPlayed());
-        Map<Integer, PlayerCondition> updated = new HashMap<>(conditions);
+        Map<Integer, PlayerCondition> updated = new HashMap<>();
         for (PlayerPerformance performance : result.performances()) {
             LeaguePlayer player = players.get(performance.playerId());
             if (player == null) {
                 throw new IllegalArgumentException("No player " + performance.playerId());
             }
-            PlayerCondition before = updated.getOrDefault(performance.playerId(),
-                    new PlayerCondition(0, 0, start, 0, 0)).restedTo(start);
+            PlayerCondition known = updated.containsKey(performance.playerId()) ? updated.get(performance.playerId())
+                    : conditions.get(performance.playerId());
+            PlayerCondition before = (known == null ? new PlayerCondition(0, 0, start, 0, 0) : known).restedTo(start);
             double form = RollingForm.after(before.form(), Cricketer.player(player), fixture.format(), performance);
             BowlingStyle style = Cricketer.player(player).bowlingAttributes().style();
             double load = before.load() + CricketFigures.of(performance).ballsBowled() / 6.0 * Workload.effort(style)
@@ -61,6 +77,6 @@ public final class AfterFixture {
                     before.fitFromDay(), before.appearances() + 1,
                     before.captained() + (performance.captain() ? 1 : 0)));
         }
-        return ById.copyOf(updated);
+        return updated;
     }
 }

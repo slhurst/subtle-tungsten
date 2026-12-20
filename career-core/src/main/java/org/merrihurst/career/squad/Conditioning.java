@@ -38,11 +38,15 @@ public interface Conditioning {
     /**
      * Carries a played fixture into the form, tiredness and appearances of those who took part. Injuries aren't drawn
      * here; see {@link #injuries}, which comes next.
+     * <p>
+     * Only those who took part are returned, for the career to put among the rest: it keeps a condition for every
+     * player in the world, and copying them all for each fixture took longer than a week's other rules together.
      *
      * @param players       the players who took part, by id, and any others
      * @param medicalShares each club's medical spending against its division's standard, by club id; a club not
      *                      listed spends the standard
-     * @return the conditions, with those who played updated. Someone with no condition yet is taken to have been fresh
+     * @return the conditions of those who played, as they now are. Someone with no condition yet is taken to have
+     *         been fresh
      */
     Map<Integer, PlayerCondition> afterFixture(Map<Integer, PlayerCondition> conditions,
                                                Map<Integer, LeaguePlayer> players, Fixture fixture,
@@ -52,9 +56,10 @@ public interface Conditioning {
      * Draws the injuries picked up in a fixture, once {@link #afterFixture} has added what it took out of everyone,
      * drawing only from the generator given, which should be theirs alone.
      *
+     * @param conditions      everyone's, with what {@link #afterFixture} returned put among them
      * @param injuredInMatch  the ids of those the fixture itself hurt, who are out for a spell and not drawn for again
      * @param medicalSpending each club's, by club id; a club not listed spends nothing
-     * @return the conditions, with anyone hurt out of action
+     * @return the conditions of those hurt, now out of action, and of nobody else
      */
     Map<Integer, PlayerCondition> injuries(Map<Integer, PlayerCondition> conditions,
                                            Map<Integer, LeaguePlayer> players, FixtureResult result,

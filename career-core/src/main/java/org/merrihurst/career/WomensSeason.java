@@ -189,7 +189,7 @@ public final class WomensSeason {
         Playing playing = new Playing(career, repository, events, choices);
         Map<Integer, PlayerCondition> conditions = new HashMap<>(career.squads().conditions());
         Map<Integer, CareerRecord> records = new HashMap<>(career.squads().records());
-        Map<Integer, List<Accolade>> accolades = career.squads().accolades();
+        Map<Integer, List<Accolade>> accolades = new HashMap<>(career.squads().accolades());
         // Those decided ahead are put back in the order they'd have been in had the whole week been played now
         Set<Long> ahead = prepared.keySet();
         List<FixtureResult> results = new ArrayList<>(career.women().competition().results().stream()
@@ -203,8 +203,8 @@ public final class WomensSeason {
                 DecidedFixture fixed = now == null ? prepared.get(fixture.id())
                         : new DecidedFixture(now.result(), now.injured());
                 playing.after(conditions, fixture, fixed);
-                records = new HashMap<>(CareerRecord.after(records, fixture, fixed.result(), career.sport().statBook()));
-                accolades = Accolade.after(accolades, fixture, fixed.result(), career.sport().statBook());
+                CareerRecord.add(records, fixture, fixed.result(), career.sport().statBook());
+                Accolade.add(accolades, fixture, fixed.result(), career.sport().statBook());
                 full.put(fixture.id(), fixed.result());
                 results.add(fixed.result().slim());
             }
@@ -324,12 +324,11 @@ public final class WomensSeason {
          * its own so that they don't depend on which others have been played.
          */
         void after(Map<Integer, PlayerCondition> conditions, Fixture fixture, DecidedFixture played) {
-            Map<Integer, PlayerCondition> after = career.sport().conditioning().afterFixture(conditions, everyone, fixture,
-                    played.result(), shares);
-            after = career.sport().conditioning().injuries(after, everyone, played.result(), played.injured(), medical,
-                    Streams.of(career.seed(), Purpose.INJURIES, career.season(), fixture.week(), fixture.id()));
-            conditions.clear();
-            conditions.putAll(after);
+            conditions.putAll(career.sport().conditioning().afterFixture(conditions, everyone, fixture,
+                    played.result(), shares));
+            conditions.putAll(career.sport().conditioning().injuries(conditions, everyone, played.result(),
+                    played.injured(), medical,
+                    Streams.of(career.seed(), Purpose.INJURIES, career.season(), fixture.week(), fixture.id())));
         }
     }
 

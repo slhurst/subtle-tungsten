@@ -67,6 +67,23 @@ class InjuriesTest {
     }
 
     @Test
+    void onlyThoseHurtAreGivenToACareer() {
+        Map<Integer, LeaguePlayer> players = Map.of(1, YOUNG_BATTER, 2, OLD_QUICK);
+        FixtureResult result = SquadFixtures.result(1, SquadFixtures.performance(1, 0, 0, 0, 0, 0, 0),
+                SquadFixtures.performance(2, 0, 0, 0, 600, 0, 0));
+        Map<Integer, PlayerCondition> conditions = AfterFixture.conditions(Map.of(), players,
+                SquadFixtures.fixture(CricketFormats.T20), result);
+
+        Map<Integer, PlayerCondition> hurt = Injuries.ON.hurt(conditions, players, result, Set.of(2), Map.of(),
+                new Random(1));
+
+        assertTrue(hurt.containsKey(2));
+        assertTrue(hurt.get(2).fitFromDay() > conditions.get(2).fitFromDay());
+        hurt.forEach((id, condition) -> assertTrue(condition.fitFromDay() > conditions.get(id).fitFromDay()));
+        assertEquals(Map.of(), Injuries.OFF.hurt(conditions, players, result, Set.of(2), Map.of(), new Random(1)));
+    }
+
+    @Test
     void tiredBowlersAreHurtMoreOftenInAMatch() {
         Random random = new Random(1);
         int fresh = 0;

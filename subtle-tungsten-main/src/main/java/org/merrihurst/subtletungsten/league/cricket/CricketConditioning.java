@@ -43,7 +43,7 @@ public final class CricketConditioning implements Conditioning {
     public Map<Integer, PlayerCondition> afterFixture(Map<Integer, PlayerCondition> conditions,
                                                       Map<Integer, LeaguePlayer> players, Fixture fixture,
                                                       FixtureResult result, Map<Integer, Double> medicalShares) {
-        return AfterFixture.conditions(conditions, players, fixture, result, medicalShares);
+        return AfterFixture.changes(conditions, players, fixture, result, medicalShares);
     }
 
     @Override
@@ -51,7 +51,7 @@ public final class CricketConditioning implements Conditioning {
                                                   Map<Integer, LeaguePlayer> players, FixtureResult result,
                                                   Set<Integer> injuredInMatch, Map<Integer, Long> medicalSpending,
                                                   RandomGenerator random) {
-        return Injuries.ON.afterFixture(conditions, players, result, injuredInMatch, medicalSpending, random);
+        return Injuries.ON.hurt(conditions, players, result, injuredInMatch, medicalSpending, random);
     }
 
     @Override

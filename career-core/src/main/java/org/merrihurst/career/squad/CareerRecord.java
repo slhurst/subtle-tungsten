@@ -39,11 +39,21 @@ public record CareerRecord(List<Entry> entries) {
     public static Map<Integer, CareerRecord> after(Map<Integer, CareerRecord> careers, Fixture fixture,
                                                    FixtureResult result, StatBook book) {
         Map<Integer, CareerRecord> updated = new HashMap<>(careers);
-        for (PlayerPerformance performance : result.performances()) {
-            updated.put(performance.playerId(),
-                    updated.getOrDefault(performance.playerId(), NONE).plus(fixture, performance, book));
-        }
+        add(updated, fixture, result, book);
         return ById.copyOf(updated);
+    }
+
+    /**
+     * Adds the fixture to the records of those who played in it, as {@link #after} does, but in the map given: a week
+     * has hundreds of fixtures, and a copy of every player's record for each took longer than playing them.
+     *
+     * @param careers every player's record, by player id, which is changed
+     */
+    public static void add(Map<Integer, CareerRecord> careers, Fixture fixture, FixtureResult result, StatBook book) {
+        for (PlayerPerformance performance : result.performances()) {
+            careers.put(performance.playerId(),
+                    careers.getOrDefault(performance.playerId(), NONE).plus(fixture, performance, book));
+        }
     }
 
     public CareerRecord plus(Fixture fixture, PlayerPerformance performance, StatBook book) {
