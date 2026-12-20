@@ -242,8 +242,10 @@ sealed interface Scene {
         Vec spot = outfield.spot(shot.angle(), shot.reach());
         String fielder = shot.fielder() != null && cast.has(shot.fielder().name()) ? shot.fielder().name()
                 : placed(ball, result.fielder(), cast).orElseGet(() -> cast.fieldersNearest(spot).getFirst());
-        // The engine doesn't say how close it was, so that varies by the ball's numbers, from a stride to three
-        double shortM = 0.9 + Math.floorMod(ball.numbers() / DIRECT_HIT_ONE_IN, 4) * 0.3;
+        // The engine doesn't say how close it was, so that varies by the ball's numbers. Even the closest leaves the
+        // bat short of the crease at full stretch, which reaches well over a metre in front of the batter, or the
+        // batter would look in
+        double shortM = 1.5 + Math.floorMod(ball.numbers() / DIRECT_HIT_ONE_IN, 4) * 0.1;
         RunOut direct = new RunOut(Math.min(result.runs(), MOST_RUNS), result.nonStrikerOut(), fielder, null,
                 shortM);
         boolean atTheStumps = ball.bowler().equals(result.fielder())

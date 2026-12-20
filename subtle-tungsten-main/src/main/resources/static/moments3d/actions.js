@@ -217,11 +217,13 @@ function carried(made) {
     });
 }
 
-// Whether the ball bowls the striker: it's missed, and breaks the wicket without anyone's help. A throw that hits
-// breaks it without anyone's help too, but that is a run out
-function bowled(playing) {
+// Whether a ball that is missed beats the inside edge. One that bowls the batter does, and so does one that hits the
+// pad: the bat is played outside its line, as a bat behind the pad would have to have gone round the leg. Only a ball
+// the keeper takes to stump the batter, or misses the chance to, has gone past the outside edge
+function beatsInsideEdge(playing) {
     const cues = playing.cues;
-    return !!(cues.BAT && cues.BAT.detail === "MISS" && cues.STUMPS && !cues.STUMPS.actor && !cues.THROW);
+    return !(cues.STUMPS && cues.STUMPS.actor === "keeper" && !cues.THROW)
+            && !(cues.DROP && cues.DROP.actor === "keeper");
 }
 
 // When the striker knows they are out, or null if the script doesn't say: a ball that breaks the wicket or is caught
@@ -289,7 +291,7 @@ export function poseStriker(figure, playing, t) {
     let made = mix(STANCE, BACKLIFT, smooth(playing.released - 150, playing.released + 260, t));
     const cue = playing.cues.BAT;
     if (cue && playing.ball) {
-        const ends = stroke(cue.detail, seenBy(figure, along(playing.ball, cue.t)), bowled(playing));
+        const ends = stroke(cue.detail, seenBy(figure, along(playing.ball, cue.t)), beatsInsideEdge(playing));
         const body = mix(made, ends[0], smooth(cue.t - 400, cue.t - 60, t));
         // The bat comes down faster than the feet move, and is at its quickest as it meets the ball
         const down = Math.pow(clamp((t - cue.t + 240) / 240), 2);

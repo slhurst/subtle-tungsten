@@ -38,6 +38,8 @@ final class Movement {
 
     /** How far past the crease a batter who is run out carries on. */
     private static final double RUN_THROUGH_M = 2.5;
+    /** How much longer the batters take to run through once a run out has been made than they took to run. */
+    private static final double EASED_UP = 1.6;
 
     private static final double JOG_METRES_A_SECOND = 3.5;
 
@@ -185,7 +187,8 @@ final class Movement {
             if (running.cutShort()) {
                 to(batter, brokenMs, Vec.onGround(lane, end * (Vec.CREASE_Z - running.shortM())));
                 double onM = running.shortM() + RUN_THROUGH_M;
-                to(batter, brokenMs + (int) Math.round(running.runMs() * onM / Flight.Running.RUN_M),
+                // They ease up once the wicket is broken, as one of them is out
+                to(batter, brokenMs + (int) Math.round(running.runMs() * onM / Flight.Running.RUN_M * EASED_UP),
                         Vec.onGround(lane, end * (Vec.CREASE_Z + RUN_THROUGH_M)));
             }
         }

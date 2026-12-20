@@ -226,6 +226,10 @@ export function stroke(kind, ball, inside) {
             hands: 2 };
         return made;
     };
+    // A cross-batted stroke is played with the bat flat only to a ball at the chest, about 1.3m up. To one lower the
+    // toe comes down to it, about a metre for each metre lower and no further than some 40 degrees, as no batter
+    // crouches under a flat bat, or the bat would pass over the ball
+    const drop = clamp(1.3 - ball[1], 0, .9);
     const finished = function (body, grip, dir, face) {
         return pose(Object.assign({}, body, { bat: { grip: grip, dir: dir, face: face, hands: 2 } }));
     };
@@ -250,12 +254,13 @@ export function stroke(kind, ball, inside) {
             return [met, finished(Object.assign({}, forward, { lean: .05, twist: 1 }),
                     [stride * .5 + .12, 1.6, across], [-.55, .6, -.55], [.6, .2, -.75])];
         case "CUT":
-            met = played(Object.assign({}, back, { lean: .45, twist: -.15 }), [.2, -.12, .97], [.95, -.25, -.2]);
+            met = played(Object.assign({}, back, { lean: .45, twist: -.15 }), unit3([.2, -.12 - drop, .97]),
+                    [.95, -.25, -.2]);
             return [met, finished(Object.assign({}, back, { lean: .4, twist: .5 }), [.1, 1.12, .32],
                     [.9, .2, .4], [.4, -.2, -.9])];
         case "PULL":
             met = played(Object.assign({}, back, { twist: 1.1, lean: .15, footL: [.16, BODY.ankle, -.22] }),
-                    [.55, .05, .83], [.83, 0, -.55]);
+                    unit3([.55, .05 - drop, .83]), [.83, 0, -.55]);
             return [met, finished(Object.assign({}, back, { twist: 1.9, lean: .1, footL: [.16, BODY.ankle, -.22] }),
                     [-.02, 1.38, -.28], [-.6, .45, -.65], [-.6, 0, .75])];
         case "SWEEP": {

@@ -18,6 +18,8 @@ final class Cameras {
 
     /** How long after the bat the live camera stays behind the arm before cutting to where the ball has gone. */
     private static final int CUT_AFTER_MS = 150;
+    /** How long a run out's replay goes on after the wicket is broken, before the batter short of it gets there. */
+    private static final int RUN_OUT_SEEN_AFTER_MS = 120;
 
     /** The longest the batters' running is watched without a cut, and how much of each end of it is kept. */
     private static final int LONGEST_RUNNING_MS = 4_500;
@@ -66,8 +68,8 @@ final class Cameras {
                 shots.add(live(CameraKind.BEHIND_ARM, start, cut));
                 // However many runs came first, the throw is seen from the hand to the stumps
                 running(shots, cut, flight.relay().throwMs() - BEFORE_THROW_MS, end);
-                // Side on to the crease the batter didn't reach
-                shots.add(replay(CameraKind.SIDE_ON, Math.max(cut, event - 500), event + 250));
+                // Side on to the crease the batter didn't reach, and no further, as running on they soon reach it
+                shots.add(replay(CameraKind.SIDE_ON, Math.max(cut, event - 500), event + RUN_OUT_SEEN_AFTER_MS));
             }
             case Scene.Boundary boundary -> {
                 shots.add(live(CameraKind.BEHIND_ARM, start, cut));
