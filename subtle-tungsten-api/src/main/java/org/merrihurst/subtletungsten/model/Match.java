@@ -353,7 +353,15 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
      * @return the total runs scored by the team across all its innings so far
      */
     public int runsFor(Team team) {
-        return inningses.stream().filter(i -> i.getBattingTeam().equals(team)).mapToInt(Innings::getRuns).sum();
+        // Not a stream, as a simulated match asks who leads before every over
+        int runs = 0;
+        for (int i = 0; i < inningses.size(); i++) {
+            Innings innings = inningses.get(i);
+            if (innings.getBattingTeam().equals(team)) {
+                runs += innings.getRuns();
+            }
+        }
+        return runs;
     }
 
     /**

@@ -68,6 +68,8 @@ class DeliveryTest {
                 new Leadership(1.5, -0.75)),
                 changed);
         assertEquals(BatterState.faced(12), changed.withBallsFaced(12).batterState());
+        Delivery plain = Delivery.of(BOWLER, BATTER, MatchType.TEST);
+        assertEquals(plain.withLanding(landing).withTowards(Zone.COVER), plain.withLanding(landing, Zone.COVER));
     }
 
     @Test

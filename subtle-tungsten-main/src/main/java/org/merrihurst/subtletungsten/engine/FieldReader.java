@@ -91,6 +91,6 @@ public final class FieldReader {
     }
 
     private static int count(Field field, Depth depth) {
-        return field.count(position -> position.depth() == depth);
+        return field.count(depth);
     }
 }

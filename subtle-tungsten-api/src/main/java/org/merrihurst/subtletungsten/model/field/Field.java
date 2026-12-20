@@ -46,6 +46,34 @@ public record Field(List<Position> positions) {
     }
 
     /**
+     * @return how many of the fielders stand at this depth. Asked by name, as the engine asks it several times a ball,
+     * and a predicate for each question is a call that can't be inlined
+     */
+    public int count(Depth depth) {
+        int count = 0;
+        for (int i = 0; i < positions.size(); i++) {
+            if (positions.get(i).depth() == depth) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    /**
+     * @return how many of the fielders stand at this depth in this zone
+     */
+    public int count(Zone zone, Depth depth) {
+        int count = 0;
+        for (int i = 0; i < positions.size(); i++) {
+            Position position = positions.get(i);
+            if (position.depth() == depth && position.zone() == zone) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    /**
      * @return this field with the fielder at {@code from} moved to {@code to}
      * @throws IllegalArgumentException if nobody is at {@code from}, or somebody else is already at {@code to}
      */

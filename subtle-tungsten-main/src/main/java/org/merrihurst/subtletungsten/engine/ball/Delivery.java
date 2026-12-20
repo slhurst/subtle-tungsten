@@ -201,6 +201,15 @@ public record Delivery(Player bowler, Player batter, MatchType matchType, Battin
                 freeHit, keeperStance, setUp, bouncersBowled, confidence, leadership);
     }
 
+    /**
+     * As {@link #withLanding(Landing)} and {@link #withTowards}, in one go, as every landed ball is given both.
+     */
+    public Delivery withLanding(Landing landing, Zone towards) {
+        return new Delivery(bowler, batter, matchType, aggression, pitch, batterState, ballAge, fatigue, keeping,
+                pressure, weather, phase, nonStriker, landing, field, towards, ground, reading, category, arm, farming,
+                freeHit, keeperStance, setUp, bouncersBowled, confidence, leadership);
+    }
+
     public Delivery withField(FieldEffect field) {
         return new Delivery(bowler, batter, matchType, aggression, pitch, batterState, ballAge, fatigue, keeping,
                 pressure, weather, phase, nonStriker, landing, field, towards, ground, reading, category, arm, farming,

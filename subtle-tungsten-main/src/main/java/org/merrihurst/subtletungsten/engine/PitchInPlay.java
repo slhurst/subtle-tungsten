@@ -10,6 +10,7 @@ import org.merrihurst.subtletungsten.model.pitch.PitchFeature;
 import org.merrihurst.subtletungsten.model.pitch.PitchSpot;
 import org.merrihurst.subtletungsten.model.pitch.PitchSurface;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
@@ -89,11 +90,24 @@ public record PitchInPlay(PitchSurface surface, Footmarks footmarks, double prog
      * @return where the patches a bowler has found out about at this end are
      */
     List<PitchArea> patchesAt(End end) {
-        return learnt.stream().filter(f -> f.end() == end).map(PitchFeature::area).toList();
+        // Not streams, here or below, as a simulated match asks all three before every over
+        List<PitchArea> areas = new ArrayList<>();
+        for (PitchFeature feature : learnt) {
+            if (feature.end() == end) {
+                areas.add(feature.area());
+            }
+        }
+        return List.copyOf(areas);
     }
 
     List<Footmarks.Rough> roughAt(End end) {
-        return footmarks.patches().stream().filter(r -> r.end() == end).toList();
+        List<Footmarks.Rough> rough = new ArrayList<>();
+        for (Footmarks.Rough patch : footmarks.patches()) {
+            if (patch.end() == end) {
+                rough.add(patch);
+            }
+        }
+        return List.copyOf(rough);
     }
 
     /**
@@ -104,9 +118,12 @@ public record PitchInPlay(PitchSurface surface, Footmarks footmarks, double prog
         if (progress < CRACKS_OPEN) {
             return List.of();
         }
-        return surface.features().stream()
-                .filter(f -> f instanceof PitchFeature.Crack && f.end() == end)
-                .map(PitchFeature::area)
-                .toList();
+        List<PitchArea> cracks = new ArrayList<>();
+        for (PitchFeature feature : surface.features()) {
+            if (feature instanceof PitchFeature.Crack && feature.end() == end) {
+                cracks.add(feature.area());
+            }
+        }
+        return List.copyOf(cracks);
     }
 }

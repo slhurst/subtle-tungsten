@@ -114,7 +114,7 @@ public final class Strokeplay {
     }
 
     private static boolean isEmpty(Field field, Zone zone, Depth depth) {
-        return field.count(p -> p.zone() == zone && p.depth() == depth) == 0;
+        return field.count(zone, depth) == 0;
     }
 
     /**
@@ -129,7 +129,11 @@ public final class Strokeplay {
      * @return one of the zones, picked by its weight
      */
     public static Zone aim(RandomGenerator random, int[] weights) {
-        int total = Arrays.stream(weights).sum();
+        // Not a stream, as every landed ball is aimed
+        int total = 0;
+        for (int weight : weights) {
+            total += weight;
+        }
         if (total <= 0) {
             throw new IllegalArgumentException("Shots must go somewhere: " + Arrays.toString(weights));
         }

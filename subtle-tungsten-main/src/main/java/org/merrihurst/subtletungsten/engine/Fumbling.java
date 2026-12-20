@@ -144,12 +144,15 @@ public final class Fumbling {
                                      FieldPlacement placement) {
         Player keeper = bowlingTeam.wicketkeeper();
         List<Player> side = bowlingTeam.players();
+        // The placement is read once, where going through its map again for each of the side was most of the cost
+        // of this
+        Placed placed = placement == null ? null : Placed.of(placement);
         Player[] candidates = new Player[side.size()];
         int count = 0;
         for (int i = 0; i < side.size(); i++) {
             Player player = side.get(i);
             if (!player.equals(keeper) && !player.equals(bowler)
-                    && (placement == null || isOutfield(placement, player))) {
+                    && (placed == null || placed.isOutfield(player))) {
                 candidates[count++] = player;
             }
         }
@@ -161,11 +164,35 @@ public final class Fumbling {
      * find them, at the first of the field's positions they're at
      */
     static boolean isOutfield(FieldPlacement placement, Player player) {
-        for (Map.Entry<Position, Player> at : placement.players().entrySet()) {
-            if (at.getValue().equals(player)) {
-                return at.getKey().depth() != Depth.CLOSE;
+        return Placed.of(placement).isOutfield(player);
+    }
+
+    /**
+     * A placement read into arrays, in the order of its positions.
+     *
+     * @param players who stands at each position
+     * @param close   whether each position is close to the bat
+     */
+    private record Placed(Player[] players, boolean[] close) {
+        static Placed of(FieldPlacement placement) {
+            Map<Position, Player> at = placement.players();
+            Player[] players = new Player[at.size()];
+            boolean[] close = new boolean[at.size()];
+            int i = 0;
+            for (Map.Entry<Position, Player> entry : at.entrySet()) {
+                players[i] = entry.getValue();
+                close[i++] = entry.getKey().depth() == Depth.CLOSE;
             }
+            return new Placed(players, close);
         }
-        return false;
+
+        boolean isOutfield(Player player) {
+            for (int i = 0; i < players.length; i++) {
+                if (players[i].equals(player)) {
+                    return !close[i];
+                }
+            }
+            return false;
+        }
     }
 }

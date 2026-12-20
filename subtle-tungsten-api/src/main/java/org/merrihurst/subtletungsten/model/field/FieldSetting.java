@@ -3,7 +3,6 @@ package org.merrihurst.subtletungsten.model.field;
 import org.merrihurst.subtletungsten.model.InningsPhase;
 import org.merrihurst.subtletungsten.model.players.BowlingStyle;
 
-import java.util.Arrays;
 import java.util.Objects;
 
 /**
@@ -16,6 +15,11 @@ import java.util.Objects;
  *                 can be said of one that matches another phase's or bowler's version
  */
 public record FieldSetting(Field field, FieldPreset preset, boolean adjusted) {
+
+    /** Kept, as {@code values()} copies the array. */
+    private static final InningsPhase[] PHASES = InningsPhase.values();
+
+    private static final BowlingStyle[] STYLES = BowlingStyle.values();
 
     public FieldSetting {
         Objects.requireNonNull(field, "field");
@@ -30,7 +34,14 @@ public record FieldSetting(Field field, FieldPreset preset, boolean adjusted) {
     }
 
     private static boolean isVersion(Field field, FieldPreset preset) {
-        return Arrays.stream(InningsPhase.values()).anyMatch(phase -> Arrays.stream(BowlingStyle.values())
-                .anyMatch(style -> preset.field(phase, style).equals(field)));
+        // Not streams, as a simulated match makes a setting for every over
+        for (InningsPhase phase : PHASES) {
+            for (BowlingStyle style : STYLES) {
+                if (preset.field(phase, style).equals(field)) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 }

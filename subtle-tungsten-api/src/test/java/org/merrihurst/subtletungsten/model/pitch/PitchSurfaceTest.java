@@ -6,6 +6,7 @@ import org.merrihurst.subtletungsten.model.PitchAttributes;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -69,6 +70,8 @@ class PitchSurfaceTest {
 
         assertEquals(new PitchSurface(PitchType.ROAD, List.of(crack)), surface.visible());
         assertEquals(PitchSurface.NEUTRAL, PitchSurface.NEUTRAL.visible());
+        PitchSurface cracked = new PitchSurface(PitchType.ROAD, List.of(crack));
+        assertSame(cracked, cracked.visible());
     }
 
     @Test
