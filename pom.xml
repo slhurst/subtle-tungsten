@@ -25,6 +25,12 @@
     <properties>
         <!-- Test JVMs at once; see the surefire plugin below. Four beat one per core, because the simulators already use every core. -Dtest.forkCount=1 runs serially, as CI does. -->
         <test.forkCount>4</test.forkCount>
+        <!-- JaCoCo's agent, which prepare-agent puts here; empty so that a build without coverage still has it to read -->
+        <argLine/>
+        <!-- A test JVM otherwise takes up to a quarter of the machine's memory, and four of them most of it. The
+             parallel collector is as fast here as G1, in less memory. -Dtest.jvmArgs gives the test JVMs others,
+             as -DargLine no longer can. -->
+        <test.jvmArgs>-Xmx768m -XX:+UseParallelGC</test.jvmArgs>
         <!-- Coverage is counted unless -Pfast or -Pmutation says otherwise; career-core's is counted in subtle-tungsten-main -->
         <jacoco.skip>false</jacoco.skip>
         <jacoco.version>0.8.16</jacoco.version>
@@ -101,6 +107,7 @@
                 <configuration>
                     <forkCount>${test.forkCount}</forkCount>
                     <reuseForks>true</reuseForks>
+                    <argLine>@{argLine} ${test.jvmArgs}</argLine>
                 </configuration>
             </plugin>
             <!-- Coverage for every module: the report is at target/site/jacoco, and verify fails below the limits -->
@@ -168,12 +175,13 @@
     </build>
 
     <profiles>
-        <!-- A quick local build: -Pfast leaves out the tests marked @Slow, and coverage, which their absence would fail.
-             CI runs everything. -->
+        <!-- A quick local build: -Pfast leaves out the tests marked @Slow, coverage, which their absence would fail,
+             and SpotBugs, which takes a quarter of what's left. CI runs everything. -->
         <profile>
             <id>fast</id>
             <properties>
                 <jacoco.skip>true</jacoco.skip>
+                <spotbugs.skip>true</spotbugs.skip>
             </properties>
             <build>
                 <plugins>
