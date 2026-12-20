@@ -152,7 +152,8 @@ ball calculator profiles.
 ## Building and testing
 
 - **Static analysis.** SpotBugs runs in `verify` on every module and fails the build on Medium-or-higher bugs. Its
-  exclusions, each with a reason, are in `spotbugs-exclude.xml`. Run `./mvnw spotbugs:check` after a compile.
+  exclusions, each with a reason, are in `spotbugs-exclude.xml`. `-Pfast` leaves it out, so run
+  `./mvnw spotbugs:check` after a compile.
 - **Build first.** `./mvnw verify` generates the SQLite database
   (`subtle-tungsten-main/src/main/resources/db/static-data.db`, from `schema.sql`, `teams.sql` and `clubs.sql`) and the jOOQ
   classes. Neither is checked in, so nothing compiles in an IDE before a build.
@@ -160,13 +161,14 @@ ball calculator profiles.
   job of their own (`docs/browser-tests.md`). A new kind of scene on `/dev/moments` needs adding to
   `e2e/tests/moments.spec.js`, or its first test fails. A change to how the 3D stage draws fails CI until the
   screenshot baselines are updated from the run (`docs/screenshot-comparison.md`).
-- **Quick build:** while working, build with `./mvnw verify -Pfast` (about 1.5 minutes, against 4.5 for a full build).
-  It leaves out tests marked `@Slow` (the calibrations) and coverage. Run a full `./mvnw clean verify` once before
+- **Quick build:** while working, build with `./mvnw verify -Pfast` (about 1.5 minutes, against 4 for a full build).
+  It leaves out tests marked `@Slow` (the calibrations), coverage and SpotBugs. Run a full `./mvnw clean verify` once before
   pushing, because CI runs both and fails on either. Mark a test `@Slow` when it plays enough cricket to take more than a
   few seconds.
 - **Mutation testing:** `./mvnw -Pmutation process-test-classes` runs PIT on the rule packages, on demand only
   (`docs/mutation-testing.md`).
-- **Parallel tests:** test classes run in four JVMs (`test.forkCount`); CI runs them serially. If a test fails only
+- **Parallel tests:** test classes run in four JVMs (`test.forkCount`), each with a 768 MB heap
+  (`test.jvmArgs`, which `-Dtest.jvmArgs` replaces, as `-DargLine` does nothing); CI runs them serially. If a test fails only
   locally, try `-Dtest.forkCount=1` to see whether two forks are interfering.
 - **One test:** `./mvnw -pl subtle-tungsten-main -am test -Dtest=X -Dsurefire.failIfNoSpecifiedTests=false`.
 - **JavaScript tests:** `node --test 'subtle-tungsten-main/src/test/js/*.test.js'` tests `replay.js`,
