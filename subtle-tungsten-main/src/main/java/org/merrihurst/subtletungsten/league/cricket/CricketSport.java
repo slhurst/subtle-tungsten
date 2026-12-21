@@ -9,6 +9,7 @@ import org.merrihurst.subtletungsten.league.cricket.PointsSystem;
 import org.merrihurst.subtletungsten.league.cricket.groundspeople.Groundstaff;
 import org.merrihurst.subtletungsten.league.cricket.records.Feats;
 import org.merrihurst.subtletungsten.league.cricket.records.Matchups;
+import org.merrihurst.subtletungsten.league.cricket.records.Bests;
 import org.merrihurst.subtletungsten.league.cricket.records.RecordBook;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -38,7 +39,8 @@ public class CricketSport {
             PlayerChampionship.NONE, new CricketPlayerModel(), CricketConditioning.INSTANCE,
             CricketLineUp.INSTANCE, SQUADS, CricketAthletes.INSTANCE,
             CricketStatBook.INSTANCE, CricketGlossary.GLOSSARY, CricketCoaches.ROLES, CricketSponsors.SLOTS,
-            List.of(Groundstaff.EXTENSION, RecordBook.EXTENSION, Matchups.EXTENSION, Feats.EXTENSION),
+            List.of(Groundstaff.EXTENSION, RecordBook.EXTENSION, Matchups.EXTENSION, Feats.EXTENSION,
+                    Bests.EXTENSION),
             List.of(new WeeklyPitches(), new WeeklyOverRates(), new ResultsNews()), CricketHonours.INSTANCE,
             List.of(Chronicle.INSTANCE, Groundskeepers.INSTANCE));
 

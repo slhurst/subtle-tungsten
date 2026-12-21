@@ -2,8 +2,10 @@ package org.merrihurst.subtletungsten.persistence;
 
 import org.merrihurst.subtletungsten.league.cricket.CricketFigures;
 import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
+import org.merrihurst.career.model.Category;
 import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.league.cricket.ScoreSummary;
+import org.merrihurst.subtletungsten.league.cricket.records.Bests;
 import org.merrihurst.subtletungsten.league.cricket.records.Feats;
 import org.merrihurst.career.squad.DressingRoom;
 import org.merrihurst.career.squad.PlayerCondition;
@@ -284,6 +286,21 @@ class CareerMapperTest {
         StoredSnapshot saved = CareerMapper.encode(career);
 
         assertEquals(feats, CareerMapper.decode(saved).extension(Feats.EXTENSION).earned());
+    }
+
+    @Test
+    void theBestsReadBackAsTheyWere() throws Exception {
+        Bests bests = new Bests(List.of(new Bests.Board(Bests.Key.fixture(3, 5, Category.WOMEN, CricketFormats.T20,
+                Bests.Kind.PARTNERSHIP), List.of(new Bests.Performance(120, 1, 4, List.of(7, 8), 3, 5, 2027, 6))),
+                new Bests.Board(Bests.Key.competition(Bests.CUP, Category.MEN, CricketFormats.ONE_DAY,
+                        Bests.Kind.TOTAL), List.of(new Bests.Performance(300, 6, 0, List.of(), 3, 5, 2027, 7)))));
+        Career career = Worlds.founded().withExtension(Bests.EXTENSION, bests);
+
+        StoredSnapshot saved = CareerMapper.encode(career);
+
+        assertTrue(json(saved).contains("[\"FIXTURE\",\"WOMEN\",\"T20\",\"PARTNERSHIP\",3,5,\"\","
+                + "[120,1,4,3,5,2027,6,[7,8]]]"), json(saved));
+        assertEquals(bests, CareerMapper.decode(saved).extension(Bests.EXTENSION));
     }
 
     @Test

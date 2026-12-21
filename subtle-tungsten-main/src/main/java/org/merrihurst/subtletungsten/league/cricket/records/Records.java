@@ -54,17 +54,25 @@ public final class Records {
             return career;
         }
         RecordBook book = career.extension(RecordBook.EXTENSION);
+        List<Bests.Played> played = new ArrayList<>();
         // In a settled order, as the first to do something keeps the record from those who only equal it
         for (Fixture fixture : fixtures.stream().sorted(Comparator.comparingLong(Fixture::id)).toList()) {
             FixtureResult result = results.get(fixture.id());
             if (result != null) {
                 int ground = career.sport().structure().host(fixture).stream().map(ClubIds::clubOf).findFirst()
                         .orElse(0);
-                book = book.after(fixture, result, ground, ClubIds.categoryOf(fixture.entrants().getFirst()));
+                Category category = ClubIds.categoryOf(fixture.entrants().getFirst());
+                book = book.after(fixture, result, ground, category);
+                played.add(new Bests.Played(fixture, result, category));
             }
         }
+        Map<Integer, ?> men = career.competition().divisions();
+        Map<Integer, ?> women = career.women().divisions();
+        Bests bests = career.extension(Bests.EXTENSION)
+                .after(played, side -> men.containsKey(side) || women.containsKey(side));
         return career.withExtension(Feats.EXTENSION, new Feats(feats(career, book, fixtures, results)))
                 .withExtension(RecordBook.EXTENSION, book)
+                .withExtension(Bests.EXTENSION, bests)
                 .withExtension(Matchups.EXTENSION, matchups(career, fixtures, results));
     }
 
@@ -236,7 +244,9 @@ public final class Records {
                 .collect(Collectors.toMap(LeaguePlayer::id, p -> p.name(), (a, _) -> a, HashMap::new));
         players(after).forEach(p -> gone.remove(p.id()));
         // Nobody who has gone meets anyone again, so their part in the matchups goes too
+        // The season's lists have been kept by its review
         return after.withExtension(RecordBook.EXTENSION, after.extension(RecordBook.EXTENSION).remembering(gone))
+                .withExtension(Bests.EXTENSION, after.extension(Bests.EXTENSION).newSeason())
                 .withExtension(Matchups.EXTENSION, after.extension(Matchups.EXTENSION)
                         .among(players(after).map(LeaguePlayer::id).collect(Collectors.toSet())));
     }

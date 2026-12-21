@@ -5,6 +5,8 @@ import org.merrihurst.career.Clubs;
 import org.merrihurst.career.board.UserSeason;
 import org.merrihurst.career.competition.ClubMove;
 import org.merrihurst.career.honours.Honour;
+import org.merrihurst.subtletungsten.league.cricket.records.Bests;
+import org.merrihurst.subtletungsten.league.cricket.records.Records;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -35,7 +37,8 @@ public final class SeasonWriteUp {
         honours(honour, names).ifPresent(paragraphs::add);
         movement(honour, names).ifPresent(paragraphs::add);
         players(review, names).ifPresent(paragraphs::add);
-        yours.map(season -> yours(season, honour, names)).ifPresent(paragraphs::add);
+        bests(review, names).ifPresent(paragraphs::add);
+        yours.map(season -> yours(season, honour, review, names)).ifPresent(paragraphs::add);
         return List.copyOf(paragraphs);
     }
 
@@ -95,7 +98,31 @@ public final class SeasonWriteUp {
         return said.isEmpty() ? Optional.empty() : Optional.of(said);
     }
 
-    private static String yours(UserSeason season, Honour honour, Clubs names) {
+    /**
+     * The four-day season's best innings, figures and stand, which are the ones the game remembers longest.
+     */
+    private static Optional<String> bests(SeasonReview review, Clubs names) {
+        List<String> said = new ArrayList<>();
+        top(review, Bests.Kind.SCORE, 0).ifPresent(b -> said.add("The best four-day innings was " + b.who() + "'s "
+                + score(b) + " for " + names.club(b.clubId()).name() + " against "
+                + names.club(b.opponentId()).name() + "."));
+        top(review, Bests.Kind.FIGURES, 0).ifPresent(b -> said.add(b.who() + " had the best figures, " + b.value()
+                + " for " + b.against() + " for " + names.club(b.clubId()).name() + "."));
+        top(review, Bests.Kind.PARTNERSHIP, 0).ifPresent(b -> said.add(b.who() + " put on the biggest stand, "
+                + score(b) + " for the " + Records.ordinal(b.wicket()) + " wicket."));
+        return said.isEmpty() ? Optional.empty() : Optional.of(String.join(" ", said));
+    }
+
+    private static Optional<SeasonReview.Best> top(SeasonReview review, Bests.Kind kind, int clubId) {
+        SeasonReview.BestList list = review.best(kind, CricketFormats.FOUR_DAY, clubId);
+        return list == null ? Optional.empty() : Optional.of(list.top().getFirst());
+    }
+
+    private static String score(SeasonReview.Best best) {
+        return best.value() + (best.against() == 1 ? " not out" : "");
+    }
+
+    private static String yours(UserSeason season, Honour honour, SeasonReview review, Clubs names) {
         String club = names.club(season.clubId()).name();
         List<String> said = new ArrayList<>();
         String finish = BoardReport.ordinal(season.finalPosition()) + " of " + season.clubsInDivision();
@@ -120,6 +147,10 @@ public final class SeasonWriteUp {
                     : better == 0 ? "That is exactly what the board asked for."
                     : "The board had wanted " + BoardReport.ordinal(season.targetFinish()) + ".");
         }
+        top(review, Bests.Kind.SCORE, season.clubId()).ifPresent(b -> said.add("Their best four-day innings was "
+                + b.who() + "'s " + score(b) + "."));
+        top(review, Bests.Kind.FIGURES, season.clubId()).ifPresent(b -> said.add("Their best figures were "
+                + b.who() + "'s " + b.value() + " for " + b.against() + "."));
         return String.join(" ", said);
     }
 

@@ -7,6 +7,7 @@ import org.merrihurst.career.honours.Honour;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.career.board.UserSeason;
 import org.merrihurst.career.competition.ClubMove;
+import org.merrihurst.subtletungsten.league.cricket.records.Bests;
 
 import java.util.List;
 import java.util.Map;
@@ -65,6 +66,31 @@ class SeasonWriteUpTest {
         assertTrue(text.contains("finished 1st of 10"), text);
         assertTrue(text.contains("winning 9 and losing 2 of 14"), text);
         assertTrue(text.contains("beat what the board asked for"), text);
+    }
+
+    @Test
+    void theSeasonsAndTheUsersSidesBestsAreToldOf() {
+        UserSeason season = new UserSeason(2030, one.get(0), CountyPyramid.ONE, 1, 10, 3, true, false, false, true);
+        SeasonReview review = SeasonReview.of(honour(0, 188)).withBests(List.of(
+                best(Bests.Kind.SCORE, 0, new SeasonReview.Best("A Batter", 187, 1, 0, one.get(1), one.get(2), 4)),
+                best(Bests.Kind.FIGURES, 0, new SeasonReview.Best("A Bowler", 8, 34, 0, one.get(2), one.get(1), 5)),
+                best(Bests.Kind.PARTNERSHIP, 0, new SeasonReview.Best("A and B", 245, 0, 3, one.get(1), one.get(2),
+                        6)),
+                best(Bests.Kind.SCORE, one.get(0), new SeasonReview.Best("C Batter", 150, 0, 0, one.get(0),
+                        one.get(1), 7))));
+        Honour honour = new Honour(2030, Map.of(), 0, List.of(), review);
+
+        String text = text(SeasonWriteUp.of(honour, Optional.of(season), names));
+
+        assertTrue(text.contains("The best four-day innings was A Batter's 187 not out for " + name(one.get(1))
+                + " against " + name(one.get(2)) + "."), text);
+        assertTrue(text.contains("A Bowler had the best figures, 8 for 34 for " + name(one.get(2))), text);
+        assertTrue(text.contains("A and B put on the biggest stand, 245 for the 3rd wicket."), text);
+        assertTrue(text.contains("Their best four-day innings was C Batter's 150."), text);
+    }
+
+    private static SeasonReview.BestList best(Bests.Kind kind, int club, SeasonReview.Best best) {
+        return new SeasonReview.BestList(kind, CricketFormats.FOUR_DAY, club, List.of(best));
     }
 
     @Test

@@ -91,6 +91,7 @@ public final class CareerMapper {
             // constructor can fill it in (see the loan ids)
             .disable(DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES)
             .addModule(CompactRecords.module())
+            .addModule(CompactBests.module())
             .addModule(Divisions.module(SPORT.pyramid()))
             .addModule(Formats.module(SPORT.formats()))
             .addModule(CoachRoleKeys.module(SPORT.coachRoles()))

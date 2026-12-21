@@ -35,6 +35,13 @@
                 </div>
             </div>
         </section>
+        <section class="card" aria-labelledby="seasonTitle" id="season">
+            <div class="card-body p-4">
+                <h2 class="h4 mb-3" id="seasonTitle">This season</h2>
+                <p class="small text-body-secondary">Your club's are in bold; * not out or unbroken.</p>
+                <div class="row g-3">{{#seasonBests}}{{> partials/bestBoard}}{{/seasonBests}}</div>
+            </div>
+        </section>
         <section class="card">
             <div class="card-body p-4">
                 <h2 class="h4 mb-3">Highest chases</h2>
@@ -57,6 +64,7 @@
                 <form class="d-flex gap-2 mb-3" method="get" action="/career/records">
                     <input type="hidden" name="category" value="{{category}}">
                     <input type="hidden" name="format" value="{{format}}">
+                    <input type="hidden" name="competition" value="{{competitionKey}}">
                     <label class="visually-hidden" for="club">Club</label>
                     <select class="form-select w-auto" id="club" name="club">
                         {{#sides}}<option value="{{id}}"{{#selected}} selected{{/selected}}>{{name}}</option>{{/sides}}
@@ -86,6 +94,46 @@
                     </div>
                 </div>
                 {{/anyLeaders}}
+                <h3 class="h5 mt-4">{{side}}'s records</h3>
+                <div class="row g-3" id="clubBests">{{#clubBests}}{{> partials/bestBoard}}{{/clubBests}}</div>
+                {{#opponent}}
+                <h3 class="h5 mt-4" id="fixtureTitle">{{side}} v {{opponent}}</h3>
+                <form class="d-flex gap-2 mb-3" method="get" action="/career/records">
+                    <input type="hidden" name="category" value="{{category}}">
+                    <input type="hidden" name="format" value="{{format}}">
+                    <input type="hidden" name="club" value="{{sideId}}">
+                    <input type="hidden" name="competition" value="{{competitionKey}}">
+                    <label class="visually-hidden" for="opponent">Against</label>
+                    <select class="form-select w-auto" id="opponent" name="opponent">
+                        {{#opponents}}<option value="{{id}}"{{#selected}} selected{{/selected}}>{{name}}</option>{{/opponents}}
+                    </select>
+                    <button class="btn btn-outline-primary" type="submit">Show</button>
+                </form>
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0" id="fixtureRecords">
+                        <thead><tr><th><span class="visually-hidden">Record</span></th><th>For {{side}}</th><th>For {{opponent}}</th></tr></thead>
+                        <tbody>
+                        {{#fixture}}<tr><th scope="row">{{what}}</th><td>{{ours}}</td><td>{{theirs}}</td></tr>{{/fixture}}
+                        </tbody>
+                    </table>
+                </div>
+                {{/opponent}}
+            </div>
+        </section>
+        <section class="card" aria-labelledby="competitionTitle" id="competitionRecords">
+            <div class="card-body p-4">
+                <h2 class="h4 mb-3" id="competitionTitle">{{competition}} records</h2>
+                <form class="d-flex gap-2 mb-3" method="get" action="/career/records">
+                    <input type="hidden" name="category" value="{{category}}">
+                    <input type="hidden" name="format" value="{{format}}">
+                    <input type="hidden" name="club" value="{{sideId}}">
+                    <label class="visually-hidden" for="competition">Competition</label>
+                    <select class="form-select w-auto" id="competition" name="competition">
+                        {{#competitions}}<option value="{{key}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/competitions}}
+                    </select>
+                    <button class="btn btn-outline-primary" type="submit">Show</button>
+                </form>
+                <div class="row g-3">{{#competitionBests}}{{> partials/bestBoard}}{{/competitionBests}}</div>
             </div>
         </section>
     </div>
