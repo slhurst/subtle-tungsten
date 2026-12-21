@@ -86,16 +86,6 @@ final class ClubPages {
     }
 
     /**
-     * While the transfer window is open, a reminder at the top of the hub, as the business card that also says so is
-     * well down the page. Dismissed, it stays away until the next window opens.
-     */
-    static Optional<MoneyAlerts.Alert> windowAlert(Career career) {
-        return UserMarket.window(career).map(window -> new MoneyAlerts.Alert(
-                MarketController.windowText(career) + ". Buy and sell players on the transfer market.",
-                "/career/market", false, "dismissed:window:" + career.id() + ":" + career.season(), window.name()));
-    }
-
-    /**
      * In the season's last weeks, a reminder at the top of the hub that players will leave unless they're renewed.
      */
     static Optional<MoneyAlerts.Alert> contractAlert(Career career) {

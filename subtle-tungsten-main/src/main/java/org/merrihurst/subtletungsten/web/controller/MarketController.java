@@ -150,6 +150,8 @@ public class MarketController {
      * @param showing whether there's a search to save, rather than the free agents shown without one
      * @param fields  the search shown, order included, for the form that saves it
      * @param full    whether a search couldn't be saved because there are too many already
+     * @param refined whether the search uses one of the finer filters (an age, a rating, a wage, the scouts' impression),
+     *                which the page folds away when none is in use
      * @param sameInterest what the scouts make of every player found, if it's the same for all of them, which the page
      *                     says once rather than in a column that says nothing on each row; or {@code null}
      */
@@ -160,7 +162,7 @@ public class MarketController {
                       boolean anyLoans, List<Found> results, boolean anyResults, String resultsTitle, boolean showing,
                       List<HiddenField> fields, List<Saved> saved, boolean anySaved, boolean full,
                       String sameInterest, String finerHeading, List<StatBook.Column> columns,
-                      String wealthText) {
+                      String wealthText, boolean refined) {
     }
 
     /**
@@ -296,7 +298,16 @@ public class MarketController {
                 params.entrySet().stream().map(e -> new HiddenField(e.getKey(), e.getValue())).toList(), saved,
                 !saved.isEmpty(), full, sameInterest(shownFound),
                 market.finer(search.order()) ? orderLabel(book, search.order()) : null,
-                book.scoutColumns(), wealthText(means.wealth())));
+                book.scoutColumns(), wealthText(means.wealth()), refined(search)));
+    }
+
+    /**
+     * @return whether the search uses one of the finer filters, which the page folds away when none is in use: an
+     * age, a wage, the scouts' impression or the least of a rating
+     */
+    static boolean refined(UserMarket.Search search) {
+        return search.maxAge() > 0 || search.maxWage() > 0 || search.interest() != null
+                || search.minimums().values().stream().anyMatch(least -> least > 0);
     }
 
     /**

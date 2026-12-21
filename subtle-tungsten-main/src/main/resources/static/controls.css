@@ -98,11 +98,30 @@
     color: inherit;
     font: inherit;
     text-align: inherit;
-    text-decoration: underline dotted;
+    text-decoration: none;
     text-underline-offset: .2em;
     cursor: pointer;
 }
 
-.player-link:hover {
+/* A name that opens a player's card is marked as one only under the pointer or the keyboard's focus, so a scorecard
+   of them isn't a column of dotted lines */
+.player-link:hover,
+.player-link:focus-visible {
     color: var(--bs-link-hover-color);
+    text-decoration: underline dotted;
+}
+
+/* The sides open from their heading. Shut, the heading is the whole card, so it has no rule under it */
+#sides > summary {
+    cursor: pointer;
+}
+
+#sides:not([open]) > summary {
+    border-bottom: 0;
+    border-radius: var(--bs-card-inner-border-radius);
+}
+
+/* Auto-play's options take a line of their own once open, under the row they belong to */
+#playOptions[open] {
+    flex-basis: 100%;
 }

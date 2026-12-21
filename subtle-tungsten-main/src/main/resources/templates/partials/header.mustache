@@ -1,11 +1,15 @@
 <nav class="navbar st-navbar mb-4">
     <div class="container st-container">
         <a class="navbar-brand fw-semibold" href="/">&#127951; Subtle Tungsten</a>
+        {{! On a career's page, its groups of pages (CareerPages.Group); the shown group's pages are the tabs under the
+            header (partials/careerNav) }}
+        {{! Empty on any other page, where it only keeps the buttons to the right }}
+        <div class="nav st-career-groups" role="navigation" aria-label="Career">{{#careerGroups}}<a class="nav-link{{#active}} active{{/active}}" href="{{path}}"{{#active}} aria-current="true"{{/active}}>{{label}}</a>{{/careerGroups}}</div>
         {{! A career's match is played on the match pages, which lead back to the career's hub from here }}
-        {{#careerMatch}}<a id="careerHub" class="btn btn-sm theme-toggle main-menu ms-auto me-2" href="/career"><svg class="st-icon" aria-hidden="true" viewBox="0 0 16 16" width="1.1em" height="1.1em"><path d="M2 8 8 2.5 14 8M4 6.5V13.5h3V10h2v3.5h3V6.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg><span class="st-words">Career hub</span></a>{{/careerMatch}}
-        {{^home}}<a class="btn btn-sm theme-toggle main-menu {{^careerMatch}}ms-auto {{/careerMatch}}me-2" href="/"><svg class="st-icon" aria-hidden="true" viewBox="0 0 16 16" width="1.1em" height="1.1em"><path d="M2 4h12M2 8h12M2 12h12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span class="st-words">Main menu</span></a>{{/home}}
+        {{#careerMatch}}<a id="careerHub" class="btn btn-sm theme-toggle main-menu me-2" href="/career"><svg class="st-icon" aria-hidden="true" viewBox="0 0 16 16" width="1.1em" height="1.1em"><path d="M2 8 8 2.5 14 8M4 6.5V13.5h3V10h2v3.5h3V6.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg><span class="st-words">Career hub</span></a>{{/careerMatch}}
+        {{^home}}<a class="btn btn-sm theme-toggle main-menu me-2" href="/"><svg class="st-icon" aria-hidden="true" viewBox="0 0 16 16" width="1.1em" height="1.1em"><path d="M2 4h12M2 8h12M2 12h12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span class="st-words">Main menu</span></a>{{/home}}
         {{! Only the current choice's span is displayed, so a screen reader names the button after it }}
-        <button type="button" class="btn btn-sm theme-toggle" onclick="toggleTheme()" title="Change between system, light and dark">
+        <button type="button" class="btn btn-sm theme-toggle st-theme" onclick="toggleTheme()" title="Change between system, light and dark">
             <span class="for-system"><svg aria-hidden="true" viewBox="0 0 16 16" width="1em" height="1em"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1.5a6.5 6.5 0 0 0 0 13z" fill="currentColor"/></svg><span class="visually-hidden">Theme: system</span></span><span class="for-light"><span aria-hidden="true">&#9728;</span><span class="visually-hidden">Theme: light</span></span><span class="for-dark"><span aria-hidden="true">&#9790;</span><span class="visually-hidden">Theme: dark</span></span>
         </button>
     </div>

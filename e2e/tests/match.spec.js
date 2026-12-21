@@ -52,7 +52,10 @@ test("plays a T20 over, and the highlights of the finished match", async ({ page
 
     await test.step("chart the chances", async () => {
         await page.locator("#wormTab").click();
-        await expect(page.locator("#winChance polyline").first()).toBeVisible({ timeout: 60000 });
+        // Drawn rather than visible: a side whose chances haven't moved has a level line, which has no height, and a
+        // box with no height isn't visible as Playwright sees it
+        await expect(page.locator("#winChance polyline").first()).toBeAttached({ timeout: 60000 });
+        await expect(page.locator("#winChance polyline").first()).toHaveAttribute("points", /\d+,[\d.]+ \d+/);
     });
 
     await test.step("simulate the rest", async () => {

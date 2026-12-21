@@ -4,8 +4,8 @@
         <button id="groundToggle" type="button" class="btn btn-link btn-sm p-0 text-body-secondary text-decoration-none" aria-expanded="true" aria-controls="groundPicture">Where the ball went <span class="ground-chevron" aria-hidden="true">&#9662;</span></button>
         {{! Which balls are played in 3D (moments.js). Each choice carries the least a moment can weigh to be played,
             from MomentThreshold, so the page has no numbers of its own. autocomplete="off" as for the sound }}
-        <div id="momentsControl" class="d-flex align-items-center gap-1 ms-auto">
-            <label for="momentsSetting" class="small text-nowrap">3D moments</label>
+        <div id="momentsControl" class="d-flex align-items-center gap-1 ms-auto small">
+            <label for="momentsSetting" class="text-body-secondary text-nowrap">3D moments</label>
             <select id="momentsSetting" class="form-select form-select-sm w-auto" autocomplete="off">
                 {{#moments}}
                 <option value="{{name}}" data-weight="{{weight}}"{{#standard}} selected{{/standard}}>{{label}}</option>
@@ -13,9 +13,9 @@
             </select>
         </div>
         {{! Hidden by atmosphere.js if the browser can't make sounds. autocomplete="off" stops a reload restoring a stale position }}
-        <div id="soundControl" class="form-check form-switch mb-0">
+        <div id="soundControl" class="form-check form-switch mb-0 small">
             <input id="soundToggle" class="form-check-input" type="checkbox" role="switch" autocomplete="off">
-            <label class="form-check-label small" for="soundToggle">Sound</label>
+            <label class="form-check-label text-body-secondary" for="soundToggle">Sound</label>
         </div>
     </div>
     <div class="card-body p-3 text-center">
@@ -41,8 +41,11 @@
                     <g id="pitchBalls"></g>
                 </svg>
             </div>
-            <div class="small text-body-secondary">Bowler's end at the top. Small dots on the ground are the fielders, with the 30-yard circle dashed. Curved lines went in the air. Dots on the pitch show where balls landed;
+            {{! The key is there for whoever wants it, rather than under the picture all match }}
+            <details class="st-more mt-1"><summary>What the picture shows</summary>
+            <div class="small text-body-secondary mt-1">Bowler's end at the top. Small dots on the ground are the fielders, with the 30-yard circle dashed. Curved lines went in the air. Dots on the pitch show where balls landed;
                 brown patches are rough, jagged lines are cracks, and once found out, grey patches keep low and pale ones kick.</div>
+            </details>
         </div>
         {{! In words for screen readers too, as they skip the picture }}
         <div id="fieldCaption" class="small text-body-secondary mt-2"></div>

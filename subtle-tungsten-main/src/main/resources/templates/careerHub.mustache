@@ -18,11 +18,12 @@
     {{> partials/careerNav}}
     {{> partials/saveWarning}}
     <div class="vstack gap-4">
-        {{#anyMoneyAlerts}}{{#moneyAlerts}}<div class="alert {{#serious}}alert-danger{{/serious}}{{^serious}}alert-info{{/serious}} mb-0{{#dismissible}} alert-dismissible{{/dismissible}}" role="alert"{{#dismissible}} data-dismiss-key="{{dismissKey}}" data-dismiss-items="{{dismissItems}}"{{/dismissible}}><a href="{{href}}" class="alert-link">{{text}}</a>{{#dismissible}}<button type="button" class="btn-close" aria-label="Dismiss" hidden></button>{{/dismissible}}</div>{{/moneyAlerts}}{{/anyMoneyAlerts}}
+        {{! The hub's alerts, kept on one line with their list so that with none it's empty }}
+        <div class="st-alerts">{{#anyMoneyAlerts}}{{#moneyAlerts}}<div class="alert {{#serious}}alert-danger{{/serious}}{{^serious}}alert-light border{{/serious}} mb-0{{#dismissible}} alert-dismissible{{/dismissible}}" role="alert"{{#dismissible}} data-dismiss-key="{{dismissKey}}" data-dismiss-items="{{dismissItems}}"{{/dismissible}}><a href="{{href}}" class="alert-link">{{text}}</a>{{#dismissible}}<button type="button" class="btn-close" aria-label="Dismiss" hidden></button>{{/dismissible}}</div>{{/moneyAlerts}}{{/anyMoneyAlerts}}
         {{#firstSteps}}
         {{! For a first-time player, dismissed as the money alerts are }}
-        <div class="alert alert-info alert-dismissible mb-0" role="note" id="firstSteps" data-dismiss-key="st-first-steps" data-dismiss-items="seen">
-            <h2 class="h6 alert-heading">How the career works</h2>
+        <div class="alert alert-light border alert-dismissible mb-0" role="note" id="firstSteps" data-dismiss-key="st-first-steps" data-dismiss-items="seen">
+            <h2 class="h6 alert-heading mb-1">How the career works</h2>
             <p class="mb-1">Each week you play your club's fixtures, or have them simulated, and the rest of the League plays
                 theirs. Continue plays on through the weeks to the next thing that needs you.</p>
             <p class="mb-1">Before the first match: <a class="alert-link" href="/career/squad">look over your squad</a>,
@@ -32,7 +33,7 @@
                 bank must stay clear of administration.</p>
             <button type="button" class="btn-close" aria-label="Dismiss" hidden></button>
         </div>
-        {{/firstSteps}}
+        {{/firstSteps}}</div>
         {{! Straight after the alerts, so that one already dismissed is hidden before the rest of the page is shown }}
         <script src="/dismissAlerts.js"></script>
         <div>

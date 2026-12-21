@@ -31,8 +31,8 @@
             </div>
             <p class="small text-body-secondary" id="zonesKey"><span class="st-key st-up"></span> Promotion and <span class="st-key st-down"></span> relegation places, were the season to end now. A club whose ground doesn't grade for the division above stays down, and the next club goes up in its place.</p>
             {{> partials/positionChart}}
-            {{#paid}}<details id="prizes" class="mb-2">
-                <summary class="btn btn-sm btn-outline-secondary">Prize money</summary>
+            {{#paid}}<details id="prizes" class="st-more mb-1">
+                <summary>Prize money</summary>
                 <div class="table-responsive mt-3">
                 <table class="table table-sm align-middle w-auto">
                     <thead><tr><th>Finish</th><th class="text-end">Prize</th></tr></thead>
@@ -41,8 +41,8 @@
                 </div>
                 <p class="small text-body-secondary mb-0">Paid at the end of the season.{{#promotionPrize}} A promoted club gets {{promotionPrize}} more.{{/promotionPrize}} The cup's prizes are on the <a href="/career/cup">Cup</a> page.</p>
             </details>{{/paid}}
-            <details id="scoring">
-                <summary class="btn btn-sm btn-outline-secondary">Scoring system</summary>
+            <details id="scoring" class="st-more">
+                <summary>Scoring system</summary>
                 <div class="table-responsive mt-3">
                     <table class="table table-sm align-middle w-auto">
                         <thead>

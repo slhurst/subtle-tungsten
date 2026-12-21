@@ -104,27 +104,35 @@
         <section class="card">
             <div class="card-body p-4">
                 <h2 class="h5">Movement</h2>
-                <ul class="mb-0" id="moves">
+                <ul class="mb-0 st-cols" id="moves">
                     {{#moves}}<li><a href="/career/clubs/{{clubId}}">{{club}}</a> {{reason}}: {{from}} to {{to}}</li>{{/moves}}
                     {{^moves}}<li>Nobody moved.</li>{{/moves}}
                 </ul>
             </div>
         </section>
-        {{#tables}}
-        <section class="card">
+        {{! Every division's final table in one card, side by side, rather than a full-width card for each }}
+        {{#tables}}{{#-first}}
+        <section class="card" aria-labelledby="finalTablesTitle" id="finalTables">
             <div class="card-body p-4">
-                <h2 class="h5">{{division}}</h2>
+                <h2 class="h5 mb-3" id="finalTablesTitle">Final tables</h2>
+                <div class="st-grid">
+        {{/-first}}
+                <div>
+                <h3 class="h6">{{division}}</h3>
                 <div class="table-responsive">
-                    <table class="table table-sm">
+                    <table class="table table-sm mb-0">
                         <thead><tr><th>#</th><th>Club</th>{{#detailed}}<th class="text-end">P</th><th class="text-end">W-L-D</th><th class="text-end">Pts</th>{{/detailed}}</tr></thead>
                         <tbody>
                         {{#rows}}<tr{{#mine}} class="table-active fw-semibold"{{/mine}}><td>{{position}}</td><td><a href="/career/clubs/{{clubId}}">{{club}}</a></td>{{#detailed}}<td class="text-end">{{played}}</td><td class="text-end">{{record}}</td><td class="text-end">{{points}}</td>{{/detailed}}</tr>{{/rows}}
                         </tbody>
                     </table>
                 </div>
+                </div>
+        {{#-last}}
+                </div>
             </div>
         </section>
-        {{/tables}}
+        {{/-last}}{{/tables}}
         {{/none}}
     </div>
 </main>
