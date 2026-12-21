@@ -169,6 +169,7 @@ public class SquadPickController {
      * @param fromLastSide  whether they like it to start from their last side in the format
      * @param lastSideKnown whether they've picked a side in the format before
      * @param changes who of the last side can't play and who comes in, if the sheet starts from it
+     * @param anyChanges whether there are any, for the list's heading
      * @param note    why the sheet couldn't start from the last side, if it couldn't
      * @param lapsed  why a side the user saved can no longer be played, so the sheet starts afresh
      * @param playable whether the fixture is the one Continue is waiting on, which the sheet can send to be played or
@@ -181,7 +182,7 @@ public class SquadPickController {
      */
     record PickPage(CareerPages.Menu menu, long fixtureId, String fixture, int week, String format,
                     List<Candidacy> candidates, boolean saved, boolean fromSelectors, boolean fromLastSide,
-                    boolean lastSideKnown, List<String> changes, String note, String lapsed, boolean playable,
+                    boolean lastSideKnown, List<String> changes, boolean anyChanges, String note, String lapsed, boolean playable,
                     int maxOverseas, Outlook outlook, String message, String derby, String clubCaptain,
                     String formatBattingHeading, String formatBattingTitle, String formatBowlingHeading,
                     String formatBowlingTitle, String warnings) {
@@ -260,7 +261,7 @@ public class SquadPickController {
         return PageModel.view("careerPick", new PickPage(CareerPages.menu(CareerPages.Page.SQUAD, career), fixture.id(),
                 new Clubs(clubs, career).describe(fixture), fixture.week(), SquadController.format(fixture.format()),
                 candidates, sheet.saved(), sheet.from() == Desk.Start.SELECTORS,
-                sheet.from() == Desk.Start.LAST_SIDE, sheet.lastSideKnown(), sheet.changes(), sheet.note(),
+                sheet.from() == Desk.Start.LAST_SIDE, sheet.lastSideKnown(), sheet.changes(), !sheet.changes().isEmpty(), sheet.note(),
                 squad.lapsed(career, fixture, roster).orElse(null), playable,
                 SquadSelector.MAX_OVERSEAS, Outlook.of(conditions.type(), conditions.weather(), conditions.surface()),
                 message, derby(career, new Clubs(clubs, career), fixture, roster),

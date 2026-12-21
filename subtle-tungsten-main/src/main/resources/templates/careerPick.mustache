@@ -30,12 +30,12 @@
                     {{#note}}<p class="small text-danger mb-0 mt-1" id="lastSideNote">{{note}}</p>{{/note}}
                     {{#lapsed}}<p class="text-danger small mb-0 mt-1" id="lapsed">The side you saved can't play: {{.}}. Choose it again.</p>{{/lapsed}}
                 </form>
-                {{#changes.0}}
+                {{#anyChanges}}
                 <div class="alert alert-info py-2 small" id="lastSideChanges">
                     <p class="mb-1">Changes from your last {{format}} side:</p>
                     <ul class="mb-0">{{#changes}}<li>{{.}}</li>{{/changes}}</ul>
                 </div>
-                {{/changes.0}}
+                {{/anyChanges}}
                 {{#warnings}}<p class="alert alert-warning py-2 small" id="sideWarnings">In this side but worn or at risk: {{warnings}}.</p>{{/warnings}}
                 <p class="small">Choose eleven, in batting order, with a wicketkeeper, a captain and any reserves. A captain's management lifts the rest of the side, their tactics decide how often they make the right call, and how they handle pressure decides whether the job lifts their own game or weighs it down. No more than {{maxOverseas}} overseas players may play. Only players who are fit and free can be picked. {{#formatBowlingHeading}}For a {{format}} match look to {{#formatBattingHeading}}{{formatBattingHeading}} batting, {{/formatBattingHeading}}{{formatBowlingHeading}} bowling and each player's {{format}} figures.{{/formatBowlingHeading}}</p>
                 <form action="/career/squad/pick" method="post" id="pickForm" data-max-overseas="{{maxOverseas}}">

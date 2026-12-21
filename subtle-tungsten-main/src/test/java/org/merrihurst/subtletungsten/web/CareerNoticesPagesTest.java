@@ -95,10 +95,10 @@ class CareerNoticesPagesTest {
 
         // The side
         String fixture = first(get("/career/squad/pick"), "name=\"fixtureId\" value=\"(\\d+)\"");
-        assertEquals("The selectors' side is in, for you to change.",
-                said(post("/career/squad/pick", "fixtureId=" + fixture + "&action=suggest")));
-        assertEquals("The selectors will pick your side.",
-                said(post("/career/squad/pick", "fixtureId=" + fixture + "&action=clear")));
+        assertEquals("The team sheet starts from your last side in each format, now and for your next matches.",
+                said(post("/career/squad/pick", "fixtureId=" + fixture + "&action=start&from=LAST_SIDE")));
+        assertEquals("The team sheet starts from the selectors' side, now and for your next matches.",
+                said(post("/career/squad/pick", "fixtureId=" + fixture + "&action=start&from=SELECTORS")));
 
         // Jobs
         assertTrue(said(post("/career/jobs", "action=resign")).startsWith("You resigned from "));
