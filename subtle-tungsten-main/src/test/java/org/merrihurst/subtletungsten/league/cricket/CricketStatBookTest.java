@@ -5,9 +5,13 @@ import org.merrihurst.career.model.LeaguePlayer;
 import org.merrihurst.career.sport.StatBook.Cell;
 import org.merrihurst.career.sport.StatBook.Part;
 import org.merrihurst.career.sport.StatBook.Rated;
+import org.merrihurst.career.sport.StatBook.Style;
 import org.merrihurst.career.squad.SquadFixtures;
+import org.merrihurst.subtletungsten.model.players.BattingHand;
+import org.merrihurst.subtletungsten.model.players.BowlingArm;
 import org.merrihurst.subtletungsten.model.players.BowlingStyle;
 import org.merrihurst.subtletungsten.model.players.Player;
+import org.merrihurst.subtletungsten.model.players.Players;
 
 import java.util.Arrays;
 import java.util.List;
@@ -55,6 +59,28 @@ class CricketStatBookTest {
         LeaguePlayer bowler = SquadFixtures.player(3, 20, 60, BowlingStyle.FAST_MEDIUM, false, 24, false);
         assertEquals(null, CricketStatBook.INSTANCE.speciality(bowler));
         assertEquals(3, CricketStatBook.INSTANCE.summary(bowler).size());
+    }
+
+    @Test
+    void aStyleIsTheBattingHandAndBowlingAsAScorecardWritesThem() {
+        assertEquals(new Style("RHB RFM", "Right-handed batter, right-arm fast-medium"),
+                CricketStatBook.INSTANCE.style(styled(BattingHand.RIGHT, BowlingArm.RIGHT, BowlingStyle.FAST_MEDIUM)));
+        assertEquals("LHB LF", brief(BattingHand.LEFT, BowlingArm.LEFT, BowlingStyle.FAST));
+        assertEquals("RHB RMF", brief(BattingHand.RIGHT, BowlingArm.RIGHT, BowlingStyle.MEDIUM_FAST));
+        assertEquals("RHB LM", brief(BattingHand.RIGHT, BowlingArm.LEFT, BowlingStyle.MEDIUM));
+        assertEquals("RHB OB", brief(BattingHand.RIGHT, BowlingArm.RIGHT, BowlingStyle.FINGER_SPIN));
+        assertEquals("LHB SLA", brief(BattingHand.LEFT, BowlingArm.LEFT, BowlingStyle.FINGER_SPIN));
+        assertEquals("RHB LB", brief(BattingHand.RIGHT, BowlingArm.RIGHT, BowlingStyle.WRIST_SPIN));
+        assertEquals("LHB LWS", brief(BattingHand.LEFT, BowlingArm.LEFT, BowlingStyle.WRIST_SPIN));
+    }
+
+    private static String brief(BattingHand hand, BowlingArm arm, BowlingStyle style) {
+        return CricketStatBook.INSTANCE.style(styled(hand, arm, style)).brief();
+    }
+
+    private static LeaguePlayer styled(BattingHand hand, BowlingArm arm, BowlingStyle style) {
+        Player player = Players.named("Styled").batting(50, hand).bowling(50, arm, style).build();
+        return new LeaguePlayer(9, new Cricketer(player), 25, "English", false, 80);
     }
 
     @Test

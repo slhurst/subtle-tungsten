@@ -38,7 +38,8 @@ to not break badly.
   what Continue played, and explains the career in the first pre-season.
 - The tables mark promotion and relegation places, show form, and chart the user's position week by week
   (`PositionChart`). The finances page charts the forecast bank balance (`BalanceChart`).
-- The squad sorts by its headings, and its badges and abbreviations are explained.
+- The squad sorts by its headings, shows each player's style as a scorecard abbreviates it (the sport's `StatBook.style`:
+  cricket's batting hand and bowling, "RHB RFM", spelt out on hover), and its badges and abbreviations are explained.
 - The main menu has one card for a career under way.
 
 ### Feedback

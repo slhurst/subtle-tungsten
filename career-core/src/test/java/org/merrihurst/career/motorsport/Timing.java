@@ -47,6 +47,14 @@ final class Timing implements StatBook {
         return "driver";
     }
 
+    /**
+     * @return nothing, as a driver here is told apart by their ratings alone
+     */
+    @Override
+    public Style style(LeaguePlayer player) {
+        return null;
+    }
+
     @Override
     public List<String> summary(LeaguePlayer player) {
         Driver driver = (Driver) player.athlete();

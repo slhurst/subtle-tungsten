@@ -68,6 +68,8 @@ class ClubPagesTest {
         assertTrue(squad.contains("Injury risk") && squad.contains("Wage bill"), squad);
         assertTrue(squad.contains("title=\"Batting rating, best first\"") && squad.contains("title=\"Bowling rating, best first\""),
                 "the two disciplines are shown apart");
+        assertTrue(Pattern.compile("<abbr title=\"(Right|Left)-handed batter, [^\"]+\">[RL]HB [A-Z]+</abbr>")
+                .matcher(squad).find(), "each player's batting hand and bowling are shown");
         assertTrue(get("/career/squad?sort=BOWLING").contains("Players best bowling first"), "a rating orders the squad");
         String player = first(squad, "href=\"(/career/squad/player\\?id=\\d+)\"");
         String page = get(player);
