@@ -38,11 +38,14 @@ class WageBudgetTest {
         Career set = withKentsBudget(career, raisedBudget, 0);
         PreSeasonTargets targets = new PreSeasonTargets(Worlds.CLUBS);
 
-        assertEquals(raisedBudget, targets.apply(asked, new ArrayList<>()).management().targetsFor(kent).orElseThrow()
-                .wageBudget());
+        long fresh = targets.apply(set, new ArrayList<>()).management().targetsFor(kent).orElseThrow().wageBudget();
         assertEquals(targets.apply(career, new ArrayList<>()).management().targetsFor(kent).orElseThrow().wageBudget(),
-                targets.apply(set, new ArrayList<>()).management().targetsFor(kent).orElseThrow().wageBudget(),
-                "a budget the board set itself is worked out afresh");
+                fresh, "a budget the board set itself is worked out afresh");
+        long balance = career.money().finances().get(kent).balance();
+        assertTrue(balance > 0);
+        assertEquals(Math.min(raisedBudget, fresh + balance / 2),
+                targets.apply(asked, new ArrayList<>()).management().targetsFor(kent).orElseThrow().wageBudget(),
+                "one it raised is kept, so far as the bank could pay for it");
     }
 
     private static Career withKentsBudget(Career career, long budget, int raisedIn) {

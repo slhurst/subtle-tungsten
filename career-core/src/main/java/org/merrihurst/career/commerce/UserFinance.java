@@ -104,7 +104,8 @@ public final class UserFinance {
         Commerce commerce = career.money().commerce();
         List<OpenOffer> rest = commerce.offers().stream()
                 .filter(o -> !(o.clubId() == clubId && o.slot().equals(offer.slot()))).toList();
-        // The board set its budget before the user's offers came in, unlike a computer club's, so it's told of the deal
+        // The board set its budget before the user's offers came in, unlike a computer club's, so it's told of the deal.
+        // A slot is only offered while no deal for it pays this season, so the board can't have counted this one
         long fee = deals.getLast().annualFee();
         List<SeasonTargets> targets = career.management().targets().stream()
                 .map(t -> t.clubId() == clubId ? Board.withIncome(t, fee) : t).toList();

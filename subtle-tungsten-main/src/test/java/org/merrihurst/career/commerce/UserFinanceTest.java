@@ -91,6 +91,9 @@ class UserFinanceTest {
         assertEquals(before + first.offer().annualFee() * 3 / 4,
                 signed.management().targetsFor(CLUB).orElseThrow().wageBudget(),
                 "as much as the board would have allowed had the deal been signed before it set the budget");
+        assertEquals(START.management().targets().stream().filter(t -> t.clubId() != CLUB).toList(),
+                signed.management().targets().stream().filter(t -> t.clubId() != CLUB).toList(),
+                "and no other board's");
     }
 
     @Test

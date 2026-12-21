@@ -67,9 +67,10 @@ final class PreSeasonTargets implements PreSeasonStep {
         List<SeasonTargets> targets = new ArrayList<>(Board.setTargets(outlooks, career.sport().squads()));
         targets.addAll(womensTargets(career, repository));
         List<SeasonTargets> kept = targets.stream().map(fresh -> {
+            // A town club's women's side has no books of its own until the women's money is kept, nor any raise
             ClubFinances finances = career.money().finances().get(ClubIds.clubOf(fresh.clubId()));
-            boolean inDebt = finances != null && (finances.balance() < 0 || finances.embargoed());
-            return Board.keepingRaise(fresh, career.management().targetsFor(fresh.clubId()), inDebt);
+            return finances == null ? fresh : Board.keepingRaise(fresh, career.management().targetsFor(fresh.clubId()),
+                    finances.balance(), finances.embargoed());
         }).toList();
         return career.withManagement(JobMarket.withTargets(career.management(), kept));
     }

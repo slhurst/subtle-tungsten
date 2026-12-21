@@ -11,7 +11,7 @@ public final class WageRequest {
     /** The confidence below which a board won't hear of it. */
     static final int LEAST_CONFIDENCE = 40;
     /** A board commits no more than this fraction of the bank balance, as one over it, to a year's extra wages. */
-    private static final int BALANCE_DIVISOR = 2;
+    static final int BALANCE_DIVISOR = 2;
     /** A rise smaller than this fraction of the budget, as one over it, isn't worth making. */
     private static final int LEAST_RISE_DIVISOR = 50;
 

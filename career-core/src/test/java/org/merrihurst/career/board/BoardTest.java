@@ -43,15 +43,19 @@ class BoardTest {
     void aRaisedBudgetIsTheLeastTheBoardAllowsNextSeason() {
         SeasonTargets fresh = new SeasonTargets(1, 4, 5, 1_000_000);
         SeasonTargets raised = new SeasonTargets(1, 2, 5, 1_300_000, 2);
-        SeasonTargets kept = Board.keepingRaise(fresh, Optional.of(raised), false);
+        SeasonTargets kept = Board.keepingRaise(fresh, Optional.of(raised), 5_000_000, false);
         assertEquals(1_300_000, kept.wageBudget());
         assertEquals(4, kept.targetFinish(), "the targets are this season's");
         assertEquals(0, kept.raisedIn(), "and it can be asked again");
-        assertSame(fresh, Board.keepingRaise(fresh, Optional.of(raised), true), "unless the club is in debt");
-        assertSame(fresh, Board.keepingRaise(fresh, Optional.of(new SeasonTargets(1, 2, 5, 1_300_000)), false),
-                "a budget that wasn't raised is worked out afresh");
-        assertSame(fresh, Board.keepingRaise(fresh, Optional.of(new SeasonTargets(1, 2, 5, 900_000, 1)), false));
-        assertSame(fresh, Board.keepingRaise(fresh, Optional.empty(), false));
+        assertEquals(1_200_000, Board.keepingRaise(fresh, Optional.of(raised), 400_000, false).wageBudget(),
+                "no more than half the bank balance over the fresh budget");
+        assertSame(fresh, Board.keepingRaise(fresh, Optional.of(raised), -100, false), "nothing if it's in debt");
+        assertSame(fresh, Board.keepingRaise(fresh, Optional.of(raised), 5_000_000, true), "or embargoed");
+        assertSame(fresh, Board.keepingRaise(fresh, Optional.of(new SeasonTargets(1, 2, 5, 1_300_000)), 5_000_000,
+                false), "a budget that wasn't raised is worked out afresh");
+        assertSame(fresh, Board.keepingRaise(fresh, Optional.of(new SeasonTargets(1, 2, 5, 900_000, 1)), 5_000_000,
+                false));
+        assertSame(fresh, Board.keepingRaise(fresh, Optional.empty(), 5_000_000, false));
     }
 
     @Test

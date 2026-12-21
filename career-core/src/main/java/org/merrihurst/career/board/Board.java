@@ -82,15 +82,25 @@ public final class Board {
 
     /**
      * A budget the board raised last season stands as the least it allows this season, since the wages it agreed to
-     * are still being paid: the manager who asked for them shouldn't find the board marking them down for it. A club
-     * that has fallen into debt has its budget worked out afresh, as a board in debt grants no raise either.
+     * are still being paid: the manager who asked for them shouldn't find the board marking them down for it. It
+     * keeps no more of it than it would grant now, the fresh budget and half the bank balance (as {@link WageRequest}
+     * does), so a club that has spent its savings or fallen into debt doesn't go on paying wages it can't afford.
+     * Only a manager's request raises a budget, so a computer club's is always worked out afresh.
      *
-     * @param last   the club's targets for the season just ended, if its board set any
-     * @param inDebt whether the club owes money now
+     * @param last      the club's targets for the season just ended, if its board set any
+     * @param balance   what the club has in the bank now
+     * @param embargoed whether the club is barred from spending
      */
-    public static SeasonTargets keepingRaise(SeasonTargets fresh, Optional<SeasonTargets> last, boolean inDebt) {
-        return last.filter(t -> t.raisedIn() > 0 && !inDebt && t.wageBudget() > fresh.wageBudget())
-                .map(t -> new SeasonTargets(fresh.clubId(), fresh.targetFinish(), fresh.cupRound(), t.wageBudget()))
+    public static SeasonTargets keepingRaise(SeasonTargets fresh, Optional<SeasonTargets> last, long balance,
+                                             boolean embargoed) {
+        if (embargoed) {
+            return fresh;
+        }
+        long affordable = fresh.wageBudget() + Math.max(0, balance) / WageRequest.BALANCE_DIVISOR;
+        return last.filter(t -> t.raisedIn() > 0)
+                .map(t -> Math.min(t.wageBudget(), affordable))
+                .filter(kept -> kept > fresh.wageBudget())
+                .map(kept -> new SeasonTargets(fresh.clubId(), fresh.targetFinish(), fresh.cupRound(), kept))
                 .orElse(fresh);
     }
 
