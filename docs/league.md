@@ -918,7 +918,8 @@ is at least fairly happy with them (40 or more) and isn't in debt raises the bud
 confident it is, though by no more than half the bank balance, and asks for a finish one place higher. The next
 pre-season's budget is worked out afresh, but no lower than a budget the board raised (`Board.keepingRaise`), since the
 wages it agreed to are still being paid, so far as it could grant it now: by no more than half the bank balance over
-the fresh budget, and not at all for a club in debt. Computer boards don't raise theirs.
+the fresh budget, and not at all for a club in debt. Nor does the user's board cut the budget of a club whose books are
+forecast, as the finances page shows them, to be in credit when the coming winter is over (`Board.notCut`). Computer boards don't raise theirs.
 
 Board confidence moves through the season with results against the target, the balance sheet and the crowds. It runs from
 0 to 100, starts at 60, and below 20 the manager is sacked, though not on results before eight league matches.

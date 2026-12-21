@@ -224,6 +224,16 @@ public final class FinanceDesk {
         return forecast(career.money().finances().get(ClubIds.clubOf(club)).balance(), CashForecast.weeks(career, club));
     }
 
+    /**
+     * The balance the club can expect when the winter after this season is over too, as its books show it
+     * ({@link Report#spring}).
+     */
+    public static long spring(Career career, int club) {
+        List<CashForecast.Week> weeks = CashForecast.weeks(career, club);
+        return weeks.isEmpty() ? career.money().finances().get(ClubIds.clubOf(club)).balance()
+                : weeks.getLast().balance();
+    }
+
     private static long forecast(long balance, List<CashForecast.Week> weeks) {
         return weeks.stream().filter(w -> w.week() <= SeasonCalendar.WEEKS).reduce((_, later) -> later)
                 .map(w -> w.balance() - w.merit())

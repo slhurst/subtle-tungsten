@@ -59,6 +59,19 @@ class BoardTest {
     }
 
     @Test
+    void theUsersBudgetIsntCutWhileTheirBooksAreForecastInCredit() {
+        SeasonTargets fresh = new SeasonTargets(1, 4, 5, 1_000_000);
+        SeasonTargets last = new SeasonTargets(1, 2, 5, 1_300_000);
+        SeasonTargets kept = Board.notCut(fresh, Optional.of(last), 1);
+        assertEquals(1_300_000, kept.wageBudget());
+        assertEquals(4, kept.targetFinish(), "the targets are this season's");
+        assertSame(fresh, Board.notCut(fresh, Optional.of(last), 0), "but it is when they're forecast to be broke");
+        assertSame(fresh, Board.notCut(fresh, Optional.of(new SeasonTargets(1, 2, 5, 900_000)), 1),
+                "and a bigger budget isn't held back");
+        assertSame(fresh, Board.notCut(fresh, Optional.empty(), 1));
+    }
+
+    @Test
     void incomeTheBoardWasntToldOfRaisesTheBudgetByWhatItWouldHaveAllowed() {
         SeasonTargets raised = Board.withIncome(new SeasonTargets(1, 4, 5, 1_000_000, 1), 400_000);
         assertEquals(new SeasonTargets(1, 4, 5, 1_300_000, 1), raised);

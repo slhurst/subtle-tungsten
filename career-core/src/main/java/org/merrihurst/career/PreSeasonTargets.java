@@ -4,6 +4,7 @@ import org.merrihurst.career.board.Board;
 import org.merrihurst.career.board.ClubOutlook;
 import org.merrihurst.career.board.JobMarket;
 import org.merrihurst.career.board.SeasonTargets;
+import org.merrihurst.career.commerce.FinanceDesk;
 import org.merrihurst.career.finance.ClubFinances;
 import org.merrihurst.career.finance.Concessions;
 import org.merrihurst.career.finance.FinanceEngine;
@@ -22,6 +23,8 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.OptionalLong;
 import java.util.TreeMap;
 
 /**
@@ -37,7 +40,8 @@ final class PreSeasonTargets implements PreSeasonStep {
 
     /**
      * The boards' targets, from where each club's wage bill ranks, and the market's wage budgets they set, none below a
-     * budget the board raised last season ({@link Board#keepingRaise}). This runs after the sponsors are signed,
+     * budget the board raised last season ({@link Board#keepingRaise}), nor the user's below last season's while their
+     * books are forecast to be in credit after the winter ({@link Board#notCut}). This runs after the sponsors are signed,
      * because their fees are part of what a club expects to take in.
      */
     @Override
@@ -66,11 +70,20 @@ final class PreSeasonTargets implements PreSeasonStep {
         outlooks.sort(java.util.Comparator.comparingInt(ClubOutlook::clubId));
         List<SeasonTargets> targets = new ArrayList<>(Board.setTargets(outlooks, career.sport().squads()));
         targets.addAll(womensTargets(career, repository));
+        // The user's books, as the finances page forecasts them, with the wages they pay now
+        OptionalLong spring = career.userBusiness().isPresent()
+                ? OptionalLong.of(FinanceDesk.spring(career, career.userBusiness().getAsInt())) : OptionalLong.empty();
         List<SeasonTargets> kept = targets.stream().map(fresh -> {
             // A town club's women's side has no books of its own until the women's money is kept, nor any raise
             ClubFinances finances = career.money().finances().get(ClubIds.clubOf(fresh.clubId()));
-            return finances == null ? fresh : Board.keepingRaise(fresh, career.management().targetsFor(fresh.clubId()),
-                    finances.balance(), finances.embargoed());
+            if (finances == null) {
+                return fresh;
+            }
+            Optional<SeasonTargets> last = career.management().targetsFor(fresh.clubId());
+            SeasonTargets set = Board.keepingRaise(fresh, last, finances.balance(), finances.embargoed());
+            boolean users = spring.isPresent() && (career.userClubs().contains(fresh.clubId())
+                    || career.userBusiness().getAsInt() == fresh.clubId());
+            return users ? Board.notCut(set, last, spring.getAsLong()) : set;
         }).toList();
         return career.withManagement(JobMarket.withTargets(career.management(), kept));
     }

@@ -104,6 +104,19 @@ public final class Board {
                 .orElse(fresh);
     }
 
+    /**
+     * The user's board doesn't cut the wage budget of a club whose books are forecast to be in credit when the coming
+     * winter is over: a manager who has kept the club solvent shouldn't find they may pay less than last season.
+     *
+     * @param last   the club's targets for the season just ended, if its board set any
+     * @param spring the balance the club's books forecast after the winter, with its wages as they are
+     */
+    public static SeasonTargets notCut(SeasonTargets fresh, Optional<SeasonTargets> last, long spring) {
+        return last.filter(t -> spring > 0 && t.wageBudget() > fresh.wageBudget())
+                .map(t -> new SeasonTargets(fresh.clubId(), fresh.targetFinish(), fresh.cupRound(), t.wageBudget()))
+                .orElse(fresh);
+    }
+
     private static int cupTarget(Division division, int finish, int clubs) {
         int further = finish <= clubs / 3 ? 2 : finish <= clubs * 2 / 3 ? 1 : 0;
         return entryRound(division) + further;

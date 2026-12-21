@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 
 import org.merrihurst.career.board.JobMarket;
 import org.merrihurst.career.board.SeasonTargets;
+import org.merrihurst.career.commerce.FinanceDesk;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -30,22 +31,27 @@ class WageBudgetTest {
     }
 
     @Test
-    void aBudgetTheBoardRaisedIsKeptIntoTheNextPreSeason() {
+    void theUsersBudgetIsntCutWhileTheirBooksAreForecastInCredit() {
         Career career = Worlds.founded();
         int kent = career.userClub().orElseThrow();
-        long raisedBudget = career.management().targetsFor(kent).orElseThrow().wageBudget() * 3;
-        Career asked = withKentsBudget(career, raisedBudget, 2);
-        Career set = withKentsBudget(career, raisedBudget, 0);
-        PreSeasonTargets targets = new PreSeasonTargets(Worlds.CLUBS);
+        assertTrue(FinanceDesk.spring(career, kent) > 0);
+        long last = career.management().targetsFor(kent).orElseThrow().wageBudget() * 3;
+        Career next = new PreSeasonTargets(Worlds.CLUBS).apply(withKentsBudget(career, last, 0), new ArrayList<>());
+        assertEquals(last, next.management().targetsFor(kent).orElseThrow().wageBudget());
+    }
 
-        long fresh = targets.apply(set, new ArrayList<>()).management().targetsFor(kent).orElseThrow().wageBudget();
-        assertEquals(targets.apply(career, new ArrayList<>()).management().targetsFor(kent).orElseThrow().wageBudget(),
-                fresh, "a budget the board set itself is worked out afresh");
-        long balance = career.money().finances().get(kent).balance();
-        assertTrue(balance > 0);
-        assertEquals(Math.min(raisedBudget, fresh + balance / 2),
-                targets.apply(asked, new ArrayList<>()).management().targetsFor(kent).orElseThrow().wageBudget(),
-                "one it raised is kept, so far as the bank could pay for it");
+    @Test
+    void aComputerClubsBudgetIsWorkedOutAfresh() {
+        Career career = Worlds.founded();
+        PreSeasonTargets targets = new PreSeasonTargets(Worlds.CLUBS);
+        int other = career.competition().divisions().keySet().stream()
+                .filter(id -> id != career.userClub().orElseThrow()).findFirst().orElseThrow();
+        long fresh = targets.apply(career, new ArrayList<>()).management().targetsFor(other).orElseThrow().wageBudget();
+        List<SeasonTargets> doubled = career.management().targets().stream()
+                .map(t -> t.clubId() == other ? new SeasonTargets(other, 1, t.cupRound(), fresh * 2) : t).toList();
+        Career set = career.withManagement(JobMarket.withTargets(career.management(), doubled));
+        assertEquals(fresh, targets.apply(set, new ArrayList<>()).management().targetsFor(other).orElseThrow()
+                .wageBudget());
     }
 
     private static Career withKentsBudget(Career career, long budget, int raisedIn) {
