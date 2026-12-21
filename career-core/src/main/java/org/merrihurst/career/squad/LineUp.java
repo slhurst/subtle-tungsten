@@ -46,6 +46,15 @@ public interface LineUp {
     }
 
     /**
+     * @param players the club's candidates, by player id, each of the selection's among them
+     * @return who the computer's selectors would have captain the selection's XI, or {@code null} if the sport names
+     * no captain or nobody would
+     */
+    default Integer selectorsCaptain(Selection selection, Map<Integer, Candidate> players) {
+        return null;
+    }
+
+    /**
      * @return the fewest players a squad named for an event has, the side and those who travel with it; the side
      * alone unless the sport says otherwise
      */

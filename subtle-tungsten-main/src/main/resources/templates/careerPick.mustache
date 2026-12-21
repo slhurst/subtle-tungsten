@@ -18,36 +18,44 @@
                 {{#derby}}<p class="alert alert-info py-2 small" id="derby">{{derby}}</p>{{/derby}}
                 {{#clubCaptain}}<p class="small" id="clubCaptain">{{clubCaptain}} <a href="/career/squad#clubCaptainForm">Change the club captain</a></p>{{/clubCaptain}}
                 <div class="mb-3">{{> partials/outlook}}</div>
-                <form action="/career/squad/pick" method="post" class="border rounded p-3 mb-3" id="whoPicks">
+                <form action="/career/squad/pick" method="post" class="border rounded p-3 mb-3" id="startFrom">
                     <input type="hidden" name="fixtureId" value="{{fixtureId}}">
-                    <h2 class="h6" id="whoPicksTitle">Who picks the side for this match?</h2>
-                    <div class="btn-group mb-2" role="group" aria-labelledby="whoPicksTitle">
-                        {{#picked}}<button type="submit" name="action" value="clear" class="btn btn-outline-primary" id="clearPick">The selectors</button>
-                        <button type="button" class="btn btn-primary" aria-pressed="true">&#10003; I do</button>{{/picked}}
-                        {{^picked}}<button type="button" class="btn btn-primary" aria-pressed="true">&#10003; The selectors</button>
-                        <button type="submit" name="action" value="suggest" class="btn btn-outline-primary" id="pickMyself">I do</button>{{/picked}}
+                    <input type="hidden" name="action" value="start">
+                    <h2 class="h6" id="startFromTitle">Start from</h2>
+                    <div class="btn-group mb-2" role="group" aria-labelledby="startFromTitle">
+                        <button type="submit" name="from" value="SELECTORS" id="fromSelectors" class="btn {{#fromSelectors}}{{^saved}}btn-primary{{/saved}}{{#saved}}btn-outline-primary{{/saved}}{{/fromSelectors}}{{^fromSelectors}}btn-outline-primary{{/fromSelectors}}"{{#fromSelectors}}{{^saved}} aria-pressed="true"{{/saved}}{{/fromSelectors}}>The selectors' side</button>
+                        <button type="submit" name="from" value="LAST_SIDE" id="fromLastSide" class="btn {{#fromLastSide}}{{^saved}}btn-primary{{/saved}}{{#saved}}btn-outline-primary{{/saved}}{{/fromLastSide}}{{^fromLastSide}}btn-outline-primary{{/fromLastSide}}"{{#fromLastSide}}{{^saved}} aria-pressed="true"{{/saved}}{{/fromLastSide}}{{^lastSideKnown}} title="You haven't picked a {{format}} side yet, so this starts from the selectors' side"{{/lastSideKnown}}>Your last {{format}} side</button>
                     </div>
-                    {{#lapsed}}<p class="text-danger mb-1" id="lapsed">The side you saved can't play: {{.}}. The selectors are picking instead.</p>{{/lapsed}}
-                    <p class="small mb-0" id="whoPicksNote">{{#picked}}You are picking. The side you save below is the one that plays. Handing it back to the selectors discards your side.{{/picked}}{{^picked}}The selectors are picking, and you needn't do anything. Below is the side they would name today. To change it, choose "I do" and you'll start from their side.{{/picked}}</p>
+                    <p class="small mb-0" id="startFromNote">{{#saved}}This is the side you saved for this match. Starting from either again puts it aside.{{/saved}}{{^saved}}Your choice is remembered for the matches after this one.{{^lastSideKnown}}{{#fromLastSide}} You haven't picked a {{format}} side yet, so this is the selectors' side.{{/fromLastSide}}{{/lastSideKnown}}{{/saved}}</p>
+                    {{#note}}<p class="small text-danger mb-0 mt-1" id="lastSideNote">{{note}}</p>{{/note}}
+                    {{#lapsed}}<p class="text-danger small mb-0 mt-1" id="lapsed">The side you saved can't play: {{.}}. Choose it again.</p>{{/lapsed}}
                 </form>
-                {{#picked}}<p class="small">Choose eleven, in batting order, with a wicketkeeper, a captain and any reserves. A captain's management lifts the rest of the side, their tactics decide how often they make the right call, and how they handle pressure decides whether the job lifts their own game or weighs it down. No more than {{maxOverseas}} overseas players may play. Only players who are fit and free can be picked.</p>{{/picked}}
-                <form action="/career/squad/pick" method="post" id="pickForm">
+                {{#anyChanges}}
+                <div class="alert alert-info py-2 small" id="lastSideChanges">
+                    <p class="mb-1">Changes from your last {{format}} side:</p>
+                    <ul class="mb-0">{{#changes}}<li>{{.}}</li>{{/changes}}</ul>
+                </div>
+                {{/anyChanges}}
+                {{#warnings}}<p class="alert alert-warning py-2 small" id="sideWarnings">In this side but worn or at risk: {{warnings}}.</p>{{/warnings}}
+                <p class="small">Choose eleven, in batting order, with a wicketkeeper, a captain and any reserves. A captain's management lifts the rest of the side, their tactics decide how often they make the right call, and how they handle pressure decides whether the job lifts their own game or weighs it down. No more than {{maxOverseas}} overseas players may play. Only players who are fit and free can be picked. {{#formatBowlingHeading}}For a {{format}} match look to {{#formatBattingHeading}}{{formatBattingHeading}} batting, {{/formatBattingHeading}}{{formatBowlingHeading}} bowling and each player's {{format}} figures.{{/formatBowlingHeading}}</p>
+                <form action="/career/squad/pick" method="post" id="pickForm" data-max-overseas="{{maxOverseas}}">
                     <input type="hidden" name="fixtureId" value="{{fixtureId}}">
+                    <p class="small fw-semibold" id="sheetSummary" role="status" hidden></p>
                     <div class="table-responsive">
                         <table class="table table-sm align-middle">
                             <thead>
-                            <tr><th colspan="14"></th><th colspan="2" class="text-center small">Career, {{format}}</th></tr>
-                            <tr><th>Player</th><th>Plays</th><th class="text-center">Keeps</th><th class="text-center">Captain</th><th class="text-end" title="Management/tactics">Captaincy</th><th>Role</th><th class="text-end">Age</th><th class="text-end">Ability</th><th class="text-end" title="Batting rating">Bat</th><th class="text-end" title="Bowling rating">Bowl</th><th class="text-end">Form</th><th>Tiredness</th><th>Injury risk</th><th class="text-end" title="Fixtures played this season">Played</th><th class="text-end">Runs</th><th class="text-end">Wickets</th></tr>
+                            <tr><th colspan="{{#formatBattingHeading}}16{{/formatBattingHeading}}{{^formatBattingHeading}}15{{/formatBattingHeading}}"></th><th colspan="2" class="text-center small">Career, {{format}}</th></tr>
+                            <tr><th>Player</th><th>Plays</th><th class="text-center">Keeps</th><th class="text-center">Captain</th><th class="text-end" title="Management/tactics">Captaincy</th><th>Role</th><th class="text-end">Age</th><th class="text-end">Ability</th><th class="text-end" title="Batting rating">Bat</th>{{#formatBattingHeading}}<th class="text-end" title="{{formatBattingTitle}}">{{formatBattingHeading}}</th>{{/formatBattingHeading}}<th class="text-end" title="Bowling rating">Bowl</th><th class="text-end" title="{{formatBowlingTitle}}">{{formatBowlingHeading}}</th><th class="text-end">Form</th><th>Tiredness</th><th>Injury risk</th><th class="text-end" title="Fixtures played this season">Played</th><th class="text-end">Runs</th><th class="text-end">Wickets</th></tr>
                             </thead>
                             <tbody>
                             {{#candidates}}
-                            <tr{{^pickable}} class="text-body-secondary"{{/pickable}}>
-                                <td><span class="text-nowrap">{{name}}{{#overseas}} <span class="badge text-bg-secondary" title="Overseas">O</span>{{/overseas}}</span><div class="small text-body-secondary" title="{{styleInFull}}">{{style}}</div></td>
-                                <td class="text-nowrap">{{#pickable}}{{#picked}}<select class="form-select form-select-sm st-place" name="slot_{{id}}" aria-label="Place for {{name}}">{{#slots}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/slots}}</select>{{/picked}}{{^picked}}{{place}}{{/picked}}{{/pickable}}{{^pickable}}{{why}}{{/pickable}}</td>
-                                <td class="text-center st-mark">{{#canKeep}}{{#pickable}}{{#picked}}<input class="form-check-input" type="radio" name="keeper" value="{{id}}"{{#keeper}} checked{{/keeper}} aria-label="{{name}} keeps wicket">{{/picked}}{{^picked}}{{#keeper}}<span title="Keeps wicket">&#10003;</span>{{/keeper}}{{/picked}}{{/pickable}}{{/canKeep}}</td>
-                                <td class="text-center st-mark">{{#pickable}}{{#picked}}<input class="form-check-input" type="radio" name="captain" value="{{id}}"{{#captain}} checked{{/captain}} aria-label="{{name}} captains">{{/picked}}{{^picked}}{{#captain}}<span title="Captains">&#10003;</span>{{/captain}}{{/picked}}{{/pickable}}</td>
+                            <tr data-player="{{id}}" data-name="{{name}}" data-overseas="{{overseas}}"{{^pickable}} class="text-body-secondary"{{/pickable}}>
+                                <td><span class="text-nowrap">{{name}}{{#overseas}} <span class="badge text-bg-secondary" title="Overseas">O</span>{{/overseas}}{{#warning}} <span class="badge text-bg-warning" title="{{warning}}">!</span>{{/warning}}</span><div class="small text-body-secondary" title="{{styleInFull}}">{{style}}</div></td>
+                                <td class="text-nowrap">{{#pickable}}<select class="form-select form-select-sm st-place" name="slot_{{id}}" aria-label="Place for {{name}}">{{#slots}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/slots}}</select>{{/pickable}}{{^pickable}}{{why}}{{/pickable}}</td>
+                                <td class="text-center st-mark">{{#canKeep}}{{#pickable}}<input class="form-check-input" type="radio" name="keeper" value="{{id}}"{{#keeper}} checked{{/keeper}} aria-label="{{name}} keeps wicket">{{/pickable}}{{/canKeep}}</td>
+                                <td class="text-center st-mark">{{#pickable}}<input class="form-check-input" type="radio" name="captain" value="{{id}}"{{#captain}} checked{{/captain}} aria-label="{{name}} captains">{{/pickable}}</td>
                                 <td class="text-end small text-body-secondary" title="{{captaincyInFull}}">{{captaincy}}</td>
-                                <td>{{role}}</td><td class="text-end">{{age}}</td><td class="text-end">{{ability}}</td><td class="text-end">{{batting}}</td><td class="text-end">{{bowling}}</td><td class="text-end">{{form}}</td><td>{{tiredness}}</td><td>{{risk}}</td>
+                                <td>{{role}}</td><td class="text-end">{{age}}</td><td class="text-end">{{ability}}</td><td class="text-end">{{batting}}</td>{{#formatBattingHeading}}<td class="text-end">{{formatBatting}}</td>{{/formatBattingHeading}}<td class="text-end">{{bowling}}</td><td class="text-end">{{formatBowling}}</td><td class="text-end">{{form}}</td><td>{{tiredness}}</td><td>{{risk}}</td>
                                 <td class="text-end">{{appearances}}</td><td class="text-end text-nowrap">{{runs}}</td><td class="text-end text-nowrap">{{wickets}}</td>
                             </tr>
                             {{/candidates}}
@@ -55,8 +63,12 @@
                         </table>
                     </div>
                     <div class="d-flex gap-2 flex-wrap">
-                        {{#picked}}<button type="submit" name="action" value="save" class="btn btn-primary" id="savePick">Save my side</button>
-                        <button type="submit" name="action" value="suggest" class="btn btn-outline-secondary" id="suggestPick">Start again from the selectors' side</button>{{/picked}}
+                        {{#playable}}
+                        <button type="submit" name="action" value="play" class="btn btn-primary" id="playWithSide" data-busy="Setting up the match…">Play the match with this side</button>
+                        <button type="submit" name="action" value="simulate" class="btn btn-outline-primary" id="simulateWithSide" data-busy="Simulating…">Simulate it with this side</button>
+                        <button type="submit" name="action" value="save" class="btn btn-outline-secondary" id="savePick">Save for now</button>
+                        {{/playable}}
+                        {{^playable}}<button type="submit" name="action" value="save" class="btn btn-primary" id="savePick">Save this side</button>{{/playable}}
                         <a class="btn btn-link" href="/career">Back to the hub</a>
                     </div>
                 </form>
@@ -64,5 +76,6 @@
         </section>
     </div>
 </main>
+<script src="/teamSheet.js"></script>
 </body>
 </html>

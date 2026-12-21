@@ -201,8 +201,9 @@ nobody as captain, so nobody's captaincy grows.
 
 ## Pages
 
-- The team sheet has a captain column: a choice when the user picks, a tick for the selectors' choice otherwise, and
-  each player's management/tactics with how they handle pressure.
+- The team sheet has a captain column, starting at the selectors' choice, and beside it each player's
+  management/tactics with how they handle pressure. Confirming the selectors' choice leaves the captaincy to them
+  (`LineUp.selectorsCaptain`), so a side confirmed as it opens names nobody.
 - The squad page appoints the club captain, or ends the appointment, with each player's management/tactics; the team
   sheet says whether the club captain leads the side shown.
 - A match's sides mark the captain "(c)", and the captain's card shows their management and tactics.

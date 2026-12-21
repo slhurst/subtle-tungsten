@@ -114,7 +114,9 @@ ball calculator profiles.
   fixture, a deadline, the season's end) needs the user, and `service.CareerService` (with `CareerFiles`, the app's and
   not the career's) is what the web pages call. The user's side has a dressing room (`squad.DressingRoom`, `docs/dressing-room.md`): leaving players out,
   underpaying them or taking the captaincy away unsettles them, which `Matchmaking` turns into form for their side
-  only, so a content side and every computer side play as if there were none. The user's club's choices go through `choices.ClubChoices` (`UserClubChoices`, falling back to `ComputerChoices`), and `Career.userClubs()` is the set of clubs the computer's market and renewals
+  only, so a content side and every computer side play as if there were none. Every match of the user's is played with a side
+  they confirm on its team sheet, which starts from the selectors' side or their last side in the format
+  (`SquadDesk.sheet`, `Desk.lastSides`; `docs/league.md`, "The user's team sheet"). The user's club's choices go through `choices.ClubChoices` (`UserClubChoices`, falling back to `ComputerChoices`), and `Career.userClubs()` is the set of clubs the computer's market and renewals
   leave alone because the user does their own business. Careers are saved by `CareerRepository` and `SqliteCareerStore`.
 - The press (`league.cricket.Press` and `league.cricket.SeasonWriteUp`, `docs/press.md`) previews the user's side's next fixture,
   reacts to its results in the news and reviews a finished season. It only words what the career already holds, draws
@@ -175,7 +177,7 @@ ball calculator profiles.
   locally, try `-Dtest.forkCount=1` to see whether two forks are interfering.
 - **One test:** `./mvnw -pl subtle-tungsten-main -am test -Dtest=X -Dsurefire.failIfNoSpecifiedTests=false`.
 - **JavaScript tests:** `node --test 'subtle-tungsten-main/src/test/js/*.test.js'` tests `replay.js`,
-  `commentary.js`, `insight.js`, `winChance.js`, `playOvers.js`, `shortcuts.js` and `fieldEditor.js` with no
+  `commentary.js`, `insight.js`, `winChance.js`, `playOvers.js`, `shortcuts.js`, `fieldEditor.js` and `teamSheet.js` with no
   packages; CI runs it apart from Maven. `docs/js-tests.md` has how.
 - **Coverage gates:** JaCoCo fails `verify` below 90% lines or 85% branches per module. `career-core`'s is checked by
   `subtle-tungsten-main` with both modules' tests, so building the main module alone needs `-am`. Use `clean verify` for accurate

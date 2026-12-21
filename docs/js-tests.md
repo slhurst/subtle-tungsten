@@ -31,6 +31,7 @@ CI runs them in their own job (`javascript` in `.github/workflows/maven.yml`); M
 - `shortcuts.js`: what each key presses, the keys left alone, and switching them off.
 - `fieldEditor.js`: moving fielders by clicking and from the lists, the restrictions' counts, zooming, resetting and
   applying.
+- `teamSheet.js`: the team sheet's summary of the side, and what would stop it being saved.
 
 ## What isn't
 

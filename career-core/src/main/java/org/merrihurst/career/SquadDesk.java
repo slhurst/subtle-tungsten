@@ -25,6 +25,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
+import java.util.function.IntPredicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -141,8 +142,11 @@ public final class SquadDesk {
         return confidence >= CONFIDENT ? "Confident" : confidence <= -CONFIDENT ? "Out of touch" : "Steady";
     }
 
+    /** What a player who should be rested is called. */
+    public static final String EXHAUSTED = "Exhausted";
+
     public static String tiredness(double load) {
-        return load < TIRED ? "Fresh" : load < VERY_TIRED ? "Tired" : "Exhausted";
+        return load < TIRED ? "Fresh" : load < VERY_TIRED ? "Tired" : EXHAUSTED;
     }
 
     private Map<Integer, Boolean> availability(Career career, MarketBook book, int clubId, Fixture fixture) {
@@ -173,6 +177,141 @@ public final class SquadDesk {
         int clubId = career.userClub().orElseThrow(() -> new IllegalStateException("You have no club"));
         MarketBook book = MarketBook.open(Treasury.sync(career), career.sport().squads(), career.week());
         return career.sport().lineUp().candidates(career, new Clubs(repository, career), book, clubId, fixture);
+    }
+
+    /**
+     * A team sheet as it opens for one of the user's fixtures: the side they saved for it, or else the one they like to
+     * start from, which they confirm or change before the fixture is played.
+     *
+     * @param side          the side it opens with
+     * @param saved         whether it's the side the user saved for the fixture, rather than a default
+     * @param from          which default the user likes to start from
+     * @param lastSideKnown whether the user has picked a side in the fixture's format before, to start from
+     * @param changes       who of the last side can't play this time and who comes in, in words, when the sheet starts
+     *                      from it
+     * @param note          why the last side couldn't be started from, so that it's the selectors' side instead, or
+     *                      {@code null}
+     */
+    public record TeamSheet(Selection side, boolean saved, Desk.Start from, boolean lastSideKnown,
+                            List<String> changes, String note) {
+        public TeamSheet {
+            changes = List.copyOf(changes);
+        }
+    }
+
+    /**
+     * @return the team sheet for the user's fixture as it opens
+     */
+    public TeamSheet sheet(Career career, Fixture fixture) {
+        return sheet(career, fixture, candidates(career, fixture));
+    }
+
+    /**
+     * As {@link #sheet(Career, Fixture)}, from the candidates as {@link #candidates} has already found them.
+     */
+    public TeamSheet sheet(Career career, Fixture fixture, List<Candidate> roster) {
+        Desk desk = career.squads().desk();
+        Selection last = desk.lastSides().get(fixture.format().name());
+        Optional<Selection> saved = chosen(career, fixture, roster);
+        if (saved.isPresent()) {
+            return new TeamSheet(saved.get(), true, desk.startFrom(), last != null, List.of(), null);
+        }
+        Selection computer = career.sport().lineUp().select(roster, fixture);
+        if (desk.startFrom() != Desk.Start.LAST_SIDE || last == null) {
+            return new TeamSheet(computer, false, desk.startFrom(), last != null, List.of(), null);
+        }
+        List<String> changes = new ArrayList<>();
+        Optional<Selection> adapted = fromLast(last, computer, roster, fixture, career.sport(), changes);
+        Optional<String> refused = adapted.isEmpty() ? Optional.of("too many of your last side can't play")
+                : problem(adapted.get(), roster, fixture, career.sport());
+        if (refused.isPresent()) {
+            return new TeamSheet(computer, false, desk.startFrom(), true, List.of(),
+                    "Your last side in this format can't play (" + refused.get() + "), so this is the selectors'.");
+        }
+        return new TeamSheet(adapted.get(), false, desk.startFrom(), true, changes, null);
+    }
+
+    /**
+     * The side last picked in the fixture's format, with each who can't play now (injured, unable to get away, or
+     * gone) replaced in their place by the best the selectors would pick of those who can, and the specialist by the
+     * selectors' specialist. It's only a starting point, which the user may change, so it isn't otherwise checked.
+     *
+     * @param changes what is changed, in words, added to
+     * @return the side, or empty if there aren't enough to make the side up
+     */
+    private static Optional<Selection> fromLast(Selection last, Selection computer, List<Candidate> roster,
+                                                Fixture fixture, Sport sport, List<String> changes) {
+        int day = sport.structure().startDay(fixture);
+        Map<Integer, Candidate> byId = roster.stream().collect(Collectors.toMap(c -> c.player().id(), c -> c));
+        IntPredicate ready = id -> {
+            Candidate candidate = byId.get(id);
+            return candidate != null && candidate.available() && candidate.condition().restedTo(day).fitOn(day);
+        };
+        // Those who may come in, best first as the selectors have them: their side, then the rest of their squad
+        List<Integer> bench = Stream.concat(computer.xi().stream(), computer.squad().stream()).distinct()
+                .filter(ready::test).toList();
+        List<Integer> xi = new ArrayList<>(last.xi());
+        Integer specialist = last.specialistId();
+        for (int i = 0; i < xi.size(); i++) {
+            int out = xi.get(i);
+            if (ready.test(out)) {
+                continue;
+            }
+            Integer in = next(bench, xi);
+            if (Integer.valueOf(out).equals(specialist)) {
+                // The selectors' specialist takes over: in the place left, or where they already are in the side. If
+                // they can't play either the side has none, which the sheet's check of the side then refuses
+                Integer theirs = computer.specialistId();
+                boolean canTakeOver = theirs != null && ready.test(theirs);
+                specialist = canTakeOver ? theirs : null;
+                if (canTakeOver && !xi.contains(theirs)) {
+                    in = theirs;
+                }
+            }
+            if (in == null) {
+                return Optional.empty();
+            }
+            xi.set(i, in);
+            changes.add(absence(byId.get(out), day) + ": " + byId.get(in).player().name() + " comes in");
+        }
+        Integer captain = last.captainId() != null && xi.contains(last.captainId()) ? last.captainId() : null;
+        // The last side's reserves who can still travel, made up to the squad's minimum from the selectors' squad
+        long kept = last.squad().stream().filter(id -> !last.xi().contains(id) && !xi.contains(id) && ready.test(id))
+                .count();
+        int size = (int) Math.max(sport.lineUp().squadMinimum(), xi.size() + kept);
+        List<Integer> squad = new ArrayList<>(xi);
+        Stream.concat(last.squad().stream(), computer.squad().stream()).distinct()
+                .filter(id -> !squad.contains(id) && ready.test(id))
+                .limit(Math.max(0, size - xi.size()))
+                .forEach(squad::add);
+        return Optional.of(new Selection(squad.stream().limit(sport.lineUp().squadMaximum()).toList(), xi,
+                specialist, captain));
+    }
+
+    private static Integer next(List<Integer> bench, List<Integer> xi) {
+        return bench.stream().filter(id -> !xi.contains(id)).findFirst().orElse(null);
+    }
+
+    /**
+     * @return why one of the last side can't play, in words, such as "A Smith is injured"
+     */
+    private static String absence(Candidate candidate, int day) {
+        if (candidate == null) {
+            return "A player has left the club";
+        }
+        String name = candidate.player().name();
+        return !candidate.condition().restedTo(day).fitOn(day) ? name + " is injured"
+                : name + " can't get the time off work";
+    }
+
+    /**
+     * Sets which side the user likes a team sheet to start from, and starts the fixture's sheet from it again,
+     * putting aside any side saved for it.
+     */
+    public Career startFrom(Career career, long fixtureId, Desk.Start start) {
+        upcoming(career, fixtureId);
+        return career.withSquads(career.squads().withDesk(
+                career.squads().desk().withStartFrom(start).withoutPick(fixtureId)));
     }
 
     /**
@@ -280,10 +419,16 @@ public final class SquadDesk {
                     .map(c -> c.player().name()).orElse("The club captain");
             throw new IllegalArgumentException(name + " is club captain, and captains whenever they play");
         }
+        // Every match goes through the team sheet, which shows the selectors' captain chosen until the user chooses
+        // another. Confirming it leaves the captaincy to the selectors, as it was, so that it takes nothing from
+        // anyone the dressing room counts as captain (see DressingRoom#afterFixture)
+        Map<Integer, Candidate> byId = roster.stream().collect(Collectors.toMap(c -> c.player().id(), c -> c));
+        Integer named = captain != null && xi.stream().allMatch(byId::containsKey)
+                && captain.equals(lineUp.selectorsCaptain(new Selection(xi, xi, null), byId)) ? null : captain;
         Selection selection;
         try {
-            List<Integer> named = squad.stream().limit(lineUp.squadMaximum()).toList();
-            selection = new Selection(named, xi, keeper, captain);
+            List<Integer> chosen = squad.stream().limit(lineUp.squadMaximum()).toList();
+            selection = new Selection(chosen, xi, keeper, named);
         } catch (IllegalArgumentException e) {
             // The specialist or captain isn't in the XI, which the selection says
             throw new IllegalArgumentException(e.getMessage(), e);

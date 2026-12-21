@@ -217,7 +217,7 @@ public final class WomensSeason {
         }
         Career played = recorded
                 .withSquads(career.squads().withConditions(conditions).withRecords(records)
-                        .withAccolades(accolades))
+                        .withAccolades(accolades).withDesk(career.squads().desk().afterPlaying(fixtures)))
                 .withWomen(new Women(competition, women.market(), women.outside()));
         return DressingRooms.afterFixtures(played, repository, events, fixtures, full, career.squads().desk().picks());
     }
