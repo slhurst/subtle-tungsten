@@ -64,6 +64,11 @@ class HubDashboardTest {
         assertTrue(lines.getFirst().segments().getFirst().text().contains(" 3 deals"));
         assertEquals(3, HubDashboard.news(three.subList(0, 3), null, new NameLinks(Map.of())).getFirst().items().size(),
                 "a couple of deals are each still told");
+        List<NewsItem> later = List.of(new NewsItem(2027, 0, "The season is about to start"), new NewsItem(2027, 0, deal + "A"),
+                new NewsItem(2027, 0, "A club has bid"), new NewsItem(2027, 0, deal + "B"), new NewsItem(2027, 0, deal + "C"));
+        List<HubDashboard.NewsLine> mixed = HubDashboard.news(later, null, new NameLinks(Map.of())).getFirst().items();
+        assertEquals(3, mixed.size());
+        assertEquals("/career/sponsors", mixed.get(1).segments().getLast().href(), "the line stands where the first deal did");
     }
 
     @Test

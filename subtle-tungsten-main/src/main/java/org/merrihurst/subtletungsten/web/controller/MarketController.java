@@ -298,9 +298,16 @@ public class MarketController {
                 params.entrySet().stream().map(e -> new HiddenField(e.getKey(), e.getValue())).toList(), saved,
                 !saved.isEmpty(), full, sameInterest(shownFound),
                 market.finer(search.order()) ? orderLabel(book, search.order()) : null,
-                book.scoutColumns(), wealthText(means.wealth()),
-                search.maxAge() > 0 || search.maxWage() > 0 || search.interest() != null
-                        || search.minimums().values().stream().anyMatch(least -> least > 0)));
+                book.scoutColumns(), wealthText(means.wealth()), refined(search)));
+    }
+
+    /**
+     * @return whether the search uses one of the finer filters, which the page folds away when none is in use: an
+     * age, a wage, the scouts' impression or the least of a rating
+     */
+    static boolean refined(UserMarket.Search search) {
+        return search.maxAge() > 0 || search.maxWage() > 0 || search.interest() != null
+                || search.minimums().values().stream().anyMatch(least -> least > 0);
     }
 
     /**

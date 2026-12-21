@@ -14,8 +14,8 @@
                 <h1 class="h4 mb-3">{{club}}'s squad</h1>
                 {{! Only a player who can't be picked has a status worth showing (injured, at work), so it's a mark by their name
                     rather than a column of "Fit". The squad in a line, rather than a list of facts above the table they're about }}
-                <p class="mb-2 st-plain" id="squadFacts">{{size}} players, {{fullTime}} full-time · <a href="/career/academy" id="academyLink">{{academy}} youngsters</a> in the academy · Wage bill {{wageBill}} a year, of a {{wageBudget}} budget{{#overBudget}} <span class="text-danger">(over)</span>{{/overBudget}}</p>
-                {{#nextFixture}}<p class="mb-3 st-plain"><span class="text-body-secondary">Next:</span> week {{nextWeek}}, {{nextFixture}}. <a href="/career/squad/pick?fixtureId={{nextFixtureId}}" id="pickSide">Pick your side</a></p>{{/nextFixture}}
+                <p class="mb-2" id="squadFacts">{{size}} players, {{fullTime}} full-time · <a href="/career/academy" id="academyLink">{{academy}} youngsters</a> in the academy · Wage bill {{wageBill}} a year, of a {{wageBudget}} budget{{#overBudget}} <span class="text-danger">(over)</span>{{/overBudget}}</p>
+                {{#nextFixture}}<p class="mb-3"><span class="text-body-secondary">Next:</span> week {{nextWeek}}, {{nextFixture}}. <a href="/career/squad/pick?fixtureId={{nextFixtureId}}" id="pickSide">Pick your side</a></p>{{/nextFixture}}
                 <form action="/career/squad/captain" method="post" class="mb-3" id="clubCaptainForm">
                     <div class="d-flex gap-2 flex-wrap align-items-center">
                         <label class="fw-semibold" for="clubCaptainChoice" id="clubCaptainTitle">Club captain</label>

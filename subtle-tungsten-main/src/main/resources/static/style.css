@@ -6,6 +6,8 @@
     --st-green-text: #1f5f3f;
     --st-green-rgb: 31, 95, 63;
     --st-page-bg: #f7f4ec;
+    /* Amber for words on a card, dark enough to read on white and light enough on the dark theme's cards */
+    --st-amber-text: #8a5a00;
     /* Bootstrap reads its primary colour, and its links' colour, from separate variables, some as a colour and some as
        the colour's channels, so each is set or something is left in Bootstrap's blue */
     --bs-primary: #1f5f3f;
@@ -25,6 +27,7 @@
     --st-green-text: #7cc49b;
     --st-green-rgb: 124, 196, 155;
     --st-page-bg: #141a17;
+    --st-amber-text: #ffda6a;
     --bs-body-bg: #141a17;
     --bs-tertiary-bg: #1c2420;
     --bs-primary-text-emphasis: #a3d8b9;
@@ -225,11 +228,12 @@ h1 a, h2 a, h3 a,
     text-decoration: none;
 }
 
-.table a:hover,
-dl a:hover,
+.table a:hover, .table a:focus-visible,
+dl a:hover, dl a:focus-visible,
 h1 a:hover, h2 a:hover, h3 a:hover,
-.st-plain a:hover,
-.st-back a:hover {
+h1 a:focus-visible, h2 a:focus-visible, h3 a:focus-visible,
+.st-plain a:hover, .st-plain a:focus-visible,
+.st-back a:hover, .st-back a:focus-visible {
     text-decoration: underline;
 }
 
@@ -270,11 +274,7 @@ h1 a:hover, h2 a:hover, h3 a:hover,
 /* A contract that ends with the season, marked by its weight as well as its colour */
 .st-expiring {
     font-weight: 600;
-    color: #8a5a00;
-}
-
-[data-bs-theme=dark] .st-expiring {
-    color: #ffda6a;
+    color: var(--st-amber-text);
 }
 
 /* A list of facts: the label is quieter than the fact it names */
@@ -290,7 +290,7 @@ dl.row > dd {
 /* What's as usual in a column (a settled, fresh, fit player) recedes, so what isn't stands out without a colour of
    its own */
 .st-usual,
-td[data-v=Steady], td[data-v=Settled], td[data-v=Fresh], td[data-v=Low], td[data-v=Fit] {
+.st-rows td[data-v=Steady], .st-rows td[data-v=Settled], .st-rows td[data-v=Fresh], .st-rows td[data-v=Low] {
     color: var(--bs-secondary-color);
 }
 
@@ -327,7 +327,8 @@ td[data-v=Steady], td[data-v=Settled], td[data-v=Fresh], td[data-v=Low], td[data
     text-decoration: none;
 }
 
-.st-alerts .alert-link:hover {
+.st-alerts .alert-link:hover,
+.st-alerts .alert-link:focus-visible {
     text-decoration: underline;
 }
 
