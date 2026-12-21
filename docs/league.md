@@ -906,7 +906,9 @@ Each pre-season the board sets:
 - a cup target;
 - a wage budget.
 
-The wage budget comes from the club's expected income and bank balance, with a floor. The gates and concessions in
+The wage budget comes from the club's expected income and bank balance, with a floor. A computer club's sponsors
+have signed by then, but the user's offers come in afterwards, so each deal the user signs adds to the budget what
+the board would have allowed for it (`Board.withIncome`). The gates and concessions in
 that income are what the club's following should bring to its home days (`finance.HomeTakings`), at its prices and
 capped by its ground, of which the board counts 60% to allow for weather and a poor run. A share of the
 seats would give a big ground a big budget whether or not anyone came.
@@ -914,7 +916,14 @@ seats would give a big ground a big budget whether or not anyone came.
 The manager can ask the board for more (`WageRequest`), once before the mid-season window and once after. A board that
 is at least fairly happy with them (40 or more) and isn't in debt raises the budget by 5%, 10% or 15% the more
 confident it is, though by no more than half the bank balance, and asks for a finish one place higher. The next
-pre-season's budget is worked out afresh. Computer boards don't raise theirs.
+pre-season's budget is worked out afresh, with two exceptions for the user's club:
+
+- A budget the board raised is kept (`Board.keepingRaise`), since the wages it agreed to are still being paid. It
+  keeps no more of it than it would grant now: the fresh budget plus half the bank balance, and nothing in debt.
+- While the club's books are forecast, as the finances page shows them, to be in credit when the coming winter is over,
+  the budget is no lower than last season's (`Board.notCut`).
+
+Computer boards don't raise theirs.
 
 Board confidence moves through the season with results against the target, the balance sheet and the crowds. It runs from
 0 to 100, starts at 60, and below 20 the manager is sacked, though not on results before eight league matches.

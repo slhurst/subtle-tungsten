@@ -81,7 +81,7 @@ public final class FinanceDesk {
          * @return the balance expected when the winter is over too
          */
         public long spring() {
-            return upcoming.isEmpty() ? balance : upcoming.getLast().balance();
+            return FinanceDesk.spring(balance, upcoming);
         }
 
         /**
@@ -222,6 +222,18 @@ public final class FinanceDesk {
      */
     public static long forecast(Career career, int club) {
         return forecast(career.money().finances().get(ClubIds.clubOf(club)).balance(), CashForecast.weeks(career, club));
+    }
+
+    /**
+     * The balance the club can expect when the winter after this season is over too, as its books show it
+     * ({@link Report#spring}).
+     */
+    public static long spring(Career career, int club) {
+        return spring(career.money().finances().get(ClubIds.clubOf(club)).balance(), CashForecast.weeks(career, club));
+    }
+
+    private static long spring(long balance, List<CashForecast.Week> weeks) {
+        return weeks.isEmpty() ? balance : weeks.getLast().balance();
     }
 
     private static long forecast(long balance, List<CashForecast.Week> weeks) {

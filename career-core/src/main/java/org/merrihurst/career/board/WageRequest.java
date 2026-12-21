@@ -10,8 +10,11 @@ import org.merrihurst.career.market.TransferWindow;
 public final class WageRequest {
     /** The confidence below which a board won't hear of it. */
     static final int LEAST_CONFIDENCE = 40;
-    /** A board commits no more than this fraction of the bank balance, as one over it, to a year's extra wages. */
-    private static final int BALANCE_DIVISOR = 2;
+    /**
+     * A board commits no more than this fraction of the bank balance, as one over it, to a year's extra wages, and keeps
+     * no more of a raise into the next season than it would grant then ({@link Board#keepingRaise}).
+     */
+    static final int BALANCE_DIVISOR = 2;
     /** A rise smaller than this fraction of the budget, as one over it, isn't worth making. */
     private static final int LEAST_RISE_DIVISOR = 50;
 
