@@ -240,6 +240,7 @@ public record SeasonReview(Map<Division, List<Row>> tables, List<Award> awards, 
         Map<Integer, String> names = Records.names(ended);
         List<BestList> lists = new ArrayList<>();
         OptionalInt side = ended.userClub();
+        // The women's season is gathered too, for the records page while it's played, but this review is the men's
         for (CompetitionFormat format : CricketFormats.ALL) {
             for (Bests.Kind kind : SEASON_BESTS) {
                 lists.add(named(kind, format, 0, kept.top(Bests.Key.season(Category.MEN, format, kind)), names));

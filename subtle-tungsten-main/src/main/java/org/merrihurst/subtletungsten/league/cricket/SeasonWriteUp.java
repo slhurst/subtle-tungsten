@@ -115,7 +115,7 @@ public final class SeasonWriteUp {
 
     private static Optional<SeasonReview.Best> top(SeasonReview review, Bests.Kind kind, int clubId) {
         SeasonReview.BestList list = review.best(kind, CricketFormats.FOUR_DAY, clubId);
-        return list == null ? Optional.empty() : Optional.of(list.top().getFirst());
+        return list == null ? Optional.empty() : list.top().stream().findFirst();
     }
 
     private static String score(SeasonReview.Best best) {
