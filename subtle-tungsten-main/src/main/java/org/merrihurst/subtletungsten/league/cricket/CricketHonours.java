@@ -44,7 +44,8 @@ public final class CricketHonours implements SeasonHonours {
             @Override
             public SeasonReview review(Career start, Map<Division, LeagueTable> tables, List<LeaguePlayer> retired) {
                 return SeasonReview.of(start, tables).withDivisionAwards(SeasonAwards.of(awards, Category.MEN))
-                        .withRetirements(SeasonReview.retirements(start, retired));
+                        .withRetirements(SeasonReview.retirements(start, retired))
+                        .withBests(SeasonReview.bests(start));
             }
         };
     }

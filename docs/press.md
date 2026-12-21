@@ -23,7 +23,8 @@ A women's side's manager now gets result news too, with the same reaction, read 
 ## Season review
 
 `/career/review` carries the press's verdict on a finished season (`SeasonWriteUp`): the champions and the cup, who
-went up and down, the leading batter and bowler, and how the user's side did against the board's aim. It's written from
+went up and down, the leading batter and bowler, the four-day season's best innings, figures and stand (`SeasonReview.bests`), and how
+the user's side did against the board's aim, with its own best innings and figures. It's written from
 the season's `Honour` and the user's CV each time, so every season that kept a review has one. Seasons of the
 pre-history have none.
 

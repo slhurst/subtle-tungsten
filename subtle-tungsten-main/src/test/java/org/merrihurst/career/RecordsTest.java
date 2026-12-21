@@ -3,6 +3,8 @@ package org.merrihurst.career;
 import org.merrihurst.career.choices.ComputerChoices;
 import org.merrihurst.subtletungsten.league.cricket.CricketSport;
 import org.merrihurst.subtletungsten.league.cricket.records.Records;
+import org.merrihurst.subtletungsten.league.cricket.records.Bests;
+import org.merrihurst.subtletungsten.league.cricket.SeasonReview;
 import org.merrihurst.subtletungsten.league.cricket.Matchmaking;
 import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.league.cricket.CricketLineUp;
@@ -96,6 +98,29 @@ class RecordsTest {
 
         assertEquals(player.name(), Records.remembering(before, after).extension(RecordBook.EXTENSION).former()
                 .get(player.id()));
+    }
+
+    @Test
+    void theSeasonsBestsGoToItsReviewAndAreLetGoAfter() {
+        Career founded = Worlds.founded();
+        int club = founded.userClub().orElseThrow();
+        Fixture ours = founded.competition().fixtures().stream().filter(f -> Sides.home(f) == club).findFirst()
+                .orElseThrow();
+        LeaguePlayer batter = founded.market().players().getFirst();
+        InningsScore innings = new InningsScore(club, 180, 3, 120, false,
+                List.of(new InningsScore.Batting(batter.id(), batter.name(), 80, 50, false)), List.of());
+        Career after = Records.after(founded, List.of(ours), Map.of(ours.id(), new FixtureResult(ours.id(),
+                Outcome.DRAW.classify(ours), List.of(), "", 1,
+                new ScoreSummary(SideScore.NONE, SideScore.NONE, List.of(innings)))));
+
+        List<SeasonReview.BestList> kept = SeasonReview.bests(after);
+
+        assertEquals(List.of(0, club), kept.stream().map(SeasonReview.BestList::clubId).toList());
+        assertEquals(new SeasonReview.Best(batter.name(), 80, 0, 0, club, Sides.away(ours), ours.week()),
+                kept.getFirst().top().getFirst());
+        Bests next = Records.remembering(after, after).extension(Bests.EXTENSION);
+        assertFalse(next.boards().isEmpty());
+        assertTrue(next.boards().stream().noneMatch(b -> b.key().reach().seasonal()));
     }
 
     @Test

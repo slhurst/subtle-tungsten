@@ -50,6 +50,29 @@
             </div>
         </section>
         {{/-last}}{{/leaders}}
+        {{#seasonBests}}{{#-first}}
+        <section class="card" aria-labelledby="seasonBestsTitle" id="seasonBests">
+            <div class="card-body p-4">
+                <h2 class="h5" id="seasonBestsTitle">Best of the season</h2>
+                <p class="small text-body-secondary">The men's game. Your club's are in bold; * not out or unbroken.</p>
+        {{/-first}}
+                <h3 class="h6 mt-3">{{title}}</h3>
+                {{> partials/bestBoards}}
+        {{#-last}}
+            </div>
+        </section>
+        {{/-last}}{{/seasonBests}}
+        {{#clubBests}}{{#-first}}
+        <section class="card" aria-labelledby="clubBestsTitle" id="clubBests">
+            <div class="card-body p-4">
+                <h2 class="h5" id="clubBestsTitle">Your club's best</h2>
+        {{/-first}}
+                <h3 class="h6 mt-3">{{title}}</h3>
+                {{> partials/bestBoards}}
+        {{#-last}}
+            </div>
+        </section>
+        {{/-last}}{{/clubBests}}
         {{#divisionAwards}}{{#-first}}
         <section class="card" aria-labelledby="awardsTitle" id="divisionAwards">
             <div class="card-body p-4">
