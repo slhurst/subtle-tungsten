@@ -96,18 +96,15 @@ final class CareerPages {
     /**
      * A page for the career's own pages: the client, their career and the model's menu.
      *
-     * @param othersPending whether results were still being played before the career was read. A page that may start
-     *                      them being played after that, as the hub does, asks again
-     * @param career        empty if the client has none, in which case the page redirects to {@link #START}
+     * @param career empty if the client has none, in which case the page redirects to {@link #START}
      */
-    record Visit(UUID clientId, boolean othersPending, Optional<Career> career) {
+    record Visit(UUID clientId, Optional<Career> career) {
     }
 
     static Visit visit(ClientSession session, CareerService careers, HttpServletRequest request,
                        HttpServletResponse response) {
         UUID clientId = session.clientId(request, response);
-        boolean othersPending = careers.othersPending(clientId);
-        return new Visit(clientId, othersPending, careers.career(clientId));
+        return new Visit(clientId, careers.career(clientId));
     }
 
     static Menu menu(Page shown, Career career) {

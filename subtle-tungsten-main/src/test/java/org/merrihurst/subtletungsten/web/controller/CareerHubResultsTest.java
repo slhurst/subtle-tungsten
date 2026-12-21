@@ -124,4 +124,38 @@ class CareerHubResultsTest {
         assertEquals(24, results.latestWeek());
         assertEquals("End of season " + held.season(), CareerPages.when(held));
     }
+
+    @Test
+    void afterContinueEveryResultOfTheWeeksItPlayedIsShown() {
+        Fixture first = own.getFirst();
+        Fixture later = own.stream().filter(f -> f.week() > first.week()).findFirst().orElseThrow();
+        Career career = withResults(result(first, Outcome.DRAW), result(later, Outcome.TIE));
+        CareerHubController.LatestResults since = CareerHubController.latest(career, new Clubs(Worlds.CLUBS, career),
+                club, new CareerHubController.Since(career.season(), first.week()));
+        assertEquals(List.of(first.id(), later.id()),
+                since.latestResults().stream().map(CareerHubController.ResultView::id).toList());
+        assertEquals("weeks " + first.week() + " to " + later.week(), since.latestWeeks());
+        CareerHubController.LatestResults lastSeason = CareerHubController.latest(career,
+                new Clubs(Worlds.CLUBS, career), club, new CareerHubController.Since(career.season() - 1, 20));
+        assertEquals(1, lastSeason.latestResults().size(), "only this season's weeks are counted");
+        assertEquals("week " + later.week(), lastSeason.latestWeeks());
+    }
+
+    @Test
+    void whereContinueWasPressedIsReadFromTheAddress() {
+        assertEquals(new CareerHubController.Since(2027, 5), CareerHubController.Since.parse("2027-5"));
+        assertNull(CareerHubController.Since.parse(null));
+        assertNull(CareerHubController.Since.parse("week five"));
+    }
+
+    @Test
+    void allTheNewsContinueBroughtIsShown() {
+        List<org.merrihurst.career.NewsItem> news = java.util.stream.IntStream.range(0, 40)
+                .mapToObj(i -> new org.merrihurst.career.NewsItem(founded.season(), 1 + i / 4, "Item " + i)).toList();
+        Career career = founded.withNews(news);
+        assertEquals(CareerHubController.NEWS_SHOWN, CareerHubController.newsShown(career, null));
+        assertEquals(CareerHubController.NEWS_SHOWN, CareerHubController.newsShown(career,
+                new CareerHubController.Since(founded.season(), 10)));
+        assertEquals(24, CareerHubController.newsShown(career, new CareerHubController.Since(founded.season(), 5)));
+    }
 }

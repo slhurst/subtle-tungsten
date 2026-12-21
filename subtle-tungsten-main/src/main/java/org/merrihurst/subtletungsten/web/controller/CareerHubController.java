@@ -146,16 +146,37 @@ public class CareerHubController {
 
     /**
      * How the user's club's latest matches went, which the hub shows until the next is played, so that one simulated
-     * or played isn't passed over without the user being told.
+     * or played isn't passed over without the user being told. Straight after Continue it shows every result of the
+     * weeks Continue played through, since it may have played several.
      *
-     * @param latestResults those of the latest week the club played in, never empty
-     * @param latestWeek    that week
+     * @param latestResults those of the weeks shown, never empty
+     * @param latestWeek    the latest week the club played in
+     * @param latestWeeks   the weeks shown, in words
      * @param latestHeading what the section is called, as there may be one result or more
      * @param anyResults    always true, for the template to show the section by. The list can't be the section, as the
      *                      heading and week would then be repeated for each result
      */
-    record LatestResults(List<ResultView> latestResults, int latestWeek, String latestHeading, boolean anyResults)
-            implements PageModel.Part {
+    record LatestResults(List<ResultView> latestResults, int latestWeek, String latestWeeks, String latestHeading,
+                         boolean anyResults) implements PageModel.Part {
+    }
+
+    /**
+     * Where the career was when Continue was pressed, which the hub is told so that it can show all that Continue
+     * played since.
+     */
+    record Since(int season, int week) {
+
+        /**
+         * @param from {@code season-week}, as Continue adds it to the hub's address, or {@code null}
+         * @return where it was, or {@code null} if it isn't one
+         */
+        static Since parse(String from) {
+            if (from == null || !from.matches("\\d{1,4}-\\d{1,2}")) {
+                return null;
+            }
+            String[] at = from.split("-");
+            return new Since(Integer.parseInt(at[0]), Integer.parseInt(at[1]));
+        }
     }
 
     /**
@@ -173,7 +194,7 @@ public class CareerHubController {
     record HubPage(CareerPages.Menu menu, String manager, String when, List<HubDashboard.NewsWeek> newsWeeks,
                 String saveWarning, boolean employed, ClubStanding standing, ClubPages.Business business, Jobs jobs,
                 OwnFixtureView ownFixture, Awaiting awaiting, MoneyAlerts.Section moneyAlerts,
-                Celebrations celebrate, LatestResults latest, boolean othersPending, HubDashboard.Glance glance,
+                Celebrations celebrate, LatestResults latest, HubDashboard.Glance glance,
                 String playedOn, boolean firstSteps, Press.Preview preview) {
     }
 
@@ -186,18 +207,17 @@ public class CareerHubController {
         }
         Career visited = visit.career().get();
         Optional<Decision> pending = careers.pending(visit.clientId());
-        // Asking what's pending may have started playing the other fixtures, or sent a washed-out cup tie to its
-        // reserve day
-        boolean othersPending = careers.othersPending(visit.clientId());
+        // Asking what's pending may have sent a washed-out cup tie to its reserve day
         Career whole = careers.career(visit.clientId()).orElse(visited);
         // The user's side's cricket is seen as its game has it; the club's money is the whole career's
         Career career = WomensSeason.forUser(whole);
         Clubs names = new Clubs(clubs, career);
         OptionalInt club = career.userClub();
+        Since since = Since.parse(from);
         return PageModel.view("careerHub", new HubPage(CareerPages.menu(CareerPages.Page.HUB, career),
                 career.userName(),
                 CareerPages.when(career),
-                HubDashboard.news(career.news().stream().limit(NEWS_SHOWN).toList(),
+                HubDashboard.news(career.news().stream().limit(newsShown(career, since)).toList(),
                         club.isPresent() ? names.club(club.getAsInt()).name() : null,
                         NameLinks.of(career, names, "hub")),
                 careers.unsaved(visit.clientId()) ? UNSAVED : null, club.isPresent(),
@@ -207,9 +227,10 @@ public class CareerHubController {
                 pending.map(decision -> ownFixture(decision, names, career)).orElse(null),
                 pending.map(decision -> awaiting(decision, names)).orElse(null),
                 MoneyAlerts.section(whole), celebrations(whole),
-                club.isPresent() ? latest(career, names, club.getAsInt()) : null, othersPending,
+                club.isPresent() ? latest(career, names, club.getAsInt(), since) : null,
                 club.isPresent() ? HubDashboard.glance(career, names, club.getAsInt(), squad.squad(career)) : null,
-                club.isPresent() ? playedOn(career, club.getAsInt(), from) : null,
+                club.isPresent() && since != null
+                        ? HubDashboard.playedOn(career, club.getAsInt(), since.season(), since.week()) : null,
                 club.isPresent() && firstSteps(career),
                 club.isPresent() ? Press.preview(career, names, club.getAsInt()).orElse(null) : null));
     }
@@ -222,20 +243,31 @@ public class CareerHubController {
     }
 
     /**
-     * @param from where Continue was pressed, as {@code season-week}, which Continue adds to the hub's address
+     * @return how many of the latest news items to show: the usual few, or all that Continue brought if it played
+     * through more weeks than they cover
      */
-    private static String playedOn(Career career, int club, String from) {
-        if (from == null || !from.matches("\\d{1,4}-\\d{1,2}")) {
-            return null;
+    static long newsShown(Career career, Since since) {
+        if (since == null) {
+            return NEWS_SHOWN;
         }
-        String[] at = from.split("-");
-        return HubDashboard.playedOn(career, club, Integer.parseInt(at[0]), Integer.parseInt(at[1]));
+        long brought = career.news().stream().takeWhile(n -> n.season() > since.season()
+                || n.season() == since.season() && n.week() >= since.week()).count();
+        return Math.max(NEWS_SHOWN, brought);
     }
 
     /**
      * @return the club's results in the latest week it has any, or {@code null} if it has none this season
      */
     static LatestResults latest(Career career, Clubs names, int club) {
+        return latest(career, names, club, null);
+    }
+
+    /**
+     * @param since where Continue was pressed, or {@code null}
+     * @return the club's results in the weeks Continue played this season, or else in the latest week it has any, or
+     * {@code null} if it has none this season
+     */
+    static LatestResults latest(Career career, Clubs names, int club, Since since) {
         Map<Long, Fixture> fixtures = career.competition().fixtures().stream()
                 .filter(f -> f.involves(club)).collect(Collectors.toMap(Fixture::id, f -> f, (a, _) -> a));
         List<Map.Entry<Fixture, FixtureResult>> played = career.competition().results().stream()
@@ -245,11 +277,14 @@ public class CareerHubController {
         if (week.isEmpty()) {
             return null;
         }
-        List<ResultView> results = played.stream().filter(p -> p.getKey().week() == week.getAsInt())
-                .sorted(Comparator.comparingInt((Map.Entry<Fixture, FixtureResult> p) -> SeasonDays.start(p.getKey()))
-                        .thenComparingLong(p -> p.getKey().id()))
+        int last = week.getAsInt();
+        int first = since != null && since.season() == career.season() ? Math.clamp(since.week(), 1, last) : last;
+        List<ResultView> results = played.stream()
+                .filter(p -> p.getKey().week() >= first && p.getKey().week() <= last)
+                .sorted(Comparator.comparingInt((Map.Entry<Fixture, FixtureResult> p) -> p.getKey().week())
+                        .thenComparingInt(p -> SeasonDays.start(p.getKey())).thenComparingLong(p -> p.getKey().id()))
                 .map(p -> result(p.getKey(), p.getValue(), names, club)).toList();
-        return new LatestResults(results, week.getAsInt(),
+        return new LatestResults(results, last, first == last ? "week " + last : "weeks " + first + " to " + last,
                 results.size() == 1 ? "Your latest result" : "Your latest results", true);
     }
 

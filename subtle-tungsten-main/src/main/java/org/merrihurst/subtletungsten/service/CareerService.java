@@ -63,18 +63,16 @@ public class CareerService {
     private final CareerEngine engine;
     private final MatchService matches;
     private final MatchSetup setup;
-    private final DecidingAhead ahead;
     private final OwnMatches own;
 
     @Autowired
     public CareerService(CareerRepository careers, CareerEngine engine, MatchService matches, MatchSetup setup,
-                         DecidingAhead ahead, OwnMatches own) {
-        this(careers, engine, matches, setup, ahead, own, MAX_FOUNDING);
+                         OwnMatches own) {
+        this(careers, engine, matches, setup, own, MAX_FOUNDING);
     }
 
     CareerService(CareerRepository careers, CareerEngine engine, MatchService matches, MatchSetup setup,
-                  DecidingAhead ahead, OwnMatches own, int maxFounding) {
-        this.ahead = ahead;
+                  OwnMatches own, int maxFounding) {
         this.own = own;
         this.founding = new Semaphore(maxFounding);
         this.careers = careers;
@@ -117,7 +115,6 @@ public class CareerService {
         if (!careers.start(clientId, founded.withDifficulty(difficulty).withId(UUID.randomUUID()), replace)) {
             throw new CareerExists();
         }
-        ahead.cancel(clientId);
     }
 
     /**
@@ -169,32 +166,30 @@ public class CareerService {
         return fixture.division().label() + riding;
     }
 
-    /**
-     * @return whether other clubs' results for the client's week are still being played, so that a page may be missing
-     * some. Ask before reading the career, so that results arriving in between aren't missed without saying so
-     */
-    public boolean othersPending(UUID clientId) {
-        return ahead.running(clientId);
-    }
-
     public boolean unsaved(UUID clientId) {
         return careers.unsaved(clientId);
     }
 
     /**
-     * Moves the world on until the next thing the user must decide, or has arrived at.
+     * Moves the world on until the next thing the user must decide, or has arrived at, playing every week in between.
      *
      * @throws IllegalStateException if the client has no career
      */
     public Decision continueCareer(UUID clientId) {
-        ahead.await(clientId);
-        Decision decision = careers.update(clientId, current -> {
+        return careers.update(clientId, current -> {
             Career career = current.orElseThrow(() -> new IllegalStateException("There's no career"));
-            Advance advance = engine.advance(career, seen(clientId));
-            return new Change<>(advance.career(), advance.played(), advance.decision());
+            return advance(clientId, career);
         });
-        ahead.submit(clientId);
-        return decision;
+    }
+
+    /**
+     * Advances the career, and if it stops at one of the user's fixtures plays the rest of that week too, so that every
+     * page shows the week's other results at once rather than waiting for the week to end. It's what ending the week
+     * would play anyway, so it costs the user no more time, and nothing is left running once the call returns.
+     */
+    private Change<Decision> advance(UUID clientId, Career career) {
+        Advance advance = engine.advance(career, seen(clientId));
+        return new Change<>(engine.decidedAhead(advance.career()), advance.played(), advance.decision());
     }
 
     /**
@@ -211,8 +206,6 @@ public class CareerService {
             // A washout is saved as soon as it's seen, so that picking the side shows the reserve day's weather
             return career == current.get() ? Change.unchanged(pending) : Change.of(career, pending);
         });
-        // Also picks up a job lost to a restart or an eviction
-        ahead.submit(clientId);
         return decision;
     }
 
@@ -249,7 +242,6 @@ public class CareerService {
             setup.setDifficulty(clientId, match.id(), identified.difficulty());
             return Change.of(engine.linked(identified, prepared.link(), match.id()), match.id());
         });
-        ahead.submit(clientId);
         return started;
     }
 
@@ -264,23 +256,17 @@ public class CareerService {
     }
 
     /**
-     * Has one of the user's fixtures this week played for them, instead of playing it, and plays the week at once if
-     * nothing else of the user's holds it up, so that the hub can tell them how it went rather than leave the result
-     * for a later Continue to pass over.
+     * Has one of the user's fixtures this week played for them, instead of playing it, and carries on as Continue does,
+     * so that the hub shows how it went beside whatever comes next, with no step between.
      *
-     * @return why the world stopped: one of the user's fixtures if another this week needs them, otherwise what the
-     * week brought, which is {@link Decision.OwnWeekPlayed} if it brought nothing else to tell
+     * @return why the world stopped: one of the user's fixtures if another this week needs them, otherwise the next
+     * thing Continue would stop at
      */
     public Decision simulateOwn(UUID clientId, long fixtureId) {
-        ahead.await(clientId);
-        Decision decision = careers.update(clientId, current -> {
+        return careers.update(clientId, current -> {
             Career career = current.orElseThrow(() -> new IllegalStateException("There's no career"));
-            // Advancing stops by itself once the user's week is played, with OwnWeekPlayed if nothing else came up
-            Advance advance = engine.advance(engine.simulateOwn(career, fixtureId), seen(clientId));
-            return new Change<>(advance.career(), advance.played(), advance.decision());
+            return advance(clientId, engine.simulateOwn(career, fixtureId));
         });
-        ahead.submit(clientId);
-        return decision;
     }
 
     public void apply(UUID clientId, int clubId) {
@@ -289,12 +275,10 @@ public class CareerService {
 
     public void accept(UUID clientId, int clubId) {
         change(clientId, career -> engine.accept(career, clubId));
-        ahead.cancel(clientId);
     }
 
     public void resign(UUID clientId) {
         change(clientId, engine::resign);
-        ahead.cancel(clientId);
     }
 
     /**

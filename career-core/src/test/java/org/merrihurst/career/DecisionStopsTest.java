@@ -61,15 +61,35 @@ class DecisionStopsTest {
     }
 
     @Test
-    void continueStopsOnceTheUsersWeekIsPlayedBeforeGoingOnToTheNextMatch() {
+    void continueGoesStraightOnFromTheUsersWeekToTheirNextMatch() {
         Career cleared = clearOwn(atFirstFixture());
         int week = cleared.week();
         Advance advance = Careers.ENGINE.advance(cleared, UserEvents.NONE);
-        assertEquals(new Decision.OwnWeekPlayed(cleared.season(), week), advance.decision());
-        assertEquals(week + 1, advance.career().week(), "only the user's week is played");
+        Decision.OwnFixture next = assertInstanceOf(Decision.OwnFixture.class, advance.decision());
+        assertTrue(next.fixture().week() > week, "the user's week was played");
+        assertEquals(next.fixture().week(), advance.career().week());
         int club = cleared.userClub().orElseThrow();
-        assertTrue(advance.played().stream().anyMatch(r -> cleared.competition().fixtures().stream()
-                .anyMatch(f -> f.id() == r.result().fixtureId() && f.involves(club))), "the user's matches were played");
+        assertTrue(advance.played().stream().anyMatch(r -> r.week() == week && cleared.competition().fixtures()
+                .stream().anyMatch(f -> f.id() == r.result().fixtureId() && f.involves(club))),
+                "the user's matches were played");
+    }
+
+    @Test
+    void continueStopsOnlyForMatchesDeadlinesAndTheSeason() {
+        for (Careers.Stop stop : Careers.stopsInFirstSeason()) {
+            assertTrue(stop.decision().stops(), stop.toString());
+            assertFalse(stop.decision() instanceof Decision.Paused, "a season is played without pausing");
+        }
+    }
+
+    @Test
+    void newsAloneDoesNotStopContinue() {
+        assertFalse(new Decision.SponsorOffers(1, 1).stops());
+        assertFalse(new Decision.BuildingFinished(1, "a stand").stops());
+        assertFalse(new Decision.LoanDue(1, 0, 0).stops());
+        assertTrue(new Decision.WindowClosing(13).stops());
+        assertTrue(new Decision.BidReceived(1, 2, 3).stops());
+        assertTrue(new Decision.ContractsExpiring(1).stops());
     }
 
     @Test
@@ -99,7 +119,7 @@ class DecisionStopsTest {
         int season = Careers.founded().season();
         int review = stops.indexOf(stops.stream().filter(s -> s.decision() instanceof Decision.NewSeason)
                 .findFirst().orElseThrow());
-        assertEquals(new Careers.Stop(new Decision.OwnWeekPlayed(season, 24), season, 25), stops.get(review - 1),
+        assertEquals(new Careers.Stop(new Decision.SeasonPlayed(season), season, 25), stops.get(review - 1),
                 "the hub had the last week's results to show before the review");
     }
 

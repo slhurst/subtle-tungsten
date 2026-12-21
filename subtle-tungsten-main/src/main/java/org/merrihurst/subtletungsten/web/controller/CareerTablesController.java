@@ -120,7 +120,7 @@ public class CareerTablesController {
     record TablesPage(CareerPages.Menu menu, String title, List<Row> rows, List<StatBook.Column> columns,
                       String tieBreaks, List<Choice> categories,
                       List<Choice> divisions, List<Scoring> scoring, List<Prize> prizes, String promotionPrize,
-                      boolean othersPending, boolean tabbed, boolean paid, PositionChart chart) {
+                      boolean tabbed, boolean paid, PositionChart chart) {
     }
 
     @GetMapping("/career/tables")
@@ -165,7 +165,7 @@ public class CareerTablesController {
                 .map(d -> new Choice(d.name(), d.label(), d == shown)).toList(), scoring(PointsSystem.STANDARD),
                 women ? List.of() : prizes(shown, rows.size()),
                 women || PrizeMoney.promotion(shown) == 0 ? null : PrizeMoney.pounds(PrizeMoney.promotion(shown)),
-                visit.othersPending(), !categories.isEmpty(), !women, chart));
+                !categories.isEmpty(), !women, chart));
     }
 
     static List<Prize> prizes(Division division, int clubs) {

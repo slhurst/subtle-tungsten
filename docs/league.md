@@ -1287,7 +1287,9 @@ New Mustache pages:
 - jobs.
 
 "Continue" moves the world on to the next point the user has to decide something: their own fixture, a window
-closing, a sponsor's offer, the season's end, or a sacking.
+closing, a bid, contracts running out, the season's end, a new season, a job offer or a sacking. Weeks that bring only
+news (a sponsor's offer, building finished, a loan nearly paid) are played through, and the hub shows what they
+brought (`docs/background-weeks.md`).
 
 ## Known issues
 

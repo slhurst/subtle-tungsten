@@ -152,8 +152,7 @@ class WomensManagerTest {
             if (!(advance.decision() instanceof Decision.OwnFixture own)) {
                 continue;
             }
-            Career ahead = Worlds.QUICK.wantsDecidingAhead(career)
-                    ? Worlds.QUICK.withDecided(career, career, Worlds.QUICK.decideAhead(career, () -> false)) : career;
+            Career ahead = Worlds.QUICK.decidedAhead(career);
             Set<Long> decided = ahead.decided().stream().map(d -> d.result().fixtureId()).collect(Collectors.toSet());
             assertFalse(decided.contains(own.fixture().id()), "the user's own fixture waits for them");
             // The men's week waits on no one of the user's
