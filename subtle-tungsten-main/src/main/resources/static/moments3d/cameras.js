@@ -119,6 +119,7 @@ function besideTheCatch(view, ball) {
     const ends = [view.striker, view.caught];
     let from = null;
     let bearings = null;
+    // A catch so wide that they don't fit even from the furthest back is taken from there with a wider lens
     for (let back = 0; back <= 24; back += 2) {
         from = [view.off * (7.5 + back * .25), 2.4 + back * .08, CREASE_Z - 11 - back];
         bearings = ends.map(function (end) {
