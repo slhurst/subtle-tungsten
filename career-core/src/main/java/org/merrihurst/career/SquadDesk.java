@@ -222,7 +222,7 @@ public final class SquadDesk {
         }
         List<String> changes = new ArrayList<>();
         Optional<Selection> adapted = fromLast(last, computer, roster, fixture, career.sport(), changes);
-        Optional<String> refused = adapted.isEmpty() ? Optional.of("too many of that side can't play")
+        Optional<String> refused = adapted.isEmpty() ? Optional.of("too many of your last side can't play")
                 : problem(adapted.get(), roster, fixture, career.sport());
         if (refused.isPresent()) {
             return new TeamSheet(computer, false, desk.startFrom(), true, List.of(),
@@ -297,7 +297,7 @@ public final class SquadDesk {
      */
     private static String absence(Candidate candidate, int day) {
         if (candidate == null) {
-            return "One of it has left the club";
+            return "A player has left the club";
         }
         String name = candidate.player().name();
         return !candidate.condition().restedTo(day).fitOn(day) ? name + " is injured"

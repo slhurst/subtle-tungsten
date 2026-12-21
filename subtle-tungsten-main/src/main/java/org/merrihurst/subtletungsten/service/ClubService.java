@@ -1,8 +1,8 @@
 package org.merrihurst.subtletungsten.service;
 
 import org.merrihurst.career.Career;
-import org.merrihurst.career.DressingRooms;
 import org.merrihurst.career.Desk;
+import org.merrihurst.career.DressingRooms;
 import org.merrihurst.career.SavedFilter;
 import org.merrihurst.career.SquadDesk;
 import org.merrihurst.career.UserMarket;

@@ -100,6 +100,22 @@ class TeamSheetTest {
     }
 
     @Test
+    void aPlayerWhoHasLeftIsReplacedToo() {
+        Selection suggested = DESK.suggest(career, fixture);
+        List<Integer> xi = new java.util.ArrayList<>(suggested.xi());
+        int gone = xi.stream().filter(id -> id != suggested.specialistId().intValue()).findFirst().orElseThrow();
+        // One no longer on the roster, as a player sold since would be
+        xi.set(xi.indexOf(gone), 999_999);
+        Selection last = new Selection(xi, xi, suggested.specialistId());
+        Career played = career.withSquads(career.squads().withDesk(career.squads().desk()
+                .withPick(fixture.id(), last).afterPlaying(List.of(fixture)).withStartFrom(Desk.Start.LAST_SIDE)));
+        SquadDesk.TeamSheet sheet = DESK.sheet(played, fixture);
+        assertFalse(sheet.side().xi().contains(999_999));
+        assertEquals(1, sheet.changes().size());
+        assertTrue(sheet.changes().getFirst().startsWith("A player has left the club: "), sheet.changes().toString());
+    }
+
+    @Test
     void aLastSideThatCantBeFieldedLeavesItToTheSelectors() {
         Selection suggested = DESK.suggest(career, fixture);
         // A side whose specialist can't keep wicket, which nothing on the sheet could have saved, but which shows the
