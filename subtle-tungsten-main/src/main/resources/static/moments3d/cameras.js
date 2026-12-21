@@ -15,8 +15,11 @@ export const CAMERAS = {
     },
     // Square of the wicket on the side the striker faces. When the ball goes on behind the wicket it moves round in
     // front of square and looks back, so that the catchers there are side by side and not in each other's way
-    SIDE_ON: function (view) {
+    SIDE_ON: function (view, ball) {
         if (view.end > 0 && view.furthest > STUMPS_Z + 3) {
+            if (view.caught) {
+                return besideTheCatch(view, ball);
+            }
             const far = Math.min(view.furthest, STUMPS_Z + 14);
             return {
                 from: [view.off * 7.5, 2.4, CREASE_Z - 11], at: [view.off * .5, 1, (CREASE_Z + far) / 2 - .5],
@@ -103,6 +106,42 @@ export const CAMERAS = {
     }
 };
 
+// The widest the side-on picture of a catch behind the wicket takes in, from side to side, before the camera goes
+// further back, and the margin it leaves on either side of the striker and the catcher
+const WIDEST_CATCH_SPAN = .65;
+const CATCH_MARGIN = .12;
+
+// A catch behind the wicket from in front of square, with both the striker and where the ball is caught in the
+// picture, which turns a little with the ball. Looking down the line of the slips, as for a catch at first slip,
+// a catch at gully or a fourth slip would be out of the side of the picture, so the camera looks between them
+// instead, and goes back until both fit without too wide a lens
+function besideTheCatch(view, ball) {
+    const ends = [view.striker, view.caught];
+    let from = null;
+    let bearings = null;
+    for (let back = 0; back <= 24; back += 2) {
+        from = [view.off * (7.5 + back * .25), 2.4 + back * .08, CREASE_Z - 11 - back];
+        bearings = ends.map(function (end) {
+            return Math.atan2(end.x - from[0], end.z - from[2]);
+        });
+        if (Math.abs(bearings[0] - bearings[1]) <= WIDEST_CATCH_SPAN) {
+            break;
+        }
+    }
+    const low = Math.min(bearings[0], bearings[1]);
+    const high = Math.max(bearings[0], bearings[1]);
+    const middle = (low + high) / 2;
+    const following = clamp(Math.atan2(ball.x - from[0], ball.z - from[2]), low, high);
+    const looking = lerp(middle, following, .3);
+    const half = Math.max(looking - low, high - looking) + CATCH_MARGIN;
+    const far = Math.hypot((ends[0].x + ends[1].x) / 2 - from[0], (ends[0].z + ends[1].z) / 2 - from[2]);
+    return {
+        from: from, at: [from[0] + Math.sin(looking) * far, 1, from[2] + Math.cos(looking) * far],
+        // The stage keeps at least the width a 16:10 picture has, so the lens is set by how wide it must be
+        fov: Math.max(24, 2 * Math.atan(Math.tan(half) / 1.6) * 180 / Math.PI)
+    };
+}
+
 // What the cameras need to know of a script and a shot of it
 export function viewOf(playing, shot, t) {
     const striker = playing.tracks.striker ? along(playing.tracks.striker, 0) : { x: 0, z: CREASE_Z };
@@ -117,6 +156,9 @@ export function viewOf(playing, shot, t) {
     });
     // The end the wicket was broken at, and where whoever is celebrating is as the shot ends
     const stumps = playing.cues.STUMPS && playing.ball ? along(playing.ball, playing.cues.STUMPS.t) : null;
+    // Where a catch is taken or put down
+    const chance = playing.cues.CATCH || playing.cues.DROP;
+    const caught = chance && playing.ball ? along(playing.ball, chance.t) : null;
     const celebrant = playing.tracks[playing.wicket ? "bowler" : "striker"];
     let season = null;
     if (playing.squad.length) {
@@ -140,7 +182,7 @@ export function viewOf(playing, shot, t) {
     return {
         season: season,
         rope: playing.ground.boundaryM, off: playing.cast.strikerLeftHanded ? -1 : 1, striker: striker,
-        away: [away[0], away[2]], furthest: furthest, end: stumps && stumps.z < 0 ? -1 : 1,
+        away: [away[0], away[2]], furthest: furthest, caught: caught, end: stumps && stumps.z < 0 ? -1 : 1,
         fielding: playing.wicket, party: celebrant ? along(celebrant, shot.toMs) : striker
     };
 }

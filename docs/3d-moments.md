@@ -324,8 +324,11 @@ The script is what the Java and the JavaScript agree on, so its shape is fixed h
   `SIDE_ON` is square of whichever end the wicket was broken at. After a `CATCH` the ball is
   drawn in the catcher's hand, and a catch far from where the catcher stands is dived for. At `ROPE` the umpire
   signals six if the ball is in the air and four if it isn't. A `SIDE_ON` shot of a ball that goes on behind the
-  wicket is filmed from in front of square, looking back at the catchers, and `STUMP` is low and close to the
-  striker's stumps. In a script with a `VERDICT`, the `CELEBRATE` is the fielding side's if the verdict is `OUT` and
+  wicket is filmed from in front of square, looking back at the catchers. For a catch or a drop there it looks
+  between the striker and the catcher, turning a little with the ball, and goes further back until both fit, so that
+  a catch at gully or a fourth slip isn't out of the side of the picture. The keeper watches a ball go past to the
+  slips over their shoulder, turning their feet only a little, their shoulders more and their head the rest, as
+  other fielders turn to face it. `STUMP` is low and close to the striker's stumps. In a script with a `VERDICT`, the `CELEBRATE` is the fielding side's if the verdict is `OUT` and
   the striker's if not, whatever was given on the field; the umpire's finger comes down at the `REVIEW`; and at the
   `VERDICT` the umpire gives the batter out, crosses their arms to take back an out, or sweeps their hands for a not
   out that stands, and the verdict is put up over the picture. A `TRACKING` shot hides the figures and the ground
