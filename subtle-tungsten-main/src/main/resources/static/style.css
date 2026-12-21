@@ -76,6 +76,11 @@ body {
 .st-place { min-width: 7.5rem; }
 .st-name { width: 14rem; }
 
+/* A team sheet's keeper and captain marks: a radio button sits on the middle of the row, as a tick does, rather than
+   Bootstrap's nudge down from the top, so the marks line up under their headings whichever is shown */
+.st-mark { width: 4.5rem; }
+.st-mark .form-check-input { margin-top: 0; vertical-align: middle; }
+
 /* A career page's facts (a club's division, a ground's capacity) keep their labels close to them on the wide page:
    a quarter of it would leave a wide gap, so the label column stops at about its longest label, and the facts take
    the rest */
