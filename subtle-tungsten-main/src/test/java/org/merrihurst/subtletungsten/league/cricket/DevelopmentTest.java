@@ -62,13 +62,13 @@ class DevelopmentTest {
     }
 
     @Test
-    void youngPlayersGrowTowardsTheirPotentialAndNotPastIt() {
+    void youngPlayersGrowTowardsTheirCeilingAndNotPastIt() {
         LeaguePlayer youngster = SquadFixtures.player(1, 40, 10, BowlingStyle.MEDIUM, false, 18, false);
         Random random = new Random(1);
         LeaguePlayer grown = after(youngster, 8, 30, 5, true, random);
         assertEquals(26, grown.age());
         assertTrue(Cricketer.player(grown).battingAttributes().overallRating() > 60);
-        assertTrue(Cricketer.player(grown).battingAttributes().overallRating() <= 80);
+        assertTrue(Cricketer.player(grown).battingAttributes().overallRating() <= Development.ceiling(youngster));
         assertTrue(Cricketer.player(grown).bowlingAttributes().overallRating() < 45);
         assertEquals(youngster.id(), grown.id());
     }
@@ -80,6 +80,85 @@ class DevelopmentTest {
         assertTrue(best > average(youngster, 3, 0, 5, true) + 2);
         assertTrue(best > average(youngster, 3, 24, 1, true) + 2);
         assertTrue(best > average(youngster, 3, 24, 5, false) + 2);
+    }
+
+    @Test
+    void aYoungRegularGrowsMuchFasterThanAYoungsterLeftOut() {
+        LeaguePlayer youngster = SquadFixtures.player(1, 40, 10, BowlingStyle.MEDIUM, false, 18, false);
+        double regular = average(youngster, 3, Development.FULL_SEASON, 3, true);
+        double half = average(youngster, 3, Development.FULL_SEASON / 2, 3, true);
+        double leftOut = average(youngster, 3, 0, 3, true);
+        assertTrue(regular > half + 2 && half > leftOut + 2, regular + " " + half + " " + leftOut);
+    }
+
+    @Test
+    void playingCountsForMoreWhileYoungAndAHalfSeasonAsBefore() {
+        int young = Development.PROMISING_UNTIL;
+        int older = Development.PROMISING_UNTIL + 1;
+        assertEquals(0.4, Development.playing(young, 0), 1e-9);
+        assertEquals(1.2, Development.playing(young, Development.FULL_SEASON), 1e-9);
+        assertEquals(0.6, Development.playing(older, 0), 1e-9);
+        assertEquals(1.0, Development.playing(older, Development.FULL_SEASON * 2), 1e-9);
+        // A year in an academy at the standard spending is worth half a season, which grows anyone as it did before
+        assertEquals(0.8, Development.playing(young, Development.FULL_SEASON / 2), 1e-9);
+        assertEquals(0.8, Development.playing(older, Development.FULL_SEASON / 2), 1e-9);
+    }
+
+    @Test
+    void aCeilingIsAboutThePotentialAndTheSameEveryTimeItsWorkedOut() {
+        int below = 0;
+        int at = 0;
+        int above = 0;
+        double total = 0;
+        for (int id = 1; id <= 4000; id++) {
+            int promise = Development.promise(id, "Player " + id);
+            assertEquals(promise, Development.promise(id, "Player " + id));
+            assertTrue(Math.abs(promise) <= Development.PROMISE_LIMIT);
+            total += promise;
+            if (promise < 0) {
+                below++;
+            } else if (promise == 0) {
+                at++;
+            } else {
+                above++;
+            }
+        }
+        assertEquals(Development.PROMISE_MEAN, total / 4000, 0.2);
+        assertTrue(below > above && above > 1000 && at > 300, below + " " + at + " " + above);
+        // Another career's player with the same id is another player
+        long differ = java.util.stream.IntStream.rangeClosed(1, 100)
+                .filter(id -> Development.promise(id, "Player " + id) != Development.promise(id, "Other " + id)).count();
+        assertTrue(differ > 50, String.valueOf(differ));
+    }
+
+    @Test
+    void aCeilingStaysWithinTheRatingsRange() {
+        for (int id = 1; id <= 200; id++) {
+            LeaguePlayer player = SquadFixtures.player(id, 40, 10, BowlingStyle.MEDIUM, false, 18, false);
+            LeaguePlayer best = new LeaguePlayer(id, player.athlete(), 18, "English", false, 100);
+            LeaguePlayer worst = new LeaguePlayer(id, player.athlete(), 18, "English", false, 0);
+            assertTrue(Development.ceiling(best) <= 100 && Development.ceiling(worst) >= 0);
+        }
+    }
+
+    @Test
+    void someYoungstersFallShortOfTheirPotentialAndAFewGoPastIt() {
+        int fellShort = 0;
+        int past = 0;
+        Random random = new Random(3);
+        for (int id = 1; id <= 300; id++) {
+            LeaguePlayer youngster = SquadFixtures.player(id, 45, 10, BowlingStyle.MEDIUM, false, 18, false);
+            youngster = new LeaguePlayer(id, youngster.athlete(), 18, "English", false, 70);
+            int grown = Cricketer.player(after(youngster, 10, Development.FULL_SEASON, 5, true, random))
+                    .battingAttributes().overallRating();
+            if (grown < 70 - 3) {
+                fellShort++;
+            } else if (grown > 70) {
+                past++;
+            }
+        }
+        assertTrue(fellShort > 30, "some fall well short: " + fellShort);
+        assertTrue(past > 15 && past < 150, "a few go past it: " + past);
     }
 
     @Test
