@@ -106,7 +106,8 @@ public record Bests(List<Board> boards) {
      *
      * @param club        the side, for a reach of a side's; otherwise 0
      * @param opponent    the side played against, for a {@link Reach#FIXTURE}; otherwise 0
-     * @param competition the division's name or {@link #CUP}, for a {@link Reach#COMPETITION}; otherwise empty
+     * @param competition the division's name, which is saved and so never changes (a division is renamed by its
+     *                    label), or {@link #CUP}, for a {@link Reach#COMPETITION}; otherwise empty
      */
     public record Key(Reach reach, Category category, CompetitionFormat format, Kind kind, int club, int opponent,
                       String competition) {
@@ -157,6 +158,7 @@ public record Bests(List<Board> boards) {
      * @param by         who did it: none for a total, two for a partnership
      * @param clubId     the side they did it for
      * @param opponentId the side it was done against
+     * @param season     the year
      * @param week       the week of the season
      */
     public record Performance(int value, int against, int wicket, List<Integer> by, int clubId, int opponentId,

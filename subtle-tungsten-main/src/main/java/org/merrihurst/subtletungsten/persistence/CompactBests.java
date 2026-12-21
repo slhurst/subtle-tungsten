@@ -66,6 +66,7 @@ final class CompactBests {
 
     private static final class Reader extends ValueDeserializer<Bests.Board> {
         private static final int KEY_PARTS = 7;
+        private static final int PERFORMANCE_PARTS = 8;
 
         @Override
         public Bests.Board deserialize(JsonParser in, DeserializationContext context) {
@@ -73,13 +74,23 @@ final class CompactBests {
             if (!board.isArray() || board.size() < KEY_PARTS) {
                 return context.reportInputMismatch(this, "A list of bests isn't an array of its key and performances");
             }
-            Bests.Key key = new Bests.Key(Bests.Reach.valueOf(board.get(0).asString()),
-                    Category.valueOf(board.get(1).asString()), CricketFormats.named(board.get(2).asString()),
-                    Bests.Kind.valueOf(board.get(3).asString()), board.get(4).asInt(), board.get(5).asInt(),
-                    board.get(6).asString());
+            Bests.Key key;
+            try {
+                key = new Bests.Key(Bests.Reach.valueOf(board.get(0).asString()),
+                        Category.valueOf(board.get(1).asString()), CricketFormats.named(board.get(2).asString()),
+                        Bests.Kind.valueOf(board.get(3).asString()), board.get(4).asInt(), board.get(5).asInt(),
+                        board.get(6).asString());
+            } catch (IllegalArgumentException e) {
+                return context.reportInputMismatch(this, "A list of bests has a key this game doesn't know: "
+                        + e.getMessage());
+            }
             List<Bests.Performance> top = new ArrayList<>();
             for (int i = KEY_PARTS; i < board.size(); i++) {
                 JsonNode p = board.get(i);
+                if (!p.isArray() || p.size() != PERFORMANCE_PARTS || !p.get(PERFORMANCE_PARTS - 1).isArray()) {
+                    return context.reportInputMismatch(this, "A best performance isn't an array of its numbers and"
+                            + " who made it");
+                }
                 List<Integer> by = new ArrayList<>();
                 p.get(7).forEach(id -> by.add(id.asInt()));
                 top.add(new Bests.Performance(p.get(0).asInt(), p.get(1).asInt(), p.get(2).asInt(), by,

@@ -15,6 +15,8 @@ import org.merrihurst.subtletungsten.league.cricket.records.Achievement;
 import org.merrihurst.subtletungsten.league.cricket.records.Feat;
 import org.merrihurst.subtletungsten.league.cricket.records.Matchups;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.merrihurst.career.Career;
 import org.merrihurst.subtletungsten.league.cricket.CricketSport;
 import org.merrihurst.career.Worlds;
@@ -301,6 +303,29 @@ class CareerMapperTest {
         assertTrue(json(saved).contains("[\"FIXTURE\",\"WOMEN\",\"T20\",\"PARTNERSHIP\",3,5,\"\","
                 + "[120,1,4,3,5,2027,6,[7,8]]]"), json(saved));
         assertEquals(bests, CareerMapper.decode(saved).extension(Bests.EXTENSION));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"[120,1,4,3,5,2027,6]", "[120,1,4,3,5,2027,6,7]", "5"})
+    void aMisshapenListOfBestsIsRefused(String performance) throws Exception {
+        assertRefused("[\"CLUB\",\"MEN\",\"T20\",\"SCORE\",3,0,\"\"," + performance + "]");
+    }
+
+    @Test
+    void aListOfBestsOfAnUnknownKindIsRefused() throws Exception {
+        assertRefused("[\"CLUB\",\"MEN\",\"T20\",\"SIXES\",3,0,\"\"]");
+        assertRefused("[\"CLUB\",\"MEN\"]");
+    }
+
+    private static void assertRefused(String board) throws Exception {
+        Bests bests = new Bests(List.of(new Bests.Board(Bests.Key.club(3, Category.MEN, CricketFormats.T20,
+                Bests.Kind.SCORE), List.of(new Bests.Performance(120, 1, 0, List.of(7), 3, 5, 2027, 6)))));
+        StoredSnapshot snapshot = CareerMapper.encode(Worlds.founded().withExtension(Bests.EXTENSION, bests));
+        String json = json(snapshot).replace("[\"CLUB\",\"MEN\",\"T20\",\"SCORE\",3,0,\"\","
+                + "[120,1,0,3,5,2027,6,[7]]]", board);
+        StoredSnapshot misshapen = new StoredSnapshot(snapshot.season(), snapshot.week(), snapshot.seasonStart(),
+                snapshot.formatVersion(), gzip(json));
+        assertThrows(CareerStoreException.class, () -> CareerMapper.decode(misshapen));
     }
 
     @Test

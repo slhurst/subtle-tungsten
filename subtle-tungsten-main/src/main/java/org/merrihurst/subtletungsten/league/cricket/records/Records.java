@@ -243,10 +243,10 @@ public final class Records {
                 .filter(p -> after.squads().records().containsKey(p.id()))
                 .collect(Collectors.toMap(LeaguePlayer::id, p -> p.name(), (a, _) -> a, HashMap::new));
         players(after).forEach(p -> gone.remove(p.id()));
-        // Nobody who has gone meets anyone again, so their part in the matchups goes too
-        // The season's lists have been kept by its review
         return after.withExtension(RecordBook.EXTENSION, after.extension(RecordBook.EXTENSION).remembering(gone))
+                // The season's lists have been kept by its review
                 .withExtension(Bests.EXTENSION, after.extension(Bests.EXTENSION).newSeason())
+                // Nobody who has gone meets anyone again, so their part in the matchups goes too
                 .withExtension(Matchups.EXTENSION, after.extension(Matchups.EXTENSION)
                         .among(players(after).map(LeaguePlayer::id).collect(Collectors.toSet())));
     }
