@@ -127,6 +127,14 @@ class TeamSheetTest {
     }
 
     @Test
+    void aDeskSavedWithoutSidesStartsFromTheSelectors() {
+        // As a career saved before team sheets remembered sides reads
+        Desk old = new Desk(Map.of(), List.of(), List.of(), List.of(), null, null, null);
+        assertTrue(old.lastSides().isEmpty());
+        assertEquals(Desk.Start.SELECTORS, old.startFrom());
+    }
+
+    @Test
     void confirmingTheSelectorsCaptainLeavesItToThem() {
         Selection suggested = DESK.suggest(career, fixture);
         List<Candidate> roster = DESK.candidates(career, fixture);

@@ -407,6 +407,13 @@ public class SquadPickController {
         }
         // Where the career was, so the hub can say how far simulating took it
         String was = careers.career(clientId).map(c -> c.season() + "-" + c.week()).orElse(null);
+        // Only the match Continue waits on can be played or simulated, which is checked before the side is saved, so
+        // that a refusal leaves nothing changed
+        if (!action.equals("save") && careers.pending(clientId)
+                .filter(d -> d instanceof Decision.OwnFixture own && own.fixture().id() == fixtureId).isEmpty()) {
+            return page(fixtureId, "This isn't the match to play next, so its side can only be saved", request,
+                    response);
+        }
         try {
             Map<Integer, Integer> batting = new TreeMap<>();
             Set<Integer> reserves = new HashSet<>();

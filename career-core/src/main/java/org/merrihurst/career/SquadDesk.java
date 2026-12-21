@@ -25,6 +25,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
+import java.util.function.IntPredicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -221,7 +222,7 @@ public final class SquadDesk {
         }
         List<String> changes = new ArrayList<>();
         Optional<Selection> adapted = fromLast(last, computer, roster, fixture, career.sport(), changes);
-        Optional<String> refused = adapted.isEmpty() ? Optional.of("Too many of it can't play")
+        Optional<String> refused = adapted.isEmpty() ? Optional.of("too many of that side can't play")
                 : problem(adapted.get(), roster, fixture, career.sport());
         if (refused.isPresent()) {
             return new TeamSheet(computer, false, desk.startFrom(), true, List.of(),
@@ -242,7 +243,7 @@ public final class SquadDesk {
                                                 Fixture fixture, Sport sport, List<String> changes) {
         int day = sport.structure().startDay(fixture);
         Map<Integer, Candidate> byId = roster.stream().collect(Collectors.toMap(c -> c.player().id(), c -> c));
-        java.util.function.IntPredicate ready = id -> {
+        IntPredicate ready = id -> {
             Candidate candidate = byId.get(id);
             return candidate != null && candidate.available() && candidate.condition().restedTo(day).fitOn(day);
         };
@@ -256,19 +257,16 @@ public final class SquadDesk {
             if (ready.test(out)) {
                 continue;
             }
-            Integer in;
-            Integer theirs = computer.specialistId();
+            Integer in = next(bench, xi);
             if (Integer.valueOf(out).equals(specialist)) {
-                // The selectors' specialist takes the place, or keeps theirs if they're already in the side
-                if (theirs != null && ready.test(theirs) && !xi.contains(theirs)) {
+                // The selectors' specialist takes over: in the place left, or where they already are in the side. If
+                // they can't play either the side has none, which the sheet's check of the side then refuses
+                Integer theirs = computer.specialistId();
+                boolean canTakeOver = theirs != null && ready.test(theirs);
+                specialist = canTakeOver ? theirs : null;
+                if (canTakeOver && !xi.contains(theirs)) {
                     in = theirs;
-                    specialist = theirs;
-                } else {
-                    specialist = theirs != null && ready.test(theirs) && xi.contains(theirs) ? theirs : null;
-                    in = next(bench, xi);
                 }
-            } else {
-                in = next(bench, xi);
             }
             if (in == null) {
                 return Optional.empty();

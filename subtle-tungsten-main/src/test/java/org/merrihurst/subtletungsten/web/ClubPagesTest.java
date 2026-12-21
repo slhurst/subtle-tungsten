@@ -294,6 +294,21 @@ class ClubPagesTest {
     }
 
     @Test
+    void aLaterMatchsSideCanOnlyBeSaved() throws Exception {
+        get("/");
+        post("/career/new", "name=Sam&club=18&seed=42");
+        // In the pre-season Continue isn't waiting on any match, so the first one's sheet only saves
+        String sheet = get("/career/squad/pick");
+        assertTrue(sheet.contains("id=\"savePick\"") && !sheet.contains("id=\"playWithSide\""), sheet);
+        String fixture = first(sheet, "name=\"fixtureId\" value=\"(\\d+)\"");
+        String refused = post("/career/squad/pick", TeamSheets.form(sheet, fixture, "play")).body();
+        assertTrue(refused.contains("t the match to play next, so its side can only be saved"), refused);
+        assertFalse(refused.contains("This is the side you saved"), "nothing was saved");
+        String saved = post("/career/squad/pick", TeamSheets.form(sheet, fixture, "save")).body();
+        assertTrue(saved.contains("This is the side you saved"), saved);
+    }
+
+    @Test
     void aClubCaptainWhoIsReleasedIsNoLongerClubCaptain() throws Exception {
         get("/");
         post("/career/new", "name=Sam&club=18&seed=42");
