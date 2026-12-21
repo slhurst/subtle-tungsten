@@ -109,8 +109,9 @@ ball calculator profiles.
   and relegation, cup draw, shared grounds and rivalries are written for the county pyramid, so they're cricket's), which
   the core packages may use only as `CouplingTest` allows; and `career` joins them. A `Career` is an immutable
   aggregate (world, competition, money, squads, market, management), `CareerEngine.advance` moves it on a week at a
-  time (`Weekly`, `Rollover`) until a `Decision` needs the user, and `service.CareerService` (with `CareerFiles` and `DecidingAhead`, the app's and not the career's) is what the web pages
-  call. The user's side has a dressing room (`squad.DressingRoom`, `docs/dressing-room.md`): leaving players out,
+  time (`Weekly`, `Rollover`), playing through weeks that bring only news, until a `Decision` that `stops()` (the user's
+  fixture, a deadline, the season's end) needs the user, and `service.CareerService` (with `CareerFiles`, the app's and
+  not the career's) is what the web pages call. The user's side has a dressing room (`squad.DressingRoom`, `docs/dressing-room.md`): leaving players out,
   underpaying them or taking the captaincy away unsettles them, which `Matchmaking` turns into form for their side
   only, so a content side and every computer side play as if there were none. The user's club's choices go through `choices.ClubChoices` (`UserClubChoices`, falling back to `ComputerChoices`), and `Career.userClubs()` is the set of clubs the computer's market and renewals
   leave alone because the user does their own business. Careers are saved by `CareerRepository` and `SqliteCareerStore`.
@@ -233,10 +234,9 @@ ball calculator profiles.
   lock. Don't keep a `Career` beyond a request, as with matches below: after an eviction it's no longer the one being
   saved. A `Career` is immutable, so a change returns a new one. Nothing derived from it (minds included) is saved:
   rebuild it from the career. Founding a career is capped at `CareerService.MAX_FOUNDING` at once, and replacing one
-  needs the user's confirmation. `DecidingAhead` plays the other clubs' fixtures of the user's week in the background:
-  a job holds only an immutable snapshot, takes the career's lock only to apply its results
-  (`CareerEngine.withDecided` drops them if the career has moved on), and `CareerService` waits for it before taking
-  that lock to end the week, never while holding it. `docs/background-weeks.md` has the design.
+  needs the user's confirmation. When Continue stops at the user's fixture, `CareerService` plays the rest of that
+  week in the same call, under the career's lock (`CareerEngine.decidedAhead`), so nothing runs in the background
+  and every page shows all that has been played. `docs/background-weeks.md` has the design.
 - **Matches in memory.** `MatchRepository` loads a client's matches the first time it sees the client, and
   `IdleClientEvictor` drops them once the client has been idle for a while and `MatchSaver` has nothing left to write
   for it. Don't keep a `Match` or `Innings` beyond a request: after an eviction it's no longer the one being saved.

@@ -89,12 +89,6 @@ class CareerTablesControllerTest {
         assertTrue(page.contains("class=\"st-up\"") && page.contains("(Won)</span>"), page);
     }
 
-    @Test
-    void thePageSaysWhenResultsAreStillComingIn() {
-        assertTrue(render(Map.of("othersPending", true)).contains("Results still coming in"));
-        assertFalse(render(Map.of("othersPending", false)).contains("Results still coming in"));
-    }
-
     private static String render(List<CareerTablesController.Row> rows) {
         return render(Map.of("title", "Division One", "rows", rows));
     }

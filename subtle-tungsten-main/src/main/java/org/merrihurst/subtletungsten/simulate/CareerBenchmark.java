@@ -24,8 +24,8 @@ import java.util.OptionalInt;
  * be faster must leave it alone.
  * <p>
  * With {@code --ahead}, each week the user has a fixture in has the rest of its fixtures decided ahead first, as
- * {@code DecidingAhead} does while the user plays theirs, and the season's line says how long that took ("ahead") and
- * how long the ticks then took ("waited"), which is what a user waits for when they end a week.
+ * {@code CareerService} does when Continue stops at the user's fixture, and the season's line says how long that took
+ * ("ahead") and how long the ticks then took ("waited"), which is what a user waits for when they end a week.
  */
 public final class CareerBenchmark {
 
@@ -74,9 +74,9 @@ public final class CareerBenchmark {
                     throw new IllegalStateException("The career is waiting for a match: " + advance.decision());
                 }
                 if (advance.decision() instanceof Decision.OwnFixture own) {
-                    if (ahead && engine.wantsDecidingAhead(career)) {
+                    if (ahead) {
                         long aheadStart = System.nanoTime();
-                        career = engine.withDecided(career, career, engine.decideAhead(career, () -> false));
+                        career = engine.decidedAhead(career);
                         aheadNanos += System.nanoTime() - aheadStart;
                     }
                     // Its result is among those of the tick that carries the week on, so it's counted then

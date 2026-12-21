@@ -96,14 +96,13 @@ public class CareerFixturesController {
      */
     record FixturesPage(CareerPages.Menu menu, int shownWeek, int previousWeek, int nextWeek, boolean hasPrevious,
                 boolean hasNext, List<Line> weekLines, List<Line> mineThisWeek, List<Group> groups,
-                boolean hasClub, boolean othersPending) {
+                boolean hasClub) {
     }
 
     /**
      * The user's club's fixtures and results for the season, league and cup, in the order they're played.
      */
-    record SeasonPage(CareerPages.Menu menu, String clubName, List<OwnLine> ownLines, boolean noFixtures,
-                      boolean othersPending) {
+    record SeasonPage(CareerPages.Menu menu, String clubName, List<OwnLine> ownLines, boolean noFixtures) {
     }
 
     @GetMapping("/career/fixtures")
@@ -128,7 +127,7 @@ public class CareerFixturesController {
             List<OwnLine> own = all.stream().filter(f -> f.involves(mine.getAsInt()))
                     .map(f -> own(career, f, crowded(line(f, names, results, mine), crowds.get(f.id())))).toList();
             return PageModel.view("careerSeason", new SeasonPage(menu, names.club(mine.getAsInt()).name(), own,
-                    own.isEmpty(), visit.othersPending()));
+                    own.isEmpty()));
         }
         int shown = Math.clamp(week != null ? week : Math.max(1, career.week()), 1, SeasonCalendar.WEEKS);
         List<Line> weekLines = all.stream().filter(f -> f.week() == shown)
@@ -136,7 +135,7 @@ public class CareerFixturesController {
         Division division = mine.isPresent() ? career.competition().divisions().get(mine.getAsInt()) : null;
         return PageModel.view("careerFixtures", new FixturesPage(menu, shown, shown - 1, shown + 1, shown > 1,
                 shown < SeasonCalendar.WEEKS, weekLines, weekLines.stream().filter(Line::mine).toList(),
-                groups(weekLines, division), mine.isPresent(), visit.othersPending()));
+                groups(weekLines, division), mine.isPresent()));
     }
 
     /**

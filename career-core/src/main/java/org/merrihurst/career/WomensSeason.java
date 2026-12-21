@@ -39,7 +39,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
-import java.util.function.BooleanSupplier;
 import java.util.random.RandomGenerator;
 import java.util.stream.Collectors;
 
@@ -229,13 +228,11 @@ public final class WomensSeason {
      * earlier in the week in a fixture that waits has its later ones wait too. The career must have been
      * {@link #prepare}d.
      *
-     * @param waiting   the ids of the fixtures whose results aren't known yet
-     * @param cancelled asked before each day's play whether to give up
-     * @return the fixtures decided, in the order they're played, or none if cancelled
+     * @param waiting the ids of the fixtures whose results aren't known yet
+     * @return the fixtures decided, in the order they're played
      */
     static List<DecidedFixture> decideAhead(Career career, ClubDirectory repository, EventPlayer events,
-                                            ClubChoicesFor choices, Set<Long> waiting,
-                                            BooleanSupplier cancelled) {
+                                            ClubChoicesFor choices, Set<Long> waiting) {
         List<Fixture> fixtures = fixtures(career);
         if (fixtures.isEmpty()) {
             return List.of();
@@ -245,9 +242,6 @@ public final class WomensSeason {
         Set<Integer> unsettled = new HashSet<>();
         List<DecidedFixture> decided = new ArrayList<>();
         for (List<Fixture> day : days(career, fixtures)) {
-            if (cancelled.getAsBoolean()) {
-                return List.of();
-            }
             List<Fixture> todo = day.stream().filter(f -> !waiting.contains(f.id())
                     && f.entrants().stream().noneMatch(unsettled::contains)).toList();
             Map<Long, PlayedFixture> played = playing.play(todo, conditions);

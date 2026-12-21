@@ -207,8 +207,10 @@ is tossed.
 
 The main menu's Career card starts a career in the League: choose a club, or start as an unknown manager with a
 National League club, and a seed (the same seed makes the same world). The hub shows where your club stands, the news
-and what the world is waiting for, with a press preview of your next fixture (see `docs/press.md`). Continue carries the world on to your next fixture, the end of the mid-season window
-or the end of the season. Your own fixture can be played as a real match, which Continue then waits for, or simulated.
+and what the world is waiting for, with a press preview of your next fixture (see `docs/press.md`). Continue plays on through the weeks to your next fixture, the end of the mid-season window,
+the end of the season or the next pre-season, and the hub then shows every result and all the news of the weeks it
+played. Your own fixture can be played as a real match, which Continue then waits for, or simulated, which goes
+straight on to the next stop with its result on the hub.
 A fixture you play has the form your players carry, the home ground's pitch, and the weather and coin that its
 simulation would have had.
 There are pages for the tables, the fixtures and results, and the Challenge Cup. A manager without a club can apply
@@ -269,8 +271,8 @@ prices too. Sponsors shows your deals and the offers for each vacant slot, which
 off-season and whenever a slot falls vacant: accept one, ask for more (a sponsor may raise its fee, hold, or walk away),
 or turn down a slot's offers. Offers left alone are settled by the club's commercial staff when you carry on. Stadium
 lets you build or extend stands, floodlights, hospitality boxes and the pavilion, paid from cash or a bank loan, and
-shows what the next division up asks of a ground. Continue stops when offers come in, when building finishes and when
-a loan is nearly paid off, and the fixtures page shows the crowd at each home match.
+shows what the next division up asks of a ground. Offers coming in, building finishing and a loan nearly paid off are in the
+news and on the hub, without stopping Continue, and the fixtures page shows the crowd at each home match.
 
 ### The League
 
@@ -282,7 +284,7 @@ above stays where it is. The world has a history before you arrive, so the clubs
 bank balances that history gave them, and the biggest
 grounds already meet the grading of the division above. Everyone also plays the Challenge Cup. Clubs have finances (gate
 money, sponsors, wages, loans and building work), squads that tire, get injured, develop and retire, a transfer market
-with windows, and managers who are hired and sacked. Only Continue moves the world, a week at a time.
+with windows, and managers who are hired and sacked. Only Continue moves the world, a week at a time, as many weeks as it takes to reach the next thing for you.
 
 ### Ball-by-ball replay
 

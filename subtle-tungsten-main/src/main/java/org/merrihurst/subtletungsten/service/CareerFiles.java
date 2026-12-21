@@ -63,13 +63,11 @@ public class CareerFiles {
     private final Semaphore working = new Semaphore(MAX_AT_ONCE);
     private final CareerRepository careers;
     private final MatchService matches;
-    private final DecidingAhead ahead;
     private final CareerFileKey key;
 
-    public CareerFiles(CareerRepository careers, MatchService matches, DecidingAhead ahead, CareerFileKey key) {
+    public CareerFiles(CareerRepository careers, MatchService matches, CareerFileKey key) {
         this.careers = careers;
         this.matches = matches;
-        this.ahead = ahead;
         this.key = key;
     }
 
@@ -130,7 +128,6 @@ public class CareerFiles {
             if (!taken) {
                 throw new CareerService.CareerExists();
             }
-            ahead.cancel(clientId);
             return null;
         });
     }
