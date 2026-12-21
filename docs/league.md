@@ -322,7 +322,7 @@ Every winter each player's abilities move towards their potential, or away from 
   potential plus a gap nobody sees, rounded from a normal spread of 4 points about -1 and kept within 10 either way.
   So some fall short of their potential, most come near it, and a few go past it. The gap is worked out from the
   player's id and name by a generator of its own, so it's the same every winter, draws nothing from the career's
-  generators and needs nothing saved. Its mean is a point below nothing because growth is lopsided: a ceiling above
+  generators and needs nothing saved. Its mean is -1, not 0, because growth is lopsided: a ceiling above
   the potential gives a player more to grow into, while one below it takes nothing from a player already there.
   Everyone else, the computer clubs' scouts (`MarketJudgement`), valuations, academies and the market's search, goes
   by the potential the pages show, so nobody knows more than the user.

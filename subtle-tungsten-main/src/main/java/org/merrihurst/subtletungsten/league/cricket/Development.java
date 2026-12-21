@@ -37,7 +37,7 @@ public final class Development {
      */
     static final double YOUNG_UNPLAYED = 0.4;
 
-    /** What a season's cricket adds to a young player's growth. */
+    /** What a full season's cricket adds to a young player's growth, above {@link #YOUNG_UNPLAYED}. */
     static final double YOUNG_PLAYED = 0.8;
 
     /**
@@ -46,6 +46,7 @@ public final class Development {
      */
     static final double UNPLAYED = 0.6;
 
+    /** What a full season's cricket adds to an older player's growth, above {@link #UNPLAYED}. */
     static final double PLAYED = 0.4;
 
     /**
@@ -220,7 +221,8 @@ public final class Development {
      * @return the rating the player's main discipline grows towards: their potential, give or take a gap of their own,
      * which nobody sees. It's worked out from their id and name, by a generator of its own, so it's the same every winter,
      * draws nothing from the career's, and needs nothing saved; the name sets one career's player apart from another's
-     * with the same id. Limited to 0 to 100, the range ratings are kept in
+     * with the same id. Limited to 0 to 100, the range ratings are kept in. A ceiling below a player's rating only stops
+     * their growth: it never takes anything away, as only age does
      */
     static int ceiling(LeaguePlayer player) {
         return Math.clamp(player.potential() + promise(player.id(), player.name()), 0, 100);
@@ -230,6 +232,7 @@ public final class Development {
      * @return how far the ceiling of the player with this id and name is from their potential
      */
     static int promise(int id, String name) {
+        // The name's hash needn't be mixed any better: SplittableRandom mixes its seed itself
         SplittableRandom random = new SplittableRandom(id * PROMISE_SALT ^ name.hashCode());
         long gap = Math.round(PROMISE_MEAN + random.nextGaussian() * PROMISE_SPREAD);
         return (int) Math.clamp(gap, -PROMISE_LIMIT, PROMISE_LIMIT);

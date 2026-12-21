@@ -13,6 +13,7 @@ import org.merrihurst.subtletungsten.model.players.Player;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -126,7 +127,7 @@ class DevelopmentTest {
         assertEquals(Development.PROMISE_MEAN, total / 4000, 0.2);
         assertTrue(below > above && above > 1000 && at > 300, below + " " + at + " " + above);
         // Another career's player with the same id is another player
-        long differ = java.util.stream.IntStream.rangeClosed(1, 100)
+        long differ = IntStream.rangeClosed(1, 100)
                 .filter(id -> Development.promise(id, "Player " + id) != Development.promise(id, "Other " + id)).count();
         assertTrue(differ > 50, String.valueOf(differ));
     }
