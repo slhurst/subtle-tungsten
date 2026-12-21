@@ -272,7 +272,7 @@ players and the amateur clubs' squads. Each player has:
 
 - a name, an age and a nationality;
 - every attribute the `player` table has (batting, bowling, fielding and keeping);
-- a potential, the ceiling their abilities grow towards.
+- a potential, what their abilities are expected to grow towards. It's an estimate: see "Development".
 
 Strength falls by tier on average, but the spread is wide. A Division Three side has a player or two who would walk into
 a County Championship side, which is what the market feeds on.
@@ -318,7 +318,19 @@ Every winter each player's abilities move towards their potential, or away from 
 
 - A player's batting and bowling each decline at their own rate. When they retire follows their bowling if it trails
   their batting by no more than 10 points, so an all-rounder needs no rule of their own.
+- **Potential is an estimate.** Each player grows towards a ceiling of their own (`Development.ceiling`): their
+  potential plus a gap nobody sees, rounded from a normal spread of 4 points about -1 and kept within 10 either way.
+  So some fall short of their potential, most come near it, and a few go past it. The gap is worked out from the
+  player's id and name by a generator of its own, so it's the same every winter, draws nothing from the career's
+  generators and needs nothing saved. Its mean is -1, not 0, because growth is lopsided: a ceiling above
+  the potential gives a player more to grow into, while one below it takes nothing from a player already there.
+  Everyone else, the computer clubs' scouts (`MarketJudgement`), valuations, academies and the market's search, goes
+  by the potential the pages show, so nobody knows more than the user.
 - Matches played, the club's facilities, its coaches (see "Coaches") and professional status all speed up growth.
+  Playing counts for most while young (`Development.playing`): up to 23, from 0.4 times the usual for a season
+  without a game to 1.2 for a full season's 24, so a young regular grows three times as fast as one left out; after
+  that, from 0.6 to 1.0. Half a season's, which a year at an academy of the standard spending is worth, grows anyone
+  at 0.8, as it did before playing time counted for more for the young.
   The facilities do from 0.85 times the usual at the first standard to 1.15 at the fifth, the best ground grading asks
   for, and each standard beyond it half as much as the last, towards 1.225 (see "The stadium").
   Semi-professionals train less and grow more slowly.

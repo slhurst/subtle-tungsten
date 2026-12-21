@@ -50,5 +50,7 @@ class SeasonRolloverDeterminismTest {
     // Repinned when the owners stopped taking dividends, players and sellers began asking rich clubs more
     // (market.Wealth), sponsors and concessions paid less at the top and a pavilion could be raised beyond the graded
     // best (BuildingProject.BEST_FACILITIES)
-    private static final String PINNED_DIGEST = "1731 1573 283544494 210035100 40 16 4 {ONE=4, TWO=47, THREE=58, FOUR=15, NATIONAL_NORTH=45, NATIONAL_SOUTH=3}";
+    // Repinned when playing time began to count for more in a young player's growth (Development.playing) and each
+    // player to grow towards a hidden ceiling about their potential (Development.ceiling)
+    private static final String PINNED_DIGEST = "1733 1576 283492619 215917200 40 16 4 {ONE=4, TWO=47, THREE=58, FOUR=15, NATIONAL_NORTH=45, NATIONAL_SOUTH=3}";
 }
