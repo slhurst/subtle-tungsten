@@ -36,8 +36,9 @@ final class PreSeasonTargets implements PreSeasonStep {
     }
 
     /**
-     * The boards' targets, from where each club's wage bill ranks, and the market's wage budgets they set. This runs
-     * after the sponsors are signed, because their fees are part of what a club expects to take in.
+     * The boards' targets, from where each club's wage bill ranks, and the market's wage budgets they set, none below a
+     * budget the board raised last season ({@link Board#keepingRaise}). This runs after the sponsors are signed,
+     * because their fees are part of what a club expects to take in.
      */
     @Override
     public Career apply(Career career, List<NewsItem> news) {
@@ -65,7 +66,12 @@ final class PreSeasonTargets implements PreSeasonStep {
         outlooks.sort(java.util.Comparator.comparingInt(ClubOutlook::clubId));
         List<SeasonTargets> targets = new ArrayList<>(Board.setTargets(outlooks, career.sport().squads()));
         targets.addAll(womensTargets(career, repository));
-        return career.withManagement(JobMarket.withTargets(career.management(), targets));
+        List<SeasonTargets> kept = targets.stream().map(fresh -> {
+            ClubFinances finances = career.money().finances().get(ClubIds.clubOf(fresh.clubId()));
+            boolean inDebt = finances != null && (finances.balance() < 0 || finances.embargoed());
+            return Board.keepingRaise(fresh, career.management().targetsFor(fresh.clubId()), inDebt);
+        }).toList();
+        return career.withManagement(JobMarket.withTargets(career.management(), kept));
     }
 
     /**

@@ -7,6 +7,7 @@ import org.merrihurst.career.model.Division;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.SplittableRandom;
 import java.util.TreeMap;
 import java.util.random.RandomGenerator;
@@ -79,6 +80,20 @@ public final class Board {
         }).toList();
     }
 
+    /**
+     * A budget the board raised last season stands as the least it allows this season, since the wages it agreed to
+     * are still being paid: the manager who asked for them shouldn't find the board marking them down for it. A club
+     * that has fallen into debt has its budget worked out afresh, as a board in debt grants no raise either.
+     *
+     * @param last   the club's targets for the season just ended, if its board set any
+     * @param inDebt whether the club owes money now
+     */
+    public static SeasonTargets keepingRaise(SeasonTargets fresh, Optional<SeasonTargets> last, boolean inDebt) {
+        return last.filter(t -> t.raisedIn() > 0 && !inDebt && t.wageBudget() > fresh.wageBudget())
+                .map(t -> new SeasonTargets(fresh.clubId(), fresh.targetFinish(), fresh.cupRound(), t.wageBudget()))
+                .orElse(fresh);
+    }
+
     private static int cupTarget(Division division, int finish, int clubs) {
         int further = finish <= clubs / 3 ? 2 : finish <= clubs * 2 / 3 ? 1 : 0;
         return entryRound(division) + further;
@@ -107,7 +122,22 @@ public final class Board {
         // a bigger budget doesn't empty the market, and higher still lets the richest clubs take the titles and bid fees up.
         // Savings are spent slowly, but debts are paid off faster
         long fromBalance = club.balance() / (club.balance() < 0 ? 2 : 4);
-        return Math.max(floor, club.expectedIncome() * 3 / 4 + fromBalance);
+        return Math.max(floor, fromIncome(club.expectedIncome()) + fromBalance);
+    }
+
+    private static long fromIncome(long income) {
+        return income * 3 / 4;
+    }
+
+    /**
+     * A board told of income it didn't know of when it set its budget, such as a sponsor the user signs after the
+     * targets are set, allows the wages it would have for it.
+     *
+     * @param annual what the club will take in a year besides what the board reckoned on
+     */
+    public static SeasonTargets withIncome(SeasonTargets targets, long annual) {
+        return new SeasonTargets(targets.clubId(), targets.targetFinish(), targets.cupRound(),
+                targets.wageBudget() + fromIncome(annual), targets.raisedIn());
     }
 
     /**

@@ -84,6 +84,16 @@ class UserFinanceTest {
     }
 
     @Test
+    void theBoardAllowsWagesForASponsorTheUserSigns() {
+        OpenOffer first = START.money().commerce().offersFor(CLUB).getFirst();
+        Career signed = SponsorDesk.accept(START, key(first));
+        long before = START.management().targetsFor(CLUB).orElseThrow().wageBudget();
+        assertEquals(before + first.offer().annualFee() * 3 / 4,
+                signed.management().targetsFor(CLUB).orElseThrow().wageBudget(),
+                "as much as the board would have allowed had the deal been signed before it set the budget");
+    }
+
+    @Test
     void decliningALeavesTheSlotVacantAndNotOfferedAgainThisSeason() {
         OpenOffer first = START.money().commerce().offersFor(CLUB).getFirst();
         Career declined = SponsorDesk.decline(START, key(first));
