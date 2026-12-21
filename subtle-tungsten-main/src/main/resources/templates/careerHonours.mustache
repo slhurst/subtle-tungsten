@@ -18,8 +18,8 @@
                 {{^any}}<p class="mb-0">No seasons have been played.</p>{{/any}}
                 {{#any}}
                 <div class="row mb-3">
-                    <div class="col-md-6"><h2 class="h6">Most championships</h2><ol class="mb-0">{{#mostTitles}}<li>{{text}}</li>{{/mostTitles}}</ol></div>
-                    <div class="col-md-6"><h2 class="h6">Most {{cupName}}s</h2><ol class="mb-0">{{#mostCups}}<li>{{text}}</li>{{/mostCups}}</ol></div>
+                    <div class="col-md-6"><h2 class="h6">Most championships</h2><ol class="mb-0 st-cols">{{#mostTitles}}<li>{{text}}</li>{{/mostTitles}}</ol></div>
+                    <div class="col-md-6"><h2 class="h6">Most {{cupName}}s</h2><ol class="mb-0 st-cols">{{#mostCups}}<li>{{text}}</li>{{/mostCups}}</ol></div>
                 </div>
                 <div class="table-responsive">
                     <table class="table table-sm align-top" id="honours">
@@ -28,7 +28,7 @@
                         {{#seasons}}
                         <tr>
                             <td>{{#reviewed}}<a href="/career/review?season={{season}}">{{season}}</a>{{/reviewed}}{{^reviewed}}{{season}}{{/reviewed}}</td>
-                            <td>{{#champions}}<div>{{.}}</div>{{/champions}}</td>
+                            <td class="st-flow">{{#champions}}<span>{{.}}</span>{{/champions}}</td>
                             <td>{{cup}}</td>
                         </tr>
                         {{/seasons}}

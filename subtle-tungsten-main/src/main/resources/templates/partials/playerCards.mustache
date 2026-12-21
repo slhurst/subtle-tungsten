@@ -1,7 +1,8 @@
 {{! Both XIs, each name opening its player's card. The cards themselves are written out once, hidden, and playerCards.js
     shows a copy of one in the dialog, so a name anywhere on the page (the scorecard, the crease) can open it too. }}
-<div id="sides" class="card mb-4">
-    <div class="card-header bg-transparent small text-body-secondary">The sides: choose a player to see how good they are</div>
+{{! Folded, as most of its names are on the scorecard too, where they open the same cards }}
+<details id="sides" class="card mb-4">
+    <summary class="card-header bg-transparent small text-body-secondary">The sides: choose a player to see how good they are</summary>
     <div class="card-body row g-3">
         <div class="col-sm-6">
             <h2 class="h6">{{battingTeam}}</h2>
@@ -16,7 +17,7 @@
             </ol>
         </div>
     </div>
-</div>
+</details>
 
 <div id="playerCards" hidden>
     {{! By side, as a name may be on both: Player equality is by name alone, so nothing else tells namesakes apart }}

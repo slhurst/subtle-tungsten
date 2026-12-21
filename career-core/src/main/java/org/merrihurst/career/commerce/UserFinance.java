@@ -49,6 +49,12 @@ public final class UserFinance {
      */
     public static final int LOAN_NOTICE_WEEKS = 4;
 
+    /**
+     * How the news of a sponsor's deal the club's own staff settled begins, which the hub knows such news by so that
+     * a week of many deals is one line of it.
+     */
+    public static final String STAFF_AGREED = "Your commercial staff agreed";
+
     private UserFinance() {
     }
 
@@ -78,7 +84,7 @@ public final class UserFinance {
                 bySlot.computeIfAbsent(o.slot(), _ -> new ArrayList<>()).add(o.offer()));
         for (List<SponsorOffer> offers : bySlot.values()) {
             SponsorOffer best = ComputerClubPolicy.bestOffer(offers).orElseThrow();
-            current = sign(current, user.getAsInt(), best, "Your commercial staff agreed");
+            current = sign(current, user.getAsInt(), best, STAFF_AGREED);
         }
         return current;
     }

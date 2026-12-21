@@ -1,17 +1,12 @@
-{{! The career's pages in their groups, and the shown group's pages beneath (CareerPages.Group) }}
-<nav class="st-career-nav mb-4" aria-label="Career">
-    <ul class="nav nav-pills st-career-groups">
-    {{#careerGroups}}
-        <li class="nav-item"><a class="nav-link{{#active}} active{{/active}}" href="{{path}}"{{#active}} aria-current="true"{{/active}}>{{label}}</a></li>
-    {{/careerGroups}}
-    </ul>
-    {{#careerTabs}}
-    <ul class="nav nav-tabs st-career-tabs mt-2">
+{{! The shown group's pages, under the header that holds the groups (partials/header, CareerPages.Group) }}
+{{#careerTabs}}
+<nav class="st-career-nav mb-4" aria-label="Pages">
+    <ul class="nav st-career-tabs">
     {{#careerNav}}
         <li class="nav-item"><a class="nav-link{{#active}} active{{/active}}" href="{{path}}"{{#active}} aria-current="page"{{/active}}>{{label}}</a></li>
     {{/careerNav}}
     </ul>
-    {{/careerTabs}}
 </nav>
+{{/careerTabs}}
 {{! What a change on the page did, if the controller said (CareerNotices) }}
 {{> partials/notice}}

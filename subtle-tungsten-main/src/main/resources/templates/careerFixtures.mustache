@@ -11,13 +11,16 @@
     <div class="vstack gap-4">
         <section class="card">
             <div class="card-body p-4">
-                <h1 class="h4 mb-3">Week {{shownWeek}}</h1>
-                {{#hasClub}}<p><a href="/career/fixtures?club=mine" id="mySeason">My club&rsquo;s season</a></p>{{/hasClub}}
-                <p class="d-flex gap-2">
-                    {{#hasPrevious}}<a class="btn btn-sm btn-outline-primary" href="/career/fixtures?week={{previousWeek}}">Previous week</a>{{/hasPrevious}}
-                    {{#hasNext}}<a class="btn btn-sm btn-outline-primary" href="/career/fixtures?week={{nextWeek}}">Next week</a>{{/hasNext}}
-                </p>
+                {{! The week, the ways to the weeks either side and to the club's own season, on one line }}
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+                    <h1 class="h4 mb-0 me-2">Week {{shownWeek}}</h1>
+                    {{#hasPrevious}}<a class="btn btn-sm btn-outline-primary" href="/career/fixtures?week={{previousWeek}}" aria-label="Previous week">&larr; Previous</a>{{/hasPrevious}}
+                    {{#hasNext}}<a class="btn btn-sm btn-outline-primary" href="/career/fixtures?week={{nextWeek}}" aria-label="Next week">Next &rarr;</a>{{/hasNext}}
+                    {{#hasClub}}<a class="ms-auto" href="/career/fixtures?club=mine" id="mySeason">My club&rsquo;s season</a>{{/hasClub}}
+                </div>
+                <div class="st-plain">
                 {{> partials/careerLines}}
+                </div>
             </div>
         </section>
     </div>

@@ -19,11 +19,35 @@ to not break badly.
 - Links, controls and focus rings are the app's green in both themes, through Bootstrap's own variables. Text colours
   pass WCAG AA in both.
 - The header is 1280 px wide on every page. Field widths are named classes in `style.css`.
+- The pages are kept quiet. A card is a hairline panel with no shadow. Links are underlined only in running text: in
+  a table, a list of facts, a heading or the navigation the line comes with the pointer. A table's headings and a
+  fact's label are smaller or greyer than what they name.
+- What's as usual recedes, and what isn't stands out: the squad greys a steady, settled, fresh player's words
+  (`td[data-v]`), marks a contract that ends with the season in amber, and shows a status only for a player who can't
+  be picked. An explanation that's only sometimes wanted is folded under its question (`details.st-more`).
+- A long list that's wanted only sometimes is folded too: the market's finer filters (open when one is in use,
+  `MarketPage.refined`) and the candidates for a coach's or the groundsperson's job. Whoever holds a job is a line,
+  not a list of facts.
+- The match page has its settings in two places: how fast balls are replayed, with the ways out of playing ball by
+  ball, on a line under the action; and the 3D moments and sound on the pictures' card.
+- The same goes for the finances' week-by-week forecast and ledger, a player's loan form, the team sheet's rules, the
+  match page's auto-play options and its list of the sides, and the paragraphs of rules that opened the staff, ticket
+  and board pages.
+- Nothing is said twice on a page: the hub's alerts are for money and sponsors, and the transfer window is in the
+  club's business; the board's targets are in the list of what moves its confidence. A week's many sponsors' deals
+  are one line of news (`HubDashboard.news`).
+- The main menu is one card with a row for each thing to do.
+- Short things don't each take a line of the wide page: a long list is set in columns (`st-cols`: the cup's winners,
+  a season's movement), small tables sit side by side (`st-grid`: a season's final tables), the achievements are
+  tiles (`st-tiles`), and a season's champions follow one another in their cell (`st-flow`).
+- A wide table of players (`st-rows`) keeps each row to one line. A long list of facts about one thing runs in two
+  columns (`st-two`).
 
 ### Navigation
 
-- The career's pages are in five groups (Club, Competition, Money, History, Jobs), shown as pills, with the shown
-  group's pages as tabs beneath (`CareerPages.Group`). A new page joins whichever group fits it.
+- The career's pages are in five groups (Club, Competition, Money, History, Jobs), shown in the header beside the
+  brand, with the shown group's pages as one row of tabs beneath it (`CareerPages.Group`, `partials/header`,
+  `partials/careerNav`). A new page joins whichever group fits it.
 - Pages reached from another have a way back under the menu. A link says where it was with `from=`, and `BackLink`
   only leads back to pages it knows.
 - Clubs are linked from the tables, fixtures, cup, stats, scorecards and news, and players from the squad, market,

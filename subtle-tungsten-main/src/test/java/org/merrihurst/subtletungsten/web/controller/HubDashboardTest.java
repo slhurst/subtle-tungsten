@@ -54,6 +54,19 @@ class HubDashboardTest {
     }
 
     @Test
+    void aWeekOfManySponsorsDealsIsOneLineOfNews() {
+        String deal = org.merrihurst.career.commerce.UserFinance.STAFF_AGREED + " a 1-season deal with ";
+        List<NewsItem> three = List.of(new NewsItem(2027, 0, deal + "A"), new NewsItem(2027, 0, "The season is about to start"),
+                new NewsItem(2027, 0, deal + "B"), new NewsItem(2027, 0, deal + "C"));
+        List<HubDashboard.NewsLine> lines = HubDashboard.news(three, null, new NameLinks(Map.of())).getFirst().items();
+        assertEquals(2, lines.size(), "the deals are one line, where the first of them was");
+        assertEquals("/career/sponsors", lines.getFirst().segments().getLast().href());
+        assertTrue(lines.getFirst().segments().getFirst().text().contains(" 3 deals"));
+        assertEquals(3, HubDashboard.news(three.subList(0, 3), null, new NameLinks(Map.of())).getFirst().items().size(),
+                "a couple of deals are each still told");
+    }
+
+    @Test
     void continueSaysNothingWhenNoWeekWasFinished() {
         assertNull(HubDashboard.playedOn(founded, club, founded.season(), 0));
         assertNull(HubDashboard.playedOn(founded, club, founded.season() - 1, 30), "a season ago is another season");

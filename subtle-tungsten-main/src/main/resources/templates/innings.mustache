@@ -86,9 +86,9 @@
                         {{#playerBatting}}
                         <div class="aggression btn-group btn-group-sm mt-2 w-100" role="group" aria-label="How the striker plays" data-batter="striker">
                             <input type="radio" class="btn-check" name="strikerAggression" id="strikerAttack" value="ATTACK" autocomplete="off" disabled>
-                            <label class="btn btn-outline-danger" for="strikerAttack">Attack</label>
+                            <label class="btn btn-outline-primary" for="strikerAttack">Attack</label>
                             <input type="radio" class="btn-check" name="strikerAggression" id="strikerNeutral" value="NEUTRAL" autocomplete="off" checked disabled>
-                            <label class="btn btn-outline-secondary" for="strikerNeutral">Neutral</label>
+                            <label class="btn btn-outline-primary" for="strikerNeutral">Neutral</label>
                             <input type="radio" class="btn-check" name="strikerAggression" id="strikerDefend" value="DEFEND" autocomplete="off" disabled>
                             <label class="btn btn-outline-primary" for="strikerDefend">Defend</label>
                         </div>
@@ -102,9 +102,9 @@
                         {{#playerBatting}}
                         <div class="aggression btn-group btn-group-sm mt-2 w-100" role="group" aria-label="How the non-striker plays" data-batter="nonStriker">
                             <input type="radio" class="btn-check" name="nonStrikerAggression" id="nonStrikerAttack" value="ATTACK" autocomplete="off" disabled>
-                            <label class="btn btn-outline-danger" for="nonStrikerAttack">Attack</label>
+                            <label class="btn btn-outline-primary" for="nonStrikerAttack">Attack</label>
                             <input type="radio" class="btn-check" name="nonStrikerAggression" id="nonStrikerNeutral" value="NEUTRAL" autocomplete="off" checked disabled>
-                            <label class="btn btn-outline-secondary" for="nonStrikerNeutral">Neutral</label>
+                            <label class="btn btn-outline-primary" for="nonStrikerNeutral">Neutral</label>
                             <input type="radio" class="btn-check" name="nonStrikerAggression" id="nonStrikerDefend" value="DEFEND" autocomplete="off" disabled>
                             <label class="btn btn-outline-primary" for="nonStrikerDefend">Defend</label>
                         </div>
@@ -188,9 +188,21 @@
             </div>
             {{/playerBatting}}
 
-            <div class="text-end mb-2">
-                <button id="playOut" type="button" class="btn btn-link btn-sm" aria-haspopup="dialog">Simulate the rest of the match</button>
-                <button id="showShortcuts" type="button" class="btn btn-link btn-sm shortcuts-link" aria-haspopup="dialog" aria-keyshortcuts="?">Keyboard shortcuts</button>
+            {{! How fast balls are replayed and the ways out of playing ball by ball, in one line between the action
+                and the pictures. What the pictures and the sound do is set on the pictures' card (partials/ground) }}
+            <div class="match-settings d-flex flex-wrap align-items-center gap-3 mb-4 px-1 small">
+                <div class="d-flex align-items-center gap-1">
+                    <label for="replaySpeed" class="text-body-secondary">Replay</label>
+                    <select id="replaySpeed" class="form-select form-select-sm w-auto">
+                        <option value="instant">Instant</option>
+                        <option value="normal">Normal</option>
+                        <option value="slow">Slow</option>
+                    </select>
+                </div>
+                <div class="d-flex flex-wrap gap-3 ms-auto">
+                    <button id="playOut" type="button" class="btn btn-link btn-sm p-0" aria-haspopup="dialog">Simulate the rest</button>
+                    <button id="showShortcuts" type="button" class="btn btn-link btn-sm p-0 shortcuts-link" aria-haspopup="dialog" aria-keyshortcuts="?">Shortcuts</button>
+                </div>
             </div>
 
             {{! Below the action, as anything above it on a phone would push the buttons off the first screen }}

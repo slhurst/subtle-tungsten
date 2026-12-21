@@ -12,70 +12,73 @@
     {{#unsaved}}
     <div class="alert alert-warning" role="alert"><strong>{{matchId}}. {{teams}}:</strong> {{warning}}</div>
     {{/unsaved}}
-    <div class="vstack gap-4">
+    {{! One card, a row for each thing to do: what it is on the left, its button on the right }}
+    <div class="card st-menu">
         {{#resume}}
-        {{! With a career under way, Resume and Career would lead to the same place, so the career has one card }}
-        <section class="card" aria-labelledby="resumeTitle">
-            <div class="card-body p-4 text-center">
-                <div class="display-6 mb-2" aria-hidden="true">{{#career}}&#127942;{{/career}}{{^career}}&#9654;&#65039;{{/career}}</div>
-                <h2 id="resumeTitle" class="h4">{{#career}}Your career{{/career}}{{^career}}Pick up where you left off{{/career}}</h2>
-                <p class="text-body-secondary mb-4">{{what}}</p>
-                <a id="resume" class="btn btn-primary btn-lg px-4" href="/resume">Resume</a>
-                {{#career}}<p class="small mt-3 mb-0"><a id="otherCareer" href="/career/new">Start another career</a></p>{{/career}}
+        {{! With a career under way, Resume and Career would lead to the same place, so the career has one row }}
+        <section class="st-menu-row" aria-labelledby="resumeTitle">
+            <div class="st-menu-icon" aria-hidden="true">{{#career}}&#127942;{{/career}}{{^career}}&#9654;&#65039;{{/career}}</div>
+            <div class="flex-grow-1">
+                <h2 id="resumeTitle" class="h5 mb-0">{{#career}}Your career{{/career}}{{^career}}Pick up where you left off{{/career}}</h2>
+                <p class="text-body-secondary mb-0">{{what}}</p>
+                {{#career}}<p class="small mb-0"><a id="otherCareer" href="/career/new">Start another career</a></p>{{/career}}
             </div>
+            <a id="resume" class="btn btn-primary px-4" href="/resume">Resume</a>
         </section>
         {{/resume}}
         {{^careerUnderWay}}
-        <section class="card" aria-labelledby="careerTitle">
-            <div class="card-body p-4 text-center">
-                <div class="display-6 mb-2" aria-hidden="true">&#127942;</div>
-                <h2 id="careerTitle" class="h4">Manage a club</h2>
-                <p class="text-body-secondary mb-4">Take a club through the League, season after season.</p>
-                <a id="career" class="btn btn-primary btn-lg px-4" href="/career/menu">Career</a>
+        <section class="st-menu-row" aria-labelledby="careerTitle">
+            <div class="st-menu-icon" aria-hidden="true">&#127942;</div>
+            <div class="flex-grow-1">
+                <h2 id="careerTitle" class="h5 mb-0">Manage a club</h2>
+                <p class="text-body-secondary mb-0">Take a club through the League, season after season.</p>
             </div>
+            <a id="career" class="btn btn-primary px-4" href="/career/menu">Career</a>
         </section>
         {{/careerUnderWay}}
         {{! Single matches are only offered under their profile (SingleMatchMode) }}
         {{#singleMatch}}
-        <section class="card" aria-labelledby="newMatchTitle">
-            <div class="card-body p-4 text-center">
-                <div class="display-6 mb-2" aria-hidden="true">&#127951;</div>
-                <h2 id="newMatchTitle" class="h4">Ready for a match?</h2>
-                <p class="text-body-secondary mb-4">Pick two teams and take to the field.</p>
-                <a id="newMatch" class="btn btn-primary btn-lg px-4" href="/teams">New match</a>
+        <section class="st-menu-row" aria-labelledby="newMatchTitle">
+            <div class="st-menu-icon" aria-hidden="true">&#127951;</div>
+            <div class="flex-grow-1">
+                <h2 id="newMatchTitle" class="h5 mb-0">Ready for a match?</h2>
+                <p class="text-body-secondary mb-0">Pick two teams and take to the field.</p>
             </div>
+            <a id="newMatch" class="btn btn-outline-primary px-4" href="/teams">New match</a>
         </section>
         {{/singleMatch}}
         {{#listMatches}}
-        <section class="card" aria-labelledby="continueTitle">
-            <div class="card-body p-4 text-center">
-                <div class="display-6 mb-2" aria-hidden="true">&#128203;</div>
-                <h2 id="continueTitle" class="h4">Continue a match</h2>
+        <section class="st-menu-row" aria-labelledby="continueTitle">
+            <div class="st-menu-icon" aria-hidden="true">&#128203;</div>
+            <div class="flex-grow-1">
+                <h2 id="continueTitle" class="h5 mb-0">Continue a match</h2>
                 {{#anyMatches}}
                 <form action="/match" method="get">
-                    <label for="matchId" class="text-body-secondary mb-3">Carry on with a match, or look back at a result.</label>
-                    <select id="matchId" name="matchId" class="form-select mb-2">
-                        {{#anyInProgress}}
-                        <optgroup label="In progress">
-                            {{#inProgress}}
-                            <option value="{{matchId}}">{{matchId}}. {{playerTeamName}} v {{oppositionTeamName}}</option>
-                            {{/inProgress}}
-                        </optgroup>
-                        {{/anyInProgress}}
-                        {{#anyFinished}}
-                        <optgroup label="Finished">
-                            {{#finished}}
-                            <option value="{{matchId}}">{{matchId}}. {{playerTeamName}} v {{oppositionTeamName}}</option>
-                            {{/finished}}
-                        </optgroup>
-                        {{/anyFinished}}
-                    </select>
+                    <label for="matchId" class="text-body-secondary mb-2">Carry on with a match, or look back at a result.</label>
+                    <div class="d-flex flex-wrap gap-2">
+                        <select id="matchId" name="matchId" class="form-select w-auto flex-grow-1">
+                            {{#anyInProgress}}
+                            <optgroup label="In progress">
+                                {{#inProgress}}
+                                <option value="{{matchId}}">{{matchId}}. {{playerTeamName}} v {{oppositionTeamName}}</option>
+                                {{/inProgress}}
+                            </optgroup>
+                            {{/anyInProgress}}
+                            {{#anyFinished}}
+                            <optgroup label="Finished">
+                                {{#finished}}
+                                <option value="{{matchId}}">{{matchId}}. {{playerTeamName}} v {{oppositionTeamName}}</option>
+                                {{/finished}}
+                            </optgroup>
+                            {{/anyFinished}}
+                        </select>
+                        <button id="openMatch" type="submit" class="btn btn-outline-primary px-4">Open match</button>
+                    </div>
                     {{! The list has too little room on a phone for the details, and may cut off the names }}
-                    <ul class="list-unstyled small text-body-secondary mb-4 match-details">
+                    <ul class="list-unstyled small text-body-secondary mt-2 mb-0 match-details">
                         {{#inProgress}}<li data-match="{{matchId}}">{{playerTeamName}} v {{oppositionTeamName}}<br>{{format}} · {{progress}}</li>{{/inProgress}}
                         {{#finished}}<li data-match="{{matchId}}">{{playerTeamName}} v {{oppositionTeamName}}<br>{{format}} · {{outcome}}</li>{{/finished}}
                     </ul>
-                    <button id="openMatch" type="submit" class="btn btn-outline-primary btn-lg px-4">Open match</button>
                 </form>
                 {{/anyMatches}}
                 {{^anyMatches}}

@@ -5,6 +5,7 @@ import org.merrihurst.career.Clubs;
 import org.merrihurst.career.NewsItem;
 import org.merrihurst.career.SquadDesk;
 import org.merrihurst.career.Tables;
+import org.merrihurst.career.commerce.UserFinance;
 import org.merrihurst.career.competition.LeagueTable;
 import org.merrihurst.career.competition.Standing;
 import org.merrihurst.career.model.Division;
@@ -132,13 +133,45 @@ final class HubDashboard {
     }
 
     static List<NewsWeek> news(List<NewsItem> news, String club, NameLinks links) {
-        Map<String, List<NewsLine>> weeks = new LinkedHashMap<>();
+        Map<String, List<NewsItem>> weeks = new LinkedHashMap<>();
         for (NewsItem item : news) {
             String heading = (item.week() == 0 ? "Pre-season " : "Week " + item.week() + ", ") + item.season();
-            weeks.computeIfAbsent(heading, _ -> new ArrayList<>())
-                    .add(new NewsLine(links.split(item.text()), club != null && item.text().contains(club)));
+            weeks.computeIfAbsent(heading, _ -> new ArrayList<>()).add(item);
         }
-        return weeks.entrySet().stream().map(e -> new NewsWeek(e.getKey(), List.copyOf(e.getValue()))).toList();
+        return weeks.entrySet().stream().map(e -> new NewsWeek(e.getKey(), lines(e.getValue(), club, links))).toList();
+    }
+
+    /**
+     * How many sponsors' deals a week can bring before the hub says how many there were rather than listing them.
+     */
+    static final int DEALS_LISTED = 2;
+
+    /**
+     * A week's news as the hub shows it. When the club's staff settle more than a couple of sponsors' deals in a week,
+     * as they do every pre-season, the deals are one line that leads to the sponsors' page, where each is set out, so
+     * they don't bury the rest of the week's news.
+     */
+    private static List<NewsLine> lines(List<NewsItem> week, String club, NameLinks links) {
+        long deals = week.stream().filter(HubDashboard::sponsorDeal).count();
+        List<NewsLine> lines = new ArrayList<>();
+        boolean counted = false;
+        for (NewsItem item : week) {
+            if (deals > DEALS_LISTED && sponsorDeal(item)) {
+                if (!counted) {
+                    lines.add(new NewsLine(List.of(
+                            new NameLinks.Segment(UserFinance.STAFF_AGREED + " " + deals + " deals with ", null),
+                            new NameLinks.Segment("sponsors", "/career/sponsors")), false));
+                    counted = true;
+                }
+            } else {
+                lines.add(new NewsLine(links.split(item.text()), club != null && item.text().contains(club)));
+            }
+        }
+        return List.copyOf(lines);
+    }
+
+    private static boolean sponsorDeal(NewsItem item) {
+        return item.text().startsWith(UserFinance.STAFF_AGREED);
     }
 
     /**

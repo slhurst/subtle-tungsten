@@ -21,27 +21,25 @@
                 <div class="progress mb-4" role="progressbar" aria-label="Board confidence" aria-valuenow="{{confidence}}" aria-valuemin="0" aria-valuemax="100">
                     <div class="progress-bar" style="width: {{confidence}}%"></div>
                 </div>
-                <h2 class="h5">Targets at {{club}} ({{division}})</h2>
-                <dl class="row">
-                    <dt class="col-6 col-sm-3">League finish</dt><dd class="col-6 col-sm-9">{{targetFinish}} or better</dd>
-                    <dt class="col-6 col-sm-3">Cup</dt><dd class="col-6 col-sm-9">Reach the {{cupTarget}}</dd>
-                    <dt class="col-6 col-sm-3">Wage budget</dt><dd class="col-6 col-sm-9">{{wageBudget}} a year (the wage bill is {{wageBill}})</dd>
-                </dl>
-                <form action="/career/board/wages" method="post" class="mb-3">
-                    <button type="submit" class="btn btn-sm btn-outline-primary" id="askForWages">Ask for a bigger wage budget</button>
-                    <p class="small text-body-secondary mt-1 mb-0">The board will listen once before the mid-season window and once after, if it's happy enough with you and the club has money in the bank. A rise comes with a higher target.</p>
-                </form>
-                <h2 class="h5">What moves their confidence</h2>
-                <ul class="list-group mb-3" id="boardFactors">
+                {{! Each thing the board judges says its target too (a finish of 6th or better, the wage budget), so the
+                    targets aren't listed a second time above them }}
+                <h2 class="h5">What moves their confidence at {{club}} ({{division}})</h2>
+                <ul class="list-unstyled mb-3" id="boardFactors">
                     {{#factors}}
-                    <li class="list-group-item d-flex justify-content-between align-items-start">
-                        <span><strong>{{name}}</strong><br><span class="text-body-secondary">{{detail}}</span></span>
+                    <li class="st-line d-flex justify-content-between align-items-start gap-3 py-2">
+                        <span><strong>{{name}}</strong> <span class="text-body-secondary ms-1">{{detail}}</span></span>
                         {{#good}}<span class="badge text-bg-success">Helping</span>{{/good}}
                         {{#bad}}<span class="badge text-bg-danger">Hurting</span>{{/bad}}
                     </li>
                     {{/factors}}
                 </ul>
+                <form action="/career/board/wages" method="post" class="mb-2">
+                    <button type="submit" class="btn btn-sm btn-outline-primary" id="askForWages" title="The board will listen once before the mid-season window and once after, if it's happy enough with you and the club has money in the bank. A rise comes with a higher target.">Ask for a bigger wage budget</button>
+                </form>
+                <details class="st-more"><summary>How the board decides</summary>
+                <p class="small mt-1 mb-1">The board will listen to a request for wages once before the mid-season window and once after, if it's happy enough with you and the club has money in the bank. A rise comes with a higher target.</p>
                 <p class="text-body-secondary small mb-0">Results count for more as the season goes on, and nobody is sacked before eight league matches. Below 20 confidence, you go. The season's end, promotion and winning the cup move it a lot.</p>
+                </details>
                 {{/hasReport}}
                 {{/employed}}
             </div>

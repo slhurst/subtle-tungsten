@@ -188,7 +188,7 @@ class CareerPagesTest {
         assertFalse(next.contains("id=\"firstSteps\""), "once the season starts the help is gone");
         HttpResponse<String> played = confirm(TeamSheets.fixtureId(next), "play");
         assertEquals(200, played.statusCode(), played.body());
-        assertTrue(played.body().contains("id=\"careerHub\" class=\"btn btn-sm theme-toggle main-menu ms-auto me-2\" href=\"/career\""),
+        assertTrue(played.body().contains("id=\"careerHub\" class=\"btn btn-sm theme-toggle main-menu me-2\" href=\"/career\""),
                 "the match's pages lead back to the career's hub");
         String hub = get("/career");
         assertTrue(hub.contains("Back to the match"), hub);

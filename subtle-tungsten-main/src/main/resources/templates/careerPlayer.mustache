@@ -15,7 +15,7 @@
             <div class="card-body p-4">
                 <h1 class="h4 mb-1">{{name}}</h1>
                 <p class="text-body-secondary">{{age}}, {{nationality}}{{#overseas}} (overseas){{/overseas}}{{#speciality}}, {{.}}{{/speciality}}</p>
-                <dl class="row mb-0">
+                <dl class="row mb-0 st-two">
                     <dt class="col-6 col-sm-3">Role</dt><dd class="col-6 col-sm-9">{{playingRole}}</dd>
                     <dt class="col-6 col-sm-3">Ability</dt><dd class="col-6 col-sm-9">{{ability}} ({{#summary}}{{^-first}}, {{/-first}}{{.}}{{/summary}})</dd>
                     <dt class="col-6 col-sm-3">Potential</dt><dd class="col-6 col-sm-9">{{potential}} <span class="small text-body-secondary" title="Players grow towards it, but some fall short and a few go past it">(an estimate)</span></dd>
@@ -33,17 +33,18 @@
             </div>
         </section>
 
-        <section class="card" aria-labelledby="figuresTitle">
+        {{! A card only once there are figures to put in it; until then it's a line }}
+                {{#figures}}
+                {{#-first}}<section class="card" aria-labelledby="figuresTitle">
             <div class="card-body p-4">
                 <h2 id="figuresTitle" class="h5">Career figures</h2>
-                {{#figures}}
-                {{#-first}}<div class="table-responsive"><table class="table table-sm" id="figures"><thead><tr><th>Competition</th><th class="text-end">M</th>{{#figureColumns}}<th class="text-end">{{#abbreviated}}<abbr title="{{title}}">{{heading}}</abbr>{{/abbreviated}}{{^abbreviated}}{{heading}}{{/abbreviated}}</th>{{/figureColumns}}</tr></thead><tbody>{{/-first}}
+                <div class="table-responsive"><table class="table table-sm" id="figures"><thead><tr><th>Competition</th><th class="text-end">M</th>{{#figureColumns}}<th class="text-end">{{#abbreviated}}<abbr title="{{title}}">{{heading}}</abbr>{{/abbreviated}}{{^abbreviated}}{{heading}}{{/abbreviated}}</th>{{/figureColumns}}</tr></thead><tbody>{{/-first}}
                 <tr><td>{{label}}</td><td class="text-end">{{matches}}</td>{{#cells}}<td class="text-end">{{text}}</td>{{/cells}}</tr>
-                {{#-last}}</tbody></table></div>{{/-last}}
-                {{/figures}}
-                {{^figures}}<p class="text-body-secondary mb-0">Hasn't played for the club yet.</p>{{/figures}}
+                {{#-last}}</tbody></table></div>
             </div>
-        </section>
+        </section>{{/-last}}
+                {{/figures}}
+                {{^figures}}<p class="text-body-secondary mb-0 px-1" id="noFigures">Career figures: hasn't played for the club yet.</p>{{/figures}}
 
         {{#seasons}}{{#-first}}
         <section class="card" aria-labelledby="seasonsTitle">
@@ -71,7 +72,7 @@
                     <input type="hidden" name="id" value="{{player.id}}">
                     <div class="col-auto"><label class="form-label" for="wage">Wage a year</label><input class="form-control" type="number" min="0" step="100" id="wage" name="wage" value="{{askedWage}}"></div>
                     <div class="col-auto"><label class="form-label" for="seasons">Seasons</label><input class="form-control" type="number" min="1" max="5" id="seasons" name="seasons" value="{{askedSeasons}}"></div>
-                    <div class="col-auto form-check"><input class="form-check-input" type="checkbox" id="fullTime" name="fullTime" value="true"{{#askedFullTime}} checked{{/askedFullTime}}><label class="form-check-label" for="fullTime">Full-time</label></div>
+                    <div class="col-auto"><div class="form-check"><input class="form-check-input" type="checkbox" id="fullTime" name="fullTime" value="true"{{#askedFullTime}} checked{{/askedFullTime}}><label class="form-check-label" for="fullTime">Full-time</label></div></div>
                     <div class="col-auto"><button type="submit" class="btn btn-primary" id="renew">Offer a new contract</button></div>
                 </form>
                 {{^onLoan}}
@@ -91,15 +92,18 @@
                 {{/recallable}}
                 {{/onLoan}}
                 {{#lendable}}
-                <h3 class="h6">Lend them out</h3>
-                <form action="/career/squad/lend" method="post" class="row g-2 align-items-end" id="lendForm">
+                {{! Wanted now and then, so it opens when asked for }}
+                <details class="st-more" id="lendOut">
+                <summary>Lend them out</summary>
+                <form action="/career/squad/lend" method="post" class="row g-2 align-items-end mt-0" id="lendForm">
                     <input type="hidden" name="id" value="{{player.id}}">
                     <div class="col-auto"><label class="form-label" for="club">To</label><select class="form-select" id="club" name="club">{{#lendTo}}<option value="{{id}}">{{label}}</option>{{/lendTo}}</select></div>
-                    <div class="col-auto"><label class="form-label" for="wageShare">The borrower's share of the player's wage (%)</label><input class="form-control" type="number" min="0" max="100" id="wageShare" name="wageShare" value="100"></div>
+                    <div class="col-auto"><label class="form-label" for="wageShare">Borrower pays (% of wage)</label><input class="form-control" type="number" min="0" max="100" id="wageShare" name="wageShare" value="100"></div>
                     <div class="col-auto"><label class="form-label" for="until">Until</label><select class="form-select" id="until" name="until">{{#untilWeeks}}<option value="{{week}}"{{#last}} selected{{/last}}>{{label}}</option>{{/untilWeeks}}</select></div>
-                    <div class="col-auto form-check"><input class="form-check-input" type="checkbox" id="recallable" name="recallable" value="true" checked><label class="form-check-label" for="recallable">You can recall them</label></div>
+                    <div class="col-auto"><div class="form-check"><input class="form-check-input" type="checkbox" id="recallable" name="recallable" value="true" checked><label class="form-check-label" for="recallable">You can recall them</label></div></div>
                     <div class="col-auto"><button type="submit" class="btn btn-outline-primary" id="lend">Lend</button></div>
                 </form>
+                </details>
                 {{/lendable}}
             </div>
         </section>
