@@ -85,6 +85,15 @@ public final class CricketLineUp implements LineUp {
     }
 
     /**
+     * Whoever of the XI would best captain it ({@link Team#bestCaptain}).
+     */
+    @Override
+    public Integer selectorsCaptain(Selection selection, Map<Integer, Candidate> players) {
+        return captainIn(new Selection(selection.squad(), selection.xi(), selection.specialistId()),
+                List.copyOf(players.values()));
+    }
+
+    /**
      * @return the id of who captains: the one chosen, or whoever of the XI would best captain it, or {@code null} if
      * nobody would (see {@link Team#bestCaptain})
      */

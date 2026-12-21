@@ -107,28 +107,42 @@ class ClubPagesTest {
         assertTrue(Pattern.compile("id=\"expiringContracts\">[^<]* out at the end of the season: <a href=\"/career/squad/player\\?id")
                 .matcher(next).find(), "the hub names the players whose contracts run out");
         String fixture = first(next, "pick\\?fixtureId=(\\d+)");
+        // Nothing is played until the user has confirmed a side: playing it from the hub goes to the team sheet
+        String unpicked = post("/career/play", "fixtureId=" + fixture).body();
+        assertTrue(unpicked.contains("id=\"startFrom\"") && unpicked.contains("id=\"pickForm\""), unpicked);
+        assertTrue(post("/career/simulate", "fixtureId=" + fixture).body().contains("id=\"pickForm\""),
+                "nor simulated");
         String pick = get("/career/squad/pick?fixtureId=" + fixture);
-        assertTrue(pick.contains("The selectors are picking") && pick.contains("id=\"pickMyself\""), pick);
-        assertFalse(pick.contains("name=\"slot_") || pick.contains("id=\"savePick\""),
-                "there is nothing to fill in while the selectors pick");
+        assertTrue(pick.contains("id=\"fromSelectors\" class=\"btn btn-primary\" aria-pressed=\"true\""),
+                "the sheet starts from the selectors' side");
+        assertTrue(pick.contains("name=\"slot_") && pick.contains("id=\"playWithSide\"")
+                && pick.contains("id=\"simulateWithSide\""), "the sheet is filled in, to confirm or change");
         assertTrue(pick.contains("id=\"pitchReport\">A ") && pick.contains("id=\"weatherReport\">Forecast: "),
                 "the pick is made knowing the pitch and the weather");
         assertTrue(pick.contains("title=\"Batting rating\"") && pick.contains("Career, ")
                 && pick.contains("HB, "), "the pick shows what each player is and has done");
-        assertTrue(pick.contains("<span title=\"Captains\">&#10003;</span>"), "the selectors name a captain");
         assertTrue(pick.contains("title=\"Management/tactics\">Captaincy</th>"),
                 "how well each would captain has a column of its own, so the captain's mark doesn't push it along");
-        String picking = post("/career/squad/pick", "fixtureId=" + fixture + "&action=suggest").body();
-        assertTrue(picking.contains("You are picking"));
-        assertTrue(Pattern.compile("type=\"radio\" name=\"captain\" value=\"\\d+\" checked").matcher(picking).find(),
+        assertTrue(Pattern.compile("<th class=\"text-end\" title=\"[^\"]+\">(Defence|Attack|Stamina|Death)</th>")
+                .matcher(pick).find(), "the ratings the format asks most of are shown");
+        assertTrue(Pattern.compile("type=\"radio\" name=\"captain\" value=\"\\d+\" checked").matcher(pick).find(),
                 "the user starts from the selectors' captain, and can choose another");
+        assertTrue(pick.contains("<script src=\"/teamSheet.js\">"), "the sheet says how the side stands as it changes");
         String refused = post("/career/squad/pick", "fixtureId=" + fixture + "&action=save&keeper=0").body();
         assertTrue(refused.contains("id=\"message\""), "an XI of nobody isn't an XI");
         assertEquals(400, post("/career/squad/pick", "fixtureId=" + fixture + "&action=dance").statusCode());
+        assertEquals(400, post("/career/squad/pick", "fixtureId=" + fixture + "&action=start&from=X").statusCode());
         assertEquals(400, post("/career/squad/pick", "fixtureId=" + fixture + "&action=save&slot_1=x").statusCode());
         assertEquals(404, send(request("/career/squad/pick?fixtureId=" + ("1".equals(fixture) ? "2" : "1"))).statusCode());
-        assertTrue(post("/career/squad/pick", "fixtureId=" + fixture + "&action=clear").body()
-                .contains("The selectors are picking"));
+        String fromLast = post("/career/squad/pick", "fixtureId=" + fixture + "&action=start&from=LAST_SIDE").body();
+        assertTrue(fromLast.contains("starts from your last side") && fromLast.contains("You haven't picked a"),
+                "with no side in the format yet, the last side is the selectors'");
+        assertTrue(post("/career/squad/pick", "fixtureId=" + fixture + "&action=start&from=SELECTORS").body()
+                .contains("starts from the selectors' side"));
+        // Confirming the side saves it, and the hub can then play or simulate the match
+        assertTrue(post("/career/squad/pick", TeamSheets.form(pick, fixture, "save")).body().contains("Your side is saved"));
+        String ready = get("/career");
+        assertTrue(ready.contains("id=\"sidePicked\"") && ready.contains("id=\"playFixture\""), ready);
         assertTrue(post("/career/play", "fixtureId=" + fixture).statusCode() == 200);
 
         // The market
@@ -255,33 +269,26 @@ class ClubPagesTest {
         post("/career/new", "name=Sam&club=18&seed=42");
         String fixture = first(post("/career/continue", "").body(), "pick\\?fixtureId=(\\d+)");
         // The form as the user had it before appointing anyone, with the selectors' captain chosen
-        String sheet = post("/career/squad/pick", "fixtureId=" + fixture + "&action=suggest").body();
-        StringBuilder form = new StringBuilder("fixtureId=" + fixture + "&action=save");
+        String sheet = get("/career/squad/pick?fixtureId=" + fixture);
+        String form = TeamSheets.form(sheet, fixture, "save");
         java.util.List<String> xi = new java.util.ArrayList<>();
-        Matcher slots = Pattern.compile("name=\"slot_(\\d+)\"[^>]*>(.*?)</select>", Pattern.DOTALL).matcher(sheet);
-        while (slots.find()) {
-            Matcher chosen = Pattern.compile("<option value=\"([^\"]*)\" selected>").matcher(slots.group(2));
-            String place = chosen.find() ? chosen.group(1) : "";
-            form.append("&slot_").append(slots.group(1)).append('=').append(place);
-            if (place.matches("\\d+")) {
-                xi.add(slots.group(1));
-            }
+        Matcher batting = Pattern.compile("slot_(\\d+)=\\d+").matcher(form);
+        while (batting.find()) {
+            xi.add(batting.group(1));
         }
-        String keeper = first(sheet, "name=\"keeper\" value=\"(\\d+)\" checked");
         String captain = first(sheet, "name=\"captain\" value=\"(\\d+)\" checked");
-        form.append("&keeper=").append(keeper).append("&captain=").append(captain);
         assertEquals(11, xi.size(), sheet);
         String clubCaptain = xi.stream().filter(p -> !p.equals(captain)).findFirst().orElseThrow();
         post("/career/squad/captain", "id=" + clubCaptain);
 
-        HttpResponse<String> refused = post("/career/squad/pick", form.toString());
+        HttpResponse<String> refused = post("/career/squad/pick", form);
         assertEquals(200, refused.statusCode());
         assertTrue(refused.body().contains("id=\"message\"") && refused.body().contains("is club captain"),
                 refused.body());
         // The club captain is shown leading the side, and with them chosen the side saves
         assertTrue(refused.body().contains("name=\"captain\" value=\"" + clubCaptain + "\" checked"),
                 "the sheet starts from the club captain");
-        String saved = post("/career/squad/pick", form.toString().replace("&captain=" + captain,
+        String saved = post("/career/squad/pick", form.replace("&captain=" + captain,
                 "&captain=" + clubCaptain)).body();
         assertTrue(saved.contains("Your side is saved"), saved);
     }

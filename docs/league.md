@@ -484,7 +484,33 @@ quick is a choice the user can see the price of.
 
 The computer picks a keeper, five bowlers with a spinner among them, then the best batters, marking down tired
 bowlers. Only if it can't otherwise field an XI does it call on part-timers who couldn't make it and then, in the last
-resort, injured players.
+resort, injured players. It picks for the format (`SquadSelector`): batters by their defence in a four-day match and
+their attack in a T20, bowlers by their stamina in a four-day match and their death bowling in the shorter ones.
+
+### The user's team sheet
+
+Every match of the user's is played, or simulated, with a side they have confirmed on its team sheet (`careerPick`,
+`SquadPickController`, `SquadDesk.sheet`). Continue stops at the fixture (`Decision.OwnFixture`), and the hub offers only
+the team sheet until a side for it is saved; playing or simulating it from the hub without one goes to the sheet
+(`CareerHubController.needsSide`). A match already started, simulated or waiting for its reserve day has had its side.
+
+- **Where it starts.** The sheet opens with the side the user saved for the fixture, or else with the default they
+  prefer (`Desk.startFrom`, remembered from match to match): the selectors' side, or their last side in the
+  fixture's format (`Desk.lastSides`, kept by format when a fixture is played, `Desk.afterPlaying`). So a user can keep
+  a four-day XI, a one-day XI and a T20 XI, each with its own batting order, keeper and captain.
+- **Who can't play.** Starting from the last side, whoever of it is injured, can't get away from work or has left is
+  replaced in their place by the best of the selectors' side who isn't in it, and a keeper by the selectors' keeper;
+  the sheet lists the changes. A last side that still can't be fielded (too many gone, too many overseas players)
+  gives way to the selectors' side, saying why. Those in the side shown who are exhausted or at a high injury risk are
+  flagged rather than dropped, as resting them is the user's choice.
+- **The format's figures.** Beside the overall ratings the sheet shows what the format asks most of, as the selectors
+  weigh it (defence or attack, stamina or death bowling), and each player's figures in the format.
+- **Confirming.** The sheet's buttons save the side and play or simulate the match with it, or only save it (all a
+  later fixture's sheet offers). `teamSheet.js` says how the side stands as it's changed: how many bat, the keeper,
+  the captain and the overseas players, and what would stop it saving.
+- **The captain.** The sheet shows the selectors' captain chosen until the user chooses another, and confirming them
+  saves no captain (`LineUp.selectorsCaptain`), as before every match had a sheet: a captain left to the selectors
+  takes nothing from anyone in the dressing room.
 
 Injuries draw from their own generator. With injuries off (as the simulator's neutral mode has them), nothing is drawn.
 

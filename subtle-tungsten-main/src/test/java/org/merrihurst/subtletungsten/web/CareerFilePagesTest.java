@@ -71,6 +71,14 @@ class CareerFilePagesTest {
                     .POST(HttpRequest.BodyPublishers.ofString(form)).build(), HttpResponse.BodyHandlers.ofString());
         }
 
+        /**
+         * Confirms the side on the fixture's team sheet as it opens, with the button for the action.
+         */
+        HttpResponse<String> confirm(String fixtureId, String action) throws IOException, InterruptedException {
+            return post("/career/squad/pick", TeamSheets.form(get("/career/squad/pick?fixtureId=" + fixtureId),
+                    fixtureId, action));
+        }
+
         HttpResponse<byte[]> download() throws IOException, InterruptedException {
             return http.send(request("/career/download").build(), HttpResponse.BodyHandlers.ofByteArray());
         }
@@ -109,7 +117,7 @@ class CareerFilePagesTest {
     }
 
     private static String fixtureId(String hub) {
-        return hub.replaceAll("(?s).*name=\"fixtureId\" value=\"(\\d+)\".*", "$1");
+        return TeamSheets.fixtureId(hub);
     }
 
     private Career career(Browser browser) {
@@ -129,7 +137,7 @@ class CareerFilePagesTest {
         assertEquals(404, first.download().statusCode(), "there's nothing to download yet");
         first.post("/career/new", "name=Sam&club=18&seed=7");
         String next = first.post("/career/continue", "").body();
-        first.post("/career/play", "fixtureId=" + fixtureId(next));
+        first.confirm(fixtureId(next), "play");
         OwnFixture playing = inPlay(first);
         // Toss and start the match, and play some of it
         String toss = first.post("/toss", "matchId=" + playing.matchId() + "&call=tails").body();
@@ -151,7 +159,7 @@ class CareerFilePagesTest {
         Browser second = new Browser();
         second.get("/");
         second.post("/career/new", "name=Alex&club=18&seed=8");
-        second.post("/career/play", "fixtureId=" + fixtureId(second.post("/career/continue", "").body()));
+        second.confirm(fixtureId(second.post("/career/continue", "").body()), "play");
         Career had = career(second);
         Match kept = matches.getMatch(second.id(), inPlay(second).matchId());
         assertEquals(playing.matchId(), kept.id());
@@ -256,10 +264,10 @@ class CareerFilePagesTest {
         first.get("/");
         first.post("/career/new", "name=Sam&club=18&seed=42");
         String id = fixtureId(first.post("/career/continue", "").body());
-        String after = first.post("/career/simulate", "fixtureId=" + id).body();
+        String after = first.confirm(id, "simulate").body();
         // The club may have another fixture the same week, which holds the week up until it's simulated too
-        if (after.contains("id=\"simulateFixture\"")) {
-            first.post("/career/simulate", "fixtureId=" + fixtureId(after));
+        if (after.contains("id=\"pickFirst\"")) {
+            first.confirm(fixtureId(after), "simulate");
         }
 
         Browser second = new Browser();

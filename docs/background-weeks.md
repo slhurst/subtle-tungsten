@@ -7,7 +7,8 @@ every page shows all that has been played the moment Continue, or simulating the
 ## Where Continue stops (`CareerEngine.advance`)
 
 - At the user's own fixture, which they play or have simulated (`Decision.OwnFixture`), and at a match they've started
-  and not finished (`AwaitingMatch`). Picking the side is asked here too, so a stop for selection belongs at this one.
+  and not finished (`AwaitingMatch`). The user confirms their side for it on the team sheet here, before it's played or simulated (`docs/league.md`, "The
+  user's team sheet").
 - At a deadline: the mid-season window's last week (`WindowClosing`), a bid for one of the user's players
   (`BidReceived`, which lapses with the window) and contracts about to run out (`ContractsExpiring`).
 - At the season's end, once its last week is played (`SeasonPlayed`), so that the hub shows the last results and the

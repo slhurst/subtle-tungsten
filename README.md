@@ -241,10 +241,12 @@ The Squad page lists your players with their contracts, form, tiredness, injury-
 can get the day off, with each player's career figures, season by season, who has got them out and whom they've got out (see
 `docs/head-to-head.md`), their morale (leaving out, underpaying or de-captaining players unsettles them; see
 `docs/dressing-room.md`), and the means to renew, release (paying half the wages left on
-the contract in severance, shown before you confirm), lend and recall. Before a
-fixture, Pick your side lets you choose the XI in batting order, the wicketkeeper and the reserves from those fit and
-free (at most two overseas players), starting from the selectors' choice, and with the pitch report and forecast for the match; the side you pick is the one your match is
-played with, or simulated with. Either way it carries its tiredness from earlier matches into the match, and a
+the contract in severance, shown before you confirm), lend and recall. Before each
+match you confirm your side on its team sheet: the XI in batting order, the wicketkeeper, the captain and the reserves
+from those fit and free (at most two overseas players), starting from the selectors' side or your last side in the
+match's format, as you prefer, with whoever can't play replaced, the ratings and figures that matter in the format,
+and the pitch report and forecast for the match. The side you confirm is the one your match is played with, or
+simulated with. Either way it carries its tiredness from earlier matches into the match, and a
 bowler may be injured in it: they bat on if they can but bowl no more in the match, and are out for a spell after it.
 The Market page searches the players of the League and the free agents, takes your
 offers (a fee to their club, then terms to the player, each of which can be countered), arranges loans, and shows the

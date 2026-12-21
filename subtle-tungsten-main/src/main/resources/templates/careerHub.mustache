@@ -87,8 +87,14 @@
                 <p class="mb-1">Your fixture: <strong>{{description}}</strong> ({{format}}), week {{week}}.</p>
                 {{#detail}}<p class="mb-3 text-body-secondary" id="fixtureDetail">{{venue}}. {{#opponentHref}}<a href="{{opponentHref}}">{{opponent}}</a>{{/opponentHref}}{{^opponentHref}}{{opponent}}{{/opponentHref}}{{#opponentStanding}}: {{opponentStanding}}{{/opponentStanding}}.</p>{{/detail}}
                 {{#reserveDay}}<p class="mb-3" id="reserveDay">Rain washed out the first attempt, so it's played again on the reserve day.</p>{{/reserveDay}}
+                {{! Every match is played with a side the user has confirmed, so until they have the team sheet is the way on }}
+                {{^picked}}
+                <p class="mb-2" id="pickFirst">Choose your side for this match before it's played or simulated. The team sheet starts from the selectors' side or your last {{format}} side, as you prefer.</p>
+                <a class="btn btn-primary" id="pickSide" href="/career/squad/pick?fixtureId={{id}}">Pick your side</a>
+                {{/picked}}
+                {{#picked}}
+                <p class="mb-2" id="sidePicked">Your side is picked. <a href="/career/squad/pick?fixtureId={{id}}" id="pickSide">Change it</a></p>
                 <div class="d-flex gap-2 flex-wrap">
-                    <a class="btn btn-outline-primary" id="pickSide" href="/career/squad/pick?fixtureId={{id}}">Pick your side</a>
                     <form action="/career/play" method="post">
                         <input type="hidden" name="fixtureId" value="{{id}}">
                         <button type="submit" id="playFixture" class="btn btn-primary" data-busy="Setting up the match…">Play it</button>
@@ -98,6 +104,7 @@
                         <button type="submit" id="simulateFixture" class="btn btn-outline-primary" data-busy="Simulating…">Have it simulated</button>
                     </form>
                 </div>
+                {{/picked}}
                 {{/ownFixture}}
                 {{#awaiting}}
                 <p class="mb-3">You are playing <strong>{{awaitingDescription}}</strong>. The world waits for it to finish.</p>

@@ -78,9 +78,10 @@ public class CareerHubController {
      *
      * @param week   when it's played
      * @param detail where, against whom and how they stand
+     * @param picked whether the user has confirmed a side for it, without which it can't be played or simulated
      */
     public record OwnFixtureView(long id, String description, String format, boolean reserveDay, int week,
-                                 HubDashboard.FixtureDetail detail) {
+                                 HubDashboard.FixtureDetail detail, boolean picked) {
     }
 
     /**
@@ -224,7 +225,7 @@ public class CareerHubController {
                 club.isPresent() ? standing(career, names, club.getAsInt()) : null,
                 club.isPresent() ? ClubPages.business(career, names) : null,
                 club.isPresent() ? null : jobs(career, names),
-                pending.map(decision -> ownFixture(decision, names, career)).orElse(null),
+                pending.map(decision -> ownFixture(decision, names, career, squad)).orElse(null),
                 pending.map(decision -> awaiting(decision, names)).orElse(null),
                 MoneyAlerts.section(whole), celebrations(whole),
                 club.isPresent() ? latest(career, names, club.getAsInt(), since) : null,
@@ -361,7 +362,7 @@ public class CareerHubController {
                 career.competition().divisions().get(vacancy.clubId()).label(), vacancy.userApplied());
     }
 
-    private static OwnFixtureView ownFixture(Decision decision, Clubs names, Career career) {
+    private static OwnFixtureView ownFixture(Decision decision, Clubs names, Career career, SquadDesk squad) {
         if (decision instanceof Decision.OwnFixture own) {
             Fixture fixture = own.fixture();
             // One already decided on is only asked about again for its reserve day
@@ -369,7 +370,8 @@ public class CareerHubController {
             return new OwnFixtureView(fixture.id(), names.describe(fixture),
                     fixture.format().name().replace('_', ' ').toLowerCase(), reserveDay, fixture.week(),
                     career.userClub().isPresent() && fixture.involves(career.userClub().getAsInt())
-                            ? HubDashboard.detail(career, names, fixture, career.userClub().getAsInt()) : null);
+                            ? HubDashboard.detail(career, names, fixture, career.userClub().getAsInt()) : null,
+                    !needsSide(career, squad, fixture.id()));
         }
         return null;
     }
@@ -400,7 +402,7 @@ public class CareerHubController {
     /**
      * @return the destination, telling the hub where the career was, if it's where the browser is going
      */
-    private static String since(String destination, String from) {
+    static String since(String destination, String from) {
         return destination.equals("redirect:/career") && from != null ? destination + "?from=" + from : destination;
     }
 
@@ -411,6 +413,9 @@ public class CareerHubController {
     public ModelAndView play(@RequestParam("fixtureId") long fixtureId, HttpServletRequest request,
                              HttpServletResponse response) {
         UUID clientId = clientSession.clientId(request, response);
+        if (needsSide(clientId, fixtureId)) {
+            return new ModelAndView(teamSheet(fixtureId));
+        }
         try {
             long matchId = careers.playOwn(clientId, fixtureId);
             return new ModelAndView("redirect:/match?matchId=" + matchId);
@@ -439,12 +444,45 @@ public class CareerHubController {
     public ModelAndView simulate(@RequestParam("fixtureId") long fixtureId, HttpServletRequest request,
                                  HttpServletResponse response) {
         UUID clientId = clientSession.clientId(request, response);
+        if (needsSide(clientId, fixtureId)) {
+            return new ModelAndView(teamSheet(fixtureId));
+        }
         String from = careers.career(clientId).map(c -> c.season() + "-" + c.week()).orElse(null);
         try {
             // The week is played at once, so the browser goes where Continue would, where the hub has the result
             return new ModelAndView(since(CareerArrivals.destination(careers.simulateOwn(clientId, fixtureId)), from));
         } catch (IllegalStateException | IllegalArgumentException e) {
             throw Refusals.conflict(e);
+        }
+    }
+
+    /**
+     * @return where the browser goes to pick the side for a fixture
+     */
+    static String teamSheet(long fixtureId) {
+        return "redirect:/career/squad/pick?fixtureId=" + fixtureId;
+    }
+
+    private boolean needsSide(UUID clientId, long fixtureId) {
+        return careers.career(clientId).map(WomensSeason::forUser).map(c -> needsSide(c, squad, fixtureId))
+                .orElse(false);
+    }
+
+    /**
+     * Every match of the user's is played with a side they have confirmed on its team sheet. One already started,
+     * simulated or waiting for its reserve day has had its side, and anything that isn't the user's fixture is left
+     * for playing or simulating it to refuse.
+     *
+     * @return whether the user must confirm a side for the fixture before it's played or simulated
+     */
+    static boolean needsSide(Career career, SquadDesk squad, long fixtureId) {
+        if (career.userClub().isEmpty() || career.own().stream().anyMatch(o -> o.fixtureId() == fixtureId)) {
+            return false;
+        }
+        try {
+            return squad.picked(career, squad.upcoming(career, fixtureId)).isEmpty();
+        } catch (IllegalArgumentException e) {
+            return false;
         }
     }
 
