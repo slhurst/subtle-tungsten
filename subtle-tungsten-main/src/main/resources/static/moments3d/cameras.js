@@ -91,7 +91,7 @@ export const CAMERAS = {
     },
     // The ball-tracking picture: from high behind the bowler's stumps as the ball sets off, coming down to just
     // above the height of the stumps (0.71m), and nearly in line with them, as it gets to the striker. From that
-    // height anything higher than the stumps looks higher than them however near or far it is, whereas from higher
+    // height a ball that is higher than the stumps where it reaches them looks higher, whereas from higher
     // up a ball passing over the top, with the pad struck in front of them, looked as if it would hit them; and from
     // nearly in line, a ball outside the line of the stumps looks outside it
     TRACKING: function (view, ball) {
