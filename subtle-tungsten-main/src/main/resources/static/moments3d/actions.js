@@ -365,6 +365,11 @@ function towards(from, to) {
     return Math.atan2(to.x - from.x, to.z - from.z);
 }
 
+// How far a keeper turns, in radians, to watch a ball: feet, shoulders and head in turn
+const KEEPER_FEET_TURN = .3;
+const KEEPER_SHOULDERS_TURN = .5;
+const KEEPER_HEAD_TURN = 1.2;
+
 // A fielder watches the striker until the ball is hit and the ball after that, waits low when close to the bat,
 // runs as its track has it, and goes to a catch the script gives it. The keeper is one who starts crouched
 export function poseFielder(figure, playing, actor, t, ball) {
@@ -374,11 +379,18 @@ export function poseFielder(figure, playing, actor, t, ball) {
     const striker = playing.tracks.striker ? along(playing.tracks.striker, t) : { x: 0, z: CREASE_Z };
     let rest = towards(here, striker);
     const hit = playing.cues.BAT;
+    let watched = 0;
     if (ball && hit) {
         // Not a ball that is on top of the fielder, which has no way to look
         const watching = smooth(hit.t, hit.t + 400, t) * smooth(.6, 2.5, Math.hypot(ball.x - here.x, ball.z - here.z));
-        rest += turn(rest, towards(here, ball)) * watching;
+        watched = turn(rest, towards(here, ball)) * watching;
     }
+    // A keeper stays square to the stumps in their crouch, and watches a ball go past to the slips over their
+    // shoulder: the feet turn a little, the shoulders more and the head the rest
+    const feet = keeper ? clamp(watched, -KEEPER_FEET_TURN, KEEPER_FEET_TURN) : watched;
+    const shoulders = clamp(watched - feet, -KEEPER_SHOULDERS_TURN, KEEPER_SHOULDERS_TURN);
+    const head = clamp(watched - feet - shoulders, -KEEPER_HEAD_TURN, KEEPER_HEAD_TURN);
+    rest += feet;
     const appeal = appealing(playing, t);
     if (appeal > 0 && keeper) {
         // The keeper appeals to the umpire whose answer it is
@@ -390,6 +402,9 @@ export function poseFielder(figure, playing, actor, t, ball) {
     if (keeper) {
         const rises = playing.cues.PITCH ? playing.cues.PITCH.t : playing.released + 200;
         made = mix(CROUCHED, CLOSE, smooth(rises - 100, rises + 250, t));
+    }
+    if (shoulders || head) {
+        made = Object.assign({}, made, { twist: made.twist + shoulders, look: made.look + head });
     }
     const run = smooth(.6, 5, motion.speed);
     made = mix(made, running(motion.gone / 2.5 * 2 * Math.PI, run), smooth(0, .35, run));
