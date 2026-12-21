@@ -331,8 +331,11 @@ The script is what the Java and the JavaScript agree on, so its shape is fixed h
   out that stands, and the verdict is put up over the picture. A `TRACKING` shot hides the figures and the ground
   and draws the pitch with the strip between the wickets picked out, the real path in red and the projected one in
   blue, marks where the ball pitched, struck and reached the stumps, and a panel of the three judgements (red where
-  the batter is still out, green where saved, amber for umpire's call), each appearing as the ball gets there. The
-  panel and the verdict are HTML over the canvas, hidden from screen readers as the canvas is.
+  the batter is still out, green where saved, amber for umpire's call), each appearing as the ball gets there. Its
+  camera comes down from high behind the bowler to just above the stumps' height, nearly in line with them, as the
+  ball reaches the striker. From there a ball higher than the stumps where it reaches them, or outside their line, looks it: from
+  higher up, a ball passing over the top with the pad struck in front of the stumps looked as if it would hit them.
+  The panel and the verdict are HTML over the canvas, hidden from screen readers as the canvas is.
 - **Where.** In the ground picture's panel, which it covers while it plays, with a button to make it full-window
   (Escape leaves it). Where the picture is hidden, as it starts on a narrow screen, it opens over the scoreboard
   instead. `moments.js` (`createMoments`) puts it there, and fetches the stage on the first moment.

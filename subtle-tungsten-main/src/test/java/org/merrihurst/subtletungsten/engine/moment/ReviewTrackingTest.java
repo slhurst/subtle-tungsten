@@ -19,7 +19,10 @@ import org.merrihurst.subtletungsten.model.pitch.Bounce;
 import org.merrihurst.subtletungsten.model.pitch.PitchSpot;
 import org.merrihurst.subtletungsten.model.pitch.Trajectory;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
+import org.merrihurst.subtletungsten.model.players.BowlingArm;
+import org.merrihurst.subtletungsten.model.players.BowlingStyle;
 import org.merrihurst.subtletungsten.model.players.Player;
+import org.merrihurst.subtletungsten.model.players.Players;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -124,6 +127,22 @@ class ReviewTrackingTest {
             return Verdict.NOT_OUT;
         }
         return struck > HALF_STUMPS_M || outside > 0 ? tracking.decision() : Verdict.OUT;
+    }
+
+    /**
+     * A short ball from a saved match that struck the pad high, given not out and reviewed. The page's camera once made
+     * it look as if it went on to hit the stumps, so this pins what the script says: that it passed over the top.
+     */
+    @Test
+    void aShortBallStruckHighIsShownGoingOverTheStumps() {
+        Player bowler = Players.named("Barnaby Hardy").bowling(90, BowlingArm.LEFT, BowlingStyle.MEDIUM_FAST, 81)
+                .build();
+        Trajectory trajectory = new Trajectory(Angle.OVER_THE_WICKET, new PitchSpot(10.571, 0),
+                new PitchSpot(11.44, -7.58), 0, -10.87, Bounce.TRUE);
+        Tracking tracking = script(lbw(false, false, 18, trajectory), bowler).tracking();
+        assertEquals(Judgement.MISSING, tracking.wickets());
+        assertEquals(Verdict.NOT_OUT, tracking.verdict());
+        assertTrue(atStumps(tracking).y() > STUMPS_HIGH_M + BALL_RADIUS_M, "over the top at " + atStumps(tracking));
     }
 
     @Test

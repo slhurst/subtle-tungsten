@@ -89,13 +89,16 @@ export const CAMERAS = {
             at: [ball.x * .75, 0, ball.z * .75], fov: 34
         };
     },
-    // The ball-tracking picture: from high behind the bowler's stumps as the ball sets off, coming down and round
-    // to beside the pitch as it gets to the striker, so that both its line and its height at the stumps can be seen
+    // The ball-tracking picture: from high behind the bowler's stumps as the ball sets off, coming down to just
+    // above the height of the stumps (0.71m), and nearly in line with them, as it gets to the striker. From that
+    // height a ball that is higher than the stumps where it reaches them looks higher, whereas from higher
+    // up a ball passing over the top, with the pad struck in front of them, looked as if it would hit them; and from
+    // nearly in line, a ball outside the line of the stumps looks outside it
     TRACKING: function (view, ball) {
         const gone = smooth(-6, STUMPS_Z - 1.5, ball.z);
         return {
-            from: lerp3([view.off * .8, 7, -21], [view.off * 2.1, 2.4, .6], gone),
-            at: lerp3([0, 0, 3.5], [0, .3, STUMPS_Z - 1.7], gone), fov: lerp(21, 17, gone)
+            from: lerp3([view.off * .8, 7, -21], [view.off * .5, .82, STUMPS_Z - 7.5], gone),
+            at: lerp3([0, 0, 3.5], [0, .45, STUMPS_Z], gone), fov: lerp(21, 17, gone)
         };
     }
 };
