@@ -54,6 +54,22 @@ class WageBudgetTest {
                 .wageBudget());
     }
 
+    @Test
+    void aRaiseOfAClubTheUserHasLeftIsKeptSoFarAsItsBankCouldPayForIt() {
+        Career career = Worlds.founded();
+        PreSeasonTargets targets = new PreSeasonTargets(Worlds.CLUBS);
+        int other = career.competition().divisions().keySet().stream()
+                .filter(id -> id != career.userClub().orElseThrow()
+                        && career.money().finances().get(id).balance() > 0).findFirst().orElseThrow();
+        long fresh = targets.apply(career, new ArrayList<>()).management().targetsFor(other).orElseThrow().wageBudget();
+        long balance = career.money().finances().get(other).balance();
+        List<SeasonTargets> raised = career.management().targets().stream()
+                .map(t -> t.clubId() == other ? new SeasonTargets(other, 1, t.cupRound(), fresh * 3, 2) : t).toList();
+        Career set = career.withManagement(JobMarket.withTargets(career.management(), raised));
+        assertEquals(Math.min(fresh * 3, fresh + balance / 2),
+                targets.apply(set, new ArrayList<>()).management().targetsFor(other).orElseThrow().wageBudget());
+    }
+
     private static Career withKentsBudget(Career career, long budget, int raisedIn) {
         int kent = career.userClub().orElseThrow();
         List<SeasonTargets> targets = career.management().targets().stream()

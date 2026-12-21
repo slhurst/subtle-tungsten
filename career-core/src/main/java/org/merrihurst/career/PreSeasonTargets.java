@@ -70,7 +70,8 @@ final class PreSeasonTargets implements PreSeasonStep {
         outlooks.sort(java.util.Comparator.comparingInt(ClubOutlook::clubId));
         List<SeasonTargets> targets = new ArrayList<>(Board.setTargets(outlooks, career.sport().squads()));
         targets.addAll(womensTargets(career, repository));
-        List<SeasonTargets> kept = targets.stream().map(fresh -> kept(career, fresh, spring(career))).toList();
+        OptionalLong spring = spring(career);
+        List<SeasonTargets> kept = targets.stream().map(fresh -> kept(career, fresh, spring)).toList();
         return career.withManagement(JobMarket.withTargets(career.management(), kept));
     }
 
