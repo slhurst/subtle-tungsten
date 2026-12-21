@@ -116,6 +116,8 @@ class ClubPagesTest {
         assertTrue(pick.contains("title=\"Batting rating\"") && pick.contains("Career, ")
                 && pick.contains("HB, "), "the pick shows what each player is and has done");
         assertTrue(pick.contains("<span title=\"Captains\">&#10003;</span>"), "the selectors name a captain");
+        assertTrue(pick.contains("title=\"Management/tactics\">Captaincy</th>"),
+                "how well each would captain has a column of its own, so the captain's mark doesn't push it along");
         String picking = post("/career/squad/pick", "fixtureId=" + fixture + "&action=suggest").body();
         assertTrue(picking.contains("You are picking"));
         assertTrue(Pattern.compile("type=\"radio\" name=\"captain\" value=\"\\d+\" checked").matcher(picking).find(),
