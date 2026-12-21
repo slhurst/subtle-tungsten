@@ -99,6 +99,27 @@ public interface StatBook {
     String speciality(LeaguePlayer player);
 
     /**
+     * How a player goes about their game, short enough for a squad's table, with the words it stands for to explain
+     * it: cricket's batting hand and bowling, such as "RHB RFM" for a right-handed batter who bowls right-arm
+     * fast-medium.
+     *
+     * @param brief what the table shows
+     * @param full  what it stands for, in words
+     */
+    record Style(String brief, String full) {
+        public Style {
+            Objects.requireNonNull(brief, "brief");
+            Objects.requireNonNull(full, "full");
+        }
+    }
+
+    /**
+     * @return how the player goes about their game, or {@code null} if the sport tells its players apart by nothing
+     * but their ratings
+     */
+    Style style(LeaguePlayer player);
+
+    /**
      * A part a player plays in a side, worked out from their ratings, as the pages show it and the market searches by
      * it: cricket's keepers, batters, all-rounders and bowlers, or a motorsport's one kind of driver.
      *

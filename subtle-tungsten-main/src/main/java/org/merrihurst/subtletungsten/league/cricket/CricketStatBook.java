@@ -7,11 +7,16 @@ import org.merrihurst.career.model.PlayerPerformance;
 import org.merrihurst.career.sport.StatBook;
 import org.merrihurst.career.squad.CareerLine;
 import org.merrihurst.subtletungsten.league.cricket.records.PlayerOfTheMatch;
+import org.merrihurst.subtletungsten.model.players.BattingHand;
+import org.merrihurst.subtletungsten.model.players.BowlingArm;
+import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
+import org.merrihurst.subtletungsten.model.players.BowlingStyle;
 import org.merrihurst.subtletungsten.model.players.Player;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.OptionalInt;
 
@@ -83,6 +88,31 @@ public final class CricketStatBook implements StatBook {
     @Override
     public String speciality(LeaguePlayer player) {
         return Cricketer.player(player).wicketkeeper() ? "wicketkeeper" : null;
+    }
+
+    /**
+     * @return the hand they bat with and how they bowl, as a scorecard's notes write them: "RHB RFM", "LHB SLA". A
+     * left-arm wrist spinner is "LWS", the name the game now gives what was called the chinaman
+     */
+    @Override
+    public Style style(LeaguePlayer player) {
+        Player cricketer = Cricketer.player(player);
+        BattingHand hand = cricketer.battingAttributes().hand();
+        BowlingAttributes bowling = cricketer.bowlingAttributes();
+        return new Style((hand == BattingHand.LEFT ? "LHB" : "RHB") + " " + bowling(bowling.arm(), bowling.style()),
+                hand.description() + " batter, " + bowling.bowlingType().toLowerCase(Locale.ROOT));
+    }
+
+    private static String bowling(BowlingArm arm, BowlingStyle style) {
+        String side = arm == BowlingArm.LEFT ? "L" : "R";
+        return switch (style) {
+            case FAST -> side + "F";
+            case FAST_MEDIUM -> side + "FM";
+            case MEDIUM_FAST -> side + "MF";
+            case MEDIUM -> side + "M";
+            case FINGER_SPIN -> arm == BowlingArm.LEFT ? "SLA" : "OB";
+            case WRIST_SPIN -> arm == BowlingArm.LEFT ? "LWS" : "LB";
+        };
     }
 
     /**

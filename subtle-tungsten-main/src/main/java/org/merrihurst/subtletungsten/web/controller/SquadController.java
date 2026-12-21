@@ -69,9 +69,10 @@ public class SquadController {
     /**
      * A player of the squad, as a row.
      *
+     * @param style how they go about their game, in brief, or {@code null} if the sport doesn't say
      * @param brief their figures in brief, after the matches they've played, in the sport's columns
      */
-    public record PlayerRow(int id, String name, String role, int age, String nationality, boolean overseas, int ability,
+    public record PlayerRow(int id, String name, String role, StatBook.Style style, int age, String nationality, boolean overseas, int ability,
                             List<StatBook.Rated> ratings, String contract, boolean fullTime, boolean expiring, boolean borrowed, boolean lentOut,
                             String form, String confidence, String morale, String tiredness, String risk, String status,
                             boolean unavailable, String matches, List<StatBook.Cell> brief, int expires) {
@@ -241,7 +242,7 @@ public class SquadController {
                 : !r.available() ? "At work" : "Fit";
         String contract = (r.contract().fullTime() ? "Full-time" : "Part-time") + " to " + r.contract().expirySeason()
                 + ", " + CareerPages.pounds(r.contract().annualWage()) + " a year";
-        return new PlayerRow(p.id(), p.name(), r.role().label(), p.age(), p.nationality(),
+        return new PlayerRow(p.id(), p.name(), r.role().label(), career.sport().statBook().style(p), p.age(), p.nationality(),
                 p.overseas(), r.ability(), career.sport().statBook().rate(p), contract, r.contract().fullTime(),
                 r.expiring(), r.borrowed(), lentOut,
                 String.format("%+d", r.form()), r.confidence(), morale(career, p.id()), r.tiredness(), r.risk().label(), status, !r.pickable(),

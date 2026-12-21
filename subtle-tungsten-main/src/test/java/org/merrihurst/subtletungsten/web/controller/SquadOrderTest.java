@@ -58,6 +58,11 @@ class SquadOrderTest {
         }
 
         @Override
+        public Style style(LeaguePlayer player) {
+            throw new UnsupportedOperationException("the rows are made up here");
+        }
+
+        @Override
         public List<String> summary(LeaguePlayer player) {
             throw new UnsupportedOperationException("the rows are made up here");
         }
@@ -115,7 +120,7 @@ class SquadOrderTest {
 
     private static SquadController.PlayerRow row(String name, int age, int ability, String form, int expires,
                                                  int pace, int craft) {
-        return new SquadController.PlayerRow(1, name, "Batter", age, "England", false, ability,
+        return new SquadController.PlayerRow(1, name, "Batter", null, age, "England", false, ability,
                 List.of(new Rated(PACE, pace), new Rated(CRAFT, craft)),
                 "Full-time to " + expires, true, false, false, false, form, "Steady", "Settled", "Fresh", "Low", "Fit", false, "0",
                 List.of(), expires);
@@ -154,7 +159,7 @@ class SquadOrderTest {
 
     @Test
     void aRatingIsFoundByItsKeyWhereverTheRowListsIt() {
-        SquadController.PlayerRow listedTheOtherWay = new SquadController.PlayerRow(1, "Dale", "Batter", 30, "England",
+        SquadController.PlayerRow listedTheOtherWay = new SquadController.PlayerRow(1, "Dale", "Batter", null, 30, "England",
                 false, 50, List.of(new Rated(CRAFT, 90), new Rated(PACE, 20)), "Full-time to 2028", true, false, false,
                 false, "+0", "Steady", "Settled", "Fresh", "Low", "Fit", false, "0", List.of(), 2028);
         assertEquals(List.of("Ames", "Bains", "Cole", "Dale"),
