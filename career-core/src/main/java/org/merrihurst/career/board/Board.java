@@ -106,7 +106,9 @@ public final class Board {
 
     /**
      * The user's board doesn't cut the wage budget of a club whose books are forecast to be in credit when the coming
-     * winter is over: a manager who has kept the club solvent shouldn't find they may pay less than last season.
+     * winter is over: a manager who has kept the club solvent shouldn't find they may pay less than last season. Any
+     * credit at all is enough, so the budget only rises while the books stay in credit, however its income falls; it
+     * comes down once the forecast does, as the wages the user agrees to are theirs to keep within it.
      *
      * @param last   the club's targets for the season just ended, if its board set any
      * @param spring the balance the club's books forecast after the winter, with its wages as they are
