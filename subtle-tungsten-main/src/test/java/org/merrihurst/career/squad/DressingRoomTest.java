@@ -33,7 +33,7 @@ class DressingRoomTest {
 
     private static DressingRoom matches(DressingRoom room, int count) {
         for (int i = 0; i < count; i++) {
-            room = room.afterFixture(squad(), FIRST_ELEVEN, Set.of(), null, CricketSport.SQUADS).afterWeek(squad());
+            room = room.afterFixture(squad(), FIRST_ELEVEN, Set.of(), null, CricketSport.SQUADS).afterWeek(squad(), 1);
         }
         return room;
     }
@@ -91,10 +91,75 @@ class DressingRoomTest {
         assertFalse(DressingRoom.underpaid(squad.get(6), squad));
         DressingRoom room = DressingRoom.EMPTY;
         for (int week = 0; week < 20; week++) {
-            room = room.afterWeek(squad);
+            room = room.afterWeek(squad, 1);
         }
         assertTrue(room.wantsAway(1));
         assertEquals(DressingRoom.Grievance.UNDERPAID, room.mood(1).grievance());
+    }
+
+    /** Player 1 on 30,000 beside four peers on 50,000, so paid under 70% of their middle wage. */
+    private static List<DressingRoom.Member> underpaidSquad(long peersWage) {
+        List<DressingRoom.Member> squad = new ArrayList<>();
+        squad.add(member(1, 27, 70, 30_000));
+        for (int id = 3; id <= 6; id++) {
+            squad.add(member(id, 27, 71, peersWage));
+        }
+        return squad;
+    }
+
+    private static DressingRoom weeks(DressingRoom room, List<DressingRoom.Member> squad, int season, int count) {
+        for (int week = 0; week < count; week++) {
+            room = room.afterWeek(squad, season);
+        }
+        return room;
+    }
+
+    @Test
+    void aPlayerWhoHasJustSignedDoesntResentTheWageForThatSeason() {
+        List<DressingRoom.Member> squad = underpaidSquad(50_000);
+        DressingRoom signed = DressingRoom.EMPTY.signed(squad.getFirst(), squad, 1);
+        DressingRoom season = weeks(signed, squad, 1, 20);
+        assertEquals(0, season.mood(1).value());
+        assertTrue(season.signings().containsKey(1), "the grace lasts the season");
+        DressingRoom next = weeks(season.afterWinter(), squad, 2, 1);
+        assertFalse(next.signings().containsKey(1), "and is forgotten once it's over");
+        assertEquals(DressingRoom.Grievance.UNDERPAID, next.mood(1).grievance());
+    }
+
+    @Test
+    void aSigningAtTheSeasonsEndCoversTheNextSeason() {
+        List<DressingRoom.Member> squad = underpaidSquad(50_000);
+        DressingRoom room = weeks(DressingRoom.EMPTY.signed(squad.getFirst(), squad, 2), squad, 1, 2).afterWinter();
+        assertEquals(0, weeks(room, squad, 2, 20).mood(1).value());
+    }
+
+    @Test
+    void peersPaidMuchMoreAfterASigningEndTheGrace() {
+        List<DressingRoom.Member> squad = underpaidSquad(50_000);
+        DressingRoom signed = DressingRoom.EMPTY.signed(squad.getFirst(), squad, 1);
+        assertEquals(0, weeks(signed, underpaidSquad(60_000), 1, 5).mood(1).value(), "a little more is borne");
+        DressingRoom room = weeks(signed, underpaidSquad(70_000), 1, 5);
+        assertEquals(DressingRoom.Grievance.UNDERPAID, room.mood(1).grievance(), "much more isn't");
+    }
+
+    @Test
+    void aPlayerSignedWithFewPeersStillMindsWhenTheyArrive() {
+        // With nobody to compare with, they bear a middle wage a quarter above the one they'd have begun to resent
+        List<DressingRoom.Member> alone = List.of(member(1, 27, 70, 35_000));
+        DressingRoom signed = DressingRoom.EMPTY.signed(alone.getFirst(), alone, 1);
+        assertEquals(62_500, signed.signings().get(1).tolerates(), 1e-6);
+        assertEquals(0, weeks(signed, underpaidSquad(60_000).stream()
+                .map(m -> m.id() == 1 ? alone.getFirst() : m).toList(), 1, 5).mood(1).value());
+        assertTrue(weeks(signed, underpaidSquad(70_000), 1, 5).mood(1).value() < 0);
+    }
+
+    @Test
+    void aLeaversSigningIsForgotten() {
+        List<DressingRoom.Member> squad = underpaidSquad(50_000);
+        DressingRoom signed = DressingRoom.EMPTY.signed(squad.getFirst(), squad, 1);
+        assertEquals(Map.of(), signed.afterWeek(squad.subList(1, squad.size()), 1).signings());
+        assertEquals(signed.signings(), signed.afterFixture(squad, Set.of(1), Set.of(), 1, CricketSport.SQUADS)
+                .appointed(3, Set.of(1, 3)).signings(), "nothing else touches them");
     }
 
     @Test
@@ -146,7 +211,7 @@ class DressingRoomTest {
         assertEquals(-0.4, wintered.mood(1).value(), 1e-9);
         assertTrue(wintered.wantsAway(1));
         assertFalse(wintered.afterWinter().wantsAway(1));
-        assertEquals(Map.of(), room.afterWeek(List.of()).moods());
+        assertEquals(Map.of(), room.afterWeek(List.of(), 1).moods());
     }
 
     @Test

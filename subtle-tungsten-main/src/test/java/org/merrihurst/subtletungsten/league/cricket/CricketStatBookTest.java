@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.league.cricket;
 
 import org.junit.jupiter.api.Test;
 import org.merrihurst.career.model.LeaguePlayer;
+import org.merrihurst.career.sport.StatBook;
 import org.merrihurst.career.sport.StatBook.Cell;
 import org.merrihurst.career.sport.StatBook.Kind;
 import org.merrihurst.career.sport.StatBook.Part;
@@ -12,6 +13,8 @@ import org.merrihurst.career.squad.SquadFixtures;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
 import org.merrihurst.subtletungsten.model.players.BowlingArm;
+import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
+import org.merrihurst.subtletungsten.model.players.BowlingDetail;
 import org.merrihurst.subtletungsten.model.players.BowlingStyle;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Players;
@@ -64,6 +67,39 @@ class CricketStatBookTest {
         LeaguePlayer bowler = SquadFixtures.player(3, 20, 60, BowlingStyle.FAST_MEDIUM, false, 24, false);
         assertEquals(null, CricketStatBook.INSTANCE.speciality(bowler));
         assertEquals(3, CricketStatBook.INSTANCE.summary(bowler).size());
+    }
+
+    @Test
+    void aSpinnersDetailIsTheirTurnFlightAndVariation() {
+        LeaguePlayer spinner = leaguePlayer(new Player("Spinner", new BattingAttributes(30),
+                new BowlingAttributes(60, BowlingArm.LEFT, BowlingStyle.FINGER_SPIN, 52, 64, 70)
+                        .withDetail(new BowlingDetail(0, 0, 0, 7, -3, 4))));
+        List<StatBook.Detail> details = CricketStatBook.INSTANCE.details(spinner);
+
+        assertEquals(List.of("Batting", "Bowling", "Fielding"), details.stream().map(StatBook.Detail::heading).toList());
+        assertEquals(List.of("Accuracy 64", "Turn 70", "Flight 67", "Variation 57", "Under pressure 64",
+                "Stamina 60", "Bowling at the death 60"), said(details.get(1)));
+        assertFalse(said(details.get(2)).stream().anyMatch(s -> s.startsWith("Wicketkeeping")));
+    }
+
+    @Test
+    void aSeamersDetailIsTheirMovementSwingSeamAndBounce() {
+        LeaguePlayer seamer = leaguePlayer(new Player("Seamer", new BattingAttributes(30),
+                new BowlingAttributes(60, BowlingArm.RIGHT, BowlingStyle.FAST, 88, 64, 70)
+                        .withDetail(new BowlingDetail(5, -5, 8, 0, 0, 0)), true));
+        List<StatBook.Detail> details = CricketStatBook.INSTANCE.details(seamer);
+
+        assertEquals(List.of("Accuracy 64", "Movement 70", "Swing 75", "Seam 65", "Bounce 68", "Under pressure 60",
+                "Stamina 60", "Bowling at the death 60"), said(details.get(1)));
+        assertTrue(said(details.get(2)).stream().anyMatch(s -> s.startsWith("Wicketkeeping")));
+    }
+
+    private static LeaguePlayer leaguePlayer(Player player) {
+        return new LeaguePlayer(1, new Cricketer(player), 25, "England", false, 70);
+    }
+
+    private static List<String> said(StatBook.Detail detail) {
+        return detail.ratings().stream().map(r -> r.rating().title() + " " + r.value()).toList();
     }
 
     @Test

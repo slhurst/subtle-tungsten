@@ -346,12 +346,15 @@ public class AttributeBasedBallCalculator implements BallCalculator {
         // alike, so it adds to both edges in full.
         // A bowler's movement takes wickets and their accuracy stops runs, so each counts on its own side
         double shortBall = shortBallEdge(batting, bowling, category);
+        // A seamer's bounce and a spinner's flight are only gaps, and add nothing to either edge when there are none
+        double flight = BowlerCraft.flightEdge(bowling);
         double survivalEdge = (againstStyle + approach) / 2 + batter.form() + batterLift - bowlingRating
                 - (bowling.movement() - bowling.overallRating()) * MOVEMENT_WEIGHT - NEUTRAL_EDGE + shortBall
-                + landing.survivalEdge() + delivery.setUp().survivalEdge();
+                + landing.survivalEdge() + delivery.setUp().survivalEdge()
+                - BowlerCraft.bounceEdge(bowling, category) - flight;
         double scoringEdge = (againstStyle + batting.aggressiveAbility()) / 2 + batter.form() + batterLift
                 - bowlingRating - accuracyEdge(bowling, delivery.landing()) - NEUTRAL_EDGE + shortBall
-                + landing.scoringEdge() + delivery.setUp().scoringEdge();
+                + landing.scoringEdge() + delivery.setUp().scoringEdge() + flight * BowlerCraft.FLIGHT_SCORING_SHARE;
 
         double calm = Temperament.calm(batting);
         Approach told = Approach.of(aggression, batting).times(Approach.of(delivery.reading(), batting));
@@ -360,7 +363,8 @@ public class AttributeBasedBallCalculator implements BallCalculator {
         }
         // Each of these only multiplies the factors, so the order they're applied in makes no difference
         Approach settled = odds.temperament().whenFaced(told, delivery.batterState(), calm);
-        Approach pressed = odds.pressureOdds().underPressure(settled, delivery.pressure(), calm);
+        Approach pressed = odds.pressureOdds().underPressure(settled, delivery.pressure(), calm,
+                BowlerCraft.squeeze(bowling));
         Approach collapsing = PressureOdds.inACollapse(pressed, delivery.pressure(), batting);
         Approach chosen = delivery.confidence().apply(collapsing, delivery.batterState());
         Approach field = FieldOdds.of(delivery);
@@ -493,13 +497,15 @@ public class AttributeBasedBallCalculator implements BallCalculator {
                 * (bowling.style().isSpin() ? SPIN_RATING_PER_BOUNCE_POINT : RATING_PER_BOUNCE_POINT);
         // Each term is scaled on its own, rather than their sum, so that with a factor of 1 they're added in the same
         // order as before movement counted, and the floating-point sums, and so seeded simulations, don't change
-        double movement = movementFactor(bowling);
         if (bowling.style().isSpin()) {
+            double movement = movementFactor(bowling);
             return rating + movement * (pitch.spin() - PitchAttributes.MIDWAY.spin()) * RATING_PER_SPIN_POINT
                     + movement * (bowling.turnsAwayFrom(hand) ? RATING_FOR_TURNING_AWAY : 0);
         }
-        return rating + movement * (pitch.seamMovement() - PitchAttributes.MIDWAY.seamMovement()) * RATING_PER_SEAM_POINT
-                + movement * ballAgeRating(bowling.style(), ballAge);
+        // A seamer's movement is their seam off the pitch and their swing with the new ball, which are each their
+        // movement unless they have detail of their own
+        return rating + BowlerCraft.seamFactor(bowling) * (pitch.seamMovement() - PitchAttributes.MIDWAY.seamMovement())
+                * RATING_PER_SEAM_POINT + BowlerCraft.swingFactor(bowling) * ballAgeRating(bowling.style(), ballAge);
     }
 
     /**
@@ -523,10 +529,11 @@ public class AttributeBasedBallCalculator implements BallCalculator {
 
     /**
      * Like {@link #weatherRating(BowlingStyle, Weather)}, but the sky's effect on a seamer's swing is scaled by how much
-     * they move the ball (see {@link #movementFactor}). Dew takes away everyone's grip alike.
+     * they swing the ball (see {@link BowlerCraft#swingFactor}, which is {@link #movementFactor} for a bowler with no
+     * detail of their own). Dew takes away everyone's grip alike.
      */
     public static double weatherRating(BowlingAttributes bowling, Weather weather) {
-        return weatherRating(bowling.style(), weather, movementFactor(bowling));
+        return weatherRating(bowling.style(), weather, BowlerCraft.swingFactor(bowling));
     }
 
     private static double weatherRating(BowlingStyle style, Weather weather, double movement) {

@@ -224,6 +224,8 @@ class UserMarketTest {
         assertEquals(KENT, contractOf(bought, wanted.player().id()).clubId());
         assertEquals(terms.annualWage(), contractOf(bought, wanted.player().id()).annualWage());
         assertTrue(bought.news().getFirst().text().contains("has joined you"), bought.news().getFirst().text());
+        assertEquals(java.util.Set.of(wanted.player().id()), bought.squads().dressingRoom().signings().keySet(),
+                "the dressing room remembers the wage they agreed to");
         long before = career.money().finances().get(KENT).balance();
         assertEquals(before - wanted.asking(), bought.money().finances().get(KENT).balance());
         assertTrue(bought.money().finances().get(KENT).ledger().entries().stream()
@@ -283,6 +285,8 @@ class UserMarketTest {
         assertTrue(signed.done(), signed.message());
         assertEquals(KENT, contractOf(signed.career(), free.player().id()).clubId());
         assertTrue(signed.career().news().getFirst().text().contains("free agent"));
+        assertEquals(midweek.season(), signed.career().squads().dressingRoom().signings()
+                .get(free.player().id()).season(), "the dressing room remembers the wage they agreed to");
     }
 
     @Test

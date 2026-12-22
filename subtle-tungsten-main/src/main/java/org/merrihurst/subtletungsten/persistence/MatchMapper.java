@@ -31,6 +31,7 @@ import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BattingPreference;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
+import org.merrihurst.subtletungsten.model.players.BowlingDetail;
 import org.merrihurst.subtletungsten.model.players.CaptaincyAttributes;
 import org.merrihurst.subtletungsten.model.players.FieldingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
@@ -49,6 +50,7 @@ import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedAppeal;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedBall;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedBatting;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedBowling;
+import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedBowlingDetail;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedCaptaincy;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedFeature;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedField;
@@ -111,7 +113,8 @@ public final class MatchMapper {
     private static final RulebookCaptain COMPUTER = new RulebookCaptain();
 
     /**
-     * The version of the format that's written, to be stored alongside the JSON. It, {@link #WITHOUT_PREFERENCES},
+     * The version of the format that's written, to be stored alongside the JSON. It, {@link #WITHOUT_BOWLING_DETAIL},
+     * {@link #WITHOUT_PREFERENCES},
      * {@link #WITHOUT_NEW_BALLS},
      * {@link #WITHOUT_DIFFICULTY}, {@link #WITHOUT_HISTORY}, {@link #WITHOUT_CAPTAINS},
      * {@link #WITHOUT_CONFIDENCE},
@@ -119,7 +122,14 @@ public final class MatchMapper {
      * {@link #WITHOUT_NERVES} and {@link #WITHOUT_GROUND} are the only versions read: a match saved in any other is
      * refused.
      */
-    public static final int FORMAT_VERSION = 26;
+    public static final int FORMAT_VERSION = 27;
+
+    /**
+     * The version before a bowler had finer detail (swing, seam, bounce, flight, variation and composure), whose
+     * players are read with none, as everyone then had, so a match in progress plays on as it would have. Its innings
+     * and over rows are as the current version's.
+     */
+    static final int WITHOUT_BOWLING_DETAIL = 26;
 
     /**
      * The version before players had a preference for where they bat, whose players are read as having none, as
@@ -270,7 +280,7 @@ public final class MatchMapper {
     public static Match decode(StoredMatch stored) {
         MatchRow match = switch (stored.formatVersion()) {
             case FORMAT_VERSION -> JSON.readValue(stored.json(), MatchRow.class);
-            case WITHOUT_PREFERENCES, WITHOUT_NEW_BALLS, WITHOUT_DIFFICULTY, WITHOUT_HISTORY, WITHOUT_CAPTAINS,
+            case WITHOUT_BOWLING_DETAIL, WITHOUT_PREFERENCES, WITHOUT_NEW_BALLS, WITHOUT_DIFFICULTY, WITHOUT_HISTORY, WITHOUT_CAPTAINS,
                  WITHOUT_CONFIDENCE, WITHOUT_FUMBLES, WITHOUT_RETIREMENTS, WITHOUT_FINER, WITHOUT_CATEGORY,
                  WITHOUT_NERVES, WITHOUT_GROUND ->
                     upgraded(stored.json(), stored.formatVersion());
@@ -408,6 +418,9 @@ public final class MatchMapper {
         if (player.get("bowling") instanceof ObjectNode bowling && !bowling.has("stamina")) {
             bowling.set("stamina", bowling.get("overallRating"));
             bowling.set("death", bowling.get("overallRating"));
+        }
+        if (player.get("bowling") instanceof ObjectNode bowling && !bowling.has("detail")) {
+            bowling.set("detail", JSON.valueToTree(saved(BowlingDetail.NEUTRAL)));
         }
         if (player.get("fielding") instanceof ObjectNode fielding && !fielding.has("closeCatching")) {
             fielding.set("closeCatching", fielding.get("fielding"));
@@ -580,7 +593,8 @@ public final class MatchMapper {
                         batting.runningAbility(), batting.powerAbility(), batting.shortBallAbility(),
                         batting.composure()),
                 new SavedBowling(bowling.overallRating(), bowling.arm(), bowling.style(), bowling.speedInMph(),
-                        bowling.accuracy(), bowling.movement(), bowling.stamina(), bowling.death()),
+                        bowling.accuracy(), bowling.movement(), bowling.stamina(), bowling.death(),
+                        saved(bowling.detail())),
                 player.wicketkeeper(), player.form(),
                 new SavedFielding(player.fielding().fielding(), player.fielding().keeping(),
                         player.fielding().speed(), player.fielding().closeCatching(), player.fielding().throwing()),
@@ -735,12 +749,23 @@ public final class MatchMapper {
                         batting.runningAbility(), batting.powerAbility(), batting.shortBallAbility(),
                         batting.composure()),
                 new BowlingAttributes(bowling.overallRating(), bowling.arm(), bowling.style(), bowling.speedInMph(),
-                        bowling.accuracy(), bowling.movement(), bowling.stamina(), bowling.death()),
+                        bowling.accuracy(), bowling.movement(), bowling.stamina(), bowling.death(),
+                        detail(bowling.detail())),
                 saved.wicketkeeper(), saved.form(),
                 new FieldingAttributes(saved.fielding().fielding(), saved.fielding().keeping(),
                         saved.fielding().speed(), saved.fielding().closeCatching(), saved.fielding().throwing()),
                 new CaptaincyAttributes(saved.captaincy().management(), saved.captaincy().tactics()),
                 saved.preference().toPreference());
+    }
+
+    private static SavedBowlingDetail saved(BowlingDetail detail) {
+        return new SavedBowlingDetail(detail.swing(), detail.seam(), detail.bounce(), detail.flight(),
+                detail.variation(), detail.composure());
+    }
+
+    private static BowlingDetail detail(SavedBowlingDetail saved) {
+        return new BowlingDetail(saved.swing(), saved.seam(), saved.bounce(), saved.flight(), saved.variation(),
+                saved.composure());
     }
 
     private static Innings innings(Match before, SavedInnings saved, Side batting, Side bowling) {

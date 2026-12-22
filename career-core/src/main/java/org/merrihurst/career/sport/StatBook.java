@@ -217,6 +217,27 @@ public interface StatBook {
     List<String> summary(LeaguePlayer player);
 
     /**
+     * A group of a player's ratings under a heading, as a player's page lists them in full.
+     *
+     * @param heading what they are of, such as "Batting"
+     * @param ratings the player's figure in each, in the order the page lists them
+     */
+    record Detail(String heading, List<Rated> ratings) {
+        public Detail {
+            Objects.requireNonNull(heading, "heading");
+            ratings = List.copyOf(ratings);
+        }
+    }
+
+    /**
+     * @return every rating of the player's that their page lists, beyond {@link #summary}, in groups. None unless the
+     * sport has finer ratings than its headline ones to show
+     */
+    default List<Detail> details(LeaguePlayer player) {
+        return List.of();
+    }
+
+    /**
      * @return the ratings a market searches by, each with the lowest figure the user may ask for, and which it can
      * order its results by, in the order its search offers them
      */

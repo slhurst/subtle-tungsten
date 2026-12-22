@@ -51,6 +51,11 @@ ball calculator profiles.
   and a strength, derived by `league.cricket.BattingPreferences`): `MatchMinds` finds where each came in, and the
   fit (`PlayerMind.roleFit`, `Delivery.roleFit`) is added to their ratings as form is. Everyone outside a career has
   `BattingPreference.NONE`, which plays exactly as before. `docs/batting-roles.md` has the design.
+- A bowler's finer detail (`model.players.BowlingDetail`: a seamer's swing, seam and bounce, a spinner's flight and
+  variation, and anyone's composure) is held as gaps from the ratings each is measured against, which
+  `BowlingAttributes` reads only for the kind of bowler it belongs to; `engine.ball.BowlerCraft` is what each does.
+  A bowler with none, as every static side's and every one in a save from before, plays exactly as before.
+  `docs/player-attributes.md` has the design.
 - `career.model.Difficulty` (on `Match` and `Career`) makes the computer's captain miss more of those calls, or none, and
   computer clubs judge players worse or better (`MarketJudgement`). It never touches the odds, and `NORMAL` must play
   exactly as before. `docs/difficulty.md` has the design.

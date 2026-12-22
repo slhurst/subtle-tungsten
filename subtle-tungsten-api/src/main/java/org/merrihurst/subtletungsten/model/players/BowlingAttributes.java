@@ -19,9 +19,11 @@ import java.util.Objects;
  * @param stamina       how slowly the bowler tires in a spell, from 0 to 100
  * @param death         how well the bowler bowls at the end of a limited-overs innings, from 0 to 100: yorkers,
  *                      slower balls and holding their nerve
+ * @param detail        the finer detail of their bowling, by the kind of bowler they are (see {@link BowlingDetail}).
+ *                      {@code null}, as a career saved before there was any reads, is {@link BowlingDetail#NEUTRAL}
  */
 public record BowlingAttributes(int overallRating, BowlingArm arm, BowlingStyle style, int speedInMph, int accuracy,
-                                int movement, int stamina, int death) {
+                                int movement, int stamina, int death, BowlingDetail detail) {
 
     /** Slower than the slowest spinners */
     public static final int MIN_SPEED_IN_MPH = 30;
@@ -31,6 +33,7 @@ public record BowlingAttributes(int overallRating, BowlingArm arm, BowlingStyle 
     public BowlingAttributes {
         Objects.requireNonNull(arm, "arm");
         Objects.requireNonNull(style, "style");
+        detail = Objects.requireNonNullElse(detail, BowlingDetail.NEUTRAL);
         if (speedInMph < MIN_SPEED_IN_MPH || speedInMph > MAX_SPEED_IN_MPH) {
             throw new IllegalArgumentException("speedInMph must be between " + MIN_SPEED_IN_MPH + " and "
                     + MAX_SPEED_IN_MPH + ": " + speedInMph);
@@ -39,6 +42,14 @@ public record BowlingAttributes(int overallRating, BowlingArm arm, BowlingStyle 
             throw new IllegalArgumentException("accuracy, movement, stamina and death must be between 0 and 100: "
                     + accuracy + ", " + movement + ", " + stamina + ", " + death);
         }
+    }
+
+    /**
+     * A bowler with no finer detail of their own, who bowls as everyone did before there was any.
+     */
+    public BowlingAttributes(int overallRating, BowlingArm arm, BowlingStyle style, int speedInMph, int accuracy,
+                             int movement, int stamina, int death) {
+        this(overallRating, arm, style, speedInMph, accuracy, movement, stamina, death, BowlingDetail.NEUTRAL);
     }
 
     /**
@@ -82,14 +93,73 @@ public record BowlingAttributes(int overallRating, BowlingArm arm, BowlingStyle 
     public BowlingAttributes atWomensSpeed() {
         int gap = style.typicalSpeedInMph() - style.typicalSpeedInMph(Category.WOMEN);
         return new BowlingAttributes(overallRating, arm, style, Math.max(MIN_SPEED_IN_MPH, speedInMph - gap), accuracy,
-                movement, stamina, death);
+                movement, stamina, death, detail);
     }
 
     /**
      * @return the same bowler, with the given stamina and death bowling
      */
     public BowlingAttributes withStaminaAndDeath(int stamina, int death) {
-        return new BowlingAttributes(overallRating, arm, style, speedInMph, accuracy, movement, stamina, death);
+        return new BowlingAttributes(overallRating, arm, style, speedInMph, accuracy, movement, stamina, death, detail);
+    }
+
+    /**
+     * @return the same bowler, with the given finer detail
+     */
+    public BowlingAttributes withDetail(BowlingDetail detail) {
+        return new BowlingAttributes(overallRating, arm, style, speedInMph, accuracy, movement, stamina, death, detail);
+    }
+
+    /**
+     * @return a seamer's swing, from 0 to 100: their movement and their {@linkplain BowlingDetail#swing() gap} from
+     * it. A spinner's is their movement, as they don't swing the ball
+     */
+    public int swing() {
+        return style.isSpin() ? movement : rating(movement + detail.swing());
+    }
+
+    /**
+     * @return a seamer's movement off the seam, from 0 to 100, as {@link #swing()} is worked out. A spinner's is their
+     * movement, which is their turn
+     */
+    public int seam() {
+        return style.isSpin() ? movement : rating(movement + detail.seam());
+    }
+
+    /**
+     * @return a seamer's bounce, from 0 to 100: their overall rating and their gap from it. A spinner's is their
+     * overall rating
+     */
+    public int bounce() {
+        return style.isSpin() ? overallRating : rating(overallRating + detail.bounce());
+    }
+
+    /**
+     * @return a spinner's flight, from 0 to 100: their overall rating and their gap from it. A seamer's is their
+     * overall rating
+     */
+    public int flight() {
+        return style.isSpin() ? rating(overallRating + detail.flight()) : overallRating;
+    }
+
+    /**
+     * @return a spinner's variation, from 0 to 100, as {@link #flight()} is worked out. A seamer's is their overall
+     * rating
+     */
+    public int variation() {
+        return style.isSpin() ? rating(overallRating + detail.variation()) : overallRating;
+    }
+
+    /**
+     * @return how well the bowler keeps their control under pressure, from 0 to 100: their overall rating and their
+     * gap from it
+     */
+    public int composure() {
+        return rating(overallRating + detail.composure());
+    }
+
+    private static int rating(int rating) {
+        return Math.clamp(rating, 0, 100);
     }
 
     /**

@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.engine;
 
 import org.merrihurst.subtletungsten.engine.ball.SetUp;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
+import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 
 import java.util.Objects;
 
@@ -21,6 +22,12 @@ public final class SetUpReader {
     /** What each point of the ability the ball tests above 50 adds to the chance, or below it takes away. */
     static final double PER_ABILITY_POINT = 0.004;
 
+    /**
+     * What each point of a spinner's variation above their overall rating takes off the chance, or below it adds, as
+     * the one that goes straight on is harder to pick from a hand that hides it.
+     */
+    static final double PER_VARIATION_POINT = 0.004;
+
     /** What a set batter adds to the chance, from having watched the bowler for a while. */
     static final double SET = 0.1;
 
@@ -39,11 +46,14 @@ public final class SetUpReader {
      *                   seam for the one that comes back, the short ball for the yorker after it, and spin for the one
      *                   that goes straight on
      * @param ballsFaced how many balls the batter has faced this innings
+     * @param bowling    the bowler's, whose {@linkplain BowlingAttributes#variation() variation} hides the ball: a gap of
+     *                   zero, as every seamer's is, changes nothing
      * @return what the batter makes of the ball: {@link SetUp#NONE} for an ordinary one
      */
-    public static SetUp read(SetUp.Kind kind, BattingAttributes batting, int ballsFaced) {
+    public static SetUp read(SetUp.Kind kind, BattingAttributes batting, int ballsFaced, BowlingAttributes bowling) {
         Objects.requireNonNull(kind, "kind");
         Objects.requireNonNull(batting, "batting");
+        Objects.requireNonNull(bowling, "bowling");
         if (kind == SetUp.Kind.NONE) {
             return SetUp.NONE;
         }
@@ -56,6 +66,11 @@ public final class SetUpReader {
         };
         double chance = BASE_CHANCE + (batting.composure() - 50) * PER_COMPOSURE_POINT
                 + (ability - 50) * PER_ABILITY_POINT + SET * Math.min(1.0, (double) ballsFaced / SET_BALLS);
+        int variation = bowling.variation() - bowling.overallRating();
+        // Left alone without a gap, so that the chance is the sum it was before variation counted
+        if (variation != 0) {
+            chance -= variation * PER_VARIATION_POINT;
+        }
         return new SetUp(kind, Math.clamp(chance, LEAST_CHANCE, 1 - LEAST_CHANCE));
     }
 }

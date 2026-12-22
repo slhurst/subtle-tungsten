@@ -197,7 +197,7 @@ class CareerMapperTest {
     @Test
     void aDressingRoomIsSaved() {
         DressingRoom room = new DressingRoom(Map.of(7, new DressingRoom.Mood(-0.7, true,
-                DressingRoom.Grievance.UNDERPAID)), 3);
+                DressingRoom.Grievance.UNDERPAID)), 3, Map.of(7, new DressingRoom.Signing(2027, 62_500)));
         Career career = Worlds.founded();
         Career read = CareerMapper.decode(CareerMapper.encode(
                 career.withSquads(career.squads().withDressingRoom(room))));

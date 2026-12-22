@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.engine;
 
 import com.google.common.collect.ImmutableList;
 import org.merrihurst.subtletungsten.engine.ball.AttributeBasedBallCalculator;
+import org.merrihurst.subtletungsten.engine.ball.BowlerCraft;
 import org.merrihurst.subtletungsten.engine.ball.Pressure;
 import org.merrihurst.subtletungsten.model.Weather;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
@@ -73,8 +74,10 @@ final class BowlerStrengths {
         if (!bowling.style().isSpin()) {
             double newness = Math.clamp(1 - ballAge / (double) AttributeBasedBallCalculator.NEW_BALL_OVERS, 0, 1);
             double swinging = stage.weather().sky() == Weather.Sky.OVERCAST ? 1 : newness;
-            preference += extraMovement * AttributeBasedBallCalculator.ballAgeRating(bowling.style(), ballAge)
-                    + swinging * (bowling.movement() - bowling.overallRating()) * SWING_PREFERENCE;
+            // The new ball and the clouds are worth what the seamer's swing makes of them
+            double extraSwing = BowlerCraft.swingFactor(bowling) - 1;
+            preference += extraSwing * AttributeBasedBallCalculator.ballAgeRating(bowling.style(), ballAge)
+                    + swinging * (bowling.swing() - bowling.overallRating()) * SWING_PREFERENCE;
         }
         if (buildPressure) {
             preference += (bowling.accuracy() - bowling.overallRating()) * PRESSURE_PREFERENCE;
