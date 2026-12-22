@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.league.cricket;
 import org.merrihurst.career.coaches.Coaching;
 import org.merrihurst.career.finance.BuildingProject;
 import org.merrihurst.career.model.LeaguePlayer;
+import org.merrihurst.career.squad.PlayerModel;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.CaptaincyAttributes;
@@ -30,10 +31,20 @@ public final class Development {
     /** Appearances that count as a full season's cricket. */
     static final int FULL_SEASON = 24;
 
+    /** A player grows as the young do from playing up to this age, and as the grown do from {@link #GROWN_BY}. */
+    static final int YOUNG_UNTIL = 21;
+
     /**
-     * What no cricket at all does for a young player's growth, against a regular's 1.2: so a regular grows three times
-     * as fast as one left out, and a half season's, which a year at an academy of the standard spending is worth,
-     * does what it did before playing time counted for more for the young.
+     * The age by which playing does for a player what it does for the grown. Between this and {@link #YOUNG_UNTIL}
+     * how much more a season's cricket does for the young tapers year by year, so no birthday halves what a season
+     * of cricket is worth.
+     */
+    static final int GROWN_BY = 26;
+
+    /**
+     * What no cricket at all does for a young player's growth, against a regular's 1.3: so a regular grows over three
+     * times as fast as one left out, and a half season's, which a year at an academy of the standard spending is
+     * worth, does what it did before playing time counted for more for the young.
      */
     static final double YOUNG_UNPLAYED = 0.4;
 
@@ -41,13 +52,32 @@ public final class Development {
     static final double YOUNG_PLAYED = 0.8;
 
     /**
-     * The same for an older player, who has less to learn from playing: from 0.6 to 1.0, as it was for everyone before
+     * The same for a grown player, who has less to learn from playing: from 0.6 to 1.0, as it was for everyone before
      * playing time counted for more for the young.
      */
     static final double UNPLAYED = 0.6;
 
-    /** What a full season's cricket adds to an older player's growth, above {@link #UNPLAYED}. */
+    /** What a full season's cricket adds to a grown player's growth, above {@link #UNPLAYED}. */
     static final double PLAYED = 0.4;
+
+    /**
+     * The appearances that make a player a regular: three quarters of a full season, so a regular is one the side
+     * picks whenever fit, and an injury or a rest or two doesn't cost them the name.
+     */
+    static final int REGULAR = FULL_SEASON * 3 / 4;
+
+    /**
+     * What being a regular adds to a young player's growth, above what their appearances bring: a youngster kept in
+     * the side learns from the run of games, not only from each, as one in and out of it doesn't. It tapers with
+     * youth as the rest does, and a grown regular gets none of it.
+     */
+    static final double REGULAR_BONUS = 0.1;
+
+    /**
+     * Fewer appearances than this are a season sat out, which the user is told slowed a young player (see
+     * {@link #playingTime}): a quarter of a full season.
+     */
+    static final int SAT_OUT = FULL_SEASON / 4;
 
     /**
      * The mean of the gap between a player's ceiling and their potential, in rating points. It's a little below
@@ -208,13 +238,44 @@ public final class Development {
     /**
      * @param age         their age after the winter
      * @param appearances the fixtures they played in the season just gone
-     * @return how much the season's cricket speeds their growth: a young player's more than an older one's, since a
-     * youngster learns most from playing, so that one left out grows more slowly and a regular more quickly. A half
-     * season's is worth what it was before, to old and young alike
+     * @return how much the season's cricket speeds their growth: a young player's more than a grown one's, since a
+     * youngster learns most from playing, so that one left out grows more slowly and a regular more quickly. The
+     * difference tapers from {@link #YOUNG_UNTIL} to {@link #GROWN_BY} (see {@link #youth}). A half season's is
+     * worth what it was before, to old and young alike
      */
     static double playing(int age, int appearances) {
         double season = Math.min(1, (double) appearances / FULL_SEASON);
-        return age <= PROMISING_UNTIL ? YOUNG_UNPLAYED + YOUNG_PLAYED * season : UNPLAYED + PLAYED * season;
+        double youth = youth(age);
+        double unplayed = UNPLAYED + (YOUNG_UNPLAYED - UNPLAYED) * youth;
+        double played = PLAYED + (YOUNG_PLAYED - PLAYED) * youth;
+        double regular = appearances >= REGULAR ? REGULAR_BONUS * youth : 0;
+        return unplayed + played * season + regular;
+    }
+
+    /**
+     * @param age their age after the winter
+     * @return how young they are as far as learning from playing goes: 1 up to {@link #YOUNG_UNTIL}, nothing from
+     * {@link #GROWN_BY}, and an even step down each year between
+     */
+    static double youth(int age) {
+        return Math.clamp((double) (GROWN_BY - age) / (GROWN_BY - YOUNG_UNTIL), 0, 1);
+    }
+
+    /**
+     * What the user is told of a player's season of cricket, after the winter: only a youngster who's at least half
+     * as young as {@link #youth} goes is told of, as only to them does playing make a difference worth the news.
+     *
+     * @param age         their age after the winter
+     * @param appearances the fixtures they played in the season just gone
+     */
+    static PlayerModel.PlayingTime playingTime(int age, int appearances) {
+        if (youth(age) < 0.5) {
+            return PlayerModel.PlayingTime.UNREMARKABLE;
+        }
+        if (appearances >= REGULAR) {
+            return PlayerModel.PlayingTime.REGULAR;
+        }
+        return appearances < SAT_OUT ? PlayerModel.PlayingTime.SAT_OUT : PlayerModel.PlayingTime.UNREMARKABLE;
     }
 
     /**

@@ -327,10 +327,22 @@ Every winter each player's abilities move towards their potential, or away from 
   Everyone else, the computer clubs' scouts (`MarketJudgement`), valuations, academies and the market's search, goes
   by the potential the pages show, so nobody knows more than the user.
 - Matches played, the club's facilities, its coaches (see "Coaches") and professional status all speed up growth.
-  Playing counts for most while young (`Development.playing`): up to 23, from 0.4 times the usual for a season
-  without a game to 1.2 for a full season's 24, so a young regular grows three times as fast as one left out; after
-  that, from 0.6 to 1.0. Half a season's, which a year at an academy of the standard spending is worth, grows anyone
-  at 0.8, as it did before playing time counted for more for the young.
+  Playing counts for most while young (`Development.playing`): up to 21, from 0.4 times the usual for a season
+  without a game to 1.2 for a full season's 24, and a regular (18 appearances or more, three quarters of a season)
+  gets 0.1 more, so a young regular grows over three times as fast as one left out. From 26, from 0.6 to 1.0, with
+  nothing for being a regular. Between 21 and 26 the difference tapers a fifth a year (`Development.youth`), so no
+  birthday halves what a season is worth. Half a season's, which a year at an academy of the standard spending is
+  worth, grows anyone at 0.8, as it did before playing time counted for more for the young. Nothing new is drawn,
+  so the winter draws as it did.
+  The user is told after the winter which of their young players (23 or under after it, where `youth` is at least
+  half) came on for regular cricket, with their ability before and after, and which grew slowly for playing fewer
+  than 6 matches (`PlayerModel.playingTime`, worded by the core's `PlayingTimeNews`, one item each, men's and
+  women's alike). A sport that keeps the default says nothing.
+  Only first-team appearances count, as they're all `PlayerCondition` counts. When 2nd XI or youth matches are
+  played, they're meant to count partly: their appearances added to the first team's at a weight of about a half
+  before `Development.playing` takes the share of a season, so a youngster in the seconds grows faster than one in
+  neither but slower than a first-team regular, and never earns the regular's bonus, which goes by first-team
+  appearances alone.
   The facilities do from 0.85 times the usual at the first standard to 1.15 at the fifth, the best ground grading asks
   for, and each standard beyond it half as much as the last, towards 1.225 (see "The stadium").
   Semi-professionals train less and grow more slowly.

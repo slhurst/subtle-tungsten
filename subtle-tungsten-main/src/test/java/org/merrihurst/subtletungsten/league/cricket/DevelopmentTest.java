@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 import org.merrihurst.career.finance.BuildingProject;
 import org.merrihurst.career.coaches.Coaching;
 import org.merrihurst.career.model.LeaguePlayer;
+import org.merrihurst.career.squad.PlayerModel;
 import org.merrihurst.career.squad.SquadFixtures;
 import org.merrihurst.subtletungsten.model.players.BowlingStyle;
 import org.merrihurst.subtletungsten.model.players.CaptaincyAttributes;
@@ -94,15 +95,49 @@ class DevelopmentTest {
 
     @Test
     void playingCountsForMoreWhileYoungAndAHalfSeasonAsBefore() {
-        int young = Development.PROMISING_UNTIL;
-        int older = Development.PROMISING_UNTIL + 1;
+        int young = Development.YOUNG_UNTIL;
+        int grown = Development.GROWN_BY;
         assertEquals(0.4, Development.playing(young, 0), 1e-9);
-        assertEquals(1.2, Development.playing(young, Development.FULL_SEASON), 1e-9);
-        assertEquals(0.6, Development.playing(older, 0), 1e-9);
-        assertEquals(1.0, Development.playing(older, Development.FULL_SEASON * 2), 1e-9);
+        assertEquals(1.3, Development.playing(young, Development.FULL_SEASON), 1e-9);
+        assertEquals(0.6, Development.playing(grown, 0), 1e-9);
+        assertEquals(1.0, Development.playing(grown, Development.FULL_SEASON * 2), 1e-9);
         // A year in an academy at the standard spending is worth half a season, which grows anyone as it did before
-        assertEquals(0.8, Development.playing(young, Development.FULL_SEASON / 2), 1e-9);
-        assertEquals(0.8, Development.playing(older, Development.FULL_SEASON / 2), 1e-9);
+        for (int age = young - 2; age <= grown + 2; age++) {
+            assertEquals(0.8, Development.playing(age, Development.FULL_SEASON / 2), 1e-9, "at " + age);
+        }
+    }
+
+    @Test
+    void whatPlayingIsWorthTapersYearByYearBetweenYoungAndGrown() {
+        double before = Development.playing(Development.YOUNG_UNTIL, Development.FULL_SEASON);
+        for (int age = Development.YOUNG_UNTIL + 1; age <= Development.GROWN_BY; age++) {
+            double now = Development.playing(age, Development.FULL_SEASON);
+            assertTrue(now < before && before - now < 0.1, age + ": " + before + " to " + now);
+            before = now;
+        }
+        assertEquals(0.5, Development.youth((Development.YOUNG_UNTIL + Development.GROWN_BY + 1) / 2), 0.1);
+    }
+
+    @Test
+    void aYoungRegularGetsMoreThanTheirAppearancesAlone() {
+        int age = Development.YOUNG_UNTIL;
+        double justShort = Development.playing(age, Development.REGULAR - 1);
+        double regular = Development.playing(age, Development.REGULAR);
+        assertEquals(0.8 / Development.FULL_SEASON + Development.REGULAR_BONUS, regular - justShort, 1e-9);
+        // A grown regular gets only what their appearances bring
+        assertEquals(0.4 / Development.FULL_SEASON, Development.playing(Development.GROWN_BY, Development.REGULAR)
+                - Development.playing(Development.GROWN_BY, Development.REGULAR - 1), 1e-9);
+    }
+
+    @Test
+    void onlyAYoungstersRegularOrSatOutSeasonIsWorthTelling() {
+        int young = Development.YOUNG_UNTIL;
+        assertEquals(PlayerModel.PlayingTime.REGULAR, Development.playingTime(young, Development.REGULAR));
+        assertEquals(PlayerModel.PlayingTime.SAT_OUT, Development.playingTime(young, Development.SAT_OUT - 1));
+        assertEquals(PlayerModel.PlayingTime.UNREMARKABLE, Development.playingTime(young, Development.SAT_OUT));
+        assertEquals(PlayerModel.PlayingTime.UNREMARKABLE,
+                Development.playingTime(Development.GROWN_BY - 1, Development.FULL_SEASON));
+        assertEquals(PlayerModel.PlayingTime.UNREMARKABLE, Development.playingTime(Development.GROWN_BY - 1, 0));
     }
 
     @Test
