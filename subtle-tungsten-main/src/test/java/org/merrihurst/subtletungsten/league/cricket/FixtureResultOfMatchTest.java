@@ -64,6 +64,40 @@ class FixtureResultOfMatchTest {
     }
 
     @Test
+    void eachInningsIsKeptWithWhereTheyBattedAndWhichInningsItWas() {
+        Match match = match(MatchType.FIFTY_OVER, innings(kent, MatchType.FIFTY_OVER, 200, 10, 40),
+                innings(essex, MatchType.FIFTY_OVER, 150, 3, 50));
+
+        FixtureResult result = simulator.resultOf(oneDay, match);
+
+        List<CricketFigures> home = result.performances().stream().limit(11).map(CricketFigures::of).toList();
+        List<CricketFigures> away = result.performances().stream().skip(11).map(CricketFigures::of).toList();
+        List<CricketFigures.Knock> kentKnocks = home.stream().flatMap(f -> f.knocks().stream()).toList();
+        // Each where they came in, one after another from the openers
+        assertEquals(java.util.stream.IntStream.rangeClosed(1, kentKnocks.size()).boxed().collect(Collectors.toSet()),
+                kentKnocks.stream().map(CricketFigures.Knock::position).collect(Collectors.toSet()));
+        assertTrue(kentKnocks.size() >= 10);
+        assertTrue(kentKnocks.stream().allMatch(k -> k.innings() == 1));
+        assertEquals(10, kentKnocks.stream().filter(CricketFigures.Knock::out).count());
+        assertTrue(away.stream().flatMap(f -> f.knocks().stream()).allMatch(k -> k.innings() == 2));
+        assertTrue(away.stream().flatMap(f -> f.spells().stream()).allMatch(s -> s.innings() == 1));
+        assertEquals(240, away.stream().flatMap(f -> f.spells().stream()).mapToInt(CricketFigures.Spell::balls).sum());
+        for (CricketFigures figures : home) {
+            assertEquals(figures.runs(), figures.knocks().stream().mapToInt(CricketFigures.Knock::runs).sum());
+            assertEquals(figures.ballsFaced(), figures.knocks().stream().mapToInt(CricketFigures.Knock::balls).sum());
+            assertEquals(figures.wickets(), figures.spells().stream().mapToInt(CricketFigures.Spell::wickets).sum());
+            assertEquals(figures.runsConceded(),
+                    figures.spells().stream().mapToInt(CricketFigures.Spell::runs).sum());
+            assertEquals(PitchType.BALANCED, figures.pitch());
+        }
+        FixtureResult kept = result.forHistory();
+        assertTrue(kept.performances().stream().map(CricketFigures::of)
+                .allMatch(f -> f.knocks().isEmpty() && f.spells().isEmpty() && f.pitch() == null));
+        assertEquals(result.performances().stream().map(CricketFigures::of).mapToInt(CricketFigures::runs).sum(),
+                kept.performances().stream().map(CricketFigures::of).mapToInt(CricketFigures::runs).sum());
+    }
+
+    @Test
     void aMatchTheUserPlayedIsSummedUpFromItsScorecards() {
         Match match = match(MatchType.FIFTY_OVER, innings(kent, MatchType.FIFTY_OVER, 200, 10, 40),
                 innings(essex, MatchType.FIFTY_OVER, 150, 3, 50));

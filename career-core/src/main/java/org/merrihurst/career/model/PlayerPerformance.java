@@ -15,6 +15,22 @@ public record PlayerPerformance(int playerId, int clubId, boolean captain, Figur
      * which is the only one that looks inside.
      */
     public interface Figures {
+
+        /**
+         * @return the figures as the history of fixtures keeps them, which is kept for good, so should leave out
+         * what's only needed while the week is played
+         */
+        default Figures forHistory() {
+            return this;
+        }
+    }
+
+    /**
+     * @return the performance as the history of fixtures keeps it (see {@link Figures#forHistory})
+     */
+    public PlayerPerformance forHistory() {
+        Figures kept = figures.forHistory();
+        return kept == figures ? this : new PlayerPerformance(playerId, clubId, captain, kept);
     }
 
     public PlayerPerformance {

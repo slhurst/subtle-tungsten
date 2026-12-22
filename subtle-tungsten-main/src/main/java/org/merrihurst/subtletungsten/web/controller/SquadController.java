@@ -37,6 +37,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.TreeMap;
 import java.util.UUID;
 
 /**
@@ -293,11 +294,13 @@ public class SquadController {
      * @param mine    whether he's under contract to the user's club, not just on loan to it
      * @param terms   what the user can do with him, if he's theirs
      * @param figureColumns the sport's columns of a line of figures, after the matches
+     * @param figures       the career's figures in each format
+     * @param competitions  the same broken down by competition, or empty where that would only repeat them
      */
     record PlayerPage(CareerPages.Menu menu, PlayerPages.Profile profile, PlayerRow player,
-                      List<StatBook.Column> figureColumns, List<Figures> figures,
+                      List<StatBook.Column> figureColumns, List<Figures> figures, List<Figures> competitions,
                       List<SeasonFigures> seasons, String message, boolean mine, Terms terms, BackLink back,
-                      PlayerPages.Rivals rivals, PlayerPages.Awards awards) {
+                      PlayerPages.Rivals rivals, PlayerPages.Awards awards, PlayerSplits.View splits) {
     }
 
     private ModelAndView playerPage(int id, String message, String from, HttpServletRequest request,
@@ -319,10 +322,11 @@ public class SquadController {
                 PlayerPages.profile(career.sport().statBook(), found.player(), found.ability()),
                 row(career, found, mine && view.lentOut().stream().anyMatch(r -> r.player().id() == id)),
                 career.sport().statBook().figureColumns(), figures(career.sport().statBook(), record),
+                competitions(career.sport().statBook(), record),
                 seasons(career.sport().statBook(), record, new Clubs(clubs, career)), message, mine,
                 mine ? terms(career, me, id) : null,
                 BackLink.of(from, new BackLink("/career/squad", "The squad")), PlayerPages.rivals(career, id),
-                        PlayerPages.awards(career, id)));
+                PlayerPages.awards(career, id), PlayerSplits.of(career, id)));
     }
 
     private Terms terms(Career career, int me, int id) {
@@ -350,17 +354,43 @@ public class SquadController {
         return choices;
     }
 
+    /**
+     * @return the career's figures in each format played, in the formats' order: every season, club and competition
+     * added up, as a career's figures are given. Formats aren't added to one another, as an average of four-day and
+     * T20 innings together says nothing of either.
+     */
     static List<Figures> figures(StatBook book, CareerRecord record) {
-        List<Figures> lines = new ArrayList<>();
+        return formats(record).stream()
+                .map(format -> figures(book, format(format), CricketLine.of(record.in(format)))).toList();
+    }
+
+    /**
+     * @return the career's figures in each competition and format, every season added up, ordered by format and then
+     * division with the cup last; or none if each format was played in only one competition, when they'd be the
+     * format's figures again
+     */
+    static List<Figures> competitions(StatBook book, CareerRecord record) {
+        Map<CompetitionFormat, List<Division>> played = new TreeMap<>();
         for (CareerRecord.Entry entry : record.entries()) {
-            String label = (entry.division() == null ? "Challenge Cup" : entry.division().label()) + ", "
-                    + format(entry.format());
-            lines.add(figures(book, label, CricketLine.of(entry.line())));
+            List<Division> divisions = played.computeIfAbsent(entry.format(), _ -> new ArrayList<>());
+            if (!divisions.contains(entry.division())) {
+                divisions.add(entry.division());
+            }
         }
-        if (lines.size() > 1) {
-            lines.add(figures(book, "Career", CricketLine.of(record.total())));
+        if (played.values().stream().allMatch(divisions -> divisions.size() == 1)) {
+            return List.of();
         }
+        List<Figures> lines = new ArrayList<>();
+        played.forEach((format, divisions) -> divisions.stream()
+                .sorted(Comparator.nullsLast(Comparator.<Division>naturalOrder()))
+                .forEach(division -> lines.add(figures(book,
+                        (division == null ? "Challenge Cup" : division.label()) + ", " + format(format),
+                        CricketLine.of(division == null ? record.inCup(format) : record.in(division, format))))));
         return lines;
+    }
+
+    private static List<CompetitionFormat> formats(CareerRecord record) {
+        return record.entries().stream().map(CareerRecord.Entry::format).distinct().sorted().toList();
     }
 
     static List<SeasonFigures> seasons(StatBook book, CareerRecord record, Clubs names) {

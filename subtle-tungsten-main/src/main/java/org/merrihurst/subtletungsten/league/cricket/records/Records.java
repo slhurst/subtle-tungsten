@@ -27,6 +27,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.OptionalInt;
+import java.util.Set;
 import java.util.function.ToIntFunction;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -70,10 +71,13 @@ public final class Records {
         Map<Integer, ?> women = career.women().divisions();
         Bests bests = career.extension(Bests.EXTENSION)
                 .after(played, side -> men.containsKey(side) || women.containsKey(side));
-        return career.withExtension(Feats.EXTENSION, new Feats(feats(career, book, fixtures, results)))
+        career = career.withExtension(Feats.EXTENSION, new Feats(feats(career, book, fixtures, results)))
                 .withExtension(RecordBook.EXTENSION, book)
                 .withExtension(Bests.EXTENSION, bests)
                 .withExtension(Matchups.EXTENSION, matchups(career, fixtures, results));
+        return career.sport().extensions().contains(Splits.EXTENSION)
+                ? career.withExtension(Splits.EXTENSION, career.extension(Splits.EXTENSION).after(fixtures, results))
+                : career;
     }
 
     /**
@@ -243,11 +247,16 @@ public final class Records {
                 .filter(p -> after.squads().records().containsKey(p.id()))
                 .collect(Collectors.toMap(LeaguePlayer::id, p -> p.name(), (a, _) -> a, HashMap::new));
         players(after).forEach(p -> gone.remove(p.id()));
-        return after.withExtension(RecordBook.EXTENSION, after.extension(RecordBook.EXTENSION).remembering(gone))
+        Set<Integer> playing = players(after).map(LeaguePlayer::id).collect(Collectors.toSet());
+        Career remembered = after.withExtension(RecordBook.EXTENSION,
+                        after.extension(RecordBook.EXTENSION).remembering(gone))
                 // The season's lists have been kept by its review
                 .withExtension(Bests.EXTENSION, after.extension(Bests.EXTENSION).newSeason())
                 // Nobody who has gone meets anyone again, so their part in the matchups goes too
-                .withExtension(Matchups.EXTENSION, after.extension(Matchups.EXTENSION)
-                        .among(players(after).map(LeaguePlayer::id).collect(Collectors.toSet())));
+                .withExtension(Matchups.EXTENSION, after.extension(Matchups.EXTENSION).among(playing));
+        // Nor is a player who has gone shown again, so their splits go too
+        return after.sport().extensions().contains(Splits.EXTENSION)
+                ? remembered.withExtension(Splits.EXTENSION, after.extension(Splits.EXTENSION).among(playing))
+                : remembered;
     }
 }

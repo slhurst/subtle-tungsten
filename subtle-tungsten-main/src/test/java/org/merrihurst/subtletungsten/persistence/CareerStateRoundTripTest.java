@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.persistence;
 
 import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.league.cricket.CricketFigures;
+import org.merrihurst.subtletungsten.model.pitch.PitchType;
 import org.merrihurst.subtletungsten.league.cricket.ScoreSummary;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.career.Career;
@@ -71,8 +72,11 @@ class CareerStateRoundTripTest {
                 new Commerce.OpenOffer(club, season.season(), 3, offer, true)), List.of(new Commerce.Declined(club,
                         season.season(), offer.slot())),
                 Map.of(9L, new Commerce.Crowd(800, 1_000, List.of(900, 700))));
+        // With the innings its splits are counted from, which a result decided ahead keeps until the week is played
         FixtureResult ahead = new FixtureResult(9, Outcome.HOME_WIN.between(1, 2),
-                List.of(new PlayerPerformance(1, 2, new CricketFigures(1, 1, 50, 40, 50, 0, 0, 0, 0, 1, 0))),
+                List.of(new PlayerPerformance(1, 2, new CricketFigures(1, 1, 50, 40, 50, 12, 9, 1, 1, 1, 0, 9,
+                        List.of(new CricketFigures.Knock(1, 3, 50, 40, true)),
+                        List.of(new CricketFigures.Spell(2, 12, 9, 1)), PitchType.DUSTBOWL))),
                         "Kent won by 50 runs", 1,
                 new ScoreSummary(new SideScore(200, 4, 120), new SideScore(150, 10, 120)));
         return season.withSquads(season.squads().withDesk(desk).withUnsigned(Map.of(ids.getFirst(), 2)))

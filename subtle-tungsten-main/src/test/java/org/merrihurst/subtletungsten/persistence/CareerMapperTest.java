@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.persistence;
 
 import org.merrihurst.subtletungsten.league.cricket.CricketFigures;
+import org.merrihurst.subtletungsten.model.pitch.PitchType;
 import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.career.model.Category;
 import org.merrihurst.subtletungsten.league.cricket.Cricketer;
@@ -14,6 +15,7 @@ import org.merrihurst.subtletungsten.model.Dismissals;
 import org.merrihurst.subtletungsten.league.cricket.records.Achievement;
 import org.merrihurst.subtletungsten.league.cricket.records.Feat;
 import org.merrihurst.subtletungsten.league.cricket.records.Matchups;
+import org.merrihurst.subtletungsten.league.cricket.records.Splits;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -199,6 +201,17 @@ class CareerMapperTest {
     }
 
     @Test
+    void theHistoryOfAFixtureKeepsNoInningsForTheSplits() {
+        CricketFigures figures = new CricketFigures(1, 1, 50, 40, 50, 0, 0, 0, 0, 1, 0, null,
+                List.of(new CricketFigures.Knock(1, 3, 50, 40, true)), List.of(), PitchType.ROAD);
+        FixtureResult result = new FixtureResult(9, Outcome.HOME_WIN.between(1, 2),
+                List.of(new PlayerPerformance(1, 2, figures)), "Kent won by 50 runs", 1,
+                new ScoreSummary(new SideScore(200, 4, 120), new SideScore(150, 10, 120)));
+        assertEquals(new CricketFigures(1, 1, 50, 40, 50, 0, 0, 0, 0, 1, 0),
+                CareerMapper.decode(CareerMapper.encode(2027, 3, result)).performances().getFirst().figures());
+    }
+
+    @Test
     void aFixturesInningsReadBackWithIt() {
         InningsScore innings = new InningsScore(18, 245, 6, 300, true,
                 List.of(new InningsScore.Batting(1, "A Batter", 102, 150, true)),
@@ -337,6 +350,39 @@ class CareerMapperTest {
 
         assertTrue(json(saved).contains("\"matchups\":{\"byBatter\":{\"3\":{\"7\":[4,2]}}}"));
         assertEquals(matchups, CareerMapper.decode(saved).extension(Matchups.EXTENSION));
+    }
+
+    @Test
+    void thePlayersSplitsReadBackAsTheyWere() throws Exception {
+        Splits splits = new Splits(Map.of(3, List.of(
+                new Splits.Line(CricketFormats.T20, Splits.Kind.POSITION, 2, 5, 4, 160, 120, 61, 0, 0, 0),
+                new Splits.Line(CricketFormats.FOUR_DAY, Splits.Kind.PITCH, 3, 2, 2, 40, 90, 31, 300, 140, 6))));
+        Career career = Worlds.founded().withExtension(Splits.EXTENSION, splits);
+
+        StoredSnapshot saved = CareerMapper.encode(career);
+
+        assertTrue(json(saved).contains("\"splits\":{\"byPlayer\":{\"3\":[[\"T20\",\"POSITION\",2,5,4,160,120,61,0,0,0],"
+                + "[\"FOUR_DAY\",\"PITCH\",3,2,2,40,90,31,300,140,6]]}}"), json(saved));
+        assertEquals(splits, CareerMapper.decode(saved).extension(Splits.EXTENSION));
+    }
+
+    @Test
+    void aMisshapenLineOfSplitsIsRefused() throws Exception {
+        Splits splits = new Splits(Map.of(3, List.of(
+                new Splits.Line(CricketFormats.T20, Splits.Kind.POSITION, 2, 5, 4, 160, 120, 61, 0, 0, 0))));
+        StoredSnapshot snapshot = CareerMapper.encode(Worlds.founded().withExtension(Splits.EXTENSION, splits));
+        String json = json(snapshot).replace("[\"T20\",\"POSITION\",2,5,4,160,120,61,0,0,0]",
+                "[\"T20\",\"POSITION\",2,5,4]");
+        StoredSnapshot misshapen = new StoredSnapshot(snapshot.season(), snapshot.week(), snapshot.seasonStart(),
+                snapshot.formatVersion(), gzip(json));
+        assertThrows(CareerStoreException.class, () -> CareerMapper.decode(misshapen));
+    }
+
+    @Test
+    void aSaveFromBeforeSplitsReadsWithNone() throws Exception {
+        StoredSnapshot snapshot = CareerMapper.encode(Worlds.founded());
+        assertFalse(json(snapshot).contains("\"splits\""));
+        assertEquals(Splits.EMPTY, CareerMapper.decode(snapshot).extension(Splits.EXTENSION));
     }
 
     @Test
