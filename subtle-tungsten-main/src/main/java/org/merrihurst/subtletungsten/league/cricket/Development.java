@@ -43,8 +43,9 @@ public final class Development {
 
     /**
      * What no cricket at all does for a young player's growth, against a full season's 1.2 and a regular's 1.3 with
-     * {@link #REGULAR_BONUS}: so a regular grows over three times as fast as one left out, and a half season's, which a year at an academy of the standard spending is
-     * worth, does what it did before playing time counted for more for the young.
+     * {@link #REGULAR_BONUS}: so a regular grows over three times as fast as one left out, and a half season's, which a
+     * year at an academy of the standard spending is worth, does what it did before playing time counted for more for
+     * the young.
      */
     static final double YOUNG_UNPLAYED = 0.4;
 
@@ -272,6 +273,7 @@ public final class Development {
      * @param appearances the fixtures they played in the season just gone
      */
     static PlayerModel.PlayingTime playingTime(int age, int appearances) {
+        // Half as young as youth goes is 23 or under, as docs/league.md says, while the taper runs from 21 to 26
         if (youth(age) < 0.5) {
             return PlayerModel.PlayingTime.UNREMARKABLE;
         }
