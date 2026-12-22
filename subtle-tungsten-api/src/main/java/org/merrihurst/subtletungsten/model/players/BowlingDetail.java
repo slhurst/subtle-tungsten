@@ -22,10 +22,17 @@ public record BowlingDetail(int swing, int seam, int bounce, int flight, int var
     public static final BowlingDetail NEUTRAL = new BowlingDetail(0, 0, 0, 0, 0, 0);
 
     public BowlingDetail {
-        for (int gap : new int[]{swing, seam, bounce, flight, variation, composure}) {
-            if (gap < -100 || gap > 100) {
-                throw new IllegalArgumentException("A gap from a rating must be between -100 and 100: " + gap);
-            }
+        check(swing);
+        check(seam);
+        check(bounce);
+        check(flight);
+        check(variation);
+        check(composure);
+    }
+
+    private static void check(int gap) {
+        if (gap < -100 || gap > 100) {
+            throw new IllegalArgumentException("A gap from a rating must be between -100 and 100: " + gap);
         }
     }
 }

@@ -148,7 +148,10 @@ seeded by their id with a salt of its own, so nothing else of theirs changes:
 - Each Gaussian gap is clamped to `MOST_DETAIL` (24), three spreads. Every gap is drawn for every bowler, whatever
   their kind, so a later change of style wouldn't reshuffle the rest.
 
-Everyone else, part-timers included, has `BowlingDetail.NEUTRAL`.
+Everyone else, part-timers included, has `BowlingDetail.NEUTRAL`. Like the other finer attributes, the detail is given
+once, when the player is generated: a part-timer who later grows into a bowler keeps none, and a gap, once given, lasts
+their career. Nothing new is held by a mind for it (`PlayerMind` reads it from the player it already holds), so the
+simulators' followers need no change.
 
 ### Saves of the detail
 

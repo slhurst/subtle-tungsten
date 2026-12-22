@@ -66,9 +66,9 @@ class PlayerMindTest {
     @Test
     void battersReadASetUpBetterOnceTheyreSet() {
         BatterState set = BatterState.faced(100);
-        SetUp fresh = new PlayerMind(batter, NEUTRAL, 0).readSetUp(SetUp.Kind.STRAIGHT_ON, batter);
+        SetUp fresh = new PlayerMind(batter, NEUTRAL, 0).readSetUp(SetUp.Kind.STRAIGHT_ON, batter.bowlingAttributes());
         SetUp settled = new PlayerMind(batter, NEUTRAL, 0, 0, set, Pressure.NONE)
-                .readSetUp(SetUp.Kind.STRAIGHT_ON, batter);
+                .readSetUp(SetUp.Kind.STRAIGHT_ON, batter.bowlingAttributes());
 
         assertEquals(SetUpReader.read(SetUp.Kind.STRAIGHT_ON, batter.battingAttributes(), 0,
                 batter.bowlingAttributes()), fresh);
