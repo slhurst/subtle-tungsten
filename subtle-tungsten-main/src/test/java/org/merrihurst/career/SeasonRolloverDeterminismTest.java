@@ -54,5 +54,7 @@ class SeasonRolloverDeterminismTest {
     // player to grow towards a hidden ceiling about their potential (Development.ceiling)
     // Repinned when what playing is worth began to taper from 21 to 26, not stop at 23, and a young regular to get a
     // little more for being one (Development.youth, Development.REGULAR_BONUS)
-    private static final String PINNED_DIGEST = "1732 1573 283492469 212001300 40 16 4 {ONE=4, TWO=47, THREE=58, FOUR=15, NATIONAL_NORTH=45, NATIONAL_SOUTH=3}";
+    // Repinned when the club on top of each format's table began to be paid a prize for it (PrizeMoney.formatWinner),
+    // which leaves more in the bank and so more in the boards' wage budgets
+    private static final String PINNED_DIGEST = "1733 1576 283939119 216003400 40 16 4 {ONE=4, TWO=47, THREE=58, FOUR=15, NATIONAL_NORTH=45, NATIONAL_SOUTH=3}";
 }

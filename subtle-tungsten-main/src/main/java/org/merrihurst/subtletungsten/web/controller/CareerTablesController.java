@@ -11,6 +11,7 @@ import org.merrihurst.career.competition.Standing;
 import org.merrihurst.career.finance.Cash;
 import org.merrihurst.career.finance.PrizeMoney;
 import org.merrihurst.career.model.Category;
+import org.merrihurst.career.model.CompetitionFormat;
 import org.merrihurst.career.model.Division;
 import org.merrihurst.career.model.Fixture;
 import org.merrihurst.career.model.FixtureResult;
@@ -101,6 +102,14 @@ public class CareerTablesController {
     }
 
     /**
+     * A table to choose of the division's: the whole one, or one format's.
+     *
+     * @param link the page with it
+     */
+    public record FormatChoice(String label, String link, boolean selected) {
+    }
+
+    /**
      * What a finishing position is paid at the season's end.
      */
     public record Prize(int position, String amount) {
@@ -116,15 +125,22 @@ public class CareerTablesController {
      * @param promotionPrize what going up is worth on top, or null for the top division
      * @param columns    the sport's own columns, between the results every sport has and the points
      * @param tieBreaks  how clubs level on points are separated, a sentence
+     * @param formats    a choice of the whole table or one format's, or none in a division played in one format
+     * @param byFormat   whether there's that choice
+     * @param format     the label of the format whose table is shown, or null for the whole table
+     * @param formatQuery what keeps the format when another division is chosen, or blank for the whole table
+     * @param formatPrize what topping a format's table is worth, or null where nobody is paid for it
      */
     record TablesPage(CareerPages.Menu menu, String title, List<Row> rows, List<StatBook.Column> columns,
                       String tieBreaks, List<Choice> categories,
                       List<Choice> divisions, List<Scoring> scoring, List<Prize> prizes, String promotionPrize,
-                      boolean tabbed, boolean paid, PositionChart chart) {
+                      boolean tabbed, boolean paid, PositionChart chart, List<FormatChoice> formats, boolean byFormat,
+                      String format, String formatQuery, String formatPrize) {
     }
 
     @GetMapping("/career/tables")
     public ModelAndView tables(@RequestParam(name = "division", required = false) String division,
+                               @RequestParam(name = "format", required = false) String formatName,
                                HttpServletRequest request, HttpServletResponse response) {
         CareerPages.Visit visit = CareerPages.visit(clientSession, careers, request, response);
         if (visit.career().isEmpty()) {
@@ -140,14 +156,18 @@ public class CareerTablesController {
         // The women's tables are their game's, seen as a career of its own
         Career career = women ? WomensSeason.view(whole) : whole;
         Clubs names = new Clubs(clubs, career);
-        LeagueTable table = Tables.of(career, shown);
-        Map<Integer, List<FormView>> form = form(career, shown);
+        List<CompetitionFormat> played = Tables.formats(career, shown);
+        CompetitionFormat format = format(formatName, played);
+        LeagueTable table = format == null ? Tables.of(career, shown) : Tables.of(career, shown, format);
+        Map<Integer, List<FormView>> form = form(career, shown, format);
         int clubs = table.standings().size();
+        // A format's table moves nobody, so it marks no places
         List<Row> rows = table.standings().stream().map(s -> row(s, names, mine,
-                zone(s.position(), clubs, shown), form.getOrDefault(s.clubId(), List.of()))).toList();
-        // Only the user's own division has their line
+                format == null ? zone(s.position(), clubs, shown) : null, form.getOrDefault(s.clubId(), List.of())))
+                .toList();
+        // Only the user's own division has their line, and only on its whole table
         PositionChart chart = null;
-        if (mine.isPresent() && career.competition().divisions().get(mine.getAsInt()) == shown) {
+        if (format == null && mine.isPresent() && career.competition().divisions().get(mine.getAsInt()) == shown) {
             List<Tables.WeekPosition> places = Tables.byWeek(career, shown, mine.getAsInt());
             if (!places.isEmpty()) {
                 chart = PositionChart.of(names.club(mine.getAsInt()).name(), places, clubs);
@@ -165,7 +185,33 @@ public class CareerTablesController {
                 .map(d -> new Choice(d.name(), d.label(), d == shown)).toList(), scoring(PointsSystem.STANDARD),
                 women ? List.of() : prizes(shown, rows.size()),
                 women || PrizeMoney.promotion(shown) == 0 ? null : PrizeMoney.pounds(PrizeMoney.promotion(shown)),
-                !categories.isEmpty(), !women, chart));
+                !categories.isEmpty(), !women, chart, formatChoices(shown, played, format), !played.isEmpty(),
+                format == null ? null : format.traits().label(), format == null ? "" : "&format=" + format.name(),
+                played.isEmpty() ? null : PrizeMoney.pounds(PrizeMoney.formatWinner(shown))));
+    }
+
+    /**
+     * @return the format asked for, or null for the whole table
+     */
+    private static CompetitionFormat format(String asked, List<CompetitionFormat> played) {
+        if (asked == null) {
+            return null;
+        }
+        return played.stream().filter(f -> f.name().equals(asked)).findFirst()
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "No format " + asked));
+    }
+
+    static List<FormatChoice> formatChoices(Division division, List<CompetitionFormat> played,
+                                            CompetitionFormat shown) {
+        if (played.isEmpty()) {
+            return List.of();
+        }
+        String base = "/career/tables?division=" + division.name();
+        List<FormatChoice> choices = new ArrayList<>();
+        choices.add(new FormatChoice("All formats", base, shown == null));
+        played.forEach(f -> choices.add(new FormatChoice(f.traits().label(), base + "&format=" + f.name(),
+                f.equals(shown))));
+        return choices;
     }
 
     static List<Prize> prizes(Division division, int clubs) {
@@ -226,11 +272,19 @@ public class CareerTablesController {
      * @return each club's last {@value #FORM} league results in the division this season, oldest first
      */
     static Map<Integer, List<FormView>> form(Career career, Division division) {
+        return form(career, division, null);
+    }
+
+    /**
+     * @param format the format whose results alone count, or null for all of them
+     */
+    static Map<Integer, List<FormView>> form(Career career, Division division, CompetitionFormat format) {
         Map<Long, FixtureResult> results = new HashMap<>();
         career.competition().results().forEach(r -> results.put(r.fixtureId(), r));
         Map<Integer, List<FormView>> form = new HashMap<>();
         career.competition().fixtures().stream()
                 .filter(f -> !f.isCup() && f.division() == division && results.containsKey(f.id()))
+                .filter(f -> format == null || format.equals(f.format()))
                 .sorted(Comparator.comparingInt(SeasonDays::start).thenComparingLong(Fixture::id))
                 .forEach(f -> {
                     FixtureResult result = results.get(f.id());

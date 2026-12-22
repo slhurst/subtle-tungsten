@@ -6,11 +6,13 @@ import org.merrihurst.career.competition.PointsDeduction;
 import org.merrihurst.career.competition.Standing;
 import org.merrihurst.career.competition.Standings;
 import org.merrihurst.career.model.Category;
+import org.merrihurst.career.model.CompetitionFormat;
 import org.merrihurst.career.model.Division;
 import org.merrihurst.career.model.Fixture;
 import org.merrihurst.career.model.FixtureResult;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -83,6 +85,58 @@ public final class Tables {
         return LeagueTable.of(division, competition.members(career.sport().pyramid()).get(division), competition.fixtures(),
                 results, deductions, career.sport().points(), career.sport().table(),
                 Streams.of(career.seed(), Purpose.LOTS, career.season(), 0));
+    }
+
+    /**
+     * The division's table of one format's matches alone, which decides nothing but the format's prize
+     * ({@link #formatWinners}): promotion, relegation and the title go by the whole table. A points deduction is the
+     * whole table's, so it isn't taken off here.
+     */
+    public static LeagueTable of(Career career, Division division, CompetitionFormat format) {
+        Competition competition = career.competition();
+        List<Fixture> fixtures = competition.fixtures().stream().filter(f -> format.equals(f.format())).toList();
+        // Lots of the format's own, so that the whole table's are drawn as they always were
+        return LeagueTable.of(division, competition.members(career.sport().pyramid()).get(division), fixtures,
+                competition.results(), List.of(), career.sport().points(), career.sport().table(),
+                Streams.of(career.seed(), Purpose.LOTS, career.season(), 0, 2 + format.rank()));
+    }
+
+    /**
+     * @return the formats the division's league matches are played in, in their order, if there's more than one;
+     * otherwise none, since a format's table would only be the whole table again, as a race series' is
+     */
+    public static List<CompetitionFormat> formats(Career career, Division division) {
+        List<CompetitionFormat> formats = career.competition().fixtures().stream()
+                .filter(f -> !f.isCup() && division.equals(f.division()))
+                .map(Fixture::format)
+                .distinct()
+                .sorted()
+                .toList();
+        return formats.size() > 1 ? formats : List.of();
+    }
+
+    /**
+     * Who tops each format's table in each division, for the format's prize. A club that hasn't played a match of the
+     * format with a result, as when it's all been washed out, tops nothing.
+     *
+     * @return each division's winners by format, leaving out a division played in one format
+     */
+    public static Map<Division, Map<CompetitionFormat, Integer>> formatWinners(Career career,
+                                                                             Collection<Division> divisions) {
+        Map<Division, Map<CompetitionFormat, Integer>> winners = new TreeMap<>();
+        for (Division division : divisions) {
+            Map<CompetitionFormat, Integer> tops = new TreeMap<>();
+            for (CompetitionFormat format : formats(career, division)) {
+                Standing top = of(career, division, format).standings().getFirst();
+                if (top.played() > top.noResult()) {
+                    tops.put(format, top.clubId());
+                }
+            }
+            if (!tops.isEmpty()) {
+                winners.put(division, tops);
+            }
+        }
+        return winners;
     }
 
     public static Map<Division, LeagueTable> all(Career career) {

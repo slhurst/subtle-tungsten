@@ -10,6 +10,7 @@ import org.merrihurst.subtletungsten.league.cricket.PointsSystem;
 import org.merrihurst.subtletungsten.league.cricket.PointsSystem.FormatPoints;
 import org.merrihurst.career.competition.Standing;
 import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
+import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.career.model.Division;
 
 import java.io.InputStream;
@@ -87,6 +88,30 @@ class CareerTablesControllerTest {
                 OptionalInt.empty(), "st-up", List.of(new CareerTablesController.FormView("W", "text-bg-success", "Won")));
         String page = render(List.of(row));
         assertTrue(page.contains("class=\"st-up\"") && page.contains("(Won)</span>"), page);
+    }
+
+    @Test
+    void aDivisionOfManyFormatsOffersEachFormatsTable() {
+        List<CareerTablesController.FormatChoice> choices = CareerTablesController.formatChoices(CountyPyramid.TWO,
+                CricketFormats.ALL, CricketFormats.T20);
+        assertEquals(List.of(
+                new CareerTablesController.FormatChoice("All formats", "/career/tables?division=TWO", false),
+                new CareerTablesController.FormatChoice("Four-day", "/career/tables?division=TWO&format=FOUR_DAY", false),
+                new CareerTablesController.FormatChoice("One-day", "/career/tables?division=TWO&format=ONE_DAY", false),
+                new CareerTablesController.FormatChoice("T20", "/career/tables?division=TWO&format=T20", true)),
+                choices);
+        assertEquals(List.of(), CareerTablesController.formatChoices(CountyPyramid.TWO, List.of(), null));
+    }
+
+    @Test
+    void aFormatsTableSaysItDecidesOnlyItsPrize() {
+        String page = render(Map.of("rows", List.of(), "byFormat", true, "formats",
+                CareerTablesController.formatChoices(CountyPyramid.TWO, CricketFormats.ALL, CricketFormats.T20),
+                "format", "T20", "formatPrize", "£15,000"));
+        assertTrue(page.contains("id=\"formats\"") && page.contains("T20 matches only"), page);
+        assertTrue(page.contains("wins £15,000"), page);
+        assertFalse(page.contains("id=\"zonesKey\""), "a format's table marks no places");
+        assertFalse(render(List.of()).contains("id=\"formats\""), "no choice without formats to choose");
     }
 
     private static String render(List<CareerTablesController.Row> rows) {

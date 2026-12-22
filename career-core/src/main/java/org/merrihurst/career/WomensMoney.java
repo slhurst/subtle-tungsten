@@ -12,6 +12,7 @@ import org.merrihurst.career.finance.TierEconomics;
 import org.merrihurst.career.market.MarketState;
 import org.merrihurst.career.model.Category;
 import org.merrihurst.career.model.Contract;
+import org.merrihurst.career.model.CompetitionFormat;
 import org.merrihurst.career.model.Division;
 import org.merrihurst.career.world.ClubDirectory;
 import org.merrihurst.career.world.ClubIds;
@@ -151,7 +152,8 @@ final class WomensMoney {
      *
      * @return the career with the prizes posted, and news of the user's side's
      */
-    static Career prizes(Career career, Map<Division, LeagueTable> tables, List<ClubMove> moves) {
+    static Career prizes(Career career, Map<Division, LeagueTable> tables,
+                         Map<Division, Map<CompetitionFormat, Integer>> formatWinners, List<ClubMove> moves) {
         Set<Integer> promoted = moves.stream().filter(m -> m.reason() == ClubMove.Reason.PROMOTED)
                 .map(ClubMove::clubId).collect(Collectors.toSet());
         Money money = career.money();
@@ -160,13 +162,17 @@ final class WomensMoney {
         for (LeagueTable table : tables.values()) {
             for (Standing standing : table.standings()) {
                 int side = standing.clubId();
-                List<Cash> prizes = PrizeMoney.season(table.division(), standing.position(),
-                        table.standings().size(), promoted.contains(side));
+                List<CompetitionFormat> topped = RolloverMoney.topped(formatWinners, table.division(), side);
+                List<Cash> prizes = new ArrayList<>(PrizeMoney.season(table.division(), standing.position(),
+                        table.standings().size(), promoted.contains(side)));
+                prizes.addAll(PrizeMoney.formats(table.division(), topped));
                 money = Treasury.post(money, side, career.season(), Weekly.SEASON_WEEKS, prizes);
                 long won = prizes.stream().mapToLong(Cash::amount).sum();
                 if (won > 0 && user.equals(OptionalInt.of(side))) {
                     news.add(new NewsItem(career.season(), Weekly.SEASON_WEEKS, "Your side receive "
                             + PrizeMoney.pounds(won) + " in Women's League prize money"));
+                    RolloverMoney.formatNews(topped, "your side", table.division()).ifPresent(line ->
+                            news.add(new NewsItem(career.season(), Weekly.SEASON_WEEKS, line)));
                 }
             }
         }
