@@ -8,6 +8,7 @@ import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.league.cricket.CricketLine;
 import org.merrihurst.subtletungsten.league.cricket.records.Splits;
 import org.merrihurst.subtletungsten.model.Dismissals;
+import org.merrihurst.subtletungsten.model.pitch.PitchType;
 import tools.jackson.core.JsonGenerator;
 import tools.jackson.core.JsonParser;
 import tools.jackson.core.JsonToken;
@@ -91,10 +92,22 @@ final class CompactRecords {
             }
             int[] n = new int[PARTS - 2];
             for (int i = 0; i < n.length; i++) {
+                if (!line.get(i + 2).isInt()) {
+                    return context.reportInputMismatch(this, "A line of a player's splits has a figure that isn't one");
+                }
                 n[i] = line.get(i + 2).asInt();
             }
-            return new Splits.Line(CricketFormats.named(line.get(0).asString()),
-                    Splits.Kind.valueOf(line.get(1).asString()), n[0], n[1], n[2], n[3], n[4], n[5], n[6], n[7], n[8]);
+            // A save may have come from an upload, so a name that isn't known is refused as a misshapen save is
+            try {
+                Splits.Kind kind = Splits.Kind.valueOf(line.get(1).asString());
+                if (kind == Splits.Kind.PITCH && (n[0] < 0 || n[0] >= PitchType.values().length)) {
+                    return context.reportInputMismatch(this, "A line of a player's splits is of no pitch type");
+                }
+                return new Splits.Line(CricketFormats.named(line.get(0).asString()), kind,
+                        n[0], n[1], n[2], n[3], n[4], n[5], n[6], n[7], n[8]);
+            } catch (IllegalArgumentException e) {
+                return context.reportInputMismatch(this, "A line of a player's splits is of an unknown format or kind");
+            }
         }
     }
 

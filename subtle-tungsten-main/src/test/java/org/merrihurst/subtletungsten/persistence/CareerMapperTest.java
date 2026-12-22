@@ -366,13 +366,15 @@ class CareerMapperTest {
         assertEquals(splits, CareerMapper.decode(saved).extension(Splits.EXTENSION));
     }
 
-    @Test
-    void aMisshapenLineOfSplitsIsRefused() throws Exception {
+    @ParameterizedTest
+    @ValueSource(strings = {"[\"T20\",\"POSITION\",2,5,4]", "[\"T20\",\"SIXES\",2,5,4,160,120,61,0,0,0]",
+            "[\"T10\",\"POSITION\",2,5,4,160,120,61,0,0,0]", "[\"T20\",\"POSITION\",\"x\",5,4,160,120,61,0,0,0]",
+            "[\"T20\",\"PITCH\",9,5,4,160,120,61,0,0,0]"})
+    void aMisshapenLineOfSplitsIsRefused(String line) throws Exception {
         Splits splits = new Splits(Map.of(3, List.of(
                 new Splits.Line(CricketFormats.T20, Splits.Kind.POSITION, 2, 5, 4, 160, 120, 61, 0, 0, 0))));
         StoredSnapshot snapshot = CareerMapper.encode(Worlds.founded().withExtension(Splits.EXTENSION, splits));
-        String json = json(snapshot).replace("[\"T20\",\"POSITION\",2,5,4,160,120,61,0,0,0]",
-                "[\"T20\",\"POSITION\",2,5,4]");
+        String json = json(snapshot).replace("[\"T20\",\"POSITION\",2,5,4,160,120,61,0,0,0]", line);
         StoredSnapshot misshapen = new StoredSnapshot(snapshot.season(), snapshot.week(), snapshot.seasonStart(),
                 snapshot.formatVersion(), gzip(json));
         assertThrows(CareerStoreException.class, () -> CareerMapper.decode(misshapen));

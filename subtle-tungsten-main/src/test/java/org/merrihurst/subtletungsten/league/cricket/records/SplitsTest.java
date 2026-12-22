@@ -112,4 +112,10 @@ class SplitsTest {
                 SPLITS.of(7, CricketFormats.T20, Splits.Kind.POSITION).getFirst()))));
         assertEquals(Splits.EMPTY, Records.remembering(gone, gone).extension(Splits.EXTENSION));
     }
+
+    @Test
+    void thePitchTypesKeepTheOrderTheirSplitsAreSavedIn() {
+        assertEquals(List.of(PitchType.BALANCED, PitchType.GREEN_SEAMER, PitchType.DUSTBOWL, PitchType.ROAD),
+                List.of(PitchType.values()));
+    }
 }

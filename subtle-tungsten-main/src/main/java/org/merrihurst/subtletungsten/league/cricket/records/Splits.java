@@ -47,7 +47,10 @@ public record Splits(Map<Integer, List<Line>> byPlayer) {
         POSITION,
         /** By which innings of the match it was, from 1. */
         INNINGS,
-        /** By the sort of pitch, its index the pitch type's place in {@link PitchType}'s order. */
+        /**
+         * By the sort of pitch, its index the pitch type's place in {@link PitchType}'s order, which is saved: a new
+         * type goes at the end ({@code SplitsTest} pins the order).
+         */
         PITCH
     }
 

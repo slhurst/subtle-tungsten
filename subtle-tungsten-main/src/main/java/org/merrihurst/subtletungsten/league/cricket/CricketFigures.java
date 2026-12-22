@@ -36,7 +36,9 @@ public record CricketFigures(int innings, int dismissals, int runs, int ballsFac
      * One innings a player batted in.
      *
      * @param innings  which innings of the match it was, from 1
-     * @param position where they came in, from 1 for the opener who took the first ball
+     * @param position where they came in, from 1 for the opener who took the first ball, then in the order the
+     *                 batters first appeared; a batter who retired and came back keeps their place
+     * @param runs     the runs they scored
      * @param balls    the balls they faced
      * @param out      whether it ended with them out
      */
@@ -48,6 +50,7 @@ public record CricketFigures(int innings, int dismissals, int runs, int ballsFac
      *
      * @param innings which innings of the match it was, from 1
      * @param balls   legal balls
+     * @param runs    the runs conceded
      */
     public record Spell(int innings, int balls, int runs, int wickets) {
     }

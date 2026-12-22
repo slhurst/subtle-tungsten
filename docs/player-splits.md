@@ -25,8 +25,10 @@ one format cut one way (`Kind`), at one index:
 - `POSITION`: where they came in, from 1 for the opener who took the first ball, then in the order the batters
   arrived. Batting only.
 - `INNINGS`: which innings of the match, 1 to 4 (1 and 2 in a one-day or T20 match), batting and bowling together.
-- `PITCH`: the pitch's `PitchType`, its index the type's place in the enum's order (so a new type goes at the end).
-  The whole match's figures.
+- `PITCH`: the pitch's `PitchType`, its index the type's place in the enum's order (so a new type goes at the end;
+  `SplitsTest` pins the order, and a save with an index of no type is refused).
+  The whole match's figures, counted only for a player who batted or bowled in it, so a match spent only in the
+  field adds nothing.
 
 Each line holds innings, dismissals, runs, balls faced, highest score, legal balls bowled, runs conceded and wickets,
 from which the page works out averages, strike and economy rates.
