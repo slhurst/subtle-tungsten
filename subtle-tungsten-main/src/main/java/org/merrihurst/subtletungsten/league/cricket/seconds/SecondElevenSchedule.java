@@ -56,7 +56,7 @@ final class SecondElevenSchedule {
             for (int round = 0; round < rounds.size() && round < WEEKS.length; round++) {
                 for (int[] pair : rounds.get(round)) {
                     // Home and away swap from one season to the next, so neither club always travels
-                    boolean swap = (season + round) % 2 == 1;
+                    boolean swap = (season + round) % 2 != 0;
                     fixtures.add(new Fixture(id++, season, WEEKS[round], CricketFormats.ONE_DAY,
                             division.getKey(), 0, swap ? pair[1] : pair[0], swap ? pair[0] : pair[1], false));
                 }
