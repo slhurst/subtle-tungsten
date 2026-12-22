@@ -10,6 +10,7 @@ import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
 import org.merrihurst.subtletungsten.model.players.BowlingArm;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
+import org.merrihurst.subtletungsten.model.players.BowlingDetail;
 import org.merrihurst.subtletungsten.model.players.BowlingStyle;
 import org.merrihurst.subtletungsten.model.players.FieldingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
@@ -40,6 +41,45 @@ class FinerAttributesTest {
         assertEquals(20, derived.battingAttributes().composure());
         assertEquals(30, derived.bowlingAttributes().stamina());
         assertEquals(30, derived.bowlingAttributes().death());
+        assertEquals(BowlingDetail.NEUTRAL, derived.bowlingAttributes().detail());
+    }
+
+    @Test
+    void aSeamerLeansToSwingOrToSeamAndHasABounceOfTheirOwn() {
+        Player seamer = player(RATED_BATTING, RATED_BOWLING);
+        List<BowlingDetail> details = IntStream.range(0, 200)
+                .mapToObj(id -> FinerAttributes.of(id, seamer).bowlingAttributes().detail()).toList();
+
+        details.forEach(d -> {
+            assertEquals(-d.swing(), d.seam());
+            assertEquals(0, d.flight());
+            assertEquals(0, d.variation());
+            assertTrue(Math.abs(d.swing()) <= FinerAttributes.MOST_DETAIL);
+        });
+        assertTrue(details.stream().anyMatch(d -> d.swing() > 0) && details.stream().anyMatch(d -> d.swing() < 0));
+        assertTrue(details.stream().anyMatch(d -> d.bounce() != 0));
+    }
+
+    @Test
+    void aSpinnerFlightsAndVariesItButNeitherSwingsNorSeamsIt() {
+        Player spinner = player(RATED_BATTING, new BowlingAttributes(65, BowlingArm.LEFT, BowlingStyle.FINGER_SPIN,
+                52, 68, 62));
+        List<BowlingDetail> details = IntStream.range(0, 200)
+                .mapToObj(id -> FinerAttributes.of(id, spinner).bowlingAttributes().detail()).toList();
+
+        details.forEach(d -> assertEquals(0, d.swing() + d.seam() + d.bounce()));
+        assertTrue(details.stream().anyMatch(d -> d.flight() != 0));
+        assertTrue(details.stream().anyMatch(d -> d.variation() != 0));
+    }
+
+    @Test
+    void aPlayerKeepsTheirHeadWithBatAndBallAlike() {
+        Player player = player(RATED_BATTING, RATED_BOWLING);
+        IntStream.range(0, 100).forEach(id -> {
+            Player derived = FinerAttributes.of(id, player);
+            assertEquals(derived.battingAttributes().composure() - RATED_BATTING.overallRating(),
+                    derived.bowlingAttributes().detail().composure());
+        });
     }
 
     @Test
@@ -55,7 +95,8 @@ class FinerAttributesTest {
         Player derived = FinerAttributes.of(11, player);
 
         assertEquals(RATED_BATTING, derived.battingAttributes().withComposure(RATED_BATTING.overallRating()));
-        assertEquals(RATED_BOWLING, derived.bowlingAttributes().withStaminaAndDeath(65, 65));
+        assertEquals(RATED_BOWLING, derived.bowlingAttributes().withStaminaAndDeath(65, 65)
+                .withDetail(BowlingDetail.NEUTRAL));
         assertEquals(FIELDING, derived.fielding().withCloseCatchingAndThrowing(60, 66));
     }
 

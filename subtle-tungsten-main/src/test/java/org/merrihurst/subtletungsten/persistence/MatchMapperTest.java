@@ -47,6 +47,7 @@ import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
 import org.merrihurst.subtletungsten.model.players.BowlingArm;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
+import org.merrihurst.subtletungsten.model.players.BowlingDetail;
 import org.merrihurst.subtletungsten.model.players.BowlingStyle;
 import org.merrihurst.subtletungsten.model.players.BattingPreference;
 import org.merrihurst.subtletungsten.model.players.BattingRole;
@@ -80,6 +81,7 @@ import java.util.OptionalLong;
 import java.util.Set;
 import java.util.function.UnaryOperator;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -744,6 +746,32 @@ class MatchMapperTest {
         assertEquals(Difficulty.NORMAL,
                 MatchMapper.decode(sampleOfVersion(MatchMapper.WITHOUT_DIFFICULTY)).difficulty());
         assertEquals(Difficulty.EASY, MatchMapper.decode(sampleOfVersion(MatchMapper.FORMAT_VERSION)).difficulty());
+    }
+
+    /**
+     * Matches saved before bowlers had finer detail are still read, as ones whose bowlers have none. Don't edit the
+     * sample to make this pass.
+     */
+    @Test
+    void aMatchSavedBeforeBowlingDetailHasBowlersWithNone() throws IOException {
+        Match match = MatchMapper.decode(sampleOfVersion(MatchMapper.WITHOUT_BOWLING_DETAIL));
+        Stream.of(match.playerTeam(), match.opposingTeam()).flatMap(t -> t.players().stream())
+                .forEach(p -> assertEquals(BowlingDetail.NEUTRAL, p.bowlingAttributes().detail()));
+        assertEquals(new BowlingDetail(6, -6, 4, 0, 0, -3), MatchMapper.decode(
+                sampleOfVersion(MatchMapper.FORMAT_VERSION)).playerTeam().players().getFirst().bowlingAttributes()
+                .detail());
+    }
+
+    @Test
+    void aBowlersDetailIsSaved() {
+        BowlingDetail detail = new BowlingDetail(5, -5, 9, 0, 0, -4);
+        Team detailed = them.withEach(p -> new Player(p.name(), p.battingAttributes(),
+                p.bowlingAttributes().withDetail(detail), p.wicketkeeper(), p.form(), p.fielding(), p.captaincy()));
+
+        Match saved = roundTrip(new Match(15, ImmutableList.of(), you, detailed, MatchType.TEST, null));
+
+        saved.opposingTeam().players().forEach(p -> assertEquals(detail, p.bowlingAttributes().detail()));
+        saved.playerTeam().players().forEach(p -> assertEquals(BowlingDetail.NEUTRAL, p.bowlingAttributes().detail()));
     }
 
     @Test

@@ -6,7 +6,8 @@ Beyond the headline ratings, a batter has seam, spin, aggressive, defensive, run
 (`BattingAttributes`), a bowler accuracy, movement and speed (`BowlingAttributes`), and a fielder catching, keeping and
 speed (`FieldingAttributes`). Five finer attributes sit on top: composure, stamina, death bowling, close catching and
 throwing. Against pace and spin are covered by seam, spin and short-ball ability, and running between the wickets by
-running ability.
+running ability. A bowler has finer detail of their own kind of bowling too, a seamer's swing, seam and bounce and a
+spinner's flight and variation, and composure under pressure (see "Each kind of bowler's detail" below).
 
 ## Principles
 
@@ -88,6 +89,93 @@ attribute-based calculator takes it, point for point, off the batters' running g
 `runOutRisk`), so a strong-armed side turns fewer singles into twos and runs more batters out. Who makes a run out is
 still chosen by speed.
 
+## Each kind of bowler's detail
+
+Accuracy, movement, stamina and death are the same for every bowler, so a swing bowler and a seamer who hits the deck,
+or a spinner who gives it air and one who darts it in, played alike. `BowlingDetail`, a component of
+`BowlingAttributes`, tells them apart. Unlike the attributes above it holds *gaps* from each headline rather than
+ratings, so that `BowlingDetail.NEUTRAL` (all zero) is exactly "no detail", and a gap lasts a career without
+`Development` moving it. `BowlingAttributes` turns each into a rating from 0 to 100 (headline plus gap, clamped), and
+only for the kind of bowler it belongs to: a spinner's swing is their movement whatever the gap says, and a seamer's
+flight their overall rating, so the engine never has to ask which kind it's looking at.
+
+| Detail      | Kind     | Headline        | What it does                                                               |
+|-------------|----------|-----------------|----------------------------------------------------------------------------|
+| `swing`     | seamers  | `movement`      | the new ball and cloud (rating, swing in the air, captain's new-ball pick) |
+| `seam`      | seamers  | `movement`      | a seaming pitch (rating, deviation off the pitch)                          |
+| `bounce`    | seamers  | `overallRating` | wickets from the ball that climbs, for those quick enough                  |
+| `flight`    | spinners | `overallRating` | wickets bought with runs: the ball given air                               |
+| `variation` | spinners | `overallRating` | hides the one that goes straight on                                        |
+| `composure` | all      | `overallRating` | the squeeze from dot balls, and a big occasion's nerves                    |
+
+A spinner's turn is their `movement`, as it always was, and a seamer's pace their `speedInMph`, so neither is new.
+A seamer's movement stays as their headline for the rest of what movement does (the wicket-taking edge,
+`MOVEMENT_WEIGHT`), and their swing and seam split what it does with the conditions.
+
+What each does, with every hook written so that a gap of zero leaves the sum it's in exactly as it was, and none draws
+a number (`engine.ball.BowlerCraft` holds the measures):
+
+- **Swing** replaces movement in `movementFactor` where it scales what the ball's age and the sky are worth to a
+  seamer (`BowlerCraft.swingFactor`, in `AttributeBasedBallCalculator.bowlingRating` and `weatherRating`), in how far
+  a landed ball swings (`Delivering.expectedSwing`), and in the captain's preference for a swing bowler with the new
+  ball or under cloud (`BowlerStrengths`).
+- **Seam** replaces movement where it scales what a seaming pitch is worth (`BowlerCraft.seamFactor`) and how far a
+  landed ball deviates off the seam (`Delivering`).
+- **Bounce** takes `BOUNCE_WEIGHT` (a quarter) of its gap off the batter's survival edge, scaled by the short ball's
+  threat at the bowler's speed (`shortBallThreat`), so a medium pacer's bounce is worth nothing.
+- **Flight** takes `FLIGHT_WEIGHT` (a half) of its gap off the survival edge and adds half that to the scoring edge,
+  so a flighted spinner takes more wickets and goes for more, and a flat one is hard to get away and to get out to.
+- **Variation** takes `PER_VARIATION_POINT` (0.004, as much as a point of the batter's composure gives) a point off the
+  chance that a batter reads the ball a spinner set them up for (`SetUpReader`, through `PlayerMind.readSetUp`, now
+  told the bowler).
+- **Composure** multiplies the wicket chance a run of dot balls adds (`PressureOdds.underPressure`'s `squeeze`) by
+  `clamp(1 + gap / 20, 0, 2)`, as a bowler who keeps their control keeps the batters tied down, and a derby's nerves on
+  their bowling (`PlayerMind.bowlingRatingLost`) by `clamp(1 - gap / 20, 0, 2)`, as a batter's composure does theirs.
+
+Only the attribute-based calculator uses them, as it alone uses accuracy and movement; the probability-based one goes
+by overall ratings. The static squads (`teams.sql`) have no detail: their bowlers play as before (see Later phases).
+
+### Generation of the detail
+
+`FinerAttributes.detail` gives a bowler whose traits are rated (picked to bowl) their kind's detail, from a generator
+seeded by their id with a salt of its own, so nothing else of theirs changes:
+
+- A seamer leans towards swing or seam by a Gaussian gap (`DETAIL_SPREAD`, 8): swing `+lean` and seam `-lean`, so
+  their movement is the average of the two, unless either is clamped at 0 or 100 (the gaps are kept as the headline
+  moves, so this can happen as a player grows or declines). Their bounce has a Gaussian gap of its own.
+- A spinner's flight and variation each have a Gaussian gap.
+- Everyone's composure gap is `(1 - 2 * nature) * COMPOSURE_SPREAD`, from `Temperament`'s nature, as a batter's is: a
+  player who keeps their head does with bat and ball.
+- Each Gaussian gap is clamped to `MOST_DETAIL` (24), three spreads. Every gap is drawn for every bowler, whatever
+  their kind, so a later change of style wouldn't reshuffle the rest.
+
+Everyone else, part-timers included, has `BowlingDetail.NEUTRAL`. Like the other finer attributes, the detail is given
+once, when the player is generated: a part-timer who later grows into a bowler keeps none, and a gap, once given, lasts
+their career. Nothing new is held by a mind for it (`PlayerMind` reads it from the player it already holds), so the
+simulators' followers need no change.
+
+### Saves of the detail
+
+- **Careers** read a player saved without detail (the JSON has no `detail`) with `NEUTRAL`, as `BowlingAttributes`'
+  constructor turns a `null` into it. So a career saved before plays on as it did; only the players generated after
+  (youth intakes, academies, new free agents) have detail of their own.
+- **Matches** saved before `MatchMapper` format 27 (`WITHOUT_BOWLING_DETAIL` and earlier) read their bowlers with none.
+
+### Later phases
+
+1. **The static squads.** Nullable columns in `teams.sql`, null meaning no gap, rated from what the real bowlers were
+   known for (a swing bowler, a tall quick, a flighting spinner).
+2. **Selection and the market.** `SquadSelector` could weigh swing for a damp four-day ground and bounce for a hard
+   one, and the market order by the detail (`StatBook.finer`). Values still go by the headline.
+3. **The captain and the plan.** `TargetChooser` could have a swing bowler pitch it up more, a bouncy one bowl shorter,
+   and a flighting spinner aim fuller; the bowler chooser could bring on the composed bowler when a partnership needs
+   breaking.
+4. **Physical detail.** With a physical trajectory model (`pitch-model.md`), flight becomes drift and dip and bounce a
+   release height, so they'd act on the ball rather than on the edges.
+5. **Batting detail.** Against pace and spin, and temperament, already exist (seam, spin and short-ball ability, and
+   composure). A batter's footwork against spin (using the crease against flight) is the obvious next one, and would
+   meet flight as short-ball ability meets bounce.
+
 ## Generation
 
 `career.world` gets a `FinerAttributes` rule: given a `LeaguePlayer`, it returns the player with their finer
@@ -141,7 +229,10 @@ and an academy's youngsters come from `PlayerGenerator`.
   through `UserMarket.rank`), which then shows that rating in a column of its own. It doesn't filter on them: a club looking for a death bowler orders by
   death bowling within the bowlers it would otherwise find, and five more minimums would crowd a search form that has
   four.
-- **Pages.** The player card shows these ratings beside the headline ones.
+- **Pages.** The player card shows these ratings beside the headline ones, and a bowler's detail of their kind (a
+  spinner's turn, flight and variation; a seamer's swing, seam and bounce) and composure under pressure. A career's
+  player pages (squad and market) list every rating, folded away under "All ratings", from the sport's
+  `StatBook.details`.
 
 ## Calibration
 

@@ -7,10 +7,12 @@ import org.merrihurst.career.model.PlayerPerformance;
 import org.merrihurst.career.sport.StatBook;
 import org.merrihurst.career.squad.CareerLine;
 import org.merrihurst.subtletungsten.league.cricket.records.PlayerOfTheMatch;
+import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
 import org.merrihurst.subtletungsten.model.players.BowlingArm;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingStyle;
+import org.merrihurst.subtletungsten.model.players.FieldingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
 
 import java.util.ArrayList;
@@ -159,6 +161,51 @@ public final class CricketStatBook implements StatBook {
             said.add("keeping " + cricketer.fielding().keeping());
         }
         return List.copyOf(said);
+    }
+
+    /**
+     * @return their batting, bowling and fielding in full. A bowler's detail is their kind's (see
+     * {@code BowlingDetail}): a spinner's turn, flight and variation, or a seamer's movement, swing, seam and bounce.
+     * Only a wicketkeeper's keeping is listed, as nobody else's means anything
+     */
+    @Override
+    public List<Detail> details(LeaguePlayer player) {
+        Player p = Cricketer.player(player);
+        BattingAttributes bat = p.battingAttributes();
+        BowlingAttributes bowl = p.bowlingAttributes();
+        FieldingAttributes field = p.fielding();
+        List<Rated> bowling = new ArrayList<>(List.of(rated("Accuracy", bowl.accuracy())));
+        if (bowl.style().isSpin()) {
+            bowling.addAll(List.of(rated("Turn", bowl.movement()), rated("Flight", bowl.flight()),
+                    rated("Variation", bowl.variation())));
+        } else {
+            bowling.addAll(List.of(rated("Movement", bowl.movement()), rated("Swing", bowl.swing()),
+                    rated("Seam", bowl.seam()), rated("Bounce", bowl.bounce())));
+        }
+        bowling.addAll(List.of(rated("Under pressure", bowl.composure()), new Rated(STAMINA, bowl.stamina()),
+                new Rated(DEATH, bowl.death())));
+        List<Rated> fielding = new ArrayList<>(List.of(rated("Catching", field.fielding()),
+                new Rated(CLOSE_CATCHING, field.closeCatching())));
+        if (p.wicketkeeper()) {
+            fielding.add(new Rated(KEEPING, field.keeping()));
+        }
+        fielding.addAll(List.of(rated("Speed", field.speed()), new Rated(THROWING, field.throwing())));
+        return List.of(
+                new Detail("Batting", List.of(rated("Against seam", bat.seamAbility()),
+                        rated("Against spin", bat.spinAbility()), rated("Attacking", bat.aggressiveAbility()),
+                        rated("Defending", bat.defensiveAbility()), rated("Running", bat.runningAbility()),
+                        rated("Power", bat.powerAbility()), rated("Against the short ball", bat.shortBallAbility()),
+                        new Rated(COMPOSURE, bat.composure()))),
+                new Detail("Bowling", bowling),
+                new Detail("Fielding", fielding));
+    }
+
+    /**
+     * @return a rating only a player's page lists, which nothing orders by, so its key is never asked for
+     */
+    private static Rated rated(String title, int value) {
+        return new Rated(new Rating(title.toUpperCase(Locale.ROOT).replace(' ', '_'), title, title,
+                title.toLowerCase(Locale.ROOT)), value);
     }
 
     @Override

@@ -18,6 +18,7 @@ import org.merrihurst.subtletungsten.model.field.Field;
 import org.merrihurst.subtletungsten.model.field.FieldPreset;
 import org.merrihurst.subtletungsten.model.field.FieldReading;
 import org.merrihurst.subtletungsten.model.players.BowlingStyle;
+import org.merrihurst.subtletungsten.model.players.BowlingDetail;
 import org.merrihurst.subtletungsten.model.players.Player;
 
 import static org.merrihurst.subtletungsten.model.players.Players.player;
@@ -65,10 +66,12 @@ class PlayerMindTest {
     @Test
     void battersReadASetUpBetterOnceTheyreSet() {
         BatterState set = BatterState.faced(100);
-        SetUp fresh = new PlayerMind(batter, NEUTRAL, 0).readSetUp(SetUp.Kind.STRAIGHT_ON);
-        SetUp settled = new PlayerMind(batter, NEUTRAL, 0, 0, set, Pressure.NONE).readSetUp(SetUp.Kind.STRAIGHT_ON);
+        SetUp fresh = new PlayerMind(batter, NEUTRAL, 0).readSetUp(SetUp.Kind.STRAIGHT_ON, batter.bowlingAttributes());
+        SetUp settled = new PlayerMind(batter, NEUTRAL, 0, 0, set, Pressure.NONE)
+                .readSetUp(SetUp.Kind.STRAIGHT_ON, batter.bowlingAttributes());
 
-        assertEquals(SetUpReader.read(SetUp.Kind.STRAIGHT_ON, batter.battingAttributes(), 0), fresh);
+        assertEquals(SetUpReader.read(SetUp.Kind.STRAIGHT_ON, batter.battingAttributes(), 0,
+                batter.bowlingAttributes()), fresh);
         assertTrue(settled.readChance() > fresh.readChance());
     }
 
@@ -142,6 +145,14 @@ class PlayerMindTest {
         assertEquals(Pressure.NONE.feeling(0.1), nervous.pressure());
         nervous.observe(new BallResult(0, false, batter, null));
         assertEquals(new Pressure(1, 1, 0.1), nervous.pressure());
+    }
+
+    @Test
+    void aComposedBowlerFeelsTheOccasionLess() {
+        Player composed = new Player("Composed", batter.battingAttributes(),
+                batter.bowlingAttributes().withDetail(new BowlingDetail(0, 0, 0, 0, 0, 10)));
+        PlayerMind mind = new PlayerMind(composed, NEUTRAL, 1, 0.5, 0.1, BatterState.NEW, Pressure.NONE);
+        assertEquals(1 - 0.5 + 0.1 * PlayerMind.NERVOUS_BOWLING * 0.5, mind.bowlingRatingLost(), 1e-12);
     }
 
     @Test

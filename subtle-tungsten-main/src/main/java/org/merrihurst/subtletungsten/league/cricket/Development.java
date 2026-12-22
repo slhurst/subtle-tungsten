@@ -226,7 +226,8 @@ public final class Development {
         BowlingAttributes bowlingAfter = new BowlingAttributes(rating(bowling.overallRating(), bowlingChange),
                 bowling.arm(), bowling.style(), speed, rating(bowling.accuracy(), bowlingChange),
                 rating(bowling.movement(), bowlingChange), rating(bowling.stamina(), bowlingChange),
-                rating(bowling.death(), bowlingChange));
+                rating(bowling.death(), bowlingChange), bowling.detail());
+        // A bowler's finer detail is held as gaps from their ratings, so it moves with them and needs no step here.
         // An arm, like speed, only goes with age
         FieldingAttributes fieldingAfter = new FieldingAttributes(rating(fielding.fielding(), fieldingChange),
                 rating(fielding.keeping(), keepingChange), rating(fielding.speed(), Math.min(0, fieldingChange)),

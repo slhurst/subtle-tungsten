@@ -74,9 +74,18 @@ record PressureOdds(int usualDotBalls, int settledBalls) {
      * settled partnership's relief. A calm of 1 multiplies exactly, so leaves the odds exactly as they were.
      */
     Approach underPressure(Approach approach, Pressure pressure, double calm) {
+        return underPressure(approach, pressure, calm, 1);
+    }
+
+    /**
+     * As {@link #underPressure(Approach, Pressure, double)}, against a bowler whose dot balls build as many times their
+     * usual pressure as {@code squeeze} says (see {@link BowlerCraft#squeeze}). A squeeze of 1 multiplies exactly, so
+     * leaves the odds exactly as they were.
+     */
+    Approach underPressure(Approach approach, Pressure pressure, double calm, double squeeze) {
         int pressing = pressingDotBalls(pressure);
         double relief = SETTLED_PARTNERSHIP_RELIEF * Math.min(pressure.partnershipBalls() / (double) settledBalls, 1);
-        double wicketFactor = PRESSURE_NEUTRAL_FACTOR * (1 + PRESSURE_PER_DOT_BALL * pressing * calm)
+        double wicketFactor = PRESSURE_NEUTRAL_FACTOR * (1 + PRESSURE_PER_DOT_BALL * pressing * calm * squeeze)
                 * (1 - relief);
         // Left alone in an ordinary match, so that it's decided exactly as before nerves counted
         if (pressure.nerves() > 0) {
