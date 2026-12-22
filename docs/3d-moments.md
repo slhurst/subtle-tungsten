@@ -432,20 +432,31 @@ script on the hub page when the news arrives.
 A played match's end page (`endMatch.mustache`) offers its moments again, in order, as a reel. A fixture the user
 has simulated keeps only a summary, so it has none (see the open questions).
 
-- **Which.** The user chooses (`HighlightChoice`): how big (the innings page's settings but `OFF`, starting at their
-  own if the browser remembers one), what kind (everything; wickets and chances; fours and sixes; milestones and the
-  result, each judged by the ball as well as its moment's kind, so a winning six is a boundary too), and which
-  innings (every one, or one). `Highlights.reel` takes the moments of the kind and innings chosen that are heavy
-  enough. A reel is asked for, so `OFF` is taken as the default. If fewer than three pass, the reel is the heaviest
-  three of the kind and innings chosen instead (of those some setting would show), and it's never more than the
-  heaviest twelve, the earlier of two that weigh the same. They're shown in the order they happened. The default
-  is every kind in every innings at `BIG_MOMENTS`.
+- **Which.** The user chooses (`HighlightChoice`): how big (`Size`: the innings page's settings but `OFF`, under
+  their names so the reel starts at the user's own if the browser remembers one, and "only the biggest", at 85, a
+  five-wicket haul's weight, which only a reel has, since play mustn't pass a hundred by), what kind (everything;
+  wickets and chances; fours and sixes; milestones and the result; turning points and the result, each judged by the
+  ball as well as its moment's kind, so a winning six is a boundary too), which innings (every one, or one), whose
+  (everyone's, or one player's: a ball is theirs if they faced it, bowled it, fielded in its dismissal or were out
+  off it, a run-out non-striker included) and how many (`Length`: up to 6, 12 or 30). The players offered are those
+  who had a part in some moment a reel could show, grouped by side in the side's order, with a substitute fielder
+  under the side they fielded for (`Highlights.offer`, which works out the default reel with them so the end page
+  reads the match's moments once). `Highlights.reel` takes the moments of the kind, innings and player chosen that
+  are heavy enough. A reel is asked for, so `OFF` is taken as the default. If fewer than three pass, the reel is the
+  heaviest three of the kind, innings and player chosen instead (of those some setting would show), and it's never
+  more than the heaviest the length allows, the earlier of two that weigh the same. They're shown in the order they
+  happened. The default is every kind in every innings, everyone's, up to twelve, at `BIG_MOMENTS`. A ball is
+  given only its most telling kind, so a wicket that also swung the match is a wicket, not a turning point.
+- **Naming an innings.** An innings is named as a scorecard names it, by the batting side's own innings
+  (`Highlights.sideInnings`): the third innings of a Test is "Yorkshire, 2nd innings" if it's Yorkshire's second,
+  and with a follow-on the side following on bats its 2nd innings in the match's 3rd. In a match of one innings a
+  side the side's name says which it was, so it's "Kent" alone, and a `Highlight`'s `inningsName` is empty.
 - **The same moment.** Nothing is kept: a highlight is described by the code that described its over as it was
   bowled (`InningsView.overBalls`, with `InningsView.moments`), so its kind, weight and script are what the innings
   page was sent. Only the match's last ball is its `RESULT`.
 - **Two requests.** A script is 3 to 12 KB, so a list of highlights comes without them. The end page is rendered
   with the reel at the default setting, as a list in words, which is all there is without scripts or WebGL.
-  `GET /match/highlights?matchId=&moments=&kinds=&innings=` gives the reel for a choice as `{ highlights: [Highlight], stage }`
+  `GET /match/highlights?matchId=&moments=&kinds=&innings=&player=&length=` gives the reel for a choice as `{ highlights: [Highlight], stage }`
   (the page asks when a reel is first played, when the user chooses again, or at once if the browser has remembered
   another setting; anything the server can't read is the default), and `GET /match/highlight?matchId=&innings=&over=&delivery=`
   gives one `Highlight` with its script, by its ball's address (each counting from 1, `delivery` among the over's
@@ -460,8 +471,8 @@ has simulated keeps only a summary, so it has none (see the open questions).
   ground still has the match's rope), but with nothing riding on it, so its weights are unlifted. After the season, or
   at a neutral ground, it's at a plain ground.
 - **`Highlight`** is `(innings, over, delivery, inningsName, battingTeam, ball, bowler, batter, outcome, score, title,
-  scripted, moment)`: `ball` is e.g. `"17.3"`, `outcome` is worded as the innings page words a ball, `score` is the
-  innings' after it, `title` is the kind in words, and `moment` is the ball's `Moment` (with its
+  scripted, moment)`: `ball` is e.g. `"17.3"`, `outcome` is worded as the innings page words a ball, `inningsName` is the
+  batting side's innings (above), `score` is the innings' after it, `title` is the kind in words, and `moment` is the ball's `Moment` (with its
   scoreline), whose script is `null` in a list.
 - **Playing.** `highlights.js` plays on the innings page's stage through `moments.js` (`explicit`, `host`, `show`
   and `card`), in a screen in the panel or the full window: a card with the kind, the moment's place in the reel

@@ -9,6 +9,8 @@ import org.merrihurst.subtletungsten.engine.moment.Occasion;
 import org.merrihurst.subtletungsten.match.MatchService.RequestRefused;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Match;
+import org.merrihurst.subtletungsten.model.players.Player;
+import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -16,9 +18,12 @@ import org.springframework.stereotype.Service;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -34,8 +39,8 @@ import java.util.UUID;
 @Service
 public class Highlights {
 
-    /** A reel is at most this long: the heaviest moments of the match, which a long one has many more of. */
-    public static final int MOST = 12;
+    /** A reel is at most this long by default: the heaviest moments of the match, which a long one has many more of. */
+    public static final int MOST = HighlightChoice.Length.STANDARD.most();
 
     /** A match with fewer moments than this that the setting lets through shows its heaviest few instead. */
     public static final int FEWEST = 3;
@@ -90,24 +95,61 @@ public class Highlights {
     }
 
     /**
+     * What the end page offers: the reel at the default choice, and who can be chosen to see the moments of.
+     *
+     * @param reel  the reel for {@link HighlightChoice#DEFAULT}
+     * @param sides each side's players who had a part in some moment of the match that a reel could show
+     */
+    public record Offer(List<Highlight> reel, List<Side> sides) {
+    }
+
+    /**
+     * @param team    the side's name
+     * @param players its players' names, in the order they're listed in the match
+     */
+    public record Side(String team, List<String> players) {
+    }
+
+    /**
+     * The default reel and who has moments, worked out together so the end page reads the match's moments once.
+     *
+     * @throws RequestRefused if this client has no such match, or it isn't over
+     */
+    public Offer offer(UUID clientId, long matchId) {
+        Match match = finished(clientId, matchId);
+        Occasion occasion = occasions.of(clientId, match);
+        List<List<List<Optional<Moment>>>> moments = moments(match, occasion);
+        List<List<List<Bowled>>> balls = balls(match);
+        List<Pick> picks = picks(moments);
+        return new Offer(reel(match, occasion, HighlightChoice.DEFAULT, moments, balls, picks),
+                sides(match, balls, picks));
+    }
+
+    /**
      * @param choice which moments the user wants to see
-     * @return the match's highlights in the order they happened, without their scripts: of the moments of the kind
-     * and innings chosen, those heavy enough, or the heaviest {@value #FEWEST} if fewer than that are, and never more
-     * than the heaviest {@value #MOST}. It's empty if the match has no moment of the kind and innings chosen, and a
-     * fixture that was simulated has no balls to show, so has none
+     * @return the match's highlights in the order they happened, without their scripts: of the moments of the kind,
+     * innings and player chosen, those heavy enough, or the heaviest {@value #FEWEST} if fewer than that are, and
+     * never more than the heaviest the length chosen allows. It's empty if the match has no moment of the kind,
+     * innings and player chosen, and a fixture that was simulated has no balls to show, so has none
      * @throws RequestRefused if this client has no such match, or it isn't over
      */
     public List<Highlight> reel(UUID clientId, long matchId, HighlightChoice choice) {
         Match match = finished(clientId, matchId);
         // Looked up before any innings is locked, as it may take the career's lock
         Occasion occasion = occasions.of(clientId, match);
-        MomentThreshold threshold = choice.threshold();
         List<List<List<Optional<Moment>>>> moments = moments(match, occasion);
-        List<List<List<BallResult>>> balls = balls(match);
-        List<Pick> all = picks(moments).stream().filter(p -> choice.takes(p.innings() + 1, p.moment(),
-                balls.get(p.innings()).get(p.over()).get(p.delivery()))).toList();
-        List<Pick> let = all.stream().filter(p -> threshold.lets(p.moment())).toList();
-        List<Pick> chosen = heaviest(let.size() < FEWEST ? heaviest(all, FEWEST) : let, MOST);
+        return reel(match, occasion, choice, moments, balls(match), picks(moments));
+    }
+
+    private List<Highlight> reel(Match match, Occasion occasion, HighlightChoice choice,
+                                 List<List<List<Optional<Moment>>>> moments, List<List<List<Bowled>>> balls,
+                                 List<Pick> picks) {
+        List<Pick> all = picks.stream().filter(p -> {
+            Bowled bowled = balls.get(p.innings()).get(p.over()).get(p.delivery());
+            return choice.takes(p.innings() + 1, p.moment(), bowled.ball(), bowled.bowler());
+        }).toList();
+        List<Pick> let = all.stream().filter(p -> choice.lets(p.moment())).toList();
+        List<Pick> chosen = heaviest(let.size() < FEWEST ? heaviest(all, FEWEST) : let, choice.length().most());
         // Two picks of one over are described together, as an over is described whole
         Map<List<Integer>, List<MatchState.Ball>> overs = new HashMap<>();
         return chosen.stream().map(p -> highlight(match, p.innings(), p.over(), p.delivery(),
@@ -184,20 +226,70 @@ public class Highlights {
     }
 
     /**
+     * A ball and who bowled it, which a ball doesn't say for itself.
+     */
+    private record Bowled(Player bowler, BallResult ball) {
+    }
+
+    /**
      * @return each ball of the match by innings, over and delivery, as {@link #moments} lists their moments: the
      * finished overs, then the over in progress, as {@code MomentRule} reads them. Each innings is read under its own
      * lock, at another time than its moments are, which is safe only because nothing changes in a match that's over,
      * so the two lists always line up
      */
-    private static List<List<List<BallResult>>> balls(Match match) {
+    private static List<List<List<Bowled>>> balls(Match match) {
         return match.inningses().stream().map(innings -> MatchService.locked(innings, () -> {
-            List<List<BallResult>> overs = new ArrayList<>();
-            innings.getOvers().forEach(over -> overs.add(List.copyOf(over.ballResults())));
+            List<List<Bowled>> overs = new ArrayList<>();
+            innings.getOvers().forEach(over -> overs.add(bowled(over.bowler(), over.ballResults())));
             if (innings.getPartOver() != null) {
-                overs.add(List.copyOf(innings.getPartOver().balls()));
+                overs.add(bowled(innings.getPartOver().bowler(), innings.getPartOver().balls()));
             }
             return List.copyOf(overs);
         })).toList();
+    }
+
+    private static List<Bowled> bowled(Player bowler, List<BallResult> balls) {
+        return balls.stream().map(ball -> new Bowled(bowler, ball)).toList();
+    }
+
+    /**
+     * @return each side's players who had a part in some moment, batters with the side batting and bowlers, fielders
+     * and anyone run out with the side they play for. Each side's are listed as the side lists them, and a substitute
+     * fielder, who isn't in it, after them
+     */
+    private static List<Side> sides(Match match, List<List<List<Bowled>>> balls, List<Pick> picks) {
+        Map<Team, Set<String>> involved = new LinkedHashMap<>();
+        for (Team team : List.of(match.playerTeam(), match.opposingTeam())) {
+            involved.put(team, new LinkedHashSet<>());
+        }
+        Map<String, Team> sideOf = new HashMap<>();
+        Map<String, Integer> listed = new HashMap<>();
+        List<Team> fielding = new ArrayList<>();
+        for (Innings innings : match.inningses()) {
+            List<Team> teams = MatchService.locked(innings,
+                    () -> List.of(innings.getBattingTeam(), innings.getFieldingTeam()));
+            fielding.add(teams.get(1));
+            for (Team team : teams) {
+                List<Player> players = team.players();
+                for (int i = 0; i < players.size(); i++) {
+                    sideOf.putIfAbsent(players.get(i).name(), team);
+                    listed.putIfAbsent(players.get(i).name(), i);
+                }
+            }
+        }
+        for (Pick pick : picks) {
+            Bowled bowled = balls.get(pick.innings()).get(pick.over()).get(pick.delivery());
+            HighlightChoice.involved(bowled.ball(), bowled.bowler()).forEach(player -> {
+                // A substitute fielder isn't in either side, so is with the side they fielded for
+                Team team = sideOf.getOrDefault(player.name(), fielding.get(pick.innings()));
+                involved.computeIfAbsent(team, _ -> new LinkedHashSet<>()).add(player.name());
+            });
+        }
+        return involved.entrySet().stream().filter(e -> !e.getValue().isEmpty())
+                .map(e -> new Side(e.getKey().name(), e.getValue().stream()
+                        .sorted(Comparator.comparingInt(name -> listed.getOrDefault(name, Integer.MAX_VALUE)))
+                        .toList()))
+                .toList();
     }
 
     /**
@@ -247,7 +339,7 @@ public class Highlights {
      */
     private static Highlight highlight(Match match, int innings, int over, int delivery, MatchState.Ball ball) {
         MatchState.Moment moment = ball.moment();
-        return new Highlight(innings + 1, over + 1, delivery + 1, inningsName(innings + 1),
+        return new Highlight(innings + 1, over + 1, delivery + 1, sideInningsName(match, innings),
                 match.inningses().get(innings).getBattingTeam().name(), (ball.over() - 1) + "." + ball.ball(),
                 ball.bowler(), ball.batter(), outcome(ball), ball.runs() + "/" + ball.wickets(),
                 title(Moment.Kind.valueOf(moment.kind())), moment.script() != null, moment);
@@ -264,6 +356,35 @@ public class Highlights {
             case 3 -> "3rd innings";
             default -> number + "th innings";
         };
+    }
+
+    /**
+     * An innings as a scorecard names it, by the side's own innings: the third of a Test is "Yorkshire, 2nd
+     * innings", and with a follow-on the side that followed on bats its 2nd innings in the third.
+     *
+     * @param innings which innings of the match, counting from 0
+     * @return the side's innings in words, e.g. {@code "2nd innings"}, or an empty string in a match of one innings
+     * a side, where the side's name says which it was
+     */
+    public static String sideInningsName(Match match, int innings) {
+        if (match.type().getMaxInningsesPerTeam() <= 1) {
+            return "";
+        }
+        Team batting = match.inningses().get(innings).getBattingTeam();
+        int number = (int) match.inningses().subList(0, innings + 1).stream()
+                .filter(i -> i.getBattingTeam().equals(batting)).count();
+        return inningsName(number);
+    }
+
+    /**
+     * @param innings which innings of the match, counting from 0
+     * @return who batted in the innings and which of theirs it was, e.g. {@code "Yorkshire, 2nd innings"}, or only who
+     * batted in a match of one innings a side
+     */
+    public static String sideInnings(Match match, int innings) {
+        String team = match.inningses().get(innings).getBattingTeam().name();
+        String name = sideInningsName(match, innings);
+        return name.isEmpty() ? team : team + ", " + name;
     }
 
     static String title(Moment.Kind kind) {

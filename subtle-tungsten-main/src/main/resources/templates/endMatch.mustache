@@ -87,8 +87,25 @@
                 <option value="{{value}}">{{label}}</option>
                 {{/innings}}
             </select>
+            <label class="visually-hidden" for="highlightsPlayer">Whose</label>
+            <select id="highlightsPlayer" class="form-select form-select-sm w-auto" autocomplete="off">
+                <option value="" selected>Everyone</option>
+                {{#sides}}
+                <optgroup label="{{team}}">
+                    {{#players}}
+                    <option value="{{value}}">{{label}}</option>
+                    {{/players}}
+                </optgroup>
+                {{/sides}}
+            </select>
+            <label class="visually-hidden" for="highlightsLength">How many</label>
+            <select id="highlightsLength" class="form-select form-select-sm w-auto" autocomplete="off">
+                {{#lengths}}
+                <option value="{{value}}"{{#standard}} selected{{/standard}}>{{label}}</option>
+                {{/lengths}}
+            </select>
         </div>
-        <p id="highlightsNone" class="card-body small text-body-secondary mb-0 hidden">No moments of that kind.</p>
+        <p id="highlightsNone" class="card-body small text-body-secondary mb-0 hidden">No moments match that choice.</p>
         <div id="highlightsScreen" class="highlights-screen hidden">
             {{> partials/momentOverlay}}
         </div>
@@ -101,7 +118,7 @@
                 data-score-before="{{moment.scoreline.before}}" data-score-after="{{moment.scoreline.after}}"
                 data-chance="{{#moment.chance}}{{.}}{{/moment.chance}}">
                 <span class="highlight-text"><span class="badge text-bg-secondary me-1">{{title}}</span> {{caption}}{{#moment.chance}} <span class="small text-body-secondary">{{moment.chance}}</span>{{/moment.chance}}</span>
-                <span class="small text-body-secondary">{{battingTeam}} {{score}}, {{inningsName}}</span>
+                <span class="small text-body-secondary">{{where}}</span>
             </li>
             {{/highlights}}
         </ol>

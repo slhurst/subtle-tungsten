@@ -35,6 +35,9 @@ ball calculator profiles.
   (`BasedOnPreviousSpellBowlerChooser`, `SituationalBattingApproachChooser`, `BattingOrderCaptain`, `ReviewRule`,
   `DeclarationRule`, `TossChooser`, `NewBallRule`, `FieldChooser`). Where to aim is the bowler's own decision (`PlayerMind.plan`, by `TargetChooser`, which sets batters up with `SetUps`), whether the batter reads a set-up their own (`PlayerMind.readSetUp`, by `SetUpReader`), and how to play the field
   the batter's (`PlayerMind.read`, by `FieldReader`, judged against the standard field so that it changes nothing).
+  The user takes their own side's new balls in a multi-day match, which the innings keeps (`Innings.getNewBallCalls`),
+  and `RulebookCaptain.takeNewBall` follows those calls where a side made them; a new ball's wear beyond the seamers'
+  help is `engine.ball.BallWear` (`docs/new-ball.md`).
   `UserCaptain` answers `Decision.AskUser` for what the user
   decides (and leaves the field as the user set it), and takes a `RulebookCaptain`'s advice for the rest. A `PlayerMind` holds what one player perceives
   (intent, batter state, fatigue, pressure, and in a career the nerves and confidence they bring to the match);
@@ -44,6 +47,10 @@ ball calculator profiles.
   `engine.mind.Captaincy` turns their management and composure into rating points for the side (`Delivery.leadership`)
   and their tactics into calls `RulebookCaptain` misses. A side with no captain, as every one outside a career, plays
   exactly as before. `docs/captaincy.md` has the design.
+- A career's batter may prefer a place in the order (`Player.preference`, a `BattingPreference` of a `BattingRole`
+  and a strength, derived by `league.cricket.BattingPreferences`): `MatchMinds` finds where each came in, and the
+  fit (`PlayerMind.roleFit`, `Delivery.roleFit`) is added to their ratings as form is. Everyone outside a career has
+  `BattingPreference.NONE`, which plays exactly as before. `docs/batting-roles.md` has the design.
 - `career.model.Difficulty` (on `Match` and `Career`) makes the computer's captain miss more of those calls, or none, and
   computer clubs judge players worse or better (`MarketJudgement`). It never touches the odds, and `NORMAL` must play
   exactly as before. `docs/difficulty.md` has the design.
@@ -94,6 +101,10 @@ ball calculator profiles.
   dresses the ground as `CareerOccasions` does; `SeasonDirector` (`engine.moment`) scripts the club's side
   (`squad1` to `squad11`) and the trophy; `/career/moment` serves the script and `static/seasonMoments.js` plays
   it once, remembering in `localStorage` that it has.
+- A player's page adds their `CareerRecord` up by format, with each competition folded beneath, and shows their splits
+  (`league.cricket.records.Splits`, another slot): by batting position, innings of the match and pitch type, counted
+  from the `Knock`s and `Spell`s a fixture's `CricketFigures` carry until the week is played. `docs/player-splits.md`
+  has the design.
 - A career's record book is `league.cricket.records.RecordBook`, offered each day's full results by cricket's
   `CareerHooks` (`league.cricket.Chronicle`);
   what a ball must pass to break a record reaches `MomentRule` as `Occasion.records`, and every reach's records (the

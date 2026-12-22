@@ -6,6 +6,8 @@ import org.merrihurst.career.model.LeaguePlayer;
 import org.merrihurst.career.squad.Candidate;
 import org.merrihurst.career.squad.Selection;
 import org.merrihurst.career.squad.SquadFixtures;
+import org.merrihurst.subtletungsten.model.players.BattingPreference;
+import org.merrihurst.subtletungsten.model.players.BattingRole;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingStyle;
 import org.merrihurst.subtletungsten.model.players.Squad;
@@ -135,5 +137,36 @@ class SquadSelectorTest {
             Selection selection = SquadSelector.select(roster, SquadFixtures.fixture(format));
             assertTrue(selection.xi().containsAll(List.of(11, 12, 13, 14, 15)));
         }
+    }
+
+    private static Candidate batter(int id, int rating, BattingPreference preference) {
+        LeaguePlayer player = SquadFixtures.batter(id, rating);
+        return SquadFixtures.candidate(new LeaguePlayer(id,
+                new Cricketer(Cricketer.player(player).withPreference(preference)), player.age(),
+                player.nationality(), player.overseas(), player.potential()), 0, true);
+    }
+
+    private static List<Integer> ids(List<Candidate> order) {
+        return order.stream().map(c -> c.player().id()).toList();
+    }
+
+    @Test
+    void battersOfMuchTheSameStandardSwapPlacesToBatWhereTheyPrefer() {
+        Candidate finisher = batter(1, 70, new BattingPreference(BattingRole.LOWER_ORDER, BattingPreference.MOST));
+        Candidate anywhere = batter(2, 68, BattingPreference.NONE);
+        Candidate opener = batter(3, 66, new BattingPreference(BattingRole.OPENER, BattingPreference.MOST));
+        // Far too weak to open, however much they'd like to
+        Candidate hopeful = batter(4, 50, new BattingPreference(BattingRole.OPENER, BattingPreference.MOST));
+        List<Candidate> best = List.of(finisher, anywhere, opener, hopeful);
+        List<Candidate> placed = SquadSelector.inTheirPlaces(best,
+                c -> Cricketer.player(c.player()).battingAttributes().overallRating());
+        assertEquals(List.of(3, 2, 1, 4), ids(placed));
+    }
+
+    @Test
+    void aSideThatDoesNotMindWhereItBatsKeepsItsOrder() {
+        List<Candidate> best = List.of(batter(1, 70, BattingPreference.NONE), batter(2, 69, BattingPreference.NONE),
+                batter(3, 68, BattingPreference.NONE));
+        assertEquals(List.of(1, 2, 3), ids(SquadSelector.inTheirPlaces(best, _ -> 60)));
     }
 }

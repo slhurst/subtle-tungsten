@@ -6,6 +6,7 @@ import org.merrihurst.subtletungsten.api.dto.Position;
 import org.merrihurst.subtletungsten.api.dto.toclient.MatchState;
 import org.merrihurst.subtletungsten.engine.InningsCalculator;
 import org.merrihurst.subtletungsten.engine.MatchStage;
+import org.merrihurst.subtletungsten.engine.NewBallRule;
 import org.merrihurst.subtletungsten.engine.OverOutcome;
 import org.merrihurst.subtletungsten.engine.OverRate;
 import org.merrihurst.subtletungsten.engine.PitchInPlay;
@@ -17,6 +18,7 @@ import org.merrihurst.subtletungsten.engine.moment.Occasion;
 import org.merrihurst.subtletungsten.league.cricket.Injuries;
 import org.merrihurst.subtletungsten.model.InningsPhase;
 import org.merrihurst.subtletungsten.model.Match;
+import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.field.Field;
 import org.merrihurst.subtletungsten.model.field.FieldPreset;
 import org.merrihurst.subtletungsten.model.field.FieldRestrictions;
@@ -256,6 +258,18 @@ public class MatchService {
     }
 
     /**
+     * Makes the new-ball call the computer's captain advises for the user's side, if it's bowling and makes its own
+     * calls, as it does while the rest of the match is played out for it. The innings keeps the call, so the ball is
+     * the one the user's side bowled with whenever the innings is read again.
+     */
+    private void takeNewBallForTheUser(Match match, Innings innings) {
+        if (innings.getNewBallCalls() != null && !isPlayerBatting(match, innings) && !innings.getOvers().isEmpty()
+                && NewBallRule.advises(innings, captainOf(match, innings.getBowlingTeam()).takeNewBall(innings))) {
+            innings.takeNewBall();
+        }
+    }
+
+    /**
      * Never call it while holding a match's lock or an innings'.
      *
      * @return the occasion of the client's match, which is a plain one if there's no such match
@@ -332,6 +346,7 @@ public class MatchService {
             case MatchCommand.SetAggression(String batterName, BattingAggression aggression) ->
                     setAggression(match, innings, batterName, aggression);
             case MatchCommand.Declare _ -> declare(match, innings);
+            case MatchCommand.TakeNewBall _ -> takeNewBall(match, innings);
             case MatchCommand.OnTheField field -> onTheField(match, innings, field);
         };
     }
@@ -433,6 +448,29 @@ public class MatchService {
         OverOutcome outcome = inningsCalculator.declare(innings);
         // Declaring bowls nothing, so there's nothing to replay: the last over has been seen already
         return outcome instanceof OverOutcome.Complete ? alreadyComplete(match) : reply(match, innings, outcome);
+    }
+
+    private Reply takeNewBall(Match match, Innings innings) {
+        if (isPlayerBatting(match, innings)) {
+            return new Reply.Refused("Your side isn't bowling");
+        }
+        if (!match.type().isMultiDay()) {
+            return new Reply.Refused("Only a multi-day match has a new ball to take");
+        }
+        if (innings.getPartOver() != null) {
+            return new Reply.Refused("A new ball can only be taken between overs");
+        }
+        // An innings saved before the user's side made its own calls leaves them to the rule, as it always did
+        if (innings.getNewBallCalls() == null) {
+            return new Reply.Refused("Your captain is taking the new ball in this innings");
+        }
+        int age = captainOf(match, innings.getBowlingTeam()).takeNewBall(innings).age();
+        if (age < MatchType.OVERS_PER_TEST_BALL) {
+            return new Reply.Refused("A new ball isn't due until the old one has bowled "
+                    + MatchType.OVERS_PER_TEST_BALL + " overs");
+        }
+        innings.takeNewBall();
+        return inPlay(match);
     }
 
     /**
@@ -687,6 +725,7 @@ public class MatchService {
             } else {
                 computerCaptain(match, innings.getBattingTeam())
                         .instructBatters(innings, match.leadOf(innings.getBattingTeam()));
+                takeNewBallForTheUser(match, innings);
                 MatchStage stage = MatchStage.of(match);
                 Player bowler = computerCaptain(match, innings.getBowlingTeam()).chooseBowler(innings, stage);
                 outcome = bowl(match, innings, () -> calculator(match).calculateNextOver(innings, bowler, both,

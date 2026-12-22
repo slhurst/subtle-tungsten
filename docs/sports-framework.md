@@ -316,7 +316,14 @@ Add what later phases need to know here: where a seam ended up different from th
 - **A market search is keyed by the sport's ratings.** `UserMarket.Search` holds a lowest figure per rating key and an
   order that's `ABILITY`, `POTENTIAL`, `AGE` or a rating's key, so a saved filter is the sport's too. The page's
   parameters are derived from the ratings (`minBatting` from batting's noun), so links and saved searches read as
-  before.
+  before. It holds a kind wanted of each of the sport's `StatBook.Trait`s too, by key, which `StatBook.is` judges
+  a player by: cricket's are how a player bowls (pace, fast, medium, spin, finger or wrist spin, or a left-armer of
+  pace or spin; only a bowler or an all-rounder is found by it, not a batter or keeper who'd rarely bowl), the hand
+  they bat with, and whether their batting game is attacking or defensive (one of their
+  attacking and defensive abilities five or more points above the other). The page's parameter is the trait's key
+  in lower case (`bowls`, `bats`, `batting`). A sport with none has a market that's searched as before, and a trait
+  a saved search names that the sport no longer has, or a kind it no longer offers, asks nothing. Cricket's batting traits are what a player is
+  today; a batting position of their own, when players have one, would be another trait.
 - **The guard rail is `CareerWordsTest`.** It scans every `career*` template and the partials it includes for cricket
   words against `src/test/resources/glossary/career-pages.txt`, which can only shrink. Pages only cricket has are left
   out, to move to cricket's side in phase 7: the pick page, the scorecard, the record book, the match's partials, and

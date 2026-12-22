@@ -45,10 +45,13 @@ public record FixtureResult(long fixtureId, Classification classification, List<
     }
 
     /**
-     * @return the result as the history of fixtures keeps it (see {@link Detail#forHistory})
+     * @return the result as the history of fixtures keeps it (see {@link Detail#forHistory} and
+     * {@link PlayerPerformance.Figures#forHistory})
      */
     public FixtureResult forHistory() {
-        return new FixtureResult(fixtureId, classification, performances, summary, daysPlayed, detail.forHistory());
+        return new FixtureResult(fixtureId, classification,
+                performances.stream().map(PlayerPerformance::forHistory).toList(), summary, daysPlayed,
+                detail.forHistory());
     }
 
     /**

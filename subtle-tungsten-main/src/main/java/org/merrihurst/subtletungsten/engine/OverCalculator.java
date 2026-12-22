@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.engine;
 import com.google.common.collect.ImmutableList;
 import org.merrihurst.career.model.Category;
 import org.merrihurst.subtletungsten.engine.ball.BallCalculator;
+import org.merrihurst.subtletungsten.engine.ball.BallWear;
 import org.merrihurst.subtletungsten.engine.ball.Bouncer;
 import org.merrihurst.subtletungsten.engine.ball.Delivery;
 import org.merrihurst.subtletungsten.engine.ball.FieldEffect;
@@ -466,17 +467,19 @@ public class OverCalculator {
      * @param inTheField  how tired the fielders are, whether they fumble, whether the keeper chooses where to stand
      *                    and whether the umpire leans towards the batting side's captain. It's the same for the whole
      *                    over, as the breaks that rest the fielders only come between overs
+     * @param wear        what the ball's wear does beyond its help to the seamers (see {@link BallWear}); the same for
+     *                    the whole over, as the ball is
      */
     public record Conditions(MatchType matchType, List<Player> yetToBat, Team bowlingTeam, OptionalInt runsNeeded,
                              OnWicket onWicket, PitchAttributes pitch, MatchMinds minds, int ballAge,
                              Weather weather, InningsPhase phase, Reviews reviews, PitchInPlay landingOn,
                              End end, FieldEffect field, GroundEffect ground, Category category,
-                             boolean freeHits, double knockRisk, InTheField inTheField) {
+                             boolean freeHits, double knockRisk, InTheField inTheField, BallWear wear) {
         /**
          * Conditions for a new ball, in {@link Weather#NEUTRAL} weather and outside any phase of the innings, so
          * with the odds as in a Test, to the standard field at the reference ground, and with no reviews or modelled
          * landings, in a men's match without free hits, and with the fielders, keeper and umpire
-         * {@linkplain InTheField#AS_CALIBRATED as the engine was calibrated}. The
+         * {@linkplain InTheField#AS_CALIBRATED as the engine was calibrated}, and a ball whose wear does nothing more. The
          * {@code with} methods change one thing from there. How the batters play, how they feel and how tired the
          * bowler is are up to the {@code minds}.
          */
@@ -485,31 +488,32 @@ public class OverCalculator {
                                     MatchMinds minds) {
             return new Conditions(matchType, yetToBat, bowlingTeam, runsNeeded, onWicket, pitch, minds, 0,
                     Weather.NEUTRAL, InningsPhase.NONE, Reviews.NONE, null, End.B,
-                    FieldEffect.STANDARD, GroundEffect.NEUTRAL, Category.MEN, false, 0, InTheField.AS_CALIBRATED);
+                    FieldEffect.STANDARD, GroundEffect.NEUTRAL, Category.MEN, false, 0, InTheField.AS_CALIBRATED,
+                    BallWear.NEUTRAL);
         }
 
         public Conditions withBallAge(int ballAge) {
             return new Conditions(matchType, yetToBat, bowlingTeam, runsNeeded, onWicket, pitch, minds, ballAge,
                     weather, phase, reviews, landingOn, end, field, ground, category, freeHits, knockRisk,
-                    inTheField);
+                    inTheField, wear);
         }
 
         public Conditions withPhase(InningsPhase phase) {
             return new Conditions(matchType, yetToBat, bowlingTeam, runsNeeded, onWicket, pitch, minds, ballAge,
                     weather, phase, reviews, landingOn, end, field, ground, category, freeHits, knockRisk,
-                    inTheField);
+                    inTheField, wear);
         }
 
         public Conditions withReviews(Reviews reviews) {
             return new Conditions(matchType, yetToBat, bowlingTeam, runsNeeded, onWicket, pitch, minds, ballAge,
                     weather, phase, reviews, landingOn, end, field, ground, category, freeHits, knockRisk,
-                    inTheField);
+                    inTheField, wear);
         }
 
         public Conditions withLandingOn(PitchInPlay landingOn, End end) {
             return new Conditions(matchType, yetToBat, bowlingTeam, runsNeeded, onWicket, pitch, minds, ballAge,
                     weather, phase, reviews, landingOn, end, field, ground, category, freeHits, knockRisk,
-                    inTheField);
+                    inTheField, wear);
         }
 
         /**
@@ -519,37 +523,43 @@ public class OverCalculator {
         public Conditions withField(FieldEffect field) {
             return new Conditions(matchType, yetToBat, bowlingTeam, runsNeeded, onWicket, pitch, minds, ballAge,
                     weather, phase, reviews, landingOn, end, field, ground, category, freeHits, knockRisk,
-                    inTheField);
+                    inTheField, wear);
         }
 
         public Conditions withGround(GroundEffect ground) {
             return new Conditions(matchType, yetToBat, bowlingTeam, runsNeeded, onWicket, pitch, minds, ballAge,
                     weather, phase, reviews, landingOn, end, field, ground, category, freeHits, knockRisk,
-                    inTheField);
+                    inTheField, wear);
         }
 
         public Conditions withFreeHits(boolean freeHits) {
             return new Conditions(matchType, yetToBat, bowlingTeam, runsNeeded, onWicket, pitch, minds, ballAge,
                     weather, phase, reviews, landingOn, end, field, ground, category, freeHits, knockRisk,
-                    inTheField);
+                    inTheField, wear);
         }
 
         public Conditions withKnockRisk(double knockRisk) {
             return new Conditions(matchType, yetToBat, bowlingTeam, runsNeeded, onWicket, pitch, minds, ballAge,
                     weather, phase, reviews, landingOn, end, field, ground, category, freeHits, knockRisk,
-                    inTheField);
+                    inTheField, wear);
         }
 
         public Conditions withInTheField(InTheField inTheField) {
             return new Conditions(matchType, yetToBat, bowlingTeam, runsNeeded, onWicket, pitch, minds, ballAge,
                     weather, phase, reviews, landingOn, end, field, ground, category, freeHits, knockRisk,
-                    inTheField);
+                    inTheField, wear);
+        }
+
+        public Conditions withWear(BallWear wear) {
+            return new Conditions(matchType, yetToBat, bowlingTeam, runsNeeded, onWicket, pitch, minds, ballAge,
+                    weather, phase, reviews, landingOn, end, field, ground, category, freeHits, knockRisk,
+                    inTheField, wear);
         }
 
         public Conditions withCategory(Category category) {
             return new Conditions(matchType, yetToBat, bowlingTeam, runsNeeded, onWicket, pitch, minds, ballAge,
                     weather, phase, reviews, landingOn, end, field, ground, category, freeHits, knockRisk,
-                    inTheField);
+                    inTheField, wear);
         }
 
         /**
@@ -578,7 +588,8 @@ public class OverCalculator {
                     bowling.bowlingRatingLost(), keeping, batter.pressure(), weather, phase, nonStriker,
                     Landing.NEUTRAL, field, null, ground, reading(batter, bowler), category, arm,
                     batter.farm(nonStriker, legalBalls, stillNeeded), false, stance, SetUp.NONE,
-                    bouncersBowled, batter.facing(bowling), batter.facingUnder(bowling));
+                    bouncersBowled, batter.facing(bowling), batter.facingUnder(bowling), wear,
+                    batter.roleFit());
         }
 
         /**
@@ -608,6 +619,7 @@ public class OverCalculator {
             Objects.requireNonNull(field, "field");
             Objects.requireNonNull(category, "category");
             Objects.requireNonNull(inTheField, "inTheField");
+            Objects.requireNonNull(wear, "wear");
             // Turned to the end the over is bowled towards, so that the leg side is the side of the ground it is
             ground = Objects.requireNonNull(ground, "ground").bowledTowards(end);
         }

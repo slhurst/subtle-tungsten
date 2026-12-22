@@ -20,6 +20,8 @@ import org.merrihurst.subtletungsten.model.pitch.End;
 import org.merrihurst.subtletungsten.model.pitch.PitchType;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
+import org.merrihurst.subtletungsten.model.players.BattingPreference;
+import org.merrihurst.subtletungsten.model.players.BattingRole;
 import org.merrihurst.subtletungsten.model.players.BowlingArm;
 import org.merrihurst.subtletungsten.model.players.BowlingStyle;
 import org.merrihurst.subtletungsten.model.scorekeeping.InningsStatus;
@@ -143,12 +145,15 @@ public record SavedMatch(long id, MatchType type, SavedToss toss, SavedTeam play
      * @param fieldChanges the fields set, in the order of the balls they were set before
      * @param keptFields by bowler's name
      * @param unfit      the names of the bowlers who can't bowl in it, being hurt
+     * @param newBalls   the overs after which the side bowling took a new ball, if it made its own calls, as the
+     *                   user's side does; {@code null} if the engine's rule made them, as it did for every side in an
+     *                   innings saved before the user's made its own
      */
     public record InningsRow(long battingTeamId, long bowlingTeamId, SavedPartOver partOver, InningsStatus status,
                              boolean declared, Integer runsToWin, int maxOvers,
                              Map<String, BattingAggression> aggression,
                              List<SavedFieldChange> fieldChanges, Map<String, SavedField> keptFields,
-                             List<String> unfit) {
+                             List<String> unfit, List<Integer> newBalls) {
         public InningsRow {
             unfit = List.copyOf(Objects.requireNonNull(unfit, "unfit"));
             Objects.requireNonNull(status, "status");
@@ -205,17 +210,34 @@ public record SavedMatch(long id, MatchType type, SavedToss toss, SavedTeam play
     }
 
     public record SavedPlayer(String name, SavedBatting batting, SavedBowling bowling, boolean wicketkeeper, int form,
-                              SavedFielding fielding, SavedCaptaincy captaincy) {
+                              SavedFielding fielding, SavedCaptaincy captaincy, SavedPreference preference) {
         public SavedPlayer {
             Objects.requireNonNull(name, "name");
             Objects.requireNonNull(batting, "batting");
             Objects.requireNonNull(bowling, "bowling");
             Objects.requireNonNull(fielding, "fielding");
             Objects.requireNonNull(captaincy, "captaincy");
+            Objects.requireNonNull(preference, "preference");
         }
     }
 
     public record SavedCaptaincy(int management, int tactics) {
+    }
+
+    /**
+     * Where a player likes to bat, as {@code BattingPreference}.
+     *
+     * @param role     the role they prefer, or {@code null} if they have no preference
+     * @param strength how much it matters, 0 if they have no preference
+     */
+    public record SavedPreference(BattingRole role, int strength) {
+        static SavedPreference of(BattingPreference preference) {
+            return new SavedPreference(preference.role(), preference.strength());
+        }
+
+        BattingPreference toPreference() {
+            return new BattingPreference(role, strength);
+        }
     }
 
     public record SavedBatting(int overallRating, int seamAbility, int spinAbility, int aggressiveAbility,
@@ -243,12 +265,13 @@ public record SavedMatch(long id, MatchType type, SavedToss toss, SavedTeam play
      * @param aggression by batter's name; any batter not listed is neutral
      * @param fieldChanges the fields set, in the order of the balls they were set before
      * @param keptFields by bowler's name
+     * @param newBalls   as for {@link InningsRow}
      */
     public record SavedInnings(long battingTeamId, long bowlingTeamId, List<SavedOver> overs, SavedPartOver partOver,
                                InningsStatus status, boolean declared, Integer runsToWin, int maxOvers,
                                Map<String, BattingAggression> aggression,
                              List<SavedFieldChange> fieldChanges, Map<String, SavedField> keptFields,
-                               List<String> unfit) {
+                               List<String> unfit, List<Integer> newBalls) {
         public SavedInnings {
             unfit = List.copyOf(Objects.requireNonNull(unfit, "unfit"));
             Objects.requireNonNull(status, "status");

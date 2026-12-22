@@ -151,6 +151,65 @@ public interface StatBook {
     }
 
     /**
+     * A way of telling players apart beyond their part, which a market can be searched by: how a cricketer bowls, or
+     * which hand they bat with. A player may be of several of its kinds, or none, as a left-arm seamer is both of pace
+     * and of left-arm pace, and a batter who doesn't bowl is still of some kind of bowler.
+     *
+     * @param key   what a search names it by, which a saved search keeps
+     * @param label what a page calls it
+     * @param kinds the kinds a search can ask for, in the order it offers them
+     */
+    record Trait(String key, String label, List<Kind> kinds) {
+        public Trait {
+            Objects.requireNonNull(key, "key");
+            Objects.requireNonNull(label, "label");
+            kinds = List.copyOf(kinds);
+        }
+
+        /**
+         * @return whether the trait has a kind with the key
+         */
+        public boolean has(String kind) {
+            return kinds.stream().anyMatch(k -> k.key().equals(kind));
+        }
+    }
+
+    /**
+     * One of a {@link Trait}'s kinds.
+     *
+     * @param key   what a search names it by, which a saved search keeps
+     * @param label what a page calls it
+     */
+    record Kind(String key, String label) {
+        public Kind {
+            Objects.requireNonNull(key, "key");
+            Objects.requireNonNull(label, "label");
+        }
+    }
+
+    /**
+     * @return the traits a market can be searched by, in the order its search offers them; none unless the sport has
+     * some
+     */
+    default List<Trait> traits() {
+        return List.of();
+    }
+
+    /**
+     * @return the trait with the key, if the sport has one
+     */
+    default Optional<Trait> trait(String key) {
+        return traits().stream().filter(t -> t.key().equals(key)).findFirst();
+    }
+
+    /**
+     * @return whether the player is of the kind, by its key, of the trait, one of {@link #traits()}
+     */
+    default boolean is(LeaguePlayer player, Trait trait, String kind) {
+        return false;
+    }
+
+    /**
      * @return what a page says of the player's ratings after their ability, each a few words: their figure in each of
      * {@link #ratings()}, with whatever else the sport says of their game among them, such as "batting 61",
      * "bowling 40", "medium pace", "keeping 70"

@@ -492,6 +492,45 @@ class AttributeBasedBallCalculatorTest {
         assertEquals(bowlWithBall(SPINNER, batter, 0), bowlWithBall(SPINNER, batter, 79));
     }
 
+    private static Totals bowlWithWear(Player bowler, Player batter, int ballAge) {
+        return bowlWith(bowler, batter, d -> d.withBallAge(ballAge).withWear(BallWear.of(MatchType.TEST, ballAge)),
+                MatchType.TEST);
+    }
+
+    @Test
+    void spinnersCannotGripANewBallButGripAnOldOneWhereItsWearCounts() {
+        Player batter = batter(70, 70, 70, 70);
+        Totals brandNew = bowlWithWear(SPINNER, batter, 0);
+        Totals soft = bowlWithWear(SPINNER, batter, SOFT_BALL);
+        Totals old = bowlWithWear(SPINNER, batter, 79);
+        assertTrue(brandNew.wickets() < soft.wickets() && soft.wickets() < old.wickets(),
+                "new " + brandNew + ", soft " + soft + ", old " + old);
+        assertTrue(brandNew.runs() > soft.runs() && soft.runs() > old.runs(),
+                "new " + brandNew + ", soft " + soft + ", old " + old);
+    }
+
+    @Test
+    void aNewBallRacesOffTheBatWhereItsWearCounts() {
+        Player batter = batter(70, 70, 70, 70);
+        // The seamer's new-ball help is the same in both, so only the wear differs
+        Totals worn = bowlWithWear(SEAMER, batter, 0);
+        Totals calibrated = bowlWith(SEAMER, batter, d -> d.withBallAge(0), MatchType.TEST);
+        assertTrue(worn.boundaries() > calibrated.boundaries() * 1.05, "worn " + worn + ", calibrated " + calibrated);
+        Totals softWorn = bowlWithWear(SEAMER, batter, SOFT_BALL);
+        Totals softCalibrated = bowlWith(SEAMER, batter, d -> d.withBallAge(SOFT_BALL), MatchType.TEST);
+        assertTrue(softWorn.boundaries() < softCalibrated.boundaries(),
+                "worn " + softWorn + ", calibrated " + softCalibrated);
+    }
+
+    @Test
+    void aBallWhoseWearDoesNothingBowlsAsBeforeItCounted() {
+        Player batter = batter(70, 70, 70, 70);
+        assertEquals(bowlWith(SPINNER, batter, d -> d.withBallAge(0), MatchType.TEST),
+                bowlWith(SPINNER, batter, d -> d.withBallAge(0).withWear(BallWear.NEUTRAL), MatchType.TEST));
+        // A limited-overs ball's wear is neutral however new it is
+        assertEquals(BallWear.NEUTRAL, BallWear.of(MatchType.TWENTY_OVER, 0));
+    }
+
     @Test
     void fastBowlersReverseSwingTheOldBall() {
         Player batter = batter(70, 70, 70, 70);
@@ -1018,5 +1057,22 @@ class AttributeBasedBallCalculatorTest {
         Player batter = batter(70, 70, 70, 70);
         assertEquals(bowlWith(SEAMER, batter, d -> d, MatchType.TWENTY_OVER),
                 bowlWith(SEAMER, batter, d -> d.withLeadership(new Leadership(0, 0)), MatchType.TWENTY_OVER));
+    }
+
+    @Test
+    void aBatterInTheirPlaceGetsOutLessThanOneOutOfIt() {
+        Player batter = batter(70, 70, 70, 70);
+        Totals inPlace = bowlWith(SEAMER, batter, d -> d.withRoleFit(1), MatchType.FIFTY_OVER);
+        Totals none = bowlWith(SEAMER, batter, d -> d, MatchType.FIFTY_OVER);
+        Totals outOfPlace = bowlWith(SEAMER, batter, d -> d.withRoleFit(-4.5), MatchType.FIFTY_OVER);
+        assertTrue(inPlace.wickets() < none.wickets() && none.wickets() < outOfPlace.wickets(),
+                "in place " + inPlace + ", none " + none + ", out of place " + outOfPlace);
+    }
+
+    @Test
+    void aBatterWhoDoesNotMindWhereTheyBatPlaysAsBefore() {
+        Player batter = batter(70, 70, 70, 70);
+        assertEquals(bowlWith(SEAMER, batter, d -> d, MatchType.TEST),
+                bowlWith(SEAMER, batter, d -> d.withRoleFit(0), MatchType.TEST));
     }
 }

@@ -52,6 +52,19 @@ class ClubPagesTest {
         return matcher.group(1);
     }
 
+    /**
+     * Asserts that a wide table's first row has a cell under each of its headings: a column added or taken away on
+     * one side alone would shift every figure after it under the wrong heading.
+     */
+    private static void columnsAgree(String page, String table) {
+        String head = first(page, "(?s)" + table + ".*?<thead>(.*?)</thead>");
+        String[] rows = head.split("<tr>");
+        String headings = rows[rows.length - 1];
+        String row = first(page, "(?s)" + table + ".*?<tbody>\\s*<tr[^>]*>(.*?)</tr>");
+        assertEquals(Pattern.compile("<th[ >]").matcher(headings).results().count(),
+                Pattern.compile("<td[ >]").matcher(row).results().count(), table + ": " + headings + " over " + row);
+    }
+
     @Test
     void theSquadAndTheMarketAreUsedThroughTheirPages() throws Exception {
         get("/");
@@ -113,6 +126,7 @@ class ClubPagesTest {
         assertTrue(post("/career/simulate", "fixtureId=" + fixture).body().contains("id=\"pickForm\""),
                 "nor simulated");
         String pick = get("/career/squad/pick?fixtureId=" + fixture);
+        columnsAgree(pick, "<table class=\"table table-sm align-middle st-rows\">");
         assertTrue(pick.contains("id=\"fromSelectors\" class=\"btn btn-primary\" aria-pressed=\"true\""),
                 "the sheet starts from the selectors' side");
         assertTrue(pick.contains("name=\"slot_") && pick.contains("id=\"playWithSide\"")
@@ -121,8 +135,9 @@ class ClubPagesTest {
                 "the pick is made knowing the pitch and the weather");
         assertTrue(pick.contains("title=\"Batting rating\"") && pick.contains("Career, ")
                 && pick.contains("HB, "), "the pick shows what each player is and has done");
-        assertTrue(pick.contains("title=\"Management/tactics\">Captaincy</th>"),
-                "how well each would captain has a column of its own, so the captain's mark doesn't push it along");
+        assertTrue(Pattern.compile("<td class=\"text-end st-mark st-captain\"><span class=\"small text-body-secondary\""
+                        + " title=\"[^\"]+\">[^<]+</span> ").matcher(pick).find(),
+                "how well each would captain comes before the captain's mark, so the mark doesn't push it along");
         assertTrue(Pattern.compile("<th class=\"text-end\" title=\"[^\"]+\">(Defence|Attack|Stamina|Death)</th>")
                 .matcher(pick).find(), "the ratings the format asks most of are shown");
         assertTrue(Pattern.compile("type=\"radio\" name=\"captain\" value=\"\\d+\" checked").matcher(pick).find(),
@@ -147,11 +162,25 @@ class ClubPagesTest {
 
         // The market
         String market = get("/career/market");
+        columnsAgree(market, "id=\"results\"");
+        columnsAgree(get("/career/squad"), "id=\"squad\"");
         assertTrue(market.contains("Transfer market") && market.contains("Free agents"), market);
         assertTrue(market.contains("Batting, best first") && market.contains("Potential, best first"),
                 "every ability is listed, not only the overall one");
         assertTrue(market.contains("title=\"Management/tactics\">Captain</th>") && market.contains("Management "),
                 "each player's captaincy is listed, since it adds to their worth");
+        assertTrue(market.contains("<select class=\"form-select\" id=\"bowls\" name=\"bowls\">")
+                && market.contains("<option value=\"WRIST_SPIN\">Wrist spin</option>")
+                && market.contains("id=\"bats\"") && market.contains("id=\"batting\""),
+                "the market can be searched by how a player bowls and bats");
+        String spinners = get("/career/market?bowls=SPIN&bats=LEFT&search=1");
+        assertTrue(spinners.contains("<option value=\"SPIN\" selected>Spin</option>")
+                && spinners.contains("<input type=\"hidden\" name=\"bowls\" value=\"SPIN\">"),
+                "a search by how a player bowls is shown and can be saved");
+        assertTrue(Pattern.compile("<abbr title=\"[^\"]+\">LHB (OB|SLA|LB|LWS)</abbr>").matcher(spinners).find()
+                && !Pattern.compile(">(RHB [A-Z]+|LHB [LR](F|FM|MF|M))</abbr>").matcher(spinners).find(), spinners);
+        assertEquals(400, send(request("/career/market?bowls=GOOGLY&search=1")).statusCode(),
+                "a kind of bowling the sport doesn't have is refused");
         String keeper = get(first(get("/career/market?role=KEEPER&search=1"),
                 "href=\"(/career/market/player\\?id=\\d+)\""));
         assertTrue(keeper.matches("(?s).*, keeping \\d+\\).*"), "a keeper's page shows his keeping");

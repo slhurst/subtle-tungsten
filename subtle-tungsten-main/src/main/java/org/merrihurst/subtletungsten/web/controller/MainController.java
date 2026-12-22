@@ -2,7 +2,6 @@ package org.merrihurst.subtletungsten.web.controller;
 
 import org.merrihurst.career.model.Category;
 import org.merrihurst.subtletungsten.api.dto.toclient.Highlight;
-import org.merrihurst.subtletungsten.engine.moment.MomentThreshold;
 import org.merrihurst.career.model.Difficulty;
 import org.merrihurst.subtletungsten.web.MatchDto;
 import org.merrihurst.subtletungsten.model.BreakInPlay;
@@ -489,9 +488,11 @@ public class MainController {
      * @param thresholds how big the moments shown are, but never off, as a reel is only played when it's asked for
      * @param kinds      what kind of moments are shown
      * @param innings    which innings they're from, besides every innings, which is the default
+     * @param sides      whose moments they are, by side, besides everyone's, which is the default
+     * @param lengths    how many moments the reel may have
      */
     record HighlightsPanel(List<Highlight> highlights, String setting, List<Choice> thresholds, List<Choice> kinds,
-                           List<Choice> innings) {
+                           List<Choice> innings, List<SideChoice> sides, List<Choice> lengths) {
 
         /**
          * One option of a choice of highlights.
@@ -503,23 +504,34 @@ public class MainController {
         record Choice(String value, String label, boolean standard) {
         }
 
-        static HighlightsPanel of(List<Highlight> highlights, Match match) {
-            if (highlights.isEmpty()) {
+        /**
+         * A side's players to choose from, as a group of the list.
+         *
+         * @param team    the side's name
+         * @param players each player, whose name is both what the page tells the server and what the user reads
+         */
+        record SideChoice(String team, List<Choice> players) {
+        }
+
+        static HighlightsPanel of(Highlights.Offer offer, Match match) {
+            if (offer.reel().isEmpty()) {
                 return null;
             }
             HighlightChoice standard = HighlightChoice.DEFAULT;
-            List<Choice> thresholds = InningsPage.MomentChoice.ALL.stream()
-                    .filter(c -> !c.name().equals(MomentThreshold.OFF.name()))
-                    .map(c -> new Choice(c.name(), c.label(), c.name().equals(standard.threshold().name()))).toList();
+            List<Choice> thresholds = Arrays.stream(HighlightChoice.Size.values())
+                    .map(s -> new Choice(s.name(), s.label(), s == standard.size())).toList();
             List<Choice> kinds = Arrays.stream(HighlightChoice.Kinds.values())
                     .map(k -> new Choice(k.name(), k.label(), k == standard.kinds())).toList();
             List<Choice> innings = new ArrayList<>();
             for (int i = 0; i < match.inningses().size(); i++) {
-                innings.add(new Choice(Integer.toString(i + 1), match.inningses().get(i).getBattingTeam().name() + ", "
-                        + Highlights.inningsName(i + 1), false));
+                innings.add(new Choice(Integer.toString(i + 1), Highlights.sideInnings(match, i), false));
             }
-            return new HighlightsPanel(highlights, standard.threshold().name(), thresholds, kinds,
-                    List.copyOf(innings));
+            List<SideChoice> sides = offer.sides().stream().map(side -> new SideChoice(side.team(),
+                    side.players().stream().map(p -> new Choice(p, p, false)).toList())).toList();
+            List<Choice> lengths = Arrays.stream(HighlightChoice.Length.values())
+                    .map(l -> new Choice(l.name(), l.label(), l == standard.length())).toList();
+            return new HighlightsPanel(offer.reel(), standard.size().name(), thresholds, kinds,
+                    List.copyOf(innings), sides, lengths);
         }
     }
 
@@ -567,7 +579,7 @@ public class MainController {
             // A match with a result is over, so its highlights aren't refused
             return PageModel.view("endMatch", new EndMatchPage(scorecards, match.matchId, saveWarning,
                     AfterInningsPage.result(m, result, scorecards), elsewhere,
-                    HighlightsPanel.of(highlights.reel(clientId, matchId, HighlightChoice.DEFAULT), m)), model);
+                    HighlightsPanel.of(highlights.offer(clientId, matchId), m)), model);
         }
         String summary = m.situation();
         Team next = m.nextBattingTeam();

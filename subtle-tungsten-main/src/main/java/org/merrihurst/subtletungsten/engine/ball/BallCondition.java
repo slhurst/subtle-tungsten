@@ -71,6 +71,9 @@ public record BallCondition(String name, String detail) {
             name = "Reversing";
             effect = "Full reverse swing for the quicker bowlers.";
         }
+        if (type.isMultiDay()) {
+            effect += wear(ageInPlay);
+        }
         StringBuilder detail = new StringBuilder(age == 0 ? "Brand new" : overs(age) + " old");
         if (type.tempo() == MatchType.Tempo.ONE_DAY) {
             detail.append(", with one in use from each end");
@@ -81,11 +84,26 @@ public record BallCondition(String name, String detail) {
         detail.append(". ").append(effect);
         int untilNewBall = MatchType.OVERS_PER_TEST_BALL - age;
         if (type.isMultiDay() && untilNewBall <= 0) {
-            detail.append(" A new ball is due, but the captain is keeping this one while it takes wickets.");
+            detail.append(" A new ball is due, but the captain is keeping this one for now.");
         } else if (type.isMultiDay() && untilNewBall <= NEW_BALL_DUE_NOTICE) {
             detail.append(" New ball due in ").append(overs(untilNewBall)).append('.');
         }
         return new BallCondition(name, detail.toString());
+    }
+
+    /**
+     * @return what the ball's wear does beyond its help to the seamers (see {@link BallWear}), in a sentence with a
+     * space before it, or an empty string if it does nothing worth mentioning
+     */
+    private static String wear(int ageInPlay) {
+        if (ageInPlay < NEW_BALL_OVERS / 2) {
+            return " Hard enough to race off the bat, and too shiny for the spinners to grip.";
+        } else if (ageInPlay >= NEW_BALL_OVERS + SOFT_BALL_OVERS && ageInPlay <= REVERSE_SWING_FROM) {
+            return " Slower off the bat.";
+        } else if (ageInPlay > REVERSE_SWING_FROM) {
+            return " Slower off the bat, and rough enough for the spinners to grip.";
+        }
+        return "";
     }
 
     private static String newBallName(int earlierBalls) {

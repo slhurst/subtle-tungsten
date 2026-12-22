@@ -54,7 +54,7 @@ class CareerWordsTest {
      * includes is checked on its account.
      */
     static final Set<String> CRICKETS_OWN = Set.of("careerPick", "careerScorecard", "careerRecords", "careerStats",
-            "partials/ground", "partials/outlook", "partials/headToHead", "partials/momentOverlay",
+            "partials/ground", "partials/outlook", "partials/headToHead", "partials/playerSplits", "partials/momentOverlay",
             "partials/playerCard", "partials/playerCards", "partials/pitchRequests", "partials/pitchAsk",
             "partials/groundDescription", "partials/groundPlaying", "partials/seasonRules");
 

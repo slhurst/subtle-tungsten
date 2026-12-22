@@ -181,6 +181,11 @@
                     <form id="bowlerControls">
                         {{> partials/bowlerPicker}}
                     </form>
+                    {{! Shown by app.js between overs of a multi-day match once a new ball is due, which it then is at every over }}
+                    <div id="newBall" class="d-flex flex-wrap align-items-center gap-2 mt-3 hidden">
+                        <button id="takeNewBall" type="button" class="btn btn-sm btn-outline-primary">Take the new ball</button>
+                        <span id="newBallAdvice" class="small text-body-secondary"></span>
+                    </div>
                     {{> partials/fieldPresets}}
                     {{> partials/reviewControls}}
                     <div id="bowlerError" class="alert alert-danger hidden mt-3 mb-0" role="alert"></div>

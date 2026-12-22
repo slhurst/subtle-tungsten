@@ -436,6 +436,10 @@ public class MatchSetup {
         }
         // The innings can't outlast the match
         innings.setMaxOvers(match.maxOversForNextInnings());
+        // The user takes their side's new balls when they choose, rather than the computer's rule
+        if (bowlingTeam.equals(match.playerTeam()) && match.type().isMultiDay()) {
+            innings.chooseNewBalls();
+        }
         // Anyone hurt earlier in the match bowls no more in it, and a substitute fields for them
         match.injured().stream().filter(bowlingTeam.players()::contains).forEach(innings::injure);
         return innings;

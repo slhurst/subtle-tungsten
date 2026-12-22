@@ -5,6 +5,7 @@ import org.merrihurst.career.model.Fixture;
 import org.merrihurst.career.squad.Candidate;
 import org.merrihurst.career.squad.Selection;
 import org.merrihurst.subtletungsten.league.cricket.SeasonDays;
+import org.merrihurst.subtletungsten.model.players.BattingPreference;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Squad;
@@ -39,6 +40,18 @@ public final class SquadSelector {
      * the death overs' share of the innings.
      */
     static final double DEATH_SHARE = 0.2;
+
+    /**
+     * How far apart two batters' batting may be, in rating points, for the selectors to swap them in the order so that
+     * they bat where they prefer: about what batting out of place costs a batter who minds it most.
+     */
+    static final double ROLE_SWAP_RATING = 6;
+
+    /**
+     * The least the two must gain together, in rating points, for a swap to be worth it, so that the rounding of a sum
+     * can't swap two batters back and forth.
+     */
+    private static final double MIN_SWAP_GAIN = 1e-9;
 
     private SquadSelector() {
     }
@@ -93,10 +106,10 @@ public final class SquadSelector {
             throw new IllegalStateException("The roster can't make a legal XI");
         }
 
-        List<Candidate> order = xi.stream()
+        List<Candidate> order = inTheirPlaces(xi.stream()
                 .sorted(Comparator.comparingDouble((Candidate c) -> batting(c, format)).reversed()
                         .thenComparingInt(c -> c.player().id()))
-                .toList();
+                .toList(), c -> batting(c, format));
         Stream<Candidate> reserves = rested.stream()
                 .filter(c -> !xi.contains(c))
                 .sorted(readiness.thenComparing(Comparator.comparingDouble(
@@ -109,6 +122,52 @@ public final class SquadSelector {
                 .map(c -> c.player().id())
                 .toList();
         return new Selection(squad, order.stream().map(c -> c.player().id()).toList(), specialistId);
+    }
+
+    /**
+     * Moves batters of much the same standard about the order so that more of them bat where they prefer to (see
+     * {@link BattingPreference}): two swap places when it lifts them more, together, than it costs them, and their
+     * batting is within {@link #ROLE_SWAP_RATING} of each other's, so a weak batter is never sent in above a much
+     * better one for liking it there. A side nobody of which minds where they bat keeps the order it was given.
+     * <p>
+     * It only improves the order a swap at a time, so it finds an order no single swap can better, not the best of
+     * all. A swap may move a batter past others between the two, whose batting, as the order starts sorted, mostly
+     * lies between theirs, so they're of much the same standard too.
+     *
+     * @param order   the XI, best batter first
+     * @param batting how well each bats, as the order was sorted by
+     * @return the XI in batting order
+     */
+    static List<Candidate> inTheirPlaces(List<Candidate> order, ToDoubleFunction<Candidate> batting) {
+        List<Candidate> placed = new ArrayList<>(order);
+        // Each swap lifts the side's total fit, which can only be done so many times, so this ends
+        boolean swapped = true;
+        while (swapped) {
+            swapped = false;
+            for (int i = 0; i < placed.size(); i++) {
+                for (int j = i + 1; j < placed.size(); j++) {
+                    Candidate above = placed.get(i);
+                    Candidate below = placed.get(j);
+                    if (Math.abs(batting.applyAsDouble(above) - batting.applyAsDouble(below)) > ROLE_SWAP_RATING) {
+                        continue;
+                    }
+                    double gain = fit(above, j) + fit(below, i) - fit(above, i) - fit(below, j);
+                    if (gain > MIN_SWAP_GAIN) {
+                        placed.set(i, below);
+                        placed.set(j, above);
+                        swapped = true;
+                    }
+                }
+            }
+        }
+        return placed;
+    }
+
+    /**
+     * @param index where in the order, from 0 for the first opener
+     */
+    private static double fit(Candidate candidate, int index) {
+        return Cricketer.player(candidate.player()).preference().ratingPoints(index + 1);
     }
 
     /**

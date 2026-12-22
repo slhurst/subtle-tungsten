@@ -7,7 +7,9 @@ package org.merrihurst.subtletungsten.api.dto.toclient;
  * @param innings     which innings of the match it was bowled in, counting from 1
  * @param over        which over of the innings, counting from 1
  * @param delivery    its place among the over's deliveries, wides and no-balls included, counting from 1
- * @param inningsName the innings in words, e.g. {@code "2nd innings"}
+ * @param inningsName which of the batting side's innings it was, in words, e.g. {@code "2nd innings"} for the third
+ *                    innings of a Test if it was that side's second, or an empty string in a match of one innings a
+ *                    side, where who batted says which it was
  * @param battingTeam who was batting
  * @param ball        the ball as a scorer numbers it, e.g. {@code "17.3"}
  * @param bowler      who bowled it
@@ -35,6 +37,14 @@ public record Highlight(int innings, int over, int delivery, String inningsName,
      */
     public String caption() {
         return matchup() + ": " + outcome;
+    }
+
+    /**
+     * @return where in the match it was and what the score came to, e.g. {@code "Yorkshire 145/3, 2nd innings"}, or
+     * {@code "Kent 145/3"} in a match of one innings a side
+     */
+    public String where() {
+        return battingTeam + " " + score + (inningsName.isEmpty() ? "" : ", " + inningsName);
     }
 
     /**

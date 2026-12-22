@@ -1,0 +1,28 @@
+{{! A player's figures by where they batted, by innings of the match and by pitch (league.cricket.records.Splits), a format to each fold }}
+{{#splitFormats}}{{#-first}}
+<section class="card" aria-labelledby="splitsTitle">
+    <div class="card-body p-4">
+        <h2 id="splitsTitle" class="h5">Splits</h2>
+        <p class="small text-body-secondary">Counted from each innings since the career began keeping them, so they can fall short of the career figures.</p>
+        <div id="splits">
+{{/-first}}
+        <details class="st-more"{{#open}} open{{/open}} id="splits-{{-index}}">
+            <summary>{{label}}</summary>
+            {{#positions}}{{#-first}}<h3 class="h6 mt-3">By batting position</h3>
+            <div class="table-responsive"><table class="table table-sm"><thead><tr><th>Position</th><th class="text-end"><abbr title="Innings">Inn</abbr></th><th class="text-end"><abbr title="Not outs">NO</abbr></th><th class="text-end">Runs</th><th class="text-end"><abbr title="Highest score">HS</abbr></th><th class="text-end"><abbr title="Batting average">Ave</abbr></th><th class="text-end"><abbr title="Strike rate">SR</abbr></th></tr></thead><tbody>{{/-first}}
+                <tr><td>{{label}}</td><td class="text-end">{{batted}}</td><td class="text-end">{{notOut}}</td><td class="text-end">{{runs}}</td><td class="text-end">{{highScore}}</td><td class="text-end">{{average}}</td><td class="text-end">{{strikeRate}}</td></tr>
+            {{#-last}}</tbody></table></div>{{/-last}}{{/positions}}
+            {{#innings}}{{#-first}}<h3 class="h6 mt-3">By innings of the match</h3>
+            <div class="table-responsive"><table class="table table-sm"><thead><tr><th>Innings</th>{{> partials/splitsHead}}{{/-first}}
+                {{> partials/splitsRow}}
+            {{#-last}}</tbody></table></div>{{/-last}}{{/innings}}
+            {{#pitches}}{{#-first}}<h3 class="h6 mt-3">By pitch</h3>
+            <div class="table-responsive"><table class="table table-sm"><thead><tr><th>Pitch</th>{{> partials/splitsHead}}{{/-first}}
+                {{> partials/splitsRow}}
+            {{#-last}}</tbody></table></div>{{/-last}}{{/pitches}}
+        </details>
+{{#-last}}
+        </div>
+    </div>
+</section>
+{{/-last}}{{/splitFormats}}

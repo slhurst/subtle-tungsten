@@ -140,6 +140,7 @@ public record MatchMinds(SideMinds batting, SideMinds bowling) {
         if (following != null) {
             following.catchUp(innings, overs, workload);
             Map<Player, BatterState> batters = new HashMap<>(following.batters);
+            Map<Player, Integer> order = new HashMap<>(following.order);
             Pressure pressure = following.pressure;
             // A break just before the over in progress still counts, as the batters walk out after it
             if (!overs.isEmpty() && workload.oversBeforeLatestBreak(overs.size()) == overs.size()) {
@@ -149,10 +150,12 @@ public record MatchMinds(SideMinds batting, SideMinds bowling) {
                 for (BallResult ball : current.balls()) {
                     batters.put(ball.batter(), batters.getOrDefault(ball.batter(), BatterState.NEW).after(ball));
                     pressure = pressure.after(ball);
+                    comeIn(order, ball);
                 }
+                comeIn(order, current);
             }
             return following.mindsFor(innings, overs, workload, battingCaptain, bowlingCaptain, homeTeamId, nerves,
-                    confidence, history, batters, pressure);
+                    confidence, history, batters, order, pressure);
         }
         List<List<BallResult>> balls = new ArrayList<>();
         overs.forEach(o -> balls.add(o.ballResults()));
@@ -160,6 +163,7 @@ public record MatchMinds(SideMinds batting, SideMinds bowling) {
         int oversBeforeBreak = workload.oversBeforeLatestBreak(overs.size());
         // Only the batters who have faced a ball are listed, as a break leaves one who hasn't as new as before
         Map<Player, BatterState> batters = new HashMap<>();
+        Map<Player, Integer> order = new HashMap<>();
         Pressure pressure = Pressure.NONE;
         for (int i = 0; i < balls.size(); i++) {
             // Only the latest break matters, as each one starts the count again. One before the first over is no
@@ -170,11 +174,56 @@ public record MatchMinds(SideMinds batting, SideMinds bowling) {
             for (BallResult ball : balls.get(i)) {
                 batters.put(ball.batter(), batters.getOrDefault(ball.batter(), BatterState.NEW).after(ball));
                 pressure = pressure.after(ball);
+                comeIn(order, ball);
             }
+        }
+        if (current != null) {
+            comeIn(order, current);
         }
 
         return of(innings, overs, workload, battingCaptain, bowlingCaptain, homeTeamId, nerves, confidence, history,
-                batters, pressure, new Workload.Following());
+                batters, order, pressure, new Workload.Following());
+    }
+
+    /**
+     * Counts the batters of a ball as come in, in the order they did: the striker before the non-striker, which only
+     * matters for the openers, who share a role. One already in keeps their place, as a batter who retired hurt does
+     * when they come back.
+     *
+     * @param order by batter, where each came in, from 1 for the first opener
+     */
+    private static void comeIn(Map<Player, Integer> order, BallResult ball) {
+        comeIn(order, ball.batter());
+        comeIn(order, ball.nonStriker());
+    }
+
+    /**
+     * Counts the batters at the crease for the over in progress as come in, as one chosen after a wicket is there
+     * before they face a ball.
+     */
+    private static void comeIn(Map<Player, Integer> order, PartOver current) {
+        comeIn(order, current.striker());
+        comeIn(order, current.nonStriker());
+    }
+
+    private static void comeIn(Map<Player, Integer> order, Player batter) {
+        // An end can be empty, or not known for a ball built outside OverCalculator
+        if (batter != null) {
+            order.putIfAbsent(batter, order.size() + 1);
+        }
+    }
+
+    /**
+     * @param order by batter, where each who has come in did
+     * @return the rating points the player plays above themselves for where they bat: where they came in, or for one
+     * yet to, where the next in will bat. Anyone without a preference gets 0, without the order being asked
+     */
+    private static double roleFit(Player player, Map<Player, Integer> order) {
+        if (player.preference().none()) {
+            return 0;
+        }
+        Integer position = order.get(player);
+        return player.preference().ratingPoints(position == null ? order.size() + 1 : position);
     }
 
     /**
@@ -196,6 +245,8 @@ public record MatchMinds(SideMinds batting, SideMinds bowling) {
         private int counted;
         private Over lastCounted;
         private final Map<Player, BatterState> batters = new HashMap<>();
+        /** Where each batter who had come in after the same overs did, from 1 for the first opener. */
+        private final Map<Player, Integer> order = new HashMap<>();
         private Pressure pressure = Pressure.NONE;
         /** How tired the bowlers were after the same overs. */
         private final Workload.Following bowlersTiredness = new Workload.Following();
@@ -226,7 +277,8 @@ public record MatchMinds(SideMinds batting, SideMinds bowling) {
         private MatchMinds mindsFor(Innings innings, List<Over> overs, Workload workload, Captain battingCaptain,
                                     Captain bowlingCaptain, OptionalLong homeTeamId, Map<String, Double> nerves,
                                     Map<String, Double> confidence, HeadToHead history,
-                                    Map<Player, BatterState> batters, Pressure pressure) {
+                                    Map<Player, BatterState> batters, Map<Player, Integer> order,
+                                    Pressure pressure) {
             // Asked only once catchUp has seen the innings, which drops the minds of any other, so only the captains,
             // the ground, the nerves, the confidence and the batting side are left to compare. A captain is compared
             // by identity: another one is another captain, however alike. An innings' sides are the same eleven
@@ -241,12 +293,13 @@ public record MatchMinds(SideMinds batting, SideMinds bowling) {
                 this.confidence = confidence;
                 this.history = history;
                 minds = of(innings, overs, workload, battingCaptain, bowlingCaptain, homeTeamId, nerves, confidence,
-                        history, batters, pressure, bowlersTiredness);
+                        history, batters, order, pressure, bowlersTiredness);
                 return minds;
             }
             for (PlayerMind mind : minds.batting().minds()) {
                 Player player = mind.player();
-                mind.settle(innings.getAggression(player), 0, batters.getOrDefault(player, BatterState.NEW), pressure);
+                mind.settle(innings.getAggression(player), 0, batters.getOrDefault(player, BatterState.NEW), pressure,
+                        roleFit(player, order));
             }
             Map<Player, Workload.Tiredness> tiredness = workload.tiredness(innings.getBowlingTeam().players(), overs,
                     bowlersTiredness);
@@ -276,6 +329,7 @@ public record MatchMinds(SideMinds batting, SideMinds bowling) {
                 this.workload = workload;
                 counted = 0;
                 batters.clear();
+                order.clear();
                 pressure = Pressure.NONE;
             }
             for (int i = counted; i < overs.size(); i++) {
@@ -287,6 +341,7 @@ public record MatchMinds(SideMinds batting, SideMinds bowling) {
                 for (BallResult ball : overs.get(i).ballResults()) {
                     batters.put(ball.batter(), batters.getOrDefault(ball.batter(), BatterState.NEW).after(ball));
                     pressure = pressure.after(ball);
+                    comeIn(order, ball);
                 }
             }
             counted = overs.size();
@@ -297,7 +352,8 @@ public record MatchMinds(SideMinds batting, SideMinds bowling) {
     private static MatchMinds of(Innings innings, List<Over> overs, Workload workload, Captain battingCaptain,
                                  Captain bowlingCaptain, OptionalLong homeTeamId, Map<String, Double> nerves,
                                  Map<String, Double> confidence, HeadToHead history,
-                                 Map<Player, BatterState> batters, Pressure pressure, Workload.Following tired) {
+                                 Map<Player, BatterState> batters, Map<Player, Integer> order, Pressure pressure,
+                                 Workload.Following tired) {
         Pressure sharedPressure = pressure;
         double groundEdge = groundEdge(innings, homeTeamId);
         // Only the side bowling in this innings can tire from it, and Workload only counts that side's overs
@@ -307,7 +363,7 @@ public record MatchMinds(SideMinds batting, SideMinds bowling) {
         SideMinds batting = new SideMinds(battingTeam, battingCaptain,
                 p -> new PlayerMind(p, innings.getAggression(p), 0, -groundEdge, nerves.getOrDefault(p.name(), 0.0),
                         confidence.getOrDefault(p.name(), 0.0), Captaincy.lift(battingTeam, p),
-                        batters.getOrDefault(p, BatterState.NEW), sharedPressure));
+                        batters.getOrDefault(p, BatterState.NEW), sharedPressure, Map.of(), roleFit(p, order)));
         // Worked out for the whole side from one reading of the overs, rather than one a player
         Map<Player, Workload.Tiredness> tiredness = workload.tiredness(innings.getBowlingTeam().players(), overs,
                 tired);
