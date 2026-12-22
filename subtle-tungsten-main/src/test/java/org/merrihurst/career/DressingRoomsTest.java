@@ -70,6 +70,20 @@ class DressingRoomsTest {
     }
 
     @Test
+    void aRenewalIsRememberedAsASigningForItsSeason() {
+        var market = new UserMarket(Worlds.CLUBS, CricketSport.SPORT);
+        int id = squad().stream().filter(p -> market.renew(career, p, market.demand(career, p)).done())
+                .findFirst().orElseThrow();
+        Career renewed = market.renew(career, id, market.demand(career, id)).career();
+        DressingRoom.Signing signing = renewed.squads().dressingRoom().signings().get(id);
+        assertNotNull(signing);
+        assertEquals(career.season(), signing.season());
+        assertEquals(Set.of(id), renewed.squads().dressingRoom().signings().keySet(), "and nobody else's");
+        var released = market.release(career, id);
+        assertTrue(released.career().squads().dressingRoom().signings().isEmpty(), "a release signs nobody");
+    }
+
+    @Test
     void thoseWhoWantToLeaveAreBidFor() {
         var state = Treasury.sync(career);
         Set<Integer> all = Set.copyOf(squad());

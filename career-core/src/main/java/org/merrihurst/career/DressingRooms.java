@@ -1,7 +1,10 @@
 package org.merrihurst.career;
 
 import org.merrihurst.career.event.EventPlayer;
+import org.merrihurst.career.market.Deal;
+import org.merrihurst.career.market.DealType;
 import org.merrihurst.career.market.MarketBook;
+import org.merrihurst.career.market.MarketRules;
 import org.merrihurst.career.market.PlayerValuation;
 import org.merrihurst.career.model.Contract;
 import org.merrihurst.career.model.Fixture;
@@ -14,6 +17,7 @@ import org.merrihurst.career.squad.Selection;
 import org.merrihurst.career.world.ClubDirectory;
 
 import java.util.Comparator;
+import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -27,6 +31,10 @@ import java.util.stream.Collectors;
  * sees it ({@link WomensSeason#forUser}) and changes only the dressing room, drawing nothing.
  */
 public final class DressingRooms {
+
+    /** The deals by which a player agrees to a wage at a club: a youth contract isn't one, as the young don't compare. */
+    private static final Set<DealType> SIGNINGS = EnumSet.of(DealType.TRANSFER, DealType.FREE_SIGNING,
+            DealType.RENEWAL);
 
     private DressingRooms() {
     }
@@ -87,7 +95,7 @@ public final class DressingRooms {
                 MarketBook.open(Treasury.sync(seen), career.sport().squads(), career.week()),
                 club.getAsInt());
         DressingRoom before = career.squads().dressingRoom();
-        DressingRoom after = before.afterWeek(squad);
+        DressingRoom after = before.afterWeek(squad, career.season());
         for (DressingRoom.Member member : squad) {
             if (after.wantsAway(member.id()) && !before.wantsAway(member.id())) {
                 DressingRoom.Grievance grievance = after.mood(member.id()).grievance();
@@ -130,7 +138,39 @@ public final class DressingRooms {
         }
         return career.withSquads(career.squads()
                 .withDesk(clubCaptainLeft ? desk.withClubCaptain(null) : desk)
-                .withDressingRoom(captainLeft ? new DressingRoom(room.moods(), null) : room));
+                .withDressingRoom(captainLeft ? new DressingRoom(room.moods(), null, room.signings()) : room));
+    }
+
+    /**
+     * Remembers the terms the user's players have just agreed to, joining the club or renewing, so that they don't
+     * resent a wage they've only now accepted (see {@link DressingRoom#signed}).
+     *
+     * @param career the career as the user's side sees it, before the deals
+     * @param book   the market with the deals done
+     * @param deals  the deals just done, of which only signings to the user's club count
+     */
+    static Career signed(Career career, MarketBook book, List<Deal> deals) {
+        OptionalInt club = career.userClub();
+        if (club.isEmpty()) {
+            return career;
+        }
+        int me = club.getAsInt();
+        List<Deal> signings = deals.stream().filter(d -> d.toClubId() == me && SIGNINGS.contains(d.type())).toList();
+        if (signings.isEmpty()) {
+            return career;
+        }
+        List<DressingRoom.Member> squad = members(book, me);
+        // At the season's end new terms are for the next season, as MarketBook#extend has them start
+        int season = career.week() >= MarketRules.SEASON_WEEKS ? career.season() + 1 : career.season();
+        DressingRoom room = career.squads().dressingRoom();
+        for (Deal deal : signings) {
+            for (DressingRoom.Member member : squad) {
+                if (member.id() == deal.playerId()) {
+                    room = room.signed(member, squad, season);
+                }
+            }
+        }
+        return career.withSquads(career.squads().withDressingRoom(room));
     }
 
     private static boolean fit(Candidate candidate, int day) {

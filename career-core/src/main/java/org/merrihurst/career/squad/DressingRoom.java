@@ -9,6 +9,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.OptionalDouble;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -18,10 +19,12 @@ import java.util.stream.Collectors;
  * content plays exactly as one with no dressing room, which is also what a career saved before there was one has.
  *
  * @param moods   by player id; a player not in it is content
- * @param captain the id of whoever the user last named as captain, for a fixture or as club captain, or {@code null} if
- *                they never have or have since ended a club captain's appointment
+ * @param captain  the id of whoever the user last named as captain, for a fixture or as club captain, or {@code null}
+ *                 if they never have or have since ended a club captain's appointment
+ * @param signings by player id, the terms those who have lately signed with the club agreed to, which they don't
+ *                 resent while they last; a player not in it has none
  */
-public record DressingRoom(Map<Integer, Mood> moods, Integer captain) {
+public record DressingRoom(Map<Integer, Mood> moods, Integer captain, Map<Integer, Signing> signings) {
 
     /** A side in which nobody has had cause to feel anything. */
     public static final DressingRoom EMPTY = new DressingRoom(Map.of(), null);
@@ -60,6 +63,24 @@ public record DressingRoom(Map<Integer, Mood> moods, Integer captain) {
     /** Juniors and old hands are paid less by custom, so they don't compare. */
     private static final int FROM_AGE = 22;
     private static final int TO_AGE = 33;
+    /**
+     * How far the middle wage of a lately signed player's peers must rise beyond what they agreed to before they
+     * resent it after all: as when a team-mate is signed on much more, or they've come on so far that their peers are
+     * better paid ones.
+     */
+    static final double SIGNED_GRACE = 1.25;
+
+    /**
+     * The terms a player agreed to on signing, a new contract or a new club, which they don't hold against the club
+     * for the season they were signed for.
+     *
+     * @param season    the first season of the contract, after which the grace ends
+     * @param tolerates the middle wage of their peers above which they resent their own after all: a good deal above
+     *                  the one they signed beside, or the one at which they'd have begun to resent it, whichever is
+     *                  more
+     */
+    public record Signing(int season, double tolerates) {
+    }
 
     /** Why a player last became less happy. */
     public enum Grievance {
@@ -113,6 +134,12 @@ public record DressingRoom(Map<Integer, Mood> moods, Integer captain) {
 
     public DressingRoom {
         moods = moods == null ? Map.of() : ById.copyOf(moods);
+        // A career saved before signings were remembered reads as one in which nobody has lately signed
+        signings = signings == null ? Map.of() : ById.copyOf(signings);
+    }
+
+    public DressingRoom(Map<Integer, Mood> moods, Integer captain) {
+        this(moods, captain, Map.of());
     }
 
     public Mood mood(int playerId) {
@@ -185,7 +212,7 @@ public record DressingRoom(Map<Integer, Mood> moods, Integer captain) {
                 && squad.stream().anyMatch(m -> m.id() == captain)) {
             move(updated, captain, -DECAPTAINED, Grievance.CAPTAINCY);
         }
-        return new DressingRoom(updated, named == null ? captain : named);
+        return new DressingRoom(updated, named == null ? captain : named, signings);
     }
 
     /**
@@ -201,20 +228,45 @@ public record DressingRoom(Map<Integer, Mood> moods, Integer captain) {
         if (captain != null && !captain.equals(appointee) && squad.contains(captain)) {
             move(updated, captain, -DECAPTAINED, Grievance.CAPTAINCY);
         }
-        return new DressingRoom(updated, appointee);
+        return new DressingRoom(updated, appointee, signings);
+    }
+
+    /**
+     * A player has just signed with the club, joining it or on new terms. They agreed to the wage, so for the season
+     * the contract starts in they don't resent it unless their peers' pay moves well beyond what it was. A signing
+     * replaces any earlier one of theirs.
+     *
+     * @param member as the club now has them, on their new terms
+     * @param squad  everyone under contract to the club, them included
+     * @param season the first season of the new contract
+     */
+    public DressingRoom signed(Member member, List<Member> squad, int season) {
+        double resentedFrom = member.wage() / RESENTED_WAGE;
+        double tolerates = SIGNED_GRACE * Math.max(peersMedian(member, squad).orElse(0), resentedFrom);
+        Map<Integer, Signing> updated = new HashMap<>(signings);
+        updated.put(member.id(), new Signing(season, tolerates));
+        return new DressingRoom(moods, captain, updated);
     }
 
     /**
      * The week's turn: feelings fade, those paid less than their like resent it, and players decide whether to ask to
-     * leave. Those no longer at the club are forgotten.
+     * leave. Those no longer at the club are forgotten, as are signings whose season has passed.
      *
-     * @param squad everyone under contract to the club
+     * @param squad  everyone under contract to the club
+     * @param season the season the week is in
      */
-    public DressingRoom afterWeek(List<Member> squad) {
+    public DressingRoom afterWeek(List<Member> squad, int season) {
         Map<Integer, Mood> updated = new HashMap<>();
+        Map<Integer, Signing> current = new HashMap<>();
         for (Member member : squad) {
+            Signing signing = signings.get(member.id());
+            if (signing != null && signing.season() >= season) {
+                current.put(member.id(), signing);
+            } else {
+                signing = null;
+            }
             Mood mood = moods.getOrDefault(member.id(), Mood.CONTENT).faded(KEPT_PER_WEEK);
-            if (underpaid(member, squad)) {
+            if (underpaid(member, squad, signing)) {
                 mood = mood.moved(-UNDERPAID, Grievance.UNDERPAID);
             }
             mood = mood.decided();
@@ -222,33 +274,52 @@ public record DressingRoom(Map<Integer, Mood> moods, Integer captain) {
                 updated.put(member.id(), mood);
             }
         }
-        return new DressingRoom(updated, captain);
+        return new DressingRoom(updated, captain, current);
     }
 
     /**
-     * @return the dressing room after the winter, which takes the edge off everything
+     * @return the dressing room after the winter, which takes the edge off everything. Signings are kept, as one made
+     * at the season's end is for the season to come, and the next week forgets those whose season has passed.
      */
     public DressingRoom afterWinter() {
         Map<Integer, Mood> updated = new HashMap<>();
         moods.forEach((id, mood) -> updated.put(id, mood.faded(KEPT_PER_WINTER).decided()));
-        return new DressingRoom(updated, captain);
+        return new DressingRoom(updated, captain, signings);
     }
 
     /**
      * @return whether the player is paid well below the middle wage of team-mates of much the same ability
      */
     static boolean underpaid(Member member, List<Member> squad) {
+        return underpaid(member, squad, null);
+    }
+
+    /**
+     * @param signing the terms they lately agreed to, or {@code null} if they've agreed to none this season
+     * @return whether the player is paid well below the middle wage of team-mates of much the same ability, and, if
+     * they've lately signed, whether that middle wage has risen well beyond the one they accepted
+     */
+    static boolean underpaid(Member member, List<Member> squad, Signing signing) {
+        OptionalDouble median = peersMedian(member, squad);
+        return median.isPresent() && member.wage() < RESENTED_WAGE * median.getAsDouble()
+                && (signing == null || median.getAsDouble() > signing.tolerates());
+    }
+
+    /**
+     * @return the middle wage of team-mates of much the same ability, or nothing if the player is of an age that
+     * doesn't compare or has too few such team-mates to compare with
+     */
+    private static OptionalDouble peersMedian(Member member, List<Member> squad) {
         if (member.player().age() < FROM_AGE || member.player().age() > TO_AGE) {
-            return false;
+            return OptionalDouble.empty();
         }
         List<Long> peers = new ArrayList<>(squad.stream()
                 .filter(m -> m.id() != member.id() && Math.abs(m.ability() - member.ability()) <= PEER)
                 .map(Member::wage).sorted().toList());
         if (peers.size() < FEWEST_PEERS) {
-            return false;
+            return OptionalDouble.empty();
         }
-        double median = (peers.get((peers.size() - 1) / 2) + peers.get(peers.size() / 2)) / 2.0;
-        return member.wage() < RESENTED_WAGE * median;
+        return OptionalDouble.of((peers.get((peers.size() - 1) / 2) + peers.get(peers.size() / 2)) / 2.0);
     }
 
     private static void move(Map<Integer, Mood> moods, int id, double by, Grievance why) {
