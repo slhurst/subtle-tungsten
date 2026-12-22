@@ -169,6 +169,18 @@ class ClubPagesTest {
                 "every ability is listed, not only the overall one");
         assertTrue(market.contains("title=\"Management/tactics\">Captain</th>") && market.contains("Management "),
                 "each player's captaincy is listed, since it adds to their worth");
+        assertTrue(market.contains("<select class=\"form-select\" id=\"bowls\" name=\"bowls\">")
+                && market.contains("<option value=\"WRIST_SPIN\">Wrist spin</option>")
+                && market.contains("id=\"bats\"") && market.contains("id=\"batting\""),
+                "the market can be searched by how a player bowls and bats");
+        String spinners = get("/career/market?bowls=SPIN&bats=LEFT&search=1");
+        assertTrue(spinners.contains("<option value=\"SPIN\" selected>Spin</option>")
+                && spinners.contains("<input type=\"hidden\" name=\"bowls\" value=\"SPIN\">"),
+                "a search by how a player bowls is shown and can be saved");
+        assertTrue(Pattern.compile("<abbr title=\"[^\"]+\">LHB (OB|SLA|LB|LWS)</abbr>").matcher(spinners).find()
+                && !Pattern.compile(">(RHB [A-Z]+|LHB [LR](F|FM|MF|M))</abbr>").matcher(spinners).find(), spinners);
+        assertEquals(400, send(request("/career/market?bowls=GOOGLY&search=1")).statusCode(),
+                "a kind of bowling the sport doesn't have is refused");
         String keeper = get(first(get("/career/market?role=KEEPER&search=1"),
                 "href=\"(/career/market/player\\?id=\\d+)\""));
         assertTrue(keeper.matches("(?s).*, keeping \\d+\\).*"), "a keeper's page shows his keeping");
