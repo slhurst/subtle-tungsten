@@ -7,6 +7,7 @@ import org.merrihurst.subtletungsten.model.Extra;
 import org.merrihurst.subtletungsten.model.players.Player;
 
 import java.util.Arrays;
+import java.util.Objects;
 import java.util.stream.Stream;
 
 /**
@@ -54,7 +55,7 @@ public record HighlightChoice(Size size, Kinds kinds, Integer innings, String pl
         /**
          * Hundreds, five-wicket hauls, hat-tricks, records and the result, and any big moment lifted further by the
          * match being on the line or what rode on it: the weight of a five-wicket haul, {@code MomentRule}'s lightest
-         * of these.
+         * of these, which {@code MomentRuleTest} holds it to.
          */
         BIGGEST(85, "Only the biggest"),
         BIG_MOMENTS(MomentThreshold.BIG_MOMENTS.weight(), "Big moments"),
@@ -77,6 +78,13 @@ public record HighlightChoice(Size size, Kinds kinds, Integer innings, String pl
 
         public String label() {
             return label;
+        }
+
+        /**
+         * @return the least a moment can weigh and still be in the reel
+         */
+        public int weight() {
+            return weight;
         }
 
         boolean lets(Moment moment) {
@@ -206,11 +214,14 @@ public record HighlightChoice(Size size, Kinds kinds, Integer innings, String pl
     }
 
     /**
+     * A player is known by name, as {@code Player} equality has it, so two of one name in a match would be taken as
+     * one.
+     *
      * @return who had a part in the ball: the batter, the bowler, and any fielder or batter out, the non-striker
      * included if they were run out
      */
     static Stream<Player> involved(BallResult ball, Player bowler) {
         return Stream.of(ball.batter(), bowler, ball.fielder(), ball.wicket() ? ball.dismissed() : null)
-                .filter(p -> p != null);
+                .filter(Objects::nonNull);
     }
 }
