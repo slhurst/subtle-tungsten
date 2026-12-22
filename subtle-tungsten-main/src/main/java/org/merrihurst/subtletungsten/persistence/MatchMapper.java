@@ -29,8 +29,8 @@ import org.merrihurst.subtletungsten.model.pitch.PitchSurface;
 import org.merrihurst.subtletungsten.model.pitch.Trajectory;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
-import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.BattingPreference;
+import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.CaptaincyAttributes;
 import org.merrihurst.subtletungsten.model.players.FieldingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
@@ -50,7 +50,6 @@ import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedBall;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedBatting;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedBowling;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedCaptaincy;
-import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedPreference;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedFeature;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedField;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedFieldChange;
@@ -64,6 +63,7 @@ import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedOver;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedPartOver;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedPitch;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedPlayer;
+import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedPreference;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedReserves;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedRetired;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedShot;
@@ -270,7 +270,8 @@ public final class MatchMapper {
     public static Match decode(StoredMatch stored) {
         MatchRow match = switch (stored.formatVersion()) {
             case FORMAT_VERSION -> JSON.readValue(stored.json(), MatchRow.class);
-            case WITHOUT_PREFERENCES, WITHOUT_NEW_BALLS, WITHOUT_DIFFICULTY, WITHOUT_HISTORY, WITHOUT_CAPTAINS, WITHOUT_CONFIDENCE, WITHOUT_FUMBLES, WITHOUT_RETIREMENTS, WITHOUT_FINER, WITHOUT_CATEGORY,
+            case WITHOUT_PREFERENCES, WITHOUT_NEW_BALLS, WITHOUT_DIFFICULTY, WITHOUT_HISTORY, WITHOUT_CAPTAINS,
+                 WITHOUT_CONFIDENCE, WITHOUT_FUMBLES, WITHOUT_RETIREMENTS, WITHOUT_FINER, WITHOUT_CATEGORY,
                  WITHOUT_NERVES, WITHOUT_GROUND ->
                     upgraded(stored.json(), stored.formatVersion());
             default -> throw new IllegalArgumentException("Unknown match format version " + stored.formatVersion());

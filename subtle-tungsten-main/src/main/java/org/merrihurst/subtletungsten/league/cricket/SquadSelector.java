@@ -118,6 +118,10 @@ public final class SquadSelector {
      * {@link BattingPreference}): two swap places when it lifts them more, together, than it costs them, and their
      * batting is within {@link #ROLE_SWAP_RATING} of each other's, so a weak batter is never sent in above a much
      * better one for liking it there. A side nobody of which minds where they bat keeps the order it was given.
+     * <p>
+     * It only improves the order a swap at a time, so it finds an order no single swap can better, not the best of
+     * all. A swap may move a batter past others between the two, whose batting, as the order starts sorted, mostly
+     * lies between theirs, so they're of much the same standard too.
      *
      * @param order   the XI, best batter first
      * @param batting how well each bats, as the order was sorted by

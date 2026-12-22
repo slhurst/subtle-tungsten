@@ -46,7 +46,8 @@ little above themselves; out of it, below, the more so the further out and the s
 ## The computer's order
 
 `SquadSelector.inTheirPlaces` takes the XI sorted by batting and swaps two batters whenever it lifts their combined
-fit and their batting is within six points (`ROLE_SWAP_RATING`), so a weak batter is never sent in above a much
+fit and their batting is within six points (`ROLE_SWAP_RATING`), until no swap would (a locally improved order, not
+necessarily the best), so a weak batter is never sent in above a much
 better one for liking it there. A side nobody of which minds keeps its order. The user's team sheet starts from the
 selectors' side, so it starts from this order too.
 

@@ -290,7 +290,9 @@ public final class PlayerMind {
 
     /**
      * @return the rating points the player plays above themselves as a batter for where they bat in the order, or
-     * below if negative: where they came in, or for one yet to, where the next in would bat
+     * below if negative: where they came in, or for one yet to, where the next in would bat. So it's only theirs for
+     * a batter at the crease or the next in: every batter still waiting is judged at the same place, which only one of
+     * them will take
      */
     public double roleFit() {
         return roleFit;
