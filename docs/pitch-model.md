@@ -123,10 +123,10 @@ preference per progress together set spin's share by innings.
   line. The spread is such that the chance of landing a good-length ball in its length and line is `P_HIT` of the
   bowler's accuracy that day (accuracy plus form, less fatigue): 0.35 + 0.5 × accuracy / 100, so 60% for 50 and 80% for
   90. The spread in length is the same whatever the target.
-  Swing moves the line before it lands (a seamer's swing, ball age, sky). The bowler allows for the swing they expect, so only
-  its variation, which is part of the spread, takes the ball off its line. Deviation off the pitch is drawn from the
-  surface where it lands (seam or spin, scaled by a seamer's seam or a spinner's movement, see `player-attributes.md`; a crack spreads it widely); bounce comes from
-  the spot's bounce bias and unevenness. Wide of the crease spreads the line a little more.
+  Swing moves the line before it lands (a seamer's swing, ball age, sky). The bowler allows for the swing they expect,
+  so only its variation, which is part of the spread, takes the ball off its line. Deviation off the pitch is drawn
+  from the surface where it lands (seam or spin, scaled by a seamer's seam or a spinner's movement, see
+  `player-attributes.md`; a crack spreads it widely); bounce comes from the spot's bounce bias and unevenness. Wide of the crease spreads the line a little more.
 - **Turning a landing into odds** (`LandingEffect`, used by `AttributeBasedBallCalculator`): the surface where it
   landed replaces the pitch as a whole in the bowler's rating; length and line add to the edges (full and straight
   threatens the stumps; short or wide is easier to leave and to score off; full tosses and long hops go for boundaries);
