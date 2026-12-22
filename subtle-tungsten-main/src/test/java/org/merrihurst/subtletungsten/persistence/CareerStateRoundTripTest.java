@@ -60,7 +60,7 @@ class CareerStateRoundTripTest {
         Desk desk = Desk.EMPTY.withPick(7, new Selection(ids, ids, ids.getFirst()))
                 .withApproaches(List.of(new Bid(club + 1, ids.getFirst(), 12_300)))
                 .withFilter(new SavedFilter("Young quicks", new UserMarket.Search("", "PACE", 23, true,
-                        Map.of("BOWLING", 60), "BOWLING", Scouting.Interest.KEEN, 40_000)))
+                        Map.of("BOWLING", 60), "BOWLING", Scouting.Interest.KEEN, 40_000, Map.of("BOWLS", "FAST"))))
                 .withLowOffer(ids.getLast(), season.season(), 0);
         Map<Integer, ClubFinances> finances = new HashMap<>(season.money().finances());
         finances.put(club, finances.get(club).withLoans(List.of(

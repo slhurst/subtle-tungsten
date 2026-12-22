@@ -168,6 +168,22 @@ class UserMarketTest {
     }
 
     @Test
+    void aSearchFindsPlayersByTheSportsTraits() {
+        List<UserMarket.Listing> spinners = MARKET.search(career, new UserMarket.Search(null, null, 0, false,
+                Map.of(), null, null, 0, Map.of("BOWLS", "SPIN")), 1_000);
+        assertFalse(spinners.isEmpty());
+        assertTrue(spinners.stream().allMatch(l -> Cricketer.player(l.player()).bowlingAttributes().style().isSpin()));
+        List<UserMarket.Listing> leftHanded = MARKET.search(career, new UserMarket.Search(null, null, 0, false,
+                Map.of(), null, null, 0, Map.of("BOWLS", "SPIN", "BATS", "LEFT")), 1_000);
+        assertTrue(leftHanded.size() < spinners.size() && spinners.containsAll(leftHanded),
+                "a search asking two traits finds those of both");
+        assertEquals(MARKET.search(career, new UserMarket.Search(null, null, 0, false), 1_000).size(),
+                MARKET.search(career, new UserMarket.Search(null, null, 0, false, Map.of(), null, null, 0,
+                        Map.of("NO_SUCH_TRAIT", "ANY")), 1_000).size(),
+                "a trait the sport no longer has, kept in an old saved search, asks nothing");
+    }
+
+    @Test
     void aSearchFindsPlayersByHowInterestedTheScoutsThinkThemInJoining() {
         List<UserMarket.Listing> keen = MARKET.search(career, new UserMarket.Search(null, null, 0, false,
                 minimums(0, 0, 0),

@@ -53,6 +53,32 @@ public final class CricketStatBook implements StatBook {
     private static final List<Column> COLUMNS = List.of(new Column("Bat", "BATTING", "Batting", true),
             new Column("Bowl", "BOWLING", "Bowling", true), new Column("Keep", "KEEPING", "Wicketkeeping", true));
 
+    /** How a player bowls: the market finds a bowler of a kind of pace or spin, or a left-armer of either. */
+    static final Trait BOWLS = new Trait("BOWLS", "Bowls", List.of(new Kind("PACE", "Pace"),
+            new Kind("FAST", "Fast or fast-medium"), new Kind("MEDIUM", "Medium-fast or medium"),
+            new Kind("LEFT_ARM_PACE", "Left-arm pace"), new Kind("SPIN", "Spin"), new Kind("FINGER_SPIN", "Finger spin"),
+            new Kind("WRIST_SPIN", "Wrist spin"), new Kind("LEFT_ARM_SPIN", "Left-arm spin")));
+
+    /** The hand a player bats with. */
+    static final Trait BATS = new Trait("BATS", "Bats", List.of(new Kind("LEFT", "Left-handed"),
+            new Kind("RIGHT", "Right-handed")));
+
+    /**
+     * Whether a batter's game is to attack or to defend, by which of the two they're better at: an attacking batter
+     * for the short formats' hitting, a defensive one for a four-day innings, as the selectors weigh them.
+     */
+    static final Trait BATTING_GAME = new Trait("BATTING", "Batting", List.of(new Kind("ATTACKING", "Attacking"),
+            new Kind("DEFENSIVE", "Defensive")));
+
+    /**
+     * How much better a batter must be at attacking than at defending, or the other way round, to be thought of as
+     * either: a specialist's two abilities each stray a few points from their overall batting, so a smaller gap would
+     * call nearly every batter one or the other, and a player who isn't picked to bat has none at all.
+     */
+    static final int BATTING_GAME_GAP = 5;
+
+    private static final List<Trait> TRAITS = List.of(BOWLS, BATS, BATTING_GAME);
+
     private static final List<Column> BRIEF = List.of(new Column("Runs", null, null, true),
             new Column("Wkts", null, "Wickets", true));
 
@@ -170,6 +196,36 @@ public final class CricketStatBook implements StatBook {
         return List.of(new Cell(String.valueOf(p.battingAttributes().overallRating()), true),
                 new Cell(String.valueOf(p.bowlingAttributes().overallRating()), true),
                 new Cell(keeping.isPresent() ? String.valueOf(keeping.getAsInt()) : "", true));
+    }
+
+    @Override
+    public List<Trait> traits() {
+        return TRAITS;
+    }
+
+    @Override
+    public boolean is(LeaguePlayer player, Trait trait, String kind) {
+        Player p = Cricketer.player(player);
+        BowlingStyle style = p.bowlingAttributes().style();
+        boolean leftArm = p.bowlingAttributes().arm() == BowlingArm.LEFT;
+        int attack = p.battingAttributes().aggressiveAbility();
+        int defence = p.battingAttributes().defensiveAbility();
+        return switch (trait.key() + "." + kind) {
+            case "BOWLS.PACE" -> !style.isSpin();
+            case "BOWLS.FAST" -> style == BowlingStyle.FAST || style == BowlingStyle.FAST_MEDIUM;
+            case "BOWLS.MEDIUM" -> style == BowlingStyle.MEDIUM_FAST || style == BowlingStyle.MEDIUM;
+            case "BOWLS.LEFT_ARM_PACE" -> leftArm && !style.isSpin();
+            case "BOWLS.SPIN" -> style.isSpin();
+            case "BOWLS.FINGER_SPIN" -> style == BowlingStyle.FINGER_SPIN;
+            case "BOWLS.WRIST_SPIN" -> style == BowlingStyle.WRIST_SPIN;
+            case "BOWLS.LEFT_ARM_SPIN" -> leftArm && style.isSpin();
+            case "BATS.LEFT" -> p.battingAttributes().hand() == BattingHand.LEFT;
+            case "BATS.RIGHT" -> p.battingAttributes().hand() == BattingHand.RIGHT;
+            case "BATTING.ATTACKING" -> attack - defence >= BATTING_GAME_GAP;
+            case "BATTING.DEFENSIVE" -> defence - attack >= BATTING_GAME_GAP;
+            // A kind the trait doesn't have, which a search is checked for as it's asked, finds nobody
+            default -> false;
+        };
     }
 
     @Override

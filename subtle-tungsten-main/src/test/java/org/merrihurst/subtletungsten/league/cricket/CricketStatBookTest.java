@@ -3,10 +3,13 @@ package org.merrihurst.subtletungsten.league.cricket;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.career.model.LeaguePlayer;
 import org.merrihurst.career.sport.StatBook.Cell;
+import org.merrihurst.career.sport.StatBook.Kind;
 import org.merrihurst.career.sport.StatBook.Part;
 import org.merrihurst.career.sport.StatBook.Rated;
 import org.merrihurst.career.sport.StatBook.Style;
+import org.merrihurst.career.sport.StatBook.Trait;
 import org.merrihurst.career.squad.SquadFixtures;
+import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
 import org.merrihurst.subtletungsten.model.players.BowlingArm;
 import org.merrihurst.subtletungsten.model.players.BowlingStyle;
@@ -18,6 +21,8 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class CricketStatBookTest {
 
@@ -72,6 +77,54 @@ class CricketStatBookTest {
         assertEquals("LHB SLA", brief(BattingHand.LEFT, BowlingArm.LEFT, BowlingStyle.FINGER_SPIN));
         assertEquals("RHB LB", brief(BattingHand.RIGHT, BowlingArm.RIGHT, BowlingStyle.WRIST_SPIN));
         assertEquals("LHB LWS", brief(BattingHand.LEFT, BowlingArm.LEFT, BowlingStyle.WRIST_SPIN));
+    }
+
+    @Test
+    void aBowlerIsFoundByTheirPaceOrSpinAndTheirArm() {
+        LeaguePlayer leftArmSeamer = styled(BattingHand.RIGHT, BowlingArm.LEFT, BowlingStyle.FAST_MEDIUM);
+        assertEquals(List.of("PACE", "FAST", "LEFT_ARM_PACE"), kinds(leftArmSeamer, CricketStatBook.BOWLS));
+        assertEquals(List.of("PACE", "MEDIUM"),
+                kinds(styled(BattingHand.RIGHT, BowlingArm.RIGHT, BowlingStyle.MEDIUM_FAST), CricketStatBook.BOWLS));
+        assertEquals(List.of("SPIN", "FINGER_SPIN"),
+                kinds(styled(BattingHand.RIGHT, BowlingArm.RIGHT, BowlingStyle.FINGER_SPIN), CricketStatBook.BOWLS));
+        assertEquals(List.of("SPIN", "WRIST_SPIN", "LEFT_ARM_SPIN"),
+                kinds(styled(BattingHand.LEFT, BowlingArm.LEFT, BowlingStyle.WRIST_SPIN), CricketStatBook.BOWLS));
+        assertFalse(CricketStatBook.INSTANCE.is(leftArmSeamer, CricketStatBook.BOWLS, "NO_SUCH_KIND"));
+    }
+
+    @Test
+    void aBatterIsFoundByTheirHandAndWhetherTheyAttackOrDefend() {
+        assertEquals(List.of("LEFT"),
+                kinds(styled(BattingHand.LEFT, BowlingArm.RIGHT, BowlingStyle.MEDIUM), CricketStatBook.BATS));
+        assertEquals(List.of("RIGHT"),
+                kinds(styled(BattingHand.RIGHT, BowlingArm.RIGHT, BowlingStyle.MEDIUM), CricketStatBook.BATS));
+        assertEquals(List.of("ATTACKING"), kinds(batting(60, 60 - CricketStatBook.BATTING_GAME_GAP),
+                CricketStatBook.BATTING_GAME));
+        assertEquals(List.of("DEFENSIVE"), kinds(batting(52, 60), CricketStatBook.BATTING_GAME));
+        assertEquals(List.of(), kinds(batting(58, 60 - CricketStatBook.BATTING_GAME_GAP + 1),
+                CricketStatBook.BATTING_GAME), "a batter about as good either way is neither");
+        assertEquals(List.of(), kinds(styled(BattingHand.RIGHT, BowlingArm.RIGHT, BowlingStyle.MEDIUM),
+                CricketStatBook.BATTING_GAME), "a player not picked to bat has no game of their own");
+    }
+
+    @Test
+    void everyTraitCanBeFoundByItsKey() {
+        assertEquals(List.of("BOWLS", "BATS", "BATTING"),
+                CricketStatBook.INSTANCE.traits().stream().map(Trait::key).toList());
+        assertEquals(Optional.of(CricketStatBook.BATS), CricketStatBook.INSTANCE.trait("BATS"));
+        assertTrue(CricketStatBook.BOWLS.has("WRIST_SPIN"));
+        assertFalse(CricketStatBook.BOWLS.has("LEFT"));
+    }
+
+    private static List<String> kinds(LeaguePlayer player, Trait trait) {
+        return trait.kinds().stream().map(Kind::key).filter(k -> CricketStatBook.INSTANCE.is(player, trait, k))
+                .toList();
+    }
+
+    private static LeaguePlayer batting(int attack, int defence) {
+        Player player = Players.named("Batter").batting(new BattingAttributes(60, 60, 60, attack, defence,
+                BattingHand.RIGHT, 50, 50, 50)).build();
+        return new LeaguePlayer(9, new Cricketer(player), 25, "English", false, 80);
     }
 
     private static String brief(BattingHand hand, BowlingArm arm, BowlingStyle style) {
