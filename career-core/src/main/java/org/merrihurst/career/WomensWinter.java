@@ -101,6 +101,7 @@ final class WomensWinter {
         Map<Integer, Integer> unsigned = new HashMap<>(career.squads().unsigned());
         List<LeaguePlayer> kept = new ArrayList<>();
         Set<Integer> retired = new HashSet<>();
+        PlayingTimeNews playingTime = new PlayingTimeNews();
         for (LeaguePlayer player : market.players().stream().sorted(Comparator.comparingInt(LeaguePlayer::id))
                 .toList()) {
             Contract contract = contracts.get(player.id());
@@ -111,13 +112,14 @@ final class WomensWinter {
             boolean fullTime = contract != null && contract.fullTime();
             Coaching coached = contract == null ? Coaching.STANDARD
                     : coaching.getOrDefault(contract.clubId(), Coaching.STANDARD);
-            LeaguePlayer older = model.winter(player,
-                    new PlayerModel.Season(appearances, captained, facilities, fullTime, coached), random);
+            PlayerModel.Season season = new PlayerModel.Season(appearances, captained, facilities, fullTime, coached);
+            LeaguePlayer older = model.winter(player, season, random);
+            boolean yours = contract != null && userSides.contains(contract.clubId());
             int seasonsUnsigned = contract != null ? 0 : unsigned.getOrDefault(player.id(), 0) + 1;
             unsigned.remove(player.id());
             if (model.retires(older, seasonsUnsigned, random)) {
                 retired.add(player.id());
-                if (contract != null && userSides.contains(contract.clubId())) {
+                if (yours) {
                     news.add(new NewsItem(career.season(), Weekly.SEASON_WEEKS, older.name()
                             + " has retired, aged " + older.age()));
                 }
@@ -126,8 +128,12 @@ final class WomensWinter {
                 if (seasonsUnsigned > 0) {
                     unsigned.put(player.id(), seasonsUnsigned);
                 }
+                if (yours) {
+                    playingTime.note(model, player, older, season);
+                }
             }
         }
+        news.addAll(playingTime.items(career.season(), Weekly.SEASON_WEEKS));
         MarketState moved = new MarketState(market.season(), kept, List.of(),
                 market.contracts().stream().filter(c -> !retired.contains(c.playerId())).toList(),
                 market.loans().stream().filter(l -> !retired.contains(l.playerId())).toList());

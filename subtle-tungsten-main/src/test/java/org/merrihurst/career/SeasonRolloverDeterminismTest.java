@@ -52,5 +52,7 @@ class SeasonRolloverDeterminismTest {
     // best (BuildingProject.BEST_FACILITIES)
     // Repinned when playing time began to count for more in a young player's growth (Development.playing) and each
     // player to grow towards a hidden ceiling about their potential (Development.ceiling)
-    private static final String PINNED_DIGEST = "1733 1576 283492619 215917200 40 16 4 {ONE=4, TWO=47, THREE=58, FOUR=15, NATIONAL_NORTH=45, NATIONAL_SOUTH=3}";
+    // Repinned when what playing is worth began to taper from 21 to 26, not stop at 23, and a young regular to get a
+    // little more for being one (Development.youth, Development.REGULAR_BONUS)
+    private static final String PINNED_DIGEST = "1732 1573 283492469 212001300 40 16 4 {ONE=4, TWO=47, THREE=58, FOUR=15, NATIONAL_NORTH=45, NATIONAL_SOUTH=3}";
 }

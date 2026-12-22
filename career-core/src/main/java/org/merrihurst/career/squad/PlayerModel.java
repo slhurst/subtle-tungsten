@@ -49,6 +49,28 @@ public interface PlayerModel {
     LeaguePlayer winter(LeaguePlayer player, Season season, RandomGenerator random);
 
     /**
+     * What a season's playing time did for a player's growth over the winter, as far as the user is told of it.
+     */
+    enum PlayingTime {
+        /** They played regularly, and grew the faster for it. */
+        REGULAR,
+        /** They hardly played, and grew the slower for it. */
+        SAT_OUT,
+        /** Nothing worth telling: they're past the age at which it matters much, or played some but not regularly. */
+        UNREMARKABLE
+    }
+
+    /**
+     * @param older  the player after the winter ({@link #winter})
+     * @param season the season they grew on
+     * @return what their playing time did for their growth, for the news; a sport in which it makes no difference
+     * keeps the default and says nothing
+     */
+    default PlayingTime playingTime(LeaguePlayer older, Season season) {
+        return PlayingTime.UNREMARKABLE;
+    }
+
+    /**
      * @param seasonsUnsigned how many seasons in a row they've ended without a club, 0 for one who has one
      * @return whether the player gives the game up this winter
      */

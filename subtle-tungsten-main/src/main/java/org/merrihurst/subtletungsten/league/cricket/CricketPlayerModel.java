@@ -25,6 +25,11 @@ public final class CricketPlayerModel implements PlayerModel {
     }
 
     @Override
+    public PlayingTime playingTime(LeaguePlayer older, Season season) {
+        return Development.playingTime(older.age(), season.appearances());
+    }
+
+    @Override
     public boolean retires(LeaguePlayer player, int seasonsUnsigned, RandomGenerator random) {
         return Development.retires(player, seasonsUnsigned, random);
     }
