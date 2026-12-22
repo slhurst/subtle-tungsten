@@ -56,5 +56,7 @@ class SeasonRolloverDeterminismTest {
     // little more for being one (Development.youth, Development.REGULAR_BONUS)
     // Repinned when the club on top of each format's table began to be paid a prize for it (PrizeMoney.formatWinner),
     // which leaves more in the bank and so more in the boards' wage budgets
-    private static final String PINNED_DIGEST = "1732 1573 283938969 212013100 40 16 4 {ONE=4, TWO=47, THREE=58, FOUR=15, NATIONAL_NORTH=45, NATIONAL_SOUTH=3}";
+    // Repinned when the selectors began arranging the batting order by where batters prefer to bat
+    // (SquadSelector.inTheirPlaces), which moves who scores the quick fixtures' runs and so who is worth what
+    private static final String PINNED_DIGEST = "1732 1574 283938369 212699200 40 16 4 {ONE=4, TWO=47, THREE=58, FOUR=15, NATIONAL_NORTH=45, NATIONAL_SOUTH=3}";
 }
