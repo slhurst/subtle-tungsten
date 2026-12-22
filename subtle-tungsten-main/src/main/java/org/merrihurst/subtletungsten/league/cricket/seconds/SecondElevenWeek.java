@@ -69,7 +69,7 @@ public final class SecondElevenWeek implements WeeklyStep {
             return career.withExtension(SecondElevens.EXTENSION, seconds);
         }
 
-        Map<Integer, Set<Integer>> firstTeam = firstTeam(week.results().values());
+        Set<Integer> firstTeam = firstTeam(week.results().values());
         MarketBook book = MarketBook.open(career.market(), career.sport().squads(), week.week());
         List<Fixture> played = new ArrayList<>();
         List<FixtureSetup> setups = new ArrayList<>();
@@ -102,13 +102,14 @@ public final class SecondElevenWeek implements WeeklyStep {
     }
 
     /**
-     * @return by club, everyone who played for its first team in the week
+     * @return everyone who played for a first team in the week, whichever club they played for, so that one who moved
+     * clubs during it isn't picked by the other
      */
-    static Map<Integer, Set<Integer>> firstTeam(Iterable<FixtureResult> results) {
-        Map<Integer, Set<Integer>> played = new HashMap<>();
+    static Set<Integer> firstTeam(Iterable<FixtureResult> results) {
+        Set<Integer> played = new HashSet<>();
         for (FixtureResult result : results) {
             for (PlayerPerformance performance : result.performances()) {
-                played.computeIfAbsent(performance.clubId(), _ -> new HashSet<>()).add(performance.playerId());
+                played.add(performance.playerId());
             }
         }
         return played;
@@ -118,12 +119,11 @@ public final class SecondElevenWeek implements WeeklyStep {
      * @return the club's second eleven for the fixture, or {@code null} if it can't raise one
      */
     static FixtureSide side(Career career, Clubs clubs, MarketBook book, Fixture fixture, int clubId,
-                            Map<Integer, Set<Integer>> firstTeam) {
+                            Set<Integer> firstTeam) {
         int day = SeasonDays.start(fixture);
-        Set<Integer> picked = firstTeam.getOrDefault(clubId, Set.of());
         List<Candidate> pool = Stream.concat(book.eligible(clubId, Sides.opponent(fixture, clubId)).stream(),
                         career.squads().academy().of(clubId).stream())
-                .filter(p -> !picked.contains(p.id()))
+                .filter(p -> !firstTeam.contains(p.id()))
                 .map(p -> new Candidate(p, career.squads().conditions().getOrDefault(p.id(), FRESH), true))
                 .filter(c -> c.condition().fitOn(day))
                 .toList();

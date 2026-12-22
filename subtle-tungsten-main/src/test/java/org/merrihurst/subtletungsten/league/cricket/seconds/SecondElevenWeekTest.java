@@ -179,7 +179,7 @@ class SecondElevenWeekTest {
         Set<Integer> firstTeam = new HashSet<>();
         roster.stream().limit(11).forEach(p -> firstTeam.add(p.id()));
 
-        FixtureSide side = SecondElevenWeek.side(career, clubs, book, fixture, club, Map.of(club, firstTeam));
+        FixtureSide side = SecondElevenWeek.side(career, clubs, book, fixture, club, firstTeam);
 
         assertNotNull(side);
         assertTrue(side.xi().stream().noneMatch(p -> firstTeam.contains(p.id())));
@@ -197,7 +197,7 @@ class SecondElevenWeekTest {
         career.squads().academy().of(club).stream().limit(3).forEach(p -> everyone.add(p.id()));
 
         assertNull(SecondElevenWeek.side(career, new Clubs(Worlds.CLUBS, career), book, fixture, club,
-                Map.of(club, everyone)));
+                everyone));
     }
 
     @Test

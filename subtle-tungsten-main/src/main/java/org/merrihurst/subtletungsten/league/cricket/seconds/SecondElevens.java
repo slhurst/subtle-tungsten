@@ -105,7 +105,8 @@ public record SecondElevens(int season, List<Fixture> fixtures, List<FixtureResu
      * team's does
      */
     public static LeagueTable table(Career career, Division division) {
-        List<Integer> clubs = career.competition().members(career.sport().pyramid()).getOrDefault(division, List.of());
+        List<Integer> clubs = career.competition().members(career.sport().pyramid())
+                .getOrDefault(division, List.of());
         // The same lots each time it's looked at, and none of the career's own generators
         return LeagueTable.of(division, clubs, fixtures(career), results(career).values(), List.of(),
                 career.sport().points(), career.sport().table(), new SplittableRandom(career.seed() * 31 + career.season()));
