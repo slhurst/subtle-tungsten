@@ -117,13 +117,19 @@ public record SeasonRules(Map<Rule, Integer> values) {
                 + " in a limited-overs match, and twice as many for a second offence in the season.");
         for (CompetitionFormat format : CricketFormats.ALL) {
             int rounds = rounds(format);
-            String label = RuleChange.label(format);
+            String label = capitalised(RuleChange.label(format));
             lines.add(rounds == Rule.rounds(format).most()
-                    ? label.substring(0, 1).toUpperCase() + label.substring(1)
-                            + " matches: each club meets every other in its division once."
-                    : label.substring(0, 1).toUpperCase() + label.substring(1) + " matches: no more than " + rounds
+                    ? label + " matches: each club meets every other in its division once."
+                    : label + " matches: no more than " + rounds
                             + " rounds, so in a full division not every club meets every other.");
         }
         return lines;
+    }
+
+    /**
+     * @return the words with a capital letter, as a sentence starts
+     */
+    public static String capitalised(String words) {
+        return Character.toUpperCase(words.charAt(0)) + words.substring(1);
     }
 }

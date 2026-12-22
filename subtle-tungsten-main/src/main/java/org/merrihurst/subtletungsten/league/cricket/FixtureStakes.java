@@ -5,6 +5,7 @@ import org.merrihurst.career.Competition;
 import org.merrihurst.career.Tables;
 import org.merrihurst.career.competition.CompetitionStructure;
 import org.merrihurst.career.competition.LeagueTable;
+import org.merrihurst.career.competition.PointsRule;
 import org.merrihurst.career.competition.Standing;
 import org.merrihurst.career.model.Division;
 import org.merrihurst.career.model.Fixture;
@@ -90,7 +91,8 @@ public final class FixtureStakes {
         }
         // Only worked out for a fixture in somebody's run-in, as it reads every result of the season
         LeagueTable table = standings.get();
-        int toPlayFor = own.stream().mapToInt(f -> career.sport().points().forSeason(career).most(f)).sum();
+        PointsRule points = career.sport().points().forSeason(career);
+        int toPlayFor = own.stream().mapToInt(points::most).sum();
         return fights(table, club, toPlayFor);
     }
 

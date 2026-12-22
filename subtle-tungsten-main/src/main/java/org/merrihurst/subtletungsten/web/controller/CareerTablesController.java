@@ -188,8 +188,7 @@ public class CareerTablesController {
     }
 
     private static String sentence(RuleChange change) {
-        String clause = change.describe();
-        return Character.toUpperCase(clause.charAt(0)) + clause.substring(1) + ".";
+        return SeasonRules.capitalised(change.describe()) + ".";
     }
 
     static List<Prize> prizes(Division division, int clubs) {

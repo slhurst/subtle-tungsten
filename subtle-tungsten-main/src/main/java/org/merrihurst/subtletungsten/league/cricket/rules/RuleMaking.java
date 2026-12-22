@@ -63,6 +63,7 @@ public final class RuleMaking implements CareerHooks {
             return Optional.empty();
         }
         int ticket = random.nextInt(open.stream().mapToInt(Rule::weight).sum());
+        // The loop always picks one, as the tickets add up to the weights; the last is only for the compiler
         Rule rule = open.getLast();
         for (Rule candidate : open) {
             ticket -= candidate.weight();
@@ -71,6 +72,7 @@ public final class RuleMaking implements CareerHooks {
                 break;
             }
         }
+        // The rule as it stands before the change, which is the latest season's before the one it's for
         int value = book.rules(season - 1).get(rule);
         // Within its bounds a rule may go either way; at one of them, only back
         boolean up = value <= rule.fewest() || value < rule.most() && random.nextBoolean();
