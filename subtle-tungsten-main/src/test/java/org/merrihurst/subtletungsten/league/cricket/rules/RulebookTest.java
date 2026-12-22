@@ -33,6 +33,13 @@ class RulebookTest {
     }
 
     @Test
+    void changesGivenOutOfOrderAreKeptInTheOrderOfTheirSeasons() {
+        Rulebook shuffled = new Rulebook(List.of(BACK_TO_TWO, MORE_OVERSEAS, FEWER_T20S));
+        assertEquals(BOOK, shuffled);
+        assertEquals(2, shuffled.rules(2031).maxOverseas());
+    }
+
+    @Test
     void theChangesMadeBySeasonAreListedLatestFirst() {
         assertEquals(List.of(FEWER_T20S, MORE_OVERSEAS), BOOK.madeBy(2030));
         assertEquals(List.of(), BOOK.madeBy(2027));

@@ -192,17 +192,18 @@ public class CareerTablesController {
                 .map(c -> CountyPyramid.PYRAMID.of(c).getFirst())
                 .map(d -> new Choice(d.name(), d.category() == Category.MEN ? "Men's" : "Women's",
                         d.category() == shown.category())).toList();
+        SeasonRules rules = SeasonRules.of(career);
         // The women's sides aren't paid prize money until the women's money is kept
         return PageModel.view("careerTables", new TablesPage(CareerPages.menu(CareerPages.Page.TABLES, whole),
                 shown.label(), rows, career.sport().table().columns(), career.sport().table().tieBreaks(),
                 categories, CountyPyramid.PYRAMID.of(shown.category()).stream()
-                .map(d -> new Choice(d.name(), d.label(), d == shown)).toList(), scoring(SeasonRules.of(career).points(PointsSystem.STANDARD)),
+                .map(d -> new Choice(d.name(), d.label(), d == shown)).toList(), scoring(rules.points(PointsSystem.STANDARD)),
                 women ? List.of() : prizes(shown, rows.size()),
                 women || PrizeMoney.promotion(shown) == 0 ? null : PrizeMoney.pounds(PrizeMoney.promotion(shown)),
                 !categories.isEmpty(), !women, chart, formatChoices(shown, played, format), !played.isEmpty(),
                 format == null ? null : format.traits().label(), format == null ? "" : "&format=" + format.name(),
                 played.isEmpty() ? null : PrizeMoney.pounds(PrizeMoney.formatWinner(shown)),
-                SeasonRules.of(career).describe(), ruleChanges(career)));
+                rules.describe(), ruleChanges(career)));
     }
 
     static List<RuleChangeView> ruleChanges(Career career) {

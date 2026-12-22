@@ -11,7 +11,8 @@ import java.util.List;
  * ({@link #rules}). Only the changes are kept, so a career whose rules have never changed holds nothing, and an old
  * save without the slot reads as one.
  *
- * @param changes in the order they were made, which is the order of their seasons
+ * @param changes in the order they were made, which is the order of their seasons, as they're kept whatever order
+ *                they're given in, so that a season's rules never depend on how a save listed them
  */
 public record Rulebook(List<RuleChange> changes) {
 
@@ -23,7 +24,8 @@ public record Rulebook(List<RuleChange> changes) {
     public static final Extension<Rulebook> EXTENSION = new Extension<>("rulebook", Rulebook.class, EMPTY);
 
     public Rulebook {
-        changes = changes == null ? List.of() : List.copyOf(changes);
+        changes = changes == null ? List.of()
+                : changes.stream().sorted(Comparator.comparingInt(RuleChange::season)).toList();
     }
 
     /**
