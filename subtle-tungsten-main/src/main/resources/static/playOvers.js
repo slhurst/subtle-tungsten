@@ -1,5 +1,7 @@
 // Auto-play: plays on by itself for a stretch the user picks, one request at a time, so each over is replayed as usual.
 // The stretch is a number of overs, or open-ended until a wicket, the next break, a bowling change or an expensive over.
+// Whatever the stretch, it stops when the new ball falls due to the user's side, since taking it is the user's call and
+// play would otherwise bowl on with the old one.
 // Play goes on through breaks, after a longer pause, unless the stretch is to the next break. When play waits for the
 // user's side to choose the next batter or whether to review, the computer's captain decides if the user has said so,
 // and otherwise the run stops. A refusal stops it too. The end of the innings needs no check, as the page then moves on.
@@ -40,6 +42,12 @@ function createOverRun(options) {
         var words = text.split(/[\s:]+/);
         var name = words[0].length > 1 && words[0] === words[0].toUpperCase() || /^[A-Z]/.test(words[1] || "");
         return name ? text : text.charAt(0).toLowerCase() + text.slice(1);
+    }
+
+    // Whether the page is offering the user's side the new ball
+    function newBallOffered() {
+        var offer = $("#newBall");
+        return offer.length > 0 && !offer.hasClass("hidden");
     }
 
     function wicketsDown() {
@@ -115,6 +123,11 @@ function createOverRun(options) {
         if (run.mode === "change" && controls.bowlingChange) {
             return lowerFirst(controls.bowlingChange);
         }
+        // Only a new ball that has come due during the run stops it: one already on offer when it started is one the
+        // user chose to bowl on without, and it stays on offer at every over after
+        if (controls.newBall && !run.newBallOffered) {
+            return "the new ball is due";
+        }
         if (run.stopping && run.played !== run.total) {
             return "you stopped play";
         }
@@ -153,7 +166,8 @@ function createOverRun(options) {
         var mode = $("#playMode").val();
         run = {
             mode: mode, total: UNTIL[mode] ? null : Number(mode), captain: $("#playCaptain").prop("checked"),
-            played: 0, wickets: wicketsDown(), timer: null, stopping: false, request: "over"
+            played: 0, wickets: wicketsDown(), timer: null, stopping: false, request: "over",
+            newBallOffered: newBallOffered()
         };
         showButton();
         showStatus(playing());
@@ -207,6 +221,7 @@ function createOverRun(options) {
             run.played++;
             var reason = stopReason(state, state.wickets > run.wickets);
             run.wickets = state.wickets;
+            run.newBallOffered = Boolean(state.controls && state.controls.newBall);
             if (reason || run.played === run.total) {
                 end(reason);
                 return;
