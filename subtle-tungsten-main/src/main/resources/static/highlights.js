@@ -3,7 +3,8 @@
 // picture: a button for the whole reel and one on each moment, played on the innings page's stage (moments.js), with
 // a card of words before each. A moment's script is fetched as the reel gets to it, so the page starts small.
 // Nothing here plays by itself, so it plays whatever the innings page's setting, and under reduced motion too.
-// The user chooses which moments the reel has (how big, what kind, which innings), and the server picks them.
+// The user chooses which moments the reel has (how big, what kind, which innings, whose and how many), and the
+// server picks them.
 
 // How long a moment's title is up before it, and how long one that has no picture is told in words, in ms
 var HIGHLIGHT_TITLE_TIME = 2200;
@@ -77,14 +78,17 @@ $(function () {
         return matchup(item) + ": " + item.outcome + (item.chance ? ". " + item.chance : "");
     }
 
+    // The innings is the batting side's own (their 2nd may be the match's 3rd), and has no name in a match of one
+    // innings a side, where the side says which it was
     function where(item) {
-        return item.battingTeam + " " + item.score + ", " + item.inningsName;
+        return item.battingTeam + " " + item.score + (item.inningsName ? ", " + item.inningsName : "");
     }
 
-    // Where the match stood as the ball was bowled, for the title before it, which gives nothing of the ball away
+    // Where the match stood as the ball was bowled, for the title before it, which gives nothing of the ball away.
+    // The score as it stood names the side already
     function situation(item) {
-        return item.scoreBefore ? item.inningsName + " · " + item.scoreBefore
-                : item.battingTeam + " · " + item.inningsName + " · " + item.ball;
+        return item.scoreBefore ? (item.inningsName ? item.inningsName + " · " : "") + item.scoreBefore
+                : [item.battingTeam, item.inningsName, item.ball].filter(Boolean).join(" · ");
     }
 
     function playable() {
@@ -226,11 +230,13 @@ $(function () {
     // Which moments the user has chosen, as the server is asked for them
     function choice() {
         return { matchId: matchId, moments: $("#highlightsThreshold").val() || panel.attr("data-setting"),
-            kinds: $("#highlightsKinds").val() || "ALL", innings: $("#highlightsInnings").val() || "" };
+            kinds: $("#highlightsKinds").val() || "ALL", innings: $("#highlightsInnings").val() || "",
+            player: $("#highlightsPlayer").val() || "", length: $("#highlightsLength").val() || "STANDARD" };
     }
 
     // The choice the reel shown is for, which at first is the page's own
-    var shown = $.param({ matchId: matchId, moments: panel.attr("data-setting"), kinds: "ALL", innings: "" });
+    var shown = $.param({ matchId: matchId, moments: panel.attr("data-setting"), kinds: "ALL", innings: "",
+        player: "", length: "STANDARD" });
     // Where the reel is played, once the server has said: the setting, and who bats in the kit it calls the batting one
     var stage = null;
 
