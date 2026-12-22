@@ -249,11 +249,18 @@ public record SavedMatch(long id, MatchType type, SavedToss toss, SavedTeam play
     }
 
     public record SavedBowling(int overallRating, BowlingArm arm, BowlingStyle style, int speedInMph, int accuracy,
-                               int movement, int stamina, int death) {
+                               int movement, int stamina, int death, SavedBowlingDetail detail) {
         public SavedBowling {
             Objects.requireNonNull(arm, "arm");
             Objects.requireNonNull(style, "style");
+            Objects.requireNonNull(detail, "detail");
         }
+    }
+
+    /**
+     * A bowler's finer detail, each a gap from the rating it's measured against (see {@code BowlingDetail}).
+     */
+    public record SavedBowlingDetail(int swing, int seam, int bounce, int flight, int variation, int composure) {
     }
 
     public record SavedFielding(int fielding, int keeping, int speed, int closeCatching, int throwing) {

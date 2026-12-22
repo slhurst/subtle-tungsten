@@ -11,6 +11,7 @@ import org.merrihurst.subtletungsten.engine.ball.Confidence;
 import org.merrihurst.subtletungsten.engine.ball.Farming;
 import org.merrihurst.subtletungsten.engine.ball.Leadership;
 import org.merrihurst.subtletungsten.engine.ball.Pressure;
+import org.merrihurst.subtletungsten.engine.ball.BowlerCraft;
 import org.merrihurst.subtletungsten.engine.ball.SetUp;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Dismissals;
@@ -207,10 +208,11 @@ public final class PlayerMind {
 
     /**
      * What the player makes, as a batter, of the ball a bowler has been setting them up for: how likely they are to
-     * read it, which is their own perception (see {@link SetUpReader}).
+     * read it, which is their own perception (see {@link SetUpReader}), against how well the bowler disguises it.
      */
-    public SetUp readSetUp(SetUp.Kind kind) {
-        return SetUpReader.read(kind, player.battingAttributes(), batterState.ballsFaced());
+    public SetUp readSetUp(SetUp.Kind kind, Player bowler) {
+        return SetUpReader.read(kind, player.battingAttributes(), batterState.ballsFaced(),
+                bowler.bowlingAttributes());
     }
 
     /**
@@ -238,13 +240,15 @@ public final class PlayerMind {
      * The rating points the player's bowling is down on what it would be, fresh, at a ground that's neither side's:
      * their {@link #fatigue()}, less what they know of the ground they're bowling at, and more for their nerves. A
      * home bowler knows how it plays, and a visitor has to find out, so it can be negative for a home bowler who isn't
-     * tired. It's taken off the bowler only, which shifts each ball between bat and ball the same way whichever side
+     * tired. A composed bowler feels the nerves less, and a nervy one more (see {@link BowlerCraft#calm}), which
+     * multiplies them by exactly 1 for a bowler with no composure of their own. It's taken off the bowler only, which shifts each ball between bat and ball the same way whichever side
      * the home side is on: a home side's bowlers are a little better than they would be, and a visiting side's a
      * little worse, which helps the home batters as much.
      */
     public double bowlingRatingLost() {
         // Left alone in an ordinary match, so that it's decided exactly as before nerves counted
-        return nerves == 0 ? fatigue - groundEdge : fatigue - groundEdge + nerves * NERVOUS_BOWLING;
+        return nerves == 0 ? fatigue - groundEdge
+                : fatigue - groundEdge + nerves * NERVOUS_BOWLING * BowlerCraft.calm(player.bowlingAttributes());
     }
 
     /**

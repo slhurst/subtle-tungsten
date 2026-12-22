@@ -193,7 +193,8 @@ public class OverCalculator {
                 LandedOn surface = new LandedOn(conditions.landingOn(), conditions.end());
                 trajectory = trajectoryModel.bowl(situation, plan, surface);
                 if (plan.setUp() != SetUp.Kind.NONE) {
-                    delivery = delivery.withSetUp(conditions.minds().batting().mind(striker).readSetUp(plan.setUp()));
+                    delivery = delivery.withSetUp(conditions.minds().batting().mind(striker)
+                            .readSetUp(plan.setUp(), bowler));
                 }
                 // Where a shot goes is only modelled for a ball that lands somewhere, which decides where it's hit
                 towards = strokeplay.aim(trajectory, striker, bowler, conditions.fieldFor(bowler),

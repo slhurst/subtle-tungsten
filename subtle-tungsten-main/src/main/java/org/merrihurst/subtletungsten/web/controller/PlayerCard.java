@@ -27,10 +27,14 @@ import java.util.stream.Stream;
  *                   brought nothing either way, as nobody does outside a career
  * @param history    in words, whom of the players in the match they've got out before and who has got them out
  * @param captain    whether they captain the side, whose management and tactics are then shown: nobody else's count
+ * @param spinner    whether they bowl spin, whose flight and variation are then shown, and a seamer's swing, seam and
+ *                   bounce otherwise, as only those mean anything for each (see {@code BowlingDetail})
+ * @param nerve      their composure as a bowler
  */
 record PlayerCard(String name, String team, boolean keeper, String hand, int batting, int seam, int spin,
                   int attacking, int defending, int running, int power, int shortBall, int composure,
                   String bowlingType, int bowling, int speed, int accuracy, int movement, int stamina, int death,
+                  boolean spinner, int swing, int seamMovement, int bounce, int flight, int variation, int nerve,
                   int fielding, int keeping, int quickness, int closeCatching, int throwing, String form,
                   String confidence, boolean captain, int management, int tactics, List<String> history) {
 
@@ -58,7 +62,9 @@ record PlayerCard(String name, String team, boolean keeper, String hand, int bat
                 bat.hand().description(), bat.overallRating(), bat.seamAbility(), bat.spinAbility(),
                 bat.aggressiveAbility(), bat.defensiveAbility(), bat.runningAbility(), bat.powerAbility(),
                 bat.shortBallAbility(), bat.composure(), bowl.bowlingType(), bowl.overallRating(),
-                bowl.speedInMph(), bowl.accuracy(), bowl.movement(), bowl.stamina(), bowl.death(), field.fielding(),
+                bowl.speedInMph(), bowl.accuracy(), bowl.movement(), bowl.stamina(), bowl.death(),
+                bowl.style().isSpin(), bowl.swing(), bowl.seam(), bowl.bounce(), bowl.flight(), bowl.variation(),
+                bowl.composure(), field.fielding(),
                 field.keeping(), field.speed(), field.closeCatching(), field.throwing(),
                 String.format(Locale.ROOT, "%+d", player.form()),
                 brought == null ? null : SquadDesk.confidence(brought).toLowerCase(Locale.ROOT),

@@ -4,6 +4,10 @@ import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.engine.ball.SetUp;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
+import org.merrihurst.subtletungsten.model.players.BowlingArm;
+import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
+import org.merrihurst.subtletungsten.model.players.BowlingDetail;
+import org.merrihurst.subtletungsten.model.players.BowlingStyle;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -14,18 +18,21 @@ class SetUpReaderTest {
 
     private static final BattingAttributes AVERAGE = new BattingAttributes(50);
 
+    private static final BowlingAttributes SPINNER = new BowlingAttributes(50, BowlingArm.RIGHT,
+            BowlingStyle.FINGER_SPIN);
+
     private static double chance(SetUp.Kind kind, BattingAttributes batting, int ballsFaced) {
-        return SetUpReader.read(kind, batting, ballsFaced).readChance();
+        return SetUpReader.read(kind, batting, ballsFaced, SPINNER).readChance();
     }
 
     @Test
     void anOrdinaryBallHasNothingToRead() {
-        assertSame(SetUp.NONE, SetUpReader.read(SetUp.Kind.NONE, AVERAGE, 40));
+        assertSame(SetUp.NONE, SetUpReader.read(SetUp.Kind.NONE, AVERAGE, 40, SPINNER));
     }
 
     @Test
     void anAverageNewBatterReadsItLessOftenThanNot() {
-        SetUp read = SetUpReader.read(SetUp.Kind.THE_OTHER_WAY, AVERAGE, 0);
+        SetUp read = SetUpReader.read(SetUp.Kind.THE_OTHER_WAY, AVERAGE, 0, SPINNER);
         assertEquals(SetUp.Kind.THE_OTHER_WAY, read.kind());
         assertEquals(SetUpReader.BASE_CHANCE, read.readChance(), 1e-9);
     }
@@ -61,8 +68,24 @@ class SetUpReaderTest {
     }
 
     @Test
-    void needsAKindAndABatter() {
-        assertThrows(NullPointerException.class, () -> SetUpReader.read(null, AVERAGE, 0));
-        assertThrows(NullPointerException.class, () -> SetUpReader.read(SetUp.Kind.STRAIGHT_ON, null, 0));
+    void aSpinnerWhoHidesTheirVariationIsReadLessOften() {
+        double plain = SetUpReader.read(SetUp.Kind.STRAIGHT_ON, AVERAGE, 0, SPINNER).readChance();
+        double hidden = SetUpReader.read(SetUp.Kind.STRAIGHT_ON, AVERAGE, 0,
+                SPINNER.withDetail(new BowlingDetail(0, 0, 0, 0, 20, 0))).readChance();
+        assertEquals(plain - 20 * SetUpReader.PER_VARIATION_POINT, hidden, 1e-9);
+    }
+
+    @Test
+    void aSeamersVariationDetailIsntTheirs() {
+        BowlingAttributes seamer = new BowlingAttributes(50);
+        assertEquals(chance(SetUp.Kind.THE_OTHER_WAY, AVERAGE, 0), SetUpReader.read(SetUp.Kind.THE_OTHER_WAY, AVERAGE,
+                0, seamer.withDetail(new BowlingDetail(0, 0, 0, 0, 20, 0))).readChance());
+    }
+
+    @Test
+    void needsAKindABatterAndABowler() {
+        assertThrows(NullPointerException.class, () -> SetUpReader.read(null, AVERAGE, 0, SPINNER));
+        assertThrows(NullPointerException.class, () -> SetUpReader.read(SetUp.Kind.STRAIGHT_ON, null, 0, SPINNER));
+        assertThrows(NullPointerException.class, () -> SetUpReader.read(SetUp.Kind.STRAIGHT_ON, AVERAGE, 0, null));
     }
 }
