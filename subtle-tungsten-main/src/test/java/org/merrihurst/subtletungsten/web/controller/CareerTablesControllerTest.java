@@ -104,6 +104,15 @@ class CareerTablesControllerTest {
     }
 
     @Test
+    void aDivisionWithoutTheFormatsTableShowsItsWholeTable() {
+        assertEquals(CricketFormats.T20, CareerTablesController.format("T20", CricketFormats.ALL, CricketFormats.ALL));
+        assertNull(CareerTablesController.format("T20", CricketFormats.ALL, List.of()));
+        assertNull(CareerTablesController.format(null, CricketFormats.ALL, CricketFormats.ALL));
+        assertThrows(org.springframework.web.server.ResponseStatusException.class,
+                () -> CareerTablesController.format("NOPE", CricketFormats.ALL, CricketFormats.ALL));
+    }
+
+    @Test
     void aFormatsTableSaysItDecidesOnlyItsPrize() {
         String page = render(Map.of("rows", List.of(), "byFormat", true, "formats",
                 CareerTablesController.formatChoices(CountyPyramid.TWO, CricketFormats.ALL, CricketFormats.T20),

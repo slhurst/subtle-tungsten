@@ -165,7 +165,8 @@ final class RolloverMoney {
         String named = labels.size() == 1 ? labels.getFirst()
                 : String.join(", ", labels.subList(0, labels.size() - 1)) + " and " + labels.getLast();
         return Optional.of(named + (labels.size() == 1 ? " table: " : " tables: ") + who + " finish top in "
-                + division.inSentence() + " and win " + PrizeMoney.pounds(PrizeMoney.formatWinner(division) * labels.size()));
+                + division.inSentence() + " and win "
+                + PrizeMoney.pounds(PrizeMoney.formatWinner(division) * labels.size()));
     }
 
     /**

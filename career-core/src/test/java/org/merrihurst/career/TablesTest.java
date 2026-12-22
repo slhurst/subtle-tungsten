@@ -35,6 +35,14 @@ class TablesTest {
     }
 
     @Test
+    void aSportOfOneFormatHasNoFormatTablesNorTheirPrizes() {
+        Career career = Careers.endOfFirstSeason();
+        Division division = career.competition().divisions().get(career.userClub().orElseThrow());
+        assertEquals(List.of(), Tables.formats(career, division));
+        assertEquals(java.util.Map.of(), Tables.formatWinners(career, List.of(division)));
+    }
+
+    @Test
     void aDeductionCountsFromTheFirstWeek() {
         Career career = Careers.endOfFirstSeason();
         int club = career.userClub().orElseThrow();

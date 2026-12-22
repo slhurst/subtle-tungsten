@@ -157,7 +157,7 @@ public class CareerTablesController {
         Career career = women ? WomensSeason.view(whole) : whole;
         Clubs names = new Clubs(clubs, career);
         List<CompetitionFormat> played = Tables.formats(career, shown);
-        CompetitionFormat format = format(formatName, played);
+        CompetitionFormat format = format(formatName, career.sport().formats(), played);
         LeagueTable table = format == null ? Tables.of(career, shown) : Tables.of(career, shown, format);
         Map<Integer, List<FormView>> form = form(career, shown, format);
         int clubs = table.standings().size();
@@ -191,14 +191,17 @@ public class CareerTablesController {
     }
 
     /**
-     * @return the format asked for, or null for the whole table
+     * @param played the formats with a table of their own in the division shown
+     * @return the format asked for, or null for the whole table, which is also what a division without that format's
+     * table shows, since the format is kept when another division is chosen
      */
-    private static CompetitionFormat format(String asked, List<CompetitionFormat> played) {
+    static CompetitionFormat format(String asked, List<CompetitionFormat> sports, List<CompetitionFormat> played) {
         if (asked == null) {
             return null;
         }
-        return played.stream().filter(f -> f.name().equals(asked)).findFirst()
+        CompetitionFormat format = sports.stream().filter(f -> f.name().equals(asked)).findFirst()
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "No format " + asked));
+        return played.contains(format) ? format : null;
     }
 
     static List<FormatChoice> formatChoices(Division division, List<CompetitionFormat> played,
