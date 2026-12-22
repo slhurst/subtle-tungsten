@@ -59,6 +59,20 @@
         </section>
         {{/-last}}{{/seasons}}
 
+        {{#secondEleven}}{{#-first}}
+        <section class="card" aria-labelledby="secondElevenTitle">
+            <div class="card-body p-4">
+                <h2 id="secondElevenTitle" class="h5">For the 2nd XI</h2>
+                <p class="text-body-secondary small">Kept apart from the figures above, so none of these count to a career's totals or records. <a href="/career/seconds">The 2nd XI</a></p>
+                <div class="table-responsive"><table class="table table-sm" id="secondEleven"><thead><tr><th>Season</th><th>Club</th><th>Format</th><th class="text-end">M</th>{{#figureColumns}}<th class="text-end">{{#abbreviated}}<abbr title="{{title}}">{{heading}}</abbr>{{/abbreviated}}{{^abbreviated}}{{heading}}{{/abbreviated}}</th>{{/figureColumns}}</tr></thead><tbody>
+        {{/-first}}
+                {{#line}}<tr><td>{{season}}</td><td>{{clubs}}</td><td>{{label}}</td><td class="text-end">{{matches}}</td>{{#cells}}<td class="text-end">{{text}}</td>{{/cells}}</tr>{{/line}}
+        {{#-last}}
+                </tbody></table></div>
+            </div>
+        </section>
+        {{/-last}}{{/secondEleven}}
+
         {{> partials/awards}}
 
         {{> partials/headToHead}}

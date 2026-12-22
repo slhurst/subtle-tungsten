@@ -1,5 +1,6 @@
 package org.merrihurst.career;
 
+import org.merrihurst.career.event.EventPlayer;
 import org.merrihurst.career.market.MarketBook;
 import org.merrihurst.career.model.Fixture;
 import org.merrihurst.career.model.FixtureResult;
@@ -38,9 +39,12 @@ public interface WeeklyStep {
      * @param setUp    the career the week's other fixtures were set up from, after its business, so that a step can
      *                 work out again how a fixture was set up whatever the week changed afterwards. Both are only for
      *                 that: a step acts on the career it's given, never on these
+     * @param events   what played the week's events, for a sport's step that plays events of its own beside the
+     *                 competition's, as cricket's second elevens are, so that they're played as the rest of the week's
+     *                 were: by the real simulation in the app, and by the tests' quicker stand-in in theirs
      */
     record Week(int season, int week, Clubs clubs, MarketBook book, List<Fixture> fixtures,
                 Map<Long, FixtureResult> results, List<NewsItem> news, List<Decision> arrivals,
-                Career start, Career setUp) {
+                Career start, Career setUp, EventPlayer events) {
     }
 }

@@ -369,4 +369,16 @@ class ClubPagesTest {
         assertTrue(post("/career/academy/promote", "id=" + first).body().contains("in your academy"));
         assertTrue(post("/career/academy/release", "id=" + first).body().contains("in your academy"));
     }
+
+    @Test
+    void theSecondElevenHasAPageOfItsOwn() throws Exception {
+        get("/");
+        assertTrue(get("/career/seconds").contains("Start a career"));
+        post("/career/new", "name=Sam&club=18&seed=44");
+        assertTrue(get("/career/squad").contains("href=\"/career/seconds\""));
+        String seconds = get("/career/seconds");
+        assertTrue(seconds.contains("2nd XI table") && seconds.contains("id=\"secondElevenMatches\"")
+                && seconds.contains("To be played") && seconds.contains("id=\"noPlayers\""), seconds);
+        assertTrue(seconds.contains("class=\"table-active fw-semibold\""), "the user's own side is marked");
+    }
 }

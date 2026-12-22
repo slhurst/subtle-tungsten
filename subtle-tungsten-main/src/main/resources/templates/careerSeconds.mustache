@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>2nd XI · Subtle Tungsten</title>
+    {{> partials/head}}
+</head>
+<body>
+{{> partials/header}}
+<main class="container st-container st-career">
+    {{> partials/careerNav}}
+    <div class="vstack gap-4">
+        <section class="card">
+            <div class="card-body p-4">
+                <h1 class="h4 mb-3">{{club}} 2nd XI</h1>
+                {{^division}}<p id="noSecondEleven">Only the men's clubs of the pyramid have a 2nd XI.</p>{{/division}}
+                {{#division}}
+                <p>
+                    Your 2nd XI is picked by the selectors each week from those of the squad who didn't play for the
+                    first team that week, and the youngsters of the <a href="/career/academy">academy</a>. It plays a
+                    one-day match against each of the other 2nd XIs in {{inDivision}} once a fortnight. What it
+                    scores is kept apart from the first team's figures, and its matches leave nobody tired or hurt.
+                </p>
+                {{/division}}
+            </div>
+        </section>
+        {{#division}}
+        <section class="card" aria-labelledby="playersTitle">
+            <div class="card-body p-4">
+                <h2 id="playersTitle" class="h5">Who's played, {{season}}</h2>
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle st-rows" id="secondElevenPlayers">
+                        <thead><tr><th>Player</th><th>Role</th><th class="text-end">Age</th><th class="text-end" title="First-team matches this season">1st XI</th><th class="text-end" title="2nd XI matches this season">M</th>{{#figureColumns}}<th class="text-end">{{#abbreviated}}<abbr title="{{title}}">{{heading}}</abbr>{{/abbreviated}}{{^abbreviated}}{{heading}}{{/abbreviated}}</th>{{/figureColumns}}</tr></thead>
+                        <tbody>
+                        {{#players}}
+                        <tr><td class="text-nowrap">{{#link}}<a href="{{link}}">{{name}}</a>{{/link}}{{^link}}{{name}}{{/link}}{{#academy}} <span class="badge text-bg-secondary" title="In the academy">Academy</span>{{/academy}}</td><td>{{role}}</td><td class="text-end">{{age}}</td><td class="text-end">{{firstTeam}}</td><td class="text-end">{{matches}}</td>{{#cells}}<td class="text-end">{{text}}</td>{{/cells}}</tr>
+                        {{/players}}
+                        {{^players}}<tr><td colspan="5" class="text-body-secondary" id="noPlayers">Nobody has played for the 2nd XI this season yet.</td></tr>{{/players}}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+        <section class="card" aria-labelledby="matchesTitle">
+            <div class="card-body p-4">
+                <h2 id="matchesTitle" class="h5">Fixtures and results</h2>
+                <div class="table-responsive">
+                    <table class="table table-sm st-rows" id="secondElevenMatches">
+                        <thead><tr><th class="text-end">Week</th><th>Opponents</th><th>Result</th></tr></thead>
+                        <tbody>
+                        {{#matches}}<tr><td class="text-end">{{week}}</td><td>{{opponent}} {{#home}}(home){{/home}}{{^home}}(away){{/home}}</td><td>{{result}}</td></tr>{{/matches}}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+        <section class="card" aria-labelledby="tableTitle">
+            <div class="card-body p-4">
+                <h2 id="tableTitle" class="h5">{{division}} 2nd XI table</h2>
+                <div class="table-responsive">
+                    <table class="table table-sm st-rows" id="secondElevenTable">
+                        <thead><tr><th>#</th><th>Club</th><th class="text-end" title="Played">P</th><th class="text-end" title="Won">W</th><th class="text-end" title="Lost">L</th><th class="text-end" title="Tied">T</th><th class="text-end" title="No result">NR</th><th class="text-end" title="Points">Pts</th></tr></thead>
+                        <tbody>
+                        {{#table}}<tr class="{{#mine}}table-active fw-semibold{{/mine}}"><td>{{position}}</td><td>{{club}}</td><td class="text-end">{{played}}</td><td class="text-end">{{won}}</td><td class="text-end">{{lost}}</td><td class="text-end">{{tied}}</td><td class="text-end">{{noResult}}</td><td class="text-end">{{points}}</td></tr>{{/table}}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+        {{/division}}
+    </div>
+</main>
+</body>
+</html>

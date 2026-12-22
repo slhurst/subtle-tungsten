@@ -123,6 +123,11 @@ ball calculator profiles.
   they confirm on its team sheet, which starts from the selectors' side or their last side in the format
   (`SquadDesk.sheet`, `Desk.lastSides`; `docs/league.md`, "The user's team sheet"). The user's club's choices go through `choices.ClubChoices` (`UserClubChoices`, falling back to `ComputerChoices`), and `Career.userClubs()` is the set of clubs the computer's market and renewals
   leave alone because the user does their own business. Careers are saved by `CareerRepository` and `SqliteCareerStore`.
+- Every men's league club has a 2nd XI (`league.cricket.seconds`, `docs/second-eleven.md`): picked each week from the
+  squad's players the first team didn't use and the academy's youngsters, playing one-day matches in its first team's
+  division, by `SecondElevenWeek` (a weekly step that plays them with the week's own fixture player,
+  `WeeklyStep.Week.events`). Its fixtures, results and figures are a slot (`SecondElevens`), kept apart from the first
+  team's records, and a 2nd XI match changes nothing else, so the first teams play as they did without them.
 - The press (`league.cricket.Press` and `league.cricket.SeasonWriteUp`, `docs/press.md`) previews the user's side's next fixture,
   reacts to its results in the news and reviews a finished season. It only words what the career already holds, draws
   nothing and saves nothing but the news.

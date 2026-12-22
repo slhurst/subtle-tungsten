@@ -406,6 +406,9 @@ age from 16 to 19, those who have been there longer the further on. A career sav
 its founded in its next winter. Intakes draw from the youth generator as before, and growth from another of the same
 purpose, so neither touches anything else's draws.
 
+The academy's youngsters and the squad's players the first team doesn't pick play for the club's 2nd XI
+(`docs/second-eleven.md`).
+
 ### Coaches
 
 A club employs three named coaches: a head coach, a batting coach and a bowling coach. Better ones help players reach
