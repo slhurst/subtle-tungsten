@@ -13,6 +13,7 @@ import org.merrihurst.career.finance.SponsorSeasonEnd;
 import org.merrihurst.career.finance.Sponsorship;
 import org.merrihurst.career.finance.SponsorshipMarket;
 import org.merrihurst.career.finance.WeekAccounts;
+import org.merrihurst.career.model.CompetitionFormat;
 import org.merrihurst.career.model.Contract;
 import org.merrihurst.career.model.Division;
 import org.merrihurst.career.world.ClubDirectory;
@@ -22,6 +23,7 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
 import java.util.TreeSet;
@@ -114,16 +116,21 @@ final class RolloverMoney {
                                List<NewsItem> news) {
         int season = career.season();
         Money money = career.money();
+        Map<Division, Map<CompetitionFormat, Integer>> formatWinners = Tables.formatWinners(career, tables.keySet());
         for (LeagueTable table : tables.values()) {
             for (Standing standing : table.standings()) {
                 int club = standing.clubId();
-                List<Cash> prizes = PrizeMoney.season(table.division(), standing.position(),
-                        table.standings().size(), promoted.contains(club));
+                List<CompetitionFormat> topped = topped(formatWinners, table.division(), club);
+                List<Cash> prizes = new ArrayList<>(PrizeMoney.season(table.division(), standing.position(),
+                        table.standings().size(), promoted.contains(club)));
+                prizes.addAll(PrizeMoney.formats(table.division(), topped));
                 money = Treasury.post(money, club, season, Weekly.SEASON_WEEKS, prizes);
                 long won = prizes.stream().mapToLong(Cash::amount).sum();
                 if (won > 0 && career.userBusiness().equals(OptionalInt.of(club))) {
                     news.add(new NewsItem(season, Weekly.SEASON_WEEKS, clubs.club(club).name() + " receive "
                             + PrizeMoney.pounds(won) + " in League prize money"));
+                    formatNews(topped, clubs.club(club).name(), table.division())
+                            .ifPresent(line -> news.add(new NewsItem(season, Weekly.SEASON_WEEKS, line)));
                 }
                 boolean trophy = standing.position() == 1 || club == cupWinner;
                 SponsorSeasonEnd end = SponsorshipMarket.seasonEnd(money.sponsorships().getOrDefault(club, List.of()),
@@ -132,6 +139,34 @@ final class RolloverMoney {
             }
         }
         return career.withMoney(money);
+    }
+
+    /**
+     * @return the formats whose tables the club topped in its division, in their order
+     */
+    static List<CompetitionFormat> topped(Map<Division, Map<CompetitionFormat, Integer>> winners, Division division,
+                                          int club) {
+        return winners.getOrDefault(division, Map.of()).entrySet().stream()
+                .filter(e -> e.getValue() == club)
+                .map(Map.Entry::getKey)
+                .toList();
+    }
+
+    /**
+     * @param who the side as the news names it
+     * @return the news of the format tables the side topped, which starts with the formats' names since a sport's
+     * labels are written to start a sentence, or none if it topped none
+     */
+    static Optional<String> formatNews(List<CompetitionFormat> topped, String who, Division division) {
+        if (topped.isEmpty()) {
+            return Optional.empty();
+        }
+        List<String> labels = topped.stream().map(f -> f.traits().label()).toList();
+        String named = labels.size() == 1 ? labels.getFirst()
+                : String.join(", ", labels.subList(0, labels.size() - 1)) + " and " + labels.getLast();
+        return Optional.of(named + (labels.size() == 1 ? " table: " : " tables: ") + who + " finish top in "
+                + division.inSentence() + " and win "
+                + PrizeMoney.pounds(PrizeMoney.formatWinner(division) * labels.size()));
     }
 
     /**

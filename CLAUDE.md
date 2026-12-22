@@ -96,7 +96,9 @@ ball calculator profiles.
   it once, remembering in `localStorage` that it has.
 - A career's record book is `league.cricket.records.RecordBook`, offered each day's full results by cricket's
   `CareerHooks` (`league.cricket.Chronicle`);
-  what a ball must pass to break a record reaches `MomentRule` as `Occasion.records`. The best few of each season,
+  what a ball must pass to break a record reaches `MomentRule` as `Occasion.records`, and every reach's records (the
+  game's, the competition's, each club's) reach `RecordBreaks` as `Occasion.reaches`, which words each ball's for a toast
+  (`recordToasts.js`); the hub shows the club's broken records once (`BrokenRecords`, `recordsBroken.js`). The best few of each season,
   side, fixture and competition are kept as they're played in `league.cricket.records.Bests` (another slot), and a
   season's are copied into its review as it ends. `docs/record-books.md` has the design.
 - `docs/league.md` plans an alternate-history county pyramid: divisions, promotion and relegation, an open cup,

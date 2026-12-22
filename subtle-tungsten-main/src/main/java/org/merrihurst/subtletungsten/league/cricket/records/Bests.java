@@ -7,18 +7,21 @@ import org.merrihurst.career.model.Fixture;
 import org.merrihurst.career.model.FixtureResult;
 import org.merrihurst.career.model.PlayerPerformance;
 import org.merrihurst.career.versus.Sides;
+import org.merrihurst.subtletungsten.engine.moment.RecordBars;
 import org.merrihurst.subtletungsten.league.cricket.CricketFigures;
 import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.league.cricket.InningsScore;
 import org.merrihurst.subtletungsten.league.cricket.ScoreSummary;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.function.IntPredicate;
 
 /**
@@ -99,7 +102,26 @@ public record Bests(List<Board> boards) {
         boolean bowling() {
             return this == FIGURES || this == MATCH_FIGURES;
         }
+
+        /**
+         * @return what a performance of this kind must reach before going past a list's best is worth telling of, as
+         * the record book's are ({@link RecordKind#floor})
+         */
+        public int floor(CompetitionFormat format) {
+            return switch (this) {
+                case SCORE -> RecordKind.HIGHEST_SCORE.floor(format);
+                case FIGURES -> RecordKind.BEST_FIGURES.floor(format);
+                case MATCH_FIGURES -> MATCH_FIGURES_FLOOR;
+                case PARTNERSHIP -> RecordKind.PARTNERSHIP.floor(format);
+                case TOTAL -> RecordKind.HIGHEST_TOTAL.floor(format);
+            };
+        }
     }
+
+    /** The wickets in a four-day match, the only one with match figures, that make going past the best worth telling. */
+    private static final int MATCH_FIGURES_FLOOR = 10;
+
+    private static final int WICKETS = 10;
 
     /**
      * Which list a board is.
@@ -181,6 +203,33 @@ public record Bests(List<Board> boards) {
      */
     public List<Performance> top(Key key) {
         return boards.stream().filter(b -> b.key().equals(key)).findFirst().map(Board::top).orElse(List.of());
+    }
+
+    /**
+     * What a ball must go past to break one of a club's or a competition's records worth telling of, as
+     * {@link RecordBook#bars} is for the game's. A club keeps its partnerships of any wicket, so each wicket's bar is
+     * the same.
+     *
+     * @param reach       {@link Reach#CLUB} or {@link Reach#COMPETITION}
+     * @param club        the side, for a club's
+     * @param competition the division's name or {@link #CUP}, for a competition's
+     */
+    public RecordBars bars(Reach reach, int club, String competition, Category category, CompetitionFormat format) {
+        Function<Kind, List<Performance>> top = kind -> top(new Key(reach, category, format, kind,
+                club, 0, competition));
+        List<Performance> figures = top.apply(Kind.FIGURES);
+        int fewest = Kind.FIGURES.floor(format);
+        boolean worthy = !figures.isEmpty() && figures.getFirst().value() >= fewest;
+        // Below the floor, the first to reach it beats whatever there was
+        int wickets = figures.isEmpty() ? 0 : worthy ? figures.getFirst().value() : fewest - 1;
+        int partnership = bar(top.apply(Kind.PARTNERSHIP), Kind.PARTNERSHIP, format);
+        return new RecordBars(bar(top.apply(Kind.SCORE), Kind.SCORE, format), wickets,
+                worthy ? figures.getFirst().against() : 0, Collections.nCopies(WICKETS, partnership),
+                bar(top.apply(Kind.TOTAL), Kind.TOTAL, format));
+    }
+
+    private static int bar(List<Performance> top, Kind kind, CompetitionFormat format) {
+        return top.isEmpty() ? 0 : Math.max(top.getFirst().value(), kind.floor(format) - 1);
     }
 
     /**

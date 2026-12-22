@@ -15,8 +15,12 @@
                 {{#categories}}<li class="nav-item"><a class="nav-link{{#selected}} active" aria-current="page{{/selected}}" href="/career/tables?division={{name}}">{{label}}</a></li>{{/categories}}
             </ul>{{/tabbed}}
             <p class="d-flex flex-wrap gap-2">
-                {{#divisions}}<a class="btn btn-sm {{#selected}}btn-primary{{/selected}}{{^selected}}btn-outline-primary{{/selected}}" href="/career/tables?division={{name}}">{{label}}</a>{{/divisions}}
+                {{#divisions}}<a class="btn btn-sm {{#selected}}btn-primary{{/selected}}{{^selected}}btn-outline-primary{{/selected}}" href="/career/tables?division={{name}}{{formatQuery}}">{{label}}</a>{{/divisions}}
             </p>
+            {{#byFormat}}<ul class="nav nav-pills mb-2" id="formats">
+                {{#formats}}<li class="nav-item"><a class="nav-link py-1{{#selected}} active" aria-current="page{{/selected}}" href="{{link}}">{{label}}</a></li>{{/formats}}
+            </ul>{{/byFormat}}
+            {{#format}}<p class="small text-body-secondary" id="formatNote">{{format}} matches only. The best side in each format's table wins {{formatPrize}} at the end of the season; the title, promotion and relegation go by the table of all formats.</p>{{/format}}
             <div class="table-responsive">
                 <table class="table table-sm align-middle st-fit" id="table">
                     <thead>
@@ -29,7 +33,7 @@
                     </tbody>
                 </table>
             </div>
-            <p class="small text-body-secondary" id="zonesKey"><span class="st-key st-up"></span> Promotion and <span class="st-key st-down"></span> relegation places, were the season to end now. A club whose ground doesn't grade for the division above stays down, and the next club goes up in its place.</p>
+            {{^format}}<p class="small text-body-secondary" id="zonesKey"><span class="st-key st-up"></span> Promotion and <span class="st-key st-down"></span> relegation places, were the season to end now. A club whose ground doesn't grade for the division above stays down, and the next club goes up in its place.</p>{{/format}}
             {{> partials/positionChart}}
             {{#paid}}<details id="prizes" class="st-more mb-1">
                 <summary>Prize money</summary>
@@ -39,7 +43,7 @@
                     <tbody>{{#prizes}}<tr><td>{{position}}</td><td class="text-end">{{amount}}</td></tr>{{/prizes}}</tbody>
                 </table>
                 </div>
-                <p class="small text-body-secondary mb-0">Paid at the end of the season.{{#promotionPrize}} A promoted club gets {{promotionPrize}} more.{{/promotionPrize}} The cup's prizes are on the <a href="/career/cup">Cup</a> page.</p>
+                <p class="small text-body-secondary mb-0">Paid at the end of the season.{{#promotionPrize}} A promoted club gets {{promotionPrize}} more.{{/promotionPrize}}{{#formatPrize}} The club on top of each format's table gets {{formatPrize}}.{{/formatPrize}} The cup's prizes are on the <a href="/career/cup">Cup</a> page.</p>
             </details>{{/paid}}
             {{> partials/seasonRules}}
             <details id="scoring" class="st-more">

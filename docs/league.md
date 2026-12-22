@@ -168,6 +168,17 @@ Ties in the table are broken by:
 The weighting favours the four-day game but has to keep the short formats from being irrelevant. "Points balance"
 below explains how this is checked and tuned.
 
+### Each format's table
+
+Beside the division's table, the tables page shows each format's own (`Tables.of(career, division, format)`): the same
+clubs, points and tie-breaks, counting only that format's matches, with a points deduction left to the whole table.
+The division's standing stays the one combined table: a club is promoted, relegated or crowned on all three formats,
+as the points balance is tuned for, and a format's table decides nothing but its own small prize (see "Prize money").
+So a format's table marks no promotion or relegation places and has no week-by-week chart, and a club's form on it is
+its last results in the format. Lots in a format's table are drawn from a generator of the format's own, so the whole
+table's draw as they always did. A division played in a single format, as a race series' is, has no format tables
+(`Tables.formats`), since each would be the whole table again.
+
 ### The calendar
 
 The season runs for 24 weeks from April to September, and the week is its unit. Each week has slots:
@@ -775,6 +786,18 @@ get a prize too, and so does each promoted club (`finance.PrizeMoney`):
 | Division Two | £8,000 | £75,000 | £50,000 |
 | Division Three | £4,000 | £50,000 | £30,000 |
 | National League | £1,000 | £20,000 | £15,000 |
+
+The club on top of each format's table in a division (see "Each format's table") gets a tenth of the champions'
+prize for it (`PrizeMoney.formatWinner`): £50,000 in the County Championship down to £2,000 in the National League. It's
+a reward for a side that is good at one game, and small beside the title and promotion so that it's never worth
+chasing at their cost. A club that tops two or three formats is paid for each, and the women's sides are paid for
+theirs as for their other prizes. It's found from the season's results before they're cleared
+(`Tables.formatWinners`), paid with the other prizes into the ledger as "Four-day table" and so on, and the news
+tells the user which their side topped. A club that hasn't a single match of the format with a result tops nothing.
+A sport whose divisions are played in one format pays no such prize, so the core names no format: it asks the
+fixtures which formats a division plays and labels each with its `CompetitionFormat.Traits.label`. The format winners
+aren't yet kept as honours or in the manager's CV; that would need them saved with the season's `Honour`, since the
+results go when it ends.
 
 The cup pays for each tie won (see "The open cup"). The tables and cup pages list the sums, the news says what the
 user's club has won, and the season review totals it.

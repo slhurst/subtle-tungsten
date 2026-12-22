@@ -12,6 +12,7 @@ import org.merrihurst.subtletungsten.service.CareerService;
 import org.merrihurst.career.Clubs;
 import org.merrihurst.career.Decision;
 import org.merrihurst.subtletungsten.league.cricket.SeasonMoments;
+import org.merrihurst.subtletungsten.league.cricket.records.BrokenRecords;
 import org.merrihurst.career.SquadDesk;
 import org.merrihurst.career.Tables;
 import org.merrihurst.career.WomensSeason;
@@ -137,6 +138,23 @@ public class CareerHubController {
     }
 
     /**
+     * A record broken, for the hub's dialog.
+     *
+     * @param stamp when it was broken ({@link BrokenRecords.Broken#stamp}), by which the page remembers having shown it
+     */
+    record RecordView(String text, int stamp, int season, int week) {
+    }
+
+    /**
+     * The records of the user's club and its competitions broken lately, which {@code recordsBroken.js} shows in a
+     * dialog once each.
+     *
+     * @param recordsKey what the page remembers the latest it has shown by, which no other career shares
+     */
+    record RecordsBroken(List<RecordView> brokenRecords, String recordsKey, boolean anyRecords) implements PageModel.Part {
+    }
+
+    /**
      * One of the user's club's results.
      *
      * @param verdict how it went for the user's club, in a word
@@ -196,7 +214,7 @@ public class CareerHubController {
                 String saveWarning, boolean employed, ClubStanding standing, ClubPages.Business business, Jobs jobs,
                 OwnFixtureView ownFixture, Awaiting awaiting, MoneyAlerts.Section moneyAlerts,
                 Celebrations celebrate, LatestResults latest, HubDashboard.Glance glance,
-                String playedOn, boolean firstSteps, Press.Preview preview) {
+                String playedOn, boolean firstSteps, Press.Preview preview, RecordsBroken broken) {
     }
 
     @GetMapping("/career")
@@ -233,7 +251,17 @@ public class CareerHubController {
                 club.isPresent() && since != null
                         ? HubDashboard.playedOn(career, club.getAsInt(), since.season(), since.week()) : null,
                 club.isPresent() && firstSteps(career),
-                club.isPresent() ? Press.preview(career, names, club.getAsInt()).orElse(null) : null));
+                club.isPresent() ? Press.preview(career, names, club.getAsInt()).orElse(null) : null,
+                broken(career, names)));
+    }
+
+    /**
+     * @return the records broken lately, or {@code null} if there are none
+     */
+    static RecordsBroken broken(Career career, Clubs names) {
+        List<RecordView> views = BrokenRecords.of(career, names).stream()
+                .map(b -> new RecordView(b.text(), b.stamp(), b.season(), b.week())).toList();
+        return views.isEmpty() ? null : new RecordsBroken(views, "recordsSeen:" + career.id(), true);
     }
 
     /**

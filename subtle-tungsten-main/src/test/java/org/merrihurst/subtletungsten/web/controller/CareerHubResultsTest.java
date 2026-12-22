@@ -9,7 +9,9 @@ import org.merrihurst.career.Worlds;
 import org.merrihurst.career.versus.Outcome;
 import org.merrihurst.career.versus.Sides;
 import org.merrihurst.career.model.CompetitionFormat;
+import org.merrihurst.career.model.Category;
 import org.merrihurst.career.model.Fixture;
+import org.merrihurst.subtletungsten.league.cricket.records.Bests;
 import org.merrihurst.career.model.FixtureResult;
 import org.merrihurst.subtletungsten.league.cricket.InningsScore;
 import org.merrihurst.career.versus.Outcome;
@@ -157,5 +159,24 @@ class CareerHubResultsTest {
         assertEquals(CareerHubController.NEWS_SHOWN, CareerHubController.newsShown(career,
                 new CareerHubController.Since(founded.season(), 10)));
         assertEquals(24, CareerHubController.newsShown(career, new CareerHubController.Since(founded.season(), 5)));
+    }
+
+    @Test
+    void theHubOffersTheClubsBrokenRecordsToBeShownOnce() {
+        int other = own.getFirst().entrants().stream().filter(id -> id != club).findFirst().orElseThrow();
+        Bests.Key key = Bests.Key.club(club, Category.MEN, CricketFormats.T20, Bests.Kind.TOTAL);
+        Career broken = founded.withExtension(Bests.EXTENSION, new Bests(List.of(new Bests.Board(key, List.of(
+                new Bests.Performance(260, 4, 0, List.of(), club, other, founded.season(), 2),
+                new Bests.Performance(230, 6, 0, List.of(), club, other, founded.season(), 1))))));
+
+        CareerHubController.RecordsBroken records = CareerHubController.broken(broken,
+                new Clubs(Worlds.CLUBS, broken));
+
+        assertEquals("recordsSeen:" + founded.id(), records.recordsKey());
+        assertEquals(1, records.brokenRecords().size());
+        assertEquals(founded.season() * 100 + 2, records.brokenRecords().getFirst().stamp());
+        assertTrue(records.brokenRecords().getFirst().text().contains("260 for 4"));
+        assertNull(CareerHubController.broken(founded.withExtension(Bests.EXTENSION, Bests.EMPTY),
+                new Clubs(Worlds.CLUBS, founded)), "nothing to show");
     }
 }

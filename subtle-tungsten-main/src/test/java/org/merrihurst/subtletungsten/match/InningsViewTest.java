@@ -12,6 +12,11 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import com.google.common.collect.ImmutableList;
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.model.Appeal;
+import org.merrihurst.subtletungsten.engine.moment.Stakes;
+import org.merrihurst.subtletungsten.engine.moment.RecordReach;
+import org.merrihurst.subtletungsten.engine.moment.RecordBars;
+import org.merrihurst.subtletungsten.engine.moment.Occasion;
 import org.merrihurst.subtletungsten.api.dto.toclient.MatchState;
 import org.merrihurst.subtletungsten.api.dto.toclient.PlayControls;
 import org.merrihurst.subtletungsten.engine.InningsCalculator;
@@ -430,6 +435,38 @@ class InningsViewTest {
         assertTrue(balls.get(1).moment().weight() < balls.get(2).moment().weight());
         assertEquals(balls, InningsView.of(match(innings), new RulebookCaptain()).toMatchState().balls().stream()
                 .map(b -> b.withCommentary(null)).toList(), "the page is sent them");
+    }
+
+    @Test
+    void eachReplayedBallSaysWhatRecordsItBroke() {
+        Innings innings = innings(you, them);
+        Player first = you.players().get(0);
+        Player second = you.players().get(1);
+        innings.setPartOver(new PartOver(them.players().get(10), ImmutableList.of(
+                ball(4, first).withNonStriker(second), ball(4, first).withNonStriker(second)), null, second));
+        RecordBars low = new RecordBars(5, 0, 0, List.of(), 0);
+        Occasion occasion = new Occasion(Occasion.PLAIN.ground(), null, null, false, Stakes.NONE, low,
+                List.of(new RecordReach("Kent's", "four-day", RecordReach.Side.PLAYER, false, low)));
+
+        List<MatchState.Ball> balls = InningsView.replayBalls(match(innings), occasion);
+
+        assertNull(balls.get(0).records());
+        assertEquals(List.of(first.name() + " goes past Kent's highest four-day score"), balls.get(1).records());
+        assertNull(InningsView.replayBalls(match(innings)).get(1).records(), "only a career has records to break");
+    }
+
+    @Test
+    void aBallWaitingOnAReviewTellsOfNoRecord() {
+        Innings innings = innings(you, them);
+        Player first = you.players().get(0);
+        Player second = you.players().get(1);
+        innings.setPartOver(new PartOver(them.players().get(10), ImmutableList.of(ball(6, first).withNonStriker(second)
+                .withAppeal(Appeal.pending(WicketType.CAUGHT, them.players().get(1), false, false, 10))), null, second));
+        RecordBars low = new RecordBars(5, 0, 0, List.of(), 0);
+        Occasion occasion = new Occasion(Occasion.PLAIN.ground(), null, null, false, Stakes.NONE, low,
+                List.of(new RecordReach("Kent's", "four-day", RecordReach.Side.PLAYER, false, low)));
+
+        assertNull(InningsView.replayBalls(match(innings), occasion).getFirst().records());
     }
 
     @Test

@@ -97,6 +97,9 @@ class CareerPagesTest {
         assertTrue(tables.contains("Scoring system") && tables.contains("Can't be drawn"), tables);
         assertTrue(get("/career/tables?division=NATIONAL_NORTH").contains("National"));
         assertEquals(400, send(request("/career/tables?division=NOPE")).statusCode());
+        assertTrue(tables.contains("id=\"formats\""), "a table for each format");
+        assertTrue(get("/career/tables?division=ONE&format=T20").contains("T20 matches only"));
+        assertEquals(400, send(request("/career/tables?division=ONE&format=NOPE")).statusCode());
         assertTrue(tables.contains("id=\"categories\"") && tables.contains("Women&#39;s")
                 || tables.contains("Women's"), "a tab for the women's tables");
         String womens = get("/career/tables?division=WOMEN_CHAMPIONSHIP");

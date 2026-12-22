@@ -54,7 +54,7 @@ returns itself by default, and cricket's answers with the season's version:
 
 - `LineUp.forSeason`: `CricketLineUp` with the season's overseas limit, which the selectors pick to and a user's side
   is refused beyond (the pick page tells the user the limit).
-- `PointsRule.forSeason`: `PointsSystem` with the season's draw, which the tables (`Tables`) and the run-in
+- `PointsRule.forSeason`: `PointsSystem` with the season's draw, which the tables (`Tables`, each format's as well as the whole) and the run-in
   (`FixtureStakes`) use.
 - `CompetitionStructure.forSeason`: `CricketCompetitions` with the season's rounds, which schedules the men's and the
   women's fixtures.

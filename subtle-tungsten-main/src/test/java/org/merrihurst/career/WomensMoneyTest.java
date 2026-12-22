@@ -137,7 +137,7 @@ class WomensMoneyTest {
         long expected = PrizeMoney.season(division, position, table.standings().size(), true).stream()
                 .mapToLong(Cash::amount).sum();
         assertTrue(expected > 0);
-        Career paid = WomensMoney.prizes(career, tables,
+        Career paid = WomensMoney.prizes(career, tables, Map.of(),
                 List.of(new ClubMove(side, division, division, ClubMove.Reason.PROMOTED)));
         assertEquals(expected, paid.money().finances().get(KENT).balance()
                 - career.money().finances().get(KENT).balance());

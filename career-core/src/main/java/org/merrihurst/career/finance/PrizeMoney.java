@@ -1,15 +1,18 @@
 package org.merrihurst.career.finance;
 
+import org.merrihurst.career.model.CompetitionFormat;
 import org.merrihurst.career.model.Division;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
 import java.util.stream.Stream;
 
 /**
  * What the League pays at a season's end for what a club did in it: a merit payment for each place finished above
- * bottom (see {@link FinanceEngine#meritPayment}), and prizes for winning a division and for going up. The cup's prizes
- * are its rounds', which the two-sided layer's cup keeps.
+ * bottom (see {@link FinanceEngine#meritPayment}), prizes for winning a division and for going up, and a small one for
+ * topping a format's table in a sport played in more than one. The cup's prizes are its rounds', which the two-sided
+ * layer's cup keeps.
  */
 public final class PrizeMoney {
 
@@ -40,6 +43,25 @@ public final class PrizeMoney {
             case 4 -> 30_000;
             default -> 15_000;
         };
+    }
+
+    /**
+     * @return the prize for topping one format's table in a division: a tenth of the champions', so that it's a reward
+     * for a side good at one game and never worth chasing at the cost of the title or promotion
+     */
+    public static long formatWinner(Division division) {
+        return champions(division) / 10;
+    }
+
+    /**
+     * @param topped the formats whose tables the club topped in its division
+     * @return a prize for each, named for its format so that the ledger tells them apart
+     */
+    public static List<Cash> formats(Division division, Collection<CompetitionFormat> topped) {
+        return topped.stream()
+                .map(format -> new Cash(LedgerCategory.PRIZE, formatWinner(division), format.traits().label()
+                        + " table"))
+                .toList();
     }
 
     /**

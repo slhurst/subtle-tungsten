@@ -113,11 +113,28 @@ public record MatchState(long matchId, String error, boolean inningsComplete,
      * @param landing    where it pitched, or {@code null} if that wasn't modelled
      * @param field      the field it was bowled to, or {@code null} if that isn't known
      * @param moment     what makes it worth more than a line of commentary, or {@code null} if nothing does
+     * @param records    the records of a career that it broke, each in a sentence, e.g. {@code "J Smith goes past
+     *                   Kent's highest T20 score"}, or {@code null} if it broke none
      */
     public record Ball(int over, int ball, String bowler, String batter, String symbol, boolean wicket,
                        String dismissed, String dismissal, String fielder, int runs, int wickets, String overs,
                        AtCrease striker, AtCrease nonStriker, Shot shot, CommentaryLine commentary,
-                       Landing landing, FieldView field, Moment moment) {
+                       Landing landing, FieldView field, Moment moment, List<String> records) {
+
+        public Ball {
+            records = records == null || records.isEmpty() ? null : List.copyOf(records);
+        }
+
+        /**
+         * A delivery that broke no record.
+         */
+        public Ball(int over, int ball, String bowler, String batter, String symbol, boolean wicket,
+                    String dismissed, String dismissal, String fielder, int runs, int wickets, String overs,
+                    AtCrease striker, AtCrease nonStriker, Shot shot, CommentaryLine commentary,
+                    Landing landing, FieldView field, Moment moment) {
+            this(over, ball, bowler, batter, symbol, wicket, dismissed, dismissal, fielder, runs, wickets, overs,
+                    striker, nonStriker, shot, commentary, landing, field, moment, null);
+        }
 
         /**
          * A delivery that isn't a moment.
@@ -142,22 +159,27 @@ public record MatchState(long matchId, String error, boolean inningsComplete,
 
         public Ball withCommentary(CommentaryLine line) {
             return new Ball(over, ball, bowler, batter, symbol, wicket, dismissed, dismissal, fielder, runs, wickets,
-                    overs, striker, nonStriker, shot, line, landing, field, moment);
+                    overs, striker, nonStriker, shot, line, landing, field, moment, records);
         }
 
         public Ball withLanding(Landing landing) {
             return new Ball(over, ball, bowler, batter, symbol, wicket, dismissed, dismissal, fielder, runs, wickets,
-                    overs, striker, nonStriker, shot, commentary, landing, field, moment);
+                    overs, striker, nonStriker, shot, commentary, landing, field, moment, records);
         }
 
         public Ball withField(FieldView field) {
             return new Ball(over, ball, bowler, batter, symbol, wicket, dismissed, dismissal, fielder, runs, wickets,
-                    overs, striker, nonStriker, shot, commentary, landing, field, moment);
+                    overs, striker, nonStriker, shot, commentary, landing, field, moment, records);
         }
 
         public Ball withMoment(Moment moment) {
             return new Ball(over, ball, bowler, batter, symbol, wicket, dismissed, dismissal, fielder, runs, wickets,
-                    overs, striker, nonStriker, shot, commentary, landing, field, moment);
+                    overs, striker, nonStriker, shot, commentary, landing, field, moment, records);
+        }
+
+        public Ball withRecords(List<String> records) {
+            return new Ball(over, ball, bowler, batter, symbol, wicket, dismissed, dismissal, fielder, runs, wickets,
+                    overs, striker, nonStriker, shot, commentary, landing, field, moment, records);
         }
     }
 

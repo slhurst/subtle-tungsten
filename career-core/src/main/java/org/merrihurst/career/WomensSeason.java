@@ -391,6 +391,8 @@ public final class WomensSeason {
         Career view = view(career);
         Clubs clubs = new Clubs(repository, view);
         Map<Division, LeagueTable> tables = Tables.all(view, Category.WOMEN);
+        // Found before the season's results go below
+        Map<Division, Map<CompetitionFormat, Integer>> formatWinners = Tables.formatWinners(view, tables.keySet());
         Map<Integer, Club> sides = new HashMap<>();
         Map<Integer, Ground> grounds = new HashMap<>();
         for (int side : women.divisions().keySet()) {
@@ -413,7 +415,7 @@ public final class WomensSeason {
                 .filter(d -> d.season() > career.season()).toList(), CupState.start(), followed,
                 competition.nextFixtureId(), honours, competition.rivalries());
         Career ended = WomensMoney.prizes(career.withWomen(new Women(next, women.market(), women.outside())), tables,
-                movement.moves());
+                formatWinners, movement.moves());
         return honoured(ended, champions.values(), competition.cup().winner());
     }
 

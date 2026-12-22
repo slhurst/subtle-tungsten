@@ -296,3 +296,29 @@
     width: 100%;
     margin-bottom: 1rem;
 }
+
+/* The toasts of the records a ball broke, in a corner, over the page, so that the scoreboard and controls don't move */
+.record-toasts {
+    position: fixed;
+    top: 4.5rem;
+    right: 1rem;
+    z-index: 1080;
+    width: min(24rem, calc(100vw - 2rem));
+}
+
+.record-toast {
+    animation: record-toast-in .3s ease-out;
+}
+
+@keyframes record-toast-in {
+    from {
+        opacity: 0;
+        transform: translateY(-.5rem);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .record-toast {
+        animation: none;
+    }
+}
