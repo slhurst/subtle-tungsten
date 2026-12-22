@@ -37,7 +37,8 @@ public final class BrokenRecords {
         }
 
         /**
-         * @return when it was broken, as one number that orders them
+         * @return when it was broken, as one number that orders them, which {@code recordsBroken.js} compares. A season
+         * has far fewer than a hundred weeks, so the week never runs into the season
          */
         public int stamp() {
             return season * 100 + week;

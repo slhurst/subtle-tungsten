@@ -79,6 +79,8 @@ breaks nothing.
 
 - Matches the user plays outside their career set no records.
 - Two matches of the same week don't see each other's records until the week is played, so both may celebrate.
+- The hub shows a list's best only once it has gone past an earlier one, so a club's first record of a kind, which
+  broke nothing, isn't shown.
 - A record broken by two performances in the same week is shown on the hub as the better of them alone, and one
   whose earlier best has been pushed off its list by better ones of the same week isn't shown at all.
 - A record broken by a ball that was waiting on a review, or in an over caught up on without being replayed, has no

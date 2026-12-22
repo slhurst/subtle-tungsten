@@ -111,7 +111,7 @@ public final class RecordBreaks {
                 tell(lines, Kind.FIGURES, bowler.name(), r -> bars.get(r).figuresBroken(taken, conceded),
                         r -> bowler.name() + "'s " + taken + " for " + conceded + " are " + of(r, "best", "figures"));
             }
-            tell(lines, Kind.PARTNERSHIP, stand.wicket() + stand.first().name() + stand.second().name(),
+            tell(lines, Kind.PARTNERSHIP, stand.wicket() + "/" + stand.first().name() + "/" + stand.second().name(),
                     r -> bars.get(r).partnershipBroken(stand.wicket(), stand.runs() - ball.runs(), stand.runs()),
                     r -> stand.first().name() + " and " + stand.second().name() + " go past "
                             + of(r, "highest", "partnership")
