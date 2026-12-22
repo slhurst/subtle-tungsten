@@ -24,6 +24,12 @@ final class SecondElevenSchedule {
     static final int[] WEEKS = {2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22};
 
     /**
+     * The weeks a bigger division's further rounds are played in, the other fortnight, so that a division grown past
+     * twelve still plays every round rather than stopping a career's season.
+     */
+    static final int[] MORE_WEEKS = {3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23};
+
+    /**
      * The first second-eleven fixture's id, above every first-team fixture's and below every women's
      * ({@code Women.FIRST_FIXTURE_ID}), so that none shares an id, which seeds a fixture, with any other.
      */
@@ -53,16 +59,15 @@ final class SecondElevenSchedule {
             List<Integer> clubs = new ArrayList<>(division.getValue());
             clubs.sort(Comparator.naturalOrder());
             List<List<int[]>> rounds = circle(clubs);
-            // Refused rather than cut short, so that a bigger division is noticed instead of missing its last rounds
-            if (rounds.size() > WEEKS.length) {
+            if (rounds.size() > WEEKS.length + MORE_WEEKS.length) {
                 throw new IllegalArgumentException(division.getKey().label() + " has " + clubs.size()
-                        + " clubs, more than the " + WEEKS.length + " 2nd XI weeks can give a round each");
+                        + " clubs, more than a season's weeks can give a round each");
             }
             for (int round = 0; round < rounds.size(); round++) {
                 for (int[] pair : rounds.get(round)) {
                     // Home and away swap from one season to the next, so neither club always travels
                     boolean swap = (season + round) % 2 != 0;
-                    fixtures.add(new Fixture(id++, season, WEEKS[round], CricketFormats.ONE_DAY,
+                    fixtures.add(new Fixture(id++, season, weekOf(round), CricketFormats.ONE_DAY,
                             division.getKey(), 0, swap ? pair[1] : pair[0], swap ? pair[0] : pair[1], false));
                 }
             }
@@ -72,6 +77,10 @@ final class SecondElevenSchedule {
         }
         fixtures.sort(Comparator.comparingInt(Fixture::week).thenComparingLong(Fixture::id));
         return List.copyOf(fixtures);
+    }
+
+    private static int weekOf(int round) {
+        return round < WEEKS.length ? WEEKS[round] : MORE_WEEKS[round - WEEKS.length];
     }
 
     /**

@@ -8,6 +8,7 @@ import org.merrihurst.career.Decision;
 import org.merrihurst.career.UserEvents;
 import org.merrihurst.career.WeeklyStep;
 import org.merrihurst.career.Worlds;
+import org.merrihurst.career.event.PlayedFixture;
 import org.merrihurst.career.market.MarketBook;
 import org.merrihurst.career.model.Fixture;
 import org.merrihurst.career.model.LeaguePlayer;
@@ -19,8 +20,10 @@ import org.merrihurst.subtletungsten.engine.RainForecast;
 import org.merrihurst.subtletungsten.league.cricket.CricketEvents;
 import org.merrihurst.subtletungsten.league.cricket.CricketLine;
 import org.merrihurst.subtletungsten.league.cricket.Cricketer;
+import org.merrihurst.subtletungsten.league.cricket.FixtureSetup;
 import org.merrihurst.subtletungsten.league.cricket.FixtureSide;
 import org.merrihurst.subtletungsten.league.cricket.FixtureSimulator;
+import org.merrihurst.subtletungsten.model.pitch.PitchType;
 import org.merrihurst.subtletungsten.persistence.CareerMapper;
 
 import java.util.ArrayList;
@@ -212,5 +215,27 @@ class SecondElevenWeekTest {
         assertNull(selection.specialistId());
         assertTrue(pool.stream().filter(c -> selection.xi().contains(c.player().id()))
                 .filter(c -> c.player().overseas()).count() <= 2);
+    }
+
+    @Test
+    void sidesWithNobodyToKeepPlayAMatchOut() {
+        Career career = Worlds.founded();
+        Fixture fixture = SecondElevens.fixtures(career).getFirst();
+        List<LeaguePlayer> fielders = career.market().players().stream()
+                .filter(p -> !Cricketer.player(p).wicketkeeper()).limit(60).toList();
+        FixtureSide home = keeperless(fielders.subList(0, 30), Sides.home(fixture), "Home");
+        FixtureSide away = keeperless(fielders.subList(30, 60), Sides.away(fixture), "Away");
+
+        PlayedFixture played = new FixtureSimulator(new RainForecast()).play(FixtureSetup.of(fixture, home, away,
+                PitchType.BALANCED, FixtureSimulator.seedFor(career.seed(), fixture.id())));
+
+        assertEquals(22, played.result().performances().size());
+    }
+
+    private static FixtureSide keeperless(List<LeaguePlayer> players, int club, String name) {
+        Selection selection = SecondElevenWeek.withoutKeeper(players.stream()
+                .map(p -> new Candidate(p, new PlayerCondition(0, 0, 0, 0, 0), true)).toList());
+        return new FixtureSide(club, name, selection.xi().stream()
+                .map(id -> players.stream().filter(p -> p.id() == id).findFirst().orElseThrow()).toList(), null);
     }
 }

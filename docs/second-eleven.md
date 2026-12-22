@@ -41,7 +41,8 @@ exist only for the cup, and women's sides are left for later (see "Later phases"
 
 Each division's clubs' 2nd XIs play each other once in a one-day (50-over) match, every other week from week 2 to
 week 22 (`SecondElevenSchedule`): eleven rounds, enough for a division of twelve; one of eleven clubs gives each a week
-off. Home and away swap from one season to the next. The table counts as the first team's does: the sport's
+off. A division that ever grew past twelve would play its further rounds in the other fortnight's weeks rather
+than miss them. Home and away swap from one season to the next. The table counts as the first team's does: the sport's
 `PointsRule` and `TableRules` (`SecondElevens.table`), so a win is 6 points and net run rate breaks ties.
 
 The schedule draws nothing. It's worked out from the season's divisions when its first week is played and then kept

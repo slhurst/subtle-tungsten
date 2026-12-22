@@ -94,9 +94,27 @@ class SecondElevenScheduleTest {
     }
 
     @Test
-    void aDivisionTooBigForTheWeeksIsRefused() {
+    void aDivisionBiggerThanTwelvePlaysItsLaterRoundsInTheOtherWeeks() {
         Map<Integer, Division> divisions = new HashMap<>();
-        IntStream.rangeClosed(1, 13).forEach(club -> divisions.put(club, CountyPyramid.ONE));
+        IntStream.rangeClosed(1, 14).forEach(club -> divisions.put(club, CountyPyramid.ONE));
+        List<Fixture> fixtures = SecondElevenSchedule.of(2027, divisions);
+        assertEquals(91, fixtures.size());
+        Map<Integer, Set<Integer>> playing = new HashMap<>();
+        for (Fixture fixture : fixtures) {
+            for (int club : fixture.entrants()) {
+                assertTrue(playing.computeIfAbsent(fixture.week(), _ -> new HashSet<>()).add(club));
+            }
+        }
+        assertEquals(Set.of(3, 5), fixtures.stream().map(Fixture::week).filter(w -> w % 2 == 1)
+                .collect(Collectors.toSet()));
+    }
+
+    @Test
+    void aDivisionTooBigForTheSeasonIsRefused() {
+        Map<Integer, Division> divisions = new HashMap<>();
+        IntStream.rangeClosed(1, 22).forEach(club -> divisions.put(club, CountyPyramid.ONE));
+        assertEquals(21 * 11, SecondElevenSchedule.of(2027, divisions).size());
+        divisions.put(23, CountyPyramid.ONE);
         assertThrows(IllegalArgumentException.class, () -> SecondElevenSchedule.of(2027, divisions));
     }
 

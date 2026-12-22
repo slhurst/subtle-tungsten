@@ -9,6 +9,7 @@ import org.merrihurst.career.model.FixtureResult;
 import org.merrihurst.career.squad.CareerRecord;
 import org.merrihurst.subtletungsten.league.cricket.CricketLine;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -72,7 +73,7 @@ public record SecondElevens(int season, List<Fixture> fixtures, List<FixtureResu
      * @return these with the results and figures of fixtures just played added
      */
     SecondElevens with(List<FixtureResult> played, Map<Integer, CareerRecord> newFigures) {
-        List<FixtureResult> all = new java.util.ArrayList<>(results);
+        List<FixtureResult> all = new ArrayList<>(results);
         played.forEach(r -> all.add(r.slim()));
         return new SecondElevens(season, fixtures, all, newFigures);
     }
