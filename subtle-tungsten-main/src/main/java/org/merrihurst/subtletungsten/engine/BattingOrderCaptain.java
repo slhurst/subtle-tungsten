@@ -136,8 +136,7 @@ public final class BattingOrderCaptain {
         }
         long wicketsInHand = innings.getBattingTeam().players().size() - 1
                 - balls.stream().filter(BallResult::wicket).count();
-        return share <= SituationalBattingApproachChooser.OUT_OF_REACH
-                && wicketsInHand >= SituationalBattingApproachChooser.WICKETS_TO_CHASE;
+        return !SituationalBattingApproachChooser.isSavingTheMatch(share, wicketsInHand);
     }
 
     /**

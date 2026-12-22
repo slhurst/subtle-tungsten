@@ -81,6 +81,20 @@ until it's decided.
   match saves, so its minds rebuilt on each request keep it. A batter's counts while they get set and a bowler's on
   every ball (`Confidence.apply`). Rolling form is one number for both disciplines, so a bowling streak lifts an
   all-rounder's batting too; keeping batting and bowling form apart would need a change to the career save.
+- **Chasing in the last innings.** A multi-day chase (`SituationalBattingApproachChooser`) judges the rate it needs
+  against the format's normal rate (3 an over): it plays normally up to 1.2 times that, attacks above it, and bats
+  for the draw once the target is out of reach. How far it reaches depends on its wickets in hand
+  (`SituationalBattingApproachChooser.reach`): 1.5 times the normal rate with five, rising to twice it with eight or
+  more, so a side 98 for 1 needing 132 off 27 overs goes for them rather than blocking. With fewer than five it
+  doesn't chase above the normal rate, and with only the tail left it blocks unless the target is easy. Before, every
+  side gave up at 1.5 times, which was below the rate `DeclarationRule` sets its targets at, so most declarations were
+  blocked out from the first over. Attacking scores about 4.1 an over in a four-day innings and costs a wicket every
+  five overs or so, so twice the normal rate is about as much as a side with wickets to lose can hope to make up.
+  `BattingOrderCaptain` promotes a hitter by the same rule, and the fielding side doesn't crowd a late chase that
+  needs many runs while its batters are still attacking (`FieldChooser`). Over 300 four-day matches of
+  `FourDayCalibrationTest`, draws went from 76 to 72 (the 26% `docs/league.md` tunes the declarations to is
+  about kept, so they were left as they were), but the chases drawn with seven or more wickets in hand fell from 40
+  to 14.
 
 ## Possible features
 

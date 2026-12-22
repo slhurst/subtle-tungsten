@@ -50,7 +50,10 @@ public final class FieldChooser {
     /** A chase in a multi-day match with this few runs left makes every run count. */
     static final int RUNS_TO_DEFEND = 50;
 
-    /** Late in a multi-day match, a side still needing this many isn't going to get them, so only wickets matter. */
+    /**
+     * Late in a multi-day match, a side still needing this many isn't going to get them, so only wickets matter, unless
+     * its batters are still going for them.
+     */
     static final int OUT_OF_REACH = 150;
 
     /** How far through a multi-day match, from 0 to 1, a chase is late. */
@@ -179,7 +182,10 @@ public final class FieldChooser {
             return attack;
         }
         if (needed != null) {
-            if (multiDay && needed >= OUT_OF_REACH && stage.progress() >= LATE_IN_MATCH) {
+            // A side still going for the runs hasn't given up on them, however many it needs, so the field isn't
+            // given up on them either
+            if (multiDay && needed >= OUT_OF_REACH && stage.progress() >= LATE_IN_MATCH
+                    && innings.getAggression(striker) != BattingAggression.ATTACK) {
                 return attack;
             }
             if (multiDay && needed <= RUNS_TO_DEFEND) {

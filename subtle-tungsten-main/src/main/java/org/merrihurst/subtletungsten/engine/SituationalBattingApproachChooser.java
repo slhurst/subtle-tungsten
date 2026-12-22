@@ -14,8 +14,10 @@ import static org.merrihurst.subtletungsten.model.players.BattingAggression.*;
  *     above it in limited-overs cricket), and
  *     takes no risks when it's well below and only the tail is left.</li>
  *     <li>In a Test a draw is worth saving, so a side chasing a target it can't reach, or can only reach by risking
- *     its last few wickets, bats the time out instead. A target that's well within reach, though, is worth chasing
- *     normally even with only the tail left, as defending would throw away a likely win.</li>
+ *     its last few wickets, bats the time out instead. How far out of reach a target is depends on the wickets in
+ *     hand, so a side with most of its wickets left goes for a stiff target rather than blocking. A target that's well
+ *     within reach, though, is worth chasing normally even with only the tail left, as defending would throw away a
+ *     likely win.</li>
  *     <li>Before that, a side in a multi-day match that no longer has the time to win bats it out too: one with too
  *     few overs left to make up what it's behind by at a normal rate and then bowl the other side out. It's judged by
  *     the overs left as well as the runs, as {@link DeclarationRule} is, so a side well behind starts blocking early,
@@ -46,9 +48,22 @@ public final class SituationalBattingApproachChooser {
     static final double LIMITED_OVERS_BEHIND = 1.6;
 
     /**
-     * A Test chase needing more than this many times the normal rate is out of reach, so the side plays for a draw.
+     * A Test chase needing more than this many times the normal rate is out of reach for a side with only
+     * {@link #WICKETS_TO_CHASE} in hand, so it plays for a draw. With more wickets it reaches further (see
+     * {@link #reach(long)}).
      */
     static final double OUT_OF_REACH = 1.5;
+
+    /**
+     * The most a Test chase with {@link #WICKETS_FOR_FULL_REACH} in hand goes for, as a share of the normal rate: about
+     * what attacking batters score, so a target that would need more is out of reach however many wickets are left.
+     */
+    static final double FULL_REACH = 2.0;
+
+    /**
+     * The wickets in hand from which a Test chase goes for targets up to {@link #FULL_REACH}.
+     */
+    static final int WICKETS_FOR_FULL_REACH = 8;
 
     /**
      * A chase needing less than this many times the normal rate is comfortably ahead: no need to hurry.
@@ -102,9 +117,7 @@ public final class SituationalBattingApproachChooser {
             // the floor keeps the rate finite if the chooser is ever asked about a finished innings
             double share = (double) (runsToWin - innings.getRuns()) / Math.max(1, oversLeft) / parRate(type);
             if (type.isMultiDay()) {
-                boolean tooFewWickets = (share > BEHIND && wicketsInHand < WICKETS_TO_CHASE)
-                        || (share > AHEAD && wicketsInHand <= TAIL);
-                if (share > OUT_OF_REACH || tooFewWickets) {
+                if (isSavingTheMatch(share, wicketsInHand)) {
                     return DEFEND;
                 }
                 return share > BEHIND ? ATTACK : NEUTRAL;
@@ -132,6 +145,32 @@ public final class SituationalBattingApproachChooser {
             return ATTACK;
         }
         return wicketsInHand <= TAIL ? DEFEND : NEUTRAL;
+    }
+
+    /**
+     * Whether a side chasing in the last innings of a multi-day match should give up the chase and bat for a draw.
+     * It does once the target needs more than {@link #reach(long)} allows for its wickets in hand, or the wickets it
+     * has left are too few to risk a chase at more than the normal rate, or, with only the tail left, at anything
+     * but an easy one.
+     *
+     * @param share         the rate the side needs as a share of the format's normal rate
+     * @param wicketsInHand the wickets the side has left
+     */
+    static boolean isSavingTheMatch(double share, long wicketsInHand) {
+        return share > reach(wicketsInHand)
+                || (share > BEHIND && wicketsInHand < WICKETS_TO_CHASE)
+                || (share > AHEAD && wicketsInHand <= TAIL);
+    }
+
+    /**
+     * The most a side chasing in the last innings of a multi-day match will go for, as a share of the normal rate.
+     * With {@link #WICKETS_TO_CHASE} in hand it's {@link #OUT_OF_REACH}, and it grows with each wicket more, up to
+     * {@link #FULL_REACH} with {@link #WICKETS_FOR_FULL_REACH}: a side that has lost one wicket can afford to lose
+     * several more attacking, and a county side 98 for 1 needing 132 off 30 overs goes for it rather than blocking.
+     */
+    static double reach(long wicketsInHand) {
+        long spare = Math.clamp(wicketsInHand - WICKETS_TO_CHASE, 0, WICKETS_FOR_FULL_REACH - WICKETS_TO_CHASE);
+        return OUT_OF_REACH + (FULL_REACH - OUT_OF_REACH) * spare / (WICKETS_FOR_FULL_REACH - WICKETS_TO_CHASE);
     }
 
     /**
