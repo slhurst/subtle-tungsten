@@ -4,6 +4,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.merrihurst.career.Career;
 import org.merrihurst.career.CareerEngine;
+import org.merrihurst.career.model.Contract;
 import org.merrihurst.career.sport.Glossary;
 import org.merrihurst.subtletungsten.service.CareerService;
 import org.merrihurst.subtletungsten.web.ClientSession;
@@ -155,5 +156,14 @@ final class CareerPages {
 
     static String pounds(long amount) {
         return (amount < 0 ? "-" : "") + "£" + String.format(java.util.Locale.UK, "%,d", Math.abs(amount));
+    }
+
+    /**
+     * @return the season a contract ends with and its wage a year, as a wide table of players shows it; whether it's
+     * part-time is a mark beside it, since most are full-time and the words would push the table's last columns off a
+     * narrower page
+     */
+    static String contract(Contract contract) {
+        return contract.expirySeason() + ", " + pounds(contract.annualWage());
     }
 }

@@ -488,7 +488,7 @@ public class MarketController {
      */
     private Found found(StatBook book, UserMarket.Listing l, String order) {
         Contract c = l.contract();
-        String contract = c == null ? "Free agent" : SquadController.contract(c);
+        String contract = c == null ? "Free agent" : CareerPages.contract(c);
         Player player = Cricketer.player(l.player());
         return new Found(l.player().id(), player.name(), l.role().label(), book.style(l.player()), l.player().age(),
                 l.player().nationality(), l.player().overseas(), l.ability(),

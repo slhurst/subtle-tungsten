@@ -289,6 +289,7 @@ h1 a:focus-visible, h2 a:focus-visible, h3 a:focus-visible,
         padding-right: .1875rem;
     }
 
+    /* Important, to win over the card's own padding class (p-4) */
     .st-career .card-body:has(.table.st-rows) {
         padding: 1rem !important;
     }
