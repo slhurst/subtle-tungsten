@@ -43,18 +43,22 @@ public class HighlightsController {
      * @param moments the user's setting on the innings page, as its {@code moments} header names it, or the one they
      *                chose for the reel
      * @param kinds   what kind of moments to show, a {@link HighlightChoice.Kinds}' name
-     * @param innings the only innings to show moments from, counting from 1, or nothing for every innings. What a
-     *                browser sends is never trusted, so anything that isn't one of these gets the default
+     * @param innings the only innings to show moments from, counting from 1, or nothing for every innings
+     * @param player  the only player whose moments to show, by name, or nothing for everyone's
+     * @param length  how many moments the reel may have, a {@link HighlightChoice.Length}'s name. What a browser
+     *                sends is never trusted, so anything that isn't one of these gets the default
      */
     @GetMapping("/match/highlights")
     public Reel reel(@RequestParam("matchId") long matchId,
                      @RequestParam(name = "moments", required = false) String moments,
                      @RequestParam(name = "kinds", required = false) String kinds,
                      @RequestParam(name = "innings", required = false) String innings,
+                     @RequestParam(name = "player", required = false) String player,
+                     @RequestParam(name = "length", required = false) String length,
                      HttpServletRequest request, HttpServletResponse response) {
         UUID clientId = clientSession.clientId(request, response);
         return MainController.refusalAsHttpError(() -> new Reel(
-                highlights.reel(clientId, matchId, HighlightChoice.parse(moments, kinds, innings)),
+                highlights.reel(clientId, matchId, HighlightChoice.parse(moments, kinds, innings, player, length)),
                 highlights.stage(clientId, matchId)));
     }
 
