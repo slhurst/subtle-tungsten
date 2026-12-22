@@ -42,6 +42,12 @@ to not break badly.
   tiles (`st-tiles`), and a season's champions follow one another in their cell (`st-flow`).
 - A wide table of players (`st-rows`) keeps each row to one line. A long list of facts about one thing runs in two
   columns (`st-two`).
+- The squad, team sheet and market show every column without scrolling sideways from a 1100 px window up (a laptop at
+  125%), since a table's scroll bar is at its foot, off the screen, and a column past the card's edge looks lost. Below
+  1400 px those tables are set smaller with closer columns, and their card has less padding. A contract is its last
+  season and wage, with part-time marked `PT`; the market shows a player's style as the squad does, not their bowling
+  in words; the team sheet's captaincy figures sit before the captain's mark, in its column. Below 1100 px the market's
+  role and club, and the sheet's names, wrap before anything scrolls.
 
 ### Navigation
 
@@ -84,13 +90,13 @@ to not break badly.
 - No JavaScript test covers the pages, so each page model change has a controller test.
 - `CareerPagesRenderTest` renders every career page and fails on a missing heading, an empty element or a gap left by a
   blank key. A new page is covered when it joins the menu; a page or view reached another way needs adding.
-- CSS and layout are checked by eye at 1280 px in both themes.
+- CSS and layout are checked by eye at 1280 px in both themes, and the wide tables at 1100 px.
 
 ## What's left
 
 ### Phones, when the career is meant for them
 
-- Squad, market and stats tables: stop cells wrapping, shorten contracts and keep the name column in place.
+- Squad, market and stats tables: keep the name column in place as they scroll sideways.
 - Bigger hit targets for table links and small buttons.
 - Check on a real phone that Bowl next over is within reach on the match screen.
 

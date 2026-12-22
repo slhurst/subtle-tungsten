@@ -121,8 +121,9 @@ class ClubPagesTest {
                 "the pick is made knowing the pitch and the weather");
         assertTrue(pick.contains("title=\"Batting rating\"") && pick.contains("Career, ")
                 && pick.contains("HB, "), "the pick shows what each player is and has done");
-        assertTrue(pick.contains("title=\"Management/tactics\">Captaincy</th>"),
-                "how well each would captain has a column of its own, so the captain's mark doesn't push it along");
+        assertTrue(Pattern.compile("<td class=\"text-end st-mark st-captain\"><span class=\"small text-body-secondary\""
+                        + " title=\"[^\"]+\">[^<]+</span> ").matcher(pick).find(),
+                "how well each would captain comes before the captain's mark, so the mark doesn't push it along");
         assertTrue(Pattern.compile("<th class=\"text-end\" title=\"[^\"]+\">(Defence|Attack|Stamina|Death)</th>")
                 .matcher(pick).find(), "the ratings the format asks most of are shown");
         assertTrue(Pattern.compile("type=\"radio\" name=\"captain\" value=\"\\d+\" checked").matcher(pick).find(),

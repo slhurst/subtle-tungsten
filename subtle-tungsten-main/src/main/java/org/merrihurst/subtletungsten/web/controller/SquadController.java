@@ -10,6 +10,7 @@ import org.merrihurst.career.WomensSeason;
 import org.merrihurst.career.market.PersonalTerms;
 import org.merrihurst.career.market.PlayerLoan;
 import org.merrihurst.career.model.CompetitionFormat;
+import org.merrihurst.career.model.Contract;
 import org.merrihurst.career.model.Division;
 import org.merrihurst.career.model.Fixture;
 import org.merrihurst.career.model.LeaguePlayer;
@@ -240,13 +241,21 @@ public class SquadController {
                 .total());
         String status = !r.fit() ? "Injured, " + r.weeksOut() + (r.weeksOut() == 1 ? " week" : " weeks")
                 : !r.available() ? "At work" : "Fit";
-        String contract = (r.contract().fullTime() ? "Full-time" : "Part-time") + " to " + r.contract().expirySeason()
-                + ", " + CareerPages.pounds(r.contract().annualWage());
+        String contract = contract(r.contract());
         return new PlayerRow(p.id(), p.name(), r.role().label(), career.sport().statBook().style(p), p.age(), p.nationality(),
                 p.overseas(), r.ability(), career.sport().statBook().rate(p), contract, r.contract().fullTime(),
                 r.expiring(), r.borrowed(), lentOut,
                 String.format("%+d", r.form()), r.confidence(), morale(career, p.id()), r.tiredness(), r.risk().label(), status, !r.pickable(),
                 String.valueOf(total.matches()), career.sport().statBook().brief(total), r.contract().expirySeason());
+    }
+
+    /**
+     * @return the season a contract ends with and its wage a year, which a wide table of players shows; whether it's
+     * part-time is a mark beside it, since most are full-time and the words would push the table's last columns off a
+     * narrower page
+     */
+    static String contract(Contract contract) {
+        return contract.expirySeason() + ", " + CareerPages.pounds(contract.annualWage());
     }
 
     /**

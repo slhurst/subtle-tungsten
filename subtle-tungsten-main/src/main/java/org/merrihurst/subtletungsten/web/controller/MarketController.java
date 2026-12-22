@@ -71,7 +71,11 @@ public class MarketController {
      * A player in a search's results, with each of his abilities as his own page has them, so that players can be
      * compared without opening each.
      *
+     * @param style           how he goes about his game, in brief, or {@code null} if the sport doesn't say
      * @param scouted         his entry in each of the sport's columns of a market's results
+     * @param contract        the season his contract ends with and its wage, or that he's a free agent
+     * @param partTime        whether his contract is part-time, which the row marks rather than spells out, to keep
+     *                        it on one line
      * @param interest        what the user's scouts make of his interest in joining, which may be wrong
      * @param finer           the finer rating the results are in order of, or {@code null} if they're in order of
      *                        something the row already shows
@@ -79,9 +83,9 @@ public class MarketController {
      *                        player is worth, or a dash if nobody has rated their captaincy
      * @param captaincyInFull the same in words, with how they handle pressure
      */
-    public record Found(int id, String name, String role, int age, String nationality, boolean overseas, int ability,
-                        List<StatBook.Cell> scouted, int potential, String club,
-                        boolean freeAgent, String contract, String value, String asking, String wage,
+    public record Found(int id, String name, String role, StatBook.Style style, int age, String nationality,
+                        boolean overseas, int ability, List<StatBook.Cell> scouted, int potential, String club,
+                        boolean freeAgent, String contract, boolean partTime, String value, String asking, String wage,
                         String interest, Integer finer, String captaincy, String captaincyInFull) {
     }
 
@@ -484,14 +488,13 @@ public class MarketController {
      */
     private Found found(StatBook book, UserMarket.Listing l, String order) {
         Contract c = l.contract();
-        String contract = c == null ? "Free agent" : (c.fullTime() ? "Full-time" : "Part-time") + " to "
-                + c.expirySeason() + ", " + CareerPages.pounds(c.annualWage());
+        String contract = c == null ? "Free agent" : SquadController.contract(c);
         Player player = Cricketer.player(l.player());
-        return new Found(l.player().id(), player.name(), l.role().label(), l.player().age(),
+        return new Found(l.player().id(), player.name(), l.role().label(), book.style(l.player()), l.player().age(),
                 l.player().nationality(), l.player().overseas(), l.ability(),
                 book.scoutCells(l.player()), l.player().potential(),
                 l.club() == null ? "" : l.club(),
-                c == null, contract, c == null ? "" : CareerPages.pounds(l.value()),
+                c == null, contract, c != null && !c.fullTime(), c == null ? "" : CareerPages.pounds(l.value()),
                 c == null ? "" : CareerPages.pounds(l.asking()), CareerPages.pounds(l.wage()),
                 l.interest().label(), market.finer(order) ? market.rank(order, l.player()) : null,
                 captaincy(player), captaincyInFull(player));

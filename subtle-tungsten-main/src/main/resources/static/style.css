@@ -76,13 +76,18 @@ body {
 .st-number { width: 6rem; }
 .st-money { width: 9rem; }
 .st-seasons { width: 8.5rem; }
-.st-place { min-width: 7.5rem; }
+.st-place { min-width: 6.25rem; }
 .st-name { width: 14rem; }
 
 /* A team sheet's keeper and captain marks: a radio button sits on the middle of the row, as a tick does, rather than
    Bootstrap's nudge down from the top, so the marks line up under their headings whichever is shown */
 .st-mark { width: 4.5rem; }
 .st-mark .form-check-input { margin-top: 0; vertical-align: middle; }
+
+/* The captain's mark follows the player's captaincy, and a player who can't be picked keeps the mark's room, so the
+   figures line up down the column whether or not there's a mark after them */
+.st-mark.st-captain { width: auto; }
+.st-no-mark { display: inline-block; width: 1em; }
 
 /* A career page's facts (a club's division, a ground's capacity) keep their labels close to them on the wide page:
    a quarter of it would leave a wide gap, so the label column stops at about its longest label, and the facts take
@@ -107,8 +112,8 @@ body {
     white-space: nowrap;
 }
 
-/* A right-aligned figure would run into the words of a left-aligned column after it (the market's bowling rating
-   and type, say), so that column keeps a wider gap */
+/* A right-aligned figure would run into the words of a left-aligned column after it (the squad's form and
+   confidence, say), so that column keeps a wider gap */
 .st-career .table td.text-end + td:not(.text-end),
 .st-career .table th.text-end + th:not(.text-end) {
     padding-left: .75rem;
@@ -269,6 +274,24 @@ h1 a:focus-visible, h2 a:focus-visible, h3 a:focus-visible,
 
 .st-career .table.st-rows td {
     white-space: nowrap;
+}
+
+/* On a laptop's narrower page those tables would push their last columns (a player's figures, a fee) out of sight
+   past the edge of the card, behind a scroll bar at the foot of a long table. So there they're set smaller and their
+   columns closer, and their card is trimmed of some of its padding */
+@media (max-width: 1399.98px) {
+    .st-career .table.st-rows {
+        font-size: .875rem;
+    }
+
+    .st-career .table.st-rows > :not(caption) > * > * {
+        padding-left: .1875rem;
+        padding-right: .1875rem;
+    }
+
+    .st-career .card-body:has(.table.st-rows) {
+        padding: 1rem !important;
+    }
 }
 
 /* A contract that ends with the season, marked by its weight as well as its colour */
@@ -783,8 +806,8 @@ details.st-more > summary:hover {
     background-color: transparent;
 }
 
-/* A cell of small print (how a player bowls), or one marked to (a name with the player's style after it, which
-   drops under the name), is what gives way when a row is too wide for the page */
+/* A cell of small print, or one marked to (a name with the player's style after it, which drops under the name, or a
+   market's role and club), is what gives way when a row is too wide for the page */
 .st-career .table.st-rows td.st-wrap,
 .st-career .table.st-rows td.small {
     white-space: normal;
