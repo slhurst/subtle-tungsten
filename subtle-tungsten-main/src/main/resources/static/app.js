@@ -286,10 +286,6 @@ function showNewBall(newBall) {
     $("#newBallAdvice").text(newBall ? "The ball is " + newBall.age + " overs old. " + newBall.advice : "");
 }
 
-$("#takeNewBall").on("click", function () {
-    send("/match/newBall", {});
-});
-
 var bowlerPicker = createBowlerPicker();
 var overRun = createOverRun({
     // The first over of a run is bowled by the user's choice, and the rest by the captain's
@@ -603,6 +599,9 @@ $(function () {
     $("#sendBatter").on("click", sendInBatter);
     $("#sendReplacement").on("click", sendInReplacement);
     $("#declare").on("click", declare);
+    $("#takeNewBall").on("click", function () {
+        send("/match/newBall", {});
+    });
     $("#takeReview").on("click", function () {
         decideReview(true);
     });
