@@ -7,9 +7,9 @@ import org.merrihurst.career.Clubs;
 import org.merrihurst.career.SquadDesk;
 import org.merrihurst.career.UserMarket;
 import org.merrihurst.career.WomensSeason;
-import org.merrihurst.career.market.Verdict;
 import org.merrihurst.career.market.PersonalTerms;
 import org.merrihurst.career.market.PlayerLoan;
+import org.merrihurst.career.market.Verdict;
 import org.merrihurst.career.model.CompetitionFormat;
 import org.merrihurst.career.model.Division;
 import org.merrihurst.career.model.Fixture;
@@ -309,7 +309,7 @@ public class SquadController {
      */
     record PlayerPage(CareerPages.Menu menu, PlayerPages.Profile profile, PlayerRow player,
                       List<StatBook.Column> figureColumns, List<Figures> figures, List<Figures> competitions,
-                      List<SeasonFigures> seasons, List<SeasonFigures> secondEleven, String message, Boolean countered,
+                      List<SeasonFigures> seasons, List<SeasonFigures> secondEleven, String message, boolean countered,
                       boolean mine,
                       Terms terms, BackLink back, PlayerPages.Rivals rivals, PlayerPages.Awards awards,
                       PlayerSplits.View splits) {
@@ -337,7 +337,7 @@ public class SquadController {
                 competitions(career.sport().statBook(), record),
                 seasons(career.sport().statBook(), record, new Clubs(clubs, career)),
                 seasons(career.sport().statBook(), SecondElevens.of(career).figuresOf(id), new Clubs(clubs, career)),
-                message, message != null ? countered : null, mine,
+                message, countered, mine,
                 mine ? terms(career, me, id, offered) : null,
                 BackLink.of(from, new BackLink("/career/squad", "The squad")), PlayerPages.rivals(career, id),
                 PlayerPages.awards(career, id), PlayerSplits.of(career, id)));
@@ -440,8 +440,7 @@ public class SquadController {
         }
         // A counter-offer goes into the form, so that accepting it is one click
         PersonalTerms next = outcome.counterTerms() != null ? outcome.counterTerms() : offer;
-        ModelAndView back = outcome(id, outcome, null);
-        return new ModelAndView(back.getViewName() + "&countered=" + (outcome.verdict() == Verdict.COUNTER)
+        return new ModelAndView(refusal(id, outcome) + "&countered=" + (outcome.verdict() == Verdict.COUNTER)
                 + "&wage=" + next.annualWage() + "&seasons=" + next.seasons() + "&fullTime=" + next.fullTime());
     }
 
@@ -478,8 +477,12 @@ public class SquadController {
         if (outcome.done()) {
             return new ModelAndView(done);
         }
-        return new ModelAndView("redirect:/career/squad/player?id=" + id + "&notice="
-                + java.net.URLEncoder.encode(outcome.message(), java.nio.charset.StandardCharsets.UTF_8));
+        return new ModelAndView(refusal(id, outcome));
+    }
+
+    private static String refusal(int id, UserMarket.Outcome outcome) {
+        return "redirect:/career/squad/player?id=" + id + "&notice="
+                + java.net.URLEncoder.encode(outcome.message(), java.nio.charset.StandardCharsets.UTF_8);
     }
 
     /**

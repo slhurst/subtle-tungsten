@@ -118,8 +118,9 @@ class ClubPagesTest {
         assertTrue(post("/career/squad/lend", "id=" + id + "&club=18&wageShare=100&until=24").body()
                 .contains("no such club"), "not to yourself");
         assertEquals(409, post("/career/squad/lend", "id=" + id + "&club=1&wageShare=100&until=99").statusCode());
-        assertTrue(post("/career/squad/renew", "id=" + id + "&wage=1&seasons=1&fullTime=true").body()
-                .contains("id=\"message\""), "a refused renewal says why");
+        String lowball = post("/career/squad/renew", "id=" + id + "&wage=1&seasons=1&fullTime=true").body();
+        assertTrue(lowball.contains("id=\"message\""), "a refused renewal says why");
+        assertTrue(lowball.contains("name=\"wage\" value=\"1\""), "with no counter, the form keeps what was offered");
         assertACounterFillsTheForm();
         // A post is answered by a redirect, even when refused, so that a refresh doesn't send the form again
         HttpClient plain = HttpClient.newBuilder().cookieHandler(http.cookieHandler().orElseThrow()).build();
@@ -164,7 +165,7 @@ class ClubPagesTest {
                 "the user starts from the selectors' captain, and can choose another");
         assertTrue(pick.contains("<script src=\"/teamSheet.js\">"), "the sheet says how the side stands as it changes");
         String refused = post("/career/squad/pick", "fixtureId=" + fixture + "&action=save&keeper=0").body();
-        assertTrue(refused.contains("id=\"message\""), "an XI of nobody isn't an XI");
+        assertTrue(lowball.contains("id=\"message\""), "an XI of nobody isn't an XI");
         assertEquals(400, post("/career/squad/pick", "fixtureId=" + fixture + "&action=dance").statusCode());
         assertEquals(400, post("/career/squad/pick", "fixtureId=" + fixture + "&action=start&from=X").statusCode());
         assertEquals(400, post("/career/squad/pick", "fixtureId=" + fixture + "&action=save&slot_1=x").statusCode());
