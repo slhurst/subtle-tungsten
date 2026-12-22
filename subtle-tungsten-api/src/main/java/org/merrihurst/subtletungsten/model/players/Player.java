@@ -10,13 +10,26 @@ import java.util.Objects;
  *                 player's form lasts the whole match but not beyond it.
  * @param fielding how well they catch and keep wicket
  * @param captaincy how well they captain, which only counts for a side's captain (see {@link Team#captain()})
+ * @param preference where in the order they like to bat (see {@link BattingPreference}). {@code null}, as a career
+ *                   saved before preferences reads back, is {@link BattingPreference#NONE}
  */
 public record Player(String name, BattingAttributes battingAttributes, BowlingAttributes bowlingAttributes,
-                     boolean wicketkeeper, int form, FieldingAttributes fielding, CaptaincyAttributes captaincy) {
+                     boolean wicketkeeper, int form, FieldingAttributes fielding, CaptaincyAttributes captaincy,
+                     BattingPreference preference) {
 
     public Player {
         Objects.requireNonNull(fielding, "fielding");
         Objects.requireNonNull(captaincy, "captaincy");
+        preference = preference == null ? BattingPreference.NONE : preference;
+    }
+
+    /**
+     * A player with no preference for where they bat, as anyone outside a career.
+     */
+    public Player(String name, BattingAttributes battingAttributes, BowlingAttributes bowlingAttributes,
+                  boolean wicketkeeper, int form, FieldingAttributes fielding, CaptaincyAttributes captaincy) {
+        this(name, battingAttributes, bowlingAttributes, wicketkeeper, form, fielding, captaincy,
+                BattingPreference.NONE);
     }
 
     /**
@@ -47,21 +60,32 @@ public record Player(String name, BattingAttributes battingAttributes, BowlingAt
      * @return the same player, in the given form for a match
      */
     public Player withForm(int form) {
-        return new Player(name, battingAttributes, bowlingAttributes, wicketkeeper, form, fielding, captaincy);
+        return new Player(name, battingAttributes, bowlingAttributes, wicketkeeper, form, fielding, captaincy,
+                preference);
     }
 
     /**
      * @return the same player, fielding as given
      */
     public Player withFielding(FieldingAttributes fielding) {
-        return new Player(name, battingAttributes, bowlingAttributes, wicketkeeper, form, fielding, captaincy);
+        return new Player(name, battingAttributes, bowlingAttributes, wicketkeeper, form, fielding, captaincy,
+                preference);
     }
 
     /**
      * @return the same player, captaining as given
      */
     public Player withCaptaincy(CaptaincyAttributes captaincy) {
-        return new Player(name, battingAttributes, bowlingAttributes, wicketkeeper, form, fielding, captaincy);
+        return new Player(name, battingAttributes, bowlingAttributes, wicketkeeper, form, fielding, captaincy,
+                preference);
+    }
+
+    /**
+     * @return the same player, preferring to bat as given
+     */
+    public Player withPreference(BattingPreference preference) {
+        return new Player(name, battingAttributes, bowlingAttributes, wicketkeeper, form, fielding, captaincy,
+                preference);
     }
 
     @Override

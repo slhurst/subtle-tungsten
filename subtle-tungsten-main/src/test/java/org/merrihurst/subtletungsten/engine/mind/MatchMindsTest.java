@@ -31,6 +31,8 @@ import org.merrihurst.subtletungsten.model.PitchAttributes;
 import org.merrihurst.subtletungsten.model.Reserves;
 import org.merrihurst.subtletungsten.model.Weather;
 import org.merrihurst.subtletungsten.model.WicketType;
+import org.merrihurst.subtletungsten.model.players.BattingPreference;
+import org.merrihurst.subtletungsten.model.players.BattingRole;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.players.Teams;
@@ -694,6 +696,54 @@ class MatchMindsTest {
 
             assertEquals(TargetChooser.choose(situation.withHistory(new Dismissals(3, 3))), plan);
             assertNotEquals(usual, plan);
+        }
+    }
+
+    @Test
+    void aBatterIsJudgedByWhereTheyCameInWhetherFollowedOrNot() {
+        // Everyone would rather open, so only the openers are in their place
+        Team openers = Teams.numbered("Bat", 1, "Bat", (i, b) -> b.bowling(40 + i).keeper(i == 1)
+                .prefers(BattingRole.OPENER, BattingPreference.MOST));
+        // Each wicket bowls the striker, and the next in the order comes in, so the first five bat in order
+        Innings innings = innings(openers, bowling, MatchType.TEST).runs(10).wickets(3).overs(5).inProgress()
+                .build();
+        for (MatchMinds.Following following : java.util.Arrays.asList(null, new MatchMinds.Following())) {
+            MatchMinds minds = MatchMinds.of(innings, null, Workload.NONE, battingCaptain, bowlingCaptain,
+                    OptionalLong.empty(), Map.of(), Map.of(), following);
+            for (int i = 0; i < openers.players().size(); i++) {
+                Player player = openers.players().get(i);
+                // Those yet to come in are judged where the next in will bat, which is sixth
+                int position = Math.min(i + 1, 6);
+                assertEquals(player.preference().ratingPoints(position), minds.mind(player).roleFit(),
+                        player.name());
+            }
+            assertEquals(BattingPreference.IN_ROLE_POINTS, minds.mind(openers.players().getFirst()).roleFit());
+            // Nobody bowling minds where they bat, and their own preferences wouldn't count while they bowl
+            bowling.players().forEach(p -> assertEquals(0, minds.mind(p).roleFit()));
+        }
+    }
+
+    @Test
+    void followingAnInningsFindsEachBattersPlaceAsReadingItDoes() {
+        Team mixed = Teams.numbered("Bat", 1, "Bat", (i, b) -> b.bowling(40 + i).keeper(i == 1)
+                .prefers(BattingRole.values()[i % 4], 9 * i));
+        Innings played = innings(mixed, bowling, MatchType.TEST).runs(30).wickets(6).overs(12).inProgress()
+                .build();
+        // Played over by over, as a simulator follows it
+        Innings sofar = new Innings(bowling, mixed, _ -> false, MatchType.TEST);
+        MatchMinds.Following following = new MatchMinds.Following();
+        for (int overs = 0; overs <= played.getOvers().size(); overs++) {
+            if (overs > 0) {
+                sofar.addOver(played.getOvers().get(overs - 1));
+            }
+            MatchMinds read = MatchMinds.of(sofar, null, Workload.NONE, battingCaptain, bowlingCaptain,
+                    OptionalLong.empty(), Map.of(), Map.of(), null);
+            MatchMinds followed = MatchMinds.of(sofar, null, Workload.NONE, battingCaptain, bowlingCaptain,
+                    OptionalLong.empty(), Map.of(), Map.of(), following);
+            for (Player player : mixed.players()) {
+                assertEquals(read.mind(player).roleFit(), followed.mind(player).roleFit(),
+                        player.name() + " after " + overs + " overs");
+            }
         }
     }
 }

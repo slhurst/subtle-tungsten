@@ -29,6 +29,8 @@ import org.merrihurst.subtletungsten.league.cricket.Role;
 import org.merrihurst.subtletungsten.league.cricket.SeasonDays;
 import org.merrihurst.subtletungsten.league.cricket.SquadSelector;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
+import org.merrihurst.subtletungsten.model.players.BattingPreference;
+import org.merrihurst.subtletungsten.model.players.BattingRole;
 import org.merrihurst.subtletungsten.model.players.BowlingArm;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
@@ -110,12 +112,16 @@ public class SquadPickController {
      *                      if it asks for nothing beyond the overall rating
      * @param formatBowling the bowling it asks most of
      * @param warning       why picking them is a risk, if they're in the side shown and it is, such as "Exhausted"
+     * @param prefers       the part of the order they prefer to bat in, such as "opener", or {@code null} if they
+     *                      don't mind where they bat
+     * @param prefersInFull the same in words, with how much it matters to them
      */
     public record Candidacy(int id, String name, String role, String style, String styleInFull, int age, boolean overseas, int ability,
                             int batting, int bowling, String form, String risk, String tiredness, int appearances,
                             String runs, String wickets, boolean pickable, String why, boolean canKeep,
                             boolean keeper, String place, List<Slot> slots, boolean captain, String captaincy,
-                            String captaincyInFull, Integer formatBatting, int formatBowling, String warning) {
+                            String captaincyInFull, Integer formatBatting, int formatBowling, String warning,
+                            String prefers, String prefersInFull) {
     }
 
     /**
@@ -300,10 +306,14 @@ public class SquadPickController {
         List<Slot> slots = new ArrayList<>();
         slots.add(new Slot("", "-", chosen.isEmpty()));
         slots.add(new Slot(RESERVE, "Reserve", chosen.equals(RESERVE)));
-        for (int i = 1; i <= XI; i++) {
-            slots.add(new Slot(String.valueOf(i), "Bats " + i, chosen.equals(String.valueOf(i))));
-        }
         Player player = Cricketer.player(c.player());
+        BattingPreference preference = player.preference();
+        for (int i = 1; i <= XI; i++) {
+            // The places they prefer are marked, so the user sees as they choose whether a batter is in their place
+            boolean preferred = !preference.none() && BattingRole.at(i) == preference.role();
+            slots.add(new Slot(String.valueOf(i), "Bats " + i + (preferred ? " (preferred)" : ""),
+                    chosen.equals(String.valueOf(i))));
+        }
         boolean canKeep = player.wicketkeeper();
         InjuryRisk risk = CricketConditioning.INSTANCE.risk(c.player(), condition.load());
         String tiredness = SquadDesk.tiredness(condition.load());
@@ -318,7 +328,9 @@ public class SquadPickController {
                 condition.appearances(), runs(figures), wickets(figures), pickable, why, canKeep,
                 canKeep && Integer.valueOf(id).equals(shown.specialistId()), place(shown, id), slots, captainId != null && captainId == id,
                 player.captaincy().management() + "/" + player.captaincy().tactics(), captaincyInFull(player),
-                ratings.batting(player), ratings.bowling(player), warning);
+                ratings.batting(player), ratings.bowling(player), warning,
+                preference.none() ? null : preference.role().label().toLowerCase(Locale.ROOT),
+                preference.none() ? null : preference.inWords());
     }
 
     /**

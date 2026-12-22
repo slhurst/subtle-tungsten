@@ -47,6 +47,10 @@ ball calculator profiles.
   `engine.mind.Captaincy` turns their management and composure into rating points for the side (`Delivery.leadership`)
   and their tactics into calls `RulebookCaptain` misses. A side with no captain, as every one outside a career, plays
   exactly as before. `docs/captaincy.md` has the design.
+- A career's batter may prefer a place in the order (`Player.preference`, a `BattingPreference` of a `BattingRole`
+  and a strength, derived by `league.cricket.BattingPreferences`): `MatchMinds` finds where each came in, and the
+  fit (`PlayerMind.roleFit`, `Delivery.roleFit`) is added to their ratings as form is. Everyone outside a career has
+  `BattingPreference.NONE`, which plays exactly as before. `docs/batting-roles.md` has the design.
 - `career.model.Difficulty` (on `Match` and `Career`) makes the computer's captain miss more of those calls, or none, and
   computer clubs judge players worse or better (`MarketJudgement`). It never touches the odds, and `NORMAL` must play
   exactly as before. `docs/difficulty.md` has the design.
