@@ -9,6 +9,7 @@ import org.merrihurst.career.UserMarket;
 import org.merrihurst.career.WomensSeason;
 import org.merrihurst.career.market.PersonalTerms;
 import org.merrihurst.career.market.PlayerLoan;
+import org.merrihurst.career.market.Verdict;
 import org.merrihurst.career.model.CompetitionFormat;
 import org.merrihurst.career.model.Division;
 import org.merrihurst.career.model.Fixture;
@@ -267,9 +268,15 @@ public class SquadController {
     public ModelAndView player(@RequestParam("id") int id,
                                @RequestParam(name = "notice", required = false) String notice,
                                @RequestParam(name = "from", required = false) String from,
+                               @RequestParam(name = "countered", defaultValue = "false") boolean countered,
+                               @RequestParam(name = "wage", required = false) Long wage,
+                               @RequestParam(name = "seasons", defaultValue = "1") int seasons,
+                               @RequestParam(name = "fullTime", defaultValue = "false") boolean fullTime,
                                HttpServletRequest request, HttpServletResponse response) {
+        // What the form holds after a refused offer: the player's counter, or else what was offered
+        PersonalTerms offered = wage == null ? null : new PersonalTerms(wage, seasons, fullTime);
         return playerPage(id, notice == null ? null : notice.substring(0, Math.min(notice.length(), LONGEST_NOTICE)),
-                from, request, response);
+                countered, offered, from, request, response);
     }
 
     /**
@@ -283,7 +290,7 @@ public class SquadController {
      *
      * @param loan where he's lent out to, if he is
      */
-    record Terms(long askedWage, int askedSeasons, boolean askedFullTime, boolean onLoan, Loan loan,
+    record Terms(long offerWage, int offerSeasons, boolean offerFullTime, boolean onLoan, Loan loan,
                  boolean lendable, String severance, boolean cannotAfford, List<ClubChoice> lendTo,
                  List<PlayerPages.WeekChoice> untilWeeks) implements PageModel.Part {
     }
@@ -292,6 +299,7 @@ public class SquadController {
      * A player in the user's squad.
      *
      * @param message what became of the user's last request, if it was refused
+     * @param countered whether the player came back with terms of his own, if there was a refusal
      * @param mine    whether he's under contract to the user's club, not just on loan to it
      * @param terms   what the user can do with him, if he's theirs
      * @param figureColumns the sport's columns of a line of figures, after the matches
@@ -301,13 +309,14 @@ public class SquadController {
      */
     record PlayerPage(CareerPages.Menu menu, PlayerPages.Profile profile, PlayerRow player,
                       List<StatBook.Column> figureColumns, List<Figures> figures, List<Figures> competitions,
-                      List<SeasonFigures> seasons, List<SeasonFigures> secondEleven, String message, boolean mine,
+                      List<SeasonFigures> seasons, List<SeasonFigures> secondEleven, String message, boolean countered,
+                      boolean mine,
                       Terms terms, BackLink back, PlayerPages.Rivals rivals, PlayerPages.Awards awards,
                       PlayerSplits.View splits) {
     }
 
-    private ModelAndView playerPage(int id, String message, String from, HttpServletRequest request,
-                                    HttpServletResponse response) {
+    private ModelAndView playerPage(int id, String message, boolean countered, PersonalTerms offered, String from,
+                                    HttpServletRequest request, HttpServletResponse response) {
         CareerPages.Visit visit = CareerPages.visit(clientSession, careers, request, response);
         Optional<ModelAndView> elsewhere = CareerPages.withClub(visit);
         if (elsewhere.isPresent()) {
@@ -328,18 +337,18 @@ public class SquadController {
                 competitions(career.sport().statBook(), record),
                 seasons(career.sport().statBook(), record, new Clubs(clubs, career)),
                 seasons(career.sport().statBook(), SecondElevens.of(career).figuresOf(id), new Clubs(clubs, career)),
-                message, mine,
-                mine ? terms(career, me, id) : null,
+                message, countered, mine,
+                mine ? terms(career, me, id, offered) : null,
                 BackLink.of(from, new BackLink("/career/squad", "The squad")), PlayerPages.rivals(career, id),
                 PlayerPages.awards(career, id), PlayerSplits.of(career, id)));
     }
 
-    private Terms terms(Career career, int me, int id) {
-        PersonalTerms asked = market.demand(career, id);
+    private Terms terms(Career career, int me, int id, PersonalTerms offered) {
+        PersonalTerms start = offered != null ? offered : market.demand(career, id);
         Optional<PlayerLoan> loan = market.loans(career).stream().filter(l -> l.playerId() == id).findFirst();
         // Shown by the button, so the user knows the cost before they let him go
         long severance = market.severance(career, id);
-        return new Terms(asked.annualWage(), asked.seasons(), asked.fullTime(), loan.isPresent(),
+        return new Terms(start.annualWage(), start.seasons(), start.fullTime(), loan.isPresent(),
                 loan.map(l -> new Loan(new Clubs(clubs, career).club(l.borrowingClubId()).name(), l.untilWeek(), l.recallable()))
                         .orElse(null),
                 loan.isEmpty(), CareerPages.pounds(severance),
@@ -424,8 +433,15 @@ public class SquadController {
                               @RequestParam(name = "fullTime", defaultValue = "false") boolean fullTime,
                               HttpServletRequest request, HttpServletResponse response) {
         UUID clientId = clientSession.clientId(request, response);
-        return outcome(id, call(() -> club.renew(clientId, id, new PersonalTerms(wage, seasons, fullTime))),
-                CareerNotices.Done.RENEWED.redirect("/career/squad", id, seasons));
+        PersonalTerms offer = new PersonalTerms(wage, seasons, fullTime);
+        UserMarket.Outcome outcome = call(() -> club.renew(clientId, id, offer));
+        if (outcome.done()) {
+            return new ModelAndView(CareerNotices.Done.RENEWED.redirect("/career/squad", id, seasons));
+        }
+        // A counter-offer goes into the form, so that accepting it is one click
+        PersonalTerms next = outcome.counterTerms() != null ? outcome.counterTerms() : offer;
+        return new ModelAndView(refusal(id, outcome) + "&countered=" + (outcome.verdict() == Verdict.COUNTER)
+                + "&wage=" + next.annualWage() + "&seasons=" + next.seasons() + "&fullTime=" + next.fullTime());
     }
 
     @PostMapping("/career/squad/release")
@@ -461,8 +477,12 @@ public class SquadController {
         if (outcome.done()) {
             return new ModelAndView(done);
         }
-        return new ModelAndView("redirect:/career/squad/player?id=" + id + "&notice="
-                + java.net.URLEncoder.encode(outcome.message(), java.nio.charset.StandardCharsets.UTF_8));
+        return new ModelAndView(refusal(id, outcome));
+    }
+
+    private static String refusal(int id, UserMarket.Outcome outcome) {
+        return "redirect:/career/squad/player?id=" + id + "&notice="
+                + java.net.URLEncoder.encode(outcome.message(), java.nio.charset.StandardCharsets.UTF_8);
     }
 
     /**
