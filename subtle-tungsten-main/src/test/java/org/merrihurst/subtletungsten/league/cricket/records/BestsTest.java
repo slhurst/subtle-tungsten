@@ -6,6 +6,7 @@ import org.merrihurst.career.model.Fixture;
 import org.merrihurst.career.model.FixtureResult;
 import org.merrihurst.career.model.PlayerPerformance;
 import org.merrihurst.career.versus.Outcome;
+import org.merrihurst.subtletungsten.engine.moment.RecordBars;
 import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.cricket.CricketFigures;
 import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
@@ -13,6 +14,7 @@ import org.merrihurst.subtletungsten.league.cricket.InningsScore;
 import org.merrihurst.subtletungsten.league.cricket.ScoreSummary;
 import org.merrihurst.subtletungsten.league.cricket.SideScore;
 
+import java.util.Collections;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -143,5 +145,23 @@ class BestsTest {
 
         assertSame(bests, bests.after(List.of(), _ -> true));
         assertTrue(bests.top(Bests.Key.club(99, Category.MEN, CricketFormats.T20, Bests.Kind.SCORE)).isEmpty());
+    }
+
+    @Test
+    void aClubsBarsAreItsBestsRaisedToWhatsWorthTellingOf() {
+        Fixture fixture = fixture(1, 1, HOME, AWAY);
+        Bests bests = after(Bests.EMPTY, played(fixture, List.of(), innings(HOME, 250, 120, 6, 18, 60),
+                innings(AWAY, 140, 20, 1, 40, 30)));
+
+        // The home side's batters made 120 and 250 with a stand of 60, and its bowler took 1 for 40
+        assertEquals(new RecordBars(120, 4, 0, Collections.nCopies(10, 79), 250),
+                bests.bars(Bests.Reach.CLUB, HOME, "", Category.MEN, CricketFormats.T20));
+        // The away side's bowler took 6 for 18, which is past the floor
+        assertEquals(new RecordBars(79, 6, 18, Collections.nCopies(10, 79), 199),
+                bests.bars(Bests.Reach.CLUB, AWAY, "", Category.MEN, CricketFormats.T20));
+        assertEquals(new RecordBars(120, 6, 18, Collections.nCopies(10, 79), 250),
+                bests.bars(Bests.Reach.COMPETITION, 0, CountyPyramid.ONE.name(), Category.MEN, CricketFormats.T20));
+        assertEquals(new RecordBars(0, 0, 0, Collections.nCopies(10, 0), 0),
+                bests.bars(Bests.Reach.CLUB, AMATEURS, "", Category.MEN, CricketFormats.T20));
     }
 }

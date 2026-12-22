@@ -29,6 +29,7 @@
     <script src="/pitchMap.js"></script>
     <script src="/sound.js"></script>
     <script src="/atmosphere.js"></script>
+    <script src="/recordToasts.js"></script>
 </head>
 <body onload="connect()" data-match-id="{{matchId}}" data-innings="{{position.innings}}" data-ball="{{position.ball}}">
 {{> partials/header}}
@@ -290,6 +291,8 @@
         </div>
     </div>
 </main>
+{{! Where recordToasts.js tells of the career records each ball breaks }}
+<div id="recordToasts" class="record-toasts" aria-live="polite"></div>
 {{> partials/controlDialogs}}
 </body>
 </html>

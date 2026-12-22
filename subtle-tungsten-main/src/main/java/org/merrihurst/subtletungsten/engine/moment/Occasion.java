@@ -12,6 +12,7 @@ import org.merrihurst.subtletungsten.model.Stoppage;
 import org.merrihurst.subtletungsten.model.Weather;
 import org.merrihurst.subtletungsten.model.ground.Boundary;
 
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -25,10 +26,21 @@ import java.util.Objects;
  * @param opposition the other side's, likewise
  * @param dayNight   whether it's played into the evening under the ground's floodlights
  * @param stakes     what rides on it, which lifts the weight of its moments
- * @param records    the records that can be broken in it, which only a career has
+ * @param records    the game's records that can be broken in it, which only a career has, and whose breaking is a
+ *                   moment
+ * @param reaches    every reach of records that can be broken in it, the widest first, which the page is told of
+ *                   in words as each is broken ({@link RecordBreaks}): the game's, the competition's and each club's
  */
 public record Occasion(MomentGround ground, Colours player, Colours opposition, boolean dayNight, Stakes stakes,
-                       RecordBars records) {
+                       RecordBars records, List<RecordReach> reaches) {
+
+    /**
+     * An occasion whose records are only the game's, and aren't told of in words.
+     */
+    public Occasion(MomentGround ground, Colours player, Colours opposition, boolean dayNight, Stakes stakes,
+                    RecordBars records) {
+        this(ground, player, opposition, dayNight, stakes, records, List.of());
+    }
 
     /**
      * An occasion with no records to break.
@@ -72,6 +84,7 @@ public record Occasion(MomentGround ground, Colours player, Colours opposition, 
         Objects.requireNonNull(ground, "ground");
         Objects.requireNonNull(stakes, "stakes");
         Objects.requireNonNull(records, "records");
+        reaches = reaches == null ? List.of() : List.copyOf(reaches);
     }
 
     /**

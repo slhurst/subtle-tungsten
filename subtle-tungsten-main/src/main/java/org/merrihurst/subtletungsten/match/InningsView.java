@@ -19,6 +19,7 @@ import org.merrihurst.subtletungsten.engine.moment.MomentDirector;
 import org.merrihurst.subtletungsten.engine.moment.MomentRule;
 import org.merrihurst.subtletungsten.engine.moment.MomentThreshold;
 import org.merrihurst.subtletungsten.engine.moment.Occasion;
+import org.merrihurst.subtletungsten.engine.moment.RecordBreaks;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.BreakInPlay;
 import org.merrihurst.subtletungsten.model.HeadToHead;
@@ -365,6 +366,8 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
         int bowledBefore = earlier.stream().mapToInt(o -> o.ballResults().size()).sum();
         int legalBalls = 0;
         Scorelines scorelines = Scorelines.of(match, inningsNumber);
+        List<List<String>> records = occasion.reaches().isEmpty() ? List.of()
+                : RecordBreaks.of(match, innings, occasion.reaches()).get(overIndex);
         for (int i = 0; i < balls.size(); i++) {
             BallResult ball = balls.get(i);
             int number = legalBalls + 1;
@@ -411,7 +414,9 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
                                     : told.withChance(chances.moved(match, inningsNumber - 1, position)))
                             .orElse(null))
                     .withField(FieldViews.view(setting, placement,
-                            ball.batter().battingAttributes().hand())));
+                            ball.batter().battingAttributes().hand()))
+                    // A wicket that may yet be taken back on review would give the verdict away
+                    .withRecords(records.isEmpty() || ball.awaitingReview() ? null : records.get(i)));
         }
         return List.copyOf(replay);
     }

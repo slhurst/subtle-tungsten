@@ -11,6 +11,7 @@
     <script src="/moments.js"></script>
     <script src="/seasonMoments.js"></script>
     {{/celebrating}}
+    {{#anyRecords}}<link href="/controls.css" rel="stylesheet">{{/anyRecords}}
 </head>
 <body>
 {{> partials/header}}
@@ -234,5 +235,22 @@
         </div>
     </div>
 </main>
+{{#anyRecords}}
+{{! The records broken lately (docs/record-books.md, "Breaking a record"), which recordsBroken.js shows once each.
+    Without scripts it stays closed, and the records are in the news and on the records page }}
+<dialog id="recordsDialog" class="st-dialog" aria-labelledby="recordsTitle" data-key="{{recordsKey}}">
+    <div class="p-4">
+        <h2 id="recordsTitle" class="h4 mb-3">Records broken</h2>
+        <ul class="mb-3 ps-3">
+            {{#brokenRecords}}<li data-stamp="{{stamp}}">{{text}} <span class="text-body-secondary small">(week {{week}}, {{season}})</span></li>{{/brokenRecords}}
+        </ul>
+        <div class="d-flex justify-content-end gap-2">
+            <a class="btn btn-outline-secondary" href="/career/records">Record books</a>
+            <button id="recordsClose" type="button" class="btn btn-primary" autofocus>Close</button>
+        </div>
+    </div>
+</dialog>
+<script src="/recordsBroken.js"></script>
+{{/anyRecords}}
 </body>
 </html>
