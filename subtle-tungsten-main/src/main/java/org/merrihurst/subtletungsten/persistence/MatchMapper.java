@@ -30,6 +30,7 @@ import org.merrihurst.subtletungsten.model.pitch.Trajectory;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
+import org.merrihurst.subtletungsten.model.players.BattingPreference;
 import org.merrihurst.subtletungsten.model.players.CaptaincyAttributes;
 import org.merrihurst.subtletungsten.model.players.FieldingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
@@ -49,6 +50,7 @@ import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedBall;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedBatting;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedBowling;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedCaptaincy;
+import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedPreference;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedFeature;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedField;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedFieldChange;
@@ -109,14 +111,21 @@ public final class MatchMapper {
     private static final RulebookCaptain COMPUTER = new RulebookCaptain();
 
     /**
-     * The version of the format that's written, to be stored alongside the JSON. It, {@link #WITHOUT_NEW_BALLS},
+     * The version of the format that's written, to be stored alongside the JSON. It, {@link #WITHOUT_PREFERENCES},
+     * {@link #WITHOUT_NEW_BALLS},
      * {@link #WITHOUT_DIFFICULTY}, {@link #WITHOUT_HISTORY}, {@link #WITHOUT_CAPTAINS},
      * {@link #WITHOUT_CONFIDENCE},
      * {@link #WITHOUT_FUMBLES}, {@link #WITHOUT_RETIREMENTS}, {@link #WITHOUT_FINER}, {@link #WITHOUT_CATEGORY},
      * {@link #WITHOUT_NERVES} and {@link #WITHOUT_GROUND} are the only versions read: a match saved in any other is
      * refused.
      */
-    public static final int FORMAT_VERSION = 25;
+    public static final int FORMAT_VERSION = 26;
+
+    /**
+     * The version before players had a preference for where they bat, whose players are read as having none, as
+     * nobody then did. Its innings and over rows are as the current version's.
+     */
+    static final int WITHOUT_PREFERENCES = 25;
 
     /**
      * The version before the user's side took its own new balls, whose innings are read as ones whose new balls the
@@ -261,7 +270,7 @@ public final class MatchMapper {
     public static Match decode(StoredMatch stored) {
         MatchRow match = switch (stored.formatVersion()) {
             case FORMAT_VERSION -> JSON.readValue(stored.json(), MatchRow.class);
-            case WITHOUT_NEW_BALLS, WITHOUT_DIFFICULTY, WITHOUT_HISTORY, WITHOUT_CAPTAINS, WITHOUT_CONFIDENCE, WITHOUT_FUMBLES, WITHOUT_RETIREMENTS, WITHOUT_FINER, WITHOUT_CATEGORY,
+            case WITHOUT_PREFERENCES, WITHOUT_NEW_BALLS, WITHOUT_DIFFICULTY, WITHOUT_HISTORY, WITHOUT_CAPTAINS, WITHOUT_CONFIDENCE, WITHOUT_FUMBLES, WITHOUT_RETIREMENTS, WITHOUT_FINER, WITHOUT_CATEGORY,
                  WITHOUT_NERVES, WITHOUT_GROUND ->
                     upgraded(stored.json(), stored.formatVersion());
             default -> throw new IllegalArgumentException("Unknown match format version " + stored.formatVersion());
@@ -406,6 +415,9 @@ public final class MatchMapper {
         if (player instanceof ObjectNode saved && !saved.has("captaincy")) {
             saved.set("captaincy", JSON.valueToTree(new SavedCaptaincy(CaptaincyAttributes.AVERAGE_RATING,
                     CaptaincyAttributes.AVERAGE_RATING)));
+        }
+        if (player instanceof ObjectNode saved && !saved.has("preference")) {
+            saved.set("preference", JSON.valueToTree(SavedPreference.of(BattingPreference.NONE)));
         }
     }
 
@@ -571,7 +583,8 @@ public final class MatchMapper {
                 player.wicketkeeper(), player.form(),
                 new SavedFielding(player.fielding().fielding(), player.fielding().keeping(),
                         player.fielding().speed(), player.fielding().closeCatching(), player.fielding().throwing()),
-                new SavedCaptaincy(player.captaincy().management(), player.captaincy().tactics()));
+                new SavedCaptaincy(player.captaincy().management(), player.captaincy().tactics()),
+                SavedPreference.of(player.preference()));
     }
 
     private static SavedInnings saved(Innings innings) {
@@ -725,7 +738,8 @@ public final class MatchMapper {
                 saved.wicketkeeper(), saved.form(),
                 new FieldingAttributes(saved.fielding().fielding(), saved.fielding().keeping(),
                         saved.fielding().speed(), saved.fielding().closeCatching(), saved.fielding().throwing()),
-                new CaptaincyAttributes(saved.captaincy().management(), saved.captaincy().tactics()));
+                new CaptaincyAttributes(saved.captaincy().management(), saved.captaincy().tactics()),
+                saved.preference().toPreference());
     }
 
     private static Innings innings(Match before, SavedInnings saved, Side batting, Side bowling) {

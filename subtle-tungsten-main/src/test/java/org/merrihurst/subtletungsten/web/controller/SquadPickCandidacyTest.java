@@ -10,6 +10,8 @@ import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.league.cricket.CricketLine;
 import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
+import org.merrihurst.subtletungsten.model.players.BattingPreference;
+import org.merrihurst.subtletungsten.model.players.BattingRole;
 import org.merrihurst.subtletungsten.model.players.BowlingArm;
 import org.merrihurst.subtletungsten.model.players.BowlingStyle;
 import org.merrihurst.subtletungsten.model.players.Players;
@@ -54,6 +56,36 @@ class SquadPickCandidacyTest {
                 new Selection(List.of(0), List.of(0), 0), 0, 1, figures, FOUR_DAY);
         assertEquals("75, never out", candidacy.runs());
         assertEquals("0", candidacy.wickets());
+    }
+
+    @Test
+    void aBatterWhoMindsWhereTheyBatHasTheirPlacesMarked() {
+        LeaguePlayer founded = Worlds.founded().market().players().getFirst();
+        BattingPreference middle = new BattingPreference(BattingRole.MIDDLE_ORDER, 80);
+        LeaguePlayer player = new LeaguePlayer(founded.id(),
+                new Cricketer(Cricketer.player(founded).withPreference(middle)), founded.age(),
+                founded.nationality(), founded.overseas(), founded.potential());
+        SquadPickController.Candidacy candidacy = SquadPickController.candidacy(
+                new Candidate(player, new PlayerCondition(0, 0, 1, 0, 2), true),
+                new Selection(List.of(0), List.of(0), 0), 0, 1, CricketLine.NONE, FOUR_DAY);
+        assertEquals("middle order", candidacy.prefers());
+        assertEquals("Strong preference for batting in the middle order", candidacy.prefersInFull());
+        List<String> labels = candidacy.slots().stream().map(SquadPickController.Slot::label).toList();
+        assertTrue(labels.contains("Bats 5 (preferred)") && labels.contains("Bats 7 (preferred)"), labels.toString());
+        assertTrue(labels.contains("Bats 4") && labels.contains("Bats 8"), labels.toString());
+    }
+
+    @Test
+    void aBatterWhoDoesNotMindWhereTheyBatHasNoPlacesMarked() {
+        LeaguePlayer founded = Worlds.founded().market().players().getFirst();
+        LeaguePlayer player = new LeaguePlayer(founded.id(),
+                new Cricketer(Cricketer.player(founded).withPreference(BattingPreference.NONE)), founded.age(),
+                founded.nationality(), founded.overseas(), founded.potential());
+        SquadPickController.Candidacy candidacy = SquadPickController.candidacy(
+                new Candidate(player, new PlayerCondition(0, 0, 1, 0, 2), true),
+                new Selection(List.of(0), List.of(0), 0), 0, 1, CricketLine.NONE, FOUR_DAY);
+        assertNull(candidacy.prefers());
+        assertTrue(candidacy.slots().stream().noneMatch(s -> s.label().contains("preferred")));
     }
 
     @Test

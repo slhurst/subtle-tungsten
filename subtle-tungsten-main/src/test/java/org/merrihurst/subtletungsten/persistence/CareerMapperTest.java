@@ -12,6 +12,7 @@ import org.merrihurst.career.squad.DressingRoom;
 import org.merrihurst.career.squad.PlayerCondition;
 import org.merrihurst.career.versus.Outcome;
 import org.merrihurst.subtletungsten.model.Dismissals;
+import org.merrihurst.subtletungsten.model.players.BattingPreference;
 import org.merrihurst.subtletungsten.league.cricket.records.Achievement;
 import org.merrihurst.subtletungsten.league.cricket.records.Feat;
 import org.merrihurst.subtletungsten.league.cricket.records.Matchups;
@@ -43,6 +44,7 @@ import tools.jackson.databind.node.ObjectNode;
 
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -96,6 +98,32 @@ class CareerMapperTest {
         assertTrue(json.contains("\"athlete\":{\"name\":\"" + first.name() + "\""), "no wrapper is written");
         LeaguePlayer read = CareerMapper.decode(CareerMapper.encode(career)).market().players().getFirst();
         assertEquals(Cricketer.player(first), Cricketer.player(read));
+    }
+
+    @Test
+    void wherePlayersPreferToBatReadsBackAsItWas() {
+        Career career = Worlds.founded();
+        Map<Integer, BattingPreference> before = preferences(career);
+        assertTrue(before.values().stream().anyMatch(p -> !p.none()), "a founded world's batters mind where they bat");
+        assertEquals(before, preferences(CareerMapper.decode(CareerMapper.encode(career))));
+    }
+
+    /**
+     * A career saved before preferences reads back with nobody minding where they bat, as nobody then did.
+     */
+    @Test
+    void aCareerSavedBeforePreferencesReadsBackWithNone() throws Exception {
+        StoredSnapshot snapshot = CareerMapper.encode(Worlds.founded());
+        String json = json(snapshot).replaceAll(",\"preference\":\\{[^}]*}", "");
+        assertFalse(json.contains("\"preference\""));
+        StoredSnapshot older = new StoredSnapshot(snapshot.season(), snapshot.week(), snapshot.seasonStart(),
+                snapshot.formatVersion(), gzip(json));
+        preferences(CareerMapper.decode(older)).values().forEach(p -> assertSame(BattingPreference.NONE, p));
+    }
+
+    private static Map<Integer, BattingPreference> preferences(Career career) {
+        return career.market().players().stream()
+                .collect(Collectors.toMap(LeaguePlayer::id, p -> Cricketer.player(p).preference()));
     }
 
     @Test

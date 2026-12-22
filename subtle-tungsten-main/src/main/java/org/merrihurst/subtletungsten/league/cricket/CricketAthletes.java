@@ -58,8 +58,10 @@ public final class CricketAthletes implements AthleteGenerator {
                 bowlingAttributes(bowling, role, bowls, category, random), role == PlayerRole.WICKETKEEPER, 0,
                 fielding(level, brief.age(), role == PlayerRole.WICKETKEEPER, random));
         // The finer attributes leave every overall rating and the keeping as they were, so the main ability the world
-        // reads for the potential is what it was before they existed
-        return new Cricketer(FinerAttributes.of(id, player));
+        // reads for the potential is what it was before they existed. The preference for where they bat goes by them,
+        // composure included, so it's derived once they're there
+        Player finer = FinerAttributes.of(id, player);
+        return new Cricketer(finer.withPreference(BattingPreferences.of(id, finer)));
     }
 
     @Override
