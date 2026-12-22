@@ -42,13 +42,16 @@ public final class Development {
     static final int GROWN_BY = 26;
 
     /**
-     * What no cricket at all does for a young player's growth, against a regular's 1.3: so a regular grows over three
-     * times as fast as one left out, and a half season's, which a year at an academy of the standard spending is
+     * What no cricket at all does for a young player's growth, against a full season's 1.2 and a regular's 1.3 with
+     * {@link #REGULAR_BONUS}: so a regular grows over three times as fast as one left out, and a half season's, which a year at an academy of the standard spending is
      * worth, does what it did before playing time counted for more for the young.
      */
     static final double YOUNG_UNPLAYED = 0.4;
 
-    /** What a full season's cricket adds to a young player's growth, above {@link #YOUNG_UNPLAYED}. */
+    /**
+     * What a full season's cricket adds to a young player's growth, above {@link #YOUNG_UNPLAYED} and before
+     * {@link #REGULAR_BONUS}.
+     */
     static final double YOUNG_PLAYED = 0.8;
 
     /**

@@ -115,7 +115,9 @@ class DevelopmentTest {
             assertTrue(now < before && before - now < 0.1, age + ": " + before + " to " + now);
             before = now;
         }
-        assertEquals(0.5, Development.youth((Development.YOUNG_UNTIL + Development.GROWN_BY + 1) / 2), 0.1);
+        assertEquals(1, Development.youth(Development.YOUNG_UNTIL - 3), 1e-9);
+        assertEquals(0.4, Development.youth(Development.YOUNG_UNTIL + 3), 1e-9);
+        assertEquals(0, Development.youth(Development.GROWN_BY + 3), 1e-9);
     }
 
     @Test

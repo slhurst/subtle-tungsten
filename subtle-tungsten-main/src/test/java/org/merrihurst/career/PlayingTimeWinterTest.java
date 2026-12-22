@@ -41,7 +41,7 @@ class PlayingTimeWinterTest {
         String satOutName = name(players, satOut);
         assertTrue(next.news().stream().anyMatch(n -> n.text().startsWith("Regular first-team action")
                 && n.text().contains(regularName + " (19, ability ")), next.news().toString());
-        assertTrue(next.news().stream().anyMatch(n -> n.text().startsWith("Some of your young players grew slowly")
+        assertTrue(next.news().stream().anyMatch(n -> n.text().startsWith("Some of your young players made few first-team appearances")
                 && n.text().contains(satOutName + " (19, 1 appearance)")), next.news().toString());
     }
 
