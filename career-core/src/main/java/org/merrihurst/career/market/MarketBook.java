@@ -583,7 +583,8 @@ public final class MarketBook {
         if (response.verdict() != Verdict.ACCEPT) {
             refuse(response.reason());
         }
-        if (wageBill(clubId) - replacing + adding > club(clubId).wageBudget()) {
+        // A club already over its budget may still agree terms that don't add to the bill
+        if (adding > replacing && wageBill(clubId) - replacing + adding > club(clubId).wageBudget()) {
             refuse("It would break the wage budget");
         }
     }
