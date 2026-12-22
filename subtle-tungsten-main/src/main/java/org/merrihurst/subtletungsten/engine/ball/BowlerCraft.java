@@ -76,7 +76,8 @@ public final class BowlerCraft {
      * their overall rating. Nothing for a seamer
      */
     static double flightEdge(BowlingAttributes bowling) {
-        return (bowling.flight() - bowling.overallRating()) * FLIGHT_WEIGHT;
+        int gap = bowling.flight() - bowling.overallRating();
+        return gap == 0 ? 0 : gap * FLIGHT_WEIGHT;
     }
 
     /**

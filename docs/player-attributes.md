@@ -141,7 +141,8 @@ by overall ratings. The static squads (`teams.sql`) have no detail: their bowler
 seeded by their id with a salt of its own, so nothing else of theirs changes:
 
 - A seamer leans towards swing or seam by a Gaussian gap (`DETAIL_SPREAD`, 8): swing `+lean` and seam `-lean`, so
-  their movement stays the average of the two. Their bounce has a Gaussian gap of its own.
+  their movement is the average of the two, unless either is clamped at 0 or 100 (the gaps are kept as the headline
+  moves, so this can happen as a player grows or declines). Their bounce has a Gaussian gap of its own.
 - A spinner's flight and variation each have a Gaussian gap.
 - Everyone's composure gap is `(1 - 2 * nature) * COMPOSURE_SPREAD`, from `Temperament`'s nature, as a batter's is: a
   player who keeps their head does with bat and ball.
