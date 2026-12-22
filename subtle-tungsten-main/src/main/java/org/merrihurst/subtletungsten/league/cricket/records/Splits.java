@@ -134,6 +134,7 @@ public record Splits(Map<Integer, List<Line>> byPlayer) {
     }
 
     /**
+     * @param fixtures the fixtures just played
      * @param results the fixtures' full results, by fixture id, whose figures have the innings they came from
      * @return these with the innings of the fixtures added
      */

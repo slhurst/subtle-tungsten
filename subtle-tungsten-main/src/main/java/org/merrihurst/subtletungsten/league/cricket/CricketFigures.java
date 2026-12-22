@@ -51,6 +51,7 @@ public record CricketFigures(int innings, int dismissals, int runs, int ballsFac
      * @param innings which innings of the match it was, from 1
      * @param balls   legal balls
      * @param runs    the runs conceded
+     * @param wickets the wickets they were credited with
      */
     public record Spell(int innings, int balls, int runs, int wickets) {
     }

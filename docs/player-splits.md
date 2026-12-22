@@ -63,7 +63,7 @@ figures, which the page says.
 
 `PlayerSplits` makes the page's part, shown by `partials/playerSplits` (cricket's own, so `CareerWordsTest` leaves its
 words alone): a fold for each format, the first open, with a table for each cut. A batting figure is a dash in a line
-without an innings, and a bowling one in a line without a ball bowled.
+without an innings, and a bowling one in a line without a ball bowled or a run conceded.
 
 ## Not yet
 

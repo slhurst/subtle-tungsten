@@ -34,7 +34,7 @@ final class PlayerSplits {
 
     /**
      * One line of splits. A batting figure is a dash in a line without an innings, and a bowling one in a line without
-     * a ball bowled, so that a line of only one says nothing of the other.
+     * a ball bowled or a run conceded, so that a line of only one says nothing of the other.
      */
     record Row(String label, String batted, String notOut, String runs, String highScore, String average,
                String strikeRate, String overs, String conceded, String wickets, String bowlingAverage,
@@ -68,7 +68,8 @@ final class PlayerSplits {
 
     static Row row(String label, Splits.Line l) {
         boolean batted = l.innings() > 0;
-        boolean bowled = l.ballsBowled() > 0;
+        // A spell of only wides and no-balls has no legal ball but still has runs to show
+        boolean bowled = l.ballsBowled() > 0 || l.runsConceded() > 0;
         return new Row(label,
                 batted ? String.valueOf(l.innings()) : "-",
                 batted ? String.valueOf(l.innings() - l.dismissals()) : "-",
