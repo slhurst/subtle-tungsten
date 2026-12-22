@@ -35,7 +35,7 @@ class InningsSimulatorDetailedDeterminismTest {
 
     @Test
     void testInningsAreTheSameEveryTime() throws ExecutionException, InterruptedException {
-        assertResults(MatchType.TEST, 332.79, 99.73, 533, 117, 60.071);
+        assertResults(MatchType.TEST, 334.65, 99.72, 546, 122, 59.888);
     }
 
     @Test

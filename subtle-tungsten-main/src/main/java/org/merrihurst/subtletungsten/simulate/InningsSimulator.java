@@ -246,8 +246,9 @@ public class InningsSimulator {
         Team battingTeam = play.battingTeam();
         OverCalculator overCalculator = play.overCalculator();
         PitchSurface surface = play.surface();
-        // Both sides are captained by the same rules
-        Captain captain = RulebookCaptain.followingTheInnings();
+        // Both sides are captained by the same rules, which in the neutral mode take the new ball as calibrated
+        Captain captain = pitches == null ? RulebookCaptain.followingTheInnings().asCalibrated()
+                : RulebookCaptain.followingTheInnings();
         InningsCalculator inningsCalculator = new InningsCalculator(overCalculator)
                 .at(new GroundEffect(boundary))
                 .playing(category);

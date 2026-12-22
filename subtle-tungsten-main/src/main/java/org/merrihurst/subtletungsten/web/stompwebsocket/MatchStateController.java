@@ -132,6 +132,15 @@ public class MatchStateController {
     }
 
     /**
+     * Takes a new ball for the user's side, from the next over.
+     */
+    @MessageMapping("/newBall")
+    @SendToUser(destinations = "/queue/state", broadcast = false)
+    public MatchState newBall(@Payload MatchAction action, SimpMessageHeaderAccessor headers) {
+        return handle(headers, action, new MatchCommand.TakeNewBall());
+    }
+
+    /**
      * Declares the user's innings closed.
      */
     @MessageMapping("/declare")

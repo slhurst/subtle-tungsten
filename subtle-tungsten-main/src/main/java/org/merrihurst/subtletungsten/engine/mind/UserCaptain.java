@@ -33,6 +33,7 @@ import java.util.function.Function;
  *     <li>{@link #review} asks the user whenever the side has a review left, so the over stops with
  *     {@code OverOutcome.NeedsReview}. With none left it declines there and then.</li>
  *     <li>{@link #declare(Match, Team)} never declares: the user declares when they choose.</li>
+ *     <li>{@link #takeNewBall} keeps the old ball until the user takes a new one, which the innings keeps.</li>
  * </ul>
  * The user's other decisions come with their requests rather than from a captain, so the rest only advise or follow
  * the rules the engine applies to both sides. Auto-mode has a {@link RulebookCaptain} make the decision play is
@@ -54,7 +55,7 @@ public final class UserCaptain implements Captain {
 
     /**
      * @param adviser whose choice of bowler and of whether to bat first is offered to the user as a suggestion, and
-     *                who decides the new ball, as the user doesn't
+     *                who works out the ball in use from the user's new-ball calls
      */
     public UserCaptain(Captain adviser) {
         this.adviser = Objects.requireNonNull(adviser, "adviser");
@@ -154,8 +155,9 @@ public final class UserCaptain implements Captain {
     }
 
     /**
-     * The new ball is taken by the same rule whichever side is bowling, as the user isn't asked, so their captain's
-     * tactics count, as the adviser's own would.
+     * The user takes their side's new balls themselves, between overs, and the innings keeps their calls (see
+     * {@link Innings#getNewBallCalls()}), which the adviser goes by. An innings saved before the user made their own
+     * has them made by the adviser's rule, as they always were, so there their captain's tactics count.
      */
     @Override
     public NewBallRule.BallInUse takeNewBall(Innings innings) {

@@ -69,6 +69,13 @@ public class Innings {
     private final List<FieldChange> fieldChanges = new ArrayList<>();
     private final Map<Player, FieldSetting> keptFields = new HashMap<>();
     private final Set<Player> unfit = new HashSet<>();
+    /**
+     * The overs after which the side bowling took a new ball, if it makes its own calls, as the user's side does, or
+     * {@code null} if the engine's rule makes them, as for the computer's side.
+     */
+    private List<Integer> newBallsTaken;
+    /** How many overs the side bowling makes its own calls for, if it makes any: every one, unless it's a copy. */
+    private int newBallCallsThrough = Integer.MAX_VALUE;
     /** The fielding side's players outside its XI who may field for one who's hurt, in the order they'd come on. */
     private List<Player> substitutes = List.of();
     /*
@@ -119,10 +126,22 @@ public class Innings {
      * @param fieldChanges the fields set, in the order of the balls they were set before
      * @param keptFields the fields kept for bowlers
      * @param unfit      the bowlers who can't bowl in it, as {@link #getUnfit()}
+     * @param newBalls   the overs after which the side bowling took a new ball, if it makes its own calls (see
+     *                   {@link #chooseNewBalls()}), or {@code null} if the engine's rule makes them
      */
     public record State(List<Over> overs, PartOver partOver, InningsStatus status, boolean declared, Integer runsToWin,
                         int maxOvers, Map<Player, BattingAggression> aggression, List<FieldChange> fieldChanges,
-                        Map<Player, FieldSetting> keptFields, Set<Player> unfit) {
+                        Map<Player, FieldSetting> keptFields, Set<Player> unfit, List<Integer> newBalls) {
+        /**
+         * The state of an innings whose new balls the engine's rule takes.
+         */
+        public State(List<Over> overs, PartOver partOver, InningsStatus status, boolean declared, Integer runsToWin,
+                     int maxOvers, Map<Player, BattingAggression> aggression, List<FieldChange> fieldChanges,
+                     Map<Player, FieldSetting> keptFields, Set<Player> unfit) {
+            this(overs, partOver, status, declared, runsToWin, maxOvers, aggression, fieldChanges, keptFields, unfit,
+                    null);
+        }
+
         /**
          * The state of an innings in which nobody has been hurt.
          */
@@ -145,6 +164,10 @@ public class Innings {
             fieldChanges = List.copyOf(fieldChanges);
             keptFields = Map.copyOf(keptFields);
             unfit = Set.copyOf(unfit);
+            if (newBalls != null) {
+                // Checks them as the calls would
+                newBalls = new NewBallCalls(newBalls, overs.size()).takenAfter();
+            }
             for (int i = 1; i < fieldChanges.size(); i++) {
                 if (fieldChanges.get(i).ball() <= fieldChanges.get(i - 1).ball()) {
                     throw new IllegalArgumentException("Field changes must be in the order of their balls");
@@ -187,6 +210,9 @@ public class Innings {
         innings.fieldChanges.addAll(state.fieldChanges());
         innings.keptFields.putAll(state.keptFields());
         innings.unfit.addAll(state.unfit());
+        if (state.newBalls() != null) {
+            innings.newBallsTaken = new ArrayList<>(state.newBalls());
+        }
         innings.extractRunsAndWickets();
         return innings;
     }
@@ -352,10 +378,14 @@ public class Innings {
         int balls = earlier.stream().mapToInt(o -> o.ballResults().size()).sum()
                 + (part == null ? 0 : part.balls().size());
         InningsStatus then = exact ? status : overCount == 0 && part == null ? NEW : IN_PROGRESS;
-        return restore(bowlingTeam, startingTeam, shouldDeclare, matchType, new State(earlier, part, then,
+        Innings copy = restore(bowlingTeam, startingTeam, shouldDeclare, matchType, new State(earlier, part, then,
                 exact && declared, runsToWin, getMaxOvers(), aggression,
-                fieldChanges.stream().filter(c -> exact || c.ball() <= balls).toList(), keptFields, unfit))
+                fieldChanges.stream().filter(c -> exact || c.ball() <= balls).toList(), keptFields, unfit,
+                newBallsTaken == null ? null : newBallsTaken.stream().filter(o -> o <= overCount).toList()))
                 .withSubstitutes(substitutes);
+        // The copy is played on by the computer, whose rule takes the new balls from here, as its captain declares
+        copy.newBallCallsThrough = Math.min(newBallCallsThrough, overCount);
+        return copy;
     }
 
     /**
@@ -839,6 +869,47 @@ public class Innings {
 
     public void forgetField(Player bowler) {
         keptFields.remove(bowler);
+    }
+
+    /**
+     * Has the side bowling make its own new-ball calls, as the user's side does, rather than the engine's rule: it
+     * keeps the old ball until it {@linkplain #takeNewBall() takes} a new one. Only a multi-day match has a new ball
+     * to take, but it does no harm in another.
+     *
+     * @return this innings
+     */
+    public Innings chooseNewBalls() {
+        if (newBallsTaken == null) {
+            newBallsTaken = new ArrayList<>();
+        }
+        return this;
+    }
+
+    /**
+     * @return the new-ball calls the side bowling has made for itself, or {@code null} if the engine's rule makes them
+     */
+    public NewBallCalls getNewBallCalls() {
+        return newBallsTaken == null ? null
+                : new NewBallCalls(newBallsTaken, Math.min(newBallCallsThrough, overs.size()));
+    }
+
+    /**
+     * The side bowling, which makes its own calls, takes a new ball for the next over. The caller checks that one is
+     * due, as only the engine knows how old the ball is.
+     */
+    public void takeNewBall() {
+        if (newBallsTaken == null) {
+            throw new IllegalStateException("The engine's rule takes this side's new balls");
+        }
+        if (partOver != null) {
+            throw new IllegalStateException("A new ball is only taken between overs");
+        }
+        if (overs.isEmpty()) {
+            throw new IllegalStateException("The innings has a new ball already");
+        }
+        if (newBallsTaken.isEmpty() || newBallsTaken.getLast() != overs.size()) {
+            newBallsTaken.add(overs.size());
+        }
     }
 
     /**

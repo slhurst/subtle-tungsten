@@ -35,6 +35,9 @@ ball calculator profiles.
   (`BasedOnPreviousSpellBowlerChooser`, `SituationalBattingApproachChooser`, `BattingOrderCaptain`, `ReviewRule`,
   `DeclarationRule`, `TossChooser`, `NewBallRule`, `FieldChooser`). Where to aim is the bowler's own decision (`PlayerMind.plan`, by `TargetChooser`, which sets batters up with `SetUps`), whether the batter reads a set-up their own (`PlayerMind.readSetUp`, by `SetUpReader`), and how to play the field
   the batter's (`PlayerMind.read`, by `FieldReader`, judged against the standard field so that it changes nothing).
+  The user takes their own side's new balls in a multi-day match, which the innings keeps (`Innings.getNewBallCalls`),
+  and `RulebookCaptain.takeNewBall` follows those calls where a side made them; a new ball's wear beyond the seamers'
+  help is `engine.ball.BallWear` (`docs/new-ball.md`).
   `UserCaptain` answers `Decision.AskUser` for what the user
   decides (and leaves the field as the user set it), and takes a `RulebookCaptain`'s advice for the rest. A `PlayerMind` holds what one player perceives
   (intent, batter state, fatigue, pressure, and in a career the nerves and confidence they bring to the match);

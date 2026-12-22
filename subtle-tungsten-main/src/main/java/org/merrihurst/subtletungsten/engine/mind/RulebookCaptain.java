@@ -52,20 +52,26 @@ public class RulebookCaptain implements Captain {
 
     /** How well each side's captain is to play, which a difficulty other than normal changes. */
     private final Function<Team, Difficulty> difficulty;
+    /**
+     * Whether the ball's wear counts (see {@code BallWear}), so that the captain weighs the spinners when taking a new
+     * ball. It doesn't as the engine was calibrated.
+     */
+    private final boolean wearCounts;
 
     /**
      * A captain who keeps nothing between decisions, so can be shared by every match, as the app's is.
      */
     @Autowired
     public RulebookCaptain() {
-        this(new BasedOnPreviousSpellBowlerChooser(), null, _ -> Difficulty.NORMAL);
+        this(new BasedOnPreviousSpellBowlerChooser(), null, _ -> Difficulty.NORMAL, true);
     }
 
     private RulebookCaptain(BasedOnPreviousSpellBowlerChooser bowlerChooser, NewBallRule.Following newBall,
-                            Function<Team, Difficulty> difficulty) {
+                            Function<Team, Difficulty> difficulty, boolean wearCounts) {
         this.bowlerChooser = bowlerChooser;
         this.newBall = newBall;
         this.difficulty = difficulty;
+        this.wearCounts = wearCounts;
     }
 
     /**
@@ -75,7 +81,15 @@ public class RulebookCaptain implements Captain {
      */
     public static RulebookCaptain followingTheInnings() {
         return new RulebookCaptain(new BasedOnPreviousSpellBowlerChooser(new Workload.Following()),
-                new NewBallRule.Following(), _ -> Difficulty.NORMAL);
+                new NewBallRule.Following(), _ -> Difficulty.NORMAL, true);
+    }
+
+    /**
+     * @return this captain, taking the new ball as the engine was calibrated, when the ball's wear didn't count (see
+     * {@code InningsCalculator.asCalibrated}): by the wickets alone, as spinners there don't mind how old the ball is
+     */
+    public RulebookCaptain asCalibrated() {
+        return new RulebookCaptain(bowlerChooser, newBall, difficulty, false);
     }
 
     @Override
@@ -88,7 +102,7 @@ public class RulebookCaptain implements Captain {
      * @return this captain, playing each side as well as its level says
      */
     public RulebookCaptain judging(Function<Team, Difficulty> levels) {
-        return new RulebookCaptain(bowlerChooser, newBall, levels);
+        return new RulebookCaptain(bowlerChooser, newBall, levels, wearCounts);
     }
 
     private boolean misses(Team side, Captaincy.Call call, Innings innings, PartOver current) {
@@ -118,8 +132,11 @@ public class RulebookCaptain implements Captain {
     @Override
     public Player chooseBowler(Innings innings, MatchStage stage) {
         Team side = innings.getBowlingTeam();
+        // The ball the side will bowl with, as its captain or the user has taken it, so that the chooser doesn't
+        // open with seam to a new ball that was never taken
+        int ballAge = takeNewBall(innings).age();
         Player chosen = bowlerChooser.choose(side, innings.getOvers(), innings.getMaxOversPerBowler(), stage,
-                innings.battersAtTheCrease(), innings.getUnfit());
+                innings.battersAtTheCrease(), innings.getUnfit(), ballAge);
         if (!misses(side, Captaincy.Call.BOWLER, innings, null)) {
             return chosen;
         }
@@ -127,7 +144,7 @@ public class RulebookCaptain implements Captain {
         Set<Player> passedOver = new HashSet<>(innings.getUnfit());
         passedOver.add(chosen);
         return bowlerChooser.choose(side, innings.getOvers(), innings.getMaxOversPerBowler(), stage,
-                innings.battersAtTheCrease(), passedOver);
+                innings.battersAtTheCrease(), passedOver, ballAge);
     }
 
     @Override
@@ -229,12 +246,13 @@ public class RulebookCaptain implements Captain {
 
     /**
      * Takes the new ball by {@link NewBallRule}, which the captain of the side bowling can miss once one is due (see
-     * {@link NewBallRule.Judgement}).
+     * {@link NewBallRule.Judgement}), except where the side has made its own calls, as the user's does.
      */
     @Override
     public NewBallRule.BallInUse takeNewBall(Innings innings) {
         NewBallRule.Judgement judgement = judgingTheNewBall(innings);
-        return newBall == null ? NewBallRule.ballFor(innings, judgement) : newBall.ballFor(innings, judgement);
+        return newBall == null ? NewBallRule.ballFor(innings, judgement, wearCounts)
+                : newBall.ballFor(innings, judgement, wearCounts);
     }
 
     /**
