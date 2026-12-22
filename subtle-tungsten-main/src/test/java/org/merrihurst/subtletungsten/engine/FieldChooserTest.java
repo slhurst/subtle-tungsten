@@ -199,6 +199,16 @@ class FieldChooserTest {
     }
 
     @Test
+    void doesNotGiveUpOnALateChaseTheBattersAreStillGoingFor() {
+        Innings chase = after(MatchType.TEST, 40);
+        chase.setRunsToWin(chase.getRuns() + FieldChooser.OUT_OF_REACH);
+        Player striker = newcomer();
+        chase.setAggression(striker, BattingAggression.ATTACK);
+        assertEquals(FieldPreset.DEFENSIVE, choose(chase,
+                over(chase, seamer, striker, FieldChooser.SET_IN_MULTI_DAY), new MatchStage(0.9, false), OLD_BALL));
+    }
+
+    @Test
     void crowdsASideBlockingOnTheLastDay() {
         Innings test = after(MatchType.TEST, 100);
         test.setMaxOvers(100 + MatchType.TEST.getOversPerDay() + 1);
