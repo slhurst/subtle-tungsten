@@ -13,6 +13,8 @@ import org.merrihurst.subtletungsten.league.cricket.InningsScore;
 import org.merrihurst.career.versus.Outcome;
 import org.merrihurst.subtletungsten.league.cricket.SideScore;
 import org.merrihurst.subtletungsten.model.pitch.PitchType;
+import org.merrihurst.subtletungsten.league.cricket.rules.Rule;
+import org.merrihurst.subtletungsten.league.cricket.rules.SeasonRules;
 
 import java.util.List;
 import java.util.Optional;
@@ -64,6 +66,15 @@ class PitchInspectorTest {
                 result(Outcome.HOME_WIN, 1, innings(120, 10)), PitchType.DUSTBOWL, 0));
         assertEquals(Optional.empty(), PitchInspector.inspect(fixture(CricketFormats.T20),
                 result(Outcome.HOME_WIN, 1), PitchType.DUSTBOWL, 0));
+    }
+
+    @Test
+    void theLeaguesRulesSayHowManyPointsAPoorPitchCosts() {
+        SeasonRules harsh = SeasonRules.STANDARD.with(Rule.PITCH_PENALTY, 12);
+        assertEquals(12, PitchInspector.inspect(fixture(CricketFormats.FOUR_DAY), result(Outcome.HOME_WIN, 2),
+                PitchType.GREEN_SEAMER, 0, harsh).orElseThrow().points());
+        assertEquals(6, PitchInspector.inspect(fixture(CricketFormats.T20),
+                result(Outcome.HOME_WIN, 1, innings(80, 10)), PitchType.ROAD, 1, harsh).orElseThrow().points());
     }
 
     @Test

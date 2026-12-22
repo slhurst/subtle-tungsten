@@ -136,6 +136,10 @@ ball calculator profiles.
   they confirm on its team sheet, which starts from the selectors' side or their last side in the format
   (`SquadDesk.sheet`, `Desk.lastSides`; `docs/league.md`, "The user's team sheet"). The user's club's choices go through `choices.ClubChoices` (`UserClubChoices`, falling back to `ComputerChoices`), and `Career.userClubs()` is the set of clubs the computer's market and renewals
   leave alone because the user does their own business. Careers are saved by `CareerRepository` and `SqliteCareerStore`.
+- The League changes a rule now and then over a winter (`league.cricket.rules`, `docs/rule-changes.md`): the overseas
+  limit, the pitch inspector's points, a draw's points or a format's rounds. Only the changes are kept (`Rulebook`, a
+  slot); a season's `SeasonRules` follow from them, and a seam whose answer they change has a `forSeason(Career)` (on
+  `LineUp`, `PointsRule` and `CompetitionStructure`) that the core calls and cricket's answers.
 - The press (`league.cricket.Press` and `league.cricket.SeasonWriteUp`, `docs/press.md`) previews the user's side's next fixture,
   reacts to its results in the news and reviews a finished season. It only words what the career already holds, draws
   nothing and saves nothing but the news.

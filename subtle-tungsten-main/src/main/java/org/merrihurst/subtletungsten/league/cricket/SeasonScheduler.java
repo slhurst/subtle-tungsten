@@ -9,10 +9,12 @@ import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 
 import java.util.*;
+import java.util.function.ToIntFunction;
 import java.util.random.RandomGenerator;
 
 /**
- * Draws up a season's league fixtures: in each division every pair of clubs meets once in each format.
+ * Draws up a season's league fixtures: in each division every pair of clubs meets once in each format, unless the
+ * League has cut a format's rounds.
  * <p>
  * Between a pair, the home side alternates between formats (the four-day and T20 matches are at one ground, the 50-over
  * match at the other) and from one season to the next. Each club's home matches are balanced too, which comes first when
@@ -41,6 +43,20 @@ public class SeasonScheduler {
      */
     public List<Fixture> schedule(int season, Map<Division, List<Integer>> divisions, List<Rivalry> rivalries,
                                   List<Fixture> previousSeason, long firstFixtureId, RandomGenerator random) {
+        return schedule(season, divisions, rivalries, previousSeason, firstFixtureId, random, _ -> Integer.MAX_VALUE);
+    }
+
+    /**
+     * As {@link #schedule(int, Map, List, List, long, RandomGenerator)}, playing no more than so many rounds of each
+     * format, as the League may rule ({@code docs/rule-changes.md}). The rounds are drawn up and given their weeks as
+     * they would be in full, and those past the limit left out, so a limit no smaller than a division's rounds changes
+     * nothing, and each format's derbies keep their holiday weekends.
+     *
+     * @param rounds the most rounds of each format a division plays
+     */
+    public List<Fixture> schedule(int season, Map<Division, List<Integer>> divisions, List<Rivalry> rivalries,
+                                  List<Fixture> previousSeason, long firstFixtureId, RandomGenerator random,
+                                  ToIntFunction<CompetitionFormat> rounds) {
         // The four-day match's home side last season, which the other formats' follow from.
         Map<Pair, Integer> lastHome = new HashMap<>();
         for (Fixture fixture : previousSeason) {
@@ -62,7 +78,7 @@ public class SeasonScheduler {
             }
             Map<Pair, Integer> homes = balancedHomes(clubs, lastHome, random);
             for (CompetitionFormat format : CricketFormats.ALL) {
-                drafts.addAll(rounds(division, format, clubs, homes, rivalries, random));
+                drafts.addAll(rounds(division, format, clubs, homes, rivalries, random, rounds.applyAsInt(format)));
             }
         }
 
@@ -76,7 +92,8 @@ public class SeasonScheduler {
     }
 
     private static List<Draft> rounds(Division division, CompetitionFormat format, List<Integer> clubs,
-                                      Map<Pair, Integer> homes, List<Rivalry> rivalries, RandomGenerator random) {
+                                      Map<Pair, Integer> homes, List<Rivalry> rivalries, RandomGenerator random,
+                                      int most) {
         List<List<Pair>> rounds = circle(shuffled(clubs, random));
         Collections.shuffle(rounds, random);
         List<Integer> weeks = CricketCalendar.leagueWeeks(format, division.professional());
@@ -90,7 +107,7 @@ public class SeasonScheduler {
         List<Integer> otherWeeks = weeks.stream().filter(week -> !holidays.contains(week)).toList();
 
         List<Draft> drafts = new ArrayList<>();
-        for (int i = 0; i < rounds.size(); i++) {
+        for (int i = 0; i < Math.min(rounds.size(), most); i++) {
             boolean holiday = i < onHolidays;
             List<Pair> round = holiday ? rounds.get(i) : rest.get(i - onHolidays);
             int week = holiday ? holidays.get(i) : otherWeeks.get(i - onHolidays);

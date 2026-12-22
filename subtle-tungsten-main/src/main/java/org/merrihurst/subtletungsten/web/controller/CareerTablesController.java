@@ -22,6 +22,9 @@ import org.merrihurst.career.world.ClubIds;
 import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.league.cricket.PointsSystem;
+import org.merrihurst.subtletungsten.league.cricket.rules.RuleChange;
+import org.merrihurst.subtletungsten.league.cricket.rules.Rulebook;
+import org.merrihurst.subtletungsten.league.cricket.rules.SeasonRules;
 import org.merrihurst.subtletungsten.league.cricket.PromotionRelegation;
 import org.merrihurst.subtletungsten.league.cricket.SeasonDays;
 import org.merrihurst.subtletungsten.repository.ClubRepository;
@@ -130,12 +133,23 @@ public class CareerTablesController {
      * @param format     the label of the format whose table is shown, or null for the whole table
      * @param formatQuery what keeps the format when another division is chosen, or blank for the whole table
      * @param formatPrize what topping a format's table is worth, or null where nobody is paid for it
+     * @param rules      the League's rules for the season, in sentences
+     * @param ruleChanges the changes the League has made to them, the latest first
      */
     record TablesPage(CareerPages.Menu menu, String title, List<Row> rows, List<StatBook.Column> columns,
                       String tieBreaks, List<Choice> categories,
                       List<Choice> divisions, List<Scoring> scoring, List<Prize> prizes, String promotionPrize,
                       boolean tabbed, boolean paid, PositionChart chart, List<FormatChoice> formats, boolean byFormat,
-                      String format, String formatQuery, String formatPrize) {
+                      String format, String formatQuery, String formatPrize, List<String> rules,
+                      List<RuleChangeView> ruleChanges) {
+    }
+
+    /**
+     * A change the League made to its rules, as the tables page lists it.
+     *
+     * @param current whether it came in this season
+     */
+    public record RuleChangeView(int season, String change, boolean current) {
     }
 
     @GetMapping("/career/tables")
@@ -178,16 +192,27 @@ public class CareerTablesController {
                 .map(c -> CountyPyramid.PYRAMID.of(c).getFirst())
                 .map(d -> new Choice(d.name(), d.category() == Category.MEN ? "Men's" : "Women's",
                         d.category() == shown.category())).toList();
+        SeasonRules rules = SeasonRules.of(career);
         // The women's sides aren't paid prize money until the women's money is kept
         return PageModel.view("careerTables", new TablesPage(CareerPages.menu(CareerPages.Page.TABLES, whole),
                 shown.label(), rows, career.sport().table().columns(), career.sport().table().tieBreaks(),
                 categories, CountyPyramid.PYRAMID.of(shown.category()).stream()
-                .map(d -> new Choice(d.name(), d.label(), d == shown)).toList(), scoring(PointsSystem.STANDARD),
+                .map(d -> new Choice(d.name(), d.label(), d == shown)).toList(), scoring(rules.points(PointsSystem.STANDARD)),
                 women ? List.of() : prizes(shown, rows.size()),
                 women || PrizeMoney.promotion(shown) == 0 ? null : PrizeMoney.pounds(PrizeMoney.promotion(shown)),
                 !categories.isEmpty(), !women, chart, formatChoices(shown, played, format), !played.isEmpty(),
                 format == null ? null : format.traits().label(), format == null ? "" : "&format=" + format.name(),
-                played.isEmpty() ? null : PrizeMoney.pounds(PrizeMoney.formatWinner(shown))));
+                played.isEmpty() ? null : PrizeMoney.pounds(PrizeMoney.formatWinner(shown)),
+                rules.describe(), ruleChanges(career)));
+    }
+
+    static List<RuleChangeView> ruleChanges(Career career) {
+        return career.extension(Rulebook.EXTENSION).madeBy(career.season()).stream()
+                .map(c -> new RuleChangeView(c.season(), sentence(c), c.season() == career.season())).toList();
+    }
+
+    private static String sentence(RuleChange change) {
+        return SeasonRules.capitalised(change.describe()) + ".";
     }
 
     /**

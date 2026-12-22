@@ -28,6 +28,7 @@ import org.merrihurst.subtletungsten.league.cricket.OwnMatches;
 import org.merrihurst.subtletungsten.league.cricket.Role;
 import org.merrihurst.subtletungsten.league.cricket.SeasonDays;
 import org.merrihurst.subtletungsten.league.cricket.SquadSelector;
+import org.merrihurst.subtletungsten.league.cricket.rules.SeasonRules;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
 import org.merrihurst.subtletungsten.model.players.BattingPreference;
 import org.merrihurst.subtletungsten.model.players.BattingRole;
@@ -269,7 +270,7 @@ public class SquadPickController {
                 candidates, sheet.saved(), sheet.from() == Desk.Start.SELECTORS,
                 sheet.from() == Desk.Start.LAST_SIDE, sheet.lastSideKnown(), sheet.changes(), !sheet.changes().isEmpty(), sheet.note(),
                 squad.lapsed(career, fixture, roster).orElse(null), playable,
-                SquadSelector.MAX_OVERSEAS, Outlook.of(conditions.type(), conditions.weather(), conditions.surface()),
+                SeasonRules.of(career).maxOverseas(), Outlook.of(conditions.type(), conditions.weather(), conditions.surface()),
                 message, derby(career, new Clubs(clubs, career), fixture, roster),
                 clubCaptain.map(p -> clubCaptainNote(p, shown)).orElse(null), ratings.batting(),
                 ratings.battingTitle(), ratings.bowling(), ratings.bowlingTitle(),

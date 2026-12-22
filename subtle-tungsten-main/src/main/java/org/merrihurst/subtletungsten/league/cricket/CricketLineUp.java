@@ -8,6 +8,7 @@ import org.merrihurst.career.model.LeaguePlayer;
 import org.merrihurst.career.squad.Candidate;
 import org.merrihurst.career.squad.LineUp;
 import org.merrihurst.career.squad.Selection;
+import org.merrihurst.subtletungsten.league.cricket.rules.SeasonRules;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Squad;
 import org.merrihurst.subtletungsten.model.players.Team;
@@ -23,7 +24,8 @@ import java.util.stream.Collectors;
 
 /**
  * Cricket's {@link LineUp}: the {@link SquadSelector}'s XI, and what a {@link Selection} becomes when the match
- * engine plays it. It holds nothing, so one serves every career.
+ * engine plays it. It holds only the season's limit of overseas players, so one serves every career whose season has
+ * the standard limit, and {@link #forSeason} gives the others theirs.
  */
 @Component
 public final class CricketLineUp implements LineUp {
@@ -31,9 +33,28 @@ public final class CricketLineUp implements LineUp {
     /** For tests and for callers outside Spring, which has its own; it holds nothing, so either serves. */
     public static final CricketLineUp INSTANCE = new CricketLineUp();
 
+    private final int maxOverseas;
+
+    public CricketLineUp() {
+        this(SquadSelector.MAX_OVERSEAS);
+    }
+
+    private CricketLineUp(int maxOverseas) {
+        this.maxOverseas = maxOverseas;
+    }
+
+    /**
+     * The line-up under the League's limit of overseas players for the career's season.
+     */
+    @Override
+    public LineUp forSeason(Career career) {
+        int limit = SeasonRules.of(career).maxOverseas();
+        return limit == maxOverseas ? this : new CricketLineUp(limit);
+    }
+
     @Override
     public Selection select(List<Candidate> roster, Fixture fixture) {
-        return SquadSelector.select(roster, fixture);
+        return SquadSelector.select(roster, fixture, maxOverseas);
     }
 
     @Override
@@ -71,8 +92,8 @@ public final class CricketLineUp implements LineUp {
     @Override
     public Optional<String> refusal(Selection selection, Map<Integer, Candidate> players) {
         if (selection.xi().stream().filter(id -> players.get(id).player().overseas()).count()
-                > SquadSelector.MAX_OVERSEAS) {
-            return Optional.of("An XI has at most " + SquadSelector.MAX_OVERSEAS + " overseas players");
+                > maxOverseas) {
+            return Optional.of("An XI has at most " + maxOverseas + " overseas players");
         }
         if (selection.specialistId() == null) {
             return Optional.of("An XI needs a wicketkeeper");

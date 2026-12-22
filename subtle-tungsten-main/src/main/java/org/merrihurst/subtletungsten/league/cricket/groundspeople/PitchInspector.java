@@ -8,6 +8,7 @@ import org.merrihurst.career.versus.Sides;
 import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.league.cricket.InningsScore;
 import org.merrihurst.subtletungsten.league.cricket.ScoreSummary;
+import org.merrihurst.subtletungsten.league.cricket.rules.SeasonRules;
 import org.merrihurst.subtletungsten.model.pitch.PitchType;
 
 import java.util.Optional;
@@ -16,7 +17,8 @@ import java.util.Optional;
  * The League's pitch inspector, who stops the pitch a club asks for being a free advantage. A league fixture on a
  * pitch made for one sort of cricket is looked at when it was over too soon: a four-day match won inside two days, or
  * a limited-overs match whose first innings was bowled out cheaply. The home club is then docked points, twice as
- * many for a second offence in the season.
+ * many for a second offence in the season. How many points is the League's to rule ({@link SeasonRules#pitchPenalty}),
+ * and these constants are what it starts with.
  * <p>
  * The inspector reads only the scorecard and the pitch, so draws nothing. A balanced pitch is never marked down,
  * however the cricket went, and nor is a cup tie, which has no table to dock.
@@ -46,10 +48,18 @@ public final class PitchInspector {
      */
     public static Optional<PointsDeduction> inspect(Fixture fixture, FixtureResult result, PitchType pitch,
                                                     int offences) {
+        return inspect(fixture, result, pitch, offences, SeasonRules.STANDARD);
+    }
+
+    /**
+     * As {@link #inspect(Fixture, FixtureResult, PitchType, int)}, docking what the season's rules say.
+     */
+    public static Optional<PointsDeduction> inspect(Fixture fixture, FixtureResult result, PitchType pitch,
+                                                    int offences, SeasonRules rules) {
         if (fixture.isCup() || pitch == PitchType.BALANCED || !tooQuick(fixture.format(), result)) {
             return Optional.empty();
         }
-        int points = CricketFormats.FOUR_DAY.equals(fixture.format()) ? FOUR_DAY_POINTS : LIMITED_OVERS_POINTS;
+        int points = rules.pitchPenalty(fixture.format());
         return Optional.of(new PointsDeduction(Sides.home(fixture), offences > 0 ? 2 * points : points, REASON));
     }
 

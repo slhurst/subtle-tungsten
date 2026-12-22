@@ -25,6 +25,14 @@ public interface LineUp {
     Selection select(List<Candidate> roster, Fixture fixture);
 
     /**
+     * @return the rule as the career's season has it: itself, unless the sport's governing body changes whom a side may
+     * field between seasons, as cricket's may its limit of overseas players ({@code docs/rule-changes.md})
+     */
+    default LineUp forSeason(Career career) {
+        return this;
+    }
+
+    /**
      * @return how many players a side fields, each of them different, which a side the user picks must have
      */
     int size();
