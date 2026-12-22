@@ -20,6 +20,7 @@
                     <dt class="col-6 col-sm-3">Ability</dt><dd class="col-6 col-sm-9">{{ability}} ({{#summary}}{{^-first}}, {{/-first}}{{.}}{{/summary}})</dd>
                     <dt class="col-6 col-sm-3">Potential</dt><dd class="col-6 col-sm-9">{{potential}} <span class="small text-body-secondary" title="Players grow towards it, but some fall short and a few go past it">(an estimate)</span></dd>
                     <dt class="col-6 col-sm-3">Career stage</dt><dd class="col-6 col-sm-9">{{stage}}</dd>
+                    {{#preference}}<dt class="col-6 col-sm-3">Place in the order</dt><dd class="col-6 col-sm-9" id="preference">{{preference}}</dd>{{/preference}}
                     {{#player}}
                     <dt class="col-6 col-sm-3">Contract</dt><dd class="col-6 col-sm-9">{{contract}}</dd>
                     <dt class="col-6 col-sm-3">Form</dt><dd class="col-6 col-sm-9">{{form}}</dd>
@@ -38,9 +39,16 @@
                 {{#-first}}<section class="card" aria-labelledby="figuresTitle">
             <div class="card-body p-4">
                 <h2 id="figuresTitle" class="h5">Career figures</h2>
-                <div class="table-responsive"><table class="table table-sm" id="figures"><thead><tr><th>Competition</th><th class="text-end">M</th>{{#figureColumns}}<th class="text-end">{{#abbreviated}}<abbr title="{{title}}">{{heading}}</abbr>{{/abbreviated}}{{^abbreviated}}{{heading}}{{/abbreviated}}</th>{{/figureColumns}}</tr></thead><tbody>{{/-first}}
+                <div class="table-responsive"><table class="table table-sm" id="figures"><thead><tr><th>Format</th><th class="text-end">M</th>{{#figureColumns}}<th class="text-end">{{#abbreviated}}<abbr title="{{title}}">{{heading}}</abbr>{{/abbreviated}}{{^abbreviated}}{{heading}}{{/abbreviated}}</th>{{/figureColumns}}</tr></thead><tbody>{{/-first}}
                 <tr><td>{{label}}</td><td class="text-end">{{matches}}</td>{{#cells}}<td class="text-end">{{text}}</td>{{/cells}}</tr>
                 {{#-last}}</tbody></table></div>
+                {{! Each competition's share is wanted now and then, so it opens when asked for }}
+                {{#competitions}}{{#-first}}<details class="st-more" id="byCompetition">
+                <summary>By competition</summary>
+                <div class="table-responsive"><table class="table table-sm mb-0" id="competitions"><thead><tr><th>Competition</th><th class="text-end">M</th>{{#figureColumns}}<th class="text-end">{{#abbreviated}}<abbr title="{{title}}">{{heading}}</abbr>{{/abbreviated}}{{^abbreviated}}{{heading}}{{/abbreviated}}</th>{{/figureColumns}}</tr></thead><tbody>{{/-first}}
+                <tr><td>{{label}}</td><td class="text-end">{{matches}}</td>{{#cells}}<td class="text-end">{{text}}</td>{{/cells}}</tr>
+                {{#-last}}</tbody></table></div>
+                </details>{{/-last}}{{/competitions}}
             </div>
         </section>{{/-last}}
                 {{/figures}}
@@ -72,6 +80,8 @@
             </div>
         </section>
         {{/-last}}{{/secondEleven}}
+
+        {{> partials/playerSplits}}
 
         {{> partials/awards}}
 

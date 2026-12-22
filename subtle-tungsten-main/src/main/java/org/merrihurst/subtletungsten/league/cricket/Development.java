@@ -234,7 +234,7 @@ public final class Development {
         // Form is carried in PlayerCondition, so a player comes out of the winter with none. Captaincy isn't a physical
         // skill, so age doesn't move it, and only doing the job does
         Player after = new Player(before.name(), battingAfter, bowlingAfter, before.wicketkeeper(), 0,
-                fieldingAfter, captaincy(before.captaincy(), captained));
+                fieldingAfter, captaincy(before.captaincy(), captained), before.preference());
         return new LeaguePlayer(player.id(), new Cricketer(after), age, player.nationality(), player.overseas(), player.potential(),
                 player.category(), player.acclaim());
     }

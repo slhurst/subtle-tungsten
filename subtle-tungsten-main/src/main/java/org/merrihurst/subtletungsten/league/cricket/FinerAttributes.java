@@ -79,7 +79,7 @@ public final class FinerAttributes {
         return new Player(player.name(), batting.withComposure(composure), bowlingAfter, player.wicketkeeper(),
                 player.form(), fielding.withCloseCatchingAndThrowing(
                 rating(fielding.fielding() + closeCatching * SPREAD), rating(fielding.speed() + throwing * SPREAD)),
-                captaincy(id));
+                captaincy(id), player.preference());
     }
 
     /**

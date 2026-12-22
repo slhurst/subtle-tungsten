@@ -1058,4 +1058,21 @@ class AttributeBasedBallCalculatorTest {
         assertEquals(bowlWith(SEAMER, batter, d -> d, MatchType.TWENTY_OVER),
                 bowlWith(SEAMER, batter, d -> d.withLeadership(new Leadership(0, 0)), MatchType.TWENTY_OVER));
     }
+
+    @Test
+    void aBatterInTheirPlaceGetsOutLessThanOneOutOfIt() {
+        Player batter = batter(70, 70, 70, 70);
+        Totals inPlace = bowlWith(SEAMER, batter, d -> d.withRoleFit(1), MatchType.FIFTY_OVER);
+        Totals none = bowlWith(SEAMER, batter, d -> d, MatchType.FIFTY_OVER);
+        Totals outOfPlace = bowlWith(SEAMER, batter, d -> d.withRoleFit(-4.5), MatchType.FIFTY_OVER);
+        assertTrue(inPlace.wickets() < none.wickets() && none.wickets() < outOfPlace.wickets(),
+                "in place " + inPlace + ", none " + none + ", out of place " + outOfPlace);
+    }
+
+    @Test
+    void aBatterWhoDoesNotMindWhereTheyBatPlaysAsBefore() {
+        Player batter = batter(70, 70, 70, 70);
+        assertEquals(bowlWith(SEAMER, batter, d -> d, MatchType.TEST),
+                bowlWith(SEAMER, batter, d -> d.withRoleFit(0), MatchType.TEST));
+    }
 }

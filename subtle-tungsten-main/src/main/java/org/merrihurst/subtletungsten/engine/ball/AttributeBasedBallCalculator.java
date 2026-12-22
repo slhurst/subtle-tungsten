@@ -72,6 +72,8 @@ import static org.merrihurst.subtletungsten.engine.ball.BallOdds.NEUTRAL_EDGE;
  *     {@link Confidence#apply})</li>
  *     <li>a captain's management lifts or lowers the rest of their side, and the captain plays above or below
  *     themselves by how well they carry the job, as rating points added like form (see {@link Leadership})</li>
+ *     <li>a batter who minds where they bat plays a little above themselves in their place in the order and below
+ *     out of it, as rating points added like form (see {@link Delivery#roleFit()})</li>
  *     <li>a set batter farming the strike from a tailender turns down singles early in the over and looks for one
  *     at its end (see {@link Farming})</li>
  *     <li>in a limited-overs innings, the powerplay's field gives more boundaries and more catches, and the middle
@@ -329,6 +331,10 @@ public class AttributeBasedBallCalculator implements BallCalculator {
         if (!leadership.none()) {
             bowlingRating += leadership.bowler();
             batterLift = leadership.batter();
+        }
+        // So does batting in or out of their place in the order, but only for a batter who minds where they bat
+        if (delivery.roleFit() != 0) {
+            batterLift += delivery.roleFit();
         }
         double againstStyle = bowling.style().isSpin() ? batting.spinAbility() : batting.seamAbility();
         double approach = batting.defensiveAbility()

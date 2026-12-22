@@ -28,6 +28,35 @@ class HighlightChoiceTest {
         assertEquals(HighlightChoice.DEFAULT, HighlightChoice.parse(null, null, "999"));
         assertEquals(new HighlightChoice(MomentThreshold.EVERY_WICKET_AND_SIX, HighlightChoice.Kinds.BOUNDARIES, 2),
                 HighlightChoice.parse("EVERY_WICKET_AND_SIX", "BOUNDARIES", "2"));
+        assertEquals(HighlightChoice.DEFAULT, HighlightChoice.parse(null, null, null, " ", "ENDLESS"));
+        assertEquals(new HighlightChoice(HighlightChoice.Size.BIGGEST, HighlightChoice.Kinds.TURNING_POINTS, null,
+                "Batter", HighlightChoice.Length.LONG), HighlightChoice.parse("BIGGEST", "TURNING_POINTS", null,
+                "Batter", "LONG"));
+    }
+
+    @Test
+    void theInningsPagesSettingIsASizeOfReel() {
+        assertEquals(HighlightChoice.Size.BIG_MOMENTS, HighlightChoice.Size.of(MomentThreshold.OFF));
+        assertEquals(HighlightChoice.Size.BIG_MOMENTS, HighlightChoice.Size.of(null));
+        assertEquals(HighlightChoice.Size.EVERY_WICKET_AND_SIX,
+                HighlightChoice.Size.of(MomentThreshold.EVERY_WICKET_AND_SIX));
+        assertTrue(HighlightChoice.parse("BIGGEST", null, null).lets(RESULT));
+        assertFalse(HighlightChoice.parse("BIGGEST", null, null).lets(new Moment(Moment.Kind.MILESTONE, 75)),
+                "a fifty isn't one of the biggest");
+    }
+
+    @Test
+    void aPlayerChosenIsInEveryMomentOfTheirs() {
+        Player bowler = new Player("Bowler", new BattingAttributes(50), new BowlingAttributes(50), false);
+        Player fielder = new Player("Fielder", new BattingAttributes(50), new BowlingAttributes(50), false);
+        BallResult caught = new BallResult(0, true, batter, WicketType.CAUGHT, fielder, null);
+        BallResult six = new BallResult(6, false, batter, null);
+        for (String name : new String[]{"Batter", "Bowler", "Fielder"}) {
+            assertTrue(HighlightChoice.parse(null, null, null, name, null).takes(1, RESULT, caught, bowler), name);
+        }
+        assertFalse(HighlightChoice.parse(null, null, null, "Fielder", null).takes(1, RESULT, six, bowler));
+        assertTrue(HighlightChoice.Kinds.TURNING_POINTS.takes(new Moment(Moment.Kind.SWING, 75), six));
+        assertFalse(HighlightChoice.Kinds.TURNING_POINTS.takes(new Moment(Moment.Kind.SIX, 45), six));
     }
 
     @Test
@@ -57,8 +86,8 @@ class HighlightChoiceTest {
     void anInningsChosenLeavesOutTheOthers() {
         BallResult six = new BallResult(6, false, batter, null);
         HighlightChoice second = new HighlightChoice(MomentThreshold.BIG_MOMENTS, HighlightChoice.Kinds.ALL, 2);
-        assertTrue(second.takes(2, RESULT, six));
-        assertFalse(second.takes(1, RESULT, six));
-        assertTrue(HighlightChoice.DEFAULT.takes(1, RESULT, six));
+        assertTrue(second.takes(2, RESULT, six, batter));
+        assertFalse(second.takes(1, RESULT, six, batter));
+        assertTrue(HighlightChoice.DEFAULT.takes(1, RESULT, six, batter));
     }
 }

@@ -588,7 +588,8 @@ public class OverCalculator {
                     bowling.bowlingRatingLost(), keeping, batter.pressure(), weather, phase, nonStriker,
                     Landing.NEUTRAL, field, null, ground, reading(batter, bowler), category, arm,
                     batter.farm(nonStriker, legalBalls, stillNeeded), false, stance, SetUp.NONE,
-                    bouncersBowled, batter.facing(bowling), batter.facingUnder(bowling), wear);
+                    bouncersBowled, batter.facing(bowling), batter.facingUnder(bowling), wear,
+                    batter.roleFit());
         }
 
         /**

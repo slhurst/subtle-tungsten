@@ -54,8 +54,9 @@ class CareerWordsTest {
      * (an extension's) and a ground described by its pitches and boundary. Nothing here is checked, and nothing it
      * includes is checked on its account.
      */
-    static final Set<String> CRICKETS_OWN = Set.of("careerPick", "careerScorecard", "careerRecords", "careerStats", "careerSeconds",
-            "partials/ground", "partials/outlook", "partials/headToHead", "partials/momentOverlay",
+    static final Set<String> CRICKETS_OWN = Set.of("careerPick", "careerScorecard", "careerRecords", "careerStats",
+            "careerSeconds", "partials/ground", "partials/outlook", "partials/headToHead", "partials/playerSplits",
+            "partials/momentOverlay",
             "partials/playerCard", "partials/playerCards", "partials/pitchRequests", "partials/pitchAsk",
             "partials/groundDescription", "partials/groundPlaying");
 

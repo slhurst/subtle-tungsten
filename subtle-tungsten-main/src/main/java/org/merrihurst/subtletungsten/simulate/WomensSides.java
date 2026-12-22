@@ -25,6 +25,6 @@ public final class WomensSides {
 
     private static Player of(Player man) {
         return new Player(man.name(), man.battingAttributes(), man.bowlingAttributes().atWomensSpeed(),
-                man.wicketkeeper(), man.form(), man.fielding(), man.captaincy());
+                man.wicketkeeper(), man.form(), man.fielding(), man.captaincy(), man.preference());
     }
 }

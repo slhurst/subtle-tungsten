@@ -48,6 +48,8 @@ import org.merrihurst.subtletungsten.model.players.BattingHand;
 import org.merrihurst.subtletungsten.model.players.BowlingArm;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingStyle;
+import org.merrihurst.subtletungsten.model.players.BattingPreference;
+import org.merrihurst.subtletungsten.model.players.BattingRole;
 import org.merrihurst.subtletungsten.model.players.CaptaincyAttributes;
 import org.merrihurst.subtletungsten.model.players.FieldingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
@@ -782,6 +784,38 @@ class MatchMapperTest {
                 MatchWeather.NEUTRAL, PitchSurface.NEUTRAL, MatchFitness.NONE, ground));
 
         assertEquals(ground, saved.ground());
+    }
+
+    @Test
+    void wherePlayersPreferToBatIsSaved() {
+        BattingPreference opener = new BattingPreference(BattingRole.OPENER, 70);
+        Team preferring = you.withEach(p -> p.name().equals("You3") ? p.withPreference(opener) : p);
+
+        Match saved = roundTrip(new Match(15, ImmutableList.of(), preferring, them, MatchType.TEST, null));
+
+        assertEquals(opener, saved.playerTeam().players().get(2).preference());
+        assertEquals(BattingPreference.NONE, saved.playerTeam().players().get(3).preference());
+    }
+
+    @Test
+    void wherePlayersPreferToBatIsRead() throws IOException {
+        Match match = MatchMapper.decode(sampleOfVersion(MatchMapper.FORMAT_VERSION));
+        assertEquals(new BattingPreference(BattingRole.OPENER, 80), match.playerTeam().players().getFirst().preference());
+        assertEquals(new BattingPreference(BattingRole.LOWER_ORDER, 25),
+                match.opposingTeam().players().get(2).preference());
+        assertEquals(BattingPreference.NONE, match.playerTeam().players().get(1).preference());
+    }
+
+    /**
+     * Matches saved before players preferred where they bat are still read, as ones nobody minds where they bat.
+     * Don't edit the sample to make this pass.
+     */
+    @Test
+    void aMatchSavedBeforePreferencesIsOneNobodyMindsWhereTheyBat() throws IOException {
+        Match match = MatchMapper.decode(sampleOfVersion(MatchMapper.WITHOUT_PREFERENCES));
+        match.playerTeam().players().forEach(p -> assertEquals(BattingPreference.NONE, p.preference()));
+        match.opposingTeam().players().forEach(p -> assertEquals(BattingPreference.NONE, p.preference()));
+        assertEquals("You1", match.playerTeam().captain().name());
     }
 
     private static StoredMatch sampleOfVersion(int version) throws IOException {

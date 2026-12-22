@@ -58,6 +58,7 @@
                     <div class="row g-2 align-items-end">
                     <div class="col-auto"><label class="form-label" for="q">Name</label><input class="form-control" id="q" name="q" value="{{q}}"></div>
                     <div class="col-auto"><label class="form-label" for="role">Role</label><select class="form-select" id="role" name="role"><option value="">Any</option>{{#roles}}<option value="{{name}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/roles}}</select></div>
+                    {{#traits}}<div class="col-auto"><label class="form-label" for="{{param}}">{{label}}</label><select class="form-select" id="{{param}}" name="{{param}}"><option value="">Any</option>{{#kinds}}<option value="{{key}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/kinds}}</select></div>{{/traits}}
                     <div class="col-auto"><label class="form-label" for="sort">Best first by</label><select class="form-select" id="sort" name="sort">{{#orders}}<option value="{{name}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/orders}}</select></div>
                     <div class="col-auto"><div class="form-check"><input class="form-check-input" type="checkbox" id="free" name="free" value="true"{{#free}} checked{{/free}}><label class="form-check-label" for="free">Free agents only</label></div></div>
                     <div class="col-auto"><button type="submit" class="btn btn-primary" id="search">Search</button></div>

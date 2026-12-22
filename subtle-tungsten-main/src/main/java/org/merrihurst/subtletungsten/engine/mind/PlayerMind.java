@@ -52,6 +52,7 @@ public final class PlayerMind {
     private final Map<String, Dismissals> victims;
     private BatterState batterState;
     private Pressure pressure;
+    private double roleFit;
 
     /**
      * A mind that has seen nothing of the innings yet: it learns where the innings has got to from {@link #observe}
@@ -124,6 +125,19 @@ public final class PlayerMind {
     PlayerMind(Player player, BattingAggression instruction, double fatigue, double groundEdge, double nerves,
                double confidence, double lift, BatterState batterState, Pressure pressure,
                Map<String, Dismissals> victims) {
+        this(player, instruction, fatigue, groundEdge, nerves, confidence, lift, batterState, pressure, victims, 0);
+    }
+
+    /**
+     * As {@link #PlayerMind(Player, BattingAggression, double, double, double, double, double, BatterState, Pressure,
+     * Map)}, for a batter who minds where they bat.
+     *
+     * @param roleFit the rating points the player plays above themselves for batting where they do in the order, or
+     *                below if negative (see {@code BattingPreference.ratingPoints}). 0 changes nothing
+     */
+    PlayerMind(Player player, BattingAggression instruction, double fatigue, double groundEdge, double nerves,
+               double confidence, double lift, BatterState batterState, Pressure pressure,
+               Map<String, Dismissals> victims, double roleFit) {
         this.victims = victims;
         this.player = Objects.requireNonNull(player, "player");
         this.groundEdge = groundEdge;
@@ -136,7 +150,7 @@ public final class PlayerMind {
         this.nerves = nerves;
         this.confidence = confidence;
         this.lift = lift;
-        settle(instruction, fatigue, batterState, pressure);
+        settle(instruction, fatigue, batterState, pressure, roleFit);
     }
 
     /**
@@ -144,6 +158,15 @@ public final class PlayerMind {
      * everything that can change through here, so that a mind kept from over to over can't differ from a new one.
      */
     void settle(BattingAggression instruction, double fatigue, BatterState batterState, Pressure pressure) {
+        settle(instruction, fatigue, batterState, pressure, 0);
+    }
+
+    /**
+     * As {@link #settle(BattingAggression, double, BatterState, Pressure)}, for a batter whose place in the order
+     * counts. Where a batter yet to come in would bat moves as others come in, so it's settled before every over.
+     */
+    void settle(BattingAggression instruction, double fatigue, BatterState batterState, Pressure pressure,
+                double roleFit) {
         Objects.requireNonNull(instruction, "instruction");
         Objects.requireNonNull(batterState, "batterState");
         Objects.requireNonNull(pressure, "pressure");
@@ -153,6 +176,7 @@ public final class PlayerMind {
         this.instruction = instruction;
         this.fatigue = fatigue;
         this.batterState = batterState;
+        this.roleFit = roleFit;
         // The side's pressure, which the player feels with their own nerves
         this.pressure = pressure.feeling(nerves);
     }
@@ -262,6 +286,16 @@ public final class PlayerMind {
     public Leadership facingUnder(PlayerMind bowler) {
         // Left as the constant without captains, which the calculator knows to leave alone
         return lift == 0 && bowler.lift == 0 ? Leadership.NONE : new Leadership(lift, bowler.lift);
+    }
+
+    /**
+     * @return the rating points the player plays above themselves as a batter for where they bat in the order, or
+     * below if negative: where they came in, or for one yet to, where the next in would bat. So it's only theirs for
+     * a batter at the crease or the next in: every batter still waiting is judged at the same place, which only one of
+     * them will take
+     */
+    public double roleFit() {
+        return roleFit;
     }
 
     /**
