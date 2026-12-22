@@ -81,6 +81,13 @@ class DressingRoomsTest {
         assertEquals(Set.of(id), renewed.squads().dressingRoom().signings().keySet(), "and nobody else's");
         var released = market.release(career, id);
         assertTrue(released.career().squads().dressingRoom().signings().isEmpty(), "a release signs nobody");
+        // At the season's end new terms start with the next season, as the contract does
+        Career ended = career.at(career.season(), org.merrihurst.career.market.MarketRules.SEASON_WEEKS);
+        var late = market.renew(ended, id, market.demand(ended, id));
+        assertTrue(late.done(), late.message());
+        assertEquals(career.season() + 1, late.career().squads().dressingRoom().signings().get(id).season());
+        assertTrue(late.career().market().contracts().stream().anyMatch(c -> c.playerId() == id
+                && c.expirySeason() == career.season() + market.demand(ended, id).seasons()));
     }
 
     @Test

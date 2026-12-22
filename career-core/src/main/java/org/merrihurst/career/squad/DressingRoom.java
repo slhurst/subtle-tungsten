@@ -18,7 +18,7 @@ import java.util.stream.Collectors;
  * user's selection and contracts a cost, and the computer's clubs play as they always have. A side in which everyone is
  * content plays exactly as one with no dressing room, which is also what a career saved before there was one has.
  *
- * @param moods   by player id; a player not in it is content
+ * @param moods    by player id; a player not in it is content
  * @param captain  the id of whoever the user last named as captain, for a fixture or as club captain, or {@code null}
  *                 if they never have or have since ended a club captain's appointment
  * @param signings by player id, the terms those who have lately signed with the club agreed to, which they don't
