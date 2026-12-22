@@ -76,6 +76,9 @@ class ClubPagesTest {
             if (reply.contains("changed to match")) {
                 long counter = Long.parseLong(first(reply, "name=\"wage\" value=\"(\\d+)\""));
                 assertTrue(counter > asked * 8 / 10 && counter <= asked, "the counter is in the form: " + counter);
+                String signed = post("/career/squad/renew", "id=" + id + "&wage=" + counter
+                        + "&seasons=1&fullTime=true").body();
+                assertFalse(signed.contains("changed to match"), "sending the counter back isn't countered again");
                 return;
             }
         }
@@ -165,7 +168,7 @@ class ClubPagesTest {
                 "the user starts from the selectors' captain, and can choose another");
         assertTrue(pick.contains("<script src=\"/teamSheet.js\">"), "the sheet says how the side stands as it changes");
         String refused = post("/career/squad/pick", "fixtureId=" + fixture + "&action=save&keeper=0").body();
-        assertTrue(lowball.contains("id=\"message\""), "an XI of nobody isn't an XI");
+        assertTrue(refused.contains("id=\"message\""), "an XI of nobody isn't an XI");
         assertEquals(400, post("/career/squad/pick", "fixtureId=" + fixture + "&action=dance").statusCode());
         assertEquals(400, post("/career/squad/pick", "fixtureId=" + fixture + "&action=start&from=X").statusCode());
         assertEquals(400, post("/career/squad/pick", "fixtureId=" + fixture + "&action=save&slot_1=x").statusCode());
