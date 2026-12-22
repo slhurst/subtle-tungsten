@@ -65,7 +65,7 @@ nightwatchman and promoted hitter are judged as before.
 - A career's players are saved as their `Player`, and a career saved before preferences reads each back with
   `NONE` (`Player`'s constructor takes a missing preference as none). So an old career's players don't mind where
   they bat; players who join it later do.
-- A match saves each player's preference (`SavedPreference`, match format 25); a match saved in version 24 reads
+- A match saves each player's preference (`SavedPreference`, match format 26); a match saved in version 25 reads
   every player as having none.
 
 ## Still open
