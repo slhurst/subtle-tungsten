@@ -240,8 +240,7 @@ public class SquadController {
                 .total());
         String status = !r.fit() ? "Injured, " + r.weeksOut() + (r.weeksOut() == 1 ? " week" : " weeks")
                 : !r.available() ? "At work" : "Fit";
-        String contract = (r.contract().fullTime() ? "Full-time" : "Part-time") + " to " + r.contract().expirySeason()
-                + ", " + CareerPages.pounds(r.contract().annualWage());
+        String contract = CareerPages.contract(r.contract());
         return new PlayerRow(p.id(), p.name(), r.role().label(), career.sport().statBook().style(p), p.age(), p.nationality(),
                 p.overseas(), r.ability(), career.sport().statBook().rate(p), contract, r.contract().fullTime(),
                 r.expiring(), r.borrowed(), lentOut,

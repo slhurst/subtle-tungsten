@@ -49,9 +49,9 @@ public final class CricketStatBook implements StatBook {
 
     private static final List<Part> PARTS = Arrays.stream(Role.values()).map(Role::part).toList();
 
+    /** How a player bats and bowls isn't a column here: a market's row shows it as their {@link #style}, in brief. */
     private static final List<Column> COLUMNS = List.of(new Column("Bat", "BATTING", "Batting", true),
-            new Column("Bowl", "BOWLING", "Bowling", true), new Column("Bowls", null, null, false),
-            new Column("Keep", "KEEPING", "Wicketkeeping", true));
+            new Column("Bowl", "BOWLING", "Bowling", true), new Column("Keep", "KEEPING", "Wicketkeeping", true));
 
     private static final List<Column> BRIEF = List.of(new Column("Runs", null, null, true),
             new Column("Wkts", null, "Wickets", true));
@@ -169,7 +169,6 @@ public final class CricketStatBook implements StatBook {
         OptionalInt keeping = scout(player, KEEPING);
         return List.of(new Cell(String.valueOf(p.battingAttributes().overallRating()), true),
                 new Cell(String.valueOf(p.bowlingAttributes().overallRating()), true),
-                new Cell(p.bowlingAttributes().bowlingType(), false),
                 new Cell(keeping.isPresent() ? String.valueOf(keeping.getAsInt()) : "", true));
     }
 
