@@ -65,6 +65,23 @@ class ClubPagesTest {
                 Pattern.compile("<td[ >]").matcher(row).results().count(), table + ": " + headings + " over " + row);
     }
 
+    /** Some players won't re-sign at any wage, so this offers each a little too little until one haggles. */
+    private void assertACounterFillsTheForm() throws Exception {
+        Matcher players = Pattern.compile("/career/squad/player\\?id=(\\d+)").matcher(get("/career/squad"));
+        while (players.find()) {
+            String id = players.group(1);
+            long asked = Long.parseLong(first(get("/career/squad/player?id=" + id), "name=\"wage\" value=\"(\\d+)\""));
+            String reply = post("/career/squad/renew", "id=" + id + "&wage=" + asked * 8 / 10
+                    + "&seasons=1&fullTime=true").body();
+            if (reply.contains("changed to match")) {
+                long counter = Long.parseLong(first(reply, "name=\"wage\" value=\"(\\d+)\""));
+                assertTrue(counter > asked * 8 / 10 && counter <= asked, "the counter is in the form: " + counter);
+                return;
+            }
+        }
+        fail("no player countered");
+    }
+
     @Test
     void theSquadAndTheMarketAreUsedThroughTheirPages() throws Exception {
         get("/");
@@ -103,6 +120,7 @@ class ClubPagesTest {
         assertEquals(409, post("/career/squad/lend", "id=" + id + "&club=1&wageShare=100&until=99").statusCode());
         assertTrue(post("/career/squad/renew", "id=" + id + "&wage=1&seasons=1&fullTime=true").body()
                 .contains("id=\"message\""), "a refused renewal says why");
+        assertACounterFillsTheForm();
         // A post is answered by a redirect, even when refused, so that a refresh doesn't send the form again
         HttpClient plain = HttpClient.newBuilder().cookieHandler(http.cookieHandler().orElseThrow()).build();
         HttpResponse<String> lent = plain.send(request("/career/squad/lend").header("Content-Type",
