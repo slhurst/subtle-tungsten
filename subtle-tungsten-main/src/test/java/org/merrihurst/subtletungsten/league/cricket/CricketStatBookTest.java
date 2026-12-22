@@ -90,6 +90,10 @@ class CricketStatBookTest {
         assertEquals(List.of("SPIN", "WRIST_SPIN", "LEFT_ARM_SPIN"),
                 kinds(styled(BattingHand.LEFT, BowlingArm.LEFT, BowlingStyle.WRIST_SPIN), CricketStatBook.BOWLS));
         assertFalse(CricketStatBook.INSTANCE.is(leftArmSeamer, CricketStatBook.BOWLS, "NO_SUCH_KIND"));
+        Player batter = Players.named("Batter").batting(70, BattingHand.LEFT).bowling(20, BowlingArm.LEFT,
+                BowlingStyle.WRIST_SPIN).build();
+        assertEquals(List.of(), kinds(new LeaguePlayer(9, new Cricketer(batter), 25, "English", false, 80),
+                CricketStatBook.BOWLS), "a batter who'd rarely bowl isn't found as a bowler");
     }
 
     @Test

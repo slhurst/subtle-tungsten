@@ -53,7 +53,11 @@ public final class CricketStatBook implements StatBook {
     private static final List<Column> COLUMNS = List.of(new Column("Bat", "BATTING", "Batting", true),
             new Column("Bowl", "BOWLING", "Bowling", true), new Column("Keep", "KEEPING", "Wicketkeeping", true));
 
-    /** How a player bowls: the market finds a bowler of a kind of pace or spin, or a left-armer of either. */
+    /**
+     * How a player bowls: the market finds a bowler of a kind of pace or spin, or a left-armer of either. Only a player
+     * whose role has them bowl (a bowler or an all-rounder) is found, since a batter who'd rarely be given an over is
+     * no answer to a search for a left-arm seamer.
+     */
     static final Trait BOWLS = new Trait("BOWLS", "Bowls", List.of(new Kind("PACE", "Pace"),
             new Kind("FAST", "Fast or fast-medium"), new Kind("MEDIUM", "Medium-fast or medium"),
             new Kind("LEFT_ARM_PACE", "Left-arm pace"), new Kind("SPIN", "Spin"), new Kind("FINGER_SPIN", "Finger spin"),
@@ -210,6 +214,9 @@ public final class CricketStatBook implements StatBook {
         boolean leftArm = p.bowlingAttributes().arm() == BowlingArm.LEFT;
         int attack = p.battingAttributes().aggressiveAbility();
         int defence = p.battingAttributes().defensiveAbility();
+        if (trait.key().equals(BOWLS.key()) && !bowls(p)) {
+            return false;
+        }
         return switch (trait.key() + "." + kind) {
             case "BOWLS.PACE" -> !style.isSpin();
             case "BOWLS.FAST" -> style == BowlingStyle.FAST || style == BowlingStyle.FAST_MEDIUM;
@@ -226,6 +233,11 @@ public final class CricketStatBook implements StatBook {
             // A kind the trait doesn't have, which a search is checked for as it's asked, finds nobody
             default -> false;
         };
+    }
+
+    private static boolean bowls(Player player) {
+        Role role = Role.of(player);
+        return role != Role.BATTER && role != Role.KEEPER;
     }
 
     @Override

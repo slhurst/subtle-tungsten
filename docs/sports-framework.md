@@ -318,7 +318,8 @@ Add what later phases need to know here: where a seam ended up different from th
   parameters are derived from the ratings (`minBatting` from batting's noun), so links and saved searches read as
   before. It holds a kind wanted of each of the sport's `StatBook.Trait`s too, by key, which `StatBook.is` judges
   a player by: cricket's are how a player bowls (pace, fast, medium, spin, finger or wrist spin, or a left-armer of
-  pace or spin), the hand they bat with, and whether their batting game is attacking or defensive (one of their
+  pace or spin; only a bowler or an all-rounder is found by it, not a batter or keeper who'd rarely bowl), the hand
+  they bat with, and whether their batting game is attacking or defensive (one of their
   attacking and defensive abilities five or more points above the other). The page's parameter is the trait's key
   in lower case (`bowls`, `bats`, `batting`). A sport with none has a market that's searched as before, and a trait
   a saved search names that the sport no longer has asks nothing. Cricket's batting traits are what a player is

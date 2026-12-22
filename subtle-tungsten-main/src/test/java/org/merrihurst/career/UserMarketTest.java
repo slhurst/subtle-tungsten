@@ -173,6 +173,8 @@ class UserMarketTest {
                 Map.of(), null, null, 0, Map.of("BOWLS", "SPIN")), 1_000);
         assertFalse(spinners.isEmpty());
         assertTrue(spinners.stream().allMatch(l -> Cricketer.player(l.player()).bowlingAttributes().style().isSpin()));
+        assertTrue(spinners.stream().map(l -> Role.of(Cricketer.player(l.player())))
+                .noneMatch(r -> r == Role.BATTER || r == Role.KEEPER), "a batter who'd rarely bowl isn't a spinner");
         List<UserMarket.Listing> leftHanded = MARKET.search(career, new UserMarket.Search(null, null, 0, false,
                 Map.of(), null, null, 0, Map.of("BOWLS", "SPIN", "BATS", "LEFT")), 1_000);
         assertTrue(leftHanded.size() < spinners.size() && spinners.containsAll(leftHanded),
