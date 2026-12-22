@@ -349,11 +349,12 @@ Every winter each player's abilities move towards their potential, or away from 
   half) came on for regular cricket, with their ability before and after, and which grew slowly for playing fewer
   than 6 matches (`PlayerModel.playingTime`, worded by the core's `PlayingTimeNews`, one item each, men's and
   women's alike). A sport that keeps the default says nothing.
-  Only first-team appearances count, as they're all `PlayerCondition` counts. When 2nd XI or youth matches are
-  played, they're meant to count partly: their appearances added to the first team's at a weight of about a half
-  before `Development.playing` takes the share of a season, so a youngster in the seconds grows faster than one in
-  neither but slower than a first-team regular, and never earns the regular's bonus, which goes by first-team
-  appearances alone.
+  Only first-team appearances count, as they're all `PlayerCondition` counts. 2nd XI matches are played
+  (`docs/second-eleven.md`), and `SecondElevens.appearances` counts a player's, but they don't count yet. They're
+  meant to count partly: their appearances added to the first team's at a weight of about a half before
+  `Development.playing` takes the share of a season, so a youngster in the seconds grows faster than one in neither
+  but slower than a first-team regular, and never earns the regular's bonus, which goes by first-team appearances
+  alone.
   The facilities do from 0.85 times the usual at the first standard to 1.15 at the fifth, the best ground grading asks
   for, and each standard beyond it half as much as the last, towards 1.225 (see "The stadium").
   Semi-professionals train less and grow more slowly.

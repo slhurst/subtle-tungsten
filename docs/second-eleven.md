@@ -117,10 +117,13 @@ format version.
 
 1. **The user picks their 2nd XI** (a team sheet like the first team's, `SquadDesk.sheet`), and can send a player down
    to it or call one up for a week. Computer clubs could rest a tired first-teamer by playing them in the 2nd XI.
-2. **Development counts 2nd XI cricket.** A 2nd XI appearance counts towards `Development.playing` at a fraction of a
-   first-team one (a half, say), and an academy youngster's year counts both the academy's training and their matches.
-   This changes every seeded career, so `SeasonRolloverDeterminismTest` is repinned in the same change. The other
-   development work under way (young players developing faster when they play) is the natural place for it.
+2. **Development counts 2nd XI cricket.** As `league.md` ("Development") already plans: a player's 2nd XI
+   appearances (`SecondElevens.appearances`) are added to their first-team ones at a weight of about a half before
+   `Development.playing` takes the share of a season, so a youngster in the 2nd XI grows faster than one in neither but
+   slower than a first-team regular, and never earns the regular's bonus, which goes by first-team appearances alone.
+   An academy youngster's year counts both the academy's training and their matches. Cricket's `PlayerModel` would
+   read the slot, as the core's `PlayerCondition.appearances` doesn't know of it. This changes every seeded career, so
+   `SeasonRolloverDeterminismTest` is repinned in the same change.
 3. **Form carries.** A 2nd XI innings or spell moves the player's rolling form and confidence as a first-team one
    does, so a player in form below comes up in form. 2nd XI bowling leaves tiredness, so a bowler who has just bowled
    for the 2nd XI is fresher for the first team only after rest.
