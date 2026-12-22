@@ -83,7 +83,10 @@ made them and the rule after, so the over bowled, the conditions panel, the fiel
   the rule would from there, as they assume it declares.
 - **Older saves.** An innings saved before this has no calls, so the rule goes on making them for the user's side as it
   always did, and the new ball isn't offered in it.
-- **Auto-play** (`playOvers.js`) bowls on with the old ball; the offer is there again whenever it stops.
+- **Auto-play** (`playOvers.js`) stops when the new ball falls due to the user's side, whatever stretch it was asked
+  to play, so the user makes the call. A new ball already on offer when a run starts doesn't stop it, since the user
+  has chosen to bowl on without it and the offer stands at every over after; the next one due, 80 overs after a new
+  ball is taken, stops it again.
 
 ## Determinism and calibration
 
@@ -100,5 +103,4 @@ rule's constants needn't be refitted.
 
 - The computer's captain could weigh its own attack (taking the new ball sooner with strong seamers and no spinner,
   later with a strong spinner bowling) rather than only what the overs show.
-- Auto-play could stop when a new ball falls due, as it stops for a bowling change.
 - The commentary could note a new ball being taken, and the 3D stage could show it shining.

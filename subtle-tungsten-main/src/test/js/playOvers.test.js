@@ -189,6 +189,36 @@ describe("stopping a run", () => {
         assert.equal(status(), "Stopped after 1 over: bowling change: JM Anderson replaces SCJ Broad");
     });
 
+    test("stops when the new ball falls due, whatever the stretch", () => {
+        for (const [mode, played] of [["3", "1 of 3 overs"], ["wicket", "1 over"], ["break", "1 over"],
+            ["change", "1 over"], ["expensive", "1 over"]]) {
+            const { page, run, status, click } = setUp({ mode, batting: false });
+            page.element("newBall").classes.add("hidden");
+            click();
+            run.overShown({ wickets: 0, controls: { newBall: { age: 80, advice: "Take it." } } });
+            assert.equal(status(), "Stopped after " + played + ": the new ball is due", mode);
+        }
+    });
+
+    test("bowls on without a new ball that was on offer when it started", () => {
+        const { page, run, calls, click, tick } = setUp({ batting: false });
+        page.element("newBall").classes.delete("hidden");
+        click();
+        run.overShown({ wickets: 0, controls: { newBall: { age: 84, advice: "Keep it." } } });
+        tick(1000);
+        assert.equal(calls("bowlNext").length, 1);
+    });
+
+    test("stops for a new ball that falls due again after one is taken", () => {
+        const { page, run, status, click, tick } = setUp({ mode: "wicket", batting: false });
+        page.element("newBall").classes.add("hidden");
+        click();
+        run.overShown({ wickets: 0, controls: {} });
+        tick(1000);
+        run.overShown({ wickets: 0, controls: { newBall: { age: 80, advice: "Take it." } } });
+        assert.equal(status(), "Stopped after 2 overs: the new ball is due");
+    });
+
     test("keeps the capitals of a reason that starts with a player's name", () => {
         for (const name of ["JM Anderson", "John Smith"]) {
             const { run, status, click } = setUp({ mode: "change" });
