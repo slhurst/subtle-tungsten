@@ -97,6 +97,10 @@ ball calculator profiles.
   dresses the ground as `CareerOccasions` does; `SeasonDirector` (`engine.moment`) scripts the club's side
   (`squad1` to `squad11`) and the trophy; `/career/moment` serves the script and `static/seasonMoments.js` plays
   it once, remembering in `localStorage` that it has.
+- A player's page adds their `CareerRecord` up by format, with each competition folded beneath, and shows their splits
+  (`league.cricket.records.Splits`, another slot): by batting position, innings of the match and pitch type, counted
+  from the `Knock`s and `Spell`s a fixture's `CricketFigures` carry until the week is played. `docs/player-splits.md`
+  has the design.
 - A career's record book is `league.cricket.records.RecordBook`, offered each day's full results by cricket's
   `CareerHooks` (`league.cricket.Chronicle`);
   what a ball must pass to break a record reaches `MomentRule` as `Occasion.records`, and every reach's records (the

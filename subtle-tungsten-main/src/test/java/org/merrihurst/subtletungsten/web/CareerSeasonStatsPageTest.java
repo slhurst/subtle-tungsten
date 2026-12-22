@@ -1,6 +1,8 @@
 package org.merrihurst.subtletungsten.web;
 
 import org.junit.jupiter.api.Test;
+import java.util.Map;
+import org.merrihurst.subtletungsten.league.cricket.records.Splits;
 import org.merrihurst.career.Career;
 import org.merrihurst.career.Worlds;
 import org.merrihurst.career.honours.Honour;
@@ -60,21 +62,29 @@ class CareerSeasonStatsPageTest {
         assertTrue(review.leaders().stream().allMatch(l -> l.runs().size() == SeasonReview.LEADERS));
         assertFalse(review.awards().isEmpty());
 
+        int player = career.market().contracts().stream().filter(c -> c.clubId() == club).mapToInt(Contract::playerId)
+                .filter(id -> !career.squads().records().getOrDefault(id,
+                        org.merrihurst.career.squad.CareerRecord.NONE).of(season).isEmpty())
+                .findFirst().orElseThrow();
+        // The quick season's stand-in for the cricket has no innings to split, so the player is given some
+        Splits splits = new Splits(Map.of(player, List.of(
+                new Splits.Line(CricketFormats.T20, Splits.Kind.POSITION, 3, 4, 3, 120, 90, 61, 0, 0, 0),
+                new Splits.Line(CricketFormats.T20, Splits.Kind.INNINGS, 1, 4, 3, 120, 90, 61, 48, 70, 3),
+                new Splits.Line(CricketFormats.T20, Splits.Kind.PITCH, 0, 4, 3, 120, 90, 61, 48, 70, 3))));
+
         UUID client = UUID.randomUUID();
-        careers.start(client, career);
+        careers.start(client, career.withExtension(Splits.EXTENSION, splits));
         String page = get(client, "/career/review?season=" + season);
         assertTrue(page.contains("id=\"leaders\""), page);
         assertTrue(page.contains("<h3 class=\"h6 mt-3\">County Championship</h3>"), page);
         assertTrue(page.contains("<h3 class=\"h6 mt-3\">Challenge Cup</h3>"), page);
         assertTrue(page.contains("Top run-scorer"), page);
 
-        int player = career.market().contracts().stream().filter(c -> c.clubId() == club).mapToInt(Contract::playerId)
-                .filter(id -> !career.squads().records().getOrDefault(id,
-                        org.merrihurst.career.squad.CareerRecord.NONE).of(season).isEmpty())
-                .findFirst().orElseThrow();
         String figures = get(client, "/career/squad/player?id=" + player);
         assertTrue(figures.contains("Season by season"), figures);
         assertTrue(figures.contains("<tr><td>" + season + "</td>"), figures);
+        assertTrue(figures.contains("id=\"splits\"") && figures.contains("By batting position")
+                && figures.contains("By innings of the match") && figures.contains("<td>Balanced pitch</td>"), figures);
     }
 
     @Test
