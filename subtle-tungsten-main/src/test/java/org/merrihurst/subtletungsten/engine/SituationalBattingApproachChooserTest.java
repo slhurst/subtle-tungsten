@@ -117,6 +117,12 @@ class SituationalBattingApproachChooserTest {
     }
 
     @Test
+    void eightWicketsInHandGoForUpToTwiceTheNormalRate() {
+        assertEquals(ATTACK, chooser.choose(chasing(FOUR_DAY, 277, 78, 98, 2, 48)), "179 off 30");
+        assertEquals(DEFEND, chooser.choose(chasing(FOUR_DAY, 279, 78, 98, 2, 48)), "181 off 30");
+    }
+
+    @Test
     void aChaseReachesFurtherWithEachWicketInHand() {
         assertEquals(SituationalBattingApproachChooser.OUT_OF_REACH, SituationalBattingApproachChooser.reach(3));
         assertEquals(SituationalBattingApproachChooser.OUT_OF_REACH,
