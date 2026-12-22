@@ -86,7 +86,7 @@ until it's decided.
   for the draw once the target is out of reach. How far it reaches depends on its wickets in hand
   (`SituationalBattingApproachChooser.reach`): 1.5 times the normal rate with five, rising to twice it with eight or
   more, so a side 98 for 1 needing 132 off 27 overs goes for them rather than blocking. With fewer than five it
-  doesn't chase above the normal rate, and with only the tail left it blocks unless the target is easy. Before, every
+  doesn't chase above 1.2 times the normal rate, and with only the tail left it blocks unless the target is easy. Before, every
   side gave up at 1.5 times, which was below the rate `DeclarationRule` sets its targets at, so most declarations were
   blocked out from the first over. Attacking scores about 4.1 an over in a four-day innings and costs a wicket every
   five overs or so, so twice the normal rate is about as much as a side with wickets to lose can hope to make up.
