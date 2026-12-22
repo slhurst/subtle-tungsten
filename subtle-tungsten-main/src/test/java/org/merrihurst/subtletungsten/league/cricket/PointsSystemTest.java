@@ -38,6 +38,11 @@ class PointsSystemTest {
                 .with(new RuleChange(career.season(), Rule.DRAW_POINTS, 4, 5)));
         Classification drawn = Classification.level(Status.UNFINISHED, 1, 2);
         assertEquals(5, POINTS.forSeason(changed).points(fixture(CricketFormats.FOUR_DAY), drawn, 1));
+        // A change the winter makes for next season leaves the season just played, whose tables are worked out
+        // again at its end, paying its own points
+        Career announced = career.withExtension(Rulebook.EXTENSION, Rulebook.EMPTY
+                .with(new RuleChange(career.season() + 1, Rule.DRAW_POINTS, 4, 5)));
+        assertEquals(4, POINTS.forSeason(announced).points(fixture(CricketFormats.FOUR_DAY), drawn, 1));
     }
 
     @Test
