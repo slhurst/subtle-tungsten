@@ -19,9 +19,30 @@ import java.util.List;
  *                        may choose someone else
  * @param expensiveOver   when the over just bowled cost a lot for the format, e.g. {@code "18 off the over"};
  *                        otherwise {@code null}, as it always is while an over is in progress
+ * @param newBall         when the user's side is bowling between overs of a multi-day match and a new ball is due, the
+ *                        offer of one; otherwise {@code null}
  */
 public record PlayControls(List<BowlerOption> bowlers, String suggestedBowler, String milestone, String bowlingChange,
-                           String expensiveOver) {
+                           String expensiveOver, NewBall newBall) {
+
+    /**
+     * Before a new ball can be offered, as in a limited-overs match, which never has one to take.
+     */
+    public PlayControls(List<BowlerOption> bowlers, String suggestedBowler, String milestone, String bowlingChange,
+                        String expensiveOver) {
+        this(bowlers, suggestedBowler, milestone, bowlingChange, expensiveOver, null);
+    }
+
+    /**
+     * A new ball the user's side may take before the next over, as it may at any over once one is due. The text is
+     * ready to show.
+     *
+     * @param age     how many overs old the ball in use is
+     * @param advice  what the computer's captain would do, e.g. {@code "Your captain would take it now."}
+     * @param advised whether the computer's captain would take it now
+     */
+    public record NewBall(int age, String advice, boolean advised) {
+    }
 
     /**
      * A bowler the user could choose, with what a captain would weigh up. The text is ready to show.

@@ -143,12 +143,15 @@ public record SavedMatch(long id, MatchType type, SavedToss toss, SavedTeam play
      * @param fieldChanges the fields set, in the order of the balls they were set before
      * @param keptFields by bowler's name
      * @param unfit      the names of the bowlers who can't bowl in it, being hurt
+     * @param newBalls   the overs after which the side bowling took a new ball, if it made its own calls, as the
+     *                   user's side does; {@code null} if the engine's rule made them, as it did for every side in an
+     *                   innings saved before the user's made its own
      */
     public record InningsRow(long battingTeamId, long bowlingTeamId, SavedPartOver partOver, InningsStatus status,
                              boolean declared, Integer runsToWin, int maxOvers,
                              Map<String, BattingAggression> aggression,
                              List<SavedFieldChange> fieldChanges, Map<String, SavedField> keptFields,
-                             List<String> unfit) {
+                             List<String> unfit, List<Integer> newBalls) {
         public InningsRow {
             unfit = List.copyOf(Objects.requireNonNull(unfit, "unfit"));
             Objects.requireNonNull(status, "status");
@@ -243,12 +246,13 @@ public record SavedMatch(long id, MatchType type, SavedToss toss, SavedTeam play
      * @param aggression by batter's name; any batter not listed is neutral
      * @param fieldChanges the fields set, in the order of the balls they were set before
      * @param keptFields by bowler's name
+     * @param newBalls   as for {@link InningsRow}
      */
     public record SavedInnings(long battingTeamId, long bowlingTeamId, List<SavedOver> overs, SavedPartOver partOver,
                                InningsStatus status, boolean declared, Integer runsToWin, int maxOvers,
                                Map<String, BattingAggression> aggression,
                              List<SavedFieldChange> fieldChanges, Map<String, SavedField> keptFields,
-                               List<String> unfit) {
+                               List<String> unfit, List<Integer> newBalls) {
         public SavedInnings {
             unfit = List.copyOf(Objects.requireNonNull(unfit, "unfit"));
             Objects.requireNonNull(status, "status");

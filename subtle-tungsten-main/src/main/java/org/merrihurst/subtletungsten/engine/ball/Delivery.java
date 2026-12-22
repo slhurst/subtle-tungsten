@@ -68,6 +68,9 @@ import java.util.Objects;
  * @param leadership  the rating points the batter and the bowler play above themselves under their captains (see
  *                    {@link Leadership}). {@link Leadership#NONE} changes nothing. Only the attribute-based calculator
  *                    uses it
+ * @param wear        what the ball's wear does beyond its help to the seamers, which goes by {@code ballAge} (see
+ *                    {@link BallWear}). {@link BallWear#NEUTRAL} changes nothing. Only the attribute-based calculator
+ *                    uses it
  */
 public record Delivery(Player bowler, Player batter, MatchType matchType, BattingAggression aggression,
                        PitchAttributes pitch, BatterState batterState, int ballAge, double fatigue, int keeping,
@@ -75,7 +78,7 @@ public record Delivery(Player bowler, Player batter, MatchType matchType, Battin
                        Landing landing, FieldEffect field, Zone towards, GroundEffect ground, FieldReading reading,
                        Category category, double arm, Farming farming, boolean freeHit,
                        KeeperStance keeperStance, SetUp setUp, int bouncersBowled,
-                       Confidence confidence, Leadership leadership) {
+                       Confidence confidence, Leadership leadership, BallWear wear) {
 
     /**
      * How much worse a keeper standing up to a pace bowler is at stopping byes (see {@link #keepingForByes}).
@@ -102,6 +105,7 @@ public record Delivery(Player bowler, Player batter, MatchType matchType, Battin
         Objects.requireNonNull(setUp, "setUp");
         Objects.requireNonNull(confidence, "confidence");
         Objects.requireNonNull(leadership, "leadership");
+        Objects.requireNonNull(wear, "wear");
         if (bouncersBowled < 0) {
             throw new IllegalArgumentException("Bouncers bowled can't be negative: " + bouncersBowled);
         }
@@ -116,8 +120,8 @@ public record Delivery(Player bowler, Player batter, MatchType matchType, Battin
      * direction for the shot, the {@link GroundEffect#NEUTRAL reference} ground, nothing read into the field, a
      * {@link Category#MEN men's} match, a side whose arms are as their speed, no farming of the strike, no free
      * hit, the keeper where they usually stand, nothing set up, no bouncers yet in the over, no confidence either
-     * way and no captains. The {@code with} methods change one thing from there. Unlike
-     * {@code OverCalculator.Conditions.of}, which is the start of an innings and so has a new ball, the ball here is
+     * way, no captains and a ball whose wear does nothing more. The {@code with} methods change one thing from there.
+     * Unlike {@code OverCalculator.Conditions.of}, which is the start of an innings and so has a new ball, the ball here is
      * the age at which its age makes no difference, so that only what a test changes counts.
      */
     public static Delivery of(Player bowler, Player batter, MatchType matchType) {
@@ -125,25 +129,25 @@ public record Delivery(Player bowler, Player batter, MatchType matchType, Battin
                 BatterState.NEW, AttributeBasedBallCalculator.NEW_BALL_OVERS, 0, FieldingAttributes.AVERAGE_RATING,
                 Pressure.NONE, Weather.NEUTRAL, InningsPhase.NONE, null, Landing.NEUTRAL,
                 FieldEffect.STANDARD, null, GroundEffect.NEUTRAL, FieldReading.NONE, Category.MEN, 0, Farming.NONE,
-                false, KeeperStance.USUAL, SetUp.NONE, 0, Confidence.NONE, Leadership.NONE);
+                false, KeeperStance.USUAL, SetUp.NONE, 0, Confidence.NONE, Leadership.NONE, BallWear.NEUTRAL);
     }
 
     public Delivery withAggression(BattingAggression aggression) {
         return new Delivery(bowler, batter, matchType, aggression, pitch, batterState, ballAge, fatigue, keeping,
                 pressure, weather, phase, nonStriker, landing, field, towards, ground, reading, category, arm, farming,
-                freeHit, keeperStance, setUp, bouncersBowled, confidence, leadership);
+                freeHit, keeperStance, setUp, bouncersBowled, confidence, leadership, wear);
     }
 
     public Delivery withPitch(PitchAttributes pitch) {
         return new Delivery(bowler, batter, matchType, aggression, pitch, batterState, ballAge, fatigue, keeping,
                 pressure, weather, phase, nonStriker, landing, field, towards, ground, reading, category, arm, farming,
-                freeHit, keeperStance, setUp, bouncersBowled, confidence, leadership);
+                freeHit, keeperStance, setUp, bouncersBowled, confidence, leadership, wear);
     }
 
     public Delivery withBatterState(BatterState batterState) {
         return new Delivery(bowler, batter, matchType, aggression, pitch, batterState, ballAge, fatigue, keeping,
                 pressure, weather, phase, nonStriker, landing, field, towards, ground, reading, category, arm, farming,
-                freeHit, keeperStance, setUp, bouncersBowled, confidence, leadership);
+                freeHit, keeperStance, setUp, bouncersBowled, confidence, leadership, wear);
     }
 
     /**
@@ -156,49 +160,49 @@ public record Delivery(Player bowler, Player batter, MatchType matchType, Battin
     public Delivery withBallAge(int ballAge) {
         return new Delivery(bowler, batter, matchType, aggression, pitch, batterState, ballAge, fatigue, keeping,
                 pressure, weather, phase, nonStriker, landing, field, towards, ground, reading, category, arm, farming,
-                freeHit, keeperStance, setUp, bouncersBowled, confidence, leadership);
+                freeHit, keeperStance, setUp, bouncersBowled, confidence, leadership, wear);
     }
 
     public Delivery withFatigue(double fatigue) {
         return new Delivery(bowler, batter, matchType, aggression, pitch, batterState, ballAge, fatigue, keeping,
                 pressure, weather, phase, nonStriker, landing, field, towards, ground, reading, category, arm, farming,
-                freeHit, keeperStance, setUp, bouncersBowled, confidence, leadership);
+                freeHit, keeperStance, setUp, bouncersBowled, confidence, leadership, wear);
     }
 
     public Delivery withKeeping(int keeping) {
         return new Delivery(bowler, batter, matchType, aggression, pitch, batterState, ballAge, fatigue, keeping,
                 pressure, weather, phase, nonStriker, landing, field, towards, ground, reading, category, arm, farming,
-                freeHit, keeperStance, setUp, bouncersBowled, confidence, leadership);
+                freeHit, keeperStance, setUp, bouncersBowled, confidence, leadership, wear);
     }
 
     public Delivery withPressure(Pressure pressure) {
         return new Delivery(bowler, batter, matchType, aggression, pitch, batterState, ballAge, fatigue, keeping,
                 pressure, weather, phase, nonStriker, landing, field, towards, ground, reading, category, arm, farming,
-                freeHit, keeperStance, setUp, bouncersBowled, confidence, leadership);
+                freeHit, keeperStance, setUp, bouncersBowled, confidence, leadership, wear);
     }
 
     public Delivery withWeather(Weather weather) {
         return new Delivery(bowler, batter, matchType, aggression, pitch, batterState, ballAge, fatigue, keeping,
                 pressure, weather, phase, nonStriker, landing, field, towards, ground, reading, category, arm, farming,
-                freeHit, keeperStance, setUp, bouncersBowled, confidence, leadership);
+                freeHit, keeperStance, setUp, bouncersBowled, confidence, leadership, wear);
     }
 
     public Delivery withPhase(InningsPhase phase) {
         return new Delivery(bowler, batter, matchType, aggression, pitch, batterState, ballAge, fatigue, keeping,
                 pressure, weather, phase, nonStriker, landing, field, towards, ground, reading, category, arm, farming,
-                freeHit, keeperStance, setUp, bouncersBowled, confidence, leadership);
+                freeHit, keeperStance, setUp, bouncersBowled, confidence, leadership, wear);
     }
 
     public Delivery withNonStriker(Player nonStriker) {
         return new Delivery(bowler, batter, matchType, aggression, pitch, batterState, ballAge, fatigue, keeping,
                 pressure, weather, phase, nonStriker, landing, field, towards, ground, reading, category, arm, farming,
-                freeHit, keeperStance, setUp, bouncersBowled, confidence, leadership);
+                freeHit, keeperStance, setUp, bouncersBowled, confidence, leadership, wear);
     }
 
     public Delivery withLanding(Landing landing) {
         return new Delivery(bowler, batter, matchType, aggression, pitch, batterState, ballAge, fatigue, keeping,
                 pressure, weather, phase, nonStriker, landing, field, towards, ground, reading, category, arm, farming,
-                freeHit, keeperStance, setUp, bouncersBowled, confidence, leadership);
+                freeHit, keeperStance, setUp, bouncersBowled, confidence, leadership, wear);
     }
 
     /**
@@ -207,67 +211,67 @@ public record Delivery(Player bowler, Player batter, MatchType matchType, Battin
     public Delivery withLanding(Landing landing, Zone towards) {
         return new Delivery(bowler, batter, matchType, aggression, pitch, batterState, ballAge, fatigue, keeping,
                 pressure, weather, phase, nonStriker, landing, field, towards, ground, reading, category, arm, farming,
-                freeHit, keeperStance, setUp, bouncersBowled, confidence, leadership);
+                freeHit, keeperStance, setUp, bouncersBowled, confidence, leadership, wear);
     }
 
     public Delivery withField(FieldEffect field) {
         return new Delivery(bowler, batter, matchType, aggression, pitch, batterState, ballAge, fatigue, keeping,
                 pressure, weather, phase, nonStriker, landing, field, towards, ground, reading, category, arm, farming,
-                freeHit, keeperStance, setUp, bouncersBowled, confidence, leadership);
+                freeHit, keeperStance, setUp, bouncersBowled, confidence, leadership, wear);
     }
 
     public Delivery withTowards(Zone towards) {
         return new Delivery(bowler, batter, matchType, aggression, pitch, batterState, ballAge, fatigue, keeping,
                 pressure, weather, phase, nonStriker, landing, field, towards, ground, reading, category, arm, farming,
-                freeHit, keeperStance, setUp, bouncersBowled, confidence, leadership);
+                freeHit, keeperStance, setUp, bouncersBowled, confidence, leadership, wear);
     }
 
     public Delivery withGround(GroundEffect ground) {
         return new Delivery(bowler, batter, matchType, aggression, pitch, batterState, ballAge, fatigue, keeping,
                 pressure, weather, phase, nonStriker, landing, field, towards, ground, reading, category, arm, farming,
-                freeHit, keeperStance, setUp, bouncersBowled, confidence, leadership);
+                freeHit, keeperStance, setUp, bouncersBowled, confidence, leadership, wear);
     }
 
     public Delivery withReading(FieldReading reading) {
         return new Delivery(bowler, batter, matchType, aggression, pitch, batterState, ballAge, fatigue, keeping,
                 pressure, weather, phase, nonStriker, landing, field, towards, ground, reading, category, arm, farming,
-                freeHit, keeperStance, setUp, bouncersBowled, confidence, leadership);
+                freeHit, keeperStance, setUp, bouncersBowled, confidence, leadership, wear);
     }
 
     public Delivery withCategory(Category category) {
         return new Delivery(bowler, batter, matchType, aggression, pitch, batterState, ballAge, fatigue, keeping,
                 pressure, weather, phase, nonStriker, landing, field, towards, ground, reading, category, arm, farming,
-                freeHit, keeperStance, setUp, bouncersBowled, confidence, leadership);
+                freeHit, keeperStance, setUp, bouncersBowled, confidence, leadership, wear);
     }
 
     public Delivery withArm(double arm) {
         return new Delivery(bowler, batter, matchType, aggression, pitch, batterState, ballAge, fatigue, keeping,
                 pressure, weather, phase, nonStriker, landing, field, towards, ground, reading, category, arm, farming,
-                freeHit, keeperStance, setUp, bouncersBowled, confidence, leadership);
+                freeHit, keeperStance, setUp, bouncersBowled, confidence, leadership, wear);
     }
 
     public Delivery withFarming(Farming farming) {
         return new Delivery(bowler, batter, matchType, aggression, pitch, batterState, ballAge, fatigue, keeping,
                 pressure, weather, phase, nonStriker, landing, field, towards, ground, reading, category, arm, farming,
-                freeHit, keeperStance, setUp, bouncersBowled, confidence, leadership);
+                freeHit, keeperStance, setUp, bouncersBowled, confidence, leadership, wear);
     }
 
     public Delivery withFreeHit(boolean freeHit) {
         return new Delivery(bowler, batter, matchType, aggression, pitch, batterState, ballAge, fatigue, keeping,
                 pressure, weather, phase, nonStriker, landing, field, towards, ground, reading, category, arm, farming,
-                freeHit, keeperStance, setUp, bouncersBowled, confidence, leadership);
+                freeHit, keeperStance, setUp, bouncersBowled, confidence, leadership, wear);
     }
 
     public Delivery withKeeperStance(KeeperStance keeperStance) {
         return new Delivery(bowler, batter, matchType, aggression, pitch, batterState, ballAge, fatigue, keeping,
                 pressure, weather, phase, nonStriker, landing, field, towards, ground, reading, category, arm, farming,
-                freeHit, keeperStance, setUp, bouncersBowled, confidence, leadership);
+                freeHit, keeperStance, setUp, bouncersBowled, confidence, leadership, wear);
     }
 
     public Delivery withSetUp(SetUp setUp) {
         return new Delivery(bowler, batter, matchType, aggression, pitch, batterState, ballAge, fatigue, keeping,
                 pressure, weather, phase, nonStriker, landing, field, towards, ground, reading, category, arm, farming,
-                freeHit, keeperStance, setUp, bouncersBowled, confidence, leadership);
+                freeHit, keeperStance, setUp, bouncersBowled, confidence, leadership, wear);
     }
 
     /**
@@ -283,18 +287,24 @@ public record Delivery(Player bowler, Player batter, MatchType matchType, Battin
     public Delivery withBouncersBowled(int bouncersBowled) {
         return new Delivery(bowler, batter, matchType, aggression, pitch, batterState, ballAge, fatigue, keeping,
                 pressure, weather, phase, nonStriker, landing, field, towards, ground, reading, category, arm, farming,
-                freeHit, keeperStance, setUp, bouncersBowled, confidence, leadership);
+                freeHit, keeperStance, setUp, bouncersBowled, confidence, leadership, wear);
     }
 
     public Delivery withConfidence(Confidence confidence) {
         return new Delivery(bowler, batter, matchType, aggression, pitch, batterState, ballAge, fatigue, keeping,
                 pressure, weather, phase, nonStriker, landing, field, towards, ground, reading, category, arm, farming,
-                freeHit, keeperStance, setUp, bouncersBowled, confidence, leadership);
+                freeHit, keeperStance, setUp, bouncersBowled, confidence, leadership, wear);
     }
 
     public Delivery withLeadership(Leadership leadership) {
         return new Delivery(bowler, batter, matchType, aggression, pitch, batterState, ballAge, fatigue, keeping,
                 pressure, weather, phase, nonStriker, landing, field, towards, ground, reading, category, arm, farming,
-                freeHit, keeperStance, setUp, bouncersBowled, confidence, leadership);
+                freeHit, keeperStance, setUp, bouncersBowled, confidence, leadership, wear);
+    }
+
+    public Delivery withWear(BallWear wear) {
+        return new Delivery(bowler, batter, matchType, aggression, pitch, batterState, ballAge, fatigue, keeping,
+                pressure, weather, phase, nonStriker, landing, field, towards, ground, reading, category, arm, farming,
+                freeHit, keeperStance, setUp, bouncersBowled, confidence, leadership, wear);
     }
 }

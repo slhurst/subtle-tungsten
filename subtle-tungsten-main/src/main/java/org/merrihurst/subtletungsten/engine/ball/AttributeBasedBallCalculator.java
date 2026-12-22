@@ -42,6 +42,8 @@ import static org.merrihurst.subtletungsten.engine.ball.BallOdds.NEUTRAL_EDGE;
  *     more so than a spinner</li>
  *     <li>a seamer is harder to face with a new ball and easier with a soft one, and a fast or fast-medium one is
  *     harder again with an old ball that reverse swings (see {@link #ballAgeRating})</li>
+ *     <li>in a multi-day match, a new ball races off the bat and a soft one doesn't, and a spinner is easier to face
+ *     with a new ball, which they can't grip, and harder with an old one (see {@link BallWear})</li>
  *     <li>a spinner is harder to face when they turn the ball away from the bat (see
  *     {@link BowlingAttributes#turnsAwayFrom})</li>
  *     <li>a seamer is harder to face under cloud cover, when the ball swings, and a little easier under clear skies,
@@ -93,7 +95,8 @@ import static org.merrihurst.subtletungsten.engine.ball.BallOdds.NEUTRAL_EDGE;
  * A player with no form, whose specific abilities and traits all equal their overall rating (as do a bowler's
  * accuracy and movement), bowling at their style's typical
  * speed with a {@link Landing#NEUTRAL neutral} landing on a {@link PitchAttributes#MIDWAY} pitch in
- * {@link Weather#NEUTRAL} weather with a ball {@link #NEW_BALL_OVERS} overs old to an average keeper, outside any
+ * {@link Weather#NEUTRAL} weather with a ball {@link #NEW_BALL_OVERS} overs old whose wear does nothing more
+ * ({@link BallWear#NEUTRAL}) to an average keeper, outside any
  * {@link InningsPhase phase} (so in a Test, or when no phase is given) to the standard field at the
  * {@link GroundEffect#NEUTRAL reference ground}, gets the same odds as
  * from {@link ProbabilityBasedBallCalculator}, unless they're a spinner turning the ball away from the batter. The
@@ -314,6 +317,11 @@ public class AttributeBasedBallCalculator implements BallCalculator {
         double bowlingRating = bowlingRating(bowling, pitch, batting.hand(), ballAge, category)
                 + weatherRating(bowling, delivery.weather()) + bowler.form() - delivery.fatigue()
                 + deathRating(bowling, delivery.phase());
+        // The wear adds nothing as the engine was calibrated, so it's left out of the sums rather than adding 0
+        BallWear wear = delivery.wear();
+        if (!wear.none() && bowling.style().isSpin()) {
+            bowlingRating += movementFactor(bowling) * wear.spinRating();
+        }
         // Captains lift or lower their players as form does, but only where there are any, so that a match without
         // them adds nothing to the sums
         Leadership leadership = delivery.leadership();
@@ -353,6 +361,9 @@ public class AttributeBasedBallCalculator implements BallCalculator {
         GroundOdds ground = GroundOdds.of(delivery);
         Approach scoring = chosen.withField(field).withField(Approach.power(batting))
                 .withField(new Approach(1, 1, landing.boundaryFactor())).withField(ground.scoring());
+        if (!wear.none()) {
+            scoring = scoring.withField(new Approach(1, 1, wear.boundaryFactor()));
+        }
         // Without a non-striker to go by, the striker is taken to have a partner who runs just as they do
         BattingAttributes partner = delivery.nonStriker() == null ? batting : delivery.nonStriker().battingAttributes();
         double running = Running.running(batting, partner, delivery.arm());

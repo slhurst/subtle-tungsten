@@ -425,11 +425,15 @@ says when the pressure starts to build.
 ### The ball
 
 Each innings starts with a new ball, which helps seamers for its first 15 overs. Over the next 10 it goes soft, which
-helps the batters. In a Test a second new ball is due after 80 overs. The fielding captain, which for now decides this
-for your side too, keeps the old one while it has taken a wicket in the last 6 overs, unless 7 wickets are down, and
-never beyond 100 overs. Once a Test ball is 40 overs old it starts to reverse swing for fast and fast-medium bowlers,
+helps the batters. Once a Test ball is 40 overs old it starts to reverse swing for fast and fast-medium bowlers,
 fully so by 60 overs. A 50-over innings uses a new ball from each end, so each is only 25 overs old by the end, and
-neither reverses.
+neither reverses. In a multi-day match a new ball also races off the bat, and spinners can't grip it, while an old
+one is slower off the bat and grips for the spinners (`BallWear`).
+
+In a multi-day match another new ball is due after 80 overs, and the fielding captain may take it then or at any over
+after. When your side is bowling, the bowling card offers it between overs, with your captain's advice. The
+computer's captain keeps the old one while it has taken a wicket in the last 6 overs, or while its spinners are on
+top, unless 7 wickets are down, and never beyond 100 overs. `docs/new-ball.md` has the design.
 `AttributeBasedBallCalculator` has the numbers; the other calculators ignore the ball.
 
 ### Weather

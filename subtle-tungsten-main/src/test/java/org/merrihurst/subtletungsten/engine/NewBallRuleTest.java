@@ -7,7 +7,10 @@ import org.merrihurst.subtletungsten.engine.ball.BallCondition;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.WicketType;
+import org.merrihurst.subtletungsten.model.players.BowlingArm;
+import org.merrihurst.subtletungsten.model.players.BowlingStyle;
 import org.merrihurst.subtletungsten.model.players.Player;
+import org.merrihurst.subtletungsten.model.players.Players;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.players.Teams;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
@@ -103,9 +106,9 @@ class NewBallRuleTest {
         NewBallRule.Judgement missesEverything = (_, _, _) -> true;
 
         assertEquals(new BallInUse(0, 1), NewBallRule.ballFor(bowled(80, Map.of())), "the rule takes it when due");
-        assertEquals(new BallInUse(80, 0), NewBallRule.ballFor(bowled(80, Map.of()), missesEverything));
-        assertEquals(new BallInUse(99, 0), NewBallRule.ballFor(bowled(99, Map.of()), missesEverything));
-        assertEquals(new BallInUse(0, 1), NewBallRule.ballFor(bowled(100, Map.of()), missesEverything));
+        assertEquals(new BallInUse(80, 0), NewBallRule.ballFor(bowled(80, Map.of()), missesEverything, false));
+        assertEquals(new BallInUse(99, 0), NewBallRule.ballFor(bowled(99, Map.of()), missesEverything, false));
+        assertEquals(new BallInUse(0, 1), NewBallRule.ballFor(bowled(100, Map.of()), missesEverything, false));
     }
 
     @Test
@@ -114,7 +117,7 @@ class NewBallRuleTest {
         NewBallRule.Judgement missesEverything = (_, _, _) -> true;
 
         assertEquals(new BallInUse(80, 0), NewBallRule.ballFor(bowled(80, late)), "the rule keeps it");
-        assertEquals(new BallInUse(0, 1), NewBallRule.ballFor(bowled(80, late), missesEverything));
+        assertEquals(new BallInUse(0, 1), NewBallRule.ballFor(bowled(80, late), missesEverything, false));
     }
 
     @Test
@@ -126,7 +129,7 @@ class NewBallRuleTest {
         };
 
         assertEquals(NewBallRule.ballFor(bowled(90, SOME_WICKETS)), NewBallRule.ballFor(bowled(90, SOME_WICKETS),
-                recording));
+                recording, false));
         assertEquals(80, asked.getFirst());
         assertTrue(asked.stream().allMatch(overs -> overs >= 80 && overs <= 90));
     }
@@ -139,7 +142,7 @@ class NewBallRuleTest {
         Innings innings = new Innings(BOWLING, BATTING, _ -> false, MatchType.TEST);
         for (int over = 1; over <= 260; over++) {
             innings.addOver(over(over, SOME_WICKETS.get(over)));
-            assertEquals(NewBallRule.ballFor(innings, now), following.ballFor(innings, now), "after " + over);
+            assertEquals(NewBallRule.ballFor(innings, now, false), following.ballFor(innings, now, false), "after " + over);
         }
         // And starts again for another captain, whose calls may have been different all along
         assertEquals(NewBallRule.ballFor(innings), following.ballFor(innings));
@@ -195,7 +198,126 @@ class NewBallRuleTest {
 
     @Test
     void theConditionsSayWhenADueBallIsBeingHeldBack() {
-        assertTrue(BallCondition.of(MatchType.TEST, 82, 0).detail().contains("the captain is keeping this one"));
+        assertTrue(BallCondition.of(MatchType.TEST, 82, 0).detail().contains("the captain is keeping this one for now"));
         assertEquals("Second new ball", BallCondition.of(MatchType.TEST, 0, 1).name());
+    }
+
+    private static final Player SPINNER = Players.named("Spinner").batting(20)
+            .bowling(70, BowlingArm.RIGHT, BowlingStyle.FINGER_SPIN).build();
+
+    /**
+     * @param spin    the overs, counting from 1, bowled by a spinner; the rest are bowled by seamers
+     * @param runs    the runs off each over
+     * @param wickets how the wicket falls in each over that has one
+     */
+    private static Innings bowled(int overs, java.util.Set<Integer> spin, int runs, Map<Integer, WicketType> wickets) {
+        Innings innings = new Innings(BOWLING, BATTING, _ -> false, MatchType.TEST);
+        for (int number = 1; number <= overs; number++) {
+            Over seam = over(number, wickets.get(number));
+            List<BallResult> balls = new ArrayList<>(seam.ballResults());
+            balls.set(1, new BallResult(runs, false, balls.get(1).batter(), null));
+            innings.addOver(new Over(spin.contains(number) ? SPINNER : seam.bowler(), ImmutableList.copyOf(balls),
+                    seam.nextOverStriker(), seam.nextOverNonStriker()));
+        }
+        return innings;
+    }
+
+    @Test
+    void whereWearCountsTheOldBallIsKeptForLongerAfterASpinnersWicket() {
+        java.util.Set<Integer> spin = java.util.Set.of(72);
+        Map<Integer, WicketType> wicket = Map.of(72, WicketType.CAUGHT);
+
+        assertEquals(new BallInUse(0, 1), NewBallRule.ballFor(bowled(80, spin, 4, wicket), NewBallRule.Judgement.RULEBOOK,
+                false), "as calibrated, it's only a wicket");
+        assertEquals(new BallInUse(83, 0), NewBallRule.ballFor(bowled(83, spin, 4, wicket),
+                NewBallRule.Judgement.RULEBOOK, true));
+        assertEquals(new BallInUse(0, 1), NewBallRule.ballFor(bowled(84, spin, 4, wicket),
+                NewBallRule.Judgement.RULEBOOK, true));
+    }
+
+    @Test
+    void whereWearCountsTheOldBallIsKeptWhileTheSpinnersHoldTheBatters() {
+        java.util.Set<Integer> holding = java.util.Set.of(75, 76, 77, 79);
+        java.util.Set<Integer> tooFew = java.util.Set.of(76, 77, 79);
+
+        assertEquals(new BallInUse(80, 0), NewBallRule.ballFor(bowled(80, holding, 2, Map.of()),
+                NewBallRule.Judgement.RULEBOOK, true));
+        assertEquals(new BallInUse(0, 1), NewBallRule.ballFor(bowled(80, holding, 3, Map.of()),
+                NewBallRule.Judgement.RULEBOOK, true), "too expensive");
+        assertEquals(new BallInUse(0, 1), NewBallRule.ballFor(bowled(80, tooFew, 2, Map.of()),
+                NewBallRule.Judgement.RULEBOOK, true), "too few overs of spin");
+        assertEquals(new BallInUse(0, 1), NewBallRule.ballFor(bowled(80, holding, 2, Map.of()),
+                NewBallRule.Judgement.RULEBOOK, false), "as calibrated");
+    }
+
+    @Test
+    void theTailGetsTheNewBallEvenWithTheSpinnersOnTop() {
+        Map<Integer, WicketType> wickets = IntStream.rangeClosed(66, 72).boxed()
+                .collect(java.util.stream.Collectors.toMap(i -> i, _ -> WicketType.BOWLED));
+        assertEquals(new BallInUse(0, 1), NewBallRule.ballFor(bowled(80, java.util.Set.of(72), 0, wickets),
+                NewBallRule.Judgement.RULEBOOK, true));
+    }
+
+    @Test
+    void aSideThatMakesItsOwnCallsKeepsTheOldBallUntilItTakesANewOne() {
+        Innings innings = bowled(0, Map.of()).chooseNewBalls();
+        for (int over = 1; over <= 130; over++) {
+            innings.addOver(over(over, null));
+        }
+        assertEquals(new BallInUse(130, 0), NewBallRule.ballFor(innings, NewBallRule.Judgement.RULEBOOK, true));
+
+        innings.takeNewBall();
+        assertEquals(new BallInUse(0, 1), NewBallRule.ballFor(innings, NewBallRule.Judgement.RULEBOOK, true));
+        innings.addOver(over(131, null));
+        assertEquals(new BallInUse(1, 1), NewBallRule.ballFor(innings, NewBallRule.Judgement.RULEBOOK, true));
+    }
+
+    @Test
+    void aCopyThatTheComputerPlaysOnHasItsBallsTakenByTheRuleFromThere() {
+        Innings innings = bowled(0, Map.of()).chooseNewBalls();
+        for (int over = 1; over <= 85; over++) {
+            innings.addOver(over(over, null));
+        }
+        Innings copy = innings.copyAt(85, null, _ -> false);
+        assertEquals(new BallInUse(85, 0), NewBallRule.ballFor(copy, NewBallRule.Judgement.RULEBOOK, true));
+
+        copy.addOver(over(86, null));
+        assertEquals(new BallInUse(0, 1), NewBallRule.ballFor(copy, NewBallRule.Judgement.RULEBOOK, true));
+        innings.addOver(over(86, null));
+        assertEquals(new BallInUse(86, 0), NewBallRule.ballFor(innings, NewBallRule.Judgement.RULEBOOK, true));
+    }
+
+    @Test
+    void anInningsWithItsOwnCallsFollowedOverByOverHasTheBallThatReadingAllOfItGives() {
+        NewBallRule.Following following = new NewBallRule.Following();
+        Innings innings = bowled(0, Map.of()).chooseNewBalls();
+        for (int over = 1; over <= 200; over++) {
+            innings.addOver(over(over, SOME_WICKETS.get(over)));
+            if (over % 90 == 0) {
+                innings.takeNewBall();
+            }
+            assertEquals(NewBallRule.ballFor(innings, NewBallRule.Judgement.RULEBOOK, true),
+                    following.ballFor(innings, NewBallRule.Judgement.RULEBOOK, true), "after " + over);
+        }
+        assertEquals(new BallInUse(20, 2), following.ballFor(innings, NewBallRule.Judgement.RULEBOOK, true));
+    }
+
+    @Test
+    void theRuleAdvisesANewBallOnlyOnceOneIsDueAndTheOldOneIsDoingNothing() {
+        Innings innings = bowled(0, Map.of()).chooseNewBalls();
+        for (int over = 1; over <= 79; over++) {
+            innings.addOver(over(over, null));
+        }
+        assertFalse(NewBallRule.advises(innings, new BallInUse(79, 0)));
+        innings.addOver(over(80, null));
+        assertTrue(NewBallRule.advises(innings, new BallInUse(80, 0)));
+        assertFalse(NewBallRule.advises(bowled(80, Map.of(78, WicketType.BOWLED)), new BallInUse(80, 0)),
+                "it's taking wickets");
+        assertFalse(NewBallRule.advises(bowled(80, java.util.Set.of(72), 4, Map.of(72, WicketType.CAUGHT)),
+                new BallInUse(80, 0)), "the spinners are on top");
+        assertTrue(NewBallRule.advises(bowled(100, Map.of(98, WicketType.BOWLED)), new BallInUse(100, 0)),
+                "it's as old as any ball is kept");
+        Innings limited = new Innings(BOWLING, BATTING, _ -> false, MatchType.FIFTY_OVER);
+        assertFalse(NewBallRule.advises(limited, new BallInUse(100, 0)));
     }
 }

@@ -53,6 +53,7 @@ import org.merrihurst.subtletungsten.model.players.FieldingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
+import org.merrihurst.subtletungsten.model.scorekeeping.NewBallCalls;
 import org.merrihurst.subtletungsten.model.scorekeeping.InningsFixtures;
 import org.merrihurst.subtletungsten.model.scorekeeping.InningsStatus;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
@@ -744,6 +745,15 @@ class MatchMapperTest {
     }
 
     @Test
+    void aMatchSavedBeforeTheUserTookTheirOwnNewBallsLeavesThemToTheRule() throws IOException {
+        Match old = MatchMapper.decode(sampleOfVersion(MatchMapper.WITHOUT_NEW_BALLS));
+        assertTrue(old.inningses().stream().allMatch(innings -> innings.getNewBallCalls() == null));
+        Match current = MatchMapper.decode(sampleOfVersion(MatchMapper.FORMAT_VERSION));
+        assertEquals(new NewBallCalls(List.of(), 1), current.inningses().getFirst().getNewBallCalls());
+        assertNull(current.getLatestInnings().getNewBallCalls());
+    }
+
+    @Test
     void aGroundWhoseHomeSideIsntPlayingIsRefused() throws IOException {
         StoredMatch stored = sampleOfVersion(MatchMapper.FORMAT_VERSION);
         StoredMatch damaged = new StoredMatch(stored.clientId(), stored.matchId(), stored.formToken(),
@@ -883,6 +893,18 @@ class MatchMapperTest {
 
         assertEquals(innings.getFieldChanges(), loaded.getFieldChanges());
         assertEquals(innings.getKeptFields(), loaded.getKeptFields());
+    }
+
+    @Test
+    void theNewBallsASideTookForItselfRoundTrip() {
+        Innings own = InningsFixtures.innings(them, you, MatchType.TEST).overs(90).inProgress().build()
+                .chooseNewBalls();
+        own.takeNewBall();
+        Innings ruled = InningsFixtures.innings(you, them, MatchType.TEST).overs(3).inProgress().build();
+
+        assertEquals(own.getNewBallCalls(), roundTrip(match(MatchType.TEST, own)).getLatestInnings()
+                .getNewBallCalls());
+        assertNull(roundTrip(match(MatchType.TEST, ruled)).getLatestInnings().getNewBallCalls());
     }
 
     @Test

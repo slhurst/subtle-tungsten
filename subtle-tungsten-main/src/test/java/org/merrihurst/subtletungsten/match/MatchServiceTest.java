@@ -81,6 +81,72 @@ class MatchServiceTest extends MatchFixture {
         assertInstanceOf(MatchService.Reply.MovedOn.class, service.handle(client, id, first, new MatchCommand.State()));
     }
 
+    /**
+     * Bowls dot balls in the user's side's innings until the ball is as old as a new one is due.
+     */
+    private Innings bowledUntilTheNewBallIsDue(long id) {
+        Innings innings = matchRepository.getMatch(client, id).getLatestInnings();
+        for (org.merrihurst.subtletungsten.model.scorekeeping.Over over : org.merrihurst.subtletungsten.model
+                .scorekeeping.InningsFixtures.innings(them, you, MatchType.TEST).overs(MatchType.OVERS_PER_TEST_BALL)
+                .inProgress().build().getOvers()) {
+            innings.addOver(over);
+        }
+        return innings;
+    }
+
+    @Test
+    void theUserTakesTheNewBallWhenTheyChooseOnceItIsDue() {
+        long id = youBowling();
+        assertEquals("A new ball isn't due until the old one has bowled 80 overs",
+                refusal(service.handle(client, id, at(id), new MatchCommand.TakeNewBall())));
+        Innings innings = bowledUntilTheNewBallIsDue(id);
+
+        MatchState due = state(service.handle(client, id, at(id), new MatchCommand.State()));
+        assertEquals(80, due.controls().newBall().age());
+        assertTrue(due.controls().newBall().advised(), "the old ball is doing nothing");
+        service.handle(client, id, at(id), new MatchCommand.Bowl("You2"));
+        assertEquals(81, state(service.handle(client, id, at(id), new MatchCommand.State())).controls().newBall().age(),
+                "the old ball is kept until the user takes a new one");
+
+        MatchState taken = state(service.handle(client, id, at(id), new MatchCommand.TakeNewBall()));
+        assertNull(taken.controls().newBall());
+        assertEquals(List.of(81), innings.getNewBallCalls().takenAfter());
+        assertEquals("Second new ball", taken.insight().conditions().ball());
+    }
+
+    @Test
+    void onlyTheSideBowlingInAMultiDayMatchTakesANewBall() {
+        long batting = youBatting();
+        assertEquals("Your side isn't bowling",
+                refusal(service.handle(client, batting, at(batting), new MatchCommand.TakeNewBall())));
+
+        long limited = newMatch(MatchType.TWENTY_OVER);
+        setup.startInnings(client, limited, them.id(), you.id());
+        assertEquals("Only a multi-day match has a new ball to take",
+                refusal(service.handle(client, limited, at(limited), new MatchCommand.TakeNewBall())));
+
+    }
+
+    @Test
+    void anInningsSavedBeforeTheUserTookTheirOwnNewBallsLeavesThemToTheRule() {
+        long id = newMatch();
+        setup.startInnings(client, id, them.id(), you.id());
+        Innings innings = matchRepository.getMatch(client, id).getLatestInnings();
+        Innings old = Innings.restore(innings.getBowlingTeam(), innings.getBattingTeam(), _ -> false, MatchType.TEST,
+                new Innings.State(innings.getOvers(), null, InningsStatus.IN_PROGRESS, false, null,
+                        innings.getMaxOvers(), Map.of()));
+        assertNull(old.getNewBallCalls());
+        assertNull(org.merrihurst.subtletungsten.match.InningsView.newBall(old, new RulebookCaptain()));
+    }
+
+    @Test
+    void playingTheInningsOutTakesTheNewBallsTheComputersCaptainWouldForTheUser() {
+        long id = youBowling();
+        Innings innings = bowledUntilTheNewBallIsDue(id);
+        service.playOut(client, id);
+        assertEquals(List.of(80, 160), innings.getNewBallCalls().takenAfter().subList(0, 2));
+    }
+
     private static String refusal(MatchService.Reply reply) {
         return assertInstanceOf(MatchService.Reply.Refused.class, reply).reason();
     }

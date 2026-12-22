@@ -12,6 +12,7 @@ import org.merrihurst.subtletungsten.api.dto.toclient.PlayControls;
 import org.merrihurst.subtletungsten.api.dto.toclient.ReviewState;
 import org.merrihurst.subtletungsten.engine.FieldPlacement;
 import org.merrihurst.subtletungsten.engine.MatchStage;
+import org.merrihurst.subtletungsten.engine.NewBallRule;
 import org.merrihurst.subtletungsten.engine.mind.Captain;
 import org.merrihurst.subtletungsten.engine.moment.Moment;
 import org.merrihurst.subtletungsten.engine.moment.MomentBall;
@@ -35,6 +36,7 @@ import org.merrihurst.subtletungsten.model.players.BattingHand;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
+import org.merrihurst.subtletungsten.model.scorekeeping.InningsStatus;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 import org.merrihurst.subtletungsten.model.scorekeeping.PartOver;
 import org.merrihurst.subtletungsten.model.scorekeeping.Scorecard;
@@ -220,7 +222,7 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
                 new PlayControls(options, suggestedBowler == null ? null : suggestedBowler.name(),
                         Milestones.reached(innings),
                         PlayAlerts.bowlingChange(innings, playerBatting ? nextBowler : suggestedBowler),
-                        PlayAlerts.expensiveOver(innings)),
+                        PlayAlerts.expensiveOver(innings), playerBatting ? null : newBall(innings, bowlingCaptain)),
                 position(match), null, Reviews.of(innings, balls, overBowler),
                 PitchMaps.of(match), playerBatting ? null : FieldOptions.of(innings),
                 nextField(innings, playerBatting,
@@ -228,6 +230,26 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
                                 suggestedBowler, overBowler).filter(Objects::nonNull).findFirst().orElse(null)),
                 occasion.setting(match), innings.getBattingTeam(), bowlingTeam, replacement,
                 match.fitness().confidence(), match.fitness().history());
+    }
+
+    /**
+     * @param captain the captain of the user's side, which is bowling
+     * @return the new ball the user's side may take before the next over, if one is due and it makes its own calls,
+     * with the computer's captain's advice; otherwise {@code null}. A side whose innings was saved before it made its
+     * own calls leaves them to the engine's rule, as it always did
+     */
+    static PlayControls.NewBall newBall(Innings innings, Captain captain) {
+        if (innings.getNewBallCalls() == null || innings.getPartOver() != null
+                || innings.getStatus() == InningsStatus.COMPLETE || !innings.getMatchType().isMultiDay()) {
+            return null;
+        }
+        NewBallRule.BallInUse ball = captain.takeNewBall(innings);
+        if (ball.age() < MatchType.OVERS_PER_TEST_BALL) {
+            return null;
+        }
+        boolean advised = NewBallRule.advises(innings, ball);
+        return new PlayControls.NewBall(ball.age(), advised ? "Your captain would take it now."
+                : "Your captain would keep the old one while it's working.", advised);
     }
 
     private static MatchState.Candidate candidate(Player player) {

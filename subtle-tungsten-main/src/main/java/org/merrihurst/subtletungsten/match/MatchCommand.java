@@ -90,6 +90,13 @@ public sealed interface MatchCommand {
     }
 
     /**
+     * Takes a new ball for the user's side, which is bowling, from the next over. It may be taken at any over once one
+     * is due, as the Laws allow.
+     */
+    record TakeNewBall() implements PlayOn {
+    }
+
+    /**
      * A change to the field of the user's side, which is bowling.
      */
     sealed interface OnTheField extends PlayOn {
