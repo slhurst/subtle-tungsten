@@ -43,7 +43,8 @@ public class CricketSport {
             CricketStatBook.INSTANCE, CricketGlossary.GLOSSARY, CricketCoaches.ROLES, CricketSponsors.SLOTS,
             List.of(Groundstaff.EXTENSION, RecordBook.EXTENSION, Matchups.EXTENSION, Feats.EXTENSION,
                     Bests.EXTENSION, SecondElevens.EXTENSION),
-            List.of(new WeeklyPitches(), new WeeklyOverRates(), new ResultsNews(), new SecondElevenWeek()), CricketHonours.INSTANCE,
+            List.of(new WeeklyPitches(), new WeeklyOverRates(), new ResultsNews(), new SecondElevenWeek()),
+            CricketHonours.INSTANCE,
             List.of(Chronicle.INSTANCE, Groundskeepers.INSTANCE));
 
     @Bean

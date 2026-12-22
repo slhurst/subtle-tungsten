@@ -84,7 +84,12 @@ public final class SecondElevenWeek implements WeeklyStep {
                         .withGround(Venues.venue(week.clubs(), fixture)));
             }
         }
+        // A fixture player gives what came of each in the order given, which pairs them with their fixtures
         List<PlayedFixture> outcomes = events.players().playAll(setups);
+        if (outcomes.size() != setups.size()) {
+            throw new IllegalStateException(setups.size() + " 2nd XI fixtures were played, but " + outcomes.size()
+                    + " results came back");
+        }
 
         Map<Integer, CareerRecord> figures = new HashMap<>(seconds.figures());
         List<FixtureResult> results = new ArrayList<>();

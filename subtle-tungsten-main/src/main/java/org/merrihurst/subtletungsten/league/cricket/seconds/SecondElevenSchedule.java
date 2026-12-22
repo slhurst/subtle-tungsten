@@ -53,7 +53,12 @@ final class SecondElevenSchedule {
             List<Integer> clubs = new ArrayList<>(division.getValue());
             clubs.sort(Comparator.naturalOrder());
             List<List<int[]>> rounds = circle(clubs);
-            for (int round = 0; round < rounds.size() && round < WEEKS.length; round++) {
+            // Refused rather than cut short, so that a bigger division is noticed instead of missing its last rounds
+            if (rounds.size() > WEEKS.length) {
+                throw new IllegalArgumentException(division.getKey().label() + " has " + clubs.size()
+                        + " clubs, more than the " + WEEKS.length + " 2nd XI weeks can give a round each");
+            }
+            for (int round = 0; round < rounds.size(); round++) {
                 for (int[] pair : rounds.get(round)) {
                     // Home and away swap from one season to the next, so neither club always travels
                     boolean swap = (season + round) % 2 != 0;
@@ -61,6 +66,9 @@ final class SecondElevenSchedule {
                             division.getKey(), 0, swap ? pair[1] : pair[0], swap ? pair[0] : pair[1], false));
                 }
             }
+        }
+        if (fixtures.size() > PER_SEASON) {
+            throw new IllegalArgumentException(fixtures.size() + " 2nd XI fixtures won't fit a season's ids");
         }
         fixtures.sort(Comparator.comparingInt(Fixture::week).thenComparingLong(Fixture::id));
         return List.copyOf(fixtures);

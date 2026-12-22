@@ -18,6 +18,7 @@ import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class SecondElevenScheduleTest {
@@ -90,5 +91,18 @@ class SecondElevenScheduleTest {
     @Test
     void theSameDivisionsGiveTheSameFixtures() {
         assertEquals(SecondElevenSchedule.of(2027, divisions()), SecondElevenSchedule.of(2027, divisions()));
+    }
+
+    @Test
+    void aDivisionTooBigForTheWeeksIsRefused() {
+        Map<Integer, Division> divisions = new HashMap<>();
+        IntStream.rangeClosed(1, 13).forEach(club -> divisions.put(club, CountyPyramid.ONE));
+        assertThrows(IllegalArgumentException.class, () -> SecondElevenSchedule.of(2027, divisions));
+    }
+
+    @Test
+    void theLastSeasonsIdsStayBelowTheWomens() {
+        long last = SecondElevenSchedule.of(9999, divisions()).stream().mapToLong(Fixture::id).max().orElseThrow();
+        assertTrue(last < Women.FIRST_FIXTURE_ID);
     }
 }

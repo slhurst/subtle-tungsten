@@ -39,17 +39,21 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class SecondElevenWeekTest {
 
     /**
-     * The founded career once its second elevens' first round has been played, with the stand-in cricket.
+     * The founded career once its second elevens' first round has been played, with the stand-in cricket, and everyone
+     * who played for a first team in that round's week.
      */
     private static final class AfterFirstRound {
-        static final Career CAREER = playTo(SecondElevenSchedule.WEEKS[0] + 1);
+        static final Set<Integer> FIRST_TEAMS = new HashSet<>();
+        static final Career CAREER = playTo(Worlds.founded(), SecondElevenSchedule.WEEKS[0] + 1, FIRST_TEAMS);
     }
 
-    private static Career playTo(int week) {
-        Career career = Worlds.founded();
-        while (career.season() == Worlds.founded().season() && career.week() < week) {
+    private static Career playTo(Career from, int week, Set<Integer> firstTeams) {
+        Career career = from;
+        while (career.season() == from.season() && career.week() < week) {
             Advance advance = Worlds.QUICK.advance(career, UserEvents.NONE);
             career = advance.career();
+            advance.played().stream().filter(r -> r.week() == SecondElevenSchedule.WEEKS[0])
+                    .forEach(r -> r.result().performances().forEach(p -> firstTeams.add(p.playerId())));
             if (advance.decision() instanceof Decision.OwnFixture own) {
                 career = Worlds.QUICK.simulateOwn(career, own.fixture().id());
             }
@@ -73,6 +77,28 @@ class SecondElevenWeekTest {
                 "the results are kept as a fixture list needs them, the figures apart");
         assertEquals(round.size(), SecondElevens.fixtures(career).stream()
                 .filter(f -> f.week() == SecondElevenSchedule.WEEKS[0]).count());
+    }
+
+    @Test
+    void nobodyWhoPlayedForTheFirstTeamThatWeekPlaysForTheSecondEleven() {
+        Career career = AfterFirstRound.CAREER;
+        assertFalse(AfterFirstRound.FIRST_TEAMS.isEmpty());
+        Set<Integer> seconds = SecondElevens.of(career).figures().keySet();
+        assertFalse(seconds.isEmpty());
+        assertTrue(seconds.stream().noneMatch(AfterFirstRound.FIRST_TEAMS::contains));
+    }
+
+    @Test
+    void aCareerSavedWithoutSecondElevensPlaysThemFromItsNextRound() {
+        Career saved = AfterFirstRound.CAREER.withExtension(SecondElevens.EXTENSION, null);
+        Career career = playTo(saved, SecondElevenSchedule.WEEKS[1] + 1, new HashSet<>());
+
+        Map<Long, Integer> weeks = new java.util.HashMap<>();
+        SecondElevens.fixtures(career).forEach(f -> weeks.put(f.id(), f.week()));
+        assertEquals(career.season(), SecondElevens.of(career).season());
+        assertFalse(SecondElevens.of(career).results().isEmpty());
+        assertTrue(SecondElevens.of(career).results().stream()
+                .allMatch(r -> weeks.get(r.fixtureId()) == SecondElevenSchedule.WEEKS[1]));
     }
 
     @Test
