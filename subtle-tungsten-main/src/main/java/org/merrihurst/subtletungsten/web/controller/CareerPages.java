@@ -45,7 +45,7 @@ final class CareerPages {
      */
     enum Page {
         HUB(Group.CLUB, "/career", "Hub"), SQUAD(Group.CLUB, "/career/squad", "Squad"),
-        ACADEMY(Group.CLUB, "/career/academy", "Academy"),
+        ACADEMY(Group.CLUB, "/career/academy", "Academy"), SECOND_XI(Group.CLUB, "/career/seconds", "2nd XI"),
         MARKET(Group.CLUB, "/career/market", "Market"), BOARD(Group.CLUB, "/career/board", "Board"),
         FIXTURES(Group.COMPETITION, "/career/fixtures", "Fixtures"),
         TABLES(Group.COMPETITION, "/career/tables", "Tables"), CUP(Group.COMPETITION, "/career/cup", "Cup"),

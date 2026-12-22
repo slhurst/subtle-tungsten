@@ -168,7 +168,7 @@ final class Weekly {
         // The user's own women's fixtures of the week are played now too
         career = career.withOwn(career.own().stream().filter(o -> !WomensSeason.isWomens(o.fixtureId())).toList());
         WeeklyStep.Week thisWeek = new WeeklyStep.Week(season, week, clubs, book, fixtures, full, news, arrivals,
-                start, setUp);
+                start, setUp, events);
         // The sport's own steps come first, so that what they take from the tables is in this week's news and money
         for (WeeklyStep step : career.sport().weeklySteps()) {
             career = step.apply(career, thisWeek);

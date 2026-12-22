@@ -18,6 +18,7 @@ import org.merrihurst.career.squad.CareerRecord;
 import org.merrihurst.career.squad.DressingRoom;
 import org.merrihurst.career.world.ClubIds;
 import org.merrihurst.subtletungsten.league.cricket.CricketLine;
+import org.merrihurst.subtletungsten.league.cricket.seconds.SecondElevens;
 import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.repository.ClubRepository;
@@ -296,11 +297,13 @@ public class SquadController {
      * @param figureColumns the sport's columns of a line of figures, after the matches
      * @param figures       the career's figures in each format
      * @param competitions  the same broken down by competition, or empty where that would only repeat them
+     * @param secondEleven  their figures for second elevens, season by season, kept apart from the first team's
      */
     record PlayerPage(CareerPages.Menu menu, PlayerPages.Profile profile, PlayerRow player,
                       List<StatBook.Column> figureColumns, List<Figures> figures, List<Figures> competitions,
-                      List<SeasonFigures> seasons, String message, boolean mine, Terms terms, BackLink back,
-                      PlayerPages.Rivals rivals, PlayerPages.Awards awards, PlayerSplits.View splits) {
+                      List<SeasonFigures> seasons, List<SeasonFigures> secondEleven, String message, boolean mine,
+                      Terms terms, BackLink back, PlayerPages.Rivals rivals, PlayerPages.Awards awards,
+                      PlayerSplits.View splits) {
     }
 
     private ModelAndView playerPage(int id, String message, String from, HttpServletRequest request,
@@ -323,7 +326,9 @@ public class SquadController {
                 row(career, found, mine && view.lentOut().stream().anyMatch(r -> r.player().id() == id)),
                 career.sport().statBook().figureColumns(), figures(career.sport().statBook(), record),
                 competitions(career.sport().statBook(), record),
-                seasons(career.sport().statBook(), record, new Clubs(clubs, career)), message, mine,
+                seasons(career.sport().statBook(), record, new Clubs(clubs, career)),
+                seasons(career.sport().statBook(), SecondElevens.of(career).figuresOf(id), new Clubs(clubs, career)),
+                message, mine,
                 mine ? terms(career, me, id) : null,
                 BackLink.of(from, new BackLink("/career/squad", "The squad")), PlayerPages.rivals(career, id),
                 PlayerPages.awards(career, id), PlayerSplits.of(career, id)));

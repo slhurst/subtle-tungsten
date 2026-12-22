@@ -34,6 +34,14 @@ public final class CricketEvents implements EventPlayer {
         this.players = players;
     }
 
+    /**
+     * @return what plays the fixtures, which the second elevens' week plays theirs with too, so that a test's quicker
+     * stand-in plays them as quickly
+     */
+    public FixturePlayer players() {
+        return players;
+    }
+
     @Override
     public Matchday matchday(Career career, Clubs clubs, MarketBook book, ClubChoicesFor choices) {
         Matchmaking matchmaking = new Matchmaking(career, clubs, book, choices);

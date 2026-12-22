@@ -48,13 +48,15 @@ class CareerWordsTest {
 
     /**
      * The career's pages that only cricket has: what its line-up is picked on, its scorecard, record book and season's
-     * statistics (whose every column is a batter's or a bowler's, from cricket's own {@code SeasonStats}), the
+     * statistics (whose every column is a batter's or a bowler's, from cricket's own {@code SeasonStats}), its second
+     * elevens (an extension's), the
      * match's own partials, and the parts of other pages that are cricket's own: what the groundspeople are asked for
      * (an extension's), the League's rules (another's) and a ground described by its pitches and boundary. Nothing here is checked, and nothing it
      * includes is checked on its account.
      */
     static final Set<String> CRICKETS_OWN = Set.of("careerPick", "careerScorecard", "careerRecords", "careerStats",
-            "partials/ground", "partials/outlook", "partials/headToHead", "partials/playerSplits", "partials/momentOverlay",
+            "careerSeconds", "partials/ground", "partials/outlook", "partials/headToHead", "partials/playerSplits",
+            "partials/momentOverlay",
             "partials/playerCard", "partials/playerCards", "partials/pitchRequests", "partials/pitchAsk",
             "partials/groundDescription", "partials/groundPlaying", "partials/seasonRules");
 
