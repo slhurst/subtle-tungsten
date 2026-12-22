@@ -189,10 +189,11 @@ public final class UserMarket {
                     return false;
                 }
             }
-            // A trait the sport no longer has, kept in an old saved search, asks nothing, as an old order falls back
+            // A trait the sport no longer has, or a kind it no longer offers, kept in an old saved search, asks
+            // nothing, as an old order falls back
             for (StatBook.Trait trait : book.traits()) {
                 String kind = kind(trait.key());
-                if (kind != null && !book.is(player, trait, kind)) {
+                if (kind != null && trait.has(kind) && !book.is(player, trait, kind)) {
                     return false;
                 }
             }

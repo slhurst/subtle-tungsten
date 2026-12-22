@@ -322,7 +322,7 @@ Add what later phases need to know here: where a seam ended up different from th
   they bat with, and whether their batting game is attacking or defensive (one of their
   attacking and defensive abilities five or more points above the other). The page's parameter is the trait's key
   in lower case (`bowls`, `bats`, `batting`). A sport with none has a market that's searched as before, and a trait
-  a saved search names that the sport no longer has asks nothing. Cricket's batting traits are what a player is
+  a saved search names that the sport no longer has, or a kind it no longer offers, asks nothing. Cricket's batting traits are what a player is
   today; a batting position of their own, when players have one, would be another trait.
 - **The guard rail is `CareerWordsTest`.** It scans every `career*` template and the partials it includes for cricket
   words against `src/test/resources/glossary/career-pages.txt`, which can only shrink. Pages only cricket has are left

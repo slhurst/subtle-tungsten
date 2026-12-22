@@ -210,27 +210,37 @@ public final class CricketStatBook implements StatBook {
     @Override
     public boolean is(LeaguePlayer player, Trait trait, String kind) {
         Player p = Cricketer.player(player);
-        BowlingStyle style = p.bowlingAttributes().style();
-        boolean leftArm = p.bowlingAttributes().arm() == BowlingArm.LEFT;
-        int attack = p.battingAttributes().aggressiveAbility();
-        int defence = p.battingAttributes().defensiveAbility();
-        if (trait.key().equals(BOWLS.key()) && !bowls(p)) {
-            return false;
-        }
-        return switch (trait.key() + "." + kind) {
-            case "BOWLS.PACE" -> !style.isSpin();
-            case "BOWLS.FAST" -> style == BowlingStyle.FAST || style == BowlingStyle.FAST_MEDIUM;
-            case "BOWLS.MEDIUM" -> style == BowlingStyle.MEDIUM_FAST || style == BowlingStyle.MEDIUM;
-            case "BOWLS.LEFT_ARM_PACE" -> leftArm && !style.isSpin();
-            case "BOWLS.SPIN" -> style.isSpin();
-            case "BOWLS.FINGER_SPIN" -> style == BowlingStyle.FINGER_SPIN;
-            case "BOWLS.WRIST_SPIN" -> style == BowlingStyle.WRIST_SPIN;
-            case "BOWLS.LEFT_ARM_SPIN" -> leftArm && style.isSpin();
-            case "BATS.LEFT" -> p.battingAttributes().hand() == BattingHand.LEFT;
-            case "BATS.RIGHT" -> p.battingAttributes().hand() == BattingHand.RIGHT;
-            case "BATTING.ATTACKING" -> attack - defence >= BATTING_GAME_GAP;
-            case "BATTING.DEFENSIVE" -> defence - attack >= BATTING_GAME_GAP;
-            // A kind the trait doesn't have, which a search is checked for as it's asked, finds nobody
+        return switch (trait.key()) {
+            case "BOWLS" -> bowls(p) && bowlsAs(p.bowlingAttributes(), kind);
+            case "BATS" -> p.battingAttributes().hand().name().equals(kind);
+            case "BATTING" -> {
+                int lead = p.battingAttributes().aggressiveAbility() - p.battingAttributes().defensiveAbility();
+                yield switch (kind) {
+                    case "ATTACKING" -> lead >= BATTING_GAME_GAP;
+                    case "DEFENSIVE" -> -lead >= BATTING_GAME_GAP;
+                    default -> false;
+                };
+            }
+            default -> false;
+        };
+    }
+
+    /**
+     * @return whether a bowler is of the kind; a kind the trait doesn't have, which a search is checked for as it's
+     * asked, finds nobody
+     */
+    private static boolean bowlsAs(BowlingAttributes bowling, String kind) {
+        BowlingStyle style = bowling.style();
+        boolean leftArm = bowling.arm() == BowlingArm.LEFT;
+        return switch (kind) {
+            case "PACE" -> !style.isSpin();
+            case "FAST" -> style == BowlingStyle.FAST || style == BowlingStyle.FAST_MEDIUM;
+            case "MEDIUM" -> style == BowlingStyle.MEDIUM_FAST || style == BowlingStyle.MEDIUM;
+            case "LEFT_ARM_PACE" -> leftArm && !style.isSpin();
+            case "SPIN" -> style.isSpin();
+            case "FINGER_SPIN" -> style == BowlingStyle.FINGER_SPIN;
+            case "WRIST_SPIN" -> style == BowlingStyle.WRIST_SPIN;
+            case "LEFT_ARM_SPIN" -> leftArm && style.isSpin();
             default -> false;
         };
     }

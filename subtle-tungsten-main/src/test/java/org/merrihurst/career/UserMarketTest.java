@@ -183,6 +183,14 @@ class UserMarketTest {
                 MARKET.search(career, new UserMarket.Search(null, null, 0, false, Map.of(), null, null, 0,
                         Map.of("NO_SUCH_TRAIT", "ANY")), 1_000).size(),
                 "a trait the sport no longer has, kept in an old saved search, asks nothing");
+        assertEquals(spinners.size(), MARKET.search(career, new UserMarket.Search(null, null, 0, false, Map.of(),
+                        null, null, 0, Map.of("BOWLS", "SPIN", "BATS", "NO_SUCH_KIND")), 1_000).size(),
+                "nor does a kind the trait no longer offers");
+        List<UserMarket.Listing> attacking = MARKET.search(career, new UserMarket.Search(null, null, 0, false,
+                Map.of(), null, null, 0, Map.of("BATTING", "ATTACKING")), 1_000);
+        assertFalse(attacking.isEmpty());
+        assertTrue(attacking.stream().map(l -> Cricketer.player(l.player()).battingAttributes())
+                .allMatch(b -> b.aggressiveAbility() - b.defensiveAbility() >= 5));
     }
 
     @Test
