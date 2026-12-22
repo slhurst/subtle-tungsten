@@ -1,5 +1,8 @@
 package org.merrihurst.subtletungsten.persistence;
 
+import org.merrihurst.subtletungsten.league.cricket.rules.Rule;
+import org.merrihurst.subtletungsten.league.cricket.rules.RuleChange;
+import org.merrihurst.subtletungsten.league.cricket.rules.Rulebook;
 import org.merrihurst.subtletungsten.league.cricket.CricketFigures;
 import org.merrihurst.subtletungsten.model.pitch.PitchType;
 import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
@@ -194,7 +197,7 @@ class CareerMapperTest {
     @Test
     void aDressingRoomIsSaved() {
         DressingRoom room = new DressingRoom(Map.of(7, new DressingRoom.Mood(-0.7, true,
-                DressingRoom.Grievance.UNDERPAID)), 3);
+                DressingRoom.Grievance.UNDERPAID)), 3, Map.of(7, new DressingRoom.Signing(2027, 62_500)));
         Career career = Worlds.founded();
         Career read = CareerMapper.decode(CareerMapper.encode(
                 career.withSquads(career.squads().withDressingRoom(room))));
@@ -320,6 +323,14 @@ class CareerMapperTest {
         String notACareer = CareerMapper.encode(Worlds.founded()).data();
         assertThrows(CareerStoreException.class, () -> CareerMapper.decode(new StoredSnapshot(2027, 1, false,
                 CareerMapper.FORMAT_VERSION, notACareer.substring(0, 40))));
+    }
+
+    @Test
+    void theLeaguesRulebookReadsBack() {
+        Rulebook book = Rulebook.EMPTY.with(new RuleChange(2028, Rule.OVERSEAS, 2, 3));
+        Career career = Worlds.founded().withExtension(Rulebook.EXTENSION, book);
+
+        assertEquals(book, CareerMapper.decode(CareerMapper.encode(career)).extension(Rulebook.EXTENSION));
     }
 
     @Test

@@ -83,7 +83,7 @@ public final class Tables {
                 .toList();
         // Lots are drawn from the same generator each time, so a table never reorders between looks
         return LeagueTable.of(division, competition.members(career.sport().pyramid()).get(division), competition.fixtures(),
-                results, deductions, career.sport().points(), career.sport().table(),
+                results, deductions, career.sport().points().forSeason(career), career.sport().table(),
                 Streams.of(career.seed(), Purpose.LOTS, career.season(), 0));
     }
 
@@ -97,7 +97,7 @@ public final class Tables {
         List<Fixture> fixtures = competition.fixtures().stream().filter(f -> format.equals(f.format())).toList();
         // Lots of the format's own, so that the whole table's are drawn as they always were
         return LeagueTable.of(division, competition.members(career.sport().pyramid()).get(division), fixtures,
-                competition.results(), List.of(), career.sport().points(), career.sport().table(),
+                competition.results(), List.of(), career.sport().points().forSeason(career), career.sport().table(),
                 Streams.of(career.seed(), Purpose.LOTS, career.season(), 0, 2 + format.rank()));
     }
 

@@ -296,7 +296,8 @@ names to avoid, so it never matches a famous real player.
 A club's roster holds 18 to 28 players. For each match the manager picks a 15–18 player `Squad` from it (the existing
 limit stays), and the XI from that.
 
-At most two overseas players play in an XI.
+At most two overseas players play in an XI, or three in a season the League has raised the limit for
+(`docs/rule-changes.md`).
 
 ### Carried between matches
 

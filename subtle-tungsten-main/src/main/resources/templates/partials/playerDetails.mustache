@@ -1,0 +1,11 @@
+{{! Every rating the sport gives a player, in its groups, folded away as only a closer look wants them }}
+{{#details}}{{#-first}}<details class="st-more mt-3" id="playerDetails"><summary>All ratings</summary>
+<div class="row g-3 mt-1">{{/-first}}
+    <div class="col-sm-4">
+        <h2 class="h6">{{heading}}</h2>
+        <dl class="row small mb-0">{{#ratings}}
+            <dt class="col-8 fw-normal">{{rating.title}}</dt><dd class="col-4 mb-1 text-end">{{value}}</dd>{{/ratings}}
+        </dl>
+    </div>
+{{#-last}}</div>
+</details>{{/-last}}{{/details}}

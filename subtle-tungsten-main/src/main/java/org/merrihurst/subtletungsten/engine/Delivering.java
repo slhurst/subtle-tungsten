@@ -111,6 +111,9 @@ public final class Delivering implements TrajectoryModel {
         BattingHand hand = situation.batter().battingAttributes().hand();
         double onTheDay = bowler.form() - situation.fatigue();
         double movement = Math.clamp(bowling.movement() + onTheDay, 0, 100) / 100;
+        // A seamer's swing and seam are each their movement unless they have detail of their own
+        double swing = Math.clamp(bowling.swing() + onTheDay, 0, 100) / 100;
+        double seam = Math.clamp(bowling.seam() + onTheDay, 0, 100) / 100;
 
         // Length and line are independent, so each is hit with the square root of the chance of hitting both
         double z = quantile(Math.sqrt(hitChance(bowling.accuracy() + onTheDay)));
@@ -129,7 +132,7 @@ public final class Delivering implements TrajectoryModel {
         double bounceDraw = random.nextDouble();
 
         // The one that swings the other way is held with the seam the other way, so the bowler expects that too
-        double expectedSwing = expectedSwing(situation, movement)
+        double expectedSwing = expectedSwing(situation, swing)
                 * (plan.setUp() == SetUp.Kind.THE_OTHER_WAY ? -1 : 1);
         double swingSpread = Math.min(Math.abs(expectedSwing) / 2, lineSpread / 2);
         double swingVariation = swingDraw * swingSpread;
@@ -147,7 +150,7 @@ public final class Delivering implements TrajectoryModel {
             deviation = direction * TURN_CM * turn * movement * surface.spin() / 100 * (1 + deviationDraw / 2);
         } else {
             // A seamer can't tell which way the ball will go off the seam
-            deviation = SEAM_CM * movement * surface.seamMovement() / 100 * deviationDraw;
+            deviation = SEAM_CM * seam * surface.seamMovement() / 100 * deviationDraw;
         }
 
         double uneven = UNEVEN_CHANCE * surface.unevenBounce() / 100;
@@ -163,7 +166,7 @@ public final class Delivering implements TrajectoryModel {
      * Only seamers swing the ball: a new one, or for the quickest an old one that reverses and so goes the other way.
      * Right-armers swing it towards their left, away from a right-hander, and left-armers towards their right.
      */
-    private static double expectedSwing(BowlingSituation situation, double movement) {
+    private static double expectedSwing(BowlingSituation situation, double swing) {
         BowlingAttributes bowling = situation.bowler().bowlingAttributes();
         if (bowling.style().isSpin()) {
             return 0;
@@ -183,7 +186,7 @@ public final class Delivering implements TrajectoryModel {
         };
         int direction = (bowling.arm() == BowlingArm.RIGHT ? -1 : 1) * (reverses ? -1 : 1);
         // A ball wet from the dew is hard to keep shiny on one side
-        return direction * SWING_CM * movement * fromBall * fromSky * (weather.dew() ? 0.5 : 1);
+        return direction * SWING_CM * swing * fromBall * fromSky * (weather.dew() ? 0.5 : 1);
     }
 
     /**

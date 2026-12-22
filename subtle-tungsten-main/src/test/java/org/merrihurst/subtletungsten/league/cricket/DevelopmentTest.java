@@ -6,6 +6,7 @@ import org.merrihurst.career.coaches.Coaching;
 import org.merrihurst.career.model.LeaguePlayer;
 import org.merrihurst.career.squad.PlayerModel;
 import org.merrihurst.career.squad.SquadFixtures;
+import org.merrihurst.subtletungsten.model.players.BowlingDetail;
 import org.merrihurst.subtletungsten.model.players.BowlingStyle;
 import org.merrihurst.subtletungsten.model.players.CaptaincyAttributes;
 import org.merrihurst.subtletungsten.model.players.FieldingAttributes;
@@ -48,7 +49,8 @@ class DevelopmentTest {
         LeaguePlayer player = SquadFixtures.player(1, 50, 60, BowlingStyle.FAST_MEDIUM, false, 21, false);
         Player rated = Cricketer.player(player);
         rated = new Player(rated.name(), rated.battingAttributes().withComposure(55),
-                rated.bowlingAttributes().withStaminaAndDeath(64, 52), false, 0,
+                rated.bowlingAttributes().withStaminaAndDeath(64, 52).withDetail(new BowlingDetail(3, -3, 5, 0, 0, -2)),
+                false, 0,
                 new FieldingAttributes(60, 0, 70, 66, 61));
         LeaguePlayer grown = Development.winter(new LeaguePlayer(1, new Cricketer(rated), 21, "English", false, 75), 24, 3, true,
                 new Random(4));
@@ -61,6 +63,7 @@ class DevelopmentTest {
         assertEquals(-8, bowling.death() - bowling.overallRating());
         assertEquals(6, fielding.closeCatching() - fielding.fielding());
         assertEquals(-9, fielding.throwing() - fielding.speed());
+        assertEquals(new BowlingDetail(3, -3, 5, 0, 0, -2), bowling.detail(), "a bowler's detail is held as gaps");
     }
 
     @Test

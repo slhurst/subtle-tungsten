@@ -10,6 +10,7 @@ import org.merrihurst.subtletungsten.league.cricket.records.Feats;
 import org.merrihurst.subtletungsten.league.cricket.records.Matchups;
 import org.merrihurst.subtletungsten.league.cricket.records.RecordBook;
 import org.merrihurst.subtletungsten.league.cricket.records.Splits;
+import org.merrihurst.subtletungsten.league.cricket.rules.Rulebook;
 import org.merrihurst.subtletungsten.league.cricket.seconds.SecondElevens;
 import org.junit.jupiter.api.Test;
 
@@ -22,9 +23,9 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 class CricketSportTest {
 
     @Test
-    void cricketKeepsItsSevenFeaturesInSlots() {
+    void cricketKeepsItsEightFeaturesInSlots() {
         assertEquals(List.of(Groundstaff.EXTENSION, RecordBook.EXTENSION, Matchups.EXTENSION, Feats.EXTENSION,
-                        Bests.EXTENSION, Splits.EXTENSION, SecondElevens.EXTENSION),
+                        Bests.EXTENSION, Splits.EXTENSION, Rulebook.EXTENSION, SecondElevens.EXTENSION),
                 CricketSport.SPORT.extensions());
     }
 

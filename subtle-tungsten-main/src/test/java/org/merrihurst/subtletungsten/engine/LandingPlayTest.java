@@ -103,7 +103,7 @@ class LandingPlayTest {
         assertNotEquals(SetUp.Kind.NONE, sprung.kind());
         // The batter has faced the balls that set them up, and reads it as a mind that has seen them would
         assertEquals(SetUpReader.read(sprung.kind(), batting.players().getFirst().battingAttributes(),
-                SetUps.SET_UP_BALLS), sprung);
+                SetUps.SET_UP_BALLS, bowled.get(SetUps.SET_UP_BALLS).bowler().bowlingAttributes()), sprung);
         assertTrue(kinds.subList(SetUps.SET_UP_BALLS + 1, kinds.size()).stream().allMatch(k -> k == SetUp.Kind.NONE));
     }
 

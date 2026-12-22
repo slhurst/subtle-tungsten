@@ -92,6 +92,8 @@ class ClubPagesTest {
                 .matcher(page).find(), "the sport's summary of the player reads as it did");
         assertTrue(Pattern.compile("id=\"confidence\">(Confident|Steady|Out of touch)<").matcher(page).find(),
                 "the player's confidence is shown in words");
+        assertTrue(page.contains("id=\"playerDetails\"") && page.contains(">Against spin</dt>")
+                && page.contains(">Under pressure</dt>"), "every rating, folded away");
         assertTrue(page.contains("in severance"), "the cost of a release is shown before it's made");
         assertTrue(page.contains("id=\"headToHead\""), "who has got them out, and whom they've got out");
         assertEquals(404, send(request("/career/squad/player?id=999999")).statusCode());

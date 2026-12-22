@@ -72,6 +72,6 @@ public final class ComputerChoices implements ClubChoices {
 
     @Override
     public Selection selection(Career career, int clubId, Fixture fixture, List<Candidate> roster) {
-        return lineUp.select(roster, fixture);
+        return lineUp.forSeason(career).select(roster, fixture);
     }
 }

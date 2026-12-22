@@ -145,6 +145,7 @@ class CareerPagesRenderTest {
         String page = get("/career/tables");
         assertTrue(page.contains("id=\"positionChart\""), page);
         assertTrue(page.contains("<title>Week 1: "), page);
+        assertTrue(page.contains("id=\"rules\""), "the League's rules are shown");
     }
 
     @Test

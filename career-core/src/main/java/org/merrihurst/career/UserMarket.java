@@ -739,7 +739,7 @@ public final class UserMarket {
      * Makes the deals the career's: the market as it now is, the fees in the books and the news.
      */
     private Outcome done(Career career, MarketBook book, List<Deal> deals) {
-        Career moved = career.withMarket(book.state())
+        Career moved = DressingRooms.signed(career, book, deals).withMarket(book.state())
                 .withMoney(Treasury.postDeals(career.money(), deals, career.season(), career.week()));
         List<NewsItem> news = Transfers.news(moved, deals, career.week());
         String message = news.isEmpty() ? "Done" : news.getFirst().text();

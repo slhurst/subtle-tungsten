@@ -51,6 +51,11 @@ ball calculator profiles.
   and a strength, derived by `league.cricket.BattingPreferences`): `MatchMinds` finds where each came in, and the
   fit (`PlayerMind.roleFit`, `Delivery.roleFit`) is added to their ratings as form is. Everyone outside a career has
   `BattingPreference.NONE`, which plays exactly as before. `docs/batting-roles.md` has the design.
+- A bowler's finer detail (`model.players.BowlingDetail`: a seamer's swing, seam and bounce, a spinner's flight and
+  variation, and anyone's composure) is held as gaps from the ratings each is measured against, which
+  `BowlingAttributes` reads only for the kind of bowler it belongs to; `engine.ball.BowlerCraft` is what each does.
+  A bowler with none, as every static side's and every one in a save from before, plays exactly as before.
+  `docs/player-attributes.md` has the design.
 - `career.model.Difficulty` (on `Match` and `Career`) makes the computer's captain miss more of those calls, or none, and
   computer clubs judge players worse or better (`MarketJudgement`). It never touches the odds, and `NORMAL` must play
   exactly as before. `docs/difficulty.md` has the design.
@@ -136,6 +141,10 @@ ball calculator profiles.
   division, by `SecondElevenWeek` (a weekly step that plays them with the week's own fixture player,
   `WeeklyStep.Week.events`). Its fixtures, results and figures are a slot (`SecondElevens`), kept apart from the first
   team's records, and a 2nd XI match changes nothing else, so the first teams play as they did without them.
+- The League changes a rule now and then over a winter (`league.cricket.rules`, `docs/rule-changes.md`): the overseas
+  limit, the pitch inspector's points, a draw's points or a format's rounds. Only the changes are kept (`Rulebook`, a
+  slot); a season's `SeasonRules` follow from them, and a seam whose answer they change has a `forSeason(Career)` (on
+  `LineUp`, `PointsRule` and `CompetitionStructure`) that the core calls and cricket's answers.
 - The press (`league.cricket.Press` and `league.cricket.SeasonWriteUp`, `docs/press.md`) previews the user's side's next fixture,
   reacts to its results in the news and reviews a finished season. It only words what the career already holds, draws
   nothing and saves nothing but the news.

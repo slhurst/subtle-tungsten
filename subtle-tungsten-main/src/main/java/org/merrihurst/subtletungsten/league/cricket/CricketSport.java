@@ -14,13 +14,15 @@ import org.merrihurst.subtletungsten.league.cricket.records.Splits;
 import org.merrihurst.subtletungsten.league.cricket.records.RecordBook;
 import org.merrihurst.subtletungsten.league.cricket.seconds.SecondElevenWeek;
 import org.merrihurst.subtletungsten.league.cricket.seconds.SecondElevens;
+import org.merrihurst.subtletungsten.league.cricket.rules.RuleMaking;
+import org.merrihurst.subtletungsten.league.cricket.rules.Rulebook;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /**
  * Cricket as the career's core asks it ({@link Sport}): the county pyramid, its three formats and its competitions,
  * cricket's tables, players, line-ups and figures, and its extensions (the groundspeople, the record book, the matchups,
- * the feats, the bests, the players' splits and the second elevens).
+ * the feats, the bests, the players' splits, the League's rulebook and the second elevens).
  */
 @Configuration(proxyBeanMethods = false)
 public class CricketSport {
@@ -43,10 +45,10 @@ public class CricketSport {
             CricketLineUp.INSTANCE, SQUADS, CricketAthletes.INSTANCE,
             CricketStatBook.INSTANCE, CricketGlossary.GLOSSARY, CricketCoaches.ROLES, CricketSponsors.SLOTS,
             List.of(Groundstaff.EXTENSION, RecordBook.EXTENSION, Matchups.EXTENSION, Feats.EXTENSION,
-                    Bests.EXTENSION, Splits.EXTENSION, SecondElevens.EXTENSION),
+                    Bests.EXTENSION, Splits.EXTENSION, Rulebook.EXTENSION, SecondElevens.EXTENSION),
             List.of(new WeeklyPitches(), new WeeklyOverRates(), new ResultsNews(), new SecondElevenWeek()),
             CricketHonours.INSTANCE,
-            List.of(Chronicle.INSTANCE, Groundskeepers.INSTANCE));
+            List.of(Chronicle.INSTANCE, Groundskeepers.INSTANCE, RuleMaking.INSTANCE));
 
     @Bean
     public Sport sport() {
