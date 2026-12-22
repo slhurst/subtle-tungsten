@@ -52,6 +52,19 @@ class ClubPagesTest {
         return matcher.group(1);
     }
 
+    /**
+     * Asserts that a wide table's first row has a cell under each of its headings: a column added or taken away on
+     * one side alone would shift every figure after it under the wrong heading.
+     */
+    private static void columnsAgree(String page, String table) {
+        String head = first(page, "(?s)" + table + ".*?<thead>(.*?)</thead>");
+        String[] rows = head.split("<tr>");
+        String headings = rows[rows.length - 1];
+        String row = first(page, "(?s)" + table + ".*?<tbody>\\s*<tr[^>]*>(.*?)</tr>");
+        assertEquals(Pattern.compile("<th[ >]").matcher(headings).results().count(),
+                Pattern.compile("<td[ >]").matcher(row).results().count(), table + ": " + headings + " over " + row);
+    }
+
     @Test
     void theSquadAndTheMarketAreUsedThroughTheirPages() throws Exception {
         get("/");
@@ -113,6 +126,7 @@ class ClubPagesTest {
         assertTrue(post("/career/simulate", "fixtureId=" + fixture).body().contains("id=\"pickForm\""),
                 "nor simulated");
         String pick = get("/career/squad/pick?fixtureId=" + fixture);
+        columnsAgree(pick, "<table class=\"table table-sm align-middle st-rows\">");
         assertTrue(pick.contains("id=\"fromSelectors\" class=\"btn btn-primary\" aria-pressed=\"true\""),
                 "the sheet starts from the selectors' side");
         assertTrue(pick.contains("name=\"slot_") && pick.contains("id=\"playWithSide\"")
@@ -148,6 +162,8 @@ class ClubPagesTest {
 
         // The market
         String market = get("/career/market");
+        columnsAgree(market, "id=\"results\"");
+        columnsAgree(get("/career/squad"), "id=\"squad\"");
         assertTrue(market.contains("Transfer market") && market.contains("Free agents"), market);
         assertTrue(market.contains("Batting, best first") && market.contains("Potential, best first"),
                 "every ability is listed, not only the overall one");
