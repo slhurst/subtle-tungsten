@@ -106,7 +106,7 @@ is the pitch inspection.
   four-day match won inside two days, or a limited-overs first innings bowled out cheaply (150 in one-day cricket, 100
   in a T20).
 - **The decision**, with no draw: 8 points off the home club in a four-day match and 2 in a limited-overs one, doubled
-  for a second offence in a season. It goes in the news and the table's deduction column.
+  for a second offence in a season, unless the League has changed it (`docs/rule-changes.md`). It goes in the news and the table's deduction column.
 - **The computer** asks for nothing extreme for the rest of a season in which it has been marked down.
 
 In eight weeks of real cricket the computer asked for a pitch at 45% of league fixtures, and the inspector marked six

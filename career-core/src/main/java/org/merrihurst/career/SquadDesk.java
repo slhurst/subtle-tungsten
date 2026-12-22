@@ -167,7 +167,7 @@ public final class SquadDesk {
      * @return the side the computer would pick for the user's fixture
      */
     public Selection suggest(Career career, Fixture fixture) {
-        return career.sport().lineUp().select(candidates(career, fixture), fixture);
+        return career.sport().lineUp().forSeason(career).select(candidates(career, fixture), fixture);
     }
 
     /**
@@ -216,14 +216,14 @@ public final class SquadDesk {
         if (saved.isPresent()) {
             return new TeamSheet(saved.get(), true, desk.startFrom(), last != null, List.of(), null);
         }
-        Selection computer = career.sport().lineUp().select(roster, fixture);
+        Selection computer = career.sport().lineUp().forSeason(career).select(roster, fixture);
         if (desk.startFrom() != Desk.Start.LAST_SIDE || last == null) {
             return new TeamSheet(computer, false, desk.startFrom(), last != null, List.of(), null);
         }
         List<String> changes = new ArrayList<>();
         Optional<Selection> adapted = fromLast(last, computer, roster, fixture, career.sport(), changes);
         Optional<String> refused = adapted.isEmpty() ? Optional.of("too many of your last side can't play")
-                : problem(adapted.get(), roster, fixture, career.sport());
+                : problem(adapted.get(), roster, fixture, career);
         if (refused.isPresent()) {
             return new TeamSheet(computer, false, desk.startFrom(), true, List.of(),
                     "Your last side in this format can't play (" + refused.get() + "), so this is the selectors'.");
@@ -331,7 +331,7 @@ public final class SquadDesk {
         if (selection == null) {
             return Optional.empty();
         }
-        return problem(selection, roster, fixture, career.sport()).isEmpty() ? Optional.of(selection)
+        return problem(selection, roster, fixture, career).isEmpty() ? Optional.of(selection)
                 : Optional.empty();
     }
 
@@ -340,12 +340,13 @@ public final class SquadDesk {
      */
     public Optional<String> lapsed(Career career, Fixture fixture, List<Candidate> roster) {
         return Optional.ofNullable(career.squads().desk().picks().get(fixture.id()))
-                .flatMap(selection -> problem(selection, roster, fixture, career.sport()));
+                .flatMap(selection -> problem(selection, roster, fixture, career));
     }
 
     private static Optional<String> problem(Selection selection, List<Candidate> roster, Fixture fixture,
-                                            Sport sport) {
-        LineUp lineUp = sport.lineUp();
+                                            Career career) {
+        Sport sport = career.sport();
+        LineUp lineUp = sport.lineUp().forSeason(career);
         int day = sport.structure().startDay(fixture);
         Map<Integer, Candidate> byId = roster.stream().collect(Collectors.toMap(c -> c.player().id(), c -> c));
         if (selection.xi().size() != lineUp.size() || new HashSet<>(selection.xi()).size() != lineUp.size()) {
@@ -395,7 +396,7 @@ public final class SquadDesk {
         List<Candidate> roster = candidates(career, fixture);
         Set<Integer> reserve = new HashSet<>(reserves);
         reserve.removeAll(xi);
-        LineUp lineUp = career.sport().lineUp();
+        LineUp lineUp = career.sport().lineUp().forSeason(career);
         Selection computer = lineUp.select(roster, fixture);
         List<Integer> squad = new ArrayList<>(xi);
         squad.addAll(roster.stream().map(c -> c.player().id()).filter(reserve::contains).toList());
@@ -433,7 +434,7 @@ public final class SquadDesk {
             // The specialist or captain isn't in the XI, which the selection says
             throw new IllegalArgumentException(e.getMessage(), e);
         }
-        problem(selection, roster, fixture, career.sport()).ifPresent(why -> {
+        problem(selection, roster, fixture, career).ifPresent(why -> {
             throw new IllegalArgumentException(why);
         });
         return career.withSquads(career.squads().withDesk(career.squads().desk().withPick(fixtureId, selection)));

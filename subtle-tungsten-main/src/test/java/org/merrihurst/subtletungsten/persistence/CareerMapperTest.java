@@ -1,5 +1,8 @@
 package org.merrihurst.subtletungsten.persistence;
 
+import org.merrihurst.subtletungsten.league.cricket.rules.Rule;
+import org.merrihurst.subtletungsten.league.cricket.rules.RuleChange;
+import org.merrihurst.subtletungsten.league.cricket.rules.Rulebook;
 import org.merrihurst.subtletungsten.league.cricket.CricketFigures;
 import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.career.model.Category;
@@ -279,6 +282,14 @@ class CareerMapperTest {
         String notACareer = CareerMapper.encode(Worlds.founded()).data();
         assertThrows(CareerStoreException.class, () -> CareerMapper.decode(new StoredSnapshot(2027, 1, false,
                 CareerMapper.FORMAT_VERSION, notACareer.substring(0, 40))));
+    }
+
+    @Test
+    void theLeaguesRulebookReadsBack() {
+        Rulebook book = Rulebook.EMPTY.with(new RuleChange(2028, Rule.OVERSEAS, 2, 3));
+        Career career = Worlds.founded().withExtension(Rulebook.EXTENSION, book);
+
+        assertEquals(book, CareerMapper.decode(CareerMapper.encode(career)).extension(Rulebook.EXTENSION));
     }
 
     @Test

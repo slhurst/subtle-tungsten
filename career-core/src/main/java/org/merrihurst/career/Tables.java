@@ -81,7 +81,7 @@ public final class Tables {
                 .toList();
         // Lots are drawn from the same generator each time, so a table never reorders between looks
         return LeagueTable.of(division, competition.members(career.sport().pyramid()).get(division), competition.fixtures(),
-                results, deductions, career.sport().points(), career.sport().table(),
+                results, deductions, career.sport().points().forSeason(career), career.sport().table(),
                 Streams.of(career.seed(), Purpose.LOTS, career.season(), 0));
     }
 

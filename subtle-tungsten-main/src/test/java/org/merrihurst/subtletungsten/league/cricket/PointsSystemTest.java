@@ -3,6 +3,11 @@ package org.merrihurst.subtletungsten.league.cricket;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import org.junit.jupiter.api.Test;
+import org.merrihurst.career.Career;
+import org.merrihurst.career.Worlds;
+import org.merrihurst.subtletungsten.league.cricket.rules.Rule;
+import org.merrihurst.subtletungsten.league.cricket.rules.RuleChange;
+import org.merrihurst.subtletungsten.league.cricket.rules.Rulebook;
 import org.merrihurst.career.model.Classification.Status;
 import org.merrihurst.career.model.Classification;
 import org.merrihurst.career.model.CompetitionFormat;
@@ -23,6 +28,16 @@ class PointsSystemTest {
         Fixture fixture = fixture(CricketFormats.FOUR_DAY);
         assertEquals(12, POINTS.points(fixture, Classification.finished(1, 2), 1));
         assertEquals(0, POINTS.points(fixture, Classification.finished(1, 2), 2));
+    }
+
+    @Test
+    void aDrawIsWorthWhatTheLeaguesRulesForTheSeasonSay() {
+        Career career = Worlds.founded();
+        assertEquals(POINTS, POINTS.forSeason(career));
+        Career changed = career.withExtension(Rulebook.EXTENSION, Rulebook.EMPTY
+                .with(new RuleChange(career.season(), Rule.DRAW_POINTS, 4, 5)));
+        Classification drawn = Classification.level(Status.UNFINISHED, 1, 2);
+        assertEquals(5, POINTS.forSeason(changed).points(fixture(CricketFormats.FOUR_DAY), drawn, 1));
     }
 
     @Test

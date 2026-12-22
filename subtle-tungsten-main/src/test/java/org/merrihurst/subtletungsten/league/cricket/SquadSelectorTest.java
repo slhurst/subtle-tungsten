@@ -84,6 +84,17 @@ class SquadSelectorTest {
     }
 
     @Test
+    void playsAThirdOverseasPlayerWhenTheLeagueAllowsIt() {
+        List<Candidate> roster = change(p -> p.id() >= 11 && p.id() <= 15, c -> {
+            LeaguePlayer p = c.player();
+            return SquadFixtures.candidate(new LeaguePlayer(p.id(), p.athlete(), p.age(), "Australian", true, 80), 0,
+                    true);
+        });
+        Selection selection = SquadSelector.select(roster, SquadFixtures.fixture(CricketFormats.FOUR_DAY), 3);
+        assertEquals(3, selection.xi().stream().filter(id -> id >= 11 && id <= 15).count());
+    }
+
+    @Test
     void leavesOutTheInjuredAndUnavailable() {
         List<Candidate> roster = change(p -> p.id() == 3 || p.id() == 1, c -> c.player().id() == 3
                 ? new Candidate(c.player(), c.condition().injuredFor(3), true)

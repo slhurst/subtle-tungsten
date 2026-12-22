@@ -21,6 +21,7 @@ import java.util.stream.Stream;
  * bowlers and keeping within the limit of overseas players. Selection draws nothing.
  */
 public final class SquadSelector {
+    /** The most overseas players an XI may field, unless the League has changed it ({@code SeasonRules}). */
     public static final int MAX_OVERSEAS = 2;
 
     static final int XI = 11;
@@ -52,6 +53,15 @@ public final class SquadSelector {
      * @throws IllegalStateException if the whole roster can't make a legal XI with a wicketkeeper
      */
     public static Selection select(List<Candidate> roster, Fixture fixture) {
+        return select(roster, fixture, MAX_OVERSEAS);
+    }
+
+    /**
+     * As {@link #select(List, Fixture)}, under a limit of overseas players the League has changed.
+     *
+     * @param maxOverseas the most overseas players the XI may field
+     */
+    public static Selection select(List<Candidate> roster, Fixture fixture, int maxOverseas) {
         int day = SeasonDays.start(fixture);
         CompetitionFormat format = fixture.format();
         List<Candidate> rested = roster.stream()
@@ -64,7 +74,7 @@ public final class SquadSelector {
         List<Candidate> xi = new ArrayList<>(XI);
         ToDoubleFunction<Candidate> keeping = c -> batting(c, format)
                 + Cricketer.player(c.player()).fielding().keeping();
-        pick(xi, rested, c -> Cricketer.player(c.player()).wicketkeeper(), readiness, keeping, 1);
+        pick(xi, rested, c -> Cricketer.player(c.player()).wicketkeeper(), readiness, keeping, 1, maxOverseas);
         if (xi.isEmpty()) {
             throw new IllegalStateException("Nobody on the roster can keep wicket");
         }
@@ -74,10 +84,11 @@ public final class SquadSelector {
         Predicate<Candidate> bowler = c -> PlayerType.of(Cricketer.player(c.player())).bowls();
         Predicate<Candidate> spinner = c -> PlayerType.of(Cricketer.player(c.player())) == PlayerType.SPINNER;
         // The spinner goes in first, if there's one ready to play
-        pick(xi, rested, spinner.and(c -> tier(c, day) == 0), readiness, bowling, 1);
-        pick(xi, rested, bowler.and(c -> tier(c, day) == 0), readiness, bowling, 1 + BOWLERS - xi.size());
-        pick(xi, rested, c -> tier(c, day) == 0, readiness, c -> batting(c, format), XI - xi.size());
-        pick(xi, rested, _ -> true, readiness, c -> batting(c, format), XI - xi.size());
+        pick(xi, rested, spinner.and(c -> tier(c, day) == 0), readiness, bowling, 1, maxOverseas);
+        pick(xi, rested, bowler.and(c -> tier(c, day) == 0), readiness, bowling, 1 + BOWLERS - xi.size(),
+                maxOverseas);
+        pick(xi, rested, c -> tier(c, day) == 0, readiness, c -> batting(c, format), XI - xi.size(), maxOverseas);
+        pick(xi, rested, _ -> true, readiness, c -> batting(c, format), XI - xi.size(), maxOverseas);
         if (xi.size() < XI) {
             throw new IllegalStateException("The roster can't make a legal XI");
         }
@@ -111,7 +122,8 @@ public final class SquadSelector {
     }
 
     private static void pick(List<Candidate> xi, List<Candidate> roster, Predicate<Candidate> wanted,
-                             Comparator<Candidate> readiness, ToDoubleFunction<Candidate> score, int count) {
+                             Comparator<Candidate> readiness, ToDoubleFunction<Candidate> score, int count,
+                             int maxOverseas) {
         Comparator<Candidate> best = readiness
                 .thenComparing(Comparator.comparingDouble(score).reversed())
                 .thenComparingInt(c -> c.player().id());
@@ -121,7 +133,7 @@ public final class SquadSelector {
                 return;
             }
             boolean overseasFull = candidate.player().overseas()
-                    && xi.stream().filter(c -> c.player().overseas()).count() >= MAX_OVERSEAS;
+                    && xi.stream().filter(c -> c.player().overseas()).count() >= maxOverseas;
             if (!xi.contains(candidate) && !overseasFull) {
                 xi.add(candidate);
             }

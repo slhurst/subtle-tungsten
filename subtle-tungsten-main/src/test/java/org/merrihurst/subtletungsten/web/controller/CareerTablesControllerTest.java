@@ -11,6 +11,10 @@ import org.merrihurst.subtletungsten.league.cricket.PointsSystem.FormatPoints;
 import org.merrihurst.career.competition.Standing;
 import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.career.model.Division;
+import org.merrihurst.subtletungsten.league.cricket.rules.Rule;
+import org.merrihurst.subtletungsten.league.cricket.rules.RuleChange;
+import org.merrihurst.subtletungsten.league.cricket.rules.Rulebook;
+import org.merrihurst.subtletungsten.league.cricket.rules.SeasonRules;
 
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -35,6 +39,28 @@ class CareerTablesControllerTest {
                         new CareerTablesController.Scoring("one day", 4, 2, false, 0, 1),
                         new CareerTablesController.Scoring("t20", 2, 1, false, 0, 1)),
                 CareerTablesController.scoring(points));
+    }
+
+    @Test
+    void theLeaguesRulesAndItsChangesAreListed() {
+        Career founded = Worlds.founded();
+        int season = founded.season();
+        Career career = founded.withExtension(Rulebook.EXTENSION, Rulebook.EMPTY
+                .with(new RuleChange(season - 1, Rule.DRAW_POINTS, 4, 5))
+                .with(new RuleChange(season, Rule.OVERSEAS, 2, 3))
+                .with(new RuleChange(season + 1, Rule.T20_ROUNDS, 11, 10)));
+        List<CareerTablesController.RuleChangeView> changes = CareerTablesController.ruleChanges(career);
+        assertEquals(List.of(new CareerTablesController.RuleChangeView(season,
+                        "An XI may field three overseas players, not two.", true),
+                new CareerTablesController.RuleChangeView(season - 1, "A drawn four-day match is worth 5 points, not 4.",
+                        false)), changes, "a change for next season isn't listed until it holds");
+
+        String page = render(Map.of("rows", List.of(), "rules", SeasonRules.of(career).describe(),
+                "ruleChanges", changes));
+        assertTrue(page.contains("<li>An XI may field no more than three overseas players.</li>"), page);
+        assertTrue(page.contains("An XI may field three overseas players, not two. <span class=\"badge"), page);
+        assertFalse(page.contains("hasn't changed a rule"), page);
+        assertTrue(render(Map.of("rows", List.of(), "ruleChanges", List.of())).contains("hasn't changed a rule"));
     }
 
     @Test

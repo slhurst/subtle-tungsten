@@ -21,6 +21,9 @@ import org.merrihurst.career.world.ClubIds;
 import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.league.cricket.PointsSystem;
+import org.merrihurst.subtletungsten.league.cricket.rules.RuleChange;
+import org.merrihurst.subtletungsten.league.cricket.rules.Rulebook;
+import org.merrihurst.subtletungsten.league.cricket.rules.SeasonRules;
 import org.merrihurst.subtletungsten.league.cricket.PromotionRelegation;
 import org.merrihurst.subtletungsten.league.cricket.SeasonDays;
 import org.merrihurst.subtletungsten.repository.ClubRepository;
@@ -116,11 +119,22 @@ public class CareerTablesController {
      * @param promotionPrize what going up is worth on top, or null for the top division
      * @param columns    the sport's own columns, between the results every sport has and the points
      * @param tieBreaks  how clubs level on points are separated, a sentence
+     * @param rules      the League's rules for the season, in sentences
+     * @param ruleChanges the changes the League has made to them, the latest first
      */
     record TablesPage(CareerPages.Menu menu, String title, List<Row> rows, List<StatBook.Column> columns,
                       String tieBreaks, List<Choice> categories,
                       List<Choice> divisions, List<Scoring> scoring, List<Prize> prizes, String promotionPrize,
-                      boolean tabbed, boolean paid, PositionChart chart) {
+                      boolean tabbed, boolean paid, PositionChart chart, List<String> rules,
+                      List<RuleChangeView> ruleChanges) {
+    }
+
+    /**
+     * A change the League made to its rules, as the tables page lists it.
+     *
+     * @param current whether it came in this season
+     */
+    public record RuleChangeView(int season, String change, boolean current) {
     }
 
     @GetMapping("/career/tables")
@@ -162,10 +176,20 @@ public class CareerTablesController {
         return PageModel.view("careerTables", new TablesPage(CareerPages.menu(CareerPages.Page.TABLES, whole),
                 shown.label(), rows, career.sport().table().columns(), career.sport().table().tieBreaks(),
                 categories, CountyPyramid.PYRAMID.of(shown.category()).stream()
-                .map(d -> new Choice(d.name(), d.label(), d == shown)).toList(), scoring(PointsSystem.STANDARD),
+                .map(d -> new Choice(d.name(), d.label(), d == shown)).toList(), scoring(SeasonRules.of(career).points(PointsSystem.STANDARD)),
                 women ? List.of() : prizes(shown, rows.size()),
                 women || PrizeMoney.promotion(shown) == 0 ? null : PrizeMoney.pounds(PrizeMoney.promotion(shown)),
-                !categories.isEmpty(), !women, chart));
+                !categories.isEmpty(), !women, chart, SeasonRules.of(career).describe(), ruleChanges(career)));
+    }
+
+    static List<RuleChangeView> ruleChanges(Career career) {
+        return career.extension(Rulebook.EXTENSION).madeBy(career.season()).stream()
+                .map(c -> new RuleChangeView(c.season(), sentence(c), c.season() == career.season())).toList();
+    }
+
+    private static String sentence(RuleChange change) {
+        String clause = change.describe();
+        return Character.toUpperCase(clause.charAt(0)) + clause.substring(1) + ".";
     }
 
     static List<Prize> prizes(Division division, int clubs) {

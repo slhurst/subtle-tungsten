@@ -148,7 +148,7 @@ public final class WomensSeason {
             }
         });
         // The men's fixtures are made first, and the women's fit around them
-        List<Fixture> fixtures = career.sport().structure().schedule(Category.WOMEN, career.season(), members,
+        List<Fixture> fixtures = career.sport().structure().forSeason(career).schedule(Category.WOMEN, career.season(), members,
                 new Clubs(repository, view(career)).rivalries(), competition.carried(),
                 career.competition().fixtures(), competition.nextFixtureId(),
                 Streams.of(career.seed(), Purpose.WOMEN, career.season(), SCHEDULE));

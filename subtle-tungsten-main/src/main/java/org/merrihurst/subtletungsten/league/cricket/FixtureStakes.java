@@ -90,7 +90,7 @@ public final class FixtureStakes {
         }
         // Only worked out for a fixture in somebody's run-in, as it reads every result of the season
         LeagueTable table = standings.get();
-        int toPlayFor = own.stream().mapToInt(f -> career.sport().points().most(f)).sum();
+        int toPlayFor = own.stream().mapToInt(f -> career.sport().points().forSeason(career).most(f)).sum();
         return fights(table, club, toPlayFor);
     }
 

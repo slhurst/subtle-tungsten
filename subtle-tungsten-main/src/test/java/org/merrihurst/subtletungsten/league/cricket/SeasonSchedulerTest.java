@@ -49,6 +49,29 @@ class SeasonSchedulerTest {
     }
 
     @Test
+    void aLimitOnAFormatsRoundsLeavesTheRestOut() {
+        List<Fixture> full = season(1);
+        List<Fixture> cut = scheduler.schedule(2027, pyramid(), derbies, List.of(), 100, new Random(1),
+                format -> CricketFormats.T20.equals(format) ? 9 : 11);
+        // Two rounds fewer of T20s: six a round in a division of twelve, five in a region of eleven
+        assertEquals(full.size() - 4 * 2 * 6 - 2 * 2 * 5, cut.size());
+        Map<Division, Set<Integer>> weeks = cut.stream().filter(f -> CricketFormats.T20.equals(f.format()))
+                .collect(Collectors.groupingBy(Fixture::division, Collectors.mapping(Fixture::week,
+                        Collectors.toSet())));
+        weeks.values().forEach(w -> assertEquals(9, w.size()));
+        // The other formats are drawn as they were
+        assertEquals(full.stream().filter(f -> !CricketFormats.T20.equals(f.format())).map(SeasonSchedulerTest::pair)
+                .toList(), cut.stream().filter(f -> !CricketFormats.T20.equals(f.format()))
+                .map(SeasonSchedulerTest::pair).toList());
+    }
+
+    @Test
+    void aLimitNoSmallerThanTheRoundsChangesNothing() {
+        assertEquals(season(4), scheduler.schedule(2027, pyramid(), derbies, List.of(), 100, new Random(4),
+                _ -> 11));
+    }
+
+    @Test
     void idsCountUpInWeekOrder() {
         List<Fixture> fixtures = season(2);
         for (int i = 0; i < fixtures.size(); i++) {
