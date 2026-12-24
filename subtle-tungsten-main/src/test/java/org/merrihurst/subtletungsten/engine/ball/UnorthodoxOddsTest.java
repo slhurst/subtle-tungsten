@@ -44,7 +44,8 @@ class UnorthodoxOddsTest {
         assertTrue(UnorthodoxOdds.of(ShotKind.RAMP, rated(60)).bowled() > 1);
         assertTrue(UnorthodoxOdds.of(ShotKind.REVERSE_SWEEP, rated(60)).lbw() > 1);
         assertTrue(UnorthodoxOdds.of(ShotKind.REVERSE_SWEEP, rated(60)).stumped() < 1);
-        assertTrue(UnorthodoxOdds.of(ShotKind.SWITCH_HIT, rated(60)).bowled() > 1);
+        assertTrue(UnorthodoxOdds.of(ShotKind.REVERSE_SWEEP, rated(60)).bowled() < 1);
+        assertTrue(UnorthodoxOdds.of(ShotKind.SWITCH_HIT, rated(60)).lbw() > 1);
     }
 
     @Test

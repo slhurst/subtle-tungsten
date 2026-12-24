@@ -100,7 +100,8 @@ class FieldReadingPlayTest {
         SplittableRandom random = new SplittableRandom(8);
         OverCalculator calculator = new OverCalculator(fours, Fielding.seeded(random.split()),
                 Umpiring.seeded(random.split()), Delivering.seeded(random.split()), Strokeplay.seeded(random.split()),
-                Knocks.unseeded(), Fumbling.never(), Improvising.seeded(random.split()));
+                Knocks.unseeded(), Fumbling.never(), Variations.never(),
+                Improvising.seeded(random.split()));
         List<ShotKind> recorded = new ArrayList<>();
         for (int over = 0; over < 100; over++) {
             OverCalculator.Result.Finished finished = assertInstanceOf(OverCalculator.Result.Finished.class,

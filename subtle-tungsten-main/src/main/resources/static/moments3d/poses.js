@@ -293,12 +293,13 @@ export function stroke(kind, ball, inside) {
                     [.2, .95, .4], [-.2, .35, .9], [-.9, .1, -.2])];
         }
         case "SWITCH_HIT": {
-            // The feet and hands have changed places, so it's a left-hander's slog from a right-hander's guard
+            // The front foot has gone to leg to open the batter up to the off side, which they slog to as a left-hander
+            // would to leg. The lower the ball, the lower they get to it
             const turned = {
-                hip: [.05, .78, -.08], lean: .35, twist: .2, look: TOWARDS_BOWLER,
-                footL: [-.2, BODY.ankle, -.25], footR: [.45, BODY.ankle, .1]
+                hip: [.14, .8 - drop * .25, .02], lean: .4 + drop * .25, twist: .2, look: TOWARDS_BOWLER,
+                footL: [.5, BODY.ankle, -.22], footR: [-.32, BODY.ankle, .1]
             };
-            met = played(turned, unit3([.75, -.1 - drop * .6, -.5]), [.5, .1, .8]);
+            met = played(turned, unit3([.7, -.1 - drop, -.15]), [.5, .1, .8]);
             return [met, finished(Object.assign({}, turned, { twist: -.6, lean: .1 }), [.1, 1.42, .32],
                     [-.55, .45, .7], [-.7, 0, -.55])];
         }

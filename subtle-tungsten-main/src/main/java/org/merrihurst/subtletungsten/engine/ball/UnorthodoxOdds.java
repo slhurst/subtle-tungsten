@@ -10,7 +10,8 @@ import org.merrihurst.subtletungsten.model.players.BattingAttributes;
  * so into an open one it finds the rope more often, and into a guarded one it doesn't. So the shots move runs and
  * wickets about rather than adding either, which {@code docs/unorthodox-shots.md} has the figures for.
  * <p>
- * They also change how the batter gets out, as one who moves across the stumps or plays across the line leaves them open.
+ * They also change how the batter gets out: one who moves across to ramp leaves the stumps open, and one who sweeps has
+ * the front pad in the way of them.
  *
  * @param scoring how it scales the runs off the ball
  * @param wickets multiplies the chance of a wicket
@@ -39,11 +40,11 @@ public record UnorthodoxOdds(Approach scoring, double wickets, double bowled, do
         return switch (shot) {
             case ORTHODOX -> NONE;
             case RAMP -> new UnorthodoxOdds(new Approach(1, 0.75 + 0.2 * skill, 1.1 + 0.3 * skill, 0.8),
-                    1.7 - 0.6 * skill, 1.25, 0.9, 1);
+                    1.7 - 0.6 * skill, 1.1, 0.9, 1);
             case REVERSE_SWEEP -> new UnorthodoxOdds(new Approach(1, 0.85 + 0.2 * skill, 0.9 + 0.25 * skill, 0.4),
-                    1.57 - 0.6 * skill, 1, 1.4, 0.5);
+                    1.57 - 0.6 * skill, 0.7, 1.4, 0.5);
             case SWITCH_HIT -> new UnorthodoxOdds(new Approach(1, 0.7 + 0.2 * skill, 1.1 + 0.4 * skill, 1.4),
-                    2.3 - 0.6 * skill, 1.2, 1.1, 1);
+                    2.3 - 0.6 * skill, 1, 1.1, 1);
         };
     }
 

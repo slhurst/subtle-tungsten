@@ -39,7 +39,7 @@ nothing new is saved, and tailenders never try.
 
 - Of itself a shot scores off fewer balls and gets the batter out more often, less so the better they are at it. What
   makes it worth playing is the field: `FieldOdds` judges it on the zone aimed at, so into an open one it goes for four far more often.
-- A ramp is more often bowled, a reverse sweep LBW and a switch hit bowled.
+- A ramp is more often bowled, and a reverse sweep or a switch hit LBW, the front pad being in the way.
 - One that is mistimed goes to a fielder near where it was meant (`UnorthodoxOdds.mishits`), not where the ball's line
   and length would have sent it: short third, fine leg or point.
 - A ramped four always goes through the air; the others do more than an orthodox shot's.
@@ -52,19 +52,23 @@ about as often as to what the same batters play in the same phase to the same ki
 
 | T20, 1,500 matches | Of the balls it could be played at | Runs per 100 balls (instead) | Balls per wicket (instead) | To the rope (instead) |
 |--------------------|------|---------------|-------------|---------------|
-| Ramp or scoop      | 2.0% | 134.2 (129.2) | 17.1 (17.1) | 20.8% (18.0%) |
-| Reverse sweep      | 4.3% | 168.2 (152.9) | 28.6 (29.7) | 28.2% (21.7%) |
-| Switch hit         | 0.2% | 174.8 (156.0) | 39.0 (29.5) | 30.3% (22.8%) |
+| Ramp or scoop      | 2.0% | 139.2 (128.8) | 16.3 (17.2) | 22.1% (17.9%) |
+| Reverse sweep      | 4.3% | 170.0 (153.4) | 28.7 (29.2) | 28.5% (21.7%) |
+| Switch hit         | 0.3% | 153.5 (152.8) | 21.5 (27.7) | 24.8% (22.0%) |
 
-The switch hit's are of 234 balls, so they're rough. A Test sees one about every other match.
+The switch hit's are of 258 balls, so they're rough. A Test sees one about every other match.
 
-What the formats come to before and after, over 10,000 innings each with every ball landed:
+What the formats come to without and with the shots, over 10,000 innings each with every ball landed:
 
-| Format      | Runs per innings | Balls per wicket | Runs in boundaries | Sixes per innings |
-|-------------|------------------|------------------|--------------------|-------------------|
-| T20         | 148.7 to 148.4   | 16.47 to 16.37   | 60.1% to 60.3%     | 6.14 to 6.03      |
-| 50 overs    | 275.3 to 275.5   | 36.56 to 36.35   | 43.7% to 44.0%     | 4.60 to 4.57      |
-| The Hundred | 129.3 to 129.2   | 16.32 to 16.21   | 60.1% to 60.3%     | 5.32 to 5.21      |
+| Format        | Runs per innings | Balls per wicket | Runs in boundaries | Bowled           |
+|---------------|------------------|------------------|--------------------|------------------|
+| T20           | 148.2 and 148.0  | 16.40 and 16.30  | 60.2% and 60.4%    | 19.7% and 19.7%  |
+| 50 overs      | 274.8 and 275.0  | 36.44 and 36.41  | 43.8% and 44.1%    | 20.6% and 20.7%  |
+| The Hundred   | 128.8 and 129.0  | 16.35 and 16.29  | 60.2% and 60.4%    | 19.8% and 19.9%  |
+| Women's T20   | 133.3 and 133.4  | 16.28 and 16.24  | 50.0% and 50.3%    | 26.7% and 26.8%  |
+| Women's 50    | 229.9 and 230.1  | 33.79 and 33.76  | 40.6% and 40.9%    | 25.4% and 25.5%  |
+
+A women's T20 may have no more than 27% bowled, so there's little room to make any of them bowled more often.
 
 A T20's balls per wicket were short of their target (17) without these shots, and still are. The balance report's 1,000
 innings are few enough for a figure that sits on the edge of its range, as the chasing side's runs per wicket does, to
