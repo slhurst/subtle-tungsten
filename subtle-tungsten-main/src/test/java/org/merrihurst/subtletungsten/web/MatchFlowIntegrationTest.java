@@ -637,6 +637,7 @@ class MatchFlowIntegrationTest {
         Browser ivy = new Browser();
         ivy.get("/");
         String selection = ivy.post("/teams", "team1=1&team2=2&type=FOUR_DAY").body();
+        assertFalse(selection.contains("id=\"seasonReport\""), "a match outside a career has no time of year");
         assertTrue(selection.contains("id=\"pitchReport\">A ") && selection.contains("Expect "), selection);
         Matcher forecast = FORECAST.matcher(selection);
         assertTrue(forecast.find(), selection);

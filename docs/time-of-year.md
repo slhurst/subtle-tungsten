@@ -11,7 +11,8 @@ when September's days are damper and the light goes early.
   with the month's chances instead of the usual ones, so no other draw of a fixture moves.
 - **No time of year changes nothing.** `TimeOfYear.UNKNOWN` holds the usual chances. A match outside a career, the
   simulators and a `FixtureSetup` nobody gives a time have it, and play exactly as before.
-- **A season averages out.** The six months' chances average to the usual ones (`TimeOfYearTest` holds them to it), so
+- **A season averages out.** The six months' chances average to the usual ones, and the overs lost to bad light to
+  within a few per cent of the usual (`TimeOfYearTest` holds them to it), so
   the engine's calibration stands, and `TimeOfYearCalibrationTest` plays a season's fixtures both ways to check.
 - **Nothing is saved.** The month follows from the fixture's week, and a match keeps the weather and pitch it was drawn.
 

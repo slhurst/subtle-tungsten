@@ -163,6 +163,28 @@ class TimeOfYearTest {
     }
 
     @Test
+    void theSelectorsLeanTheWayThePitchesDo() {
+        for (TimeOfYear month : MONTHS) {
+            double greener = month.chance(PitchType.GREEN_SEAMER) - month.chance(PitchType.DUSTBOWL);
+            if (month.seamLean() != 0) {
+                assertEquals(Math.signum(greener), Math.signum(month.seamLean()), month.toString());
+            }
+        }
+    }
+
+    @Test
+    void everyChanceStaysBetweenNoneAndCertain() {
+        for (TimeOfYear time : TimeOfYear.values()) {
+            for (PitchType type : PitchType.values()) {
+                double trueToLeaning = PitchPreparation.TRUE_TO_LEANING + time.shift(type);
+                assertTrue(trueToLeaning > 0 && trueToLeaning < 1, time + " " + type);
+                assertTrue(time.chance(type) > 0 && time.chance(type) < 1, time + " " + type);
+                assertTrue(PitchPreparation.BASE_CHANCE + time.shift(type) > 0, time + " " + type);
+            }
+        }
+    }
+
+    @Test
     void eachMonthIsDescribed() {
         assertTrue(TimeOfYear.APRIL.describe().startsWith("April is "));
         MONTHS.forEach(t -> assertTrue(t.describe().endsWith("."), t.toString()));

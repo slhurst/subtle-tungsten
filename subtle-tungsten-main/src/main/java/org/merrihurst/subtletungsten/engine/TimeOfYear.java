@@ -10,7 +10,8 @@ import org.merrihurst.subtletungsten.model.pitch.PitchType;
  * It holds chances and draws nothing: {@link WeatherForecast}, {@link RainForecast} and {@link PitchPreparation} compare
  * the numbers they always drew with these instead of their usual ones. {@link #UNKNOWN}, which every match outside a
  * career has, holds the usual ones, so it plays exactly as before there was a time of year. The six months' chances
- * average to the usual ones, so a season as a whole has about the conditions the engine is calibrated in.
+ * average to the usual ones, so a season as a whole has about the conditions the engine is calibrated in. Bad light is
+ * balanced by the overs it costs, to within a few per cent, as its two numbers and the month's cloud multiply together.
  */
 public enum TimeOfYear {
     /** No time of year at all, for a match outside a career. */
@@ -39,7 +40,10 @@ public enum TimeOfYear {
     /** How many weeks of the season each month has, the first of them April's. */
     static final int WEEKS_A_MONTH = 4;
 
-    /** How much likelier or less likely than usual a type of pitch must be before it's worth remarking on. */
+    /**
+     * How much likelier or less likely than usual a type of pitch must be before it's worth remarking on: enough that
+     * May's few dustbowls are, and June's few more roads aren't.
+     */
     private static final double NOTABLE = 0.065;
 
     private final String label;
@@ -138,7 +142,8 @@ public enum TimeOfYear {
 
     /**
      * How many rating points more than usual a seamer is worth beside a spinner, going by the pitches and skies to
-     * expect, which the selectors weigh. It's negative when the spinners are worth more.
+     * expect, which the selectors weigh. It's negative when the spinners are worth more. It's judged by hand from what
+     * the month's green seamers, dustbowls and cloud are worth to each, so changing those means looking at it again.
      */
     public double seamLean() {
         return seamLean;
