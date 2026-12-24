@@ -248,7 +248,7 @@ The Challenge Cup is a knockout of 50-over matches, open to every club.
 - The draw is open with no seeding, and the first club drawn is at home whatever its tier. So a village drawn first
   hosts a County Championship side.
 - A tie, or a match washed out on the day and the reserve day, is settled by a super over or, if even that's
-  impossible, a bowl-out.
+  impossible, a bowl-out. The user plays the super over of their own tie (`docs/super-overs.md`).
 - The gate is split 50/50 between the clubs, and prize money rises with each round. The final is played at a neutral
   headquarters ground.
 

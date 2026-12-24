@@ -134,7 +134,7 @@ public final class BattingOrderCaptain {
         if (!type.isMultiDay()) {
             return true;
         }
-        long wicketsInHand = innings.getBattingTeam().players().size() - 1
+        long wicketsInHand = innings.getWicketsToLose()
                 - balls.stream().filter(BallResult::wicket).count();
         return !SituationalBattingApproachChooser.isSavingTheMatch(share, wicketsInHand);
     }

@@ -41,6 +41,8 @@ import org.merrihurst.subtletungsten.model.Stoppage;
 import org.merrihurst.subtletungsten.model.MissedChance;
 import org.merrihurst.subtletungsten.model.Reserves;
 import org.merrihurst.subtletungsten.model.RetiredHurt;
+import org.merrihurst.subtletungsten.model.SuperOver;
+import org.merrihurst.subtletungsten.model.TieBreak;
 import org.merrihurst.subtletungsten.model.Toss;
 import org.merrihurst.subtletungsten.model.Weather;
 import org.merrihurst.subtletungsten.model.WicketType;
@@ -766,6 +768,31 @@ class MatchMapperTest {
         assertEquals(new BowlingDetail(6, -6, 4, 0, 0, -3), MatchMapper.decode(
                 sampleOfVersion(MatchMapper.FORMAT_VERSION)).playerTeam().players().getFirst().bowlingAttributes()
                 .detail());
+    }
+
+    @Test
+    void aMatchSavedBeforeSuperOversCouldBePlayedHasItsTieStand() throws IOException {
+        Match match = MatchMapper.decode(sampleOfVersion(MatchMapper.WITHOUT_TIE_BREAK));
+
+        assertEquals(TieBreak.NONE, match.tieBreak());
+        // Its bowlers already had variations, which it keeps
+        assertEquals(new Variation(Variation.Kind.SLOWER_BALL, true),
+                match.getLatestInnings().getPartOver().balls().getFirst().trajectory().variation());
+    }
+
+    @Test
+    void whatASuperOverSettlesAndItsRulesAreSaved() {
+        SuperOver superOver = new SuperOver(3, 2, you.id(), List.of(
+                new SuperOver.Side(you.id(), you.players().subList(3, 6).stream().map(Player::name).toList(),
+                        Set.of(you.players().getFirst().name()), Set.of(), Set.of(you.players().getLast().name())),
+                new SuperOver.Side(them.id(), List.of(), Set.of(), Set.of(them.players().get(4).name()), Set.of())));
+        TieBreak tieBreak = new TieBreak(TieBreak.Rule.STANDS, superOver);
+
+        Match saved = roundTrip(new Match(15, ImmutableList.of(), you, them, MatchType.SUPER_OVER, null)
+                .withTieBreak(tieBreak));
+
+        assertEquals(tieBreak, saved.tieBreak());
+        assertEquals(MatchType.SUPER_OVER, saved.type());
     }
 
     @Test

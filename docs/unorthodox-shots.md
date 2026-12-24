@@ -17,8 +17,8 @@ they'd rather not.
    placed as the shot it was.
 5. **The ball keeps it** (`Shot.kind`), even when the shot missed and went nowhere. A wide was never played at.
 
-Only a ball that lands somewhere can be played one at, so the simulator's neutral mode, the super over and every seeded
-pin of them play exactly as before.
+Only a ball that lands somewhere can be played one at, so the simulator's neutral mode and a super over the computer
+settles (`TieBreaker`) play exactly as before. In a super over the user plays, they come out as in any T20's.
 
 ## When
 

@@ -137,7 +137,7 @@ public final class WinSimulator {
     private static Match copy(Match match, List<Innings> inningses, MatchWeather weather) {
         return new Match(match.id(), ImmutableList.copyOf(inningses), match.playerTeam(), match.opposingTeam(),
                 match.type(), match.toss(), weather, match.surface(), match.fitness(), match.ground(),
-                match.category(), match.reserves());
+                match.category(), match.reserves()).withTieBreak(match.tieBreak());
     }
 
     private static MatchResult playOut(Match from, SplittableRandom random) {
@@ -210,11 +210,12 @@ public final class WinSimulator {
         // By the rule itself, as declarations are: both sides are taken to be captained as the rules would
         Team batting = match.isFollowOnAvailable() && FollowOnRule.judge(match).enforce() ? latest.getBattingTeam()
                 : latest.getBowlingTeam();
-        batting = match.asItStands(batting);
+        batting = match.battingSide(batting);
         Team bowling = match.asItStands(batting.equals(match.playerTeam()) ? match.opposingTeam()
                 : match.playerTeam());
-        Innings innings = new Innings(bowling, batting, DeclarationRule.forNextInnings(match, batting), match.type())
-                .withSubstitutes(match.reservesLeft(bowling));
+        Innings innings = match.keepingToItsRules(new Innings(bowling, batting,
+                DeclarationRule.forNextInnings(match, batting), match.type())
+                .withSubstitutes(match.reservesLeft(bowling)));
         // As the match's own next innings would be: anyone hurt earlier bowls no more, and is fielded for
         match.injured().stream().filter(bowling.players()::contains).forEach(innings::injure);
         if (match.isFinalInningsNext()) {

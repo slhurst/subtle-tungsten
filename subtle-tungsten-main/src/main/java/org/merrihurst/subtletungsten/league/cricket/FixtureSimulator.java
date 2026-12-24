@@ -28,6 +28,7 @@ import org.merrihurst.subtletungsten.engine.mind.RulebookCaptain;
 import org.merrihurst.career.versus.Outcome;
 import org.merrihurst.career.world.ClubIds;
 import org.merrihurst.subtletungsten.model.Match;
+import org.merrihurst.subtletungsten.model.SuperOvers;
 import org.merrihurst.subtletungsten.model.MatchFitness;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.MatchWeather;
@@ -269,7 +270,16 @@ public class FixtureSimulator implements FixturePlayer {
      * As {@link #resultOf}, with who the match injured, as {@link #play} gives them.
      */
     public PlayedFixture playedOf(FixtureSetup setup, Match match) {
-        return played(setup, match, true, 0, Set.of());
+        return playedOf(setup, new SuperOvers(match, List.of()));
+    }
+
+    /**
+     * As {@link #playedOf(FixtureSetup, Match)}, for a match whose super overs the user may have played. The side that
+     * won them has won the tie; if every one was tied it goes to a bowl-out; and if there were none, it's settled as
+     * any other match's is. Nothing in them counts towards the fixture's figures.
+     */
+    public PlayedFixture playedOf(FixtureSetup setup, SuperOvers superOvers) {
+        return played(setup, superOvers, true, 0, Set.of());
     }
 
     /**
@@ -280,21 +290,34 @@ public class FixtureSimulator implements FixturePlayer {
      * @param hurtBefore the ids of the players it injured
      */
     public PlayedFixture playedOnReserveDay(FixtureSetup setup, Match match, int daysBefore, Set<Integer> hurtBefore) {
-        boolean superOverPlayable = !match.isComplete() || !match.result().noResult()
-                || new SplittableRandom(setup.seed()).nextDouble() < SUPER_OVER_AFTER_A_WASHOUT;
-        return played(setup, match, superOverPlayable, daysBefore, hurtBefore);
+        return playedOnReserveDay(setup, new SuperOvers(match, List.of()), daysBefore, hurtBefore);
     }
 
-    private PlayedFixture played(FixtureSetup setup, Match match, boolean superOverPlayable, int daysBefore,
-                                 Set<Integer> hurtBefore) {
+    /**
+     * As {@link #playedOnReserveDay(FixtureSetup, Match, int, Set)}, for a match whose super overs the user may have
+     * played.
+     */
+    public PlayedFixture playedOnReserveDay(FixtureSetup setup, SuperOvers superOvers, int daysBefore,
+                                            Set<Integer> hurtBefore) {
+        Match match = superOvers.match();
+        boolean superOverPlayable = !match.isComplete() || !match.result().noResult()
+                || new SplittableRandom(setup.seed()).nextDouble() < SUPER_OVER_AFTER_A_WASHOUT;
+        return played(setup, superOvers, superOverPlayable, daysBefore, hurtBefore);
+    }
+
+    private PlayedFixture played(FixtureSetup setup, SuperOvers superOvers, boolean superOverPlayable,
+                                 int daysBefore, Set<Integer> hurtBefore) {
+        Match match = superOvers.match();
         if (!match.isComplete()) {
             throw new IllegalArgumentException("The match isn't over yet");
         }
         Team home = teamOf(match, setup.home());
         Team away = teamOf(match, setup.away());
         Verdict verdict = Verdict.of(match, home);
-        if (setup.fixture().isCup()) {
-            verdict = settleCupTie(setup, match, home, away, verdict, superOverPlayable,
+        if (setup.fixture().isCup() && superOvers.winner().isPresent()) {
+            verdict = settled(verdict, home, new TieBreaker.Won(superOvers.winner().get(), "won the super over"));
+        } else if (setup.fixture().isCup()) {
+            verdict = settleCupTie(setup, match, home, away, verdict, superOverPlayable && !superOvers.allTied(),
                     new TieBreaker(new SplittableRandom(setup.seed()), match.injured(),
                             match.weatherAfterPlay()));
         }
@@ -395,6 +418,10 @@ public class FixtureSimulator implements FixturePlayer {
         // The side that batted second in the match bats first in a super over
         Team first = match.inningses().size() > 1 ? match.inningses().get(1).getBattingTeam() : away;
         TieBreaker.Won won = tieBreaker.settle(first, first.equals(home) ? away : home, superOverPlayable);
+        return settled(verdict, home, won);
+    }
+
+    private static Verdict settled(Verdict verdict, Team home, TieBreaker.Won won) {
         String level = switch (verdict.outcome()) {
             case TIE -> SETTLED_AFTERWARDS + "tied";
             case DRAW -> SETTLED_AFTERWARDS + "drawn";
