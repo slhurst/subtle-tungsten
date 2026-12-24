@@ -17,6 +17,7 @@ import org.merrihurst.subtletungsten.model.pitch.PitchSpot;
 import org.merrihurst.subtletungsten.model.pitch.PitchSurface;
 import org.merrihurst.subtletungsten.model.pitch.PitchType;
 import org.merrihurst.subtletungsten.model.pitch.Trajectory;
+import org.merrihurst.subtletungsten.model.pitch.Variation;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.players.Teams;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
@@ -94,7 +95,19 @@ class PitchMapsTest {
     void eachBallSaysWhereItLandedAndAtWhichEnd() {
         MatchState.Landing landing = InningsView.replayBalls(match(bowled(2))).getFirst().landing();
 
-        assertEquals(new MatchState.Landing(End.A, 6, -20, Bounce.TRUE, landing.length()), landing);
+        assertEquals(new MatchState.Landing(End.A, 6, -20, Bounce.TRUE, landing.length(), null), landing);
         assertTrue(List.of("full", "good length", "back of a length").contains(landing.length()), landing.length());
+    }
+
+    @Test
+    void aBallThatWasntTheStockBallSaysWhatItWas() {
+        Innings innings = new Innings(them, you, _ -> false, MatchType.TEST);
+        BallResult ball = new BallResult(0, false, you.players().get(0), null).withNonStriker(you.players().get(1))
+                .withTrajectory(new Trajectory(Angle.OVER_THE_WICKET, spot, spot, 0, 0, Bounce.TRUE,
+                        new Variation(Variation.Kind.SLOWER_BALL, true)));
+        innings.addOver(new Over(them.players().get(2), ImmutableList.copyOf(Collections.nCopies(6, ball)),
+                you.players().get(1), you.players().get(0)));
+
+        assertEquals("slower ball", InningsView.replayBalls(match(innings)).getFirst().landing().variation());
     }
 }

@@ -105,7 +105,7 @@ flight their overall rating, so the engine never has to ask which kind it's look
 | `seam`      | seamers  | `movement`      | a seaming pitch (rating, deviation off the pitch)                          |
 | `bounce`    | seamers  | `overallRating` | wickets from the ball that climbs, for those quick enough                  |
 | `flight`    | spinners | `overallRating` | wickets bought with runs: the ball given air                               |
-| `variation` | spinners | `overallRating` | hides the one that goes straight on                                        |
+| `variation` | spinners | `overallRating` | hides the one that goes straight on, and the googly, top-spinner and arm ball (`docs/bowling-variations.md`) |
 | `composure` | all      | `overallRating` | the squeeze from dot balls, and a big occasion's nerves                    |
 
 A spinner's turn is their `movement`, as it always was, and a seamer's pace their `speedInMph`, so neither is new.
@@ -127,7 +127,8 @@ a number (`engine.ball.BowlerCraft` holds the measures):
   so a flighted spinner takes more wickets and goes for more, and a flat one is hard to get away and to get out to.
 - **Variation** takes `PER_VARIATION_POINT` (0.004, as much as a point of the batter's composure gives) a point off the
   chance that a batter reads the ball a spinner set them up for (`SetUpReader`, through `PlayerMind.readSetUp`, now
-  told the bowler).
+  told the bowler). It's also what hides a spinner's own variations, as `seam` hides a seamer's cutter and `death` their
+  slower ball (`docs/bowling-variations.md`).
 - **Composure** multiplies the wicket chance a run of dot balls adds (`PressureOdds.underPressure`'s `squeeze`) by
   `clamp(1 + gap / 20, 0, 2)`, as a bowler who keeps their control keeps the batters tied down, and a derby's nerves on
   their bowling (`PlayerMind.bowlingRatingLost`) by `clamp(1 - gap / 20, 0, 2)`, as a batter's composure does theirs.

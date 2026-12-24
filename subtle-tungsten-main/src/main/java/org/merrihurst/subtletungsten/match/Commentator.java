@@ -32,6 +32,7 @@ import org.merrihurst.subtletungsten.model.pitch.End;
 import org.merrihurst.subtletungsten.model.pitch.Footmarks;
 import org.merrihurst.subtletungsten.model.pitch.Length;
 import org.merrihurst.subtletungsten.model.pitch.Trajectory;
+import org.merrihurst.subtletungsten.model.pitch.Variation;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
@@ -297,6 +298,10 @@ final class Commentator {
             if (fieldChange != null) {
                 callouts.addFirst(new Callout(Kind.FIELD, fieldChange));
             }
+            String followOn = number == 1 && i == 0 ? followOn() : null;
+            if (followOn != null) {
+                callouts.addFirst(new Callout(Kind.FOLLOW_ON, followOn));
+            }
             if (i == 0 && fellBehind(number)) {
                 int outside = FieldRestrictions.maxOutsideCircle(matchType,
                         InningsPhase.of(matchType, innings.getMaxOvers(), number - 1), true);
@@ -335,6 +340,24 @@ final class Commentator {
         }
         boolean ended = text.endsWith("!") || text.endsWith(".");
         return text + (ended ? " " : ". ") + remark;
+    }
+
+    /**
+     * Says at the start of the third innings what came of a follow-on that could have been enforced, as the scorecard
+     * shows it by who bats.
+     *
+     * @return the callout, or {@code null} if this isn't the innings or the follow-on was never on
+     */
+    private String followOn() {
+        if (inningsNumber != 3 || !match.beforeLatestInnings().isFollowOnAvailable()) {
+            return null;
+        }
+        Innings first = match.inningses().getFirst();
+        int lead = first.getRuns() - match.inningses().get(1).getRuns();
+        String ahead = first.getBattingTeam().name();
+        return first.getBattingTeam().equals(innings.getBattingTeam())
+                ? ahead + " bat again rather than enforce the follow-on, leading by " + lead
+                : innings.getBattingTeam().name() + " follow on, " + lead + " behind";
     }
 
     /**
@@ -386,19 +409,20 @@ final class Commentator {
 
     /**
      * @param over which over of the innings it was bowled in, counting from 1
-     * @return how the ball pitched and bounced, ready to go before what came of it, or nothing if there's nothing to
-     * remark on: no trajectory, or a good length that bounced true
+     * @return what kind of ball it was and how it pitched and bounced, ready to go before what came of it, or nothing if
+     * there's nothing to remark on: no trajectory, or a stock ball on a good length that bounced true
      */
     private String pitched(BallResult ball, Player bowler, int over) {
         Trajectory trajectory = trajectories.apply(ball);
         if (trajectory == null) {
             return "";
         }
+        String called = varied(ball, trajectory.variation());
         Length length = Length.of(trajectory.landed(), bowler.bowlingAttributes().speedInMph());
         // A wide is called for passing out of reach, so how it came off the pitch is beside the point. Only a bouncer
         // over the batter's head says why it was one
         if (ball.extra() == Extra.WIDE) {
-            return length == Length.SHORT ? "pitched short, " : "";
+            return called + (length == Length.SHORT ? "pitched short, " : "");
         }
         String where = switch (length) {
             case FULL_TOSS -> "a full toss";
@@ -411,7 +435,21 @@ final class Commentator {
         // A full toss never touches the pitch, so has no bounce to speak of
         String how = length == Length.FULL_TOSS ? "" : offThePitch(trajectory, bowler, length, over);
         String both = where.isEmpty() || how.isEmpty() ? where + how : where + " and " + how;
-        return both.isEmpty() ? "" : both + ", ";
+        return called + (both.isEmpty() ? "" : both + ", ");
+    }
+
+    /**
+     * Whether the batter picked it is only said when it shows: a miss, a block or a wicket off one they didn't, or a
+     * boundary off one they did.
+     */
+    private static String varied(BallResult ball, Variation variation) {
+        if (variation.kind() == Variation.Kind.STOCK) {
+            return "";
+        }
+        String read = ball.extra() != null || ball.wicketType() == WicketType.RUN_OUT ? ""
+                : !variation.picked() && ball.runs() == 0 ? " and not picked"
+                : variation.picked() && ball.runs() >= 4 ? ", picked early" : "";
+        return variation.kind().called() + read + ", ";
     }
 
     private String offThePitch(Trajectory trajectory, Player bowler, Length length, int over) {

@@ -4,6 +4,7 @@ import com.google.common.collect.ImmutableList;
 import org.merrihurst.subtletungsten.engine.DeclarationRule;
 import org.merrihurst.subtletungsten.engine.Delivering;
 import org.merrihurst.subtletungsten.engine.Fielding;
+import org.merrihurst.subtletungsten.engine.FollowOnRule;
 import org.merrihurst.subtletungsten.engine.Fumbling;
 import org.merrihurst.subtletungsten.engine.Improvising;
 import org.merrihurst.subtletungsten.engine.InningsCalculator;
@@ -13,6 +14,7 @@ import org.merrihurst.subtletungsten.engine.OverCalculator;
 import org.merrihurst.subtletungsten.engine.PitchInPlay;
 import org.merrihurst.subtletungsten.engine.Strokeplay;
 import org.merrihurst.subtletungsten.engine.Umpiring;
+import org.merrihurst.subtletungsten.engine.Variations;
 import org.merrihurst.subtletungsten.engine.Workload;
 import org.merrihurst.subtletungsten.engine.ball.AttributeBasedBallCalculator;
 import org.merrihurst.subtletungsten.engine.mind.MatchMinds;
@@ -152,7 +154,8 @@ public final class WinSimulator {
                 new AttributeBasedBallCalculator(random.nextInt()), Fielding.seeded(random.split()),
                 Umpiring.seeded(random.split()), Delivering.seeded(random.split()),
                 Strokeplay.seeded(random.split()), Knocks.seeded(random.split()),
-                Fumbling.forMatch(random.nextInt()), Improvising.seeded(random.split())));
+                Fumbling.forMatch(random.nextInt()), Variations.seeded(random.split()),
+                Improvising.seeded(random.split())));
         RulebookCaptain captain = RulebookCaptain.followingTheInnings();
         MatchMinds.Following minds = new MatchMinds.Following();
         PitchWear.Tracker wear = new PitchWear.Tracker(match.surface());
@@ -204,7 +207,9 @@ public final class WinSimulator {
 
     private static Innings nextInnings(Match match) {
         Innings latest = match.getLatestInnings();
-        Team batting = match.isFollowOnAvailable() ? latest.getBattingTeam() : latest.getBowlingTeam();
+        // By the rule itself, as declarations are: both sides are taken to be captained as the rules would
+        Team batting = match.isFollowOnAvailable() && FollowOnRule.judge(match).enforce() ? latest.getBattingTeam()
+                : latest.getBowlingTeam();
         batting = match.asItStands(batting);
         Team bowling = match.asItStands(batting.equals(match.playerTeam()) ? match.opposingTeam()
                 : match.playerTeam());

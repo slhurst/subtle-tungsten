@@ -30,6 +30,7 @@ import org.merrihurst.subtletungsten.model.pitch.Angle;
 import org.merrihurst.subtletungsten.model.pitch.Bounce;
 import org.merrihurst.subtletungsten.model.pitch.PitchSpot;
 import org.merrihurst.subtletungsten.model.pitch.Trajectory;
+import org.merrihurst.subtletungsten.model.pitch.Variation;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
 import org.merrihurst.subtletungsten.model.players.BowlingArm;
@@ -258,6 +259,29 @@ class CommentatorTest {
         PitchSpot spot = new PitchSpot(fromStumpsM, 0);
         Trajectory trajectory = new Trajectory(Angle.OVER_THE_WICKET, spot, spot, 0, 0, bounce);
         return Commentator.commentary(match(1, innings), _ -> trajectory).getFirst().text();
+    }
+
+    private String off(Variation variation, double fromStumpsM, BallResult ball) {
+        PitchSpot spot = new PitchSpot(fromStumpsM, 0);
+        Innings innings = innings();
+        innings.setPartOver(new PartOver(anderson, ImmutableList.of(ball), amla, cook));
+        return Commentator.commentary(match(1, innings), _ -> new Trajectory(Angle.OVER_THE_WICKET, spot, spot, 0, 0,
+                Bounce.TRUE, variation)).getFirst().text();
+    }
+
+    @Test
+    void aVariationIsNamedAndSoIsWhetherItWasPickedWhenItShows() {
+        String start = "Anderson to Amla, ";
+        Variation missed = new Variation(Variation.Kind.SLOWER_BALL, false);
+        Variation seen = new Variation(Variation.Kind.SLOWER_BALL, true);
+
+        assertTrue(off(missed, 7, runs(0)).startsWith(start + "a slower ball and not picked, no run"));
+        assertTrue(off(missed, 1, runs(0)).startsWith(start + "a slower ball and not picked, a yorker, no run"));
+        assertTrue(off(missed, 7, runs(1)).startsWith(start + "a slower ball, 1 run"));
+        assertTrue(off(seen, 7, runs(0)).startsWith(start + "a slower ball, no run"));
+        assertTrue(off(seen, 7, runs(6)).startsWith(start + "a slower ball, picked early, SIX"));
+        assertTrue(off(missed, 7, extra(Extra.WIDE, 1)).startsWith(start + "a slower ball, wide"));
+        assertTrue(off(new Variation(Variation.Kind.GOOGLY, true), 7, runs(1)).startsWith(start + "the googly, 1 run"));
     }
 
     @Test
@@ -667,5 +691,31 @@ class CommentatorTest {
         assertEquals(1, all.split("reverse sweep", -1).length - 1, all);
         assertEquals(1, all.split("the ramp,", -1).length - 1, all);
         assertFalse(all.contains("defended"), all);
+    }
+
+    /**
+     * @return what's called out on the first ball of the third innings, {@code england} having batted first
+     */
+    private List<CommentaryLine.Callout> thirdInningsStarts(int englandRuns, Team batting) {
+        Team other = batting.equals(england) ? africa : england;
+        Player striker = batting.players().get(0);
+        Innings third = new Innings(other, batting, _ -> false, MatchType.TEST);
+        third.setPartOver(new PartOver(other.players().get(0), ImmutableList.of(
+                new BallResult(0, false, striker, null).withNonStriker(batting.players().get(1))), striker,
+                batting.players().get(1)));
+        Match match = new Match(1, ImmutableList.of(
+                InningsFixtures.innings(england, africa, MatchType.TEST).runs(englandRuns).wickets(10).build(),
+                InningsFixtures.innings(africa, england, MatchType.TEST).runs(200).wickets(10).build(), third),
+                england, africa, MatchType.TEST);
+        return Commentator.commentary(match).getFirst().callouts();
+    }
+
+    @Test
+    void theThirdInningsStartsWithWhatCameOfTheFollowOn() {
+        assertEquals(List.of(new CommentaryLine.Callout(CommentaryLine.Kind.FOLLOW_ON,
+                "England bat again rather than enforce the follow-on, leading by 220")), thirdInningsStarts(420, england));
+        assertEquals(List.of(new CommentaryLine.Callout(CommentaryLine.Kind.FOLLOW_ON,
+                "Africa follow on, 220 behind")), thirdInningsStarts(420, africa));
+        assertEquals(List.of(), thirdInningsStarts(399, england), "it was never on");
     }
 }

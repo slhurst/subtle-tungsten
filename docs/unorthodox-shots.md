@@ -89,7 +89,8 @@ strokes for each (`RAMP`, `REVERSE_SWEEP`, `SWITCH_HIT`; `3d-moments.md`). One t
 
 ## Saving
 
-`SavedShot.kind` is left out of an older save, whose shots are orthodox.
+`SavedShot.kind` is the shot, or null for an orthodox one. Saves from before (`MatchMapper.WITHOUT_SHOT_KINDS`) have
+none, and all their shots are read as orthodox.
 
 ## Not done
 

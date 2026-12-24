@@ -31,13 +31,16 @@ ball calculator profiles.
   `RainRuleCalibrationTest`, so a change to how the engine scores may need them refitted. `docs/rain.md` describes
   the rain and the targets.
 - `engine.mind` is where decisions live. A `Captain` makes a side's: who bowls, how to bat, who goes in next,
-  the field, reviews, declarations, the toss and the new ball. `RulebookCaptain` (the computer) asks the engine's rule classes
+  the field, reviews, declarations, the toss, the new ball and the follow-on. `RulebookCaptain` (the computer) asks
+  the engine's rule classes
   (`BasedOnPreviousSpellBowlerChooser`, `SituationalBattingApproachChooser`, `BattingOrderCaptain`, `ReviewRule`,
-  `DeclarationRule`, `TossChooser`, `NewBallRule`, `FieldChooser`). Where to aim is the bowler's own decision (`PlayerMind.plan`, by `TargetChooser`, which sets batters up with `SetUps`), whether the batter reads a set-up their own (`PlayerMind.readSetUp`, by `SetUpReader`), and how to play the field
+  `DeclarationRule`, `TossChooser`, `NewBallRule`, `FollowOnRule`, `FieldChooser`). Where to aim is the bowler's own decision (`PlayerMind.plan`, by `TargetChooser`, which sets batters up with `SetUps`), whether the batter reads a set-up their own (`PlayerMind.readSetUp`, by `SetUpReader`), and how to play the field
   the batter's (`PlayerMind.read`, by `FieldReader`, judged against the standard field so that it changes nothing).
   The user takes their own side's new balls in a multi-day match, which the innings keeps (`Innings.getNewBallCalls`),
   and `RulebookCaptain.takeNewBall` follows those calls where a side made them; a new ball's wear beyond the seamers'
   help is `engine.ball.BallWear` (`docs/new-ball.md`).
+  Whether to enforce the follow-on is `Captain.followOn`, by `FollowOnRule`, never the `Match`'s, whose
+  `nextBattingTeam` is `null` while it's available: ask `MatchService.followOn` (`docs/follow-on.md`).
   `UserCaptain` answers `Decision.AskUser` for what the user
   decides (and leaves the field as the user set it), and takes a `RulebookCaptain`'s advice for the rest. A `PlayerMind` holds what one player perceives
   (intent, batter state, fatigue, pressure, and in a career the nerves and confidence they bring to the match);
@@ -60,6 +63,10 @@ ball calculator profiles.
   `BowlingAttributes` reads only for the kind of bowler it belongs to; `engine.ball.BowlerCraft` is what each does.
   A bowler with none, as every static side's and every one in a save from before, plays exactly as before.
   `docs/player-attributes.md` has the design.
+- What kind of ball a bowler bowls (`model.pitch.Variation`, on the ball's `Trajectory`: a googly, an arm ball, a slower
+  ball) is part of their plan, by `VariationChooser`; `VariationReader` says how likely the batter is to pick it, and
+  `engine.ball.VariationOdds` is all it does to the odds beyond its movement. It must help neither side on average
+  (`VariationBalanceTest`). `docs/bowling-variations.md` has the design.
 - `career.model.Difficulty` (on `Match` and `Career`) makes the computer's captain miss more of those calls, or none, and
   computer clubs judge players worse or better (`MarketJudgement`). It never touches the odds, and `NORMAL` must play
   exactly as before. `docs/difficulty.md` has the design.

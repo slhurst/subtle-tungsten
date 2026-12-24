@@ -19,6 +19,7 @@ import org.merrihurst.subtletungsten.engine.PitchPreparation;
 import org.merrihurst.subtletungsten.engine.RainForecast;
 import org.merrihurst.subtletungsten.engine.Strokeplay;
 import org.merrihurst.subtletungsten.engine.Umpiring;
+import org.merrihurst.subtletungsten.engine.Variations;
 import org.merrihurst.subtletungsten.engine.WeatherForecast;
 import org.merrihurst.subtletungsten.engine.Workload;
 import org.merrihurst.subtletungsten.engine.ball.AttributeBasedBallCalculator;
@@ -499,7 +500,7 @@ public class FixtureSimulator implements FixturePlayer {
             Fumbling fumbling = Fumbling.forMatch(setup.seed());
             this.inningsCalculator = new InningsCalculator(new OverCalculator(
                     new AttributeBasedBallCalculator(setup.seed()),
-                    fielding, umpiring, delivering, strokeplay, knocks, fumbling,
+                    fielding, umpiring, delivering, strokeplay, knocks, fumbling, Variations.forMatch(setup.seed()),
                     Improvising.forMatch(setup.seed())));
             this.knockRisk = setup.injuries().knockRisk();
             this.surface = setup.influences().pitch()
@@ -557,7 +558,7 @@ public class FixtureSimulator implements FixturePlayer {
         private Innings nextInnings(Match match, Team battingFirst) {
             Innings latest = match.getLatestInnings();
             Team batting = latest == null ? battingFirst
-                    : setup.influences().followOn() && match.isFollowOnAvailable() ? latest.getBattingTeam()
+                    : setup.influences().followOn() && enforcesFollowOn(match) ? latest.getBattingTeam()
                     : latest.getBowlingTeam();
             // As the sides now stand, with anyone concussed earlier in the match replaced
             batting = match.asItStands(batting);
@@ -574,6 +575,12 @@ public class FixtureSimulator implements FixturePlayer {
             }
             innings.setMaxOvers(match.maxOversForNextInnings());
             return innings;
+        }
+
+        private boolean enforcesFollowOn(Match match) {
+            // The tiredness the players brought is kept apart from the match here, but the captain weighs it, as they
+            // do in the same fixture played by the user
+            return match.isFollowOnAvailable() && captain.followOn(match.withFitness(fitnessOf(setup))).enforce();
         }
 
         private void bowlOver(Match match, Innings innings, PitchWear.Tracker wear) {

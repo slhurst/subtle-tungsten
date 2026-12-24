@@ -28,6 +28,7 @@ import org.merrihurst.subtletungsten.model.pitch.PitchFeature;
 import org.merrihurst.subtletungsten.model.pitch.PitchSpot;
 import org.merrihurst.subtletungsten.model.pitch.PitchSurface;
 import org.merrihurst.subtletungsten.model.pitch.Trajectory;
+import org.merrihurst.subtletungsten.model.pitch.Variation;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BattingPreference;
@@ -75,6 +76,7 @@ import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedStoppage;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedTeam;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedToss;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedTrajectory;
+import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedVariation;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedWeather;
 import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.JsonNode;
@@ -114,7 +116,9 @@ public final class MatchMapper {
     private static final RulebookCaptain COMPUTER = new RulebookCaptain();
 
     /**
-     * The version of the format that's written, to be stored alongside the JSON. It, {@link #WITHOUT_BOWLING_DETAIL},
+     * The version of the format that's written, to be stored alongside the JSON. It, {@link #WITHOUT_SHOT_KINDS},
+     * {@link #WITHOUT_VARIATIONS},
+     * {@link #WITHOUT_BOWLING_DETAIL},
      * {@link #WITHOUT_PREFERENCES},
      * {@link #WITHOUT_NEW_BALLS},
      * {@link #WITHOUT_DIFFICULTY}, {@link #WITHOUT_HISTORY}, {@link #WITHOUT_CAPTAINS},
@@ -123,7 +127,19 @@ public final class MatchMapper {
      * {@link #WITHOUT_NERVES} and {@link #WITHOUT_GROUND} are the only versions read: a match saved in any other is
      * refused.
      */
-    public static final int FORMAT_VERSION = 27;
+    public static final int FORMAT_VERSION = 29;
+
+    /**
+     * The version before batters played ramps, reverse sweeps and switch hits, whose shots are read as orthodox, as every
+     * one then was. It and every older version have ball rows whose shot lacks its kind.
+     */
+    static final int WITHOUT_SHOT_KINDS = 28;
+
+    /**
+     * The version before bowlers had variations, whose balls are read as stock balls, as every one then was. It and
+     * every older version have ball rows whose trajectory lacks the variation.
+     */
+    static final int WITHOUT_VARIATIONS = 27;
 
     /**
      * The version before a bowler had finer detail (swing, seam, bounce, flight, variation and composure), whose
@@ -281,6 +297,7 @@ public final class MatchMapper {
     public static Match decode(StoredMatch stored) {
         MatchRow match = switch (stored.formatVersion()) {
             case FORMAT_VERSION -> JSON.readValue(stored.json(), MatchRow.class);
+            case WITHOUT_SHOT_KINDS, WITHOUT_VARIATIONS -> JSON.readValue(stored.json(), MatchRow.class);
             case WITHOUT_BOWLING_DETAIL, WITHOUT_PREFERENCES, WITHOUT_NEW_BALLS, WITHOUT_DIFFICULTY, WITHOUT_HISTORY, WITHOUT_CAPTAINS,
                  WITHOUT_CONFIDENCE, WITHOUT_FUMBLES, WITHOUT_RETIREMENTS, WITHOUT_FINER, WITHOUT_CATEGORY,
                  WITHOUT_NERVES, WITHOUT_GROUND ->
@@ -293,18 +310,18 @@ public final class MatchMapper {
             if (storedInnings.json() == null) {
                 throw new IllegalArgumentException("Innings " + storedInnings.index() + " has overs but no row");
             }
-            // Innings and over rows saved in WITHOUT_FUMBLES or earlier lack the fumble, and maybe the retirement, so
-            // they're filled in, and innings rows saved before the user's side took its own new balls lack them.
+            // Innings and over rows saved in WITHOUT_SHOT_KINDS or earlier lack the kind of shot, and maybe the variation,
+            // the fumble and the retirement, so they're filled in, and innings rows saved before the user's side took
+            // its own new balls lack them.
             // Other versions changed only the match row
-            boolean old = stored.formatVersion() <= WITHOUT_FUMBLES;
-            InningsRow innings = stored.formatVersion() <= WITHOUT_NEW_BALLS
-                    ? JSON.treeToValue(withoutNewBalls(old ? filled(JSON.readTree(storedInnings.json()), "partOver")
-                    : JSON.readTree(storedInnings.json())), InningsRow.class)
-                    : JSON.readValue(storedInnings.json(), InningsRow.class);
+            boolean old = stored.formatVersion() <= WITHOUT_SHOT_KINDS;
+            InningsRow innings = old ? JSON.treeToValue(upgradedInnings(storedInnings.json(), stored.formatVersion()),
+                    InningsRow.class) : JSON.readValue(storedInnings.json(), InningsRow.class);
             List<SavedOver> overs = new ArrayList<>();
             for (StoredOver over : storedInnings.overs()) {
                 checkIndex("Over", over.index(), overs.size());
-                overs.add(old ? JSON.treeToValue(filled(JSON.readTree(over.json()), null), SavedOver.class)
+                overs.add(old ? JSON.treeToValue(filled(JSON.readTree(over.json()), null,
+                        stored.formatVersion()), SavedOver.class)
                         : JSON.readValue(over.json(), SavedOver.class));
             }
             inningses.add(new SavedInnings(innings.battingTeamId(), innings.bowlingTeamId(), overs, innings.partOver(),
@@ -320,20 +337,30 @@ public final class MatchMapper {
 
     /**
      * Gives each ball of a row saved in an older version what it lacks: a retirement, if it was saved before batters
-     * retired hurt, and a fumble, if before fielders fumbled, each of which is none.
+     * retired hurt, a fumble, if before fielders fumbled, a variation, if before bowlers had them, and a shot's
+     * kind, if before any was unorthodox, each of which is none.
      *
      * @param within the field holding the balls' over, or {@code null} if the row is the over
      * @return the row, as the current version would have written it
      */
-    private static JsonNode filled(JsonNode row, String within) {
+    private static JsonNode filled(JsonNode row, String within, int formatVersion) {
         JsonNode over = within == null ? row : row.get(within);
         if (over != null && over.get("balls") instanceof ArrayNode balls) {
             balls.forEach(ball -> {
                 if (ball instanceof ObjectNode saved) {
-                    for (String lacking : List.of("retired", "fumble")) {
-                        if (!saved.has(lacking)) {
-                            saved.putNull(lacking);
+                    if (formatVersion <= WITHOUT_FUMBLES) {
+                        for (String lacking : List.of("retired", "fumble")) {
+                            if (!saved.has(lacking)) {
+                                saved.putNull(lacking);
+                            }
                         }
+                    }
+                    if (formatVersion <= WITHOUT_VARIATIONS
+                            && saved.get("trajectory") instanceof ObjectNode trajectory) {
+                        trajectory.putNull("variation");
+                    }
+                    if (saved.get("shot") instanceof ObjectNode shot) {
+                        shot.putNull("kind");
                     }
                 }
             });
@@ -342,11 +369,13 @@ public final class MatchMapper {
     }
 
     /**
-     * @return an innings row saved before the user's side took its own new balls, as the current version would have
-     * written it: as one whose new balls the engine's rule takes
+     * @param version the older version the row was saved in, which says what it lacks. One saved before the user's side
+     *                took its own new balls is one whose new balls the engine's rule takes
+     * @return an innings row as the current version would have written it
      */
-    private static JsonNode withoutNewBalls(JsonNode row) {
-        if (row instanceof ObjectNode saved && !saved.has("newBalls")) {
+    private static JsonNode upgradedInnings(String json, int version) {
+        JsonNode row = filled(JSON.readTree(json), "partOver", version);
+        if (version <= WITHOUT_NEW_BALLS && row instanceof ObjectNode saved && !saved.has("newBalls")) {
             saved.putNull("newBalls");
         }
         return row;
@@ -679,7 +708,17 @@ public final class MatchMapper {
 
     private static SavedTrajectory saved(Trajectory trajectory) {
         return trajectory == null ? null : new SavedTrajectory(trajectory.angle(), saved(trajectory.target()),
-                saved(trajectory.landed()), trajectory.swingCm(), trajectory.deviationCm(), trajectory.bounce());
+                saved(trajectory.landed()), trajectory.swingCm(), trajectory.deviationCm(), trajectory.bounce(),
+                saved(trajectory.variation()));
+    }
+
+    private static SavedVariation saved(Variation variation) {
+        return variation.kind() == Variation.Kind.STOCK ? null
+                : new SavedVariation(variation.kind(), variation.picked());
+    }
+
+    private static Variation variation(SavedVariation saved) {
+        return saved == null ? Variation.STOCK : new Variation(saved.kind(), saved.picked());
     }
 
     private static SavedSpot saved(PitchSpot spot) {
@@ -688,7 +727,7 @@ public final class MatchMapper {
 
     private static Trajectory trajectory(SavedTrajectory saved) {
         return saved == null ? null : new Trajectory(saved.angle(), spot(saved.target()), spot(saved.landed()),
-                saved.swingCm(), saved.deviationCm(), saved.bounce());
+                saved.swingCm(), saved.deviationCm(), saved.bounce(), variation(saved.variation()));
     }
 
     private static PitchSpot spot(SavedSpot saved) {

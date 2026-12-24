@@ -17,6 +17,7 @@ import org.merrihurst.subtletungsten.model.field.Position;
 import org.merrihurst.subtletungsten.model.field.ShotKind;
 import org.merrihurst.subtletungsten.model.pitch.Angle;
 import org.merrihurst.subtletungsten.model.pitch.Bounce;
+import org.merrihurst.subtletungsten.model.pitch.Variation;
 import org.merrihurst.subtletungsten.model.pitch.End;
 import org.merrihurst.subtletungsten.model.pitch.PitchType;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
@@ -350,18 +351,27 @@ public record SavedMatch(long id, MatchType type, SavedToss toss, SavedTeam play
 
     /**
      * @param fielder the field position it went to, or {@code null} if none
-     * @param kind    the unorthodox shot it was, or {@code null} for any other, as in saves from before they were played
+     * @param kind    the unorthodox shot it was, or {@code null} for any other
      */
     public record SavedShot(int angle, int reach, boolean aerial, Position fielder, ShotKind kind) {
     }
 
+    /**
+     * @param variation {@code null} for a stock ball
+     */
     public record SavedTrajectory(Angle angle, SavedSpot target, SavedSpot landed, double swingCm, double deviationCm,
-                                  Bounce bounce) {
+                                  Bounce bounce, SavedVariation variation) {
         public SavedTrajectory {
             Objects.requireNonNull(angle, "angle");
             Objects.requireNonNull(target, "target");
             Objects.requireNonNull(landed, "landed");
             Objects.requireNonNull(bounce, "bounce");
+        }
+    }
+
+    public record SavedVariation(Variation.Kind kind, boolean picked) {
+        public SavedVariation {
+            Objects.requireNonNull(kind, "kind");
         }
     }
 

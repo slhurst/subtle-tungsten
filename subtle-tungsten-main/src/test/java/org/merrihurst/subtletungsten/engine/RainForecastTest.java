@@ -109,4 +109,12 @@ class RainForecastTest {
             assertTrue(draws.stream().flatMap(w -> w.stoppages().stream()).anyMatch(s -> s.from() > 0));
         }
     }
+
+    @Test
+    void theForecastSaysHowMuchOfADayTheWeatherUsuallyTakes() {
+        for (Weather.Sky sky : Weather.Sky.values()) {
+            double drawn = oversLost(sky) / MatchType.TEST.getDays();
+            assertEquals(drawn, RainForecast.expectedLoss(sky, MatchType.TEST.getOversPerDay()), 1, sky.name());
+        }
+    }
 }

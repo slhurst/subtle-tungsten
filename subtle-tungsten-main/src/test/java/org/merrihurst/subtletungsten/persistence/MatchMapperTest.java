@@ -26,6 +26,7 @@ import org.merrihurst.subtletungsten.model.pitch.PitchSpot;
 import org.merrihurst.subtletungsten.model.pitch.PitchSurface;
 import org.merrihurst.subtletungsten.model.pitch.PitchType;
 import org.merrihurst.subtletungsten.model.pitch.Trajectory;
+import org.merrihurst.subtletungsten.model.pitch.Variation;
 import org.merrihurst.subtletungsten.model.Appeal;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Extra;
@@ -458,6 +459,10 @@ class MatchMapperTest {
         assertEquals(Fumble.Kind.MISFIELD, misfielded.fumble().kind());
         assertEquals("You5", misfielded.fumble().fielder().name());
         assertEquals(1, misfielded.fumble().runs());
+        assertEquals(new Variation(Variation.Kind.SLOWER_BALL, true),
+                latest.getPartOver().balls().getFirst().trajectory().variation());
+        assertEquals(new Shot(-140, 60, true, null, ShotKind.RAMP),
+                latest.getPartOver().balls().getFirst().shot());
         // Nothing is dropped or renamed on the way back out
         assertEquals(stored, MatchMapper.encode(stored.clientId(), stored.formToken(), match, Progress.NOTHING));
     }
@@ -987,6 +992,46 @@ class MatchMapperTest {
     }
 
     @Test
+    void whatABowlerBowledAndWhetherItWasPickedAreSaved() {
+        for (Variation variation : List.of(new Variation(Variation.Kind.GOOGLY, false),
+                new Variation(Variation.Kind.CUTTER, true))) {
+            Innings loaded = roundTrip(match(MatchType.TEST, oneBall(variation))).getLatestInnings();
+
+            assertEquals(variation, loaded.getPartOver().balls().getFirst().trajectory().variation());
+        }
+    }
+
+    /**
+     * A match saved before bowlers had variations, whose balls landed somewhere, as the oldest samples' didn't.
+     */
+    @Test
+    void aBallSavedBeforeVariationsIsAStockBall() {
+        Match match = match(MatchType.TEST, oneBall(Variation.STOCK));
+        StoredMatch now = MatchMapper.encode("alice", null, match, Progress.NOTHING);
+        StoredInnings row = now.inningses().getFirst();
+        String before = row.json().replace(",\"variation\":null", "");
+        assertNotEquals(row.json(), before);
+
+        Match loaded = MatchMapper.decode(new StoredMatch(now.clientId(), now.matchId(), now.formToken(),
+                MatchMapper.WITHOUT_VARIATIONS, now.json(),
+                List.of(new StoredInnings(row.index(), before, row.overs()))));
+
+        assertEquals(match.getLatestInnings().getPartOver().balls().getFirst().trajectory(),
+                loaded.getLatestInnings().getPartOver().balls().getFirst().trajectory());
+    }
+
+    private Innings oneBall(Variation variation) {
+        PitchSpot spot = new PitchSpot(6.5, -12);
+        Innings innings = new Innings(them, you, _ -> false, MatchType.TEST);
+        Player striker = you.players().get(0);
+        Player nonStriker = you.players().get(1);
+        innings.setPartOver(new PartOver(them.players().get(10), ImmutableList.of(
+                new BallResult(0, false, striker, null).withNonStriker(nonStriker).withTrajectory(new Trajectory(
+                        Angle.OVER_THE_WICKET, spot, spot, 0, 0, Bounce.TRUE, variation))), striker, nonStriker));
+        return innings;
+    }
+
+    @Test
     void shotsAreSaved() {
         Shot shot = new Shot(-55, 38, true, Position.MIDWICKET);
         Innings innings = new Innings(them, you, _ -> false, MatchType.TEST);
@@ -1279,7 +1324,7 @@ class MatchMapperTest {
     }
 
     @Test
-    void theKindOfShotIsSavedAndAnOlderSavesShotsAreOrthodox() throws IOException {
+    void theKindOfShotIsSavedAndAnOlderSavesShotsAreOrthodox() {
         Shot ramp = new Shot(-140, 90, true, null, ShotKind.RAMP);
         Innings innings = new Innings(them, you, _ -> false, MatchType.TWENTY_OVER);
         Player striker = you.players().get(0);
@@ -1290,9 +1335,17 @@ class MatchMapperTest {
         assertEquals(ramp, roundTrip(match(MatchType.TWENTY_OVER, innings)).getLatestInnings().getPartOver().balls()
                 .getFirst().shot());
 
-        JsonMapper json = JsonMapper.builder().build();
-        SavedMatch.SavedShot old = json.readValue("{\"angle\":-140,\"reach\":90,\"aerial\":true}",
-                SavedMatch.SavedShot.class);
-        assertNull(old.kind());
+        Match orthodox = match(MatchType.TWENTY_OVER, new Innings(them, you, _ -> false, MatchType.TWENTY_OVER));
+        orthodox.getLatestInnings().setPartOver(new PartOver(them.players().get(10), ImmutableList.of(
+                new BallResult(4, false, striker, null).withNonStriker(nonStriker)
+                        .withShot(ramp.with(ShotKind.ORTHODOX))), striker, nonStriker));
+        StoredMatch now = MatchMapper.encode("alice", null, orthodox, Progress.NOTHING);
+        StoredInnings row = now.inningses().getFirst();
+        String before = row.json().replace(",\"kind\":null", "");
+        assertNotEquals(row.json(), before);
+        assertEquals(ramp.with(ShotKind.ORTHODOX), MatchMapper.decode(new StoredMatch(now.clientId(), now.matchId(),
+                now.formToken(), MatchMapper.WITHOUT_SHOT_KINDS, now.json(),
+                List.of(new StoredInnings(row.index(), before, row.overs())))).getLatestInnings().getPartOver().balls()
+                .getFirst().shot());
     }
 }
