@@ -12,6 +12,7 @@ import org.merrihurst.subtletungsten.model.pitch.PitchType;
  * career has, holds the usual ones, so it plays exactly as before there was a time of year. The six months' chances
  * average to the usual ones, so a season as a whole has about the conditions the engine is calibrated in. Bad light is
  * balanced by the overs it costs, to within a few per cent, as its two numbers and the month's cloud multiply together.
+ * Four-day cricket, played mostly in spring and September, still loses a little more time than it would with none.
  */
 public enum TimeOfYear {
     /** No time of year at all, for a match outside a career. */

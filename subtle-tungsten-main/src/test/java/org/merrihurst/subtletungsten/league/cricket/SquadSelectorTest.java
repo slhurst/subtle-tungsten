@@ -8,6 +8,7 @@ import org.merrihurst.career.versus.Sides;
 import org.merrihurst.career.squad.Candidate;
 import org.merrihurst.career.squad.Selection;
 import org.merrihurst.career.squad.SquadFixtures;
+import org.merrihurst.subtletungsten.engine.TimeOfYear;
 import org.merrihurst.subtletungsten.model.players.BattingPreference;
 import org.merrihurst.subtletungsten.model.players.BattingRole;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
@@ -79,6 +80,18 @@ class SquadSelectorTest {
         assertFalse(april.xi().contains(19), april.toString());
         assertTrue(april.xi().contains(18), april.toString());
         assertTrue(september.xi().contains(19), september.toString());
+    }
+
+    @Test
+    void everyWeekTheCalendarHasIsInAMonth() {
+        for (CompetitionFormat format : CricketFormats.ALL) {
+            CricketCalendar.leagueWeeks(format, true).forEach(TimeOfYear::ofWeek);
+            CricketCalendar.leagueWeeks(format, false).forEach(TimeOfYear::ofWeek);
+        }
+        for (CupRound round : CupRound.values()) {
+            TimeOfYear.ofWeek(CricketCalendar.cupWeek(round.number()));
+        }
+        CricketCalendar.reserveWeeks().forEach(TimeOfYear::ofWeek);
     }
 
     private static Fixture inWeek(int week) {
