@@ -3,6 +3,8 @@ package org.merrihurst.subtletungsten.league.cricket;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.career.model.CompetitionFormat;
 import org.merrihurst.career.model.LeaguePlayer;
+import org.merrihurst.career.model.Fixture;
+import org.merrihurst.career.versus.Sides;
 import org.merrihurst.career.squad.Candidate;
 import org.merrihurst.career.squad.Selection;
 import org.merrihurst.career.squad.SquadFixtures;
@@ -65,6 +67,24 @@ class SquadSelectorTest {
         for (CompetitionFormat format : CricketFormats.ALL) {
             assertEquals(0, SquadSelector.style(new BowlingAttributes(60), format), format.toString());
         }
+    }
+
+    @Test
+    void leansToSeamersInAprilAndSpinnersLateInTheSeason() {
+        // A second spinner about as good as the last seamer picked
+        List<Candidate> roster = change(p -> p.id() == 18 || p.id() == 19, c -> SquadFixtures.candidate(
+                SquadFixtures.spinner(c.player().id(), c.player().id() == 18 ? 80 : 76), 0, true));
+        Selection april = SquadSelector.select(roster, inWeek(1));
+        Selection september = SquadSelector.select(roster, inWeek(22));
+        assertFalse(april.xi().contains(19), april.toString());
+        assertTrue(april.xi().contains(18), april.toString());
+        assertTrue(september.xi().contains(19), september.toString());
+    }
+
+    private static Fixture inWeek(int week) {
+        Fixture f = SquadFixtures.fixture(CricketFormats.FOUR_DAY);
+        return new Fixture(f.id(), f.season(), week, f.format(), f.division(), f.cupRound(),
+                Sides.home(f), Sides.away(f), f.neutralVenue());
     }
 
     @Test

@@ -17,6 +17,7 @@ import org.merrihurst.subtletungsten.engine.PitchInPlay;
 import org.merrihurst.subtletungsten.engine.PitchPreparation;
 import org.merrihurst.subtletungsten.engine.RainForecast;
 import org.merrihurst.subtletungsten.engine.Strokeplay;
+import org.merrihurst.subtletungsten.engine.TimeOfYear;
 import org.merrihurst.subtletungsten.engine.Umpiring;
 import org.merrihurst.subtletungsten.engine.WeatherForecast;
 import org.merrihurst.subtletungsten.engine.Workload;
@@ -130,28 +131,29 @@ public class FixtureSimulator implements FixturePlayer {
      * tie)
      */
     public MatchWeather weatherOf(MatchType type, int seed) {
-        return weatherOf(type, Groundkeeping.STANDARD, seed);
+        return weatherOf(type, Groundkeeping.STANDARD, TimeOfYear.UNKNOWN, seed);
     }
 
     /**
-     * @return the weather of a fixture of this format and seed at a ground kept this well, as {@link #play} has it
+     * @return the weather of a fixture of this format and seed at a ground kept this well, at this time of year, as
+     * {@link #play} has it
      */
-    public MatchWeather weatherOf(MatchType type, Groundkeeping keeping, int seed) {
-        return draw(type, keeping, Splits.of(seed).weather());
+    public MatchWeather weatherOf(MatchType type, Groundkeeping keeping, TimeOfYear time, int seed) {
+        return draw(type, keeping, time, Splits.of(seed).weather());
     }
 
-    private MatchWeather draw(MatchType type, Groundkeeping keeping, SplittableRandom random) {
-        MatchWeather delayed = rainForecast.addTo(WeatherForecast.draw(type, random), type, random);
+    private MatchWeather draw(MatchType type, Groundkeeping keeping, TimeOfYear time, SplittableRandom random) {
+        MatchWeather delayed = rainForecast.addTo(WeatherForecast.draw(type, time, random), type, time, random);
         return keeping.weather(rainForecast.addInPlay(delayed, type, random));
     }
 
     /**
      * @return the weather of a cup tie's reserve day, as {@link #play} draws it when the first day is washed out
      */
-    public MatchWeather reserveDayWeatherOf(MatchType type, Groundkeeping keeping, int seed) {
+    public MatchWeather reserveDayWeatherOf(MatchType type, Groundkeeping keeping, TimeOfYear time, int seed) {
         SplittableRandom weather = Splits.of(seed).weather();
-        draw(type, keeping, weather);
-        return draw(type, keeping, weather);
+        draw(type, keeping, time, weather);
+        return draw(type, keeping, time, weather);
     }
 
     /**
@@ -182,17 +184,17 @@ public class FixtureSimulator implements FixturePlayer {
      * {@link #play} draws it
      */
     public static PitchSurface surfaceOf(PitchType leaning, Groundkeeping keeping, int seed) {
-        return PitchPreparation.draw(leaning, keeping, Splits.of(seed).ground());
+        return surfaceOf(leaning, keeping, PitchRequest.AS_IT_COMES, null, TimeOfYear.UNKNOWN, seed);
     }
 
     /**
-     * @return the pitch a groundsperson prepares at a ground of this leaning when asked for one, as {@link #play}
-     * draws it
+     * @return the pitch a groundsperson prepares at a ground of this leaning when asked for one at this time of year,
+     * as {@link #play} draws it
      * @param groundsperson who prepares it, or {@code null} for no one
      */
     public static PitchSurface surfaceOf(PitchType leaning, Groundkeeping keeping, PitchRequest request,
-                                         Groundsperson groundsperson, int seed) {
-        return PitchPreparation.draw(leaning, request, groundsperson, keeping, Splits.of(seed).ground());
+                                         Groundsperson groundsperson, TimeOfYear time, int seed) {
+        return PitchPreparation.draw(leaning, request, groundsperson, keeping, time, Splits.of(seed).ground());
     }
 
     /**
@@ -502,7 +504,7 @@ public class FixtureSimulator implements FixturePlayer {
             this.knockRisk = setup.injuries().knockRisk();
             this.surface = setup.influences().pitch()
                     ? PitchPreparation.draw(setup.pitchLeaning(), setup.pitchRequest(), setup.groundsperson(),
-                            setup.groundkeeping(), groundRandom)
+                            setup.groundkeeping(), setup.time(), groundRandom)
                     : PitchPreparation.draw(pitchRandom);
             for (LeaguePlayer player : Stream.concat(setup.home().xi().stream(), setup.away().xi().stream()).toList()) {
                 Double carried = setup.tiredness().get(player.id());
@@ -521,7 +523,7 @@ public class FixtureSimulator implements FixturePlayer {
          */
         private Match play() {
             boolean weatherCounts = setup.influences().weather();
-            MatchWeather weather = weatherCounts ? draw(type, setup.groundkeeping(), weatherRandom)
+            MatchWeather weather = weatherCounts ? draw(type, setup.groundkeeping(), setup.time(), weatherRandom)
                     : MatchWeather.NEUTRAL;
             // Whose game it is follows from whose sides play it
             Match match = new Match(setup.fixture().id(), ImmutableList.of(), home, away, type, null, weather, surface)

@@ -35,7 +35,7 @@ public class RainForecast {
     static final double OVERCAST_BAD_LIGHT = 0.25;
 
     /**
-     * The most overs bad light takes off the end of a day.
+     * The most overs bad light takes off the end of a day, unless the time of year says otherwise.
      */
     static final int MOST_LOST_TO_LIGHT = 15;
 
@@ -100,14 +100,25 @@ public class RainForecast {
     }
 
     /**
+     * @return the weather with the stoppages of a match at no time of year in particular drawn for it
+     */
+    public final MatchWeather addTo(MatchWeather weather, MatchType type, RandomGenerator random) {
+        return addTo(weather, type, TimeOfYear.UNKNOWN, random);
+    }
+
+    /**
+     * Rain follows the skies, which are already the season's, so the time of year only moves how likely bad light is
+     * and how early it comes.
+     *
      * @return the weather with the match's stoppages drawn for it
      */
-    public MatchWeather addTo(MatchWeather weather, MatchType type, RandomGenerator random) {
-        return weather.withStoppages(type.isMultiDay() ? overDays(weather, type, random)
+    public MatchWeather addTo(MatchWeather weather, MatchType type, TimeOfYear time, RandomGenerator random) {
+        return weather.withStoppages(type.isMultiDay() ? overDays(weather, type, time, random)
                 : delayedStart(weather.skyOn(1), type, random));
     }
 
-    private static List<Stoppage> overDays(MatchWeather weather, MatchType type, RandomGenerator random) {
+    private static List<Stoppage> overDays(MatchWeather weather, MatchType type, TimeOfYear time,
+                                           RandomGenerator random) {
         List<Stoppage> stoppages = new ArrayList<>();
         for (int day = 1; day <= type.getDays(); day++) {
             Weather.Sky sky = weather.skyOn(day);
@@ -124,8 +135,8 @@ public class RainForecast {
                 stoppages.add(rain);
                 dryFrom = rain.end();
             }
-            if (random.nextDouble() < (overcast ? OVERCAST_BAD_LIGHT : CLOUDY_BAD_LIGHT)) {
-                int from = Math.max(dryFrom, end - 1 - random.nextInt(MOST_LOST_TO_LIGHT));
+            if (random.nextDouble() < (overcast ? OVERCAST_BAD_LIGHT : CLOUDY_BAD_LIGHT) * time.badLightFactor()) {
+                int from = Math.max(dryFrom, end - 1 - random.nextInt(time.mostLostToLight()));
                 if (from < end) {
                     stoppages.add(new Stoppage(Stoppage.Cause.BAD_LIGHT, from, end - from));
                 }

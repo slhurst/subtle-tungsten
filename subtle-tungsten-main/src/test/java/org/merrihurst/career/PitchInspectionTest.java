@@ -37,7 +37,7 @@ class PitchInspectionTest {
         public PlayedFixture play(FixtureSetup setup) {
             PlayedFixture quick = this.quick.play(setup);
             PitchType pitch = FixtureSimulator.surfaceOf(setup.pitchLeaning(), setup.groundkeeping(),
-                    setup.pitchRequest(), setup.groundsperson(), setup.seed()).type();
+                    setup.pitchRequest(), setup.groundsperson(), setup.time(), setup.seed()).type();
             if (pitch != PitchType.DUSTBOWL) {
                 return quick;
             }

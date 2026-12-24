@@ -14,6 +14,7 @@ import org.merrihurst.career.model.Fixture;
 import org.merrihurst.career.model.LeaguePlayer;
 import org.merrihurst.career.world.ClubDirectory;
 import org.merrihurst.subtletungsten.engine.Groundkeeping;
+import org.merrihurst.subtletungsten.engine.TimeOfYear;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchFitness;
 import org.merrihurst.subtletungsten.model.MatchType;
@@ -98,7 +99,8 @@ public final class OwnMatches {
 
     /**
      * @return the weather and pitch the fixture will start in, whether the user plays it or it's simulated: they come
-     * from the fixture's seed alone, so they're known before the sides are picked and don't depend on who's picked
+     * from the fixture's seed and week alone, so they're known before the sides are picked and don't depend on who's
+     * picked
      */
     public Conditions conditionsOf(Career whole, Fixture fixture) {
         Career career = WomensSeason.forUser(whole);
@@ -106,8 +108,10 @@ public final class OwnMatches {
         MatchType type = FixtureSetup.matchType(fixture.format());
         Clubs clubs = new Clubs(repository, career);
         Groundkeeping keeping = Venues.groundkeeping(clubs, fixture);
+        TimeOfYear time = TimeOfYear.ofWeek(fixture.week());
         MatchWeather weather = engine.isReserveDay(career, fixture.id())
-                ? simulator.reserveDayWeatherOf(type, keeping, seed) : simulator.weatherOf(type, keeping, seed);
+                ? simulator.reserveDayWeatherOf(type, keeping, time, seed)
+                : simulator.weatherOf(type, keeping, time, seed);
         return new Conditions(type, weather,
                 Pitches.of(career, clubs, fixture).surface(seed));
     }

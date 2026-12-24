@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.match;
 import java.util.random.RandomGenerator;
 import org.merrihurst.career.model.Category;
 import org.merrihurst.subtletungsten.engine.RainForecast;
+import org.merrihurst.subtletungsten.engine.TimeOfYear;
 import org.merrihurst.subtletungsten.engine.mind.Captain;
 import org.merrihurst.subtletungsten.engine.mind.RulebookCaptain;
 import org.merrihurst.subtletungsten.model.Stoppage;
@@ -476,7 +477,7 @@ class MatchSetupTest extends MatchFixture {
         Stoppage delay = new Stoppage(Stoppage.Cause.RAIN, 0, 3);
         RainForecast wet = new RainForecast() {
             @Override
-            public MatchWeather addTo(MatchWeather weather, MatchType type, RandomGenerator random) {
+            public MatchWeather addTo(MatchWeather weather, MatchType type, TimeOfYear time, RandomGenerator random) {
                 return weather.withStoppages(List.of(delay));
             }
         };

@@ -47,19 +47,30 @@ public final class WeatherForecast {
         };
     }
 
+    /**
+     * Draws the weather for a match at no time of year in particular.
+     */
     public static MatchWeather draw(MatchType type, RandomGenerator random) {
+        return draw(type, TimeOfYear.UNKNOWN, random);
+    }
+
+    /**
+     * Draws the weather for a match at this time of year, which moves the chances but draws the same numbers.
+     */
+    public static MatchWeather draw(MatchType type, TimeOfYear time, RandomGenerator random) {
         int days = type.isMultiDay() ? type.getDays() : 1;
         List<Weather.Sky> skies = new ArrayList<>(days);
         for (int day = 0; day < days; day++) {
             boolean keep = day > 0 && random.nextDouble() < SETTLED;
-            skies.add(keep ? skies.getLast() : sky(random));
+            skies.add(keep ? skies.getLast() : sky(time, random));
         }
-        boolean dew = random.nextDouble() < dewChance(type);
+        boolean dew = random.nextDouble() < dewChance(type) * time.dewFactor();
         return new MatchWeather(skies, dew);
     }
 
-    private static Weather.Sky sky(RandomGenerator random) {
+    private static Weather.Sky sky(TimeOfYear time, RandomGenerator random) {
         double draw = random.nextDouble();
-        return draw < CLEAR ? Weather.Sky.CLEAR : draw < CLEAR + OVERCAST ? Weather.Sky.OVERCAST : Weather.Sky.CLOUDY;
+        return draw < time.clear() ? Weather.Sky.CLEAR
+                : draw < time.clear() + time.overcast() ? Weather.Sky.OVERCAST : Weather.Sky.CLOUDY;
     }
 }

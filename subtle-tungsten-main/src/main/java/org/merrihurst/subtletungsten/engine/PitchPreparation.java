@@ -21,7 +21,7 @@ import java.util.random.RandomGenerator;
 public final class PitchPreparation {
 
     /**
-     * The chance of each type other than a balanced pitch, which most are.
+     * The chance of each type other than a balanced pitch, which most are, unless the {@link TimeOfYear} moves it.
      */
     static final double UNUSUAL = 0.15;
 
@@ -45,7 +45,7 @@ public final class PitchPreparation {
     }
 
     public static PitchSurface draw(RandomGenerator random) {
-        return prepare(type(random.nextDouble()), random);
+        return prepare(type(random.nextDouble(), TimeOfYear.UNKNOWN), random);
     }
 
     /**
@@ -61,7 +61,17 @@ public final class PitchPreparation {
      * {@link Groundkeeping#features}), then the features.
      */
     public static PitchSurface draw(PitchType leaning, Groundkeeping keeping, RandomGenerator random) {
-        PitchType type = random.nextDouble() < TRUE_TO_LEANING ? leaning : type(random.nextDouble());
+        return draw(leaning, keeping, TimeOfYear.UNKNOWN, random);
+    }
+
+    /**
+     * As {@link #draw(PitchType, Groundkeeping, RandomGenerator)}, at this time of year: a ground is truer to a leaning
+     * the season helps, and the other pitches it produces are the season's. The same numbers are drawn.
+     */
+    public static PitchSurface draw(PitchType leaning, Groundkeeping keeping, TimeOfYear time,
+                                    RandomGenerator random) {
+        PitchType type = random.nextDouble() < TRUE_TO_LEANING + time.shift(leaning) ? leaning
+                : type(random.nextDouble(), time);
         return prepare(type, keeping.features(type, random), random);
     }
 
@@ -85,21 +95,38 @@ public final class PitchPreparation {
      */
     public static PitchSurface draw(PitchType leaning, PitchRequest request, Groundsperson groundsperson,
                                     Groundkeeping keeping, RandomGenerator random) {
-        if (request.asked().isEmpty() || groundsperson == null) {
-            return draw(leaning, keeping, random);
-        }
-        PitchType asked = request.asked().get();
-        if (random.nextDouble() < chance(asked, leaning, groundsperson)) {
-            return prepare(asked, keeping.features(asked, random), random);
-        }
-        return draw(leaning, keeping, random);
+        return draw(leaning, request, groundsperson, keeping, TimeOfYear.UNKNOWN, random);
     }
 
     /**
-     * @return the chance that a groundsperson prepares the type asked for at a ground of this leaning
+     * As {@link #draw(PitchType, PitchRequest, Groundsperson, Groundkeeping, RandomGenerator)}, at this time of year.
+     */
+    public static PitchSurface draw(PitchType leaning, PitchRequest request, Groundsperson groundsperson,
+                                    Groundkeeping keeping, TimeOfYear time, RandomGenerator random) {
+        if (request.asked().isEmpty() || groundsperson == null) {
+            return draw(leaning, keeping, time, random);
+        }
+        PitchType asked = request.asked().get();
+        if (random.nextDouble() < chance(asked, leaning, groundsperson, time)) {
+            return prepare(asked, keeping.features(asked, random), random);
+        }
+        return draw(leaning, keeping, time, random);
+    }
+
+    /**
+     * @return the chance that a groundsperson prepares the type asked for at a ground of this leaning, at no time of
+     * year in particular
      */
     public static double chance(PitchType asked, PitchType leaning, Groundsperson groundsperson) {
-        double chance = BASE_CHANCE + SKILL_CHANCE * groundsperson.skill() / Groundsperson.MAX_SKILL;
+        return chance(asked, leaning, groundsperson, TimeOfYear.UNKNOWN);
+    }
+
+    /**
+     * @return the chance that a groundsperson prepares the type asked for at a ground of this leaning, which is higher
+     * when the time of year helps that type and lower when it's against it
+     */
+    public static double chance(PitchType asked, PitchType leaning, Groundsperson groundsperson, TimeOfYear time) {
+        double chance = time.shift(asked) + BASE_CHANCE + SKILL_CHANCE * groundsperson.skill() / Groundsperson.MAX_SKILL;
         if (groundsperson.specialism().filter(asked::equals).isPresent()) {
             chance += SPECIALISM_CHANCE;
         }
@@ -122,14 +149,16 @@ public final class PitchPreparation {
         return new PitchSurface(type, features);
     }
 
-    private static PitchType type(double draw) {
-        if (draw < UNUSUAL) {
+    private static PitchType type(double draw, TimeOfYear time) {
+        double greenSeamer = time.chance(PitchType.GREEN_SEAMER);
+        double dustbowl = greenSeamer + time.chance(PitchType.DUSTBOWL);
+        if (draw < greenSeamer) {
             return PitchType.GREEN_SEAMER;
         }
-        if (draw < 2 * UNUSUAL) {
+        if (draw < dustbowl) {
             return PitchType.DUSTBOWL;
         }
-        return draw < 3 * UNUSUAL ? PitchType.ROAD : PitchType.BALANCED;
+        return draw < dustbowl + time.chance(PitchType.ROAD) ? PitchType.ROAD : PitchType.BALANCED;
     }
 
     private static void add(List<PitchFeature> features, int count, BiFunction<End, PitchArea, PitchFeature> kind,
