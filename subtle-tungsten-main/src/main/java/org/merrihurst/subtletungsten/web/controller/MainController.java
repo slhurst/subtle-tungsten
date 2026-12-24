@@ -18,6 +18,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.merrihurst.subtletungsten.repository.TeamRepository;
 import org.merrihurst.subtletungsten.web.ClientSession;
+import org.merrihurst.subtletungsten.match.FollowOn;
 import org.merrihurst.subtletungsten.match.HighlightChoice;
 import org.merrihurst.subtletungsten.match.Highlights;
 import org.merrihurst.subtletungsten.match.InningsView;
@@ -460,12 +461,14 @@ public class MainController {
      * The page between innings.
      *
      * @param saveWarning what to tell the user if the match isn't being saved, if it isn't
+     * @param followOnReason why the computer has enforced the follow-on or not, or what the user's captain advises, if
+     *                       it's available
      * @param interval    the break in play the match has reached, if it has
      * @param elsewhere   whether the page was sent here because the match was played on without it
      */
     record BetweenInningsPage(List<Scorecard> innings, long matchId, String saveWarning,
-                              AfterInningsPage.Break headline, NextInnings next, String summary, Interval interval,
-                              boolean elsewhere) {
+                              AfterInningsPage.Break headline, NextInnings next, String summary, String followOnReason,
+                              Interval interval, boolean elsewhere) {
     }
 
     /**
@@ -582,21 +585,29 @@ public class MainController {
                     HighlightsPanel.of(highlights.offer(clientId, matchId), m)), model);
         }
         String summary = m.situation();
-        Team next = m.nextBattingTeam();
+        FollowOn followOn = matchService.followOn(m).orElse(null);
         NextInnings sides;
-        if (next == null) {
+        String followOnReason = null;
+        if (followOn != null && followOn.usersChoice()) {
             sides = new FollowOnChoice(true, match.playerTeamId, match.oppositionTeamId);
             summary += ". You can enforce the follow-on";
+            followOnReason = "Your captain would " + (followOn.judgement().enforce() ? "enforce it: " : "bat again: ")
+                    + followOn.judgement().reason() + ".";
         } else {
+            // Only a follow-on leaves the next innings open once one has been played, so there's always a side due
+            Team next = followOn == null ? m.nextBattingTeam() : followOn.batsNext();
             Team bowling = next.equals(m.playerTeam()) ? m.opposingTeam() : m.playerTeam();
             sides = new NextSides(next.id(), bowling.id());
-            if (m.isFollowOnAvailable()) {
-                summary += ". " + bowling.name() + " enforce the follow-on";
+            if (followOn != null) {
+                boolean enforced = followOn.judgement().enforce();
+                summary += ". " + followOn.ahead().name()
+                        + (enforced ? " enforce the follow-on" : " choose to bat again, not enforce the follow-on");
+                followOnReason = "Their captain's thinking: " + followOn.judgement().reason() + ".";
             }
         }
         BreakInPlay interval = m.currentBreak();
         return PageModel.view("betweenInnings", new BetweenInningsPage(scorecards, match.matchId, saveWarning,
-                AfterInningsPage.breakOf(m, scorecards), sides, summary,
+                AfterInningsPage.breakOf(m, scorecards), sides, summary, followOnReason,
                 interval == null ? null : new Interval(interval, interval.detail()), elsewhere), model);
     }
 
