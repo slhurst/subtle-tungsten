@@ -1,5 +1,7 @@
 package org.merrihurst.subtletungsten.match;
 
+import org.merrihurst.subtletungsten.model.MatchWeather;
+import org.merrihurst.subtletungsten.model.Wind;
 import org.merrihurst.subtletungsten.model.field.Position;
 import org.merrihurst.subtletungsten.model.field.FieldSetting;
 import org.merrihurst.subtletungsten.model.field.FieldPreset;
@@ -650,5 +652,27 @@ class CommentatorTest {
                 lines.get(2).text());
         assertTrue(lines.get(3).text().endsWith(
                 "3 runs, de Kock shies at the stumps and misses, and they take an overthrow"), lines.get(3).text());
+    }
+
+    private String inWind(Wind wind, BallResult ball) {
+        Innings innings = innings();
+        innings.setPartOver(new PartOver(anderson, ImmutableList.of(ball), amla, cook));
+        return Commentator.commentary(new Match(1, ImmutableList.of(innings), england, africa, MatchType.TEST, null,
+                MatchWeather.NEUTRAL.withWinds(List.of(wind)))).getFirst().text();
+    }
+
+    @Test
+    void theWindIsMentionedWhenItMatters() {
+        // The first over is bowled towards end B, where a right-hander's leg side is towards bearing 90
+        BallResult six = new BallResult(6, false, amla, null).withNonStriker(cook).withShot(new Shot(-90, 100, true, null));
+        assertTrue(inWind(new Wind(16, 90), six).contains("SIX over square leg, with the wind behind it, "));
+        assertTrue(inWind(new Wind(16, 270), six).contains("SIX over square leg, into the wind, "));
+        assertFalse(inWind(new Wind(16, 0), six).contains("wind"), "across the shot");
+        assertFalse(inWind(new Wind(6, 90), six).contains("wind"), "too light to notice");
+
+        BallResult caught = out(WicketType.CAUGHT, rabada).withShot(new Shot(-90, 90, true, Position.DEEP_SQUARE_LEG));
+        assertTrue(inWind(new Wind(16, 270), caught).contains(", held up in the wind, "),
+                inWind(new Wind(16, 270), caught));
+        assertFalse(inWind(new Wind(16, 90), caught).contains("wind"));
     }
 }

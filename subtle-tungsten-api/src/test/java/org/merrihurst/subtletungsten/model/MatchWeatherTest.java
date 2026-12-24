@@ -57,4 +57,32 @@ class MatchWeatherTest {
         assertEquals("Cloudy", Weather.Sky.CLOUDY.label());
         assertEquals("Overcast", Weather.Sky.OVERCAST.label());
     }
+
+    @Test
+    void eachDayHasItsOwnWind() {
+        Wind first = new Wind(10, 90);
+        Wind second = new Wind(14, 110);
+        MatchWeather windy = THREE_DAYS.withWinds(List.of(first, second));
+
+        assertEquals(first, windy.at(0, false).wind());
+        assertEquals(first, windy.windOn(1));
+        assertEquals(second, windy.windOn(2));
+        assertEquals(second, windy.windOn(3), "a day beyond the forecast keeps the last wind");
+        assertEquals(first, windy.windAfter(89, 90));
+        assertEquals(second, windy.windAfter(90, 90));
+        assertEquals(windy.winds(), windy.withStoppages(List.of()).winds());
+        assertEquals(Wind.CALM, THREE_DAYS.windOn(2));
+        assertEquals(THREE_DAYS, THREE_DAYS.withWinds(List.of(Wind.CALM, Wind.CALM)), "calm days are no wind at all");
+    }
+
+    @Test
+    void anOverWasBowledInTheWindOfItsDay() {
+        Wind first = new Wind(10, 90);
+        Wind second = new Wind(14, 110);
+        Match match = new Match(1, com.google.common.collect.ImmutableList.of(), null, null, MatchType.TEST, null,
+                THREE_DAYS.withWinds(List.of(first, second)));
+
+        assertEquals(first, match.windFor(0, MatchType.TEST.getOversPerDay() - 1));
+        assertEquals(second, match.windFor(0, MatchType.TEST.getOversPerDay()));
+    }
 }

@@ -19,6 +19,7 @@ import org.merrihurst.subtletungsten.engine.RainForecast;
 import org.merrihurst.subtletungsten.engine.Strokeplay;
 import org.merrihurst.subtletungsten.engine.Umpiring;
 import org.merrihurst.subtletungsten.engine.WeatherForecast;
+import org.merrihurst.subtletungsten.engine.WindForecast;
 import org.merrihurst.subtletungsten.engine.Workload;
 import org.merrihurst.subtletungsten.engine.ball.AttributeBasedBallCalculator;
 import org.merrihurst.subtletungsten.engine.mind.MatchMinds;
@@ -137,7 +138,7 @@ public class FixtureSimulator implements FixturePlayer {
      * @return the weather of a fixture of this format and seed at a ground kept this well, as {@link #play} has it
      */
     public MatchWeather weatherOf(MatchType type, Groundkeeping keeping, int seed) {
-        return draw(type, keeping, Splits.of(seed).weather());
+        return draw(type, keeping, Splits.of(seed).weather()).withWinds(WindForecast.forMatch(type, seed));
     }
 
     private MatchWeather draw(MatchType type, Groundkeeping keeping, SplittableRandom random) {
@@ -151,7 +152,7 @@ public class FixtureSimulator implements FixturePlayer {
     public MatchWeather reserveDayWeatherOf(MatchType type, Groundkeeping keeping, int seed) {
         SplittableRandom weather = Splits.of(seed).weather();
         draw(type, keeping, weather);
-        return draw(type, keeping, weather);
+        return draw(type, keeping, weather).withWinds(WindForecast.forAttempt(type, seed, 1));
     }
 
     /**
@@ -471,6 +472,8 @@ public class FixtureSimulator implements FixturePlayer {
         private final Map<String, Double> nerves;
         /** By player name, how sure of themselves each player is who brings any confidence from the matches before. */
         private final Map<String, Double> confidence;
+        /** How many times the fixture has been started: a cup tie washed out is played again. */
+        private int attempt;
 
         private Game(FixtureSetup setup) {
             this.setup = Objects.requireNonNull(setup, "setup");
@@ -521,8 +524,9 @@ public class FixtureSimulator implements FixturePlayer {
          */
         private Match play() {
             boolean weatherCounts = setup.influences().weather();
+            // The wind comes from the seed alone, so that it moves nothing drawn from the generators above
             MatchWeather weather = weatherCounts ? draw(type, setup.groundkeeping(), weatherRandom)
-                    : MatchWeather.NEUTRAL;
+                    .withWinds(WindForecast.forAttempt(type, setup.seed(), attempt++)) : MatchWeather.NEUTRAL;
             // Whose game it is follows from whose sides play it
             Match match = new Match(setup.fixture().id(), ImmutableList.of(), home, away, type, null, weather, surface)
                     .withGround(setup.ground())

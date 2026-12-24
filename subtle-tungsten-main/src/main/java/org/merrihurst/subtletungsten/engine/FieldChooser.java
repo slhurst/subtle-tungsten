@@ -2,9 +2,11 @@ package org.merrihurst.subtletungsten.engine;
 
 import org.merrihurst.subtletungsten.engine.ball.AttributeBasedBallCalculator;
 import org.merrihurst.subtletungsten.engine.ball.GroundEffect;
+import org.merrihurst.subtletungsten.engine.ball.WindOdds;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.InningsPhase;
 import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.Wind;
 import org.merrihurst.subtletungsten.model.field.Depth;
 import org.merrihurst.subtletungsten.model.field.Field;
 import org.merrihurst.subtletungsten.model.field.FieldPreset;
@@ -62,6 +64,12 @@ public final class FieldChooser {
     /** How much shorter the rope must be on the other side before a deep fielder is moved across to it. */
     static final double SHORT_SIDE_MARGIN_M = 2;
 
+    /**
+     * As {@link #SHORT_SIDE_MARGIN_M}, on a day with a wind, whose carry counts as the rope being nearer or further. It
+     * takes more than a breath to move a fielder: about 6 mph straight across on a round ground.
+     */
+    static final double WINDY_MARGIN_M = 4;
+
     private FieldChooser() {
     }
 
@@ -104,7 +112,7 @@ public final class FieldChooser {
         // Overs alternate ends, and balls are hit from the end they're bowled towards
         GroundEffect ground = new GroundEffect(stage.boundary(), End.of(innings.getOvers().size()).opposite());
         Field field = towardsTheShortSide(preset.field(phase, bowling.style()), ground,
-                current.striker().battingAttributes().hand(), innings.getMatchType(), phase);
+                stage.weather().wind(), current.striker().battingAttributes().hand(), innings.getMatchType(), phase);
         return new FieldSetting(field, preset);
     }
 
@@ -118,12 +126,21 @@ public final class FieldChooser {
      */
     static Field towardsTheShortSide(Field field, GroundEffect ground, BattingHand hand, MatchType type,
                                      InningsPhase phase) {
-        if (ground.boundary().circular()) {
+        return towardsTheShortSide(field, ground, Wind.CALM, hand, type, phase);
+    }
+
+    /**
+     * As {@link #towardsTheShortSide(Field, GroundEffect, BattingHand, MatchType, InningsPhase)}, in a wind, which makes
+     * the side it blows towards the short one, as shots carry further that way (see {@link WindOdds#carryM}).
+     */
+    static Field towardsTheShortSide(Field field, GroundEffect ground, Wind wind, BattingHand hand, MatchType type,
+                                     InningsPhase phase) {
+        if (ground.boundary().circular() && wind.calm()) {
             return field;
         }
         Position from = null;
         Position to = null;
-        double most = SHORT_SIDE_MARGIN_M;
+        double most = wind.calm() ? SHORT_SIDE_MARGIN_M : WINDY_MARGIN_M;
         for (Position deep : field.positions()) {
             if (deep.depth() != Depth.DEEP) {
                 continue;
@@ -131,7 +148,7 @@ public final class FieldChooser {
             Position mirror = mirror(deep);
             boolean covered = field.positions().stream()
                     .anyMatch(p -> p.depth() == Depth.DEEP && p.zone() == mirror.zone());
-            double gain = distanceM(ground, deep, hand) - distanceM(ground, mirror, hand);
+            double gain = distanceM(ground, wind, deep, hand) - distanceM(ground, wind, mirror, hand);
             if (!covered && gain > most
                     && FieldRestrictions.check(field.move(deep, mirror), type, phase).isEmpty()) {
                 from = deep;
@@ -152,8 +169,12 @@ public final class FieldChooser {
                 .orElseThrow();
     }
 
-    private static double distanceM(GroundEffect ground, Position position, BattingHand hand) {
-        return ground.boundary().distanceTowards(ground.bearing(position.angle(), hand));
+    /**
+     * @return how far a hit that way has to be to clear the rope, in the metres it would take in a calm
+     */
+    private static double distanceM(GroundEffect ground, Wind wind, Position position, BattingHand hand) {
+        return ground.boundary().distanceTowards(ground.bearing(position.angle(), hand))
+                - WindOdds.carryM(wind, ground, position.angle(), hand);
     }
 
     private static FieldPreset preference(Innings innings, PartOver current, MatchStage stage, int ballAge) {

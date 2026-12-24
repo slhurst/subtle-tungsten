@@ -8,6 +8,7 @@ import org.merrihurst.subtletungsten.engine.BallChanges;
 import org.merrihurst.subtletungsten.engine.FieldPlacement;
 import org.merrihurst.subtletungsten.engine.OverRate;
 import org.merrihurst.subtletungsten.engine.ball.GroundEffect;
+import org.merrihurst.subtletungsten.engine.ball.WindOdds;
 import org.merrihurst.subtletungsten.engine.ball.Pressure;
 import org.merrihurst.subtletungsten.model.Appeal;
 import org.merrihurst.subtletungsten.model.BallResult;
@@ -18,6 +19,7 @@ import org.merrihurst.subtletungsten.model.InningsPhase;
 import org.merrihurst.subtletungsten.model.RetiredHurt;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.Wind;
 import org.merrihurst.subtletungsten.model.MissedChance;
 import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.field.Depth;
@@ -147,6 +149,12 @@ final class Commentator {
     /** The ground with the over being described bowled towards its end, for where a six cleared the rope. */
     private GroundEffect ground;
 
+    /** How far the wind has to carry a hit, or hold it up, for the commentary to mention it. */
+    private static final double WIND_NOTED_M = 4;
+
+    /** The wind the over being described was bowled in. */
+    private Wind wind = Wind.CALM;
+
     private Commentator(Match match, Function<BallResult, Trajectory> trajectories) {
         this.trajectories = trajectories;
         this.match = match;
@@ -255,6 +263,7 @@ final class Commentator {
                       BallChanges.Change ballChange, List<CommentaryLine> lines, boolean brokeDown) {
         // Overs alternate ends, as the engine bowls them
         ground = GroundEffect.of(match.ground()).bowledTowards(End.of(number - 1).opposite());
+        wind = match.windFor(inningsNumber - 1, number - 1);
         int legalBalls = 0;
         int conceded = 0;
         boolean wicket = false;
@@ -566,7 +575,7 @@ final class Commentator {
                 case 1 -> "1 run, " + toFielder(shot, SINGLE_TO, SINGLE, wording);
                 case 2 -> "2 runs, " + pick(TWO, wording);
                 case 4 -> "FOUR" + through(shot) + ", " + pick(FOUR, wording);
-                case 6 -> "SIX" + over(shot) + rope(shot) + ", " + pick(SIX, wording);
+                case 6 -> "SIX" + over(shot) + rope(shot) + carried(shot) + ", " + pick(SIX, wording);
                 default -> ball.runs() + " runs, " + pick(SEVERAL, wording);
             };
         }
@@ -575,7 +584,7 @@ final class Commentator {
             case NO_BALL -> "no-ball" + switch (ball.batterRuns()) {
                 case 0 -> "";
                 case 4 -> " hit for FOUR" + through(shot);
-                case 6 -> " hit for SIX" + over(shot) + rope(shot);
+                case 6 -> " hit for SIX" + over(shot) + rope(shot) + carried(shot);
                 default -> ", " + count(ball.runs(), "run");
             } + ", " + pick(NO_BALL, wording);
             case BYE -> count(ball.runs(), "bye") + ", " + pick(BYE, wording);
@@ -625,14 +634,40 @@ final class Commentator {
         if (shot == null || boundary.circular()) {
             return "";
         }
-        // A shot's bearing is clockwise from straight as seen from behind the batter, whatever their hand, so it's the
-        // angle a right-hander's shot that way would have: a left-hander's off-side six has already been turned round
-        int offSide = shot.bearing() > 180 ? shot.bearing() - 360 : shot.bearing();
-        double rope = boundary.distanceTowards(ground.bearing(offSide, BattingHand.RIGHT));
+        double rope = boundary.distanceTowards(ground.bearing(offSide(shot), BattingHand.RIGHT));
         if (rope <= boundary.meanM() - ROPE_NOTED_M) {
             return ", clearing the short boundary";
         }
         return rope >= boundary.meanM() + ROPE_NOTED_M ? ", all of " + Math.round(rope) + " m" : "";
+    }
+
+    /**
+     * @return a word on the wind that helped a six over the rope, or that it was hit into, with a comma before it, or
+     * nothing if the wind made little difference to it
+     */
+    private String carried(MatchState.Shot shot) {
+        double carry = carryM(shot);
+        return carry >= WIND_NOTED_M ? ", with the wind behind it" : carry <= -WIND_NOTED_M ? ", into the wind" : "";
+    }
+
+    /**
+     * @return a word on the wind that held a hit up for the fielder in the deep who caught it, or nothing
+     */
+    private String heldUp(MatchState.Shot shot) {
+        return shot != null && shot.position() != null && Position.valueOf(shot.position()).depth() == Depth.DEEP
+                && carryM(shot) <= -WIND_NOTED_M ? ", held up in the wind" : "";
+    }
+
+    private double carryM(MatchState.Shot shot) {
+        return shot == null ? 0 : WindOdds.carryM(wind, ground, offSide(shot), BattingHand.RIGHT);
+    }
+
+    /**
+     * A shot's bearing is clockwise from straight as seen from behind the batter, whatever their hand, so it's the angle
+     * a right-hander's shot that way would have: a left-hander's off-side six has already been turned round.
+     */
+    private static int offSide(MatchState.Shot shot) {
+        return shot.bearing() > 180 ? shot.bearing() - 360 : shot.bearing();
     }
 
     private static String over(MatchState.Shot shot) {
@@ -660,7 +695,7 @@ final class Commentator {
             case BOWLED -> "bowled, " + pick(BOWLED, wording);
             case LBW -> "lbw, " + pick(LBW, wording);
             case CAUGHT -> (bowler.equals(fielder) ? "caught and bowled"
-                    : (edged(shot) ? "edged and caught" : "caught") + by + at(shot)) + ", " + pick(CAUGHT, wording);
+                    : (edged(shot) ? "edged and caught" : "caught") + by + at(shot) + heldUp(shot)) + ", " + pick(CAUGHT, wording);
             case STUMPED -> "stumped" + by + ", " + pick(STUMPED, wording);
             // The batter out may be the non-striker, so they're named
             case RUN_OUT -> shortName(ball.dismissed()) + " run out" + by + at(shot) + ", " + pick(RUN_OUT, wording);

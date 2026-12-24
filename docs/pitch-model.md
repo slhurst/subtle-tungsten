@@ -87,7 +87,8 @@ preference per progress together set spin's share by innings.
   depend on pace: a spinner's good length is fuller, and they move evenly between 50 and 85 mph.
 - `End` (`A`, `B`): over *n* of an innings is bowled from `End.of(n)`, so ends needn't be saved. Every innings is
   taken to start from `A`, so in a multi-day match the wear on each end carries across innings by that rule. If a
-  captain later chooses the end to start from, the choice must be saved so footmarks can still be rebuilt.
+  captain later chooses the end to start from, the choice must be saved so footmarks can still be rebuilt. The wind
+  (`wind.md`) makes an end suit a bowler, but captains answer it by which over they bring the bowler on for.
 - `Angle`: over or round the wicket, close to the stumps or wide of the crease. The width is two more constants
   rather than a component of its own, so saved balls keep it without a new format.
 - `Bounce`: `KEPT_LOW`, `TRUE`, `STEEP`.

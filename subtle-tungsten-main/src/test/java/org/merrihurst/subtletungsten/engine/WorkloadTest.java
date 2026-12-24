@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.engine;
 
+import org.merrihurst.subtletungsten.model.Wind;
 import org.merrihurst.subtletungsten.model.Stoppage;
 import org.merrihurst.subtletungsten.model.MatchWeather;
 import com.google.common.collect.ImmutableList;
@@ -24,6 +25,7 @@ import java.util.Random;
 import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -326,5 +328,32 @@ class WorkloadTest {
                     overs + " overs from " + start + ", " + oversPerSession + " a session, through " + stoppages);
             assertEquals(elapsed, workload.elapsedAfter(overs));
         }
+    }
+
+    private static Workload inWind(Wind... winds) {
+        return new Workload(ImmutableMap.of(), 0, 30, List.of(), MatchWeather.NEUTRAL.withWinds(List.of(winds)));
+    }
+
+    @Test
+    void aQuickTiresSoonerIntoTheWindThanWithIt() {
+        // The first over of a spell is from end A, towards bearing 180
+        double calm = inWind(Wind.CALM).tiredness(QUICK, spell(QUICK, 6)).total();
+        double with = inWind(new Wind(15, 180)).tiredness(QUICK, spell(QUICK, 6)).total();
+        double into = inWind(new Wind(15, 0)).tiredness(QUICK, spell(QUICK, 6)).total();
+        assertTrue(with < calm && calm < into, with + ", " + calm + ", " + into);
+        assertEquals(inWind(Wind.CALM).tiredness(SPINNER, spell(SPINNER, 6)),
+                inWind(new Wind(15, 0)).tiredness(SPINNER, spell(SPINNER, 6)));
+    }
+
+    @Test
+    void followedTirednessAllowsForEachDaysWind() {
+        List<Player> side = List.of(QUICK, SPINNER, OTHER);
+        List<Over> overs = then(spell(QUICK, 30), then(rest(25), spell(QUICK, 10)));
+        Workload workload = inWind(new Wind(15, 180), new Wind(20, 10));
+        Workload.Following following = new Workload.Following();
+        for (int bowled = 0; bowled <= overs.size(); bowled++) {
+            assertFollows(following, workload, side, overs.subList(0, bowled));
+        }
+        assertNotEquals(inWind(new Wind(15, 180)).tiredness(QUICK, overs), workload.tiredness(QUICK, overs));
     }
 }

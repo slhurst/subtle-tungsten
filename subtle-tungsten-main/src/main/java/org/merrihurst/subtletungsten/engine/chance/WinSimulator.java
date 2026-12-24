@@ -22,6 +22,7 @@ import org.merrihurst.subtletungsten.model.MatchResult;
 import org.merrihurst.subtletungsten.model.MatchWeather;
 import org.merrihurst.subtletungsten.model.Stoppage;
 import org.merrihurst.subtletungsten.model.Weather;
+import org.merrihurst.subtletungsten.model.Wind;
 import org.merrihurst.subtletungsten.model.pitch.PitchWear;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
@@ -128,7 +129,13 @@ public final class WinSimulator {
         for (int i = Math.max(1, then.day()); i < skies.size(); i++) {
             skies.set(i, today);
         }
-        return new MatchWeather(Collections.unmodifiableList(skies), weather.dew(), struck);
+        // Today's wind is taken to blow on, as today's sky is taken to stay
+        Wind blowing = weather.windOn(Math.max(1, then.day()));
+        List<Wind> winds = new ArrayList<>(weather.winds());
+        for (int i = Math.max(1, then.day()); i < winds.size(); i++) {
+            winds.set(i, blowing);
+        }
+        return new MatchWeather(Collections.unmodifiableList(skies), weather.dew(), struck, winds);
     }
 
     private static Match copy(Match match, List<Innings> inningses, MatchWeather weather) {

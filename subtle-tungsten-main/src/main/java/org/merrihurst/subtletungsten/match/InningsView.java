@@ -209,6 +209,10 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
 
         List<CommentaryLine> commentary = Commentator.commentary(match);
 
+        // The wind blows the other way across the picture from the other end, so it goes with the over
+        MatchState.WindArrow wind = FieldViews.wind(match.weatherNow().wind(),
+                End.of(innings.getOvers().size()).opposite());
+
         return new InningsView(match.id(), innings.getBattingTeam().name(), bowlingTeam.name(), innings.getRuns(),
                 innings.getWickets(), innings.getOvers().size(), innings.canDeclare(), match.situation(),
                 match.requiredRunRate(), match.type(), match.type().isMultiDay(), match.day(), match.nextBreakSummary(),
@@ -224,8 +228,8 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
                         PlayAlerts.bowlingChange(innings, playerBatting ? nextBowler : suggestedBowler),
                         PlayAlerts.expensiveOver(innings), playerBatting ? null : newBall(innings, bowlingCaptain)),
                 position(match), null, Reviews.of(innings, balls, overBowler),
-                PitchMaps.of(match), playerBatting ? null : FieldOptions.of(innings),
-                nextField(innings, playerBatting,
+                PitchMaps.of(match), playerBatting ? null : FieldOptions.of(innings, wind),
+                nextField(innings, wind, playerBatting,
                         Stream.of(partOver == null ? null : partOver.bowler(), nextBowler, defaultBowler,
                                 suggestedBowler, overBowler).filter(Objects::nonNull).findFirst().orElse(null)),
                 occasion.setting(match), innings.getBattingTeam(), bowlingTeam, replacement,
@@ -276,10 +280,12 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
     }
 
     /**
+     * @param wind   the wind it will be bowled in, or {@code null} in a calm
      * @param bowler who is bowling or expected to, or {@code null} if nobody can be said to
      * @return the field as it stands for the next ball, or {@code null} without a bowler to set it for
      */
-    private static MatchState.FieldView nextField(Innings innings, boolean playerBatting, Player bowler) {
+    private static MatchState.FieldView nextField(Innings innings, MatchState.WindArrow wind, boolean playerBatting,
+                                                  Player bowler) {
         if (bowler == null) {
             return null;
         }
@@ -288,7 +294,7 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
                 ? FieldViews.setting(innings, innings.ballsBowled(innings.getPartOver()), innings.getOvers().size(),
                 bowler)
                 : FieldViews.next(innings, bowler);
-        return view(innings, setting, bowler);
+        return view(innings, setting, bowler).withWind(wind);
     }
 
     static MatchState.FieldView view(Innings innings, FieldSetting setting, Player bowler) {
@@ -381,6 +387,7 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
         Boundary boundary = occasion.boundary();
         int overNumber = earlier.size() + 1;
         End towards = End.of(earlier.size()).opposite();
+        MatchState.WindArrow wind = FieldViews.wind(match.windFor(inningsNumber - 1, overIndex), towards);
         Player keeper = innings.getBowlingTeam().wicketkeeper();
         Tally tally = new Tally();
         earlier.forEach(o -> o.ballResults().forEach(tally::add));
@@ -436,7 +443,7 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
                                     : told.withChance(chances.moved(match, inningsNumber - 1, position)))
                             .orElse(null))
                     .withField(FieldViews.view(setting, placement,
-                            ball.batter().battingAttributes().hand()))
+                            ball.batter().battingAttributes().hand()).withWind(wind))
                     // A wicket that may yet be taken back on review would give the verdict away
                     .withRecords(records.isEmpty() || ball.awaitingReview() ? null : records.get(i)));
         }

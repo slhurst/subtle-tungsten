@@ -3,8 +3,10 @@ package org.merrihurst.subtletungsten.engine;
 import com.google.common.collect.ImmutableList;
 import org.merrihurst.subtletungsten.engine.ball.AttributeBasedBallCalculator;
 import org.merrihurst.subtletungsten.engine.ball.BowlerCraft;
+import org.merrihurst.subtletungsten.engine.ball.Breeze;
 import org.merrihurst.subtletungsten.engine.ball.Pressure;
 import org.merrihurst.subtletungsten.model.Weather;
+import org.merrihurst.subtletungsten.model.pitch.End;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
@@ -21,6 +23,8 @@ import java.util.function.ToDoubleFunction;
  *     <li>a bowler who moves the ball a lot when the ball or the expected pitch helps that, and one who doesn't when
  *     it won't;</li>
  *     <li>an accurate bowler when there's a run of dot balls to keep going, or a settled partnership to tie down.</li>
+ *     <li>the wind, and which end the over is bowled from: a quick with it behind them, a spinner into it, and whoever
+ *     swings the ball the way it blows (see {@link Breeze#endPreference});</li>
  * </ul>
  * Apart from the weather, which is worth nothing when neutral, each counts only the gap between a bowler's accuracy or
  * movement and their overall rating. So bowlers nobody has rated for those are chosen as they were before.
@@ -63,7 +67,9 @@ final class BowlerStrengths {
     static ToDoubleFunction<Player> preference(MatchStage stage, ImmutableList<Over> previousOvers, int ballAge) {
         Pressure pressure = Pressure.afterOvers(previousOvers);
         boolean buildPressure = pressure.building(stage.matchType()) || pressure.settledPartnership(stage.matchType());
-        return bowler -> preference(bowler.bowlingAttributes(), stage, ballAge, buildPressure);
+        Breeze breeze = Breeze.of(stage.weather().wind(), End.of(previousOvers.size()).opposite());
+        return bowler -> preference(bowler.bowlingAttributes(), stage, ballAge, buildPressure)
+                + breeze.endPreference(bowler.bowlingAttributes(), ballAge);
     }
 
     private static double preference(BowlingAttributes bowling, MatchStage stage, int ballAge, boolean buildPressure) {

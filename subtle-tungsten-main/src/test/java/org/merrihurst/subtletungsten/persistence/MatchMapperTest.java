@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.persistence;
 
+import org.merrihurst.subtletungsten.model.Wind;
 import org.merrihurst.career.model.Category;
 import org.merrihurst.subtletungsten.model.HeadToHead;
 import org.merrihurst.subtletungsten.model.Dismissals;
@@ -1275,5 +1276,23 @@ class MatchMapperTest {
             }
         }
         return fail("Nothing in the sample was changed");
+    }
+
+    /**
+     * Matches saved before the wind counted are still read, as ones played in a calm. Don't edit the sample to make this
+     * pass.
+     */
+    @Test
+    void aMatchSavedBeforeTheWindIsPlayedInACalm() throws IOException {
+        assertEquals(List.of(), MatchMapper.decode(sampleOfVersion(MatchMapper.WITHOUT_WIND)).weather().winds());
+        assertEquals(List.of(new Wind(14, 250)),
+                MatchMapper.decode(sampleOfVersion(MatchMapper.FORMAT_VERSION)).weather().winds());
+    }
+
+    @Test
+    void theWindIsSaved() {
+        Match windy = new Match(8, ImmutableList.of(), you, them, MatchType.FOUR_DAY, null,
+                MatchWeather.NEUTRAL.withWinds(List.of(new Wind(12, 40), new Wind(9, 75))));
+        assertEquals(windy.weather(), roundTrip(windy).weather());
     }
 }
