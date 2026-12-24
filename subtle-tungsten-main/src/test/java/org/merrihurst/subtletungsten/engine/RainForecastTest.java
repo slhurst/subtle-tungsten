@@ -114,7 +114,22 @@ class RainForecastTest {
     void theForecastSaysHowMuchOfADayTheWeatherUsuallyTakes() {
         for (Weather.Sky sky : Weather.Sky.values()) {
             double drawn = oversLost(sky) / MatchType.TEST.getDays();
-            assertEquals(drawn, RainForecast.expectedLoss(sky, MatchType.TEST.getOversPerDay()), 1, sky.name());
+            assertEquals(drawn, RainForecast.expectedLoss(sky, MatchType.TEST.getOversPerDay(), 1), 1, sky.name());
+        }
+    }
+
+    @Test
+    void theForecastAllowsForTheTimeOfYearsLight() {
+        for (TimeOfYear time : TimeOfYear.values()) {
+            for (Weather.Sky sky : Weather.Sky.values()) {
+                SplittableRandom random = new SplittableRandom(7);
+                double drawn = IntStream.range(0, MATCHES)
+                        .mapToObj(_ -> rain.addTo(sky(sky, MatchType.FOUR_DAY), MatchType.FOUR_DAY, time, random))
+                        .mapToInt(w -> w.stoppages().stream().mapToInt(Stoppage::overs).sum()).average().orElseThrow();
+                double expected = RainForecast.expectedLoss(sky, MatchType.FOUR_DAY.getOversPerDay(),
+                        time.badLightCost());
+                assertEquals(drawn / MatchType.FOUR_DAY.getDays(), expected, 1, time + " " + sky);
+            }
         }
     }
 }

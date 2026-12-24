@@ -267,7 +267,7 @@ public record MatchState(long matchId, String error, boolean inningsComplete,
     public record Shot(int bearing, int reach, boolean aerial, String region, String position, String played) {
 
         /**
-         * A shot from the coaching book.
+         * An orthodox shot.
          */
         public Shot(int bearing, int reach, boolean aerial, String region, String position) {
             this(bearing, reach, aerial, region, position, null);

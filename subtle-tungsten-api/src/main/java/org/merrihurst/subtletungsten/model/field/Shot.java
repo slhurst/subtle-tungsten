@@ -26,7 +26,7 @@ public record Shot(int angle, int reach, boolean aerial, Position fielder, ShotK
     public static final Shot NOWHERE = new Shot(0, 0, false, null);
 
     /**
-     * A shot from the coaching book.
+     * An orthodox shot.
      */
     public Shot(int angle, int reach, boolean aerial, Position fielder) {
         this(angle, reach, aerial, fielder, ShotKind.ORTHODOX);

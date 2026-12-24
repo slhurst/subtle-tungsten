@@ -149,7 +149,7 @@ class CareerPagesTest {
         String season = get("/career/fixtures?club=mine");
         assertTrue(season.contains("href=\"/career/scorecard?fixtureId=" + id + "\""),
                 "the club's season has the result and its scorecard");
-        assertTrue(season.contains("Week 2."), "and the fixtures still to come");
+        assertTrue(season.contains("Week 2, April."), "and the fixtures still to come");
         assertTrue(season.contains("href=\"/career/fixtures\" id=\"back\""), "with a way back");
         assertTrue(get("/career/fixtures").contains("href=\"/career/fixtures?club=mine\""), "and a way there");
         assertTrue(simulated.contains("href=\"/career/scorecard?fixtureId=" + id + "\""), "the hub leads to its scorecard");

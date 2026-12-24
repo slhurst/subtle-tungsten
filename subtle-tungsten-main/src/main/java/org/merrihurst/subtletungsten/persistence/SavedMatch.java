@@ -94,8 +94,9 @@ public record SavedMatch(long id, MatchType type, SavedToss toss, SavedTeam play
 
     /**
      * @param skies a sky for each day, first day first; a match played in a day has one
+     * @param badLight how much bad light to expect, against the usual
      */
-    public record SavedWeather(List<Weather.Sky> skies, boolean dew, List<SavedStoppage> stoppages) {
+    public record SavedWeather(List<Weather.Sky> skies, boolean dew, List<SavedStoppage> stoppages, double badLight) {
         public SavedWeather {
             skies = List.copyOf(Objects.requireNonNull(skies, "skies"));
             stoppages = List.copyOf(Objects.requireNonNull(stoppages, "stoppages"));

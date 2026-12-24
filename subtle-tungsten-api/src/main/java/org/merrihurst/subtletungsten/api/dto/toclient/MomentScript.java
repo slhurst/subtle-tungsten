@@ -357,7 +357,10 @@ public record MomentScript(int seed, int durationMs, End end, MomentGround groun
         FORWARD, BACK, DRIVE, CUT, PULL, SWEEP, LOFT, LEAVE, MISS,
         /** Helped up over the keeper's shoulder, to either side: a scoop to leg is a ramp too. */
         RAMP,
-        REVERSE_SWEEP, SWITCH_HIT
+        /** Swept to the off side with the bat turned over, the batter's hands staying as they were. */
+        REVERSE_SWEEP,
+        /** Swept to the off side by a batter who has turned round to bat with the other hand. */
+        SWITCH_HIT
     }
 
     /**

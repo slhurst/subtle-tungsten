@@ -17,6 +17,8 @@ the target and decides abandoned matches. Multi-day matches share their stoppage
 - Under cloud, rain ends a fixture with a chance of 4% (15% overcast), and 30% of those are washouts. Rain that doesn't
   end it stops play with a chance of 6% (20% overcast). This is on top of the delayed start.
 - Friendlies have only the delayed start: rain that ends a match is for league and cup fixtures.
+- In a career the time of year decides how often the sky is cloudy or overcast, and how early bad light comes
+  (`docs/time-of-year.md`).
 
 ## The revised target
 
