@@ -91,7 +91,7 @@ whose composure is 20 or more above their batting, twice as many for one 20 or m
 
 A critical moment (`Captaincy.critical`) is a collapse (two or more quick wickets, as `Pressure` counts them), or a
 chase whose end is close with the result in doubt: in limited-overs cricket, the last six overs with no more than two
-runs a ball wanted; in a multi-day match, once seven wickets are down. The toss is never one.
+runs a ball wanted; in a multi-day match, once seven wickets are down. The toss and the follow-on never are.
 
 What a missed call is:
 
@@ -104,11 +104,13 @@ What a missed call is:
 | A review            | reviews when the rule wouldn't, or lets stand a decision the rule would review  |
 | A declaration       | bats on another over when the rule would declare                                |
 | The new ball        | once one is due, takes it while the old one is working, or keeps the old one    |
+| The follow-on       | the other choice (`docs/follow-on.md`)                                          |
+| The roller          | the light one instead of the heavy, or the heavy instead of either other (`docs/roller.md`) |
 
 Only the computer's decisions can be missed. The user makes their own, so their captain's tactics count where the
 computer decides for them: the suggested bowler, auto-play's stand-in (its reviews and declarations too) and advice at
-the toss. The user takes their side's new balls themselves (`docs/new-ball.md`), except in an innings saved before
-they could, where the rule still takes them and their captain's tactics count.
+the toss and on the follow-on. The user takes their side's new balls themselves (`docs/new-ball.md`), except in an
+innings saved before they could, where the rule still takes them and their captain's tactics count.
 
 ### Reviews, declarations and the new ball
 
@@ -138,8 +140,8 @@ captain only misses their call, and a side with no captain is given the rule its
   for a judgement that isn't equal to the last, as a captain's calls may have been different all along. The
   judgement is a record of the side, its captain and its difficulty, so one made afresh for each over equals the last.
 
-The win chances (`WinSimulator`) still declare by the rule itself, as they assume both sides are captained as the
-rules would, and the bowler chooser goes by the rule's ball, not the captain's.
+The win chances (`WinSimulator`) still declare, and decide on the follow-on, by the rule itself, as they assume
+both sides are captained as the rules would, and the bowler chooser goes by the rule's ball, not the captain's.
 
 ### The umpire
 

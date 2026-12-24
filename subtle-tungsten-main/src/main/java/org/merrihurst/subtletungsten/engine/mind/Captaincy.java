@@ -86,7 +86,7 @@ public final class Captaincy {
      */
     public enum Call {
         // New calls go on the end, as each one's place seeds whether it's missed
-        BOWLER, BATTING, FIELD, TOSS, REVIEW, DECLARATION, NEW_BALL, ROLLER
+        BOWLER, BATTING, FIELD, TOSS, REVIEW, DECLARATION, NEW_BALL, FOLLOW_ON, ROLLER
     }
 
     /**

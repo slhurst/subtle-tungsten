@@ -22,7 +22,8 @@
             <div class="small text-body-secondary mb-3">{{overs}} overs, R.P.O. {{runsPerOver}}</div>
             {{/latest}}
             {{#breakDetail}}<p id="breakDetail" class="text-body-secondary">{{breakDetail}}</p>{{/breakDetail}}
-            <p class="lead mb-4">{{summary}}</p>
+            <p class="lead {{#followOnReason}}mb-2{{/followOnReason}}{{^followOnReason}}mb-4{{/followOnReason}}">{{summary}}</p>
+            {{#followOnReason}}<p id="followOnReason" class="text-body-secondary mb-4">{{followOnReason}}</p>{{/followOnReason}}
             {{#target}}
             <dl class="row g-2 mb-4 target">
                 <div class="col"><dt class="label">Target</dt><dd class="h3 mb-0">{{runs}}</dd></div>
@@ -32,7 +33,7 @@
             {{/target}}
             {{#roller}}
             <fieldset class="roller-choice text-start mx-auto mb-4">
-                <legend class="label">Roller before your innings</legend>
+                <legend class="label">{{#followOnChoice}}Roller if you bat again{{/followOnChoice}}{{^followOnChoice}}Roller before your innings{{/followOnChoice}}</legend>
                 {{#options}}
                 <div class="form-check">
                     <input class="form-check-input" type="radio" name="roller" id="roller{{roller}}" value="{{roller}}"{{#chosen}} checked{{/chosen}}>

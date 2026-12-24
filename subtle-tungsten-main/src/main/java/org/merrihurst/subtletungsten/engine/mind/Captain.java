@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.engine.mind;
 
 import com.google.common.collect.ImmutableList;
 import org.merrihurst.career.model.Difficulty;
+import org.merrihurst.subtletungsten.engine.FollowOnRule;
 import org.merrihurst.subtletungsten.engine.MatchStage;
 import org.merrihurst.subtletungsten.engine.NewBallRule;
 import org.merrihurst.subtletungsten.engine.Workload;
@@ -124,6 +125,14 @@ public interface Captain {
      * @param side  the side that won it, which knows its own ground's pitches better than visitors do
      */
     boolean batFirst(Match match, Team side);
+
+    /**
+     * Decides whether to make the other side follow on, for the side that batted first.
+     *
+     * @param match a match in which it can ({@link Match#isFollowOnAvailable()}), with its second innings over
+     * @return the call, with the reason for it
+     */
+    FollowOnRule.Judgement followOn(Match match);
 
     /**
      * @return a captain who decides as this one does, but as well as the computer plays at this difficulty. One whose

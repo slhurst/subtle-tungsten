@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.engine.BasedOnPreviousSpellBowlerChooser;
 import org.merrihurst.subtletungsten.engine.BattingOrderCaptain;
 import org.merrihurst.subtletungsten.engine.DeclarationRule;
+import org.merrihurst.subtletungsten.engine.FollowOnRule;
 import org.merrihurst.subtletungsten.engine.MatchStage;
 import org.merrihurst.subtletungsten.engine.NewBallRule;
 import org.merrihurst.subtletungsten.engine.ReviewRule;
@@ -604,5 +605,44 @@ class RulebookCaptainTest {
         assertEquals(new RulebookCaptain().judgingTheNewBall(chasing),
                 new RulebookCaptain().judgingTheNewBall(shortened));
         assertTrue(Captaincy.critical(MatchType.TEST, chasing.getOvers(), 150, 8, 300, 0));
+    }
+
+    /**
+     * @return a Test in which {@code side} batted first and leads by enough to make the other follow on
+     */
+    private Match followOnAvailable(Team side, int lead, int secondRuns) {
+        return new Match(1, ImmutableList.of(
+                innings(side, bowling, MatchType.TEST).runs(secondRuns + lead).wickets(10).overs(130).build(),
+                innings(bowling, side, MatchType.TEST).runs(secondRuns).wickets(10).overs(60).build()), side, bowling,
+                MatchType.TEST);
+    }
+
+    @Test
+    void aSideWithNoCaptainDecidesOnTheFollowOnAsTheRuleDoes() {
+        for (int lead = 200; lead < 500; lead += 7) {
+            Match match = followOnAvailable(batting, lead, 150);
+            assertEquals(FollowOnRule.judge(match), new RulebookCaptain().followOn(match), "a lead of " + lead);
+        }
+    }
+
+    @Test
+    void aPoorTacticianSometimesMisjudgesTheFollowOnAndAHardOneNeverDoes() {
+        Team poor = captained("Bat", 1, 0, 50);
+        Captain easy = new RulebookCaptain().at(Difficulty.EASY);
+        Captain hard = new RulebookCaptain().at(Difficulty.HARD);
+        int missed = 0;
+        int missedOnEasy = 0;
+        for (int runs = 10; runs < 310; runs++) {
+            Match match = followOnAvailable(poor, 200 + runs % 100, runs);
+            FollowOnRule.Judgement right = FollowOnRule.judge(match);
+            FollowOnRule.Judgement made = new RulebookCaptain().followOn(match);
+            assertEquals(made, new RulebookCaptain().followOn(match), "asked again");
+            assertTrue(made.equals(right) || made.equals(right.missed()));
+            missed += made.equals(right) ? 0 : 1;
+            missedOnEasy += easy.followOn(match).equals(right) ? 0 : 1;
+            assertEquals(right, hard.followOn(match));
+        }
+        assertTrue(missed > 30 && missed < 120, missed + " of 300");
+        assertTrue(missedOnEasy > missed, missedOnEasy + " on easy, " + missed + " ordinarily");
     }
 }
