@@ -5,6 +5,7 @@ import org.merrihurst.career.model.Fixture;
 import org.merrihurst.career.model.LeaguePlayer;
 import org.merrihurst.career.versus.Sides;
 import org.merrihurst.subtletungsten.engine.Groundkeeping;
+import org.merrihurst.subtletungsten.engine.TimeOfYear;
 import org.merrihurst.subtletungsten.model.HeadToHead;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.ground.MatchGround;
@@ -41,12 +42,14 @@ import java.util.stream.Stream;
  *                     {@code PlayerMind.confidence}). Anyone not listed has nothing to be sure or unsure of, so with
  *                     none listed it plays as a match outside a career
  * @param history      who of those playing has got whom out before, which the captains and bowlers go by
+ * @param time         the time of year it's played at, which shapes its weather and pitch. {@link TimeOfYear#UNKNOWN}
+ *                     draws as a match outside a career does
  */
 public record FixtureSetup(Fixture fixture, FixtureSide home, FixtureSide away, PitchType pitchLeaning, int seed,
                            Influences influences, Map<Integer, Double> tiredness, Injuries injuries,
                            MatchGround ground, Groundkeeping groundkeeping, PitchRequest pitchRequest,
                            Groundsperson groundsperson, Map<Integer, Double> nerves, Map<Integer, Double> confidence,
-                           HeadToHead history) {
+                           HeadToHead history, TimeOfYear time) {
     public FixtureSetup {
         nerves = nerves == null ? Map.of() : Map.copyOf(nerves);
         confidence = confidence == null ? Map.of() : Map.copyOf(confidence);
@@ -61,6 +64,7 @@ public record FixtureSetup(Fixture fixture, FixtureSide home, FixtureSide away, 
         Objects.requireNonNull(injuries, "injuries");
         Objects.requireNonNull(ground, "ground");
         Objects.requireNonNull(groundkeeping, "groundkeeping");
+        Objects.requireNonNull(time, "time");
         // A fixture's teams take their clubs' ids (FixtureSide.team), so the match's home team is the home club
         if (ground.homeTeamId().isPresent() && ground.homeTeamId().getAsLong() != Sides.home(fixture)) {
             throw new IllegalArgumentException("The ground isn't the home club's");
@@ -80,13 +84,13 @@ public record FixtureSetup(Fixture fixture, FixtureSide home, FixtureSide away, 
 
     /**
      * A fixture with every influence, everyone fresh and no injuries, at {@link MatchGround#NEUTRAL}, kept as
-     * usual.
+     * usual, at no time of year in particular.
      */
     public static FixtureSetup of(Fixture fixture, FixtureSide home, FixtureSide away, PitchType pitchLeaning,
                                   int seed) {
         return new FixtureSetup(fixture, home, away, pitchLeaning, seed, Influences.ALL, Map.of(), Injuries.OFF,
                 MatchGround.NEUTRAL, Groundkeeping.STANDARD, PitchRequest.AS_IT_COMES, null, Map.of(), Map.of(),
-                HeadToHead.NONE);
+                HeadToHead.NONE, TimeOfYear.UNKNOWN);
     }
 
     /**
@@ -96,7 +100,7 @@ public record FixtureSetup(Fixture fixture, FixtureSide home, FixtureSide away, 
                         Influences influences, Map<Integer, Double> tiredness, Injuries injuries, MatchGround ground,
                         Groundkeeping groundkeeping) {
         this(fixture, home, away, pitchLeaning, seed, influences, tiredness, injuries, ground, groundkeeping,
-                PitchRequest.AS_IT_COMES, null, Map.of(), Map.of(), HeadToHead.NONE);
+                PitchRequest.AS_IT_COMES, null, Map.of(), Map.of(), HeadToHead.NONE, TimeOfYear.UNKNOWN);
     }
 
     /**
@@ -106,32 +110,32 @@ public record FixtureSetup(Fixture fixture, FixtureSide home, FixtureSide away, 
                         Influences influences, Map<Integer, Double> tiredness, Injuries injuries, MatchGround ground,
                         Groundkeeping groundkeeping, PitchRequest pitchRequest, Groundsperson groundsperson) {
         this(fixture, home, away, pitchLeaning, seed, influences, tiredness, injuries, ground, groundkeeping,
-                pitchRequest, groundsperson, Map.of(), Map.of(), HeadToHead.NONE);
+                pitchRequest, groundsperson, Map.of(), Map.of(), HeadToHead.NONE, TimeOfYear.UNKNOWN);
     }
 
     public FixtureSetup withInfluences(Influences influences) {
         return new FixtureSetup(fixture, home, away, pitchLeaning, seed, influences, tiredness, injuries, ground,
-                groundkeeping, pitchRequest, groundsperson, nerves, confidence, history);
+                groundkeeping, pitchRequest, groundsperson, nerves, confidence, history, time);
     }
 
     public FixtureSetup withTiredness(Map<Integer, Double> tiredness) {
         return new FixtureSetup(fixture, home, away, pitchLeaning, seed, influences, tiredness, injuries, ground,
-                groundkeeping, pitchRequest, groundsperson, nerves, confidence, history);
+                groundkeeping, pitchRequest, groundsperson, nerves, confidence, history, time);
     }
 
     public FixtureSetup withInjuries(Injuries injuries) {
         return new FixtureSetup(fixture, home, away, pitchLeaning, seed, influences, tiredness, injuries, ground,
-                groundkeeping, pitchRequest, groundsperson, nerves, confidence, history);
+                groundkeeping, pitchRequest, groundsperson, nerves, confidence, history, time);
     }
 
     public FixtureSetup withGround(MatchGround ground) {
         return new FixtureSetup(fixture, home, away, pitchLeaning, seed, influences, tiredness, injuries, ground,
-                groundkeeping, pitchRequest, groundsperson, nerves, confidence, history);
+                groundkeeping, pitchRequest, groundsperson, nerves, confidence, history, time);
     }
 
     public FixtureSetup withGroundkeeping(Groundkeeping groundkeeping) {
         return new FixtureSetup(fixture, home, away, pitchLeaning, seed, influences, tiredness, injuries, ground,
-                groundkeeping, pitchRequest, groundsperson, nerves, confidence, history);
+                groundkeeping, pitchRequest, groundsperson, nerves, confidence, history, time);
     }
 
     /**
@@ -140,22 +144,27 @@ public record FixtureSetup(Fixture fixture, FixtureSide home, FixtureSide away, 
      */
     public FixtureSetup withPitchRequest(PitchRequest newRequest, Groundsperson newGroundsperson) {
         return new FixtureSetup(fixture, home, away, pitchLeaning, seed, influences, tiredness, injuries, ground,
-                groundkeeping, newRequest, newGroundsperson, nerves, confidence, history);
+                groundkeeping, newRequest, newGroundsperson, nerves, confidence, history, time);
     }
 
     public FixtureSetup withNerves(Map<Integer, Double> nerves) {
         return new FixtureSetup(fixture, home, away, pitchLeaning, seed, influences, tiredness, injuries, ground,
-                groundkeeping, pitchRequest, groundsperson, nerves, confidence, history);
+                groundkeeping, pitchRequest, groundsperson, nerves, confidence, history, time);
     }
 
     public FixtureSetup withConfidence(Map<Integer, Double> confidence) {
         return new FixtureSetup(fixture, home, away, pitchLeaning, seed, influences, tiredness, injuries, ground,
-                groundkeeping, pitchRequest, groundsperson, nerves, confidence, history);
+                groundkeeping, pitchRequest, groundsperson, nerves, confidence, history, time);
     }
 
     public FixtureSetup withHistory(HeadToHead history) {
         return new FixtureSetup(fixture, home, away, pitchLeaning, seed, influences, tiredness, injuries, ground,
-                groundkeeping, pitchRequest, groundsperson, nerves, confidence, history);
+                groundkeeping, pitchRequest, groundsperson, nerves, confidence, history, time);
+    }
+
+    public FixtureSetup at(TimeOfYear time) {
+        return new FixtureSetup(fixture, home, away, pitchLeaning, seed, influences, tiredness, injuries, ground,
+                groundkeeping, pitchRequest, groundsperson, nerves, confidence, history, time);
     }
 
     /**

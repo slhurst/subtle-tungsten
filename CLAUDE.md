@@ -25,6 +25,11 @@ ball calculator profiles.
 - A match format is data (`model.MatchType`, a record), not an enum: rules with tables go by its `tempo()`, and
   anything counting an over's balls asks `ballsPerOver()`, which is five in the hundred. `docs/match-formats.md`
   has the design.
+- A tied match's super over is a `Match` of its own (`MatchType.SUPER_OVER`, which `MatchType.values()` leaves out,
+  and `Match.superOver()`), so nothing in it counts towards the match it settles. `model.SuperOvers` puts the two together, and `Match.battingSide` and
+  `Match.keepingToItsRules` hold it to three batters and a new bowler wherever an innings is started, restored or
+  copied. Ties the user didn't play are still settled by `league.cricket.TieBreaker`. `docs/super-overs.md` has the
+  design.
 - A bowling side's field is nine `model.field.Position`s, relative to the batter (`Field`, `FieldPreset`,
   `FieldRestrictions`). `model.field.Position` isn't `api.dto.Position`. `docs/field-settings.md` has the design.
 - `model.RainRule` revises a rain-hit limited-overs target, DLS-style, with constants fitted to this engine by
@@ -59,6 +64,10 @@ ball calculator profiles.
   `BowlingAttributes` reads only for the kind of bowler it belongs to; `engine.ball.BowlerCraft` is what each does.
   A bowler with none, as every static side's and every one in a save from before, plays exactly as before.
   `docs/player-attributes.md` has the design.
+- What kind of ball a bowler bowls (`model.pitch.Variation`, on the ball's `Trajectory`: a googly, an arm ball, a slower
+  ball) is part of their plan, by `VariationChooser`; `VariationReader` says how likely the batter is to pick it, and
+  `engine.ball.VariationOdds` is all it does to the odds beyond its movement. It must help neither side on average
+  (`VariationBalanceTest`). `docs/bowling-variations.md` has the design.
 - `career.model.Difficulty` (on `Match` and `Career`) makes the computer's captain miss more of those calls, or none, and
   computer clubs judge players worse or better (`MarketJudgement`). It never touches the odds, and `NORMAL` must play
   exactly as before. `docs/difficulty.md` has the design.
@@ -144,6 +153,10 @@ ball calculator profiles.
   they confirm on its team sheet, which starts from the selectors' side or their last side in the format
   (`SquadDesk.sheet`, `Desk.lastSides`; `docs/league.md`, "The user's team sheet"). The user's club's choices go through `choices.ClubChoices` (`UserClubChoices`, falling back to `ComputerChoices`), and `Career.userClubs()` is the set of clubs the computer's market and renewals
   leave alone because the user does their own business. Careers are saved by `CareerRepository` and `SqliteCareerStore`.
+- A career fixture's week gives it a time of year (`engine.TimeOfYear`, `docs/time-of-year.md`), a table of each month's
+  chances that the weather and pitch draws are compared with; the draws themselves don't move, and the months average to
+  the usual chances, so a change to one month needs another to balance it. The selectors lean by it too. A match outside
+  a career has `UNKNOWN`, which must play exactly as before.
 - Every men's league club has a 2nd XI (`league.cricket.seconds`, `docs/second-eleven.md`): picked each week from the
   squad's players the first team didn't use and the academy's youngsters, playing one-day matches in its first team's
   division, by `SecondElevenWeek` (a weekly step that plays them with the week's own fixture player,

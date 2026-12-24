@@ -279,7 +279,7 @@ public record Scorecard(String battingTeamName, String bowlingTeamName, int runs
             batters.add(new Batter(name, dismissals.getOrDefault(name, ""), b[0], b[1], b[2], b[3]));
         }
         List<String> didNotBat = new ArrayList<>();
-        for (Player p : innings.getBattingTeam().players()) {
+        for (Player p : innings.getBatters()) {
             if (!batting.containsKey(p.name())) {
                 didNotBat.add(p.name());
             }

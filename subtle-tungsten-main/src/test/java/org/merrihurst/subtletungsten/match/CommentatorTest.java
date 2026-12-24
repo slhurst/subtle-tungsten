@@ -30,6 +30,7 @@ import org.merrihurst.subtletungsten.model.pitch.Angle;
 import org.merrihurst.subtletungsten.model.pitch.Bounce;
 import org.merrihurst.subtletungsten.model.pitch.PitchSpot;
 import org.merrihurst.subtletungsten.model.pitch.Trajectory;
+import org.merrihurst.subtletungsten.model.pitch.Variation;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
 import org.merrihurst.subtletungsten.model.players.BowlingArm;
@@ -258,6 +259,46 @@ class CommentatorTest {
         PitchSpot spot = new PitchSpot(fromStumpsM, 0);
         Trajectory trajectory = new Trajectory(Angle.OVER_THE_WICKET, spot, spot, 0, 0, bounce);
         return Commentator.commentary(match(1, innings), _ -> trajectory).getFirst().text();
+    }
+
+    private String off(Variation variation, double fromStumpsM, BallResult ball) {
+        PitchSpot spot = new PitchSpot(fromStumpsM, 0);
+        Innings innings = innings();
+        innings.setPartOver(new PartOver(anderson, ImmutableList.of(ball), amla, cook));
+        return Commentator.commentary(match(1, innings), _ -> new Trajectory(Angle.OVER_THE_WICKET, spot, spot, 0, 0,
+                Bounce.TRUE, variation)).getFirst().text();
+    }
+
+    @Test
+    void aVariationIsNamedAndSoIsWhetherItWasPickedWhenItShows() {
+        String start = "Anderson to Amla, ";
+        Variation missed = new Variation(Variation.Kind.SLOWER_BALL, false);
+        Variation seen = new Variation(Variation.Kind.SLOWER_BALL, true);
+
+        assertTrue(off(missed, 7, runs(0)).startsWith(start + "a slower ball and not picked, no run"));
+        assertTrue(off(missed, 1, runs(0)).startsWith(start + "a slower ball and not picked, a yorker, no run"));
+        assertTrue(off(missed, 7, runs(1)).startsWith(start + "a slower ball, 1 run"));
+        assertTrue(off(seen, 7, runs(0)).startsWith(start + "a slower ball, no run"));
+        assertTrue(off(seen, 7, runs(6)).startsWith(start + "a slower ball, picked early, SIX"));
+        assertTrue(off(missed, 7, extra(Extra.WIDE, 1)).startsWith(start + "a slower ball, wide"));
+        assertTrue(off(new Variation(Variation.Kind.GOOGLY, true), 7, runs(1)).startsWith(start + "the googly, 1 run"));
+    }
+
+    @Test
+    void aRareCallOnAVariationDoesNotPassForHowItWasPlayed() {
+        String start = "Anderson to Amla, a slower ball";
+        Variation missed = new Variation(Variation.Kind.SLOWER_BALL, false);
+        Variation seen = new Variation(Variation.Kind.SLOWER_BALL, true);
+
+        String helmet = off(seen, 7, runs(0).withRareCall(RareCall.HELMET_STRUCK));
+        assertTrue(helmet.startsWith(start + ", "), helmet);
+        assertFalse(helmet.contains("picked early"), "the five are penalty runs, not a big hit: " + helmet);
+        String beaten = off(missed, 7, runs(0).withRareCall(RareCall.HELMET_STRUCK));
+        assertTrue(beaten.startsWith(start + " and not picked, "), beaten);
+        String ranShort = off(missed, 7, runs(0).withRareCall(RareCall.DELIBERATE_SHORT_RUN));
+        assertTrue(ranShort.startsWith(start + ", "), "they ran, so weren't beaten: " + ranShort);
+        String shortRun = off(missed, 7, runs(2).withRareCall(RareCall.SHORT_RUN));
+        assertTrue(shortRun.startsWith(start + ", 1 run"), shortRun);
     }
 
     @Test

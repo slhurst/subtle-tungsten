@@ -162,7 +162,8 @@ record Flight(BallPath path, Timeline timeline, Stroke stroke, double correction
      */
     static Flight of(Trajectory trajectory, int speedInMph, boolean appealed, BowlingAction action, Scene scene,
                      Shot shot, Outfield outfield, Cast cast) {
-        double speed = speedInMph * MPH_TO_METRES_A_SECOND;
+        // A slower ball is slower to the eye too, though its length is judged by the bowler's usual speed as ever
+        double speed = speedInMph * trajectory.variation().kind().pace() * MPH_TO_METRES_A_SECOND;
         int off = outfield.offSign();
         Vec release = action.release();
         // A spot's line is positive towards the bowler's right, which looking down +z with y up is -x

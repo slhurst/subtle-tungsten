@@ -311,6 +311,7 @@ class HighlightsTest extends MatchFixture {
         assertEquals("no-ball, 1 run", Highlights.outcome(ball("1nb", false)));
         assertEquals("1 bye", Highlights.outcome(ball("1b", false)));
         assertEquals("4 leg byes", Highlights.outcome(ball("4lb", false)));
+        assertEquals("5 penalty runs", Highlights.outcome(ball("5p", false)));
         assertEquals("WICKET! Batter run out", Highlights.outcome(ball("W", true)));
         assertEquals("1 run, then WICKET! Batter run out", Highlights.outcome(ball("1W", true)));
     }

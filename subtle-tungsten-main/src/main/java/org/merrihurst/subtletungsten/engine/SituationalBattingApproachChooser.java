@@ -108,7 +108,9 @@ public final class SituationalBattingApproachChooser {
      */
     public BattingAggression choose(Innings innings, int lead) {
         MatchType type = innings.getMatchType();
-        int wicketsInHand = innings.getBattingTeam().players().size() - 1 - innings.getWickets();
+        int wicketsInHand = innings.getWicketsToLose() - innings.getWickets();
+        // A super over has two wickets to lose and a ball for each, so there's no tail to protect
+        int tail = type.isSuperOver() ? 0 : TAIL;
         // A Test innings outside a match has no limit, Integer.MAX_VALUE overs, so count the balls in a long
         long oversLeft = (long) innings.getMaxOvers() - innings.getOvers().size();
         Integer runsToWin = innings.getRunsToWin();
@@ -126,14 +128,14 @@ public final class SituationalBattingApproachChooser {
                 return ATTACK;
             }
             if (share < AHEAD) {
-                return wicketsInHand <= TAIL ? DEFEND : NEUTRAL;
+                return wicketsInHand <= tail ? DEFEND : NEUTRAL;
             }
         }
         if (type.isMultiDay()) {
             return isOutOfTime(type, lead, oversLeft) ? DEFEND : NEUTRAL;
         }
         // There are too few balls in a very short innings to keep wickets for later
-        if (type.maxBalls() <= SHORT_INNINGS_BALLS && wicketsInHand > TAIL) {
+        if (type.maxBalls() <= SHORT_INNINGS_BALLS && wicketsInHand > tail) {
             return ATTACK;
         }
         InningsPhase phase = InningsPhase.of(type, innings.getMaxOvers(), innings.getOvers().size());

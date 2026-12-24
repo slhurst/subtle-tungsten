@@ -4,6 +4,7 @@ import org.merrihurst.career.model.CompetitionFormat;
 import org.merrihurst.career.model.Fixture;
 import org.merrihurst.career.squad.Candidate;
 import org.merrihurst.career.squad.Selection;
+import org.merrihurst.subtletungsten.engine.TimeOfYear;
 import org.merrihurst.subtletungsten.league.cricket.SeasonDays;
 import org.merrihurst.subtletungsten.model.players.BattingPreference;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
@@ -19,7 +20,8 @@ import java.util.stream.Stream;
 
 /**
  * How the computer picks: a keeper, a bowling attack with a spinner in it, then the best of the rest, resting tired
- * bowlers and keeping within the limit of overseas players. Selection draws nothing.
+ * bowlers and keeping within the limit of overseas players. They lean to seamers in the damp of spring and to spinners
+ * on the worn squares of late summer ({@link TimeOfYear#seamLean}). Selection draws nothing.
  */
 public final class SquadSelector {
     /** The most overseas players an XI may field, unless the League has changed it ({@code SeasonRules}). */
@@ -93,7 +95,8 @@ public final class SquadSelector {
         }
         int specialistId = xi.getFirst().player().id();
 
-        ToDoubleFunction<Candidate> bowling = c -> bowling(c, format);
+        double seamLean = TimeOfYear.ofWeek(fixture.week()).seamLean();
+        ToDoubleFunction<Candidate> bowling = c -> bowling(c, format, seamLean);
         Predicate<Candidate> bowler = c -> PlayerType.of(Cricketer.player(c.player())).bowls();
         Predicate<Candidate> spinner = c -> PlayerType.of(Cricketer.player(c.player())) == PlayerType.SPINNER;
         // The spinner goes in first, if there's one ready to play
@@ -113,7 +116,7 @@ public final class SquadSelector {
         Stream<Candidate> reserves = rested.stream()
                 .filter(c -> !xi.contains(c))
                 .sorted(readiness.thenComparing(Comparator.comparingDouble(
-                        (Candidate c) -> Math.max(batting(c, format), bowling(c, format))).reversed()));
+                        (Candidate c) -> Math.max(batting(c, format), bowling.applyAsDouble(c))).reversed()));
         // The squad is as big as it can be from those ready to play, and no smaller than it must be
         int ready = (int) rested.stream().filter(c -> !xi.contains(c) && tier(c, day) == 0).count();
         int size = Math.clamp(XI + ready, Squad.MIN_PLAYERS, Squad.MAX_PLAYERS);
@@ -205,11 +208,16 @@ public final class SquadSelector {
         return (player.battingAttributes().overallRating() + style) / 2.0 + candidate.condition().form();
     }
 
-    private static double bowling(Candidate candidate, CompetitionFormat format) {
+    /**
+     * @param seamLean how many rating points more than usual a seamer is worth beside a spinner, half of which is
+     *                 added to one and half taken off the other
+     */
+    private static double bowling(Candidate candidate, CompetitionFormat format, double seamLean) {
         // A T20 spell is too short to wear anyone out much, so tiredness counts for less there
         double weight = CricketFormats.T20.equals(format) ? 0.5 : 1;
         BowlingAttributes bowling = Cricketer.player(candidate.player()).bowlingAttributes();
-        return bowling.overallRating() + style(bowling, format) + candidate.condition().form()
+        double season = bowling.style().isSpin() ? -seamLean / 2 : seamLean / 2;
+        return bowling.overallRating() + style(bowling, format) + season + candidate.condition().form()
                 - weight * Math.max(0, candidate.condition().load() - REST_FROM) * RATING_PER_LOAD;
     }
 

@@ -7,6 +7,7 @@ import org.merrihurst.career.model.Fixture;
 import org.merrihurst.career.model.LeaguePlayer;
 import org.merrihurst.career.versus.Sides;
 import org.merrihurst.subtletungsten.engine.Groundkeeping;
+import org.merrihurst.subtletungsten.engine.TimeOfYear;
 import org.merrihurst.subtletungsten.league.cricket.groundspeople.Groundstaff;
 import org.merrihurst.subtletungsten.league.cricket.groundspeople.PitchRequestRule;
 import org.merrihurst.subtletungsten.model.ground.CricketGround;
@@ -26,8 +27,8 @@ import java.util.function.Supplier;
 
 /**
  * How a fixture's pitch comes to be prepared: the ground's leaning and keeping, what its club asked for and who was
- * asked. The user's club asks what the user has asked; any other asks by {@link PitchRequestRule}, cautiously once the
- * inspector has marked it down in the season. A neutral venue, or a ground with no head groundsperson, takes its pitch
+ * asked, and the time of year. The user's club asks what the user has asked; any other asks by
+ * {@link PitchRequestRule}, cautiously once the inspector has marked it down in the season. A neutral venue, or a ground with no head groundsperson, takes its pitch
  * as it comes.
  * <p>
  * It draws nothing, so the pitch is known before the sides are picked, and is the same each time it's worked out.
@@ -40,21 +41,23 @@ public final class Pitches {
     /**
      * @param keeping       how well the ground is kept
      * @param groundsperson who prepares it, or {@code null} for no one
+     * @param time          the time of year it's prepared at
      */
-    public record Order(PitchType leaning, Groundkeeping keeping, PitchRequest request, Groundsperson groundsperson) {
+    public record Order(PitchType leaning, Groundkeeping keeping, PitchRequest request, Groundsperson groundsperson,
+                        TimeOfYear time) {
 
         /**
          * @return the pitch prepared for a fixture of this seed
          */
         public PitchSurface surface(int seed) {
-            return FixtureSimulator.surfaceOf(leaning, keeping, request, groundsperson, seed);
+            return FixtureSimulator.surfaceOf(leaning, keeping, request, groundsperson, time, seed);
         }
 
         /**
-         * @return the setup with this order's request and groundsperson
+         * @return the setup with this order's request, groundsperson and time of year
          */
         public FixtureSetup onto(FixtureSetup setup) {
-            return setup.withGroundkeeping(keeping).withPitchRequest(request, groundsperson);
+            return setup.withGroundkeeping(keeping).withPitchRequest(request, groundsperson).at(time);
         }
     }
 
@@ -71,10 +74,11 @@ public final class Pitches {
         Groundkeeping keeping = Venues.groundkeeping(clubs, fixture);
         boolean neutral = fixture.neutralVenue();
         Groundsperson groundsperson = neutral ? null : career.extension(Groundstaff.EXTENSION).employedBy(owner).orElse(null);
+        TimeOfYear time = TimeOfYear.ofWeek(fixture.week());
         if (groundsperson == null) {
-            return new Order(leaning, keeping, PitchRequest.AS_IT_COMES, null);
+            return new Order(leaning, keeping, PitchRequest.AS_IT_COMES, null, time);
         }
-        return new Order(leaning, keeping, request(career, fixture, owner, squads), groundsperson);
+        return new Order(leaning, keeping, request(career, fixture, owner, squads), groundsperson, time);
     }
 
     private static PitchRequest request(Career career, Fixture fixture, int club,

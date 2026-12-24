@@ -8,6 +8,7 @@ import org.merrihurst.career.commerce.TicketDesk;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.merrihurst.subtletungsten.engine.TimeOfYear;
 import org.merrihurst.subtletungsten.engine.ball.GroundCondition;
 import org.merrihurst.career.Career;
 import org.merrihurst.subtletungsten.model.ground.CricketGround;
@@ -161,12 +162,24 @@ public class CareerStadiumController {
      * @param none   what asking for none is called
      */
     static List<ChoiceView> choices(PitchType chosen, String none) {
+        return choices(chosen, none, TimeOfYear.UNKNOWN);
+    }
+
+    /**
+     * As {@link #choices(PitchType, String)}, saying which pitches the time of year makes easier or harder to prepare.
+     */
+    static List<ChoiceView> choices(PitchType chosen, String none, TimeOfYear time) {
         List<ChoiceView> choices = new java.util.ArrayList<>();
         choices.add(new ChoiceView("", none, chosen == null));
         for (PitchType type : PitchType.values()) {
-            choices.add(new ChoiceView(type.name(), pitch(type), type == chosen));
+            choices.add(new ChoiceView(type.name(), pitch(type) + ease(type, time), type == chosen));
         }
         return choices;
+    }
+
+    private static String ease(PitchType type, TimeOfYear time) {
+        return time.helps(type) ? " (easier in " + time.label() + ")"
+                : time.hinders(type) ? " (harder in " + time.label() + ")" : "";
     }
 
     /**

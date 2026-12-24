@@ -85,6 +85,10 @@ final class MatchSituation {
 
     private static String needs(Match match, Team chasing, Team defending) {
         int needed = runsNeeded(match, chasing, defending);
+        if (needed <= 0) {
+            // The runs it opens its innings with can be enough, and then the first ball ends it
+            return chasing.name() + " have the runs they need already";
+        }
         return chasing.name() + " need " + Match.plural(needed, "run") + " to win";
     }
 }

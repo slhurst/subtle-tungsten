@@ -18,6 +18,7 @@ import org.merrihurst.subtletungsten.engine.moment.Occasion;
 import org.merrihurst.subtletungsten.league.cricket.Injuries;
 import org.merrihurst.subtletungsten.model.InningsPhase;
 import org.merrihurst.subtletungsten.model.Match;
+import org.merrihurst.subtletungsten.model.SuperOvers;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.field.Field;
 import org.merrihurst.subtletungsten.model.field.FieldPreset;
@@ -170,6 +171,18 @@ public class MatchService {
 
     public List<Match> matches(UUID clientId) {
         return matchRepository.getMatches(clientId);
+    }
+
+    /**
+     * @param clientId the browser whose match it is
+     * @param matchId  a match, or one of its super overs
+     * @return the match with its super overs, if it has had any
+     * @throws RequestRefused if this client has no such match
+     */
+    public SuperOvers superOvers(UUID clientId, long matchId) {
+        Match match = match(clientId, matchId);
+        Match settled = match.isSuperOver() ? match(clientId, match.superOver().matchId()) : match;
+        return SuperOvers.of(settled, matches(clientId));
     }
 
     /**
@@ -365,6 +378,9 @@ public class MatchService {
         }
         if (innings.getUnfit().contains(bowler)) {
             return new Reply.Refused(bowlerName + " is injured and can't bowl again in this match");
+        }
+        if (innings.isBarred(bowler)) {
+            return new Reply.Refused(bowlerName + " bowled an earlier super over, so can't bowl this one");
         }
         // The approach depends only on the innings, so if the over is refused, the next one gets the same
         computerCaptain(match, innings.getBattingTeam())

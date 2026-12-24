@@ -52,17 +52,24 @@ time, not even the change of innings (`MatchClock`).
   agreement with the other captain (as at Centurion in 2000), which isn't modelled; nor for the user's side when the
   rest of a match is simulated.
 
+## Super overs
+
+The calls are made in a super over too, as the Laws are the same there. It's a match of its own (`super-overs.md`), so
+penalty runs to the side that bats second open its reply, and count towards its target and the result of that super over.
+What's owed from the match itself, or from an earlier super over, isn't carried in. One can't be forfeited.
+
 ## Determinism and older saves
 
 - `RareLaws` has a generator of its own, worked out from the match's seed (`RareLaws.forMatch`) as `Fumbling`'s is, so no
   other draw moves. It draws once for each ball something could be called on.
 - The batch simulator has none of it in either mode, as what it plays is pinned and set against the calibration targets,
   and neither does a tie-breaking over. Nor does it forfeit, as it measures each innings by its place in the match.
-- A match saved before this (format 27 and earlier) is read as having had no calls. Played on, it can have them.
+- A match saved before this (format 30 and earlier) is read as having had no calls. Played on, it can have them.
 
 ## How often, and what it changes
 
-4,000 simulated career matches of each format, played with and without all of this from the same seeds:
+4,000 simulated career matches of each format, played with and without all of this from the same seeds. They were
+measured before bowlers' variations and the time of year came in, so today's totals differ a little:
 
 | | Four-day | One-day | T20 |
 |---|---|---|---|
@@ -81,5 +88,5 @@ time, not even the change of innings (`MatchClock`).
   can happen, but add cases to the scorebook for no one to notice.
 - Other penalties (time wasting, fielding the ball with a cap, changing its condition), which would look the same on the
   scorecard, and warnings that come to nothing.
-- If the first side is out for under five, penalty runs alone could pass its total. The reply then ends with its first
-  ball rather than before it.
+- If the first side makes under five, as one can in a super over, penalty runs alone could pass its total. The reply then
+  ends with its first ball rather than before it.
