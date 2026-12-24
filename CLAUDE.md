@@ -64,6 +64,10 @@ ball calculator profiles.
   `BowlingAttributes` reads only for the kind of bowler it belongs to; `engine.ball.BowlerCraft` is what each does.
   A bowler with none, as every static side's and every one in a save from before, plays exactly as before.
   `docs/player-attributes.md` has the design.
+- What kind of ball a bowler bowls (`model.pitch.Variation`, on the ball's `Trajectory`: a googly, an arm ball, a slower
+  ball) is part of their plan, by `VariationChooser`; `VariationReader` says how likely the batter is to pick it, and
+  `engine.ball.VariationOdds` is all it does to the odds beyond its movement. It must help neither side on average
+  (`VariationBalanceTest`). `docs/bowling-variations.md` has the design.
 - `career.model.Difficulty` (on `Match` and `Career`) makes the computer's captain miss more of those calls, or none, and
   computer clubs judge players worse or better (`MarketJudgement`). It never touches the odds, and `NORMAL` must play
   exactly as before. `docs/difficulty.md` has the design.

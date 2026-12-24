@@ -67,6 +67,11 @@ from the innings page. Playing out the tied match itself stops at its end page, 
 
 A career file carries a match's super overs with it, and an upload points them at the match's new id.
 
+## How it's bowled
+
+A super over is played by the engine as any over is. Its one over has a T20's tempo and is the death of its innings, so
+a seamer mixes in slower balls as in a T20's last over (`docs/bowling-variations.md`).
+
 ## Moments
 
 Every ball of a super over is weighed as one that could decide the match, and `MomentRule.SUPER_OVER` adds as much
@@ -75,5 +80,5 @@ lights.
 
 ## Older saves
 
-A match saved before this has its tie stand, so a cup tie in progress then is settled by simulation when it's over, as
-it would have been.
+A match saved before format 29 has its tie stand, so a cup tie in progress then is settled by simulation when it's
+over, as it would have been.
