@@ -14,6 +14,7 @@ import org.merrihurst.subtletungsten.model.Weather;
 import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.field.FieldPreset;
 import org.merrihurst.subtletungsten.model.field.Position;
+import org.merrihurst.subtletungsten.model.field.ShotKind;
 import org.merrihurst.subtletungsten.model.pitch.Angle;
 import org.merrihurst.subtletungsten.model.pitch.Bounce;
 import org.merrihurst.subtletungsten.model.pitch.End;
@@ -349,8 +350,9 @@ public record SavedMatch(long id, MatchType type, SavedToss toss, SavedTeam play
 
     /**
      * @param fielder the field position it went to, or {@code null} if none
+     * @param kind    the unorthodox shot it was, or {@code null} for any other, as in saves from before they were played
      */
-    public record SavedShot(int angle, int reach, boolean aerial, Position fielder) {
+    public record SavedShot(int angle, int reach, boolean aerial, Position fielder, ShotKind kind) {
     }
 
     public record SavedTrajectory(Angle angle, SavedSpot target, SavedSpot landed, double swingCm, double deviationCm,

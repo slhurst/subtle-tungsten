@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.engine;
 import java.util.Optional;
 import org.merrihurst.subtletungsten.model.players.BowlingStyle;
 import org.merrihurst.subtletungsten.model.field.Position;
+import org.merrihurst.subtletungsten.model.field.ShotKind;
 import org.merrihurst.subtletungsten.model.field.FieldPreset;
 import org.merrihurst.subtletungsten.model.field.Field;
 import org.merrihurst.subtletungsten.model.field.Depth;
@@ -360,9 +361,9 @@ class FieldingTest {
         double tiredErrors = InTheField.of(InTheField.SESSION_OVERS, InTheField.SESSION_OVERS, false).errors();
         for (int i = 0; i < 20_000; i++) {
             fresh += early.field(chance(WicketType.CAUGHT), team, team.players().getFirst(), FieldEffect.STANDARD,
-                    null, null, GroundEffect.NEUTRAL, freshErrors).wicket() ? 0 : 1;
+                    null, null, ShotKind.ORTHODOX, GroundEffect.NEUTRAL, freshErrors).wicket() ? 0 : 1;
             tired += late.field(chance(WicketType.CAUGHT), team, team.players().getFirst(), FieldEffect.STANDARD,
-                    null, null, GroundEffect.NEUTRAL, tiredErrors).wicket() ? 0 : 1;
+                    null, null, ShotKind.ORTHODOX, GroundEffect.NEUTRAL, tiredErrors).wicket() ? 0 : 1;
         }
         // The same draws, so every catch dropped early would have gone down late too
         assertTrue(tired > fresh * 1.3, tired + " dropped tired against " + fresh + " fresh");

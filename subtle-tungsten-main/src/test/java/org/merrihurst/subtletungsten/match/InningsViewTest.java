@@ -1,5 +1,7 @@
 package org.merrihurst.subtletungsten.match;
 
+import org.merrihurst.subtletungsten.model.field.Shot;
+import org.merrihurst.subtletungsten.model.field.ShotKind;
 import org.merrihurst.subtletungsten.model.players.BowlingStyle;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
 import org.merrihurst.subtletungsten.model.field.Position;
@@ -568,5 +570,20 @@ class InningsViewTest {
                         page, preset + " " + instruction);
             }
         }
+    }
+
+    @Test
+    void theNextFieldSaysWhenTheStrikerHasBeenRamping() {
+        Innings innings = InningsFixtures.innings(you, them, MatchType.TWENTY_OVER).overs(10).inProgress().build();
+        Player bowler = innings.getBowlingTeam().players().getLast();
+        Player striker = innings.nextStriker();
+        BallResult ramped = new BallResult(4, false, striker, null)
+                .withShot(new Shot(-140, 100, true, null, ShotKind.RAMP));
+        innings.setPartOver(new PartOver(bowler, com.google.common.collect.ImmutableList.of(ramped), striker,
+                innings.nextNonStriker()));
+        FieldSetting standard = new FieldSetting(FieldPreset.STANDARD.field(innings.phase(),
+                bowler.bowlingAttributes().style()), FieldPreset.STANDARD);
+        assertEquals(striker.name() + " is looking for the scoop again, having found the rope with it",
+                FieldViews.reading(innings, standard, bowler, striker));
     }
 }

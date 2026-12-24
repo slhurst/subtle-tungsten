@@ -25,6 +25,7 @@ import org.merrihurst.subtletungsten.model.field.FieldPreset;
 import org.merrihurst.subtletungsten.model.field.FieldRestrictions;
 import org.merrihurst.subtletungsten.model.field.FieldSetting;
 import org.merrihurst.subtletungsten.model.field.Position;
+import org.merrihurst.subtletungsten.model.field.ShotKind;
 import org.merrihurst.subtletungsten.model.ground.Boundary;
 import org.merrihurst.subtletungsten.model.pitch.Bounce;
 import org.merrihurst.subtletungsten.model.pitch.End;
@@ -108,6 +109,19 @@ final class Commentator {
     private static final List<String> NOT_STUMPED = List.of("the bails stay on", "a big let-off",
             "the chance goes begging");
     private static final List<String> OTHER_OUT = List.of("a rare way to go", "you don't see that often");
+
+    /** How to say which unorthodox shot the batter played, before what came of it. */
+    private static final List<String> UNORTHODOX = List.of("out comes the %s, ", "looking for the %s, ",
+            "goes for the %s, ");
+    // What came of one, where the words for an orthodox shot wouldn't suit it
+    private static final List<String> UNORTHODOX_DOT = List.of("it doesn't come off", "no contact to speak of",
+            "nothing for the cheek of it");
+    private static final List<String> UNORTHODOX_FOUR = List.of("cheeky, and it works", "how do you set a field for that?",
+            "the bowler can only smile", "right out of the box of tricks");
+    private static final List<String> UNORTHODOX_SIX = List.of("outrageous", "the bowler can't believe it",
+            "what audacity");
+    private static final List<String> UNORTHODOX_BOWLED = List.of("the stumps were left wide open",
+            "too clever by half", "nothing behind the bat but timber");
 
     /**
      * How far a spinner's ball has to turn out of the rough to have spat out of it.
@@ -275,6 +289,7 @@ final class Commentator {
             boolean freeHit = FreeHit.isNext(matchType, balls.subList(0, i));
             String text = shortName(bowler) + " to " + shortName(ball.batter()) + ", "
                     + (freeHit ? "free hit, " : "") + pitched(ball, bowler, number)
+                    + unorthodox(ball, wording(number, i + 1))
                     + (ball.appeal() == null ? outcome(ball, bowler, wording(number, i + 1), shot)
                     : appealed(ball, bowler, wording(number, i + 1), shot)) + struck(ball) + pressure(ball);
             text = recalled(text, memory.remember(ball, bowler, i == 0));
@@ -562,11 +577,13 @@ final class Commentator {
         Extra extra = ball.extra();
         if (extra == null) {
             return switch (ball.runs()) {
-                case 0 -> "no run, " + toFielder(shot, DOT_TO, DOT, wording);
+                case 0 -> "no run, " + toFielder(shot, DOT_TO, isOrthodox(ball) ? DOT : UNORTHODOX_DOT, wording);
                 case 1 -> "1 run, " + toFielder(shot, SINGLE_TO, SINGLE, wording);
                 case 2 -> "2 runs, " + pick(TWO, wording);
-                case 4 -> "FOUR" + through(shot) + ", " + pick(FOUR, wording);
-                case 6 -> "SIX" + over(shot) + rope(shot) + ", " + pick(SIX, wording);
+                case 4 -> "FOUR" + through(shot) + ", "
+                        + pick(isOrthodox(ball) ? FOUR : UNORTHODOX_FOUR, wording);
+                case 6 -> "SIX" + over(shot) + rope(shot) + ", "
+                        + pick(isOrthodox(ball) ? SIX : UNORTHODOX_SIX, wording);
                 default -> ball.runs() + " runs, " + pick(SEVERAL, wording);
             };
         }
@@ -643,6 +660,21 @@ final class Commentator {
     }
 
     /**
+     * @return the unorthodox shot played, ready to go before what came of it, or nothing for an orthodox one
+     */
+    private static String unorthodox(BallResult ball, int wording) {
+        return isOrthodox(ball) ? ""
+                : String.format(pick(UNORTHODOX, wording), ball.shot().kind().label(ball.shot().angle() < 0));
+    }
+
+    /**
+     * @return whether the ball was played with an orthodox shot, as every ball saved before the others were played was
+     */
+    private static boolean isOrthodox(BallResult ball) {
+        return ball.shot() == null || ball.shot().kind() == ShotKind.ORTHODOX;
+    }
+
+    /**
      * @return where the fielder who got to it stands, or nothing for the bowler and keeper
      */
     private static String at(MatchState.Shot shot) {
@@ -657,7 +689,7 @@ final class Commentator {
         String by = fielder == null ? "" : " by " + (innings.getBowlingTeam().players().contains(fielder) ? ""
                 : "the substitute ") + shortName(fielder);
         return switch (ball.wicketType()) {
-            case BOWLED -> "bowled, " + pick(BOWLED, wording);
+            case BOWLED -> "bowled, " + pick(isOrthodox(ball) ? BOWLED : UNORTHODOX_BOWLED, wording);
             case LBW -> "lbw, " + pick(LBW, wording);
             case CAUGHT -> (bowler.equals(fielder) ? "caught and bowled"
                     : (edged(shot) ? "edged and caught" : "caught") + by + at(shot)) + ", " + pick(CAUGHT, wording);

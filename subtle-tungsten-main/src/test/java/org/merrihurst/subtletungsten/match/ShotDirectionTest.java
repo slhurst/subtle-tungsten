@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.match;
 
+import org.merrihurst.subtletungsten.model.field.ShotKind;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.model.players.BowlingStyle;
 import org.merrihurst.subtletungsten.model.field.Zone;
@@ -311,5 +312,17 @@ class ShotDirectionTest {
         BallResult appealed = new BallResult(0, false, RIGHT, null, null, null, null, false, null,
                 new Appeal(WicketType.LBW, null, false, true, 50, Appeal.Status.NOT_REVIEWED));
         assertEquals(List.of(), manyTo(appealed, NOBODY));
+    }
+
+    @Test
+    void anUnorthodoxShotIsNamed() {
+        BallResult four = new BallResult(4, false, RIGHT, null);
+        assertEquals("scoop", describe(four.withShot(new Shot(-140, 100, true, null, ShotKind.RAMP))));
+        assertEquals("ramp", describe(four.withShot(new Shot(140, 100, true, null, ShotKind.RAMP))));
+        assertNull(describe(four.withShot(new Shot(140, 100, true, null))));
+    }
+
+    private static String describe(BallResult ball) {
+        return ShotDirection.of(1, 1, 1, 1, ball, BOWLER, KEEPER, null, NOBODY).played();
     }
 }

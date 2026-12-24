@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.engine.moment;
 
+import org.merrihurst.subtletungsten.model.field.ShotKind;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Stroke;
 import org.merrihurst.subtletungsten.model.field.Shot;
@@ -58,5 +59,16 @@ class StrokesTest {
                 && Strokes.forward(Stroke.FORWARD));
         assertFalse(Strokes.forward(Stroke.BACK) || Strokes.forward(Stroke.CUT) || Strokes.forward(Stroke.PULL)
                 || Strokes.forward(Stroke.LEAVE) || Strokes.forward(Stroke.MISS));
+    }
+
+    @Test
+    void anUnorthodoxShotIsDrawnAsItselfUnlessItMissed() {
+        Shot fine = new Shot(-140, 90, true, null);
+        assertEquals(Stroke.RAMP, Strokes.of(PLAYED, fine.with(ShotKind.RAMP), Length.SHORT, false));
+        assertEquals(Stroke.REVERSE_SWEEP, Strokes.of(PLAYED, fine.with(ShotKind.REVERSE_SWEEP), Length.FULL, true));
+        assertEquals(Stroke.SWITCH_HIT, Strokes.of(PLAYED, fine.with(ShotKind.SWITCH_HIT), Length.FULL, true));
+        assertEquals(Stroke.MISS, Strokes.of(new Scene.Bowled(), Shot.NOWHERE.with(ShotKind.RAMP), Length.GOOD, false));
+        assertTrue(Strokes.forward(Stroke.RAMP) && Strokes.forward(Stroke.REVERSE_SWEEP)
+                && Strokes.forward(Stroke.SWITCH_HIT));
     }
 }

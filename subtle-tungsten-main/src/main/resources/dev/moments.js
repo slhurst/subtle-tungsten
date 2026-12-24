@@ -46,7 +46,8 @@ const DIRECTED = {
     stumped: "Stumped", missedStumping: "Missed stumping", runOut: "Run out", runOutDirect: "Run out, direct hit",
     runOutSecond: "Run out going for two", dropped: "Dropped", droppedSlip: "Dropped at slip",
     hitWicket: "Hit wicket", fifty: "Fifty", hundred: "Hundred with a four", fiveFor: "Five wickets",
-    winningRuns: "Winning runs", finalWicket: "Final wicket", seasonLeague: "Season: the title",
+    winningRuns: "Winning runs", finalWicket: "Final wicket", ramp: "Ramp for four",
+    reverseSweep: "Reverse sweep for four", switchHit: "Switch hit for six", seasonLeague: "Season: the title",
     seasonCup: "Season: the cup", seasonPromotion: "Season: promotion"
 };
 // The director's scripts of a season's moments, by what the server calls each. They come with a ground of their own,

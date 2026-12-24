@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.engine;
 
+import org.merrihurst.subtletungsten.model.field.ShotKind;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.engine.ball.ShotZones;
 import org.merrihurst.subtletungsten.model.Appeal;
@@ -307,5 +308,32 @@ class StrokeplayTest {
         assertEquals(13, Strokeplay.reach(Position.SHORT_LEG));
         assertEquals(40, Strokeplay.reach(Position.COVER));
         assertEquals(90, Strokeplay.reach(Position.LONG_ON));
+    }
+
+    @Test
+    void anUnorthodoxShotIsRememberedEvenWhenItMissesButNotOffAWide() {
+        Strokeplay strokeplay = Strokeplay.seeded(new SplittableRandom(5));
+        assertEquals(ShotKind.RAMP, strokeplay.place(scoring(4), Zone.FINE_LEG, ShotKind.RAMP, PLACEMENT, BOWLER,
+                KEEPER).kind());
+        Shot missed = strokeplay.place(new BallResult(0, true, BATTER, WicketType.BOWLED), Zone.FINE_LEG,
+                ShotKind.RAMP, PLACEMENT, BOWLER, KEEPER);
+        assertTrue(missed.nowhere());
+        assertEquals(ShotKind.RAMP, missed.kind());
+        assertEquals(ShotKind.ORTHODOX, strokeplay.place(BallResult.extra(Extra.WIDE, 1, BATTER), Zone.FINE_LEG,
+                ShotKind.RAMP, PLACEMENT, BOWLER, KEEPER).kind());
+    }
+
+    @Test
+    void aRampedFourAlwaysGoesInTheAirAndTheOthersMoreThanAnOrthodoxOne() {
+        double orthodox = lofted(ShotKind.ORTHODOX);
+        assertEquals(1, lofted(ShotKind.RAMP));
+        assertTrue(lofted(ShotKind.REVERSE_SWEEP) > orthodox);
+        assertTrue(lofted(ShotKind.SWITCH_HIT) > orthodox);
+    }
+
+    private static double lofted(ShotKind kind) {
+        Strokeplay strokeplay = Strokeplay.seeded(new SplittableRandom(5));
+        return Stream.generate(() -> strokeplay.place(scoring(4), Zone.THIRD_MAN, kind, PLACEMENT, BOWLER, KEEPER))
+                .limit(600).mapToInt(shot -> shot.aerial() ? 1 : 0).average().orElseThrow();
     }
 }

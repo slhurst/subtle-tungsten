@@ -272,6 +272,36 @@ export function stroke(kind, ball, inside) {
             return [met, finished(Object.assign({}, kneeling, { twist: 1.4 }), [.14, .92, -.3], [-.3, .35, -.9],
                     [-.8, 0, .5])];
         }
+        case "RAMP": {
+            // Crouched low with the bat laid out towards the bowler, its face to the sky, and flicked up under the ball
+            const crouched = {
+                hip: [stride * .45, .6, across * .4 - .1], lean: .6, twist: .45, look: TOWARDS_BOWLER - .3,
+                footL: [stride, BODY.ankle, across - .1], footR: [-.3, BODY.ankle, -.05]
+            };
+            met = played(crouched, [.93, -.32, .18], [.32, .94, 0]);
+            return [met, finished(Object.assign({}, crouched, { lean: .25, twist: .6 }),
+                    [stride * .45 + .3, 1.2, .1], [.45, .88, .1], [-.88, .45, 0])];
+        }
+        case "REVERSE_SWEEP": {
+            // Down on one knee as for a sweep, with the bat turned over and swung the other way, from leg to off
+            const kneeling = {
+                hip: [.26, .5, 0], lean: .6, twist: .35, look: TOWARDS_BOWLER - .5,
+                footL: [.62, BODY.ankle, .05], footR: [-.32, BODY.ankle, 0]
+            };
+            met = played(kneeling, [.86, -.3, -.42], [.42, .15, .86]);
+            return [met, finished(Object.assign({}, kneeling, { twist: -.35, look: TOWARDS_BOWLER - 1 }),
+                    [.2, .95, .4], [-.2, .35, .9], [-.9, .1, -.2])];
+        }
+        case "SWITCH_HIT": {
+            // The feet and hands have changed places, so it's a left-hander's slog from a right-hander's guard
+            const turned = {
+                hip: [.05, .78, -.08], lean: .35, twist: .2, look: TOWARDS_BOWLER,
+                footL: [-.2, BODY.ankle, -.25], footR: [.45, BODY.ankle, .1]
+            };
+            met = played(turned, unit3([.75, -.1 - drop * .6, -.5]), [.5, .1, .8]);
+            return [met, finished(Object.assign({}, turned, { twist: -.6, lean: .1 }), [.1, 1.42, .32],
+                    [-.55, .45, .7], [-.7, 0, -.55])];
+        }
         case "MISS": {
             // Outside the line of a ball that goes on to bowl the batter, and inside one that goes past the edge
             const beside = add3(ball, [0, 0, inside ? .16 : -.16]);

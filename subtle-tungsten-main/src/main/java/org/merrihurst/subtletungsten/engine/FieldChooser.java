@@ -24,6 +24,7 @@ import org.merrihurst.subtletungsten.model.scorekeeping.PartOver;
 
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.Optional;
 
 /**
  * The rulebook for which field to set. It draws no random numbers and works only from what it's given, so it answers
@@ -72,7 +73,8 @@ public final class FieldChooser {
      * own fields; a new batter is attacked, except in a T20; so is any batter facing a seamer with a new ball in a
      * multi-day match; a batter weak to the short ball gets a trap from a quick bowler; a batter who isn't yet set is
      * attacked by a spinner into the rough; a set batter is defended against. Failing all of those, or if the choice
-     * doesn't suit, the field is the standard one.
+     * doesn't suit, the field is the standard one. Whichever it is, a fielder may be moved to guard against a ramp or a
+     * reverse sweep a batter has been playing.
      * <p>
      * The traps and catchers come after the new batter and the new ball, and the rough is only attacked before the
      * batter is set, so that the computer's fields take wickets about as fast as standard fields do: each catcher is
@@ -83,18 +85,19 @@ public final class FieldChooser {
      * @param ballAge how many overs old the ball is
      */
     public static FieldSetting choose(Innings innings, PartOver current, MatchStage stage, int ballAge) {
-        return set(preference(innings, current, stage, ballAge), innings, current, stage);
+        return set(preference(innings, current, stage, ballAge), innings, current, stage, true);
     }
 
     /**
-     * @return the standard field, set as {@link #choose} would set it: what a captain who misses the call sets, as
-     * they don't see what the situation asks for
+     * @return the standard field, set as {@link #choose} would set it but guarding against nobody in particular: what a
+     * captain who misses the call sets, as they don't see what the situation asks for
      */
     public static FieldSetting standard(Innings innings, PartOver current, MatchStage stage) {
-        return set(FieldPreset.STANDARD, innings, current, stage);
+        return set(FieldPreset.STANDARD, innings, current, stage, false);
     }
 
-    private static FieldSetting set(FieldPreset preferred, Innings innings, PartOver current, MatchStage stage) {
+    private static FieldSetting set(FieldPreset preferred, Innings innings, PartOver current, MatchStage stage,
+                                    boolean guarding) {
         InningsPhase phase = innings.phase();
         BowlingAttributes bowling = current.bowler().bowlingAttributes();
         FieldPreset preset = preferred;
@@ -105,7 +108,28 @@ public final class FieldChooser {
         GroundEffect ground = new GroundEffect(stage.boundary(), End.of(innings.getOvers().size()).opposite());
         Field field = towardsTheShortSide(preset.field(phase, bowling.style()), ground,
                 current.striker().battingAttributes().hand(), innings.getMatchType(), phase);
-        return new FieldSetting(field, preset);
+        return new FieldSetting(!guarding || preferred == FieldPreset.SAVE_THE_SINGLE ? field
+                : against(field, innings, current, phase), preset);
+    }
+
+    /**
+     * Guards the place a batter at the crease has been sending unorthodox shots to in a limited-overs match, if
+     * either has (see {@link UnorthodoxThreat}): the striker first, as they face the next ball. A side saving the
+     * single has everybody where they're wanted already, and in a multi-day match the catchers are worth more.
+     */
+    private static Field against(Field field, Innings innings, PartOver current, InningsPhase phase) {
+        MatchType type = innings.getMatchType();
+        if (type.isMultiDay()) {
+            return field;
+        }
+        for (Player batter : Arrays.asList(current.striker(), current.nonStriker())) {
+            Optional<UnorthodoxThreat> threat = batter == null ? Optional.empty()
+                    : UnorthodoxThreat.of(innings, current, batter);
+            if (threat.isPresent()) {
+                return threat.get().guard(field, type, phase);
+            }
+        }
+        return field;
     }
 
     /**

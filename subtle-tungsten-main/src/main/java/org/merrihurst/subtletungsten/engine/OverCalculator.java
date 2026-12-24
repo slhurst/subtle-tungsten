@@ -29,6 +29,7 @@ import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.field.Field;
 import org.merrihurst.subtletungsten.model.field.FieldPreset;
 import org.merrihurst.subtletungsten.model.field.FieldReading;
+import org.merrihurst.subtletungsten.model.field.ShotKind;
 import org.merrihurst.subtletungsten.model.field.Zone;
 import org.merrihurst.subtletungsten.model.pitch.Bounce;
 import org.merrihurst.subtletungsten.model.pitch.End;
@@ -65,6 +66,7 @@ public class OverCalculator {
     private final Strokeplay strokeplay;
     private final Knocks knocks;
     private final Fumbling fumbling;
+    private final Improvising improvising;
 
     /**
      * Fields with {@link Fielding#unseeded()}, under a {@linkplain Umpiring#perfect() perfect} umpire.
@@ -114,8 +116,19 @@ public class OverCalculator {
         this(ballCalculator, fielding, umpiring, trajectoryModel, strokeplay, knocks, Fumbling.never());
     }
 
+    /**
+     * Has batters {@linkplain Improvising#never() who never improvise}, so that a caller who counts where shots go gets
+     * only those the balls' lines and lengths send them to.
+     */
     public OverCalculator(BallCalculator ballCalculator, Fielding fielding, Umpiring umpiring,
                           TrajectoryModel trajectoryModel, Strokeplay strokeplay, Knocks knocks, Fumbling fumbling) {
+        this(ballCalculator, fielding, umpiring, trajectoryModel, strokeplay, knocks, fumbling, Improvising.never());
+    }
+
+    public OverCalculator(BallCalculator ballCalculator, Fielding fielding, Umpiring umpiring,
+                          TrajectoryModel trajectoryModel, Strokeplay strokeplay, Knocks knocks, Fumbling fumbling,
+                          Improvising improvising) {
+        this.improvising = improvising;
         this.knocks = knocks;
         this.fumbling = fumbling;
         this.trajectoryModel = trajectoryModel;
@@ -126,14 +139,15 @@ public class OverCalculator {
     }
 
     /**
-     * The app's: unseeded fielding and fumbling, and an umpire who makes mistakes unless that's switched off, as it is
+     * The app's: unseeded fielding, fumbling and improvising, and an umpire who makes mistakes unless that's switched off, as it is
      * for tests that play the whole app, so that chance doesn't stop them for a review.
      */
     @Autowired
     public OverCalculator(BallCalculator ballCalculator,
                           @Value("${subtletungsten.umpiring-errors:true}") boolean umpiringErrors) {
         this(ballCalculator, Fielding.unseeded(), umpiringErrors ? Umpiring.unseeded() : Umpiring.perfect(),
-                Delivering.unseeded(), Strokeplay.unseeded(), Knocks.unseeded(), Fumbling.unseeded());
+                Delivering.unseeded(), Strokeplay.unseeded(), Knocks.unseeded(), Fumbling.unseeded(),
+                Improvising.unseeded());
     }
 
     /**
@@ -186,6 +200,7 @@ public class OverCalculator {
             }
             Trajectory trajectory = null;
             Zone towards = null;
+            ShotKind shot = ShotKind.ORTHODOX;
             if (conditions.landingOn() != null) {
                 // Planning and reading a set-up draw nothing, so only Delivering's generator is drawn from here
                 BowlingSituation situation = situation(delivery, endInView, balls);
@@ -199,6 +214,16 @@ public class OverCalculator {
                 // Where a shot goes is only modelled for a ball that lands somewhere, which decides where it's hit
                 towards = strokeplay.aim(trajectory, striker, bowler, conditions.fieldFor(bowler),
                         delivery.reading());
+                UnorthodoxShots.Option unorthodox = improvising.improvises() ? improvising.choose(
+                        conditions.minds().batting().mind(striker).improvise(new UnorthodoxShots.Ball(trajectory,
+                                bowler.bowlingAttributes(), conditions.category(), conditions.fieldFor(bowler),
+                                conditions.matchType(), conditions.phase(), freeHit))) : null;
+                if (unorthodox != null) {
+                    // Aimed all the same, so that the shots after it are aimed as they would have been
+                    towards = unorthodox.towards();
+                    shot = unorthodox.shot();
+                    delivery = delivery.withShot(shot);
+                }
                 delivery = delivery.withLanding(new Landing.Pitched(trajectory, surface.at(trajectory.landed())),
                         towards);
                 if (Bouncer.is(trajectory, bowler.bowlingAttributes())) {
@@ -210,7 +235,7 @@ public class OverCalculator {
                 ballResult = offAFreeHit(ballResult);
             }
             ballResult = fielding.field(ballResult, conditions.bowlingTeam(), bowler, conditions.field(),
-                    trajectory, towards, conditions.ground(), inTheField.errors());
+                    trajectory, towards, shot, conditions.ground(), inTheField.errors());
             // The umpire is only asked about LBWs and catches behind, neither of which is out off a free hit
             ballResult = (freeHit ? ballResult : umpiring.umpire(ballResult, conditions.bowlingTeam(),
                     conditions.matchType(), homeCaptain(inTheField, conditions.minds().batting().team(), ballResult)))
@@ -221,7 +246,7 @@ public class OverCalculator {
                 if (placement == null) {
                     placement = FieldPlacement.of(conditions.fieldFor(bowler), side, bowler);
                 }
-                ballResult = ballResult.withShot(strokeplay.place(ballResult, towards, placement, bowler,
+                ballResult = ballResult.withShot(strokeplay.place(ballResult, towards, shot, placement, bowler,
                         side.wicketkeeper()));
             }
             if (inTheField.fumbles()) {
@@ -590,7 +615,7 @@ public class OverCalculator {
                     Landing.NEUTRAL, field, null, ground, reading(batter, bowler), category, arm,
                     batter.farm(nonStriker, legalBalls, stillNeeded), false, stance, SetUp.NONE,
                     bouncersBowled, batter.facing(bowling), batter.facingUnder(bowling), wear,
-                    batter.roleFit());
+                    batter.roleFit(), ShotKind.ORTHODOX);
         }
 
         /**

@@ -43,6 +43,10 @@ ball calculator profiles.
   (intent, batter state, fatigue, pressure, and in a career the nerves and confidence they bring to the match);
   `SideMinds` is a side's minds and captain, `MatchMinds` both sides'.
   `docs/player-minds.md` has the plan and the features it enables.
+- A batter's mind may play a ramp, a reverse sweep or a switch hit (`model.field.ShotKind`, kept on `Shot.kind`):
+  `engine.UnorthodoxShots` has when, `Improvising` draws it from a generator of its own, `engine.ball.UnorthodoxOdds` is
+  all it does to the odds, and `UnorthodoxThreat` how `FieldChooser` guards against it. A ball that isn't landed is never
+  played one at. `docs/unorthodox-shots.md` has the design.
 - A player who captains (`Team.captain`, chosen by the user or `Team.bestCaptain`) brings their `CaptaincyAttributes`:
   `engine.mind.Captaincy` turns their management and composure into rating points for the side (`Delivery.leadership`)
   and their tactics into calls `RulebookCaptain` misses. A side with no captain, as every one outside a career, plays

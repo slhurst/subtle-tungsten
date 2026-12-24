@@ -97,7 +97,8 @@ are, not a fault in the odds.
   when asked to (`settingFields`). `RulebookCaptain` asks a rulebook class, `FieldChooser`, which picks a preset from: format and
   phase, the bowler's style and the ball's age, the new batter (attack) or set batter (defend), the batter's
   weaknesses (the short-ball trap), the pitch's rough (spin attacking), runs to defend or a declaration to force,
-  and the last balls of a close chase (save the single). It must give the same answer when asked again, as captains do.
+  and the last balls of a close chase (save the single). In a limited-overs match it then moves a fielder to where a
+  batter has been ramping or reverse-sweeping (`UnorthodoxThreat`, `unorthodox-shots.md`). It must give the same answer when asked again, as captains do.
 - `UserCaptain` leaves the user's field as it is, unless auto-play hands the decision to the adviser. A field the user
   set for a bowler is kept for that bowler (see below), so the user isn't asked every over.
 - `MatchStage` shows the field to both sides, and batters read it (see "Batters reading the field" below).

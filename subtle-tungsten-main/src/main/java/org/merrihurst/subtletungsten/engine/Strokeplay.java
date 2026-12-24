@@ -9,6 +9,7 @@ import org.merrihurst.subtletungsten.model.field.Field;
 import org.merrihurst.subtletungsten.model.field.FieldReading;
 import org.merrihurst.subtletungsten.model.field.Position;
 import org.merrihurst.subtletungsten.model.field.Shot;
+import org.merrihurst.subtletungsten.model.field.ShotKind;
 import org.merrihurst.subtletungsten.model.field.Zone;
 import org.merrihurst.subtletungsten.model.pitch.Trajectory;
 import org.merrihurst.subtletungsten.model.players.Player;
@@ -121,7 +122,17 @@ public final class Strokeplay {
      * @return where the ball went, now that it's decided, which may be {@link Shot#NOWHERE}
      */
     Shot place(BallResult ball, Zone towards, FieldPlacement placement, Player bowler, Player keeper) {
-        return place(random.get(), ball, towards, placement, bowler, keeper);
+        return place(ball, towards, ShotKind.ORTHODOX, placement, bowler, keeper);
+    }
+
+    /**
+     * As {@link #place(BallResult, Zone, FieldPlacement, Player, Player)}, for a ball played with that shot, which its
+     * place says even if it went nowhere. A wide was never played at.
+     */
+    Shot place(BallResult ball, Zone towards, ShotKind kind, FieldPlacement placement, Player bowler,
+               Player keeper) {
+        Shot shot = place(random.get(), ball, towards, kind, placement, bowler, keeper);
+        return ball.extra() == Extra.WIDE ? shot : shot.with(kind);
     }
 
     /**
@@ -182,6 +193,11 @@ public final class Strokeplay {
      */
     public static Shot place(RandomGenerator random, BallResult ball, Zone towards, FieldPlacement placement,
                              Player bowler, Player keeper) {
+        return place(random, ball, towards, ShotKind.ORTHODOX, placement, bowler, keeper);
+    }
+
+    private static Shot place(RandomGenerator random, BallResult ball, Zone towards, ShotKind kind,
+                              FieldPlacement placement, Player bowler, Player keeper) {
         if (ball.wicket()) {
             return switch (ball.wicketType()) {
                 case CAUGHT -> caught(random, ball.fielder(), towards, placement, bowler, keeper);
@@ -218,11 +234,11 @@ public final class Strokeplay {
             int reach = ball.runs() >= 4 ? BOUNDARY : between(random, 20, 50);
             return new Shot(between(random, -160, -95), reach, false, null);
         }
-        return offTheBat(random, ball.batterRuns(), ball.extra() == Extra.NO_BALL, towards, placement);
+        return offTheBat(random, ball.batterRuns(), ball.extra() == Extra.NO_BALL, towards, kind, placement);
     }
 
     private static Shot offTheBat(RandomGenerator random, int runs, boolean noBall, Zone towards,
-                                  FieldPlacement placement) {
+                                  ShotKind kind, FieldPlacement placement) {
         // Half of the balls not scored off are left alone or missed
         if (runs == 0 && (noBall || random.nextBoolean())) {
             return Shot.NOWHERE;
@@ -244,7 +260,7 @@ public final class Strokeplay {
             }
         }
         if (runs == 4) {
-            return new Shot(pastTheRope(random, towards, placement), BOUNDARY, random.nextInt(6) == 0, null);
+            return new Shot(pastTheRope(random, towards, placement), BOUNDARY, random.nextInt(6) < loftedFours(kind), null);
         }
         int reach = switch (runs) {
             case 0 -> between(random, 8, 40);
@@ -253,6 +269,19 @@ public final class Strokeplay {
             default -> between(random, 72, 95);
         };
         return new Shot(angleIn(random, towards), reach, false, null);
+    }
+
+    /**
+     * @return how many in six of the fours hit with this shot go through the air for most of the way. A ramp is always
+     * helped up over somebody
+     */
+    private static int loftedFours(ShotKind kind) {
+        return switch (kind) {
+            case ORTHODOX -> 1;
+            case RAMP -> 6;
+            case REVERSE_SWEEP -> 2;
+            case SWITCH_HIT -> 3;
+        };
     }
 
     /**

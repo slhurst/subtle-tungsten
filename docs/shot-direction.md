@@ -3,7 +3,8 @@
 The engine decides where the batter hits each ball that lands, before the ball is decided, and keeps it.
 
 1. **Aim.** `OverCalculator` asks `Strokeplay.aim` for a `Zone`, drawn from `ShotZones.shots` (line, length, hand,
-   speed), after the ball is landed. It goes on the `Delivery` as `towards`.
+   speed), after the ball is landed. It goes on the `Delivery` as `towards`. A batter who plays a ramp, a reverse sweep
+   or a switch hit aims it themselves instead (`unorthodox-shots.md`).
 2. **Odds.** `FieldOdds` judges the ring and deep fielders on that zone alone: a shot aimed at long on's zone is less
    likely to go for four, one aimed at an empty zone more. The close catchers are judged on every zone, as edges go
    where they go. The standard field is judged on every zone, so averaged over where shots are aimed the factors are

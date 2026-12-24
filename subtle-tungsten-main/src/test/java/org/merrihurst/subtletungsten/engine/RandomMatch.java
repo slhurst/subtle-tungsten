@@ -66,7 +66,8 @@ public final class RandomMatch {
         this.landed = random.nextInt(4) == 0;
         this.overs = new OverCalculator(balls(), Fielding.seeded(random.split()), Umpiring.seeded(random.split()),
                 Delivering.seeded(random.split()),
-                Strokeplay.seeded(random.split()), Knocks.seeded(random.split()), Fumbling.seeded(random.split()));
+                Strokeplay.seeded(random.split()), Knocks.seeded(random.split()), Fumbling.seeded(random.split()),
+                Improvising.forMatch(seed));
         this.match = start(seed);
     }
 

@@ -4,12 +4,14 @@ import org.merrihurst.subtletungsten.engine.ball.CatchingWeights;
 import org.merrihurst.subtletungsten.engine.ball.FieldEffect;
 import org.merrihurst.subtletungsten.engine.ball.GroundEffect;
 import org.merrihurst.subtletungsten.engine.ball.ShotZones;
+import org.merrihurst.subtletungsten.engine.ball.UnorthodoxOdds;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.MissedChance;
 import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.field.Depth;
 import org.merrihurst.subtletungsten.model.field.Field;
 import org.merrihurst.subtletungsten.model.field.Position;
+import org.merrihurst.subtletungsten.model.field.ShotKind;
 import org.merrihurst.subtletungsten.model.field.Zone;
 import org.merrihurst.subtletungsten.model.pitch.Trajectory;
 import org.merrihurst.subtletungsten.model.players.FieldingAttributes;
@@ -109,18 +111,20 @@ public final class Fielding {
      */
     BallResult field(BallResult ball, Team bowlingTeam, Player bowler, FieldEffect effect, Trajectory trajectory,
                      Zone towards, GroundEffect ground) {
-        return field(ball, bowlingTeam, bowler, effect, trajectory, towards, ground, 1);
+        return field(ball, bowlingTeam, bowler, effect, trajectory, towards, ShotKind.ORTHODOX, ground, 1);
     }
 
     /**
      * As {@link #field(BallResult, Team, Player, FieldEffect, Trajectory, Zone, GroundEffect)}, by fielders who may
-     * have tired.
+     * have tired, off a shot that may not be in the coaching book.
      *
+     * @param shot   the shot the batter played, as a mistimed ramp or reverse sweep doesn't go where the ball's line
+     *               and length would send it
      * @param errors how many times as often as fresh fielders these ones drop a catch or miss a stumping (see
      *               {@link InTheField#errors}). At 1 a chance is taken exactly as it was before fielders tired
      */
     BallResult field(BallResult ball, Team bowlingTeam, Player bowler, FieldEffect effect, Trajectory trajectory,
-                     Zone towards, GroundEffect ground, double errors) {
+                     Zone towards, ShotKind shot, GroundEffect ground, double errors) {
         if (bowlingTeam == null || !ball.wicket() || ball.wicketType() == null || !ball.wicketType().fielderRequired) {
             return ball;
         }
@@ -137,7 +141,7 @@ public final class Fielding {
             rating = keeper.fielding().keeping();
         } else if (effect instanceof FieldEffect.Placed(Field field)) {
             FieldPlacement placement = FieldPlacement.of(field, bowlingTeam, bowler);
-            fielder = inTheField(random, ball, placement, bowlingTeam, bowler, trajectory, towards,
+            fielder = inTheField(random, ball, placement, bowlingTeam, bowler, trajectory, towards, shot,
                     deepCatches(ground, ball));
             rating = catching(placement, fielder);
         } else {
@@ -182,7 +186,7 @@ public final class Fielding {
      */
     private static Player inTheField(RandomGenerator random, BallResult ball, FieldPlacement placement,
                                      Team bowlingTeam, Player bowler, Trajectory trajectory, Zone towards,
-                                     ToDoubleFunction<Zone> deepCatches) {
+                                     ShotKind shot, ToDoubleFunction<Zone> deepCatches) {
         if (ball.wicketType() != WicketType.CAUGHT) {
             // Whoever stands in the ring or the deep where it was hit, as close catchers are left out either way
             List<Player> there = towards == null ? List.of() : Strokeplay.in(placement, towards).stream()
@@ -198,7 +202,8 @@ public final class Fielding {
         if (random.nextInt(CatchingWeights.CAUGHT_AND_BOWLED_ONE_IN) == 0) {
             return bowler;
         }
-        int[] shots = ShotZones.shots(trajectory, ball.batter().battingAttributes().hand(),
+        int[] shots = shot != ShotKind.ORTHODOX ? UnorthodoxOdds.mishits(shot)
+                : ShotZones.shots(trajectory, ball.batter().battingAttributes().hand(),
                 bowler.bowlingAttributes().speedInMph());
         List<Position> positions = List.copyOf(placement.players().keySet());
         // With nobody but close catchers where it was aimed, it's caught as if it hadn't been aimed

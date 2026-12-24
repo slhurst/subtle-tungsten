@@ -5,6 +5,7 @@ import org.merrihurst.subtletungsten.engine.DeclarationRule;
 import org.merrihurst.subtletungsten.engine.Delivering;
 import org.merrihurst.subtletungsten.engine.Fielding;
 import org.merrihurst.subtletungsten.engine.Fumbling;
+import org.merrihurst.subtletungsten.engine.Improvising;
 import org.merrihurst.subtletungsten.engine.InningsCalculator;
 import org.merrihurst.subtletungsten.engine.Knocks;
 import org.merrihurst.subtletungsten.engine.MatchStage;
@@ -151,7 +152,7 @@ public final class WinSimulator {
                 new AttributeBasedBallCalculator(random.nextInt()), Fielding.seeded(random.split()),
                 Umpiring.seeded(random.split()), Delivering.seeded(random.split()),
                 Strokeplay.seeded(random.split()), Knocks.seeded(random.split()),
-                Fumbling.forMatch(random.nextInt())));
+                Fumbling.forMatch(random.nextInt()), Improvising.seeded(random.split())));
         RulebookCaptain captain = RulebookCaptain.followingTheInnings();
         MatchMinds.Following minds = new MatchMinds.Following();
         PitchWear.Tracker wear = new PitchWear.Tracker(match.surface());

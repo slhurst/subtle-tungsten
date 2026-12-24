@@ -263,8 +263,8 @@ The script is what the Java and the JavaScript agree on, so its shape is fixed h
   `squad1` to `squad11`, of whom `squad1` is the captain, wearing the cast's `batting` kit. Which way a figure faces
   and how its legs go are the page's to work out from how it's moving.
 - **`cues`** is a list of `Cue(t, kind, actor, detail)`, in order. `actor` and `detail` are `null` unless the kind
-  has them: `BAT` has the stroke as its detail (`FORWARD`, `BACK`, `DRIVE`, `CUT`, `PULL`, `SWEEP`, `LOFT`, `LEAVE`,
-  `MISS`) and is when the ball passes the bat, which for a ball that bowls the batter is in front of the crease, before
+  has them: `BAT` has the stroke as its detail (`FORWARD`, `BACK`, `DRIVE`, `CUT`, `PULL`, `SWEEP`, `LOFT`, `RAMP`,
+  `REVERSE_SWEEP`, `SWITCH_HIT`, `LEAVE`, `MISS`) and is when the ball passes the bat, which for a ball that bowls the batter is in front of the crease, before
   `STUMPS`; `CATCH` and `DROP` have the catcher as their actor (for a missed stumping, `keeper`), `FINGER` has the
   umpire, and `THROW`, the moment a fielder who has gathered the ball lets it go, has the thrower. `STUMPS` has no
   actor when the ball breaks the wicket by itself (bowled, or a direct hit), and otherwise whoever broke it: `keeper`

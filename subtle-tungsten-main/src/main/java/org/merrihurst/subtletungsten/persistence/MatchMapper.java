@@ -20,6 +20,7 @@ import org.merrihurst.subtletungsten.model.field.Field;
 import org.merrihurst.subtletungsten.model.field.FieldChange;
 import org.merrihurst.subtletungsten.model.field.FieldSetting;
 import org.merrihurst.subtletungsten.model.field.Shot;
+import org.merrihurst.subtletungsten.model.field.ShotKind;
 import org.merrihurst.subtletungsten.model.ground.Boundary;
 import org.merrihurst.subtletungsten.model.ground.MatchGround;
 import org.merrihurst.subtletungsten.model.pitch.PitchArea;
@@ -667,11 +668,13 @@ public final class MatchMapper {
     }
 
     private static SavedShot saved(Shot shot) {
-        return shot == null ? null : new SavedShot(shot.angle(), shot.reach(), shot.aerial(), shot.fielder());
+        return shot == null ? null : new SavedShot(shot.angle(), shot.reach(), shot.aerial(), shot.fielder(),
+                shot.kind() == ShotKind.ORTHODOX ? null : shot.kind());
     }
 
     private static Shot shot(SavedShot saved) {
-        return saved == null ? null : new Shot(saved.angle(), saved.reach(), saved.aerial(), saved.fielder());
+        return saved == null ? null : new Shot(saved.angle(), saved.reach(), saved.aerial(), saved.fielder(),
+                saved.kind() == null ? ShotKind.ORTHODOX : saved.kind());
     }
 
     private static SavedTrajectory saved(Trajectory trajectory) {

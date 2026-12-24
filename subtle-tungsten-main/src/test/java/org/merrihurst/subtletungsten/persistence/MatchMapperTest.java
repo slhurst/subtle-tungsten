@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.persistence;
 
+import org.merrihurst.subtletungsten.model.field.ShotKind;
 import org.merrihurst.career.model.Category;
 import org.merrihurst.subtletungsten.model.HeadToHead;
 import org.merrihurst.subtletungsten.model.Dismissals;
@@ -1275,5 +1276,23 @@ class MatchMapperTest {
             }
         }
         return fail("Nothing in the sample was changed");
+    }
+
+    @Test
+    void theKindOfShotIsSavedAndAnOlderSavesShotsAreOrthodox() throws IOException {
+        Shot ramp = new Shot(-140, 90, true, null, ShotKind.RAMP);
+        Innings innings = new Innings(them, you, _ -> false, MatchType.TWENTY_OVER);
+        Player striker = you.players().get(0);
+        Player nonStriker = you.players().get(1);
+        innings.setPartOver(new PartOver(them.players().get(10), ImmutableList.of(
+                new BallResult(4, false, striker, null).withNonStriker(nonStriker).withShot(ramp)),
+                striker, nonStriker));
+        assertEquals(ramp, roundTrip(match(MatchType.TWENTY_OVER, innings)).getLatestInnings().getPartOver().balls()
+                .getFirst().shot());
+
+        JsonMapper json = JsonMapper.builder().build();
+        SavedMatch.SavedShot old = json.readValue("{\"angle\":-140,\"reach\":90,\"aerial\":true}",
+                SavedMatch.SavedShot.class);
+        assertNull(old.kind());
     }
 }

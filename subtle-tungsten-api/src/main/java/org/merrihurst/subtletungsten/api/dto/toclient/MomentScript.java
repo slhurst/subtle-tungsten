@@ -354,7 +354,10 @@ public record MomentScript(int seed, int durationMs, End end, MomentGround groun
 
     /** What the batter did with the bat, for a {@link CueKind#BAT}. */
     public enum Stroke {
-        FORWARD, BACK, DRIVE, CUT, PULL, SWEEP, LOFT, LEAVE, MISS
+        FORWARD, BACK, DRIVE, CUT, PULL, SWEEP, LOFT, LEAVE, MISS,
+        /** Helped up over the keeper's shoulder, to either side: a scoop to leg is a ramp too. */
+        RAMP,
+        REVERSE_SWEEP, SWITCH_HIT
     }
 
     /**

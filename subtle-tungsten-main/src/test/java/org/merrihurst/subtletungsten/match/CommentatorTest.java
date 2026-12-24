@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.match;
 
+import org.merrihurst.subtletungsten.model.field.ShotKind;
 import org.merrihurst.subtletungsten.model.field.Position;
 import org.merrihurst.subtletungsten.model.field.FieldSetting;
 import org.merrihurst.subtletungsten.model.field.FieldPreset;
@@ -650,5 +651,21 @@ class CommentatorTest {
                 lines.get(2).text());
         assertTrue(lines.get(3).text().endsWith(
                 "3 runs, de Kock shies at the stumps and misses, and they take an overthrow"), lines.get(3).text());
+    }
+
+    @Test
+    void anUnorthodoxShotIsNamedBeforeWhatCameOfIt() {
+        List<CommentaryLine> lines = commentaryOn(
+                runs(4).withShot(new Shot(-140, 100, true, null, ShotKind.RAMP)),
+                runs(6).withShot(new Shot(80, 115, true, null, ShotKind.SWITCH_HIT)),
+                runs(0).withShot(Shot.NOWHERE.with(ShotKind.REVERSE_SWEEP)),
+                runs(4).withShot(new Shot(-140, 100, true, null)),
+                out(WicketType.BOWLED, null).withShot(Shot.NOWHERE.with(ShotKind.RAMP)));
+        String all = lines.stream().map(CommentaryLine::text).collect(Collectors.joining("\n"));
+        assertEquals(1, all.split("scoop", -1).length - 1, all);
+        assertEquals(1, all.split("switch hit", -1).length - 1, all);
+        assertEquals(1, all.split("reverse sweep", -1).length - 1, all);
+        assertEquals(1, all.split("the ramp,", -1).length - 1, all);
+        assertFalse(all.contains("defended"), all);
     }
 }
