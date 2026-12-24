@@ -114,14 +114,13 @@ public final class DeclarationRule {
      */
     public static boolean shouldDeclare(MatchType type, Situation situation) {
         Thresholds t = Thresholds.of(type);
-        return situation.evening() > 0 && worthAnEvening(t, situation) || switch (situation.inningsOfMatch()) {
+        return situation.evening() > 0 && worthAnEvening(type, situation) || switch (situation.inningsOfMatch()) {
             case 1 -> situation.inningsRuns() >= bigTotal(t, situation.progress())
                     || (isShortOfTime(t, situation) && situation.inningsRuns() >= t.competitiveTotal());
             case 2 -> situation.lead() >= t.leadToDeclareSecond()
                     && (situation.inningsRuns() >= bigTotal(t, situation.progress()) || isShortOfTime(t, situation));
             case 3 -> situation.oversLeft() >= t.oversToBowlASideOut()
-                    && situation.lead() >= Math.min(t.safeTarget(),
-                    situation.oversLeft() * unchaseableRate(t, situation.progress()));
+                    && situation.lead() >= leadToDeclare(type, situation.oversLeft(), situation.progress());
             // The side batting last is chasing a target, so it can't declare
             default -> false;
         };
@@ -131,7 +130,8 @@ public final class DeclarationRule {
      * Whether the side has enough to stop at for the sake of an evening's bowling under the lights: most of what it
      * would otherwise bat on to, or in its first innings a decent score and only its last pair in.
      */
-    private static boolean worthAnEvening(Thresholds t, Situation situation) {
+    private static boolean worthAnEvening(MatchType type, Situation situation) {
+        Thresholds t = Thresholds.of(type);
         double enough = EVENING_TOTAL * bigTotal(t, situation.progress());
         boolean lastPair = situation.wickets() >= LAST_PAIR && situation.inningsRuns() >= LAST_PAIR_TOTAL;
         return switch (situation.inningsOfMatch()) {
@@ -139,9 +139,17 @@ public final class DeclarationRule {
             case 2 -> situation.lead() >= t.leadToDeclareSecond() * EVENING_LEAD && situation.inningsRuns() >= enough
                     || lastPair && situation.lead() >= 0;
             case 3 -> situation.oversLeft() >= t.oversToBowlASideOut() && situation.lead() >= EVENING_LEAD
-                    * Math.min(t.safeTarget(), situation.oversLeft() * unchaseableRate(t, situation.progress()));
+                    * leadToDeclare(type, situation.oversLeft(), situation.progress());
             default -> false;
         };
+    }
+
+    /**
+     * @return the lead a side batting third declares on, with this many overs left and the match this far through
+     */
+    static double leadToDeclare(MatchType type, double oversLeft, double progress) {
+        Thresholds t = Thresholds.of(type);
+        return Math.min(t.safeTarget(), oversLeft * unchaseableRate(t, progress));
     }
 
     /**

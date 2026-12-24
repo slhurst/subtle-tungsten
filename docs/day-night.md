@@ -36,7 +36,8 @@ bring the evening nearer. The light travels in `Weather`, which already reaches 
 - Lunch is dinner (`Interval`), and tea follows it.
 - The day has no morning, so the moisture a first session has for the seamers isn't there (`Match.isFirstSessionOfDay`).
 - **Bad light never stops play**, as the lights are on. The weather is drawn as ever, so a match draws no differently,
-  and `Match` leaves the bad light out of it (`DayNight.underLights`). Rain stops play as it always does.
+  and `Match` leaves the bad light out of it (`DayNight.underLights`). Rain stops play as it always does, and it's all a
+  captain weighing the follow-on allows for (`RainForecast.expectedLoss`).
 - There's no dew. A multi-day match has never had any, and the seamers' gain is what an evening in one is known for.
 
 ## The pink ball
