@@ -1,14 +1,23 @@
 package org.merrihurst.subtletungsten.simulate;
 
 import org.junit.jupiter.api.Test;
+import org.merrihurst.career.model.Category;
 import org.merrihurst.subtletungsten.Slow;
+import org.merrihurst.subtletungsten.engine.WindForecast;
 import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.MatchWeather;
+import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.players.Team;
+import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.ExecutionException;
+import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -41,10 +50,51 @@ class WindCalibrationTest {
         }
     }
 
+    /** How many Tests are played, and how many of them are held at once, as each is a lot of overs. */
+    private static final int TESTS = 3000;
+    private static final int BATCH = 250;
+
+    /**
+     * The wind makes the later innings of a Test up to 2% harder against the first than in a calm (docs/wind.md has
+     * why), which must still leave them on target. Chance moves the second
+     * innings' figure by about 0.02 in 1,000 Tests and 0.01 in 3,000, and in the wind it's about 0.035 above the least
+     * it may be, so it takes this many to judge.
+     */
     @Test
-    void windsAverageOutOverWholeTests() throws ExecutionException, InterruptedException {
-        compare("Test match", inningsSimulator.matchAnalysis(300, MatchType.TEST, SOUTH_AFRICA, ENGLAND).measures(),
-                inningsSimulator.inTheWind().matchAnalysis(300, MatchType.TEST, SOUTH_AFRICA, ENGLAND).measures());
+    void windyTestsAreOnTarget() {
+        List<MatchCalibration> batches = new ArrayList<>();
+        for (int first = 1; first <= TESTS; first += BATCH) {
+            batches.add(MatchCalibration.of(MatchType.TEST, IntStream.range(first, first + BATCH).parallel()
+                    .mapToObj(WindCalibrationTest::windyTest).toList()));
+        }
+        for (CalibrationReport.Measure measure : together(batches).measures()) {
+            System.out.printf("WIND Test match %s: windy %.3f (%s to %s)%n", measure.name(), measure.value(),
+                    measure.low(), measure.high());
+            assertTrue(measure.onTarget(), measure.toString());
+        }
+    }
+
+    /** The sides take turns to bat first, as {@link InningsSimulator#matchAnalysis} has them. */
+    private static List<Innings> windyTest(int seed) {
+        boolean odd = seed % 2 != 0;
+        return InningsSimulator.playMatch(odd ? SOUTH_AFRICA : ENGLAND, odd ? ENGLAND : SOUTH_AFRICA, seed,
+                MatchType.TEST, Category.MEN,
+                MatchWeather.NEUTRAL.withWinds(WindForecast.forMatch(MatchType.TEST, seed)));
+    }
+
+    private static MatchCalibration together(List<MatchCalibration> batches) {
+        List<MatchCalibration.Place> places = IntStream.rangeClosed(1, 4)
+                .mapToObj(number -> batches.stream().flatMap(b -> b.byPlace().stream())
+                        .filter(place -> place.number() == number).reduce(WindCalibrationTest::plus).orElseThrow())
+                .toList();
+        return new MatchCalibration(MatchType.TEST, TESTS, places);
+    }
+
+    private static MatchCalibration.Place plus(MatchCalibration.Place a, MatchCalibration.Place b) {
+        Map<WicketType, Integer> dismissals = new HashMap<>(a.dismissals());
+        b.dismissals().forEach((type, count) -> dismissals.merge(type, count, Integer::sum));
+        return new MatchCalibration.Place(a.number(), a.innings() + b.innings(), a.runs() + b.runs(),
+                a.balls() + b.balls(), dismissals, a.spinWickets() + b.spinWickets(), a.wickets() + b.wickets());
     }
 
     private static double sixes(CalibrationReport report) {
@@ -54,9 +104,8 @@ class WindCalibrationTest {
     }
 
     /**
-     * A windy figure may differ from the calm one by chance, but may not leave a target the calm one is on by more than
-     * a hair: a twentieth of the target's width. In 300 Tests chance moves an innings' figure by more than that, and the
-     * second innings' lands just under its target; over 3,000 it's well inside (docs/wind.md).
+     * A windy figure may differ from the calm one by chance, but may not leave a target the calm one is on. A few are
+     * off target in a calm too, as the detailed mode's grounds and pitches aren't what the targets were set for.
      */
     private static void compare(String what, List<CalibrationReport.Measure> calm,
                                 List<CalibrationReport.Measure> windy) {
@@ -65,9 +114,7 @@ class WindCalibrationTest {
             CalibrationReport.Measure after = windy.get(i);
             System.out.printf("WIND %s %s: calm %.3f, windy %.3f (%s to %s)%n", what, before.name(), before.value(),
                     after.value(), before.low(), before.high());
-            double hair = (before.high() - before.low()) / 20;
-            assertTrue(!before.onTarget()
-                            || after.value() >= before.low() - hair && after.value() <= before.high() + hair,
+            assertTrue(!before.onTarget() || after.onTarget(),
                     what + ": " + before + " in a calm, " + after + " in the wind");
         }
     }

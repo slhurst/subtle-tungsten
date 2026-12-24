@@ -366,8 +366,8 @@ public class InningsSimulator {
         return playMatch(bowlingXi, battingXi, seed, matchType, category, MatchWeather.NEUTRAL);
     }
 
-    private static List<Innings> playMatch(Team bowlingXi, Team battingXi, int seed, MatchType matchType,
-                                           Category category, MatchWeather weather) {
+    static List<Innings> playMatch(Team bowlingXi, Team battingXi, int seed, MatchType matchType, Category category,
+                                   MatchWeather weather) {
         // Each innings' bowling side is whichever side isn't batting, so the two must be told apart
         if (bowlingXi.equals(battingXi)) {
             throw new IllegalArgumentException("A side can't play itself: " + battingXi.name());

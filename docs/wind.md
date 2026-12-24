@@ -17,8 +17,9 @@ way, negative against.
   the wind counted are calm, and play exactly as before.
 
 `engine.WindForecast` draws it: calm 30% of the time, otherwise about 12 mph on average and between 4 and 28, from any
-direction, turning by 25 degrees or so and rising or falling by 3 mph or so from day to day. Its generator comes from
-the match's seed alone, as `Fumbling.forMatch`'s does, so a match has the sky, rain, pitch, coin and form it had before.
+direction, turning by 25 degrees or so and rising or falling by 3 mph or so from day to day. As it never drops below 4,
+a windy Test's last day is on average about half a mile an hour windier than its first. Its generator comes from the
+match's seed alone, as `Fumbling.forMatch`'s does, so a match has the sky, rain, pitch, coin and form it had before.
 A cup tie played again on its reserve day has another wind.
 
 ## What it does
@@ -33,7 +34,8 @@ A cup tie played again on its reserve day has another wind.
 | Spinners into it | `Breeze.rating` | 0.15 points of drift for each mph, by how much they move the ball; the reverse with it behind them |
 
 Every effect but the harder catches is worth as much one way as it costs the other, and every direction is as likely, so
-averages stay where they were. `WindCalibrationTest` checks that over thousands of windy innings.
+averages stay about where they were, but for what captains make of it (below). `WindCalibrationTest` checks that they
+stay on target over thousands of windy innings.
 
 The same sides and seeds in detail, in a calm and each with a wind (4,000 T20 innings, 2,000 of 50 overs, 1,000 of a
 Test):
@@ -50,17 +52,46 @@ Test):
 Extras in the T20s fall because the captain bowls differently, not because the balls do: in the wind this side's
 part-time spinner takes some overs from its least accurate seamer, who bowls more wides.
 
-Over 3,000 whole Tests each way, runs per wicket in each innings against the first (standard error of a difference 0.009):
+### Later in a Test
 
-| | Calm | Wind | Target |
+The wind makes the second innings of a Test about 2% harder against the first than it is in a calm. Over 55,000 Tests
+each way, on five separate ranges of seeds, its runs per wicket go from 0.936 of the first innings' to 0.918 (standard
+error of the difference 0.002), within its target of 0.88 to 1.03. The ranges differed by between 0.007 and 0.032, so a
+few thousand Tests can mislead.
+
+About half of it is what captains do about quicks tiring into the wind. The change in the second innings against the
+first, from a calm on the same seeds:
+
+| In the wind | Tests | Change | Standard error |
 | --- | --- | --- | --- |
-| Second | 0.952 | 0.920 | 0.88 to 1.03 |
-| Third | 0.884 | 0.867 | 0.76 to 0.93 |
-| Fourth | 0.789 | 0.776 | 0.65 to 0.85 |
+| Only the tiring | 44,000 | -0.010 | 0.002 |
+| Only the tiring, unseen by the captain | 34,000 | 0.000 | 0.002 |
+| Everything | 55,000 | -0.017 | 0.002 |
+| Everything but the tiring | 34,000 | -0.005 | 0.002 |
+| Everything, the tiring unseen by the captain | 20,000 | -0.008 | 0.003 |
 
-So the wind makes the second innings about 3% harder against the first, more than chance would, and still well within the
-target. Why hasn't been pinned down. `WindCalibrationTest` plays only 300, where chance alone moves a figure by about
-0.03, so it allows a windy one to miss its target by a twentieth of the target's width.
+So the tiring itself evens out, and the captain's use of it doesn't. A captain takes a bowler off once they're tired, so
+a quick stays on longer with the wind behind them than into it: with only the tiring, 41% of the seamers' overs in the
+second innings are downwind and 29% into it, where a captain who can't see it gives them 35% each way. The extra overs
+come from the spinners, who fall from 38.4% of that innings' overs to 37.0%. These sides' seamers take a wicket every 34
+runs in it and their spinners every 51, so more seam is harder to bat against, which is worth rather more than half of
+that -0.010. In the first innings spinners bowl only 23% of the overs, so there's little to take from them.
+
+The rest is small and has no single cause. Each other effect alone, over 10,000 Tests, changed the figure by no more
+than chance might:
+
+| Only this effect | Change | Standard error |
+| --- | --- | --- |
+| Carry | -0.002 | 0.005 |
+| Pace | -0.002 | 0.002 |
+| Spinners' drift | -0.002 | 0.002 |
+| Swing | 0.000 | 0.004 |
+| Aiming downwind, harder catches, the field chooser | 0.000 | under 0.001 |
+| The bowler chooser's choice of end | +0.004 | 0.002 |
+
+It's kept, as captains do bowl their quicks downwind for longer, and it stays on target. It isn't a mistake in the
+reckoning: the wind a bowler tires in is the one each over was bowled in, from its own end and on its own day, whichever
+the innings (`WorkloadTest`).
 
 A spinner's drift is only in the odds: the ball's path (`Trajectory`) doesn't bend for it.
 

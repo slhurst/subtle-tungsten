@@ -1,6 +1,10 @@
 package org.merrihurst.subtletungsten.engine;
 
+import org.merrihurst.subtletungsten.engine.ball.Breeze;
+import org.merrihurst.subtletungsten.model.Weather;
 import org.merrihurst.subtletungsten.model.Wind;
+import org.merrihurst.subtletungsten.model.pitch.End;
+import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.Stoppage;
 import org.merrihurst.subtletungsten.model.MatchWeather;
 import com.google.common.collect.ImmutableList;
@@ -19,6 +23,7 @@ import org.merrihurst.subtletungsten.model.scorekeeping.InningsFixtures;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
@@ -355,5 +360,36 @@ class WorkloadTest {
             assertFollows(following, workload, side, overs.subList(0, bowled));
         }
         assertNotEquals(inWind(new Wind(15, 180)).tiredness(QUICK, overs), workload.tiredness(QUICK, overs));
+    }
+
+    @Test
+    void aBowlerTiresInTheWindEachOverWasBowledIn() {
+        List<Wind> winds = List.of(new Wind(10, 0), new Wind(14, 200), new Wind(18, 30), new Wind(12, 150),
+                new Wind(16, 0));
+        Team first = team("A", 1);
+        Team second = team("B", 2);
+        Match match = new Match(1, ImmutableList.of(
+                InningsFixtures.innings(first, second, MatchType.TEST).overs(101).wickets(10).build(),
+                new Innings(first, second, _ -> false, MatchType.TEST)), first, second, MatchType.TEST, null,
+                new MatchWeather(List.of(Weather.Sky.CLOUDY), false,
+                        List.of(new Stoppage(Stoppage.Cause.RAIN, 40, 25), new Stoppage(Stoppage.Cause.RAIN, 200, 17)),
+                        winds));
+        Workload workload = Workload.of(match);
+        double calm = Workload.effort(BowlingStyle.FAST) * Workload.staminaFactor(QUICK.bowlingAttributes());
+
+        int compared = 0;
+        for (int over = 0; over < 200; over++) {
+            Wind wind = match.windFor(1, over);
+            // A night's rest between them takes some of the day's work off
+            if (!wind.equals(match.windFor(1, over + 1))) {
+                continue;
+            }
+            double effort = workload.tiredness(QUICK, Collections.nCopies(over + 1, over(QUICK))).workload()
+                    - workload.tiredness(QUICK, Collections.nCopies(over, over(QUICK))).workload();
+            assertEquals(calm * Breeze.of(wind, End.of(over).opposite()).effort(BowlingStyle.FAST), effort, 1e-9,
+                    "over " + over);
+            compared++;
+        }
+        assertTrue(compared > 190, compared + " overs compared");
     }
 }
