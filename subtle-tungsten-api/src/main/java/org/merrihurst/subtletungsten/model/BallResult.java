@@ -62,8 +62,9 @@ public record BallResult(int runs, boolean wicket, Player batter, WicketType wic
     }
 
     private static void checkRareCall(RareCall call, int runs, boolean anythingElse) {
-        // Only a ball run on can have a run short, and the penalties are kept to balls with no other runs
-        boolean possible = call == RareCall.SHORT_RUN ? runs >= 1 : runs == call.toBattingSide();
+        // Only a two or a three has a turn to fall short at, which leaves one or two, and the penalties are kept to
+        // balls with no other runs
+        boolean possible = call == RareCall.SHORT_RUN ? runs == 1 || runs == 2 : runs == call.toBattingSide();
         if (anythingElse || !possible) {
             throw new IllegalArgumentException(call + " can't be called on a ball like this");
         }

@@ -205,5 +205,7 @@ class BallResultTest {
         assertThrows(IllegalArgumentException.class, () -> byes.withRareCall(RareCall.SHORT_RUN));
         BallResult dot = new BallResult(1, false, null, null);
         assertThrows(IllegalArgumentException.class, () -> dot.withRareCall(RareCall.SHORT_RUN), "one can't be short");
+        BallResult four = new BallResult(4, false, null, null);
+        assertThrows(IllegalArgumentException.class, () -> four.withRareCall(RareCall.SHORT_RUN), "nor a boundary");
     }
 }

@@ -124,4 +124,21 @@ class RareLawsMatchTest {
         assertTrue(after.isFollowOnAvailable());
         assertEquals(you, after.nextBattingTeam());
     }
+
+    @Test
+    void aChaseNeedsFewerByTheRunsItOpensWith() {
+        Innings first = new Innings(them, you, _ -> false, MatchType.TWENTY_OVER);
+        first.setMaxOvers(1);
+        BallResult six = new BallResult(6, false, you.players().getFirst(), null);
+        BallResult dot = new BallResult(0, false, you.players().getFirst(), null);
+        first.addOver(new Over(them.players().getLast(), ImmutableList.of(six, six, dot, dot, dot,
+                dot.withRareCall(RareCall.BATTER_ON_PITCH)), you.players().get(1), you.players().getFirst()));
+        Match match = match(MatchType.TWENTY_OVER, first);
+        assertEquals(13, match.target());
+        assertEquals("Them need 8 runs to win", match.situation(), "between innings");
+
+        Innings chase = new Innings(you, them, _ -> false, MatchType.TWENTY_OVER).comingAfter(match);
+        chase.setRunsToWin(match.target());
+        assertEquals("Them need 8 runs to win", match.withInnings(chase).situation(), "once it has begun");
+    }
 }
