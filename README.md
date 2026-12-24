@@ -545,6 +545,15 @@ the pitch it expects can offer, and it picks to suit the weather: seamers under 
 dew. It doesn't take a bowler off mid-spell for any of this. A bowler whose accuracy and movement equal their overall
 rating is judged by them as before.
 
+### Variations
+
+A bowler picked to bowl also has more than one kind of ball: a wrist spinner the googly and the top-spinner, a finger
+spinner the arm ball, and a seamer the slower ball and the cutter. They decide when to bowl it, by the format, the phase
+and the batter, so slower balls come mostly at the death. A batter who doesn't pick it is likelier to be out and scores
+less; one who does is better off than against the stock ball. Better batters, set ones, and those who have seen a lot of
+it lately pick it more often. On average it helps neither side. The commentary names each one, and a player's card says
+which they bowl. `docs/bowling-variations.md` has the design.
+
 ### Batter traits
 
 Besides their other ratings, each batter has three traits on the same scale, so two of the same overall rating can score

@@ -76,7 +76,9 @@ class WomensCalibrationTest {
         for (MatchType matchType : List.of(MatchType.FOUR_DAY, MatchType.FIFTY_OVER, MatchType.TWENTY_OVER)) {
             // A four-day innings' total varies so much that 300 of them can land several runs either side of the
             // mean, which sits only a few runs inside its target, so it takes twice as many to judge
-            int innings = matchType.isMultiDay() ? 600 : 300;
+            // A T20's bowled share sits just inside its target (26.7% over 10,000 innings, against at most 27%), and
+            // has so few wickets an innings that chance alone moves it by a point over 300
+            int innings = matchType.isMultiDay() ? 600 : matchType == MatchType.TWENTY_OVER ? 3000 : 300;
             assertOnTarget(inningsSimulator.detailedAnalysis(innings, matchType, bowling, batting, Category.WOMEN)
                     .report());
         }

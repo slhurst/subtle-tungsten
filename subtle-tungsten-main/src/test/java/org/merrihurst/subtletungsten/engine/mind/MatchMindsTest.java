@@ -31,6 +31,11 @@ import org.merrihurst.subtletungsten.model.PitchAttributes;
 import org.merrihurst.subtletungsten.model.Reserves;
 import org.merrihurst.subtletungsten.model.Weather;
 import org.merrihurst.subtletungsten.model.WicketType;
+import org.merrihurst.subtletungsten.model.pitch.Angle;
+import org.merrihurst.subtletungsten.model.pitch.Bounce;
+import org.merrihurst.subtletungsten.model.pitch.PitchSpot;
+import org.merrihurst.subtletungsten.model.pitch.Trajectory;
+import org.merrihurst.subtletungsten.model.pitch.Variation;
 import org.merrihurst.subtletungsten.model.players.BattingPreference;
 import org.merrihurst.subtletungsten.model.players.BattingRole;
 import org.merrihurst.subtletungsten.model.players.Player;
@@ -38,6 +43,7 @@ import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.players.Teams;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.InningsStatus;
+import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 import org.merrihurst.subtletungsten.model.scorekeeping.PartOver;
 import org.merrihurst.subtletungsten.model.players.Players;
 
@@ -364,6 +370,7 @@ class MatchMindsTest {
                 assertEquals(read.mind(player).fatigue(), followed.mind(player).fatigue(), who);
                 assertEquals(read.mind(player).intent(), followed.mind(player).intent(), who);
                 assertEquals(read.mind(player).bowlingRatingLost(), followed.mind(player).bowlingRatingLost(), who);
+                assertEquals(read.mind(player).bowledLately(), followed.mind(player).bowledLately(), who);
             }
         }
     }
@@ -529,6 +536,30 @@ class MatchMindsTest {
         }
 
         assertEquals(plain.getOvers(), followed.getOvers());
+    }
+
+    @Test
+    void aBowlerRemembersWhatTheyBowledLatelyWhetherFollowedOrNot() {
+        Workload workload = new Workload(ImmutableMap.of(), 0, 30);
+        MatchMinds.Following following = new MatchMinds.Following();
+        Innings innings = new Innings(bowling, batting, _ -> false, MatchType.TEST);
+        Player bowler = bowling.players().getLast();
+        PitchSpot spot = new PitchSpot(5, 0);
+        BallResult arm = new BallResult(0, false, batter(1), null).withNonStriker(batter(2))
+                .withTrajectory(new Trajectory(Angle.OVER_THE_WICKET, spot, spot, 0, 0, Bounce.TRUE,
+                        new Variation(Variation.Kind.ARM_BALL, false)));
+        BallResult unmodelled = new BallResult(0, false, batter(1), null).withNonStriker(batter(2));
+        innings.addOver(new Over(bowler, ImmutableList.of(arm, unmodelled, arm, unmodelled, unmodelled, unmodelled),
+                batter(2), batter(1)));
+        assertFollows(following, innings, null, workload);
+        PartOver current = new PartOver(bowler, ImmutableList.of(arm), batter(1), batter(2));
+        assertFollows(following, innings, current, workload);
+
+        MatchMinds minds = MatchMinds.of(innings, current, workload, battingCaptain, bowlingCaptain);
+        assertEquals(3, minds.mind(bowler).bowledLately().count(Variation.Kind.ARM_BALL));
+        assertEquals(RecentBalls.NONE, minds.mind(bowling.players().getFirst()).bowledLately());
+        minds.mind(bowler).observeBowled(arm);
+        assertEquals(4, minds.mind(bowler).bowledLately().count(Variation.Kind.ARM_BALL));
     }
 
     @Test
