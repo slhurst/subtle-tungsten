@@ -55,6 +55,6 @@ class WinSimulatorForfeitTest {
         Match match = forfeited(match(MatchWeather.NEUTRAL, innings(them, us, 600)), us, them);
         assertTrue(match.isFollowOnAvailable());
 
-        assertTrue(WinSimulator.chance(match, 1, 0, RUNS).lost() > 0.5);
+        assertTrue(WinSimulator.chance(match, 1, 0, RUNS).loss() > 0.5);
     }
 }

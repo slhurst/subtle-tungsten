@@ -62,17 +62,17 @@ time, not even the change of innings (`MatchClock`).
 
 ## How often, and what it changes
 
-Measured while the computer still always enforced the follow-on: 4,000 simulated career matches of each format, played with and without all of this from the same seeds:
+4,000 simulated career matches of each format, played with and without all of this from the same seeds:
 
 | | Four-day | One-day | T20 |
 |---|---|---|---|
-| Short runs | 529 | 231 | 88 |
-| Helmets hit | 66 | 9 | 5 |
-| Other penalties | 41 | 6 | 5 |
+| Short runs | 535 | 231 | 88 |
+| Helmets hit | 70 | 9 | 5 |
+| Other penalties | 40 | 6 | 5 |
 | Forfeited innings | 2 | – | – |
-| Runs an innings, without → with | 263.06 → 263.27 | 237.10 → 237.15 | 132.39 → 132.39 |
-| Wickets an innings, without → with | 8.44 → 8.44 | 7.07 → 7.07 | 6.31 → 6.30 |
-| Drawn, without → with | 1,402 → 1,415 | – | – |
+| Runs an innings, without → with | 263.07 → 263.23 | 237.10 → 237.15 | 132.39 → 132.39 |
+| Wickets an innings, without → with | 8.45 → 8.45 | 7.07 → 7.07 | 6.31 → 6.30 |
+| Drawn, without → with | 1,420 → 1,429 | – | – |
 
 ## Left out
 
