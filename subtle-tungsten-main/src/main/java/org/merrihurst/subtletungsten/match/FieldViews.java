@@ -4,6 +4,7 @@ import org.merrihurst.subtletungsten.api.dto.toclient.MatchState;
 import org.merrihurst.subtletungsten.engine.FieldPlacement;
 import org.merrihurst.subtletungsten.engine.FieldReader;
 import org.merrihurst.subtletungsten.engine.Strokeplay;
+import org.merrihurst.subtletungsten.engine.UnorthodoxThreat;
 import org.merrihurst.subtletungsten.engine.ball.WindCondition;
 import org.merrihurst.subtletungsten.engine.mind.UserCaptain;
 import org.merrihurst.subtletungsten.model.InningsPhase;
@@ -18,6 +19,7 @@ import org.merrihurst.subtletungsten.model.players.BattingHand;
 import org.merrihurst.subtletungsten.model.players.BowlingStyle;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
+import org.merrihurst.subtletungsten.model.scorekeeping.PartOver;
 
 import java.util.Optional;
 
@@ -90,7 +92,8 @@ final class FieldViews {
     /**
      * @param striker who faces the next ball, or {@code null} if a new batter is still to come in
      * @return what the striker makes of the field they'll face next, as their mind decides it in the engine (see
-     * {@link FieldReader}), or {@code null} if nothing
+     * {@link FieldReader}), or failing that the unorthodox shot they've been playing to this bowler's kind (see
+     * {@link UnorthodoxThreat}), or {@code null} if nothing
      */
     static String reading(Innings innings, FieldSetting setting, Player bowler, Player striker) {
         if (striker == null) {
@@ -100,7 +103,13 @@ final class FieldViews {
         FieldReading reading = FieldReader.read(setting.field(), standard, innings.getMatchType(),
                 innings.getAggression(striker), innings.ballsFaced(striker, innings.getPartOver()),
                 striker.battingAttributes(), bowler.bowlingAttributes().speedInMph());
-        return reading == FieldReading.NONE ? null : striker.name() + " is " + reading.description();
+        if (reading != FieldReading.NONE) {
+            return striker.name() + " is " + reading.description();
+        }
+        PartOver current = innings.getPartOver() != null ? innings.getPartOver()
+                : PartOver.start(bowler, striker, innings.nextNonStriker());
+        return UnorthodoxThreat.of(innings, current, striker)
+                .map(threat -> striker.name() + " is " + threat.description()).orElse(null);
     }
 
     /**

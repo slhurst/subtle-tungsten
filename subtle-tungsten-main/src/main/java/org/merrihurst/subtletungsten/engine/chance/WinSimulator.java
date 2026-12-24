@@ -7,6 +7,7 @@ import org.merrihurst.subtletungsten.engine.Fielding;
 import org.merrihurst.subtletungsten.engine.FollowOnRule;
 import org.merrihurst.subtletungsten.engine.ForfeitureRule;
 import org.merrihurst.subtletungsten.engine.Fumbling;
+import org.merrihurst.subtletungsten.engine.Improvising;
 import org.merrihurst.subtletungsten.engine.InningsCalculator;
 import org.merrihurst.subtletungsten.engine.Knocks;
 import org.merrihurst.subtletungsten.engine.MatchStage;
@@ -170,7 +171,7 @@ public final class WinSimulator {
         int calls = random.nextInt();
         InningsCalculator calculator = new InningsCalculator(new OverCalculator(balls, fielding, umpiring, delivering,
                 strokeplay, knocks, Fumbling.forMatch(calls), Variations.seeded(random.split()),
-                RareLaws.forMatch(calls)));
+                Improvising.seeded(random.split()), RareLaws.forMatch(calls)));
         RulebookCaptain captain = RulebookCaptain.followingTheInnings();
         MatchMinds.Following minds = new MatchMinds.Following();
         PitchWear.Tracker wear = new PitchWear.Tracker(match.surface());

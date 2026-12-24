@@ -9,6 +9,7 @@ import org.merrihurst.subtletungsten.model.PitchAttributes;
 import org.merrihurst.subtletungsten.model.PlayingLight;
 import org.merrihurst.subtletungsten.model.Weather;
 import org.merrihurst.subtletungsten.model.WicketType;
+import org.merrihurst.subtletungsten.model.field.ShotKind;
 import org.merrihurst.subtletungsten.model.Wind;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
@@ -97,6 +98,8 @@ import static org.merrihurst.subtletungsten.engine.ball.BallOdds.NEUTRAL_EDGE;
  *     line, movement and bounce shift the edges and how a wicket falls, and it's a wide only if it passed the batter
  *     beyond the format's wide line (see {@link LandingEffect}); one from wide of the crease, or across the batter
  *     rather than in at them, traps them LBW more or less often</li>
+ *     <li>a ramp, reverse sweep or switch hit goes where the batter means it to, whatever the ball's line and length,
+ *     scores off fewer balls and is riskier, more so for a batter not good at it (see {@link UnorthodoxOdds})</li>
  *     <li>a ball the bowler's earlier ones set up, such as the one that comes back after two that swing away, is
  *     harder to survive for a batter who doesn't read it, and easier to score off for one who does (see
  *     {@link SetUp})</li>
@@ -407,6 +410,12 @@ public class AttributeBasedBallCalculator implements BallCalculator {
                 DismissalMix.of(bowling.style(), aggression, pitch, matchType, ballAge, delivery.keeperStance())));
         // A poorly running pair gets out more often, and a good one less, by as much as their run outs change
         Approach survival = chosen.withWickets(mix.wicketsWithRunOuts(runOutRisk));
+        if (delivery.shot() != ShotKind.ORTHODOX) {
+            UnorthodoxOdds unorthodox = UnorthodoxOdds.of(delivery);
+            mix = unorthodox.applyTo(mix);
+            survival = survival.withWickets(unorthodox.wickets());
+            scoring = scoring.withField(unorthodox.scoring());
+        }
         // The ground's catches in the deep come and go as the field's catches do, so it's applied with the field's
         double catches = field.wicketFactor() * groundWickets(ground, mix, delivery);
 

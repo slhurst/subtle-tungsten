@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.persistence;
 
+import org.merrihurst.subtletungsten.model.field.ShotKind;
 import org.merrihurst.subtletungsten.model.Wind;
 import org.merrihurst.subtletungsten.model.RareCall;
 import org.merrihurst.career.model.Category;
@@ -470,6 +471,8 @@ class MatchMapperTest {
         assertTrue(match.inningses().get(2).isRollable());
         assertEquals(new Variation(Variation.Kind.SLOWER_BALL, true),
                 latest.getPartOver().balls().getFirst().trajectory().variation());
+        assertEquals(new Shot(-140, 60, true, null, ShotKind.RAMP),
+                latest.getPartOver().balls().getFirst().shot());
         // Nothing is dropped or renamed on the way back out
         assertEquals(stored, MatchMapper.encode(stored.clientId(), stored.formToken(), match, Progress.NOTHING));
     }
@@ -957,7 +960,7 @@ class MatchMapperTest {
      * the variations, by 31 the umpires' rare calls, by 33 the rollers, and so on.
      */
     @ParameterizedTest
-    @ValueSource(ints = {28, 29, 30, 31, 32, 33})
+    @ValueSource(ints = {28, 29, 30, 31, 32, 33, 34})
     void anOlderSaveKeepsEverythingItHad(int version) throws IOException {
         StoredMatch stored = sampleOfVersion(version);
         StoredMatch again = MatchMapper.encode(stored.clientId(), stored.formToken(), MatchMapper.decode(stored),
@@ -1503,6 +1506,32 @@ class MatchMapperTest {
         return fail("Nothing in the sample was changed");
     }
 
+    @Test
+    void theKindOfShotIsSavedAndAnOlderSavesShotsAreOrthodox() {
+        Shot ramp = new Shot(-140, 90, true, null, ShotKind.RAMP);
+        Innings innings = new Innings(them, you, _ -> false, MatchType.TWENTY_OVER);
+        Player striker = you.players().get(0);
+        Player nonStriker = you.players().get(1);
+        innings.setPartOver(new PartOver(them.players().get(10), ImmutableList.of(
+                new BallResult(4, false, striker, null).withNonStriker(nonStriker).withShot(ramp)),
+                striker, nonStriker));
+        assertEquals(ramp, roundTrip(match(MatchType.TWENTY_OVER, innings)).getLatestInnings().getPartOver().balls()
+                .getFirst().shot());
+
+        Match orthodox = match(MatchType.TWENTY_OVER, new Innings(them, you, _ -> false, MatchType.TWENTY_OVER));
+        orthodox.getLatestInnings().setPartOver(new PartOver(them.players().get(10), ImmutableList.of(
+                new BallResult(4, false, striker, null).withNonStriker(nonStriker)
+                        .withShot(ramp.with(ShotKind.ORTHODOX))), striker, nonStriker));
+        StoredMatch now = MatchMapper.encode("alice", null, orthodox, Progress.NOTHING);
+        StoredInnings row = now.inningses().getFirst();
+        String before = row.json().replace(",\"kind\":null", "");
+        assertNotEquals(row.json(), before);
+        assertEquals(ramp.with(ShotKind.ORTHODOX), MatchMapper.decode(new StoredMatch(now.clientId(), now.matchId(),
+                now.formToken(), MatchMapper.WITHOUT_SHOT_KINDS, now.json(),
+                List.of(new StoredInnings(row.index(), before, row.overs())))).getLatestInnings().getPartOver().balls()
+                .getFirst().shot());
+    }
+
     /**
      * Matches saved before the wind counted are still read, as ones played in a calm. Don't edit the sample to make this
      * pass.
@@ -1598,5 +1627,24 @@ class MatchMapperTest {
         assertEquals(ball, saved);
         assertEquals(googly, saved.trajectory().variation());
         assertEquals(RareCall.HELMET_STRUCK, saved.rareCall());
+    }
+
+    @Test
+    void aRareCallOnAnUnorthodoxShotAtAVariationIsSaved() {
+        for (BallResult call : List.of(
+                new BallResult(0, false, you.players().getFirst(), null)
+                        .withShot(Shot.NOWHERE.with(ShotKind.REVERSE_SWEEP)).withRareCall(RareCall.HELMET_STRUCK),
+                new BallResult(2, false, you.players().getFirst(), null)
+                        .withShot(new Shot(118, 70, false, null, ShotKind.SWITCH_HIT))
+                        .withRareCall(RareCall.SHORT_RUN))) {
+            Innings innings = oneBall(new Variation(Variation.Kind.GOOGLY, false));
+            PartOver over = innings.getPartOver();
+            BallResult ball = over.balls().getFirst().withShot(call.shot());
+            BallResult all = call.withTrajectory(ball.trajectory()).withNonStriker(ball.nonStriker());
+            innings.setPartOver(new PartOver(over.bowler(), ImmutableList.of(all), over.striker(), over.nonStriker()));
+
+            assertEquals(all, roundTrip(match(MatchType.TEST, innings)).getLatestInnings().getPartOver().balls()
+                    .getFirst());
+        }
     }
 }

@@ -40,11 +40,11 @@ class InningsSimulatorDetailedDeterminismTest {
 
     @Test
     void fiftyOverInningsAreTheSameEveryTime() throws ExecutionException, InterruptedException {
-        assertResults(MatchType.FIFTY_OVER, 320.83, 48.31, 451, 110, 63.737);
+        assertResults(MatchType.FIFTY_OVER, 313.32, 47.92, 444, 110, 64.159);
     }
 
     @Test
     void twentyOverInningsAreTheSameEveryTime() throws ExecutionException, InterruptedException {
-        assertResults(MatchType.TWENTY_OVER, 169.97, 19.67, 241, 55, 64.823);
+        assertResults(MatchType.TWENTY_OVER, 171.95, 19.7, 262, 55, 64.837);
     }
 }

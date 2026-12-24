@@ -151,7 +151,7 @@ final class Movement {
             case Scene.HitWicket _ -> to(Cast.STRIKER, timeline.batMs(), Vec.onGround(stance.x(), Vec.STUMPS_Z - 0.3));
             default -> {
                 double step = switch (stroke) {
-                    case FORWARD, DRIVE, SWEEP, LOFT -> -0.5;
+                    case FORWARD, DRIVE, SWEEP, LOFT, RAMP, REVERSE_SWEEP, SWITCH_HIT -> -0.5;
                     case BACK, CUT, PULL -> 0.3;
                     case LEAVE, MISS -> 0;
                 };

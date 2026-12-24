@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.match;
 
+import org.merrihurst.subtletungsten.model.field.ShotKind;
 import org.merrihurst.subtletungsten.model.MatchWeather;
 import org.merrihurst.subtletungsten.model.Wind;
 import org.merrihurst.subtletungsten.model.RareCall;
@@ -696,6 +697,32 @@ class CommentatorTest {
                 "3 runs, de Kock shies at the stumps and misses, and they take an overthrow"), lines.get(3).text());
     }
 
+    @Test
+    void aReverseSweepStraightToAFielderIsNotDefended() {
+        BallResult toPoint = runs(0).withShot(new Shot(85, 25, false, Position.POINT, ShotKind.REVERSE_SWEEP));
+        commentaryOn(toPoint, toPoint, toPoint, toPoint, toPoint).forEach(line -> {
+            assertTrue(line.text().contains("reverse sweep, no run, "), line.text());
+            assertTrue(line.text().contains("point"), line.text());
+            assertFalse(line.text().contains("defended") || line.text().contains("played to"), line.text());
+        });
+    }
+
+    @Test
+    void anUnorthodoxShotIsNamedBeforeWhatCameOfIt() {
+        List<CommentaryLine> lines = commentaryOn(
+                runs(4).withShot(new Shot(-140, 100, true, null, ShotKind.RAMP)),
+                runs(6).withShot(new Shot(80, 115, true, null, ShotKind.SWITCH_HIT)),
+                runs(0).withShot(Shot.NOWHERE.with(ShotKind.REVERSE_SWEEP)),
+                runs(4).withShot(new Shot(-140, 100, true, null)),
+                out(WicketType.BOWLED, null).withShot(Shot.NOWHERE.with(ShotKind.RAMP)));
+        String all = lines.stream().map(CommentaryLine::text).collect(Collectors.joining("\n"));
+        assertEquals(1, all.split("scoop", -1).length - 1, all);
+        assertEquals(1, all.split("switch hit", -1).length - 1, all);
+        assertEquals(1, all.split("reverse sweep", -1).length - 1, all);
+        assertEquals(1, all.split("the ramp,", -1).length - 1, all);
+        assertFalse(all.contains("defended"), all);
+    }
+
     private String inWind(Wind wind, BallResult ball) {
         Innings innings = innings();
         innings.setPartOver(new PartOver(anderson, ImmutableList.of(ball), amla, cook));
@@ -764,5 +791,34 @@ class CommentatorTest {
         assertEquals(List.of(new CommentaryLine.Callout(CommentaryLine.Kind.FOLLOW_ON,
                 "Africa follow on, 220 behind")), thirdInningsStarts(420, africa));
         assertEquals(List.of(), thirdInningsStarts(399, england), "it was never on");
+    }
+
+    @Test
+    void anUnorthodoxShotAtAVariationSaysBoth() {
+        Variation missed = new Variation(Variation.Kind.GOOGLY, false);
+        Variation seen = new Variation(Variation.Kind.GOOGLY, true);
+        Shot past = Shot.NOWHERE.with(ShotKind.REVERSE_SWEEP);
+        Shot four = new Shot(140, 100, false, null, ShotKind.REVERSE_SWEEP);
+
+        assertMatches("Anderson to Amla, the googly and not picked, [a-z ]+ the reverse sweep, no run, .*",
+                off(missed, 7, runs(0).withShot(past)));
+        assertMatches("Anderson to Amla, the googly and not picked, [a-z ]+ the reverse sweep, OUT, bowled, .*",
+                off(missed, 7, out(WicketType.BOWLED, null).withShot(past)));
+        assertMatches("Anderson to Amla, the googly, picked early, [a-z ]+ the reverse sweep, FOUR .*",
+                off(seen, 7, runs(4).withShot(four)));
+    }
+
+    @Test
+    void aRareCallOnAnUnorthodoxShotSaysBoth() {
+        assertMatches("Anderson to Amla, [a-z ]+ the reverse sweep, it beats everyone, and hits the helmet .*",
+                commentaryOn(runs(0).withShot(Shot.NOWHERE.with(ShotKind.REVERSE_SWEEP))
+                        .withRareCall(RareCall.HELMET_STRUCK)).getFirst().text());
+        assertMatches("Anderson to Amla, [a-z ]+ the scoop, 1 run, they run 2 but one of them is short.*",
+                commentaryOn(runs(2).withShot(new Shot(-140, 70, true, null, ShotKind.RAMP))
+                        .withRareCall(RareCall.SHORT_RUN)).getFirst().text());
+    }
+
+    private static void assertMatches(String pattern, String text) {
+        assertTrue(text.matches(pattern), text);
     }
 }

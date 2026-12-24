@@ -8,6 +8,7 @@ import org.merrihurst.subtletungsten.engine.Fielding;
 import org.merrihurst.subtletungsten.engine.Form;
 import org.merrihurst.subtletungsten.engine.Fumbling;
 import org.merrihurst.subtletungsten.engine.Groundkeeping;
+import org.merrihurst.subtletungsten.engine.Improvising;
 import org.merrihurst.subtletungsten.engine.InningsCalculator;
 import org.merrihurst.subtletungsten.engine.Knocks;
 import org.merrihurst.subtletungsten.engine.MatchStage;
@@ -533,7 +534,7 @@ public class FixtureSimulator implements FixturePlayer {
             this.inningsCalculator = new InningsCalculator(new OverCalculator(
                     new AttributeBasedBallCalculator(setup.seed()),
                     fielding, umpiring, delivering, strokeplay, knocks, fumbling, Variations.forMatch(setup.seed()),
-                    RareLaws.forMatch(setup.seed())));
+                    Improvising.forMatch(setup.seed()), RareLaws.forMatch(setup.seed())));
             this.knockRisk = setup.injuries().knockRisk();
             this.surface = setup.influences().pitch()
                     ? PitchPreparation.draw(setup.pitchLeaning(), setup.pitchRequest(), setup.groundsperson(),

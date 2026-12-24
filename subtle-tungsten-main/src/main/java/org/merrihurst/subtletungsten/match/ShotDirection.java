@@ -6,6 +6,7 @@ import org.merrihurst.subtletungsten.engine.Strokeplay;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.field.Position;
 import org.merrihurst.subtletungsten.model.field.Shot;
+import org.merrihurst.subtletungsten.model.field.ShotKind;
 import org.merrihurst.subtletungsten.model.pitch.Trajectory;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
 import org.merrihurst.subtletungsten.model.players.Player;
@@ -47,8 +48,9 @@ final class ShotDirection {
         }
         int bearing = FieldViews.bearing(shot.angle(), hand);
         Position at = shot.fielder();
-        return at == null ? new MatchState.Shot(bearing, shot.reach(), shot.aerial(), region(shot.angle(), shot.reach()))
-                : new MatchState.Shot(bearing, shot.reach(), shot.aerial(), at.label(), at.name());
+        String played = shot.kind() == ShotKind.ORTHODOX ? null : shot.kind().label(shot.angle() < 0);
+        return new MatchState.Shot(bearing, shot.reach(), shot.aerial(),
+                at == null ? region(shot.angle(), shot.reach()) : at.label(), at == null ? null : at.name(), played);
     }
 
     /**

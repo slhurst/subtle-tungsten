@@ -1,5 +1,9 @@
 package org.merrihurst.subtletungsten.engine;
 
+import org.merrihurst.subtletungsten.model.field.Zone;
+import org.merrihurst.subtletungsten.model.field.ShotKind;
+import org.merrihurst.subtletungsten.model.field.Shot;
+import org.merrihurst.subtletungsten.model.Weather;
 import org.merrihurst.subtletungsten.model.Wind;
 import org.merrihurst.subtletungsten.model.ground.Boundary;
 import org.merrihurst.subtletungsten.model.field.Position;
@@ -319,10 +323,38 @@ class FieldChooserTest {
         // Bowled towards A, a right-hander's off side is towards bearing 90
         GroundEffect round = new GroundEffect(Boundary.REFERENCE, End.A);
         assertTrue(FieldChooser.towardsTheShortSide(ONE_DEEP_ON_THE_LEG_SIDE, round, new Wind(12, 90),
-                BattingHand.RIGHT, MatchType.TEST, InningsPhase.NONE).has(Position.DEEP_POINT));
+                BattingHand.RIGHT, MatchType.TEST, InningsPhase.NONE, null).has(Position.DEEP_POINT));
         for (Wind wind : List.of(Wind.CALM, new Wind(4, 90), new Wind(12, 270))) {
             assertEquals(ONE_DEEP_ON_THE_LEG_SIDE, FieldChooser.towardsTheShortSide(ONE_DEEP_ON_THE_LEG_SIDE, round,
-                    wind, BattingHand.RIGHT, MatchType.TEST, InningsPhase.NONE), wind.toString());
+                    wind, BattingHand.RIGHT, MatchType.TEST, InningsPhase.NONE, null), wind.toString());
         }
+    }
+
+    @Test
+    void theWindMovesTheOthersButNotWhoeverGuardsAgainstAnUnorthodoxShot() {
+        Innings innings = after(MatchType.TWENTY_OVER, 10);
+        Player ramper = Players.named("Ramper").batting(80).bowling(20).build();
+        int moved = 0;
+        for (Player bowler : List.of(seamer, spinner)) {
+            for (int angle : new int[]{-140, 140, 90}) {
+                ShotKind kind = bowler == seamer ? ShotKind.RAMP : ShotKind.REVERSE_SWEEP;
+                BallResult four = new BallResult(4, false, ramper, null)
+                        .withShot(new Shot(angle, 100, true, null, kind));
+                PartOver over = new PartOver(bowler, ImmutableList.of(four), ramper, innings.nextNonStriker());
+                Zone zone = Zone.at(angle);
+                Field calm = FieldChooser.choose(innings, over, MatchStage.NO_MATCH, OLD_BALL).field();
+                assertTrue(calm.count(zone, Depth.RING) + calm.count(zone, Depth.DEEP) > 0, kind + " to " + zone);
+                for (int towards = 0; towards < 360; towards += 15) {
+                    Field windy = FieldChooser.choose(innings, over, MatchStage.NO_MATCH.withWeather(
+                            Weather.NEUTRAL.withWind(new Wind(20, towards))), OLD_BALL).field();
+                    assertTrue(FieldRestrictions.check(windy, MatchType.TWENTY_OVER, innings.phase()).isEmpty());
+                    assertTrue(windy.count(zone, Depth.RING) >= calm.count(zone, Depth.RING)
+                            && windy.count(zone, Depth.DEEP) >= calm.count(zone, Depth.DEEP), kind + " to " + zone
+                            + " with the wind towards " + towards + ": " + windy + " rather than " + calm);
+                    moved += windy.equals(calm) ? 0 : 1;
+                }
+            }
+        }
+        assertTrue(moved > 0, "somebody else still goes downwind");
     }
 }

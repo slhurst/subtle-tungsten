@@ -6,7 +6,8 @@ import org.merrihurst.subtletungsten.model.pitch.Length;
 
 /**
  * Which stroke the batter played. The engine decides where a ball went, not how it was hit, so the stroke is the one
- * that would send a ball of that length there.
+ * that would send a ball of that length there, unless the batter played one of the unorthodox ones, which it records. One
+ * of those that missed the ball is drawn as any other miss is.
  */
 final class Strokes {
 
@@ -27,7 +28,12 @@ final class Strokes {
             case Scene.Caught caught when caught.edge() -> shortBall ? Stroke.BACK : Stroke.FORWARD;
             case Scene.Dropped dropped when dropped.edge() -> shortBall ? Stroke.BACK : Stroke.FORWARD;
             case Scene.Caught _, Scene.Dropped _, Scene.Boundary _, Scene.Played _, Scene.RunOut _ ->
-                    hit(shot, shortBall, spin);
+                    switch (shot.kind()) {
+                        case ORTHODOX -> hit(shot, shortBall, spin);
+                        case RAMP -> Stroke.RAMP;
+                        case REVERSE_SWEEP -> Stroke.REVERSE_SWEEP;
+                        case SWITCH_HIT -> Stroke.SWITCH_HIT;
+                    };
         };
     }
 
@@ -57,7 +63,7 @@ final class Strokes {
      */
     static boolean forward(Stroke stroke) {
         return switch (stroke) {
-            case FORWARD, DRIVE, SWEEP, LOFT -> true;
+            case FORWARD, DRIVE, SWEEP, LOFT, RAMP, REVERSE_SWEEP, SWITCH_HIT -> true;
             case BACK, CUT, PULL, LEAVE, MISS -> false;
         };
     }

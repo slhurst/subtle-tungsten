@@ -262,8 +262,16 @@ public record MatchState(long matchId, String error, boolean inningsComplete,
      * @param region  the part of the field it went to, e.g. {@code "cover"}, which allows for the striker's hand
      * @param position the name of the field {@code Position} whose fielder it went to, e.g. {@code "SECOND_SLIP"}, or
      *                {@code null} if it went to none of them
+     * @param played  the unorthodox shot it was played with, e.g. {@code "reverse sweep"}, or {@code null} for any other
      */
-    public record Shot(int bearing, int reach, boolean aerial, String region, String position) {
+    public record Shot(int bearing, int reach, boolean aerial, String region, String position, String played) {
+
+        /**
+         * An orthodox shot.
+         */
+        public Shot(int bearing, int reach, boolean aerial, String region, String position) {
+            this(bearing, reach, aerial, region, position, null);
+        }
 
         /**
          * A shot that went to nobody in the field.

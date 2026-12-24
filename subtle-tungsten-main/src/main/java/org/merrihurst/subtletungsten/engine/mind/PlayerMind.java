@@ -6,6 +6,7 @@ import org.merrihurst.subtletungsten.engine.FieldReader;
 import org.merrihurst.subtletungsten.engine.SetUpReader;
 import org.merrihurst.subtletungsten.engine.StrikeFarming;
 import org.merrihurst.subtletungsten.engine.TargetChooser;
+import org.merrihurst.subtletungsten.engine.UnorthodoxShots;
 import org.merrihurst.subtletungsten.engine.VariationReader;
 import org.merrihurst.subtletungsten.engine.ball.BatterState;
 import org.merrihurst.subtletungsten.engine.ball.BowlerCraft;
@@ -24,6 +25,7 @@ import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.OptionalInt;
@@ -232,6 +234,16 @@ public final class PlayerMind {
     public FieldReading read(Field field, Field standard, MatchType matchType, int bowlerMph) {
         return FieldReader.read(field, standard, matchType, instruction, batterState.ballsFaced(),
                 player.battingAttributes(), bowlerMph);
+    }
+
+    /**
+     * Whether the player, as the batter, fancies a ramp, a reverse sweep or a switch hit at this ball, which is their
+     * own decision within what they've been told (see {@link UnorthodoxShots}).
+     *
+     * @return the shots they may play, with how likely each is, or none to play an orthodox one
+     */
+    public List<UnorthodoxShots.Option> improvise(UnorthodoxShots.Ball ball) {
+        return UnorthodoxShots.options(ball, player.battingAttributes(), instruction, batterState.ballsFaced());
     }
 
     /**

@@ -4,6 +4,7 @@ import org.merrihurst.subtletungsten.engine.ball.CatchingWeights;
 import org.merrihurst.subtletungsten.engine.ball.FieldEffect;
 import org.merrihurst.subtletungsten.engine.ball.GroundEffect;
 import org.merrihurst.subtletungsten.engine.ball.ShotZones;
+import org.merrihurst.subtletungsten.engine.ball.UnorthodoxOdds;
 import org.merrihurst.subtletungsten.engine.ball.WindOdds;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.MissedChance;
@@ -12,6 +13,7 @@ import org.merrihurst.subtletungsten.model.Wind;
 import org.merrihurst.subtletungsten.model.field.Depth;
 import org.merrihurst.subtletungsten.model.field.Field;
 import org.merrihurst.subtletungsten.model.field.Position;
+import org.merrihurst.subtletungsten.model.field.ShotKind;
 import org.merrihurst.subtletungsten.model.field.Zone;
 import org.merrihurst.subtletungsten.model.pitch.Trajectory;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
@@ -124,16 +126,20 @@ public final class Fielding {
      */
     BallResult field(BallResult ball, Team bowlingTeam, Player bowler, FieldEffect effect, Trajectory trajectory,
                      Zone towards, GroundEffect ground, double errors) {
-        return field(ball, bowlingTeam, bowler, effect, trajectory, towards, ground, errors, Wind.CALM);
+        return field(ball, bowlingTeam, bowler, effect, trajectory, towards, ShotKind.ORTHODOX, ground, errors,
+                Wind.CALM);
     }
 
     /**
-     * As {@link #field(BallResult, Team, Player, FieldEffect, Trajectory, Zone, GroundEffect, double)}, in a wind, which
-     * gives the fielders in the deep more catches from shots into it and fewer from those with it, and makes theirs a
-     * little harder to hold (see {@link WindOdds}). A calm changes nothing.
+     * As {@link #field(BallResult, Team, Player, FieldEffect, Trajectory, Zone, GroundEffect, double)}, off a shot that
+     * may not be an orthodox one and in a wind, which gives the fielders in the deep more catches from shots into it and
+     * fewer from those with it, and makes theirs a little harder to hold (see {@link WindOdds}). A calm changes nothing.
+     *
+     * @param shot the shot the batter played, as a mistimed ramp or reverse sweep doesn't go where the ball's line and
+     *             length would send it
      */
     BallResult field(BallResult ball, Team bowlingTeam, Player bowler, FieldEffect effect, Trajectory trajectory,
-                     Zone towards, GroundEffect ground, double errors, Wind wind) {
+                     Zone towards, ShotKind shot, GroundEffect ground, double errors, Wind wind) {
         if (bowlingTeam == null || !ball.wicket() || ball.wicketType() == null || !ball.wicketType().fielderRequired) {
             return ball;
         }
@@ -151,7 +157,7 @@ public final class Fielding {
             rating = keeper.fielding().keeping();
         } else if (effect instanceof FieldEffect.Placed(Field field)) {
             FieldPlacement placement = FieldPlacement.of(field, bowlingTeam, bowler);
-            fielder = inTheField(random, ball, placement, bowlingTeam, bowler, trajectory, towards,
+            fielder = inTheField(random, ball, placement, bowlingTeam, bowler, trajectory, towards, shot,
                     deepCatches(ground, wind, ball));
             rating = catching(placement, fielder);
             if (placement.positionOf(fielder).map(at -> at.depth() == Depth.DEEP).orElse(false)) {
@@ -201,7 +207,7 @@ public final class Fielding {
      */
     private static Player inTheField(RandomGenerator random, BallResult ball, FieldPlacement placement,
                                      Team bowlingTeam, Player bowler, Trajectory trajectory, Zone towards,
-                                     ToDoubleFunction<Zone> deepCatches) {
+                                     ShotKind shot, ToDoubleFunction<Zone> deepCatches) {
         if (ball.wicketType() != WicketType.CAUGHT) {
             // Whoever stands in the ring or the deep where it was hit, as close catchers are left out either way
             List<Player> there = towards == null ? List.of() : Strokeplay.in(placement, towards).stream()
@@ -217,7 +223,8 @@ public final class Fielding {
         if (random.nextInt(CatchingWeights.CAUGHT_AND_BOWLED_ONE_IN) == 0) {
             return bowler;
         }
-        int[] shots = ShotZones.shots(trajectory, ball.batter().battingAttributes().hand(),
+        int[] shots = shot != ShotKind.ORTHODOX ? UnorthodoxOdds.mishits(shot)
+                : ShotZones.shots(trajectory, ball.batter().battingAttributes().hand(),
                 bowler.bowlingAttributes().speedInMph());
         List<Position> positions = List.copyOf(placement.players().keySet());
         // With nobody but close catchers where it was aimed, it's caught as if it hadn't been aimed

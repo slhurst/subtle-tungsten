@@ -109,7 +109,7 @@ function drawGround(balls) {
     var last = balls[balls.length - 1];
     showField(last.field, last.shot && last.shot.position);
     document.getElementById("groundCaption").textContent = (last.over - 1) + "." + last.ball + " " + last.batter + ": "
-            + describeOutcome(last) + (last.shot ? " (" + last.shot.region + ")" : "");
+            + describeOutcome(last) + (last.shot ? " (" + (last.shot.played ? last.shot.played + ", " : "") + last.shot.region + ")" : "");
 }
 
 // Shows or hides the picture, leaving the line in words under it either way

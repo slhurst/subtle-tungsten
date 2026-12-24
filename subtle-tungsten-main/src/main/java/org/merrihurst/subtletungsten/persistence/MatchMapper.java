@@ -23,6 +23,7 @@ import org.merrihurst.subtletungsten.model.field.Field;
 import org.merrihurst.subtletungsten.model.field.FieldChange;
 import org.merrihurst.subtletungsten.model.field.FieldSetting;
 import org.merrihurst.subtletungsten.model.field.Shot;
+import org.merrihurst.subtletungsten.model.field.ShotKind;
 import org.merrihurst.subtletungsten.model.ground.Boundary;
 import org.merrihurst.subtletungsten.model.ground.MatchGround;
 import org.merrihurst.subtletungsten.model.pitch.PitchArea;
@@ -125,34 +126,33 @@ public final class MatchMapper {
     private static final RulebookCaptain COMPUTER = new RulebookCaptain();
 
     /**
-     * The version of the format that's written, to be stored alongside the JSON. It, {@link #WITHOUT_WIND},
-     * {@link #WITHOUT_ROLLERS},
-     * {@link #WITHOUT_DAY_NIGHT},
-     * {@link #WITHOUT_RARE_LAWS},
-     * {@link #WITHOUT_BAD_LIGHT},
-     * {@link #WITHOUT_TIE_BREAK},
-     * {@link #WITHOUT_VARIATIONS},
-     * {@link #WITHOUT_BOWLING_DETAIL},
-     * {@link #WITHOUT_PREFERENCES},
-     * {@link #WITHOUT_NEW_BALLS},
-     * {@link #WITHOUT_DIFFICULTY}, {@link #WITHOUT_HISTORY}, {@link #WITHOUT_CAPTAINS},
-     * {@link #WITHOUT_CONFIDENCE},
+     * The version of the format that's written, to be stored alongside the JSON. It, {@link #WITHOUT_SHOT_KINDS},
+     * {@link #WITHOUT_WIND}, {@link #WITHOUT_ROLLERS}, {@link #WITHOUT_DAY_NIGHT}, {@link #WITHOUT_RARE_LAWS},
+     * {@link #WITHOUT_BAD_LIGHT}, {@link #WITHOUT_TIE_BREAK}, {@link #WITHOUT_VARIATIONS},
+     * {@link #WITHOUT_BOWLING_DETAIL}, {@link #WITHOUT_PREFERENCES}, {@link #WITHOUT_NEW_BALLS},
+     * {@link #WITHOUT_DIFFICULTY}, {@link #WITHOUT_HISTORY}, {@link #WITHOUT_CAPTAINS}, {@link #WITHOUT_CONFIDENCE},
      * {@link #WITHOUT_FUMBLES}, {@link #WITHOUT_RETIREMENTS}, {@link #WITHOUT_FINER}, {@link #WITHOUT_CATEGORY},
      * {@link #WITHOUT_NERVES} and {@link #WITHOUT_GROUND} are the only versions read: a match saved in any other is
      * refused.
      */
-    public static final int FORMAT_VERSION = 34;
+    public static final int FORMAT_VERSION = 35;
+
+    /**
+     * The version before batters played ramps, reverse sweeps and switch hits, whose shots are read as orthodox, as every
+     * one then was. It and every older version have ball rows whose shot lacks its kind.
+     */
+    static final int WITHOUT_SHOT_KINDS = 34;
 
     /**
      * The version before the wind counted, whose matches are read as played in a calm, as every match then was. Its
-     * innings and over rows are as the current version's.
+     * innings and over rows are as {@link #WITHOUT_SHOT_KINDS}'s.
      */
     static final int WITHOUT_WIND = 33;
 
     /**
      * The version before a side batting in a multi-day match chose a roller, whose innings are read as ones it isn't
-     * asked for one in, so an innings in progress plays on as it would have. Its over rows are as the current
-     * version's.
+     * asked for one in, so an innings in progress plays on as it would have. Its over rows are as
+     * {@link #WITHOUT_SHOT_KINDS}'s.
      */
     static final int WITHOUT_ROLLERS = 32;
 
@@ -341,9 +341,11 @@ public final class MatchMapper {
      */
     public static Match decode(StoredMatch stored) {
         MatchRow match = switch (stored.formatVersion()) {
-            case FORMAT_VERSION -> JSON.readValue(stored.json(), MatchRow.class);
-            case WITHOUT_WIND, WITHOUT_ROLLERS, WITHOUT_DAY_NIGHT, WITHOUT_RARE_LAWS, WITHOUT_BAD_LIGHT, WITHOUT_TIE_BREAK,
-                 WITHOUT_VARIATIONS, WITHOUT_BOWLING_DETAIL, WITHOUT_PREFERENCES, WITHOUT_NEW_BALLS, WITHOUT_DIFFICULTY, WITHOUT_HISTORY, WITHOUT_CAPTAINS,
+            // The kind of shot is in the innings and over rows, so the match row is the same without it
+            case FORMAT_VERSION, WITHOUT_SHOT_KINDS -> JSON.readValue(stored.json(), MatchRow.class);
+            case WITHOUT_WIND, WITHOUT_ROLLERS, WITHOUT_DAY_NIGHT, WITHOUT_RARE_LAWS, WITHOUT_BAD_LIGHT,
+                 WITHOUT_TIE_BREAK, WITHOUT_VARIATIONS, WITHOUT_BOWLING_DETAIL, WITHOUT_PREFERENCES,
+                 WITHOUT_NEW_BALLS, WITHOUT_DIFFICULTY, WITHOUT_HISTORY, WITHOUT_CAPTAINS,
                  WITHOUT_CONFIDENCE, WITHOUT_FUMBLES, WITHOUT_RETIREMENTS, WITHOUT_FINER, WITHOUT_CATEGORY,
                  WITHOUT_NERVES, WITHOUT_GROUND ->
                     upgraded(stored.json(), stored.formatVersion());
@@ -355,10 +357,10 @@ public final class MatchMapper {
             if (storedInnings.json() == null) {
                 throw new IllegalArgumentException("Innings " + storedInnings.index() + " has overs but no row");
             }
-            // Innings and over rows saved in WITHOUT_RARE_LAWS or earlier lack the rare call, and by their version maybe
-            // more, and innings rows saved in WITHOUT_ROLLERS or earlier the rollers, so they're filled in with what that
-            // version lacked. Other versions changed only the match row
-            boolean old = stored.formatVersion() <= WITHOUT_ROLLERS;
+            // Innings and over rows saved in WITHOUT_SHOT_KINDS or earlier lack the kind of shot, and by their version
+            // maybe more, such as the rare call or the rollers, so they're filled in with what that version lacked.
+            // Other versions changed only the match row
+            boolean old = stored.formatVersion() <= WITHOUT_SHOT_KINDS;
             InningsRow innings = old ? JSON.treeToValue(upgradedInnings(storedInnings.json(), stored.formatVersion()),
                     InningsRow.class) : JSON.readValue(storedInnings.json(), InningsRow.class);
             List<SavedOver> overs = new ArrayList<>();
@@ -381,8 +383,8 @@ public final class MatchMapper {
 
     /**
      * Gives each ball of a row saved in an older version what it lacks: a retirement, if it was saved before batters
-     * retired hurt, a fumble, if before fielders fumbled, a variation, if before bowlers had them, and a rare call,
-     * each of which is none.
+     * retired hurt, a fumble, if before fielders fumbled, a variation, if before bowlers had them, a rare call, if
+     * before the umpires made any, and a shot's kind, if before any was unorthodox, each of which is none.
      *
      * @param within the field holding the balls' over, or {@code null} if the row is the over
      * @return the row, as the current version would have written it
@@ -402,8 +404,12 @@ public final class MatchMapper {
                             }
                         }
                     }
-                    if (formatVersion <= WITHOUT_VARIATIONS && saved.get("trajectory") instanceof ObjectNode trajectory) {
+                    if (formatVersion <= WITHOUT_VARIATIONS
+                            && saved.get("trajectory") instanceof ObjectNode trajectory) {
                         trajectory.putNull("variation");
+                    }
+                    if (formatVersion <= WITHOUT_SHOT_KINDS && saved.get("shot") instanceof ObjectNode shot) {
+                        shot.putNull("kind");
                     }
                 }
             });
@@ -787,11 +793,13 @@ public final class MatchMapper {
     }
 
     private static SavedShot saved(Shot shot) {
-        return shot == null ? null : new SavedShot(shot.angle(), shot.reach(), shot.aerial(), shot.fielder());
+        return shot == null ? null : new SavedShot(shot.angle(), shot.reach(), shot.aerial(), shot.fielder(),
+                shot.kind() == ShotKind.ORTHODOX ? null : shot.kind());
     }
 
     private static Shot shot(SavedShot saved) {
-        return saved == null ? null : new Shot(saved.angle(), saved.reach(), saved.aerial(), saved.fielder());
+        return saved == null ? null : new Shot(saved.angle(), saved.reach(), saved.aerial(), saved.fielder(),
+                saved.kind() == null ? ShotKind.ORTHODOX : saved.kind());
     }
 
     private static SavedTrajectory saved(Trajectory trajectory) {
