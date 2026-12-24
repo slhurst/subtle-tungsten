@@ -30,10 +30,14 @@ import org.merrihurst.subtletungsten.model.players.Player;
  *                       didn't. It's never a wicket or an appeal too
  * @param fumble         the fielder's error that gave away some of the runs, or {@code null} if there wasn't one. It's
  *                       only ever off the bat, so never on a wicket, an appeal, a missed chance or an extra
+ * @param rareCall       the short run or penalty the umpires signalled, or {@code null} if, as nearly always, there was
+ *                       none. Penalty runs to the batting side are in {@code runs}; those to the fielding side aren't.
+ *                       It never comes with a wicket, an appeal, a missed chance, an extra or a fumble
  */
 public record BallResult(int runs, boolean wicket, Player batter, WicketType wicketType, Player fielder, Extra extra,
                          Player nonStriker, boolean nonStrikerOut, MissedChance missed, Appeal appeal,
-                         Trajectory trajectory, Shot shot, RetiredHurt retired, Fumble fumble) {
+                         Trajectory trajectory, Shot shot, RetiredHurt retired, Fumble fumble,
+                         RareCall rareCall) {
 
     public BallResult {
         if (nonStrikerOut && wicketType != WicketType.RUN_OUT) {
@@ -52,6 +56,27 @@ public record BallResult(int runs, boolean wicket, Player batter, WicketType wic
         if (fumble != null && (wicket || appeal != null || missed != null || extra != null || fumble.runs() > runs)) {
             throw new IllegalArgumentException("A fumble gives away runs off the bat, and only some of the ball's");
         }
+        if (rareCall != null) {
+            checkRareCall(rareCall, runs, wicket || appeal != null || missed != null || extra != null || fumble != null);
+        }
+    }
+
+    private static void checkRareCall(RareCall call, int runs, boolean anythingElse) {
+        // Only a ball run on can have a run short, and the penalties are kept to balls with no other runs
+        boolean possible = call == RareCall.SHORT_RUN ? runs >= 1 : runs == call.toBattingSide();
+        if (anythingElse || !possible) {
+            throw new IllegalArgumentException(call + " can't be called on a ball like this");
+        }
+    }
+
+    /**
+     * A ball the umpires called nothing rare on.
+     */
+    public BallResult(int runs, boolean wicket, Player batter, WicketType wicketType, Player fielder, Extra extra,
+                      Player nonStriker, boolean nonStrikerOut, MissedChance missed, Appeal appeal,
+                      Trajectory trajectory, Shot shot, RetiredHurt retired, Fumble fumble) {
+        this(runs, wicket, batter, wicketType, fielder, extra, nonStriker, nonStrikerOut, missed, appeal, trajectory,
+                shot, retired, fumble, null);
     }
 
     /**
@@ -152,12 +177,12 @@ public record BallResult(int runs, boolean wicket, Player batter, WicketType wic
 
     public BallResult withFielder(Player fielder) {
         return new BallResult(runs, wicket, batter, wicketType, fielder, extra, nonStriker, nonStrikerOut, missed,
-                appeal, trajectory, shot, retired, fumble);
+                appeal, trajectory, shot, retired, fumble, rareCall);
     }
 
     public BallResult withNonStriker(Player nonStriker) {
         return new BallResult(runs, wicket, batter, wicketType, fielder, extra, nonStriker, nonStrikerOut, missed,
-                appeal, trajectory, shot, retired, fumble);
+                appeal, trajectory, shot, retired, fumble, rareCall);
     }
 
     /**
@@ -171,12 +196,12 @@ public record BallResult(int runs, boolean wicket, Player batter, WicketType wic
 
     public BallResult withTrajectory(Trajectory trajectory) {
         return new BallResult(runs, wicket, batter, wicketType, fielder, extra, nonStriker, nonStrikerOut, missed,
-                appeal, trajectory, shot, retired, fumble);
+                appeal, trajectory, shot, retired, fumble, rareCall);
     }
 
     public BallResult withShot(Shot shot) {
         return new BallResult(runs, wicket, batter, wicketType, fielder, extra, nonStriker, nonStrikerOut, missed,
-                appeal, trajectory, shot, retired, fumble);
+                appeal, trajectory, shot, retired, fumble, rareCall);
     }
 
     /**
@@ -184,7 +209,7 @@ public record BallResult(int runs, boolean wicket, Player batter, WicketType wic
      */
     public BallResult withRetired(RetiredHurt retired) {
         return new BallResult(runs, wicket, batter, wicketType, fielder, extra, nonStriker, nonStrikerOut, missed,
-                appeal, trajectory, shot, retired, fumble);
+                appeal, trajectory, shot, retired, fumble, rareCall);
     }
 
     /**
@@ -192,7 +217,32 @@ public record BallResult(int runs, boolean wicket, Player batter, WicketType wic
      */
     public BallResult withFumble(Fumble fumble) {
         return new BallResult(runs + fumble.runs(), wicket, batter, wicketType, fielder, extra, nonStriker,
-                nonStrikerOut, missed, appeal, trajectory, shot, retired, fumble);
+                nonStrikerOut, missed, appeal, trajectory, shot, retired, fumble, rareCall);
+    }
+
+    /**
+     * @return the ball as the call leaves it: a run fewer for a short run, and none of its own with a penalty, whose
+     * runs are added if they're the batting side's
+     */
+    public BallResult withRareCall(RareCall call) {
+        int left = call == RareCall.SHORT_RUN ? runs - 1 : call.toBattingSide();
+        return new BallResult(left, wicket, batter, wicketType, fielder, extra, nonStriker, nonStrikerOut, missed,
+                appeal, trajectory, shot, retired, fumble, call);
+    }
+
+    /**
+     * @return whether the batters ran one more than counted, as one of them turned short
+     */
+    public boolean ranShort() {
+        return rareCall == RareCall.SHORT_RUN;
+    }
+
+    /**
+     * @return the penalty runs the batting side was given, which are in {@link #runs()} but came off neither the bat
+     * nor the bowler
+     */
+    public int penaltyRuns() {
+        return rareCall == null ? 0 : rareCall.toBattingSide();
     }
 
     /**
@@ -250,11 +300,11 @@ public record BallResult(int runs, boolean wicket, Player batter, WicketType wic
 
     /**
      * @return the runs credited to the batter: all of them off the bat, those beyond the penalty off a no-ball, and
-     * none from a wide, bye or leg-bye
+     * none from a wide, bye, leg-bye or penalty
      */
     public int batterRuns() {
         if (extra == null) {
-            return runs;
+            return runs - penaltyRuns();
         }
         return extra == Extra.NO_BALL ? runs - 1 : 0;
     }
@@ -267,17 +317,18 @@ public record BallResult(int runs, boolean wicket, Player batter, WicketType wic
     }
 
     /**
-     * @return the runs charged to the bowler: everything but byes and leg-byes, which aren't the bowler's fault
+     * @return the runs charged to the bowler: everything but byes, leg-byes and penalty runs, which aren't the
+     * bowler's fault
      */
     public int bowlerRuns() {
-        return extra == null || extra.rebowled() ? runs : 0;
+        return extra == null || extra.rebowled() ? runs - penaltyRuns() : 0;
     }
 
     /**
-     * @return the runs the batters ran, or scored as a boundary, leaving out the penalty for a wide or no-ball; when
-     * odd, the batters have changed ends
+     * @return the runs the batters ran, or scored as a boundary, leaving out any penalty and counting a run that was
+     * short; when odd, the batters have changed ends
      */
     public int runsRun() {
-        return extra != null && extra.rebowled() ? runs - 1 : runs;
+        return (extra != null && extra.rebowled() ? runs - 1 : runs) - penaltyRuns() + (ranShort() ? 1 : 0);
     }
 }

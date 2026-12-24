@@ -74,7 +74,7 @@ final class MatchSituation {
     private static int runsNeeded(Match match, Team chasing, Team defending) {
         Innings latest = match.getLatestInnings();
         if (!match.type().isMultiDay() && latest.getStatus() == InningsStatus.COMPLETE && match.isFinalInningsNext()) {
-            return match.target();
+            return match.target() - match.penaltiesOwedTo(chasing);
         }
         if (latest.getBattingTeam().equals(chasing) && latest.getStatus() != InningsStatus.COMPLETE
                 && latest.getRunsToWin() != null) {

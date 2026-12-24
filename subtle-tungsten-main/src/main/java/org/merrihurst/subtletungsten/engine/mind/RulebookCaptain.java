@@ -7,6 +7,7 @@ import org.merrihurst.subtletungsten.engine.BattingOrderCaptain;
 import org.merrihurst.subtletungsten.engine.ConcussionReplacement;
 import org.merrihurst.subtletungsten.engine.DeclarationRule;
 import org.merrihurst.subtletungsten.engine.FieldChooser;
+import org.merrihurst.subtletungsten.engine.ForfeitureRule;
 import org.merrihurst.subtletungsten.engine.MatchStage;
 import org.merrihurst.subtletungsten.engine.NewBallRule;
 import org.merrihurst.subtletungsten.engine.ReviewRule;
@@ -227,6 +228,20 @@ public class RulebookCaptain implements Captain {
                 () -> battingTeam.captain() != null && Captaincy.lapses(battingTeam, Captaincy.Call.DECLARATION,
                         Captaincy.collapsing(overs), Captaincy.situation(battingTeam, bowlingTeam, overs)),
                 () -> Captaincy.situation(battingTeam, bowlingTeam, overs));
+    }
+
+    /**
+     * Forfeits by {@link ForfeitureRule}. A captain who misses the call bats, and can still declare after an over.
+     */
+    @Override
+    public boolean forfeits(Match match, Team side) {
+        if (!ForfeitureRule.shouldForfeit(match, side)) {
+            return false;
+        }
+        Team other = side.equals(match.playerTeam()) ? match.opposingTeam() : match.playerTeam();
+        LongSupplier situation = () -> Captaincy.situation(side, other, List.of());
+        return !misses(side, Captaincy.Call.DECLARATION, () -> side.captain() != null
+                && Captaincy.lapses(side, Captaincy.Call.DECLARATION, false, situation.getAsLong()), situation);
     }
 
     @Override

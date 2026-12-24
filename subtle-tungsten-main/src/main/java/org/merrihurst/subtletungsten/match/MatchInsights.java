@@ -49,7 +49,7 @@ final class MatchInsights {
         List<MatchInsight.FallOfWicket> fallen = new ArrayList<>();
         // The balls since the last wicket
         List<BallResult> stand = new ArrayList<>();
-        int runs = 0;
+        int runs = innings.getOpeningPenalties();
         int legalBalls = 0;
         for (Bowled over : overs) {
             for (BallResult ball : over.balls()) {
@@ -79,7 +79,7 @@ final class MatchInsights {
         for (Innings each : match.inningses()) {
             Team team = each.getBattingTeam();
             progress.add(new MatchInsight.InningsProgress(team.name(), !team.equals(match.playerTeam()),
-                    batted.contains(team), points(overs(each))));
+                    batted.contains(team), points(each)));
             batted.add(team);
         }
 
@@ -152,12 +152,12 @@ final class MatchInsights {
                 batters);
     }
 
-    private static List<MatchInsight.Point> points(List<Bowled> overs) {
+    private static List<MatchInsight.Point> points(Innings innings) {
         List<MatchInsight.Point> points = new ArrayList<>();
         int balls = 0;
-        int runs = 0;
+        int runs = innings.getOpeningPenalties();
         int wickets = 0;
-        for (Bowled over : overs) {
+        for (Bowled over : overs(innings)) {
             int overRuns = runs(over.balls());
             int overWickets = wickets(over.balls());
             balls += Over.legalBalls(over.balls());

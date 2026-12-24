@@ -557,7 +557,8 @@ details.st-more > summary:hover {
 .commentary-callout[data-kind=REVIEW],
 .commentary-callout[data-kind=FREE_HIT],
 .commentary-callout[data-kind=INJURY],
-.commentary-callout[data-kind=OVER_RATE] {
+.commentary-callout[data-kind=OVER_RATE],
+.commentary-callout[data-kind=UMPIRE] {
     border-left-color: var(--bs-warning);
 }
 

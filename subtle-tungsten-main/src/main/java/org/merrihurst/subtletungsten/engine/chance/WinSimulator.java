@@ -4,12 +4,14 @@ import com.google.common.collect.ImmutableList;
 import org.merrihurst.subtletungsten.engine.DeclarationRule;
 import org.merrihurst.subtletungsten.engine.Delivering;
 import org.merrihurst.subtletungsten.engine.Fielding;
+import org.merrihurst.subtletungsten.engine.ForfeitureRule;
 import org.merrihurst.subtletungsten.engine.Fumbling;
 import org.merrihurst.subtletungsten.engine.InningsCalculator;
 import org.merrihurst.subtletungsten.engine.Knocks;
 import org.merrihurst.subtletungsten.engine.MatchStage;
 import org.merrihurst.subtletungsten.engine.OverCalculator;
 import org.merrihurst.subtletungsten.engine.PitchInPlay;
+import org.merrihurst.subtletungsten.engine.RareLaws;
 import org.merrihurst.subtletungsten.engine.Strokeplay;
 import org.merrihurst.subtletungsten.engine.Umpiring;
 import org.merrihurst.subtletungsten.engine.Workload;
@@ -147,11 +149,17 @@ public final class WinSimulator {
                     DeclarationRule.forNextInnings(from.beforeLatestInnings(), latest.getBattingTeam()));
             match = from.beforeLatestInnings().withInnings(own);
         }
-        InningsCalculator calculator = new InningsCalculator(new OverCalculator(
-                new AttributeBasedBallCalculator(random.nextInt()), Fielding.seeded(random.split()),
-                Umpiring.seeded(random.split()), Delivering.seeded(random.split()),
-                Strokeplay.seeded(random.split()), Knocks.seeded(random.split()),
-                Fumbling.forMatch(random.nextInt())));
+        AttributeBasedBallCalculator balls = new AttributeBasedBallCalculator(random.nextInt());
+        Fielding fielding = Fielding.seeded(random.split());
+        Umpiring umpiring = Umpiring.seeded(random.split());
+        Delivering delivering = Delivering.seeded(random.split());
+        Strokeplay strokeplay = Strokeplay.seeded(random.split());
+        Knocks knocks = Knocks.seeded(random.split());
+        // Each salts it, so they share one draw and still draw apart
+        int calls = random.nextInt();
+        InningsCalculator calculator = new InningsCalculator(new OverCalculator(balls, fielding, umpiring, delivering,
+                strokeplay, knocks,
+                Fumbling.forMatch(calls), RareLaws.forMatch(calls)));
         RulebookCaptain captain = RulebookCaptain.followingTheInnings();
         MatchMinds.Following minds = new MatchMinds.Following();
         PitchWear.Tracker wear = new PitchWear.Tracker(match.surface());
@@ -208,7 +216,7 @@ public final class WinSimulator {
         Team bowling = match.asItStands(batting.equals(match.playerTeam()) ? match.opposingTeam()
                 : match.playerTeam());
         Innings innings = new Innings(bowling, batting, DeclarationRule.forNextInnings(match, batting), match.type())
-                .withSubstitutes(match.reservesLeft(bowling));
+                .withSubstitutes(match.reservesLeft(bowling)).comingAfter(match);
         // As the match's own next innings would be: anyone hurt earlier bowls no more, and is fielded for
         match.injured().stream().filter(bowling.players()::contains).forEach(innings::injure);
         if (match.isFinalInningsNext()) {
@@ -216,6 +224,9 @@ public final class WinSimulator {
                     : match.target());
         }
         innings.setMaxOvers(match.maxOversForNextInnings());
+        if (ForfeitureRule.shouldForfeit(match, batting)) {
+            innings.forfeit();
+        }
         return innings;
     }
 }

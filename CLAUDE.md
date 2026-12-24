@@ -62,6 +62,11 @@ ball calculator profiles.
 - A career remembers who has got whom out in the user's side's matches (`league.cricket.records.Matchups`), which a match
   is given as `MatchFitness.history`: the bowler chooser (through `MatchStage`) and a bowler's mind go by it, and no
   ball's odds do. `docs/head-to-head.md` has the design.
+- `engine.RareLaws` calls short runs and penalty runs (`BallResult.rareCall`), and a side may forfeit an innings, which is a
+  declaration before a ball is bowled (`Innings.isForfeited`, `Match.canForfeit`, `ForfeitureRule`). A side given penalty
+  runs before it bats opens its innings with them, so a total added up from the balls starts at
+  `Innings.getOpeningPenalties`, and a new innings of a match needs `Innings.comingAfter`. `docs/rare-laws.md` has the
+  design.
 - `engine.moment` decides which balls are worth stopping for: `MomentRule` gives each ball of an innings a
   `Moment` (kind and weight) or none, from the scorecard alone, and `MomentThreshold` is the user's setting its
   weights are tuned against. `InningsView` puts it on each `MatchState.Ball`, and `atmosphere.js` takes the flourish
@@ -242,6 +247,8 @@ ball calculator profiles.
     (`Fumbling.forMatch`), so the simulator and a career's fixture fumble alike. The neutral mode plays with the
     fielders, keeper and umpire as calibrated (`InTheField.AS_CALIBRATED`), which draws nothing more and changes no
     chance; a test's `OverCalculator` never fumbles unless it's given a `Fumbling`.
+  - Short runs and penalty runs come from `RareLaws`, seeded from the match's seed alone as `Fumbling` is. The batch
+    simulator has none in either mode.
   - Minds (`engine.mind`) never draw from the ball calculator's stream. A mind that needs chance gets its own
     generator, split from the form's like `Fielding`'s.
 - **Simulating fast.** The app works out the pitch's wear, the minds and the bowlers' tiredness from the whole match

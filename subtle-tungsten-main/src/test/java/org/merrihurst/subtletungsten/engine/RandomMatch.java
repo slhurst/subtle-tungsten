@@ -66,7 +66,9 @@ public final class RandomMatch {
         this.landed = random.nextInt(4) == 0;
         this.overs = new OverCalculator(balls(), Fielding.seeded(random.split()), Umpiring.seeded(random.split()),
                 Delivering.seeded(random.split()),
-                Strokeplay.seeded(random.split()), Knocks.seeded(random.split()), Fumbling.seeded(random.split()));
+                Strokeplay.seeded(random.split()), Knocks.seeded(random.split()), Fumbling.seeded(random.split()),
+                // Often enough to see them all, as in life hardly any of these matches would have one
+                RareLaws.seeded(random.split(), pick(0, 50, 500)));
         this.match = start(seed);
     }
 
@@ -178,13 +180,16 @@ public final class RandomMatch {
                 : random.nextBoolean() ? match.playerTeam() : match.opposingTeam());
         Team bowling = match.asItStands(
                 batting.equals(match.playerTeam()) ? match.opposingTeam() : match.playerTeam());
-        Innings innings = new Innings(bowling, batting, _ -> false, match.type());
+        Innings innings = new Innings(bowling, batting, _ -> false, match.type()).comingAfter(match);
         if (match.isFinalInningsNext()) {
             innings.setRunsToWin(match.type().isMultiDay()
                     ? match.runsFor(bowling) - match.runsFor(batting) + 1 : match.target());
         }
         innings.setMaxOvers(match.maxOversForNextInnings());
         match.injured().stream().filter(bowling.players()::contains).forEach(innings::injure);
+        if (match.canForfeit(batting) && random.nextInt(4) == 0) {
+            innings.forfeit();
+        }
         match = match.withInnings(innings);
     }
 

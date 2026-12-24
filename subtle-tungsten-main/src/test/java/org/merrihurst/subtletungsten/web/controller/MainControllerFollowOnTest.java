@@ -1,5 +1,7 @@
 package org.merrihurst.subtletungsten.web.controller;
 
+import org.merrihurst.subtletungsten.model.Toss;
+import com.samskivert.mustache.Mustache;
 import org.merrihurst.subtletungsten.engine.mind.RulebookCaptain;
 import org.merrihurst.subtletungsten.model.BreakInPlay;
 import org.merrihurst.subtletungsten.model.Stoppage;
@@ -23,9 +25,12 @@ import org.merrihurst.subtletungsten.persistence.MatchStore;
 import org.merrihurst.subtletungsten.repository.MatchRepository;
 import org.merrihurst.subtletungsten.web.ClientSession;
 
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -144,5 +149,70 @@ class MainControllerFollowOnTest {
 
         assertEquals("endMatch", controller.afterInnings(id, client, false, model).getViewName());
         assertEquals("Time ran out after 5 days. The weather cost 350 overs.", model.get("detail"));
+    }
+
+    @Test
+    void theUsersSideIsOfferedToForfeitWithWhatItWouldDo() {
+        String consequence = consequence(afterFirstInningses(you, 300, 250));
+        assertTrue(consequence.matches("Them will need 51 to win, with at most \\d+ overs left in the match\\."), consequence);
+        assertNull(afterFirstInningses(them, 300, 250).get("forfeit"), "Them bat next");
+        assertNull(afterFirstInningses(you, 250, 300).get("forfeit"), "it would concede the match");
+    }
+
+    private static String consequence(Map<String, Object> model) {
+        return ((AfterInningsPage.Forfeit) model.get("forfeit")).consequence();
+    }
+
+    private Map<String, Object> afterTheirFirst(int runs) {
+        long id = matchRepository.createMatch(client, you, them, MatchType.TEST).id();
+        matchRepository.update(client, id, match -> match.withInnings(
+                InningsFixtures.innings(them, you, MatchType.TEST).runs(runs).wickets(10).build()));
+        Map<String, Object> model = new HashMap<>();
+        controller.afterInnings(id, client, false, model);
+        return model;
+    }
+
+    @Test
+    void forfeitingTheFirstInningsWarnsOfTheFollowOn() {
+        assertEquals("Them will lead by 300, so your side will have to follow on.", consequence(afterTheirFirst(300)));
+        assertEquals("Them will bat again at once, leading by 150.", consequence(afterTheirFirst(150)));
+    }
+
+    @Test
+    void forfeitingGoesBackToThePageBetweenInnings() {
+        long id = matchRepository.createMatch(client, you, them, MatchType.TEST).id();
+        MatchSetup setup = new MatchSetup(service, matchRepository, new CoinToss());
+        setup.toss(client, id, Toss.Coin.HEADS);
+        matchRepository.update(client, id, match -> match
+                .withInnings(InningsFixtures.innings(you, them, MatchType.TEST).runs(300).wickets(10).build())
+                .withInnings(InningsFixtures.innings(them, you, MatchType.TEST).runs(250).wickets(10).build()));
+        setup.forfeit(client, id);
+        Map<String, Object> model = new HashMap<>();
+
+        assertEquals("betweenInnings", controller.afterInnings(id, client, false, model).getViewName());
+
+        assertEquals("forfeited", model.get("latestScore"));
+        assertNull(model.get("forfeit"));
+        String page = render(model);
+        assertTrue(page.contains("Innings forfeited"), page);
+        assertFalse(page.contains("0/0"), page);
+        assertFalse(page.contains("forfeitDialog"), page);
+        assertEquals(51, ((AfterInningsPage.Target) model.get("target")).runs());
+    }
+
+    @Test
+    void thePageAsksBeforeForfeiting() {
+        String page = render(afterFirstInningses(you, 300, 250));
+        assertTrue(page.contains("Innings end"), page);
+        assertTrue(page.contains("Forfeit your next innings?"), page);
+        assertTrue(page.contains("Them will need 51 to win"), page);
+        assertFalse(render(afterFirstInningses(you, 250, 300)).contains("forfeit"), "it can't be forfeited");
+    }
+
+    private static String render(Map<String, Object> model) {
+        return Mustache.compiler().defaultValue("").withLoader(name -> new InputStreamReader(Objects.requireNonNull(
+                        MainControllerFollowOnTest.class.getResourceAsStream("/templates/" + name + ".mustache"), name),
+                        StandardCharsets.UTF_8))
+                .loadTemplate("betweenInnings").execute(model);
     }
 }

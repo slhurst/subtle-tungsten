@@ -515,4 +515,56 @@ class MatchSetupTest extends MatchFixture {
         assertEquals(30.0, workload.tiredness(them.players().get(1), List.of()).workload());
         assertEquals(0, workload.tiredness(them.players().get(2), List.of()).workload(), "the rest start fresh");
     }
+
+    @Test
+    void theUserForfeitsAnInningsOnce() {
+        long id = afterFirstInningses(you, 300, 250);
+
+        assertTrue(setup.forfeit(client, id).getLatestInnings().isForfeited());
+        Match again = setup.forfeit(client, id);
+
+        assertEquals(3, again.inningses().size(), "posting it again changes nothing");
+        setup.startInnings(client, id, them.id(), you.id());
+        assertEquals(51, matchRepository.getMatch(client, id).getLatestInnings().getRunsToWin());
+    }
+
+    @Test
+    void anInningsThatSetsNothingUpCantBeForfeited() {
+        long id = afterFirstInningses(you, 200, 250);
+        assertEquals(MatchService.RequestRefused.Reason.CONFLICT, refusedToStart(() -> setup.forfeit(client, id)));
+        assertEquals(MatchService.RequestRefused.Reason.CONFLICT,
+                refusedToStart(() -> setup.forfeit(client, newMatch())));
+    }
+
+    @Test
+    void aSideThatForfeitedItsFirstInningsCanFollowOn() {
+        long id = newMatch();
+        matchRepository.update(client, id, match -> match.withInnings(
+                InningsFixtures.innings(them, you, MatchType.TEST).runs(300).wickets(10).build()));
+        setup.forfeit(client, id);
+
+        assertNotNull(setup.startInnings(client, id, you.id(), them.id()));
+
+        assertEquals(3, matchRepository.getMatch(client, id).inningses().size());
+        assertEquals(you, latestBattingTeam(id));
+    }
+
+    @Test
+    void theOppositionForfeitsWhenItsLeadIsEnoughForTheTimeLeft() {
+        long id = matchRepository.createMatch(client, you, them, MatchType.TEST, MatchWeather.NEUTRAL.withStoppages(
+                List.of(new Stoppage(Stoppage.Cause.RAIN, 100, 215)))).id();
+        setup.toss(client, id, landing);
+        matchRepository.update(client, id, match -> match
+                .withInnings(InningsFixtures.innings(them, you, MatchType.TEST).runs(449).wickets(10).overs(100).build())
+                .withInnings(InningsFixtures.innings(you, them, MatchType.TEST).runs(300).wickets(10).overs(100)
+                        .build()));
+        assertEquals(them, matchRepository.getMatch(client, id).nextBattingTeam());
+        InningsView view = setup.startInnings(client, id, them.id(), you.id());
+        Match match = matchRepository.getMatch(client, id);
+
+        assertNull(view, "there's no innings to play");
+        assertTrue(match.getLatestInnings().isForfeited());
+        assertNull(setup.startInnings(client, id, them.id(), you.id()), "asking again changes nothing");
+        assertEquals(3, matchRepository.getMatch(client, id).inningses().size());
+    }
 }

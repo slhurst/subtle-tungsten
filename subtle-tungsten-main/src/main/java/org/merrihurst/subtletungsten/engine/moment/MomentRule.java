@@ -265,6 +265,7 @@ public final class MomentRule {
         Tally(Innings innings, Stakes stakes, Category category, RecordBars bars) {
             this.bars = bars;
             this.innings = innings;
+            this.runs = innings.getOpeningPenalties();
             this.stakes = stakes;
             this.six = six(category);
             this.setBatter = setBatterRuns(innings.getMatchType(), category);

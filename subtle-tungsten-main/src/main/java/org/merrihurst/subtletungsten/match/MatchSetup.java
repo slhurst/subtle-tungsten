@@ -26,6 +26,7 @@ import java.util.Objects;
 import java.util.SplittableRandom;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.function.UnaryOperator;
 import java.util.random.RandomGenerator;
 
 /**
@@ -311,36 +312,71 @@ public class MatchSetup {
      * Starts the next innings of the match. If that innings has already started, e.g. because the page was refreshed,
      * which posts the form again, it's left as it is.
      *
-     * @return where the innings has got to
+     * @return where the innings has got to, or {@code null} if the side forfeited it, so there's none to play
      * @throws RequestRefused if there's no such match, the coin hasn't been tossed, or it isn't that side's turn to bat
      */
     public InningsView startInnings(UUID clientId, long matchId, long battingTeamId, long bowlingTeamId) {
         Match started = start(clientId, matchId, battingTeamId, bowlingTeamId);
+        // Read from the match it was started in, so that it's the innings asked for
+        Innings innings = started.getLatestInnings();
+        if (MatchService.locked(innings, innings::isForfeited)) {
+            return null;
+        }
         return matches.view(started).withSaveWarning(matches.saveWarning(clientId, matchId));
     }
 
     /**
-     * Starts the next innings, as {@link #startInnings} does, and saves the match.
+     * Forfeits the next innings of the user's side. Asking again, e.g. because the page was refreshed, leaves the match
+     * as it is.
+     *
+     * @return the match with the innings forfeited
+     * @throws RequestRefused if there's no such match, or the side {@linkplain Match#canForfeit can't forfeit now}
+     */
+    public Match forfeit(UUID clientId, long matchId) {
+        return update(clientId, matchId, match -> {
+            Innings latest = match.getLatestInnings();
+            if (latest != null && latest.isForfeited() && latest.getBattingTeam().equals(match.playerTeam())) {
+                return match;
+            }
+            if (!match.canForfeit(match.playerTeam())) {
+                throw new RequestRefused(Reason.CONFLICT, "Your side can't forfeit an innings now");
+            }
+            Innings innings = nextInnings(match, match.playerTeam().id(), match.opposingTeam().id());
+            innings.forfeit();
+            return match.withInnings(innings);
+        });
+    }
+
+    /**
+     * Starts the next innings, as {@link #startInnings} does, and saves the match. The computer's side may forfeit it
+     * instead.
      *
      * @return the match with the innings
      */
     private Match start(UUID clientId, long matchId, long battingTeamId, long bowlingTeamId) {
+        return update(clientId, matchId, match -> withNextInnings(match, battingTeamId, bowlingTeamId));
+    }
+
+    /**
+     * Changes the match between innings, holding its lock and then its latest innings', and saves it.
+     */
+    private Match update(UUID clientId, long matchId, UnaryOperator<Match> change) {
         // Refuses with a clear message if there's no such match. The update below can still find it gone if it's
         // removed in between
         matches.match(clientId, matchId);
-        Match started;
+        Match changed;
         try {
-            started = matchRepository.update(clientId, matchId, match -> {
+            changed = matchRepository.update(clientId, matchId, match -> {
                 Innings latest = match.getLatestInnings();
-                return latest == null ? withNextInnings(match, battingTeamId, bowlingTeamId)
-                        : MatchService.locked(latest, () -> withNextInnings(match, battingTeamId, bowlingTeamId));
+                return latest == null ? change.apply(match)
+                        : MatchService.locked(latest, () -> change.apply(match));
             });
         } catch (MatchRepository.MatchNotFoundException e) {
             // Matches are never removed today, so this can't happen yet
             throw new RequestRefused(Reason.NOT_FOUND, "No match " + matchId + " for this browser");
         }
         matches.save(clientId, matchId);
-        return started;
+        return changed;
     }
 
     /**
@@ -398,9 +434,21 @@ public class MatchSetup {
      */
     private Match withNextInnings(Match match, long battingTeamId, long bowlingTeamId) {
         Innings latest = match.getLatestInnings();
-        boolean inPlay = latest != null && latest.getStatus() != InningsStatus.COMPLETE
-                && latest.getBattingTeam().id() == battingTeamId && latest.getBowlingTeam().id() == bowlingTeamId;
-        return inPlay ? match : match.withInnings(nextInnings(match, battingTeamId, bowlingTeamId));
+        boolean asked = latest != null && latest.getBattingTeam().id() == battingTeamId
+                && latest.getBowlingTeam().id() == bowlingTeamId;
+        // The opposition may have forfeited it when it was first asked for. The user's side never forfeits here, and may
+        // have to follow on after an innings it forfeited, which is a new one
+        boolean started = asked && (latest.getStatus() != InningsStatus.COMPLETE
+                || latest.isForfeited() && !latest.getBattingTeam().equals(match.playerTeam()));
+        if (started) {
+            return match;
+        }
+        Innings next = nextInnings(match, battingTeamId, bowlingTeamId);
+        // Asked of the match before the innings, as only a side yet to begin can forfeit. The user's captain never does
+        if (matches.captainOf(match, next.getBattingTeam()).forfeits(match, next.getBattingTeam())) {
+            next.forfeit();
+        }
+        return match.withInnings(next);
     }
 
     private Innings nextInnings(Match match, long battingTeamId, long bowlingTeamId) {
@@ -428,7 +476,7 @@ public class MatchSetup {
         }
         Innings innings = new Innings(bowlingTeam, battingTeam,
                 matches.captainOf(match, battingTeam).declare(match, battingTeam), match.type())
-                .withSubstitutes(match.reservesLeft(bowlingTeam));
+                .withSubstitutes(match.reservesLeft(bowlingTeam)).comingAfter(match);
         if (match.isFinalInningsNext()) {
             // Only the last innings of a match can end early, as soon as the batting side has passed the target
             innings.setRunsToWin(match.type().isMultiDay()

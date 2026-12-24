@@ -618,7 +618,8 @@ public class InningsCalculator {
         InTheField inTheField = !everyLaw ? InTheField.AS_CALIBRATED : InTheField.of(
                 innings.getOvers().size() - workload.oversBeforeLatestBreak(innings.getOvers().size()),
                 innings.getMatchType().isMultiDay() ? InTheField.SESSION_OVERS : innings.getMaxOvers(),
-                homeTeamId.isPresent() && innings.getBattingTeam().id() == homeTeamId.getAsLong());
+                homeTeamId.isPresent() && innings.getBattingTeam().id() == homeTeamId.getAsLong())
+                .withYetToBat(innings.areFieldersYetToBat());
         PartOver state = start;
         while (true) {
             PartOver current = state;

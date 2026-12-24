@@ -65,6 +65,7 @@ public class OverCalculator {
     private final Strokeplay strokeplay;
     private final Knocks knocks;
     private final Fumbling fumbling;
+    private final RareLaws rareLaws;
 
     /**
      * Fields with {@link Fielding#unseeded()}, under a {@linkplain Umpiring#perfect() perfect} umpire.
@@ -114,8 +115,18 @@ public class OverCalculator {
         this(ballCalculator, fielding, umpiring, trajectoryModel, strokeplay, knocks, Fumbling.never());
     }
 
+    /**
+     * Has umpires with {@linkplain RareLaws#never() nothing rare to call}.
+     */
     public OverCalculator(BallCalculator ballCalculator, Fielding fielding, Umpiring umpiring,
                           TrajectoryModel trajectoryModel, Strokeplay strokeplay, Knocks knocks, Fumbling fumbling) {
+        this(ballCalculator, fielding, umpiring, trajectoryModel, strokeplay, knocks, fumbling, RareLaws.never());
+    }
+
+    public OverCalculator(BallCalculator ballCalculator, Fielding fielding, Umpiring umpiring,
+                          TrajectoryModel trajectoryModel, Strokeplay strokeplay, Knocks knocks, Fumbling fumbling,
+                          RareLaws rareLaws) {
+        this.rareLaws = rareLaws;
         this.knocks = knocks;
         this.fumbling = fumbling;
         this.trajectoryModel = trajectoryModel;
@@ -133,7 +144,8 @@ public class OverCalculator {
     public OverCalculator(BallCalculator ballCalculator,
                           @Value("${subtletungsten.umpiring-errors:true}") boolean umpiringErrors) {
         this(ballCalculator, Fielding.unseeded(), umpiringErrors ? Umpiring.unseeded() : Umpiring.perfect(),
-                Delivering.unseeded(), Strokeplay.unseeded(), Knocks.unseeded(), Fumbling.unseeded());
+                Delivering.unseeded(), Strokeplay.unseeded(), Knocks.unseeded(), Fumbling.unseeded(),
+                RareLaws.unseeded());
     }
 
     /**
@@ -228,6 +240,7 @@ public class OverCalculator {
                 // Once the ball has been placed, so it's whoever it went to who fumbles it
                 ballResult = fumbling.fumble(ballResult, conditions.bowlingTeam(), bowler, placement,
                         inTheField.errors());
+                ballResult = rareLaws.call(ballResult, bowler, inTheField.yetToBat());
             }
             // Once everything has been drawn for it, so that a seeded match draws as it always has
             if (runsNeeded.isPresent()) {

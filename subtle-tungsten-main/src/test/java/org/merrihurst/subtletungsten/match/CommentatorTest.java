@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.match;
 
+import org.merrihurst.subtletungsten.model.RareCall;
 import org.merrihurst.subtletungsten.model.field.Position;
 import org.merrihurst.subtletungsten.model.field.FieldSetting;
 import org.merrihurst.subtletungsten.model.field.FieldPreset;
@@ -650,5 +651,27 @@ class CommentatorTest {
                 lines.get(2).text());
         assertTrue(lines.get(3).text().endsWith(
                 "3 runs, de Kock shies at the stumps and misses, and they take an overthrow"), lines.get(3).text());
+    }
+
+    @Test
+    void theUmpiresRareCallsAreExplained() {
+        assertCalled("Anderson to Amla, 1 run, they run 2 but one of them is short",
+                "Short run signalled: 1 scored, not 2", runs(2).withRareCall(RareCall.SHORT_RUN));
+        assertCalled("Anderson to Amla, beats everyone, and hits the helmet", "Five penalty runs to England",
+                runs(0).withRareCall(RareCall.HELMET_STRUCK));
+        assertCalled("Anderson to Amla, no run, but a fielder has run on the pitch", "Five penalty runs to England",
+                runs(0).withRareCall(RareCall.FIELDER_ON_PITCH));
+        assertCalled("Anderson to Amla, no run, they come back for another, but",
+                "Five penalty runs to Africa, to start their innings with",
+                runs(2).withRareCall(RareCall.DELIBERATE_SHORT_RUN));
+        assertCalled("Anderson to Amla, no run, but Amla has run down the pitch",
+                "Five penalty runs to Africa, to start their innings with",
+                runs(0).withRareCall(RareCall.BATTER_ON_PITCH));
+    }
+
+    private void assertCalled(String text, String callout, BallResult ball) {
+        CommentaryLine line = commentaryOn(ball).getFirst();
+        assertStarts(text, line);
+        assertEquals(List.of(callout), callouts(line, Kind.UMPIRE));
     }
 }

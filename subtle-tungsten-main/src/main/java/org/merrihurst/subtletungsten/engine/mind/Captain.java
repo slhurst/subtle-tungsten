@@ -111,6 +111,16 @@ public interface Captain {
     Function<ImmutableList<Over>, Boolean> declare(Match match, Team battingTeam);
 
     /**
+     * Decides whether the side forfeits its next innings, giving it up without batting to set up a result.
+     *
+     * @param match the match between innings
+     * @param side  the side about to bat
+     */
+    default boolean forfeits(Match match, Team side) {
+        return false;
+    }
+
+    /**
      * As {@link #declare(Match, Team)}, for an innings played on its own, as in the batch simulator, where there's no
      * match around it.
      */

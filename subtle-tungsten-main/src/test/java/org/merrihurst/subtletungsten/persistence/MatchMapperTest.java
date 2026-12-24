@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.persistence;
 
+import org.merrihurst.subtletungsten.model.RareCall;
 import org.merrihurst.career.model.Category;
 import org.merrihurst.subtletungsten.model.HeadToHead;
 import org.merrihurst.subtletungsten.model.Dismissals;
@@ -1275,5 +1276,44 @@ class MatchMapperTest {
             }
         }
         return fail("Nothing in the sample was changed");
+    }
+
+    /**
+     * Matches saved before the umpires called anything rare are still read, as ones in which they didn't. Don't edit
+     * the sample to make this pass.
+     */
+    @Test
+    void aMatchSavedBeforeRareLawsHasNone() throws IOException {
+        StoredMatch stored = sampleOfVersion(MatchMapper.WITHOUT_RARE_LAWS);
+        Match match = MatchMapper.decode(stored);
+
+        for (Innings innings : match.inningses()) {
+            innings.getOvers().forEach(over -> over.ballResults().forEach(ball -> assertNull(ball.rareCall())));
+            assertEquals(0, innings.getOpeningPenalties());
+        }
+        assertTrue(match.getLatestInnings().getPartOver().balls().stream().allMatch(ball -> ball.rareCall() == null));
+        assertEquals(1, MatchMapper.decode(sampleOfVersion(MatchMapper.FORMAT_VERSION)).inningses().stream()
+                .flatMap(innings -> innings.getOvers().stream()).flatMap(over -> over.ballResults().stream())
+                .filter(BallResult::ranShort).count());
+    }
+
+    @Test
+    void anInningsOpenedWithPenaltyRunsAndAForfeitedOneAreSaved() {
+        BallResult warned = new BallResult(0, false, you.players().getFirst(), null)
+                .withRareCall(RareCall.BATTER_ON_PITCH);
+        Innings first = new Innings(them, you, _ -> false, MatchType.TEST);
+        first.addOver(new Over(them.players().getLast(), ImmutableList.of(warned), you.players().get(1),
+                you.players().getFirst()));
+        first.declare();
+        Match match = new Match(15, ImmutableList.of(first), you, them, MatchType.TEST, null);
+        Innings second = new Innings(you, them, _ -> false, MatchType.TEST).comingAfter(match);
+        second.forfeit();
+
+        Match saved = roundTrip(match.withInnings(second));
+
+        assertTrue(saved.getLatestInnings().isForfeited());
+        assertEquals(5, saved.getLatestInnings().getOpeningPenalties());
+        assertEquals(5, saved.runsFor(them));
+        assertEquals(0, saved.runsFor(you));
     }
 }

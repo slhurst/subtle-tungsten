@@ -471,6 +471,9 @@ final class Commentator {
             callouts.add(new Callout(Kind.REVIEW, "Overturned on review! " + batter.name()
                     + (ball.wicket() ? " has to go" : " survives on " + score)));
         }
+        if (ball.rareCall() != null) {
+            callouts.add(new Callout(Kind.UMPIRE, umpired(ball)));
+        }
         if (ball.missed() != null) {
             String what = ball.missed().type() == WicketType.STUMPED ? "Missed stumping! " : "Dropped! ";
             callouts.add(new Callout(Kind.CHANCE, what + batter.name() + " survives on " + score));
@@ -559,6 +562,9 @@ final class Commentator {
         if (ball.fumble() != null) {
             return fumbled(ball);
         }
+        if (ball.rareCall() != null) {
+            return called(ball);
+        }
         Extra extra = ball.extra();
         if (extra == null) {
             return switch (ball.runs()) {
@@ -598,6 +604,34 @@ final class Commentator {
             case OVERTHROW -> runs + (fumble.toTheRope()
                     ? fielder + " shies at the stumps, misses, and it runs away for four overthrows"
                     : fielder + " shies at the stumps and misses, and they take an overthrow");
+        };
+    }
+
+    /**
+     * @return what led the umpires to call a short run or a penalty, whose runs {@link #umpired} then says
+     */
+    private String called(BallResult ball) {
+        String batter = shortName(ball.batter());
+        return switch (ball.rareCall()) {
+            case SHORT_RUN -> count(ball.runs(), "run") + ", they run " + ball.runsRun()
+                    + " but one of them is short, a bat not quite grounded on the turn";
+            case HELMET_STRUCK -> "beats everyone, and hits the helmet on the ground behind the keeper";
+            case FIELDER_ON_PITCH -> "no run, but a fielder has run on the pitch again after a warning";
+            case DELIBERATE_SHORT_RUN -> "no run, they come back for another, but the umpires say " + batter
+                    + " ran short on purpose, so none of it counts";
+            case BATTER_ON_PITCH -> "no run, but " + batter + " has run down the pitch again after a warning";
+        };
+    }
+
+    /**
+     * @return the umpires' signal, for a ball they called something rare on
+     */
+    private String umpired(BallResult ball) {
+        return switch (ball.rareCall()) {
+            case SHORT_RUN -> "Short run signalled: " + ball.runs() + " scored, not " + ball.runsRun();
+            case HELMET_STRUCK, FIELDER_ON_PITCH -> "Five penalty runs to " + innings.getBattingTeam().name();
+            case DELIBERATE_SHORT_RUN, BATTER_ON_PITCH -> "Five penalty runs to " + innings.getBowlingTeam().name()
+                    + ", to start their innings with";
         };
     }
 

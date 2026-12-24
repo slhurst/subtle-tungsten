@@ -113,7 +113,8 @@ public final class MatchMapper {
     private static final RulebookCaptain COMPUTER = new RulebookCaptain();
 
     /**
-     * The version of the format that's written, to be stored alongside the JSON. It, {@link #WITHOUT_BOWLING_DETAIL},
+     * The version of the format that's written, to be stored alongside the JSON. It, {@link #WITHOUT_RARE_LAWS},
+     * {@link #WITHOUT_BOWLING_DETAIL},
      * {@link #WITHOUT_PREFERENCES},
      * {@link #WITHOUT_NEW_BALLS},
      * {@link #WITHOUT_DIFFICULTY}, {@link #WITHOUT_HISTORY}, {@link #WITHOUT_CAPTAINS},
@@ -122,7 +123,13 @@ public final class MatchMapper {
      * {@link #WITHOUT_NERVES} and {@link #WITHOUT_GROUND} are the only versions read: a match saved in any other is
      * refused.
      */
-    public static final int FORMAT_VERSION = 27;
+    public static final int FORMAT_VERSION = 28;
+
+    /**
+     * The version before the umpires called short runs and penalty runs, whose balls are read as having neither, as
+     * none then had. It and every older version have ball rows without the call.
+     */
+    static final int WITHOUT_RARE_LAWS = 27;
 
     /**
      * The version before a bowler had finer detail (swing, seam, bounce, flight, variation and composure), whose
@@ -280,7 +287,7 @@ public final class MatchMapper {
     public static Match decode(StoredMatch stored) {
         MatchRow match = switch (stored.formatVersion()) {
             case FORMAT_VERSION -> JSON.readValue(stored.json(), MatchRow.class);
-            case WITHOUT_BOWLING_DETAIL, WITHOUT_PREFERENCES, WITHOUT_NEW_BALLS, WITHOUT_DIFFICULTY, WITHOUT_HISTORY, WITHOUT_CAPTAINS,
+            case WITHOUT_RARE_LAWS, WITHOUT_BOWLING_DETAIL, WITHOUT_PREFERENCES, WITHOUT_NEW_BALLS, WITHOUT_DIFFICULTY, WITHOUT_HISTORY, WITHOUT_CAPTAINS,
                  WITHOUT_CONFIDENCE, WITHOUT_FUMBLES, WITHOUT_RETIREMENTS, WITHOUT_FINER, WITHOUT_CATEGORY,
                  WITHOUT_NERVES, WITHOUT_GROUND ->
                     upgraded(stored.json(), stored.formatVersion());
@@ -292,13 +299,13 @@ public final class MatchMapper {
             if (storedInnings.json() == null) {
                 throw new IllegalArgumentException("Innings " + storedInnings.index() + " has overs but no row");
             }
-            // Innings and over rows saved in WITHOUT_FUMBLES or earlier lack the fumble, and maybe the retirement, so
-            // they're filled in, and innings rows saved before the user's side took its own new balls lack them.
-            // Other versions changed only the match row
-            boolean old = stored.formatVersion() <= WITHOUT_FUMBLES;
-            InningsRow innings = stored.formatVersion() <= WITHOUT_NEW_BALLS
-                    ? JSON.treeToValue(withoutNewBalls(old ? filled(JSON.readTree(storedInnings.json()), "partOver")
-                    : JSON.readTree(storedInnings.json())), InningsRow.class)
+            // Innings and over rows saved in WITHOUT_RARE_LAWS or earlier lack the rare call, and maybe the fumble and
+            // the retirement, so they're filled in, and innings rows saved before the user's side took its own new
+            // balls lack them. Other versions changed only the match row
+            boolean old = stored.formatVersion() <= WITHOUT_RARE_LAWS;
+            InningsRow innings = old
+                    ? JSON.treeToValue(withoutNewBalls(filled(JSON.readTree(storedInnings.json()), "partOver")),
+                    InningsRow.class)
                     : JSON.readValue(storedInnings.json(), InningsRow.class);
             List<SavedOver> overs = new ArrayList<>();
             for (StoredOver over : storedInnings.overs()) {
@@ -319,7 +326,7 @@ public final class MatchMapper {
 
     /**
      * Gives each ball of a row saved in an older version what it lacks: a retirement, if it was saved before batters
-     * retired hurt, and a fumble, if before fielders fumbled, each of which is none.
+     * retired hurt, a fumble, if before fielders fumbled, and a rare call, each of which is none.
      *
      * @param within the field holding the balls' over, or {@code null} if the row is the over
      * @return the row, as the current version would have written it
@@ -329,7 +336,7 @@ public final class MatchMapper {
         if (over != null && over.get("balls") instanceof ArrayNode balls) {
             balls.forEach(ball -> {
                 if (ball instanceof ObjectNode saved) {
-                    for (String lacking : List.of("retired", "fumble")) {
+                    for (String lacking : List.of("retired", "fumble", "rareCall")) {
                         if (!saved.has(lacking)) {
                             saved.putNull(lacking);
                         }
@@ -663,7 +670,8 @@ public final class MatchMapper {
                 ball.retired() == null ? null
                         : new SavedRetired(ball.retired().injury(), name(ball.retired().replacement())),
                 ball.fumble() == null ? null
-                        : new SavedFumble(ball.fumble().kind(), name(ball.fumble().fielder()), ball.fumble().runs()));
+                        : new SavedFumble(ball.fumble().kind(), name(ball.fumble().fielder()), ball.fumble().runs()),
+                ball.rareCall());
     }
 
     private static SavedShot saved(Shot shot) {
@@ -800,7 +808,7 @@ public final class MatchMapper {
                         saved.unfit().stream().map(bowling::player).collect(Collectors.toSet()),
                         saved.newBalls()))
                 // Those who could field for anyone hurt, as when it started, which isn't saved as it follows
-                .withSubstitutes(before.reservesLeft(bowling.team()));
+                .withSubstitutes(before.reservesLeft(bowling.team())).comingAfter(before);
     }
 
     private static ImmutableList<BallResult> balls(List<SavedBall> saved, Side batting, Side bowling) {
@@ -814,7 +822,8 @@ public final class MatchMapper {
                     ball.retired() == null ? null : new RetiredHurt(ball.retired().injury(),
                             batting.player(ball.retired().replacement())),
                     ball.fumble() == null ? null : new Fumble(ball.fumble().kind(),
-                            bowling.player(ball.fumble().fielder()), ball.fumble().runs()));
+                            bowling.player(ball.fumble().fielder()), ball.fumble().runs()),
+                    ball.rareCall());
         }).collect(ImmutableList.toImmutableList());
     }
 

@@ -15,6 +15,7 @@ import org.merrihurst.subtletungsten.engine.OverCalculator;
 import org.merrihurst.subtletungsten.engine.OverRate;
 import org.merrihurst.subtletungsten.engine.PitchInPlay;
 import org.merrihurst.subtletungsten.engine.PitchPreparation;
+import org.merrihurst.subtletungsten.engine.RareLaws;
 import org.merrihurst.subtletungsten.engine.RainForecast;
 import org.merrihurst.subtletungsten.engine.Strokeplay;
 import org.merrihurst.subtletungsten.engine.Umpiring;
@@ -498,7 +499,8 @@ public class FixtureSimulator implements FixturePlayer {
             Fumbling fumbling = Fumbling.forMatch(setup.seed());
             this.inningsCalculator = new InningsCalculator(new OverCalculator(
                     new AttributeBasedBallCalculator(setup.seed()),
-                    fielding, umpiring, delivering, strokeplay, knocks, fumbling));
+                    fielding, umpiring, delivering, strokeplay, knocks, fumbling,
+                    RareLaws.forMatch(setup.seed())));
             this.knockRisk = setup.injuries().knockRisk();
             this.surface = setup.influences().pitch()
                     ? PitchPreparation.draw(setup.pitchLeaning(), setup.pitchRequest(), setup.groundsperson(),
@@ -562,7 +564,7 @@ public class FixtureSimulator implements FixturePlayer {
             Team bowling = match.asItStands(other(batting));
             // The computer's captain declares for either side, as neither is the user's here
             Innings innings = new Innings(bowling, batting, captain.declare(match, batting), type)
-                    .withSubstitutes(match.reservesLeft(bowling));
+                    .withSubstitutes(match.reservesLeft(bowling)).comingAfter(match);
             // Anyone hurt earlier in the match is fielded for, as the app has it. The bowlers are chosen from this
             // simulator's own list of the unfit, which has them already
             match.injured().stream().filter(bowling.players()::contains).forEach(innings::injure);
@@ -571,6 +573,9 @@ public class FixtureSimulator implements FixturePlayer {
                         : match.target());
             }
             innings.setMaxOvers(match.maxOversForNextInnings());
+            if (captain.forfeits(match, batting)) {
+                innings.forfeit();
+            }
             return innings;
         }
 

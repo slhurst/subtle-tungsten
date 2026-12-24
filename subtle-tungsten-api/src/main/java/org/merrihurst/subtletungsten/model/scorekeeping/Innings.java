@@ -4,6 +4,7 @@ import com.google.common.collect.ImmutableList;
 import org.merrihurst.subtletungsten.model.Appeal;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.InningsPhase;
+import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.RetiredHurt;
 import org.merrihurst.subtletungsten.model.field.Field;
@@ -76,6 +77,10 @@ public class Innings {
     private List<Integer> newBallsTaken;
     /** How many overs the side bowling makes its own calls for, if it makes any: every one, unless it's a copy. */
     private int newBallCallsThrough = Integer.MAX_VALUE;
+    /** The penalty runs the side was given while it was in the field, before this innings, which it starts with. */
+    private int openingPenalties;
+    /** Whether the side in the field has yet to bat in the match, so would open its innings with any it's given. */
+    private boolean fieldersYetToBat;
     /** The fielding side's players outside its XI who may field for one who's hurt, in the order they'd come on. */
     private List<Player> substitutes = List.of();
     /*
@@ -265,7 +270,7 @@ public class Innings {
     }
 
     private void extractRunsAndWickets() {
-        int runs = runsInOvers;
+        int runs = getRunsInFinishedOvers();
         int wickets = wicketsInOvers;
         if (partOver != null) {
             for (BallResult ballResult : partOver.balls()) {
@@ -284,10 +289,41 @@ public class Innings {
     }
 
     /**
-     * @return the runs scored in the finished overs, leaving out any over in progress
+     * @return the runs scored by the end of the finished overs, leaving out any over in progress. They include any
+     * {@linkplain #getOpeningPenalties() the innings opened with}
      */
     public int getRunsInFinishedOvers() {
-        return runsInOvers;
+        return openingPenalties + runsInOvers;
+    }
+
+    /**
+     * Tells the innings where it comes in its match, for the penalty runs that pass between innings: those its side was
+     * given while it was in the field, which it opens with, and whether the side now in the field could be given any.
+     * An innings that isn't told is one played on its own, with neither. Neither is saved, as both follow from the
+     * match.
+     *
+     * @param before the match as it stands before this innings
+     * @return this innings
+     */
+    public Innings comingAfter(Match before) {
+        this.openingPenalties = before.penaltiesOwedTo(startingTeam);
+        this.fieldersYetToBat = before.inningses().isEmpty();
+        extractRunsAndWickets();
+        return this;
+    }
+
+    /**
+     * @return the penalty runs the innings opened with, before a ball was bowled
+     */
+    public int getOpeningPenalties() {
+        return openingPenalties;
+    }
+
+    /**
+     * @return whether the side in the field has yet to bat in the match
+     */
+    public boolean areFieldersYetToBat() {
+        return fieldersYetToBat;
     }
 
     public int getWickets() {
@@ -384,6 +420,9 @@ public class Innings {
                 newBallsTaken == null ? null : newBallsTaken.stream().filter(o -> o <= overCount).toList()))
                 .withSubstitutes(substitutes);
         // The copy is played on by the computer, whose rule takes the new balls from here, as its captain declares
+        copy.openingPenalties = openingPenalties;
+        copy.fieldersYetToBat = fieldersYetToBat;
+        copy.extractRunsAndWickets();
         copy.newBallCallsThrough = Math.min(newBallCallsThrough, overCount);
         return copy;
     }
@@ -762,8 +801,31 @@ public class Innings {
         this.status = COMPLETE;
     }
 
+    /**
+     * @return whether the batting side ended the innings by choice, a {@linkplain #isForfeited() forfeited} one included
+     */
     public boolean isDeclared() {
         return declared;
+    }
+
+    /**
+     * Gives the innings up without batting. The Laws count it as completed, and as nothing else tells it from a
+     * declaration made before a ball is bowled, that's what it is here.
+     *
+     * @throws IllegalStateException if the side has begun to bat, or {@linkplain #canDeclare() can't declare}
+     */
+    public void forfeit() {
+        if (status != NEW) {
+            throw new IllegalStateException("Only an innings that hasn't begun can be forfeited");
+        }
+        declare();
+    }
+
+    /**
+     * @return whether the batting side gave the innings up without a ball being bowled
+     */
+    public boolean isForfeited() {
+        return declared && overs.isEmpty();
     }
 
     /**
