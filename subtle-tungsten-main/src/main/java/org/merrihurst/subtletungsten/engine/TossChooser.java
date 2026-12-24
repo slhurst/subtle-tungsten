@@ -53,7 +53,7 @@ public final class TossChooser {
     /**
      * As {@link #batsFirst(MatchType, PitchType, MatchWeather)}, for a match that may be a day-night one. In one of
      * those a cloudy first day isn't worth bowling in: the seamers' best hours are the evenings, which come to both
-     * sides, and the side batting first won 56% of decided matches even under cloud
+     * sides, and the side batting first won 54% of decided matches even under cloud
      * ({@code DayNightCalibrationTest}). A green seamer is still worth bowling on while it's fresh.
      */
     public static boolean batsFirst(MatchType type, PitchType pitch, MatchWeather weather, boolean dayNight) {

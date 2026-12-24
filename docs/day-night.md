@@ -68,7 +68,7 @@ For the landed ball, it swings 1.4 times as far under the lights, and an old one
   (`BowlerStrengths`), who bowl fuller with the new ball (`TargetChooser`) and keep their catchers for its first 30 overs
   (`FieldChooser`).
 - **The toss** (`TossChooser`). The computer bats, even under a cloudy sky that would have it bowl first in an ordinary
-  match: the evenings come to both sides, and the side batting first won 56% of decided matches under cloud (below). A
+  match: the evenings come to both sides, and the side batting first won 54% of decided matches under cloud (below). A
   green seamer is still bowled on while it's fresh.
 
 `DayNight` is given to each innings by its match (`Match.withInnings`), as the rules above for a new ball and a
@@ -104,33 +104,35 @@ equal sides. Runs per wicket, over 7,000 of each:
 
 | | By day | Day-night |
 |---|---|---|
-| First session | 28.8 | 29.5 |
-| Middle session | 29.1 | 28.4 |
-| Last session | 27.8 | 24.4 |
-| Afternoon (the same overs by day) | 28.9 | 29.6 |
-| Twilight | 28.2 | 24.9 |
-| Floodlit | 28.0 | 24.8 |
+| First session | 28.7 | 29.5 |
+| Middle session | 29.0 | 28.4 |
+| Last session | 27.7 | 24.5 |
+| Afternoon (the same overs by day) | 28.8 | 29.6 |
+| Twilight | 28.2 | 24.8 |
+| Floodlit | 28.0 | 24.9 |
 | First innings | 32.7 | 32.3 |
-| Second innings | 29.1 | 27.6 |
-| Third innings | 26.2 | 25.4 |
+| Second innings | 29.1 | 27.9 |
+| Third innings | 26.3 | 25.4 |
 | Fourth innings | 23.3 | 22.1 |
-| **Whole match** | **28.6** | **27.5** |
+| **Whole match** | **28.5** | **27.5** |
 
 | | By day | Day-night |
 |---|---|---|
-| Wickets a match | 32.8 | 33.3 |
-| Wickets in the last session | 10.0 | 10.9 |
-| Balls bowled by spinners | 52% | 41% |
-| Declarations a match | 0.42 | 0.65 |
-| Drawn | 28.1% | 21.8% |
-| Won by the side batting first, of those decided | 55.8% | 58.7% |
-| The same, under cloud on the first day | 54.4% (of 906) | 56.2% (of 1,003) |
+| Wickets a match | 33.1 | 33.6 |
+| Wickets in the last session | 10.1 | 11.0 |
+| Balls bowled by spinners | 52% | 42% |
+| Declarations a match | 0.45 | 0.70 |
+| Drawn | 28.1% | 22.2% |
+| Won by the side batting first, of those decided | 55.6% | 58.5% |
+| The same, under cloud on the first day | 54.2% (of 903) | 52.1% (of 989) |
 
-These were played before the toss rule went by the match being a day-night one, so the sides batting first under cloud
-were put in. The last session is worth 17% less than the first, against 3% by day, and the match about 4% less. The
-points are a judgement, chosen to make the evening plainly the bowlers' without making the match a lottery, rather than
-fitted to a real figure. Batters gain a little in the afternoon, from there being no damp morning and from a spinner's
-poorer grip.
+The last session is worth 17% less than the first, against 3% by day, and the match about 4% less. The points are a
+judgement, chosen to make the evening plainly the bowlers' without making the match a lottery, rather than fitted to a
+real figure. Batters gain a little in the afternoon, from there being no damp morning and from a spinner's poorer grip.
+
+The toss rule rests on the last line. When the computer still bowled first under cloud, as it does in an ordinary match,
+the side put in won 56.2% of 1,003 decided day-night matches; now that it bats there, the side batting first wins 52.1%.
+That's 54% over the two, so batting is the better choice, but not by much.
 
 ## Saving
 
