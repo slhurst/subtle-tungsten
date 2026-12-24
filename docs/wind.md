@@ -87,4 +87,4 @@ A spinner's drift is only in the odds: the ball's path (`Trajectory`) doesn't be
 - **It doesn't change during a day.** The wind in a match would back and gust, but an over's wind has to be found again
   from the scorecard, and one a day is what a captain can plan around.
 - **Not in 3D.** A scene doesn't show it: flags would change how every existing scene draws.
-- **Saves.** The match format went to version 28. An older match is read with no winds.
+- **Saves.** The match format went to version 29. An older match is read with no winds.

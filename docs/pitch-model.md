@@ -184,4 +184,4 @@ instead, and the design keeps the way open to it:
 ## Open questions
 
 1. Should the user be able to set a bowling plan, through `UserCaptain`? Not for now: bowlers decide, and the user sees
-   the result.
+   the result. What kind of ball to bowl is part of the plan too (`docs/bowling-variations.md`).

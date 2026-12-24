@@ -6,6 +6,7 @@ import org.merrihurst.subtletungsten.engine.FieldReader;
 import org.merrihurst.subtletungsten.engine.SetUpReader;
 import org.merrihurst.subtletungsten.engine.StrikeFarming;
 import org.merrihurst.subtletungsten.engine.TargetChooser;
+import org.merrihurst.subtletungsten.engine.VariationReader;
 import org.merrihurst.subtletungsten.engine.ball.BatterState;
 import org.merrihurst.subtletungsten.engine.ball.BowlerCraft;
 import org.merrihurst.subtletungsten.engine.ball.Confidence;
@@ -18,6 +19,7 @@ import org.merrihurst.subtletungsten.model.Dismissals;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.field.Field;
 import org.merrihurst.subtletungsten.model.field.FieldReading;
+import org.merrihurst.subtletungsten.model.pitch.Variation;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
@@ -55,6 +57,7 @@ public final class PlayerMind {
     private BatterState batterState;
     private Pressure pressure;
     private double roleFit;
+    private RecentBalls bowledLately;
 
     /**
      * A mind that has seen nothing of the innings yet: it learns where the innings has got to from {@link #observe}
@@ -140,6 +143,19 @@ public final class PlayerMind {
     PlayerMind(Player player, BattingAggression instruction, double fatigue, double groundEdge, double nerves,
                double confidence, double lift, BatterState batterState, Pressure pressure,
                Map<String, Dismissals> victims, double roleFit) {
+        this(player, instruction, fatigue, groundEdge, nerves, confidence, lift, batterState, pressure, victims,
+                roleFit, RecentBalls.NONE);
+    }
+
+    /**
+     * As {@link #PlayerMind(Player, BattingAggression, double, double, double, double, double, BatterState, Pressure,
+     * Map, double)}, for a bowler who has bowled in the innings.
+     *
+     * @param bowledLately the kinds of ball the player last bowled, which they and the batters go by
+     */
+    PlayerMind(Player player, BattingAggression instruction, double fatigue, double groundEdge, double nerves,
+               double confidence, double lift, BatterState batterState, Pressure pressure,
+               Map<String, Dismissals> victims, double roleFit, RecentBalls bowledLately) {
         this.victims = victims;
         this.player = Objects.requireNonNull(player, "player");
         this.groundEdge = groundEdge;
@@ -152,7 +168,7 @@ public final class PlayerMind {
         this.nerves = nerves;
         this.confidence = confidence;
         this.lift = lift;
-        settle(instruction, fatigue, batterState, pressure, roleFit);
+        settle(instruction, fatigue, batterState, pressure, roleFit, bowledLately);
     }
 
     /**
@@ -160,7 +176,7 @@ public final class PlayerMind {
      * everything that can change through here, so that a mind kept from over to over can't differ from a new one.
      */
     void settle(BattingAggression instruction, double fatigue, BatterState batterState, Pressure pressure) {
-        settle(instruction, fatigue, batterState, pressure, 0);
+        settle(instruction, fatigue, batterState, pressure, 0, RecentBalls.NONE);
     }
 
     /**
@@ -169,6 +185,16 @@ public final class PlayerMind {
      */
     void settle(BattingAggression instruction, double fatigue, BatterState batterState, Pressure pressure,
                 double roleFit) {
+        settle(instruction, fatigue, batterState, pressure, roleFit, RecentBalls.NONE);
+    }
+
+    /**
+     * As {@link #settle(BattingAggression, double, BatterState, Pressure, double)}, for a player who may have bowled in
+     * the innings.
+     */
+    void settle(BattingAggression instruction, double fatigue, BatterState batterState, Pressure pressure,
+                double roleFit, RecentBalls bowledLately) {
+        Objects.requireNonNull(bowledLately, "bowledLately");
         Objects.requireNonNull(instruction, "instruction");
         Objects.requireNonNull(batterState, "batterState");
         Objects.requireNonNull(pressure, "pressure");
@@ -179,6 +205,7 @@ public final class PlayerMind {
         this.fatigue = fatigue;
         this.batterState = batterState;
         this.roleFit = roleFit;
+        this.bowledLately = bowledLately;
         // The side's pressure, which the player feels with their own nerves
         this.pressure = pressure.feeling(nerves);
     }
@@ -213,6 +240,15 @@ public final class PlayerMind {
      */
     public SetUp readSetUp(SetUp.Kind kind, BowlingAttributes bowling) {
         return SetUpReader.read(kind, player.battingAttributes(), batterState.ballsFaced(), bowling);
+    }
+
+    /**
+     * How likely the player, as the batter, is to pick a variation of {@code bowler}'s before playing it, which is their
+     * own perception (see {@link VariationReader}).
+     */
+    public double chanceOfPicking(Variation.Kind kind, PlayerMind bowler) {
+        return VariationReader.chance(kind, player.battingAttributes(), batterState.ballsFaced(),
+                bowler.player.bowlingAttributes(), bowler.bowledLately);
     }
 
     /**
@@ -317,7 +353,7 @@ public final class PlayerMind {
     }
 
     /**
-     * Where the player means to bowl the next ball, which is their own decision rather than their captain's.
+     * What the player means to bowl next and where, which is their own decision rather than their captain's.
      *
      * @throws IllegalArgumentException if the situation is another bowler's
      */
@@ -326,7 +362,10 @@ public final class PlayerMind {
             throw new IllegalArgumentException(player.name() + " can't plan another bowler's ball");
         }
         Dismissals before = victims.get(situation.batter().name());
-        return TargetChooser.choose(before == null ? situation : situation.withHistory(before));
+        BowlingSituation remembered = before == null ? situation : situation.withHistory(before);
+        // Most have bowled nothing but stock balls lately, which the situation starts from
+        return TargetChooser.choose(bowledLately.equals(RecentBalls.NONE) ? remembered
+                : remembered.withVariety(remembered.variety().withRecent(bowledLately)));
     }
 
     /**
@@ -349,6 +388,20 @@ public final class PlayerMind {
             batterState = batterState.after(ball);
         }
         pressure = pressureAfter;
+    }
+
+    /**
+     * @return the kinds of ball the player last bowled in the innings
+     */
+    public RecentBalls bowledLately() {
+        return bowledLately;
+    }
+
+    /**
+     * Takes in a ball the player bowled, once it's settled, on top of what every mind does with it.
+     */
+    public void observeBowled(BallResult ball) {
+        bowledLately = bowledLately.after(ball);
     }
 
     /**

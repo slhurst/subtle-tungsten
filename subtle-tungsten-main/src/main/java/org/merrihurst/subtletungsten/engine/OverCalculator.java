@@ -16,6 +16,7 @@ import org.merrihurst.subtletungsten.engine.mind.Captaincy;
 import org.merrihurst.subtletungsten.engine.mind.Decision;
 import org.merrihurst.subtletungsten.engine.mind.MatchMinds;
 import org.merrihurst.subtletungsten.engine.mind.PlayerMind;
+import org.merrihurst.subtletungsten.engine.mind.RecentBalls;
 import org.merrihurst.subtletungsten.engine.mind.SideMinds;
 import org.merrihurst.subtletungsten.model.Appeal;
 import org.merrihurst.subtletungsten.model.BallResult;
@@ -37,6 +38,7 @@ import org.merrihurst.subtletungsten.model.pitch.Footmarks;
 import org.merrihurst.subtletungsten.model.pitch.PitchArea;
 import org.merrihurst.subtletungsten.model.pitch.PitchSpot;
 import org.merrihurst.subtletungsten.model.pitch.Trajectory;
+import org.merrihurst.subtletungsten.model.pitch.Variation;
 import org.merrihurst.subtletungsten.model.pitch.WideLines;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.FieldingAttributes;
@@ -66,6 +68,7 @@ public class OverCalculator {
     private final Strokeplay strokeplay;
     private final Knocks knocks;
     private final Fumbling fumbling;
+    private final Variations variations;
 
     /**
      * Fields with {@link Fielding#unseeded()}, under a {@linkplain Umpiring#perfect() perfect} umpire.
@@ -115,8 +118,22 @@ public class OverCalculator {
         this(ballCalculator, fielding, umpiring, trajectoryModel, strokeplay, knocks, Fumbling.never());
     }
 
+    /**
+     * Has bowlers {@linkplain Variations#never() who bowl nothing but their stock ball}.
+     */
     public OverCalculator(BallCalculator ballCalculator, Fielding fielding, Umpiring umpiring,
                           TrajectoryModel trajectoryModel, Strokeplay strokeplay, Knocks knocks, Fumbling fumbling) {
+        this(ballCalculator, fielding, umpiring, trajectoryModel, strokeplay, knocks, fumbling, Variations.never());
+    }
+
+    /**
+     * @param variations only drawn from when the {@link Conditions} say what balls land on, as only a ball that lands
+     *                   somewhere can be anything but a stock ball
+     */
+    public OverCalculator(BallCalculator ballCalculator, Fielding fielding, Umpiring umpiring,
+                          TrajectoryModel trajectoryModel, Strokeplay strokeplay, Knocks knocks, Fumbling fumbling,
+                          Variations variations) {
+        this.variations = variations;
         this.knocks = knocks;
         this.fumbling = fumbling;
         this.trajectoryModel = trajectoryModel;
@@ -134,7 +151,8 @@ public class OverCalculator {
     public OverCalculator(BallCalculator ballCalculator,
                           @Value("${subtletungsten.umpiring-errors:true}") boolean umpiringErrors) {
         this(ballCalculator, Fielding.unseeded(), umpiringErrors ? Umpiring.unseeded() : Umpiring.perfect(),
-                Delivering.unseeded(), Strokeplay.unseeded(), Knocks.unseeded(), Fumbling.unseeded());
+                Delivering.unseeded(), Strokeplay.unseeded(), Knocks.unseeded(), Fumbling.unseeded(),
+                Variations.unseeded());
     }
 
     /**
@@ -189,14 +207,20 @@ public class OverCalculator {
             Trajectory trajectory = null;
             Zone towards = null;
             if (conditions.landingOn() != null) {
-                // Planning and reading a set-up draw nothing, so only Delivering's generator is drawn from here
-                BowlingSituation situation = situation(delivery, endInView, breeze, balls);
-                BowlingPlan plan = conditions.minds().bowling().mind(bowler).plan(situation);
+                // Planning, reading a set-up and picking a variation draw nothing themselves, so only Delivering's
+                // generator and the variations' own are drawn from here
+                PlayerMind bowlersMind = conditions.minds().bowling().mind(bowler);
+                PlayerMind strikersMind = conditions.minds().batting().mind(striker);
+                BowlingSituation situation = situation(delivery, endInView, breeze, balls, variations.whim(bowler));
+                BowlingPlan plan = bowlersMind.plan(situation);
                 LandedOn surface = new LandedOn(conditions.landingOn(), conditions.end());
                 trajectory = trajectoryModel.bowl(situation, plan, surface);
+                if (plan.variation() != Variation.Kind.STOCK) {
+                    trajectory = trajectory.withVariation(variations.faced(plan.variation(),
+                            strikersMind.chanceOfPicking(plan.variation(), bowlersMind)));
+                }
                 if (plan.setUp() != SetUp.Kind.NONE) {
-                    delivery = delivery.withSetUp(conditions.minds().batting().mind(striker)
-                            .readSetUp(plan.setUp(), bowler.bowlingAttributes()));
+                    delivery = delivery.withSetUp(strikersMind.readSetUp(plan.setUp(), bowler.bowlingAttributes()));
                 }
                 // Where a shot goes is only modelled for a ball that lands somewhere, which decides where it's hit
                 towards = strokeplay.aim(trajectory, conditions.fieldFor(bowler), delivery);
@@ -250,6 +274,7 @@ public class OverCalculator {
             }
             // After fielding, so a dropped catch counts as the dot ball it is, and only once any review is decided
             conditions.minds().observe(ballResult);
+            conditions.minds().bowling().mind(bowler).observeBowled(ballResult);
             if (ballResult.isLegal()) {
                 legalBalls++;
             }
@@ -335,18 +360,19 @@ public class OverCalculator {
 
     /**
      * @param overSoFar the balls of the over bowled so far, from whose aims the bowler may be setting the batter up
+     * @param whim      how much the bowler feels like mixing it up (see {@link Variety})
      * @return what the bowler knows when deciding where to aim the next ball
      */
     private static BowlingSituation situation(Delivery delivery, EndInView endInView, Breeze breeze,
-                                              List<BallResult> overSoFar) {
+                                              List<BallResult> overSoFar, double whim) {
         // Made in one go, where a with-method for each component made and checked nine situations a ball
         return new BowlingSituation(delivery.bowler(), delivery.batter(), delivery.phase(),
                 delivery.ballAge(), delivery.fatigue(), delivery.weather(), endInView.rough(), endInView.cracks(),
                 endInView.patches(), delivery.field(), endInView.wideLines(), delivery.category(),
                 aimedAt(overSoFar, delivery.batter()),
                 Math.max(0, delivery.matchType().getBouncersPerOver() - delivery.bouncersBowled()),
-                // The bowler's own memory, which their mind adds
-                Dismissals.NONE, breeze);
+                // The bowler's own memory, which their mind adds, as it does what they've bowled lately
+                Dismissals.NONE, new Variety(delivery.matchType().tempo(), RecentBalls.NONE, whim), breeze);
     }
 
     /**
