@@ -102,8 +102,7 @@ in.
 ## Calibration
 
 `DayNightCalibrationTest` plays the same four-day fixtures by day and as day-night matches, on balanced pitches between
-equal sides. No time of year is
-set, so both have the usual weather. Runs per wicket, over 7,000 of each:
+equal sides. No time of year is set, so both have the usual weather. Runs per wicket, over 7,000 of each:
 
 | | By day | Day-night |
 |---|---|---|
