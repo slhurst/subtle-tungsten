@@ -214,11 +214,15 @@ class MatchSetupTest extends MatchFixture {
                 "sent twice, it's the same match");
         assertFalse(MatchSetup.sameFixture(pink, you, them, MatchType.TEST, ROAD_GROUND));
 
-        assertFalse(setup.createMatch(client, form, you, them, MatchType.TEST, ROAD_GROUND).dayNight());
+        Match byDay = setup.createMatch(client, form, you, them, MatchType.TEST, ROAD_GROUND);
+        assertFalse(byDay.dayNight());
+        assertEquals(setup.conditions(form, MatchType.TEST, ROAD_GROUND).weather(), byDay.weather(),
+                "with the bad light an ordinary match has");
+        assertEquals(1, byDay.weather().badLight());
         assertTrue(setup.createMatch(client, null, you, them, MatchType.TEST, Venue.NEUTRAL.underLights()).dayNight());
 
         setup.toss(client, pink.id(), Toss.Coin.HEADS);
-        assertFalse(setup.setDayNight(client, pink.id(), true).dayNight(), "it's settled by the toss");
+        assertFalse(setup.makeDayNight(client, pink.id()).dayNight(), "it's settled by the toss");
     }
 
     @Test

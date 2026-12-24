@@ -228,7 +228,8 @@ public final class Delivering implements TrajectoryModel {
         int age = situation.ballAge();
         PlayingLight light = situation.weather().light();
         // A pink ball's lacquer lasts, so it hardly ever roughens enough on one side to go the other way
-        boolean reverses = !light.pinkBall() && (bowling.style() == BowlingStyle.FAST || bowling.style() == BowlingStyle.FAST_MEDIUM)
+        boolean reverses = !light.pinkBall()
+                && (bowling.style() == BowlingStyle.FAST || bowling.style() == BowlingStyle.FAST_MEDIUM)
                 && age > AttributeBasedBallCalculator.REVERSE_SWING_FROM;
         // Conventional swing fades more slowly than the calculator's help from the new ball, as an old ball still
         // moves a little

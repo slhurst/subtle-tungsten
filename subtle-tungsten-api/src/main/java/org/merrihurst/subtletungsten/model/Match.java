@@ -227,7 +227,8 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
     }
 
     /**
-     * @param dayNight whether it's played into the evening with a pink ball, which has to be settled before it starts
+     * @param dayNight whether it's played into the evening with a pink ball, which has to be settled before it starts.
+     *                 One that is loses the bad light in its weather, so saying it isn't afterwards doesn't bring that back
      * @throws IllegalArgumentException if it is, and it isn't a multi-day match
      */
     public Match withDayNight(boolean dayNight) {

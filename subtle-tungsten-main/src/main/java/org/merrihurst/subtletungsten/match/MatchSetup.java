@@ -87,7 +87,7 @@ public class MatchSetup {
                 Form.drawFor(oppositionTeam, random), type, drawWeather(type, random), venue.prepare(random),
                 MatchFitness.NONE, venue.ground(), category);
         matches.save(clientId, match.id());
-        return venue.dayNight() ? setDayNight(clientId, match.id(), true) : match;
+        return venue.dayNight() ? makeDayNight(clientId, match.id()) : match;
     }
 
     /**
@@ -219,15 +219,15 @@ public class MatchSetup {
     }
 
     /**
-     * Makes a multi-day match that hasn't been tossed for a day-night one, or one played by day. One that has been
-     * tossed for stays as it is.
+     * Makes a multi-day match that hasn't been tossed for a day-night one. One that has been tossed for stays as it is.
+     * There's no way back, as the match no longer has the bad light it would need: a form that changes its mind has its
+     * match made again, with its weather afresh ({@link #createMatch}).
      *
      * @return the match as it now is
      */
-    public Match setDayNight(UUID clientId, long matchId, boolean dayNight) {
+    public Match makeDayNight(UUID clientId, long matchId) {
         Match updated = matchRepository.update(clientId, matchId,
-                current -> current.toss() != null || current.dayNight() == dayNight ? current
-                        : current.withDayNight(dayNight));
+                current -> current.toss() != null || current.dayNight() ? current : current.withDayNight(true));
         matches.save(clientId, updated.id());
         return updated;
     }
