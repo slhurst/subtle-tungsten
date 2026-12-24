@@ -146,7 +146,7 @@ class CareerOccasionsTest {
         assertEquals(whole.ground(), occasion.ground());
         assertEquals(whole.player(), occasion.player());
         assertEquals(whole.stakes(), occasion.stakes());
-        assertFalse(whole.reaches().isEmpty());
+        assertTrue(whole.reaches().size() > 1);
         assertEquals(RecordBars.NONE, occasion.records());
         assertEquals(List.of(), occasion.reaches());
     }
