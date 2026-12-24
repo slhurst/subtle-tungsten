@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.RequestParam;
  * Tells the match pages whether the match belongs to the client's career, so that the page at its end can lead back to
  * the career. It's here rather than in {@link MainController} so that the match pages needn't know about careers.
  */
-@ControllerAdvice(assignableTypes = MainController.class)
+@ControllerAdvice(assignableTypes = {MainController.class, SuperOverController.class})
 public class CareerMatchAdvice {
     private final ClientSession clientSession;
     private final CareerService careers;

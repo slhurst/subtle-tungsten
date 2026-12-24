@@ -28,6 +28,9 @@ import org.merrihurst.subtletungsten.engine.moment.Occasion;
 import org.merrihurst.subtletungsten.engine.moment.RecordReach;
 import org.merrihurst.subtletungsten.league.cricket.records.Bests;
 import org.merrihurst.career.model.Category;
+import org.merrihurst.subtletungsten.engine.moment.RecordBars;
+import org.merrihurst.subtletungsten.model.SuperOver;
+import org.merrihurst.subtletungsten.model.TieBreak;
 import org.merrihurst.subtletungsten.engine.moment.Stakes;
 import org.merrihurst.subtletungsten.league.cricket.CareerOccasions;
 import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
@@ -47,6 +50,7 @@ import org.merrihurst.subtletungsten.repository.CareerRepository;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Set;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalLong;
@@ -124,6 +128,27 @@ class CareerOccasionsTest {
     /** How many the placed stand seats, from its length and rows. */
     private static double seats(MomentGround ground, MomentStand stand) {
         return Math.toRadians(stand.toDeg() - stand.fromDeg()) * (ground.boundaryM() + 6) * 2 * stand.rows();
+    }
+
+    @Test
+    void aSuperOverIsPlayedWhereItsMatchWasForTheSameStakesButNoRecords() {
+        Played played = playFirst(weekOne);
+        careers.start(client, played.career());
+        Match match = played.match();
+        SuperOver.Side mine = new SuperOver.Side(match.playerTeam().id(), List.of(), Set.of(), Set.of(), Set.of());
+        SuperOver.Side theirs = new SuperOver.Side(match.opposingTeam().id(), List.of(), Set.of(), Set.of(), Set.of());
+        Match superOver = match.withId(MATCH_ID + 1).withTieBreak(new TieBreak(TieBreak.Rule.STANDS,
+                new SuperOver(MATCH_ID, 1, match.playerTeam().id(), List.of(mine, theirs))));
+
+        Occasion whole = occasions.of(client, match);
+        Occasion occasion = occasions.of(client, superOver);
+
+        assertEquals(whole.ground(), occasion.ground());
+        assertEquals(whole.player(), occasion.player());
+        assertEquals(whole.stakes(), occasion.stakes());
+        assertFalse(whole.reaches().isEmpty());
+        assertEquals(RecordBars.NONE, occasion.records());
+        assertEquals(List.of(), occasion.reaches());
     }
 
     @Test

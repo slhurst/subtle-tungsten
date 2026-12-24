@@ -25,6 +25,11 @@ ball calculator profiles.
 - A match format is data (`model.MatchType`, a record), not an enum: rules with tables go by its `tempo()`, and
   anything counting an over's balls asks `ballsPerOver()`, which is five in the hundred. `docs/match-formats.md`
   has the design.
+- A tied match's super over is a `Match` of its own (`MatchType.SUPER_OVER`, `Match.superOver()`), so nothing in it
+  counts towards the match it settles. `model.SuperOvers` puts the two together, and `Match.battingSide` and
+  `Match.keepingToItsRules` hold it to three batters and a new bowler wherever an innings is started, restored or
+  copied. Ties the user didn't play are still settled by `league.cricket.TieBreaker`. `docs/super-overs.md` has the
+  design.
 - A bowling side's field is nine `model.field.Position`s, relative to the batter (`Field`, `FieldPreset`,
   `FieldRestrictions`). `model.field.Position` isn't `api.dto.Position`. `docs/field-settings.md` has the design.
 - `model.RainRule` revises a rain-hit limited-overs target, DLS-style, with constants fitted to this engine by

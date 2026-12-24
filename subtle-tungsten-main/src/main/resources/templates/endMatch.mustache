@@ -33,6 +33,25 @@
                 </li>
                 {{/teamScores}}
             </ul>
+            {{#superOvers}}
+            {{! A tied match leads to its super over, or says how it came out; a super over leads back to the match }}
+            <div id="superOvers" class="mb-3">
+                <p id="superOverNote" class="lead mb-3">{{note}}</p>
+                <div class="d-flex flex-wrap justify-content-center gap-2">
+                    {{#offer}}
+                    <form action="/superOver" method="post">
+                        <input type="hidden" name="matchId" value="{{tiedMatchId}}">
+                        <button type="submit" id="playSuperOver" class="btn btn-primary btn-lg px-4">{{offer}}</button>
+                    </form>
+                    <form action="/superOver/simulate" method="post">
+                        <input type="hidden" name="matchId" value="{{tiedMatchId}}">
+                        <button type="submit" id="simulateSuperOver" class="btn btn-outline-primary btn-lg px-4" data-busy="Simulating…">Simulate it</button>
+                    </form>
+                    {{/offer}}
+                    {{#after}}<a id="backToMatch" class="btn btn-outline-secondary btn-lg px-4" href="/afterInnings?matchId={{tiedMatchId}}">See the tied match</a>{{/after}}
+                </div>
+            </div>
+            {{/superOvers}}
             <div class="d-flex flex-wrap justify-content-center gap-2">
                 {{! A career's match leads only back to the career, where its next fixture is, playing the rest of the
                     match's week on the way so that the hub has the result and the tables. Any other match leads to
@@ -40,7 +59,7 @@
                 {{#careerMatch}}
                 <form action="/career/afterMatch" method="post">
                     <input type="hidden" name="matchId" value="{{matchId}}">
-                    <button type="submit" id="backToCareer" class="btn btn-primary btn-lg px-4">Back to the career hub</button>
+                    <button type="submit" id="backToCareer" class="btn {{#superOvers}}{{#offer}}btn-outline-secondary{{/offer}}{{^offer}}btn-primary{{/offer}}{{/superOvers}}{{^superOvers}}btn-primary{{/superOvers}} btn-lg px-4">Back to the career hub</button>
                 </form>
                 {{/careerMatch}}
                 {{^careerMatch}}

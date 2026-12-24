@@ -84,6 +84,9 @@ final class BowlerOptions {
         if (innings.getUnfit().contains(bowler)) {
             return "Injured";
         }
+        if (innings.isBarred(bowler)) {
+            return "Bowled an earlier super over";
+        }
         if (innings.hasBowledOutAllowance(bowler)) {
             return "Bowled out";
         }

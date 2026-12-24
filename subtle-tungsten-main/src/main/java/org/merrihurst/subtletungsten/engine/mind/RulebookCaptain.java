@@ -136,12 +136,12 @@ public class RulebookCaptain implements Captain {
         // open with seam to a new ball that was never taken
         int ballAge = takeNewBall(innings).age();
         Player chosen = bowlerChooser.choose(side, innings.getOvers(), innings.getMaxOversPerBowler(), stage,
-                innings.battersAtTheCrease(), innings.getUnfit(), ballAge);
+                innings.battersAtTheCrease(), innings.getCannotBowl(), ballAge);
         if (!misses(side, Captaincy.Call.BOWLER, innings, null)) {
             return chosen;
         }
         // The one the rules would have turned to without them, who is whoever's left if there's nobody else
-        Set<Player> passedOver = new HashSet<>(innings.getUnfit());
+        Set<Player> passedOver = new HashSet<>(innings.getCannotBowl());
         passedOver.add(chosen);
         return bowlerChooser.choose(side, innings.getOvers(), innings.getMaxOversPerBowler(), stage,
                 innings.battersAtTheCrease(), passedOver, ballAge);

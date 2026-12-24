@@ -7,6 +7,7 @@ import org.merrihurst.subtletungsten.model.Extra;
 import org.merrihurst.subtletungsten.model.Fumble;
 import org.merrihurst.subtletungsten.model.HeadToHead;
 import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.TieBreak;
 import org.merrihurst.subtletungsten.model.RetiredHurt;
 import org.merrihurst.subtletungsten.model.Stoppage;
 import org.merrihurst.subtletungsten.model.Toss;
@@ -63,8 +64,10 @@ public record SavedMatch(long id, MatchType type, SavedToss toss, SavedTeam play
      */
     public record MatchRow(long id, MatchType type, SavedToss toss, SavedTeam playerTeam, SavedTeam opposingTeam,
                            SavedWeather weather, SavedPitch pitch, SavedFitness fitness, SavedGround ground,
-                           Category category, List<SavedReserves> reserves, Difficulty difficulty) {
+                           Category category, List<SavedReserves> reserves, Difficulty difficulty,
+                           SavedTieBreak tieBreak) {
         public MatchRow {
+            Objects.requireNonNull(tieBreak, "tieBreak");
             Objects.requireNonNull(difficulty, "difficulty");
             reserves = List.copyOf(Objects.requireNonNull(reserves, "reserves"));
             Objects.requireNonNull(category, "category");
@@ -107,6 +110,41 @@ public record SavedMatch(long id, MatchType type, SavedToss toss, SavedTeam play
         public SavedPitch {
             Objects.requireNonNull(type, "type");
             features = List.copyOf(Objects.requireNonNull(features, "features"));
+        }
+    }
+
+    /**
+     * What the match has to do with super overs, as {@code TieBreak}.
+     *
+     * @param superOver what makes the match a super over, or {@code null} if it isn't one
+     */
+    public record SavedTieBreak(TieBreak.Rule rule, SavedSuperOver superOver) {
+        public SavedTieBreak {
+            Objects.requireNonNull(rule, "rule");
+        }
+    }
+
+    /**
+     * As {@code SuperOver}.
+     *
+     * @param matchId the id of the match it settles
+     */
+    public record SavedSuperOver(long matchId, int number, long battingFirstId, List<SavedSuperOverSide> sides) {
+        public SavedSuperOver {
+            sides = List.copyOf(Objects.requireNonNull(sides, "sides"));
+        }
+    }
+
+    /**
+     * As {@code SuperOver.Side}, with its players by name.
+     */
+    public record SavedSuperOverSide(long teamId, List<String> batters, List<String> cannotBat, List<String> hurt,
+                                     List<String> haveBowled) {
+        public SavedSuperOverSide {
+            batters = List.copyOf(Objects.requireNonNull(batters, "batters"));
+            cannotBat = List.copyOf(Objects.requireNonNull(cannotBat, "cannotBat"));
+            hurt = List.copyOf(Objects.requireNonNull(hurt, "hurt"));
+            haveBowled = List.copyOf(Objects.requireNonNull(haveBowled, "haveBowled"));
         }
     }
 
