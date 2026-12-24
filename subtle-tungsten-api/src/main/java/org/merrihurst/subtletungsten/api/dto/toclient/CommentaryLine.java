@@ -15,7 +15,8 @@ import java.util.List;
 public record CommentaryLine(int over, int delivery, String label, String text, List<Callout> callouts) {
 
     public enum Kind {
-        WICKET, CHANCE, REVIEW, MILESTONE, PARTNERSHIP, MAIDEN, FIELD, FREE_HIT, BALL_CHANGE, INJURY, OVER_RATE, UMPIRE
+        WICKET, CHANCE, REVIEW, MILESTONE, PARTNERSHIP, MAIDEN, FIELD, FREE_HIT, BALL_CHANGE, INJURY, OVER_RATE,
+        FOLLOW_ON, UMPIRE
     }
 
     /**

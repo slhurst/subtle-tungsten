@@ -37,8 +37,8 @@ class ForfeitureRuleTest {
 
     @Test
     void aSideWithAWinningLeadAndLittleTimeForfeits() {
-        // Fifty-odd overs are left, in which 280 is out of reach
-        Match match = leading(279, 190);
+        // Forty-odd overs are left, in which 200 is out of reach
+        Match match = leading(199, 205);
         assertTrue(ForfeitureRule.shouldForfeit(match, US));
         assertTrue(new RulebookCaptain().forfeits(match, US));
         assertFalse(new UserCaptain(new RulebookCaptain()).forfeits(match, US), "the user decides for their own side");
@@ -53,6 +53,15 @@ class ForfeitureRuleTest {
     void aSideWithTooSmallALeadBats() {
         assertFalse(ForfeitureRule.shouldForfeit(leading(20, 190), US));
         assertFalse(ForfeitureRule.shouldForfeit(leading(-20, 190), US));
+    }
+
+    @Test
+    void aSideThatCanEnforceTheFollowOnDoesThatOrBats() {
+        Match match = leading(279, 190);
+        assertTrue(match.isFollowOnAvailable());
+        assertTrue(new RulebookCaptain().followOn(match).enforce(), "there's no time to bat again");
+        assertFalse(ForfeitureRule.shouldForfeit(match, US));
+        assertFalse(new RulebookCaptain().forfeits(leading(500, 0), US), "nor if it chose to bat");
     }
 
     @Test

@@ -42,9 +42,10 @@ before a ball is bowled (`Innings.isForfeited`), so results, saves and career sc
 time, not even the change of innings (`MatchClock`).
 
 - **Which can be forfeited** (`Match.canForfeit`): the second or third innings of a multi-day match, the third only with
-  a lead. Forfeiting the first sets nothing up, and the rest would concede the match.
+  a lead. Forfeiting the first sets nothing up, and the rest would concede the match. A side that can enforce the
+  follow-on can't forfeit instead: enforcing it puts the other side in next too, with more to do (`follow-on.md`).
 - **The user** has a quiet button between innings, and confirms it in a dialog that says what the other side will then
-  need, or that their own side will have to follow on. It can be used instead of enforcing the follow-on.
+  need, or that they can make the user's side follow on.
 - **The computer** goes by `ForfeitureRule`, beside `DeclarationRule`: it forfeits its second innings when it would
   declare that innings before a ball was bowled, which takes a match that has lost most of its time. Until now it batted
   an over first. A captain who misses declarations misses this too. It never forfeits a first innings, as that takes an
@@ -61,7 +62,7 @@ time, not even the change of innings (`MatchClock`).
 
 ## How often, and what it changes
 
-4,000 simulated career matches of each format, played with and without all of this from the same seeds:
+Measured while the computer still always enforced the follow-on: 4,000 simulated career matches of each format, played with and without all of this from the same seeds:
 
 | | Four-day | One-day | T20 |
 |---|---|---|---|

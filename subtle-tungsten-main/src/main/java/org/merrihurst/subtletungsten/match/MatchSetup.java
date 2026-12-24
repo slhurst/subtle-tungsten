@@ -23,6 +23,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.Objects;
+import java.util.Optional;
 import java.util.SplittableRandom;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
@@ -381,8 +382,7 @@ public class MatchSetup {
 
     /**
      * Plays the rest of the match out without the user: the innings in progress, then every innings after it, the
-     * computer's captain deciding for the user's side throughout ({@link MatchService#playOut}). Where the user's side
-     * could enforce the follow-on, it does, as the computer's always does.
+     * computer's captain deciding for the user's side throughout ({@link MatchService#playOut}), the follow-on included.
      * <p>
      * Each innings is played holding its lock alone, and each is started as the user would start it, under the
      * match's lock and then the innings', so the locks are taken in their usual order and never together.
@@ -402,15 +402,15 @@ public class MatchSetup {
             Innings latest = now.getLatestInnings();
             // The latest innings may be in play, so what's read of it is read holding its lock
             Progress progress = MatchService.locked(latest, () -> new Progress(now.isComplete(),
-                    latest.getStatus() != InningsStatus.COMPLETE, now.nextBattingTeam()));
+                    latest.getStatus() != InningsStatus.COMPLETE,
+                    matches.followOn(now).map(FollowOn::batsNext).orElseGet(now::nextBattingTeam)));
             if (progress.over()) {
                 return now;
             }
             if (progress.inPlay()) {
                 matches.playOut(clientId, matchId);
             } else {
-                // Nobody's due only when the user's side batted first and may make the other follow on
-                Team batting = progress.due() != null ? progress.due() : now.opposingTeam();
+                Team batting = progress.due();
                 Team bowling = batting.equals(now.playerTeam()) ? now.opposingTeam() : now.playerTeam();
                 start(clientId, matchId, batting.id(), bowling.id());
             }
@@ -424,7 +424,8 @@ public class MatchSetup {
      *
      * @param over   whether the match is over
      * @param inPlay whether its latest innings is still to finish
-     * @param due    the side due to bat next, if the latest innings is over and the next isn't the user's choice
+     * @param due    the side due to bat next, if the latest innings is over: as the computer's captain judges when the
+     *               follow-on is available
      */
     private record Progress(boolean over, boolean inPlay, Team due) {
     }
@@ -466,12 +467,14 @@ public class MatchSetup {
         if (bowlingTeam.equals(battingTeam)) {
             throw new RequestRefused(Reason.BAD_REQUEST, "A team can't bowl to itself");
         }
-        Team due = match.nextBattingTeam();
+        Optional<FollowOn> followOn = matches.followOn(match).filter(choice -> !choice.usersChoice());
+        Team due = followOn.map(FollowOn::batsNext).orElseGet(match::nextBattingTeam);
         if (due != null && !due.equals(battingTeam)) {
             throw new RequestRefused(Reason.CONFLICT, match.inningses().isEmpty()
                     ? match.toss().summary()
-                    : match.isFollowOnAvailable()
-                    ? due.name() + " must follow on"
+                    : followOn.isPresent()
+                    ? due.name() + (followOn.get().judgement().enforce() ? " must follow on"
+                    : " have chosen to bat again")
                     : battingTeam.name() + " batted last; it's " + due.name() + "'s turn");
         }
         Innings innings = new Innings(bowlingTeam, battingTeam,

@@ -73,9 +73,8 @@ final class AfterInningsPage {
             return new Forfeit(other + " will need " + (lead + 1) + " to win, with at most "
                     + match.maxOversForNextInnings() + " overs left in the match.");
         }
-        // The computer always enforces the follow-on
         return new Forfeit(-lead >= match.type().getFollowOnLead()
-                ? other + " will lead by " + -lead + ", so your side will have to follow on."
+                ? other + " will lead by " + -lead + ", and can make your side follow on."
                 : other + " will bat again at once, leading by " + -lead + ".");
     }
 

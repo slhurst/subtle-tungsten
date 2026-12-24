@@ -111,10 +111,13 @@ class RareLawsMatchTest {
     }
 
     @Test
-    void theUserMayForfeitRatherThanEnforceTheFollowOn() {
-        Match match = match(MatchType.TEST, innings(you, them, 400), innings(them, you, 200));
-        assertTrue(match.canForfeit(you));
-        assertFalse(match.canForfeit(them));
+    void aSideThatCanEnforceTheFollowOnHasNoCallToForfeit() {
+        Match yours = match(MatchType.TEST, innings(you, them, 400), innings(them, you, 200));
+        Match theirs = match(MatchType.TEST, innings(them, you, 400), innings(you, them, 200));
+        for (Match match : new Match[]{yours, theirs}) {
+            assertFalse(match.canForfeit(you));
+            assertFalse(match.canForfeit(them));
+        }
     }
 
     @Test
@@ -122,7 +125,7 @@ class RareLawsMatchTest {
         Match match = match(MatchType.TEST, innings(them, you, 300));
         Match after = match.withInnings(forfeited(you, match));
         assertTrue(after.isFollowOnAvailable());
-        assertEquals(you, after.nextBattingTeam());
+        assertFalse(after.canForfeit(you), "they trail");
     }
 
     @Test

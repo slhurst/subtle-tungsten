@@ -7,6 +7,7 @@ import org.merrihurst.subtletungsten.engine.BattingOrderCaptain;
 import org.merrihurst.subtletungsten.engine.ConcussionReplacement;
 import org.merrihurst.subtletungsten.engine.DeclarationRule;
 import org.merrihurst.subtletungsten.engine.FieldChooser;
+import org.merrihurst.subtletungsten.engine.FollowOnRule;
 import org.merrihurst.subtletungsten.engine.ForfeitureRule;
 import org.merrihurst.subtletungsten.engine.MatchStage;
 import org.merrihurst.subtletungsten.engine.NewBallRule;
@@ -40,8 +41,8 @@ import java.util.function.LongSupplier;
  * player who captains now and then misses, by their tactics and nerve (see {@link Captaincy#lapses}): they bring on
  * the bowler the rules would have turned to next, misjudge how the batters should play, set the standard field when the
  * situation asked for another, choose the other way at the toss, review when the rules wouldn't or not when they
- * would, bat on past a declaration, or misjudge when to take the new ball. The game's {@link Difficulty} makes them miss
- * more often, or never ({@link #at}).
+ * would, bat on past a declaration, misjudge when to take the new ball, or choose the other way over the
+ * follow-on. The game's {@link Difficulty} makes them miss more often, or never ({@link #at}).
  */
 @Component
 public class RulebookCaptain implements Captain {
@@ -257,6 +258,22 @@ public class RulebookCaptain implements Captain {
         boolean missed = misses(side, Captaincy.Call.TOSS,
                 () -> Captaincy.lapses(side, Captaincy.Call.TOSS, false, match.id()), match::id);
         return batFirst != missed;
+    }
+
+    /**
+     * Decides by {@link FollowOnRule}. A captain who misses the call chooses the other way, for the best reason there
+     * is to.
+     */
+    @Override
+    public FollowOnRule.Judgement followOn(Match match) {
+        FollowOnRule.Judgement judgement = FollowOnRule.judge(match);
+        Innings second = match.getLatestInnings();
+        // The innings is over and the next hasn't begun, so nothing is critical yet, as at the toss
+        Team side = second.getBowlingTeam();
+        boolean missed = misses(side, Captaincy.Call.FOLLOW_ON,
+                () -> Captaincy.lapses(side, Captaincy.Call.FOLLOW_ON, false, Captaincy.situation(second, null)),
+                () -> Captaincy.situation(second, null));
+        return missed ? judgement.missed() : judgement;
     }
 
     /**

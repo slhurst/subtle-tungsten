@@ -264,8 +264,32 @@ class MatchSetupTest extends MatchFixture {
     }
 
     @Test
-    void theComputerMakesTheUsersSideFollowOn() {
+    void theComputerBatsAgainWhenItDeclinesToEnforceTheFollowOn() {
         long id = afterFirstInningses(them, 400, 200);
+        MatchService.RequestRefused refused = assertThrows(MatchService.RequestRefused.class,
+                () -> setup.startInnings(client, id, you.id(), them.id()));
+        assertEquals(MatchService.RequestRefused.Reason.CONFLICT, refused.reason());
+        assertEquals("Them have chosen to bat again", refused.getMessage());
+        setup.startInnings(client, id, them.id(), you.id());
+        assertEquals(them, latestBattingTeam(id));
+    }
+
+    @Test
+    void aMatchPlayedOutHasTheUsersCaptainDecideOnTheFollowOn() {
+        long id = afterFirstInningses(you, 400, 200);
+        // You can't get out and Them can't score
+        ballCalculator = d -> d.batter().name().startsWith("You") ? new BallResult(6, false, d.batter(), null)
+                : new BallResult(0, true, d.batter(), WicketType.BOWLED);
+
+        Match over = setup.playOut(client, id);
+
+        assertEquals(you, over.inningses().get(2).getBattingTeam(), "with so small a lead, your captain bats again");
+        assertEquals(you, over.result().winner());
+    }
+
+    @Test
+    void theComputerMakesTheUsersSideFollowOn() {
+        long id = afterFirstInningses(them, 600, 200);
         MatchService.RequestRefused refused = assertThrows(MatchService.RequestRefused.class,
                 () -> setup.startInnings(client, id, them.id(), you.id()));
         assertEquals(MatchService.RequestRefused.Reason.CONFLICT, refused.reason());
@@ -540,7 +564,7 @@ class MatchSetupTest extends MatchFixture {
     void aSideThatForfeitedItsFirstInningsCanFollowOn() {
         long id = newMatch();
         matchRepository.update(client, id, match -> match.withInnings(
-                InningsFixtures.innings(them, you, MatchType.TEST).runs(300).wickets(10).build()));
+                InningsFixtures.innings(them, you, MatchType.TEST).runs(600).wickets(10).build()));
         setup.forfeit(client, id);
 
         assertNotNull(setup.startInnings(client, id, you.id(), them.id()));
@@ -566,5 +590,36 @@ class MatchSetupTest extends MatchFixture {
         assertTrue(match.getLatestInnings().isForfeited());
         assertNull(setup.startInnings(client, id, them.id(), you.id()), "asking again changes nothing");
         assertEquals(3, matchRepository.getMatch(client, id).inningses().size());
+    }
+
+    @Test
+    void theOppositionMayBatAgainAfterTheUsersSideForfeitsItsFirstInnings() {
+        long id = newMatch();
+        matchRepository.update(client, id, match -> match.withInnings(
+                InningsFixtures.innings(them, you, MatchType.TEST).runs(200).wickets(10).build()));
+        Match forfeited = setup.forfeit(client, id);
+        assertTrue(forfeited.isFollowOnAvailable());
+        FollowOn choice = service.followOn(forfeited).orElseThrow();
+        assertFalse(choice.usersChoice());
+
+        Team next = choice.batsNext();
+        assertNotNull(setup.startInnings(client, id, next.id(), next.equals(you) ? them.id() : you.id()));
+
+        assertEquals(next, latestBattingTeam(id));
+    }
+
+    @Test
+    void aMatchWithAForfeitedInningsIsPlayedOutToItsResult() {
+        long id = newMatch();
+        matchRepository.update(client, id, match -> match.withInnings(
+                InningsFixtures.innings(them, you, MatchType.TEST).runs(600).wickets(10).build()));
+        setup.forfeit(client, id);
+        ballCalculator = d -> new BallResult(0, true, d.batter(), WicketType.BOWLED);
+
+        Match over = setup.playOut(client, id);
+
+        assertEquals(List.of(them, you, you), over.inningses().stream().map(i -> i.getBattingTeam()).toList());
+        assertEquals(them, over.result().winner());
+        assertTrue(over.result().margin().contains("an innings and 600"), over.result().margin());
     }
 }

@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.engine.mind;
 
 import com.google.common.collect.ImmutableList;
+import org.merrihurst.subtletungsten.engine.FollowOnRule;
 import org.merrihurst.subtletungsten.engine.MatchStage;
 import org.merrihurst.subtletungsten.engine.NewBallRule;
 import org.merrihurst.subtletungsten.engine.Workload;
@@ -55,8 +56,8 @@ public final class UserCaptain implements Captain {
     }
 
     /**
-     * @param adviser whose choice of bowler and of whether to bat first is offered to the user as a suggestion, and
-     *                who works out the ball in use from the user's new-ball calls
+     * @param adviser whose choice of bowler, of whether to bat first and of whether to enforce the follow-on is offered
+     *                to the user as a suggestion, and who works out the ball in use from the user's new-ball calls
      */
     public UserCaptain(Captain adviser) {
         this.adviser = Objects.requireNonNull(adviser, "adviser");
@@ -153,6 +154,14 @@ public final class UserCaptain implements Captain {
     @Override
     public boolean batFirst(Match match, Team side) {
         return adviser.batFirst(match, side);
+    }
+
+    /**
+     * The user chooses for themselves whether to enforce the follow-on, so this is only advice.
+     */
+    @Override
+    public FollowOnRule.Judgement followOn(Match match) {
+        return adviser.followOn(match);
     }
 
     /**

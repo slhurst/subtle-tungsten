@@ -8,7 +8,8 @@ package org.merrihurst.subtletungsten.league.cricket;
  * @param weather  whether the weather is drawn, with its stoppages and the rain that can curtail or wash out a
  *                 limited-overs match. Without it the match is played in neutral weather
  * @param pitch    whether the pitch follows the ground's leaning. Without it, it's drawn as any match's is
- * @param followOn whether a side far enough ahead makes the other follow on
+ * @param followOn whether a side far enough ahead may make the other follow on, as its captain decides.
+ *                 Without it none does
  */
 public record Influences(boolean toss, boolean weather, boolean pitch, boolean followOn) {
     public static final Influences ALL = new Influences(true, true, true, true);

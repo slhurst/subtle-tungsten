@@ -320,18 +320,18 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
 
     /**
      * The first innings is up to whoever won the toss. After that the sides take turns to bat, except that a side made
-     * to follow on bats twice running. The user's captain decides whether to enforce the follow-on. The computer's
-     * always does: a big first-innings lead is its best chance of winning, and it has no tired bowlers to rest.
+     * to follow on bats twice running. Whether to enforce the follow-on is for the captain of the side ahead, which the
+     * match itself doesn't know.
      *
      * @return the side due to bat next, or {@code null} when either may: before the toss, once the user has won it
-     * and has yet to choose, or when the user's side can enforce the follow-on
+     * and has yet to choose, or when a side can enforce the follow-on
      */
     public Team nextBattingTeam() {
         if (inningses.isEmpty()) {
             return toss == null ? null : toss.battingFirst();
         }
         if (isFollowOnAvailable()) {
-            return inningses.getFirst().getBattingTeam().equals(playerTeam) ? null : playerTeam;
+            return null;
         }
         return opponentOf(getLatestInnings().getBattingTeam());
     }
@@ -384,18 +384,16 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
      * Whether a side may give up its next innings without batting (Law 15.2). The Laws let it forfeit either of its
      * innings, but only the two in the middle of the match are offered: forfeiting the first sets nothing up, and
      * forfeiting the last concedes the match, as forfeiting the third does without a lead for the other side to chase.
+     * Nor is it offered to a side that can enforce the follow-on, which puts the other in next on better terms.
      *
      * @param team one of the two sides
      */
     public boolean canForfeit(Team team) {
         if (!type.isMultiDay() || inningses.isEmpty() || inningses.size() >= totalInningses() - 1 || isComplete()
-                || getLatestInnings().getStatus() != InningsStatus.COMPLETE) {
+                || getLatestInnings().getStatus() != InningsStatus.COMPLETE || isFollowOnAvailable()) {
             return false;
         }
-        Team due = nextBattingTeam();
-        // Nobody's due when the user's side may enforce the follow-on or bat again, and to forfeit is to do the latter
-        boolean theirs = due == null ? team.equals(playerTeam) : due.equals(team);
-        return theirs && (inningses.size() == 1 || leadOf(team) > 0);
+        return team.equals(nextBattingTeam()) && (inningses.size() == 1 || leadOf(team) > 0);
     }
 
     /**

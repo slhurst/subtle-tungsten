@@ -95,11 +95,18 @@ public final class DeclarationRule {
             case 2 -> situation.lead() >= t.leadToDeclareSecond()
                     && (situation.inningsRuns() >= bigTotal(t, situation.progress()) || isShortOfTime(t, situation));
             case 3 -> situation.oversLeft() >= t.oversToBowlASideOut()
-                    && situation.lead() >= Math.min(t.safeTarget(),
-                    situation.oversLeft() * unchaseableRate(t, situation.progress()));
+                    && situation.lead() >= leadToDeclare(type, situation.oversLeft(), situation.progress());
             // The side batting last is chasing a target, so it can't declare
             default -> false;
         };
+    }
+
+    /**
+     * @return the lead a side batting third declares on, with this many overs left and the match this far through
+     */
+    static double leadToDeclare(MatchType type, double oversLeft, double progress) {
+        Thresholds t = Thresholds.of(type);
+        return Math.min(t.safeTarget(), oversLeft * unchaseableRate(t, progress));
     }
 
     /**
