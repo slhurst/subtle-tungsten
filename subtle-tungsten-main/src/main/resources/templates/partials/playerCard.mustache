@@ -15,6 +15,7 @@
     <h3 class="h6">Bowling {{bowling}}</h3>
     <dl class="row small mb-3">
         <dt class="col-6">Type</dt><dd class="col-6 mb-1">{{bowlingType}}, {{speed}} mph</dd>
+        {{#alsoBowls}}<dt class="col-6">Also bowls</dt><dd class="col-6 mb-1">{{alsoBowls}}</dd>{{/alsoBowls}}
         <dt class="col-6">Accuracy</dt><dd class="col-6 mb-1">{{accuracy}}</dd>
         {{! A spinner's movement is their turn; the rest of each kind's detail means nothing for the other kind }}
         {{#spinner}}

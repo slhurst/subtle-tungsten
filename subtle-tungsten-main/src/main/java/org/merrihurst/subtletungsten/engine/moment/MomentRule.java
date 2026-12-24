@@ -64,6 +64,12 @@ public final class MomentRule {
      */
     static final int ON_THE_LINE = 25;
 
+    /**
+     * What a moment of a super over gains on top of {@link #ON_THE_LINE}, which every ball of one has: a match hangs on
+     * its six balls, so even a four is a big moment.
+     */
+    static final int SUPER_OVER = 25;
+
     /** A chase is in its last overs once it has this many balls left, which is five overs. */
     static final int LAST_BALLS = 30;
     /** A chase is down to its last wickets with this many in hand. */
@@ -343,7 +349,8 @@ public final class MomentRule {
             if (swung) {
                 pick.offer(Moment.Kind.SWING, SWING);
             }
-            return pick.moment((onTheLine ? ON_THE_LINE : 0) + stakes.lift());
+            return pick.moment((onTheLine ? ON_THE_LINE : 0)
+                    + (innings.getMatchType().isSuperOver() ? SUPER_OVER : 0) + stakes.lift());
         }
 
         /**
@@ -364,7 +371,7 @@ public final class MomentRule {
             }
             boolean big = ball.wicket() || ball.batterRuns() >= 4;
             if (innings.getMatchType().isMultiDay()) {
-                int inHand = innings.getBattingTeam().players().size() - 1 - wickets;
+                int inHand = innings.getWicketsToLose() - wickets;
                 return big && (target - runs <= CRUNCH_RUNS || inHand <= CRUNCH_WICKETS);
             }
             long ballsLeft = (long) innings.getMaxOvers() * innings.getMatchType().ballsPerOver() - legalBalls;
@@ -388,9 +395,12 @@ public final class MomentRule {
         /**
          * @return whether the innings is a chase that could still go either way and hasn't long to run: in its last
          * overs with a rate to get that's neither a stroll nor out of reach, or down to its last wickets with few to
-         * get
+         * get. Either innings of a super over is
          */
         private boolean onTheLine() {
+            if (innings.getMatchType().isSuperOver()) {
+                return true;
+            }
             Integer target = innings.getRunsToWin();
             if (target == null) {
                 return false;
@@ -401,7 +411,7 @@ public final class MomentRule {
             if (needed <= 0 || needed > 2 * ballsLeft) {
                 return false;
             }
-            int inHand = innings.getBattingTeam().players().size() - 1 - wickets;
+            int inHand = innings.getWicketsToLose() - wickets;
             boolean lastOvers = ballsLeft <= LAST_BALLS && needed * 3L >= ballsLeft * 2;
             boolean lastWickets = inHand <= LAST_WICKETS && needed <= CLOSE_RUNS;
             return lastOvers || lastWickets;

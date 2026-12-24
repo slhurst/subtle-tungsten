@@ -16,7 +16,8 @@ when September's days are damper and the light goes early.
   the engine's calibration stands, and `TimeOfYearCalibrationTest` plays a season's fixtures both ways to check.
 - **Hardly anything is saved.** The month follows from the fixture's week, and a match keeps the weather and pitch it
   was drawn. Its weather also keeps how much bad light to expect (`MatchWeather.badLight`), as the match doesn't know its
-  week. One saved before has the usual, 1.
+  week. One saved before format 30 has the usual, 1. A super over is a match of its own (`docs/super-overs.md`) and
+  keeps its match's sky, dew and bad light.
 
 ## The months
 
@@ -72,7 +73,8 @@ The toss page doesn't repeat the month, as the team sheet comes just before it.
 ## What a season comes to
 
 `TimeOfYearCalibrationTest` with `timeOfYearMatches=1100`: 1,100 fixtures of each format between generated sides, in the
-professionals' weeks at the home clubs' grounds, played with no time of year and then with it.
+professionals' weeks at the home clubs' grounds, played with no time of year and then with it. They were played before
+bowlers had variations (`docs/bowling-variations.md`), so today's figures differ a little in both columns.
 
 | | Four-day | 50 overs | T20 |
 |---|---|---|---|

@@ -26,6 +26,7 @@ import org.merrihurst.subtletungsten.model.pitch.Bounce;
 import org.merrihurst.subtletungsten.model.pitch.End;
 import org.merrihurst.subtletungsten.model.pitch.PitchSpot;
 import org.merrihurst.subtletungsten.model.pitch.Trajectory;
+import org.merrihurst.subtletungsten.model.pitch.Variation;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
 import org.merrihurst.subtletungsten.model.players.BowlingArm;
 import org.merrihurst.subtletungsten.model.players.BowlingStyle;
@@ -579,6 +580,17 @@ class MomentDirectorTest {
         MomentScript slow = script(bowled(CHANNEL), SPINNER);
         assertTrue(cue(quick, CueKind.STUMPS).t() - cue(quick, CueKind.RELEASE).t()
                 < cue(slow, CueKind.STUMPS).t() - cue(slow, CueKind.RELEASE).t());
+    }
+
+    @Test
+    void aSlowerBallTakesLongerToGetThere() {
+        MomentScript stock = script(bowled(CHANNEL), QUICK);
+        MomentScript slower = script(bowled(CHANNEL.withVariation(new Variation(Variation.Kind.SLOWER_BALL, false))),
+                QUICK);
+        assertTrue(cue(slower, CueKind.STUMPS).t() - cue(slower, CueKind.RELEASE).t()
+                > cue(stock, CueKind.STUMPS).t() - cue(stock, CueKind.RELEASE).t());
+        assertEquals(track(stock, "bowler").keyframes(), track(slower, "bowler").keyframes(),
+                "the bowler runs in as for any other");
     }
 
     @Test

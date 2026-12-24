@@ -45,6 +45,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.UUID;
+import java.util.function.LongPredicate;
 import java.util.stream.Collectors;
 
 /**
@@ -117,7 +118,8 @@ public class CareerHubController {
     /**
      * A match the user has started for one of their fixtures, which the world waits on until it's finished.
      */
-    record Awaiting(boolean awaiting, long awaitingMatchId, String awaitingDescription, long awaitingFixtureId)
+    record Awaiting(boolean awaiting, long awaitingMatchId, String awaitingDescription, long awaitingFixtureId,
+                    boolean superOver)
             implements PageModel.Part {
     }
 
@@ -244,7 +246,7 @@ public class CareerHubController {
                 club.isPresent() ? ClubPages.business(career, names) : null,
                 club.isPresent() ? null : jobs(career, names),
                 pending.map(decision -> ownFixture(decision, names, career, squad)).orElse(null),
-                pending.map(decision -> awaiting(decision, names)).orElse(null),
+                pending.map(decision -> awaiting(decision, names, id -> careers.superOverAwaited(visit.clientId(), id))).orElse(null),
                 MoneyAlerts.section(whole), celebrations(whole),
                 club.isPresent() ? latest(career, names, club.getAsInt(), since) : null,
                 club.isPresent() ? HubDashboard.glance(career, names, club.getAsInt(), squad.squad(career)) : null,
@@ -404,10 +406,13 @@ public class CareerHubController {
         return null;
     }
 
-    private static Awaiting awaiting(Decision decision, Clubs names) {
+    /**
+     * @param superOver tells whether a match is tied and only its super over is awaited
+     */
+    private static Awaiting awaiting(Decision decision, Clubs names, LongPredicate superOver) {
         if (decision instanceof Decision.AwaitingMatch awaiting) {
             return new Awaiting(true, awaiting.matchId(), names.describe(awaiting.fixture()),
-                    awaiting.fixture().id());
+                    awaiting.fixture().id(), superOver.test(awaiting.matchId()));
         }
         return null;
     }

@@ -18,6 +18,7 @@ import org.merrihurst.subtletungsten.model.pitch.PitchFeature;
 import org.merrihurst.subtletungsten.model.pitch.PitchSpot;
 import org.merrihurst.subtletungsten.model.pitch.PitchSurface;
 import org.merrihurst.subtletungsten.model.pitch.Trajectory;
+import org.merrihurst.subtletungsten.model.pitch.Variation;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
@@ -26,6 +27,7 @@ import org.merrihurst.subtletungsten.model.scorekeeping.Scorecard;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.LinkedHashMap;
@@ -35,6 +37,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeMap;
 
 /**
  * Figures from many simulated innings, set against what real cricket looks like, so that tuning the odds can be measured
@@ -144,8 +147,10 @@ public record CalibrationReport(MatchType matchType, int innings, List<Batting> 
      * @param onTarget how many pitched in both the length and the line they were aimed at
      * @param byLength what came of each length
      * @param byGround what came of balls that pitched on each kind of ground. One on two kinds counts for both
+     * @param byVariation what came of each kind of ball, stock balls among them, picked and not
      */
-    public record Landings(int balls, int onTarget, Map<Length, Outcomes> byLength, Map<Ground, Outcomes> byGround) {
+    public record Landings(int balls, int onTarget, Map<Length, Outcomes> byLength, Map<Ground, Outcomes> byGround,
+                           Map<Variation, Bowled> byVariation) {
         public double onTargetShare() {
             return ratio(100.0 * onTarget, balls);
         }
@@ -453,6 +458,8 @@ public record CalibrationReport(MatchType matchType, int innings, List<Batting> 
         int onTarget = 0;
         Map<Length, Outcomes> byLength = new EnumMap<>(Length.class);
         Map<Ground, Outcomes> byGround = new EnumMap<>(Ground.class);
+        Map<Variation, Bowled> byVariation = new TreeMap<>(
+                Comparator.comparing(Variation::kind).thenComparing(Variation::picked));
         for (int i = 0; i < completed.size(); i++) {
             PitchSurface surface = surfaces.get(i);
             List<Footmarks.FollowThrough> followThroughs = new ArrayList<>();
@@ -476,6 +483,8 @@ public record CalibrationReport(MatchType matchType, int innings, List<Batting> 
                         onTarget++;
                     }
                     add(byLength, length, ball);
+                    byVariation.put(trajectory.variation(), byVariation.getOrDefault(trajectory.variation(),
+                            new Bowled(0, 0, 0, 0)).plus(ball));
                     // A full toss doesn't pitch on anything
                     if (length != Length.FULL_TOSS) {
                         for (Ground ground : ground(surface, footmarks, end, trajectory.landed())) {
@@ -492,7 +501,7 @@ public record CalibrationReport(MatchType matchType, int innings, List<Batting> 
                 overNumber++;
             }
         }
-        return new Landings(balls, onTarget, byLength, byGround);
+        return new Landings(balls, onTarget, byLength, byGround, byVariation);
     }
 
     private static Set<Ground> ground(PitchSurface surface, Footmarks footmarks, End end, PitchSpot spot) {
@@ -587,6 +596,11 @@ public record CalibrationReport(MatchType matchType, int innings, List<Batting> 
             line(out, "%nLanded on target: %.1f%%", landings.onTargetShare());
             outcomes(out, "Length", landings.byLength());
             outcomes(out, "Pitched on", landings.byGround());
+            line(out, "%n%-24s%10s%8s%8s", "Kind of ball", "Balls", "B/W", "Econ");
+            landings.byVariation().forEach((variation, b) -> line(out, "%-24s%10d%8s%8s",
+                    variation.kind().description() + (variation.kind() == Variation.Kind.STOCK ? ""
+                            : variation.picked() ? ", picked" : ", not picked"),
+                    b.balls(), figure(b.ballsPerWicket()), figure(b.economy())));
         }
         return out.toString();
     }

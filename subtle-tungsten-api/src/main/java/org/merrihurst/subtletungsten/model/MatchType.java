@@ -73,6 +73,12 @@ public record MatchType(String name, String label, Tempo tempo, int maxOvers, in
      */
     public static final MatchType HUNDRED = limited("HUNDRED", "The Hundred", Tempo.TWENTY20, 20, 5, 5, 5);
 
+    /**
+     * The over a side that settles a tied match (see {@link SuperOver}). It isn't one of the {@link #values()}, as
+     * nobody chooses to play one.
+     */
+    public static final MatchType SUPER_OVER = limited("SUPER_OVER", "Super over", Tempo.TWENTY20, 1, 6, 0, 1);
+
     public MatchType {
         if (maxOvers < 1 || ballsPerOver < 1) {
             throw new IllegalArgumentException("A format needs overs of at least one ball, not " + maxOvers
@@ -112,6 +118,9 @@ public record MatchType(String name, String label, Tempo tempo, int maxOvers, in
             if (type.name.equals(name)) {
                 return type;
             }
+        }
+        if (SUPER_OVER.name.equals(name)) {
+            return SUPER_OVER;
         }
         if (name.startsWith(SET_OVERS_PREFIX)) {
             MatchType type = limitedOvers(Integer.parseInt(name.substring(SET_OVERS_PREFIX.length())));
@@ -243,10 +252,17 @@ public record MatchType(String name, String label, Tempo tempo, int maxOvers, in
 
     /**
      * @return how many unsuccessful reviews each side may ask for in an innings: more in a Test, whose inningses are
-     * far longer
+     * far longer, and only one in a super over
      */
     public int reviewsPerInnings() {
-        return isMultiDay() ? 3 : 2;
+        return isMultiDay() ? 3 : isSuperOver() ? 1 : 2;
+    }
+
+    /**
+     * @return whether it's {@link #SUPER_OVER}
+     */
+    public boolean isSuperOver() {
+        return equals(SUPER_OVER);
     }
 
     public boolean isMultiDay() {

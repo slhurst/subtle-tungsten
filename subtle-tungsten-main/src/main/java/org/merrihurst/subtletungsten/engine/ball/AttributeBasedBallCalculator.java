@@ -93,6 +93,8 @@ import static org.merrihurst.subtletungsten.engine.ball.BallOdds.NEUTRAL_EDGE;
  *     <li>a ball the bowler's earlier ones set up, such as the one that comes back after two that swing away, is
  *     harder to survive for a batter who doesn't read it, and easier to score off for one who does (see
  *     {@link SetUp})</li>
+ *     <li>a variation, such as a googly or a slower ball, is harder to survive and to score off for a batter who
+ *     doesn't pick it, and easier for one who does (see {@link VariationOdds})</li>
  * </ul>
  * A player with no form, whose specific abilities and traits all equal their overall rating (as do a bowler's
  * accuracy and movement), bowling at their style's typical
@@ -355,6 +357,11 @@ public class AttributeBasedBallCalculator implements BallCalculator {
         double scoringEdge = (againstStyle + batting.aggressiveAbility()) / 2 + batter.form() + batterLift
                 - bowlingRating - accuracyEdge(bowling, delivery.landing()) - NEUTRAL_EDGE + shortBall
                 + landing.scoringEdge() + delivery.setUp().scoringEdge() + flight * BowlerCraft.FLIGHT_SCORING_SHARE;
+
+        // Only a ball that isn't the bowler's stock ball changes either edge
+        VariationOdds variation = VariationOdds.of(delivery);
+        survivalEdge += variation.survival();
+        scoringEdge += variation.scoring();
 
         double calm = Temperament.calm(batting);
         Approach told = Approach.of(aggression, batting).times(Approach.of(delivery.reading(), batting));

@@ -13,6 +13,7 @@ import org.merrihurst.subtletungsten.engine.OverCalculator;
 import org.merrihurst.subtletungsten.engine.PitchInPlay;
 import org.merrihurst.subtletungsten.engine.Strokeplay;
 import org.merrihurst.subtletungsten.engine.Umpiring;
+import org.merrihurst.subtletungsten.engine.Variations;
 import org.merrihurst.subtletungsten.engine.Workload;
 import org.merrihurst.subtletungsten.engine.ball.AttributeBasedBallCalculator;
 import org.merrihurst.subtletungsten.engine.mind.MatchMinds;
@@ -135,7 +136,7 @@ public final class WinSimulator {
     private static Match copy(Match match, List<Innings> inningses, MatchWeather weather) {
         return new Match(match.id(), ImmutableList.copyOf(inningses), match.playerTeam(), match.opposingTeam(),
                 match.type(), match.toss(), weather, match.surface(), match.fitness(), match.ground(),
-                match.category(), match.reserves());
+                match.category(), match.reserves()).withTieBreak(match.tieBreak());
     }
 
     private static MatchResult playOut(Match from, SplittableRandom random) {
@@ -152,7 +153,7 @@ public final class WinSimulator {
                 new AttributeBasedBallCalculator(random.nextInt()), Fielding.seeded(random.split()),
                 Umpiring.seeded(random.split()), Delivering.seeded(random.split()),
                 Strokeplay.seeded(random.split()), Knocks.seeded(random.split()),
-                Fumbling.forMatch(random.nextInt())));
+                Fumbling.forMatch(random.nextInt()), Variations.seeded(random.split())));
         RulebookCaptain captain = RulebookCaptain.followingTheInnings();
         MatchMinds.Following minds = new MatchMinds.Following();
         PitchWear.Tracker wear = new PitchWear.Tracker(match.surface());
@@ -207,11 +208,12 @@ public final class WinSimulator {
         // By the rule itself, as declarations are: both sides are taken to be captained as the rules would
         Team batting = match.isFollowOnAvailable() && FollowOnRule.judge(match).enforce() ? latest.getBattingTeam()
                 : latest.getBowlingTeam();
-        batting = match.asItStands(batting);
+        batting = match.battingSide(batting);
         Team bowling = match.asItStands(batting.equals(match.playerTeam()) ? match.opposingTeam()
                 : match.playerTeam());
-        Innings innings = new Innings(bowling, batting, DeclarationRule.forNextInnings(match, batting), match.type())
-                .withSubstitutes(match.reservesLeft(bowling));
+        Innings innings = match.keepingToItsRules(new Innings(bowling, batting,
+                DeclarationRule.forNextInnings(match, batting), match.type())
+                .withSubstitutes(match.reservesLeft(bowling)));
         // As the match's own next innings would be: anyone hurt earlier bowls no more, and is fielded for
         match.injured().stream().filter(bowling.players()::contains).forEach(innings::injure);
         if (match.isFinalInningsNext()) {
