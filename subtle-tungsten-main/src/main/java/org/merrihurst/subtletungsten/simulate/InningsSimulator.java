@@ -16,6 +16,7 @@ import org.merrihurst.subtletungsten.engine.PitchInPlay;
 import org.merrihurst.subtletungsten.engine.PitchPreparation;
 import org.merrihurst.subtletungsten.engine.Strokeplay;
 import org.merrihurst.subtletungsten.engine.Umpiring;
+import org.merrihurst.subtletungsten.engine.Variations;
 import org.merrihurst.subtletungsten.engine.Workload;
 import org.merrihurst.subtletungsten.engine.ball.AttributeBasedBallCalculator;
 import org.merrihurst.subtletungsten.engine.ball.BallCalculator;
@@ -408,7 +409,8 @@ public class InningsSimulator {
      * {@link #calculateParticularSeed} and {@link #playMatch} need them. Fielding and umpiring are split first, in that
      * order, so that fielding draws what it did before there were umpiring errors. In detail, the generator that lands
      * the balls, the one that draws the pitch, the one that places the shots and the one that draws the ground follow,
-     * in that order, so they move nothing else. Fumbles come from the seed alone (see {@link Fumbling#forMatch}), and
+     * in that order, so they move nothing else. Fumbles and bowlers' variations come from the seed
+     * alone (see {@link Fumbling#forMatch}), and
      * nobody is hurt in the simulator, so its knocks, which are never drawn from, needn't be seeded.
      *
      * @param pitches draws the pitch if it's to be played in detail, or {@code null} not to model where balls land
@@ -431,7 +433,7 @@ public class InningsSimulator {
         Strokeplay strokeplay = Strokeplay.seeded(formRandom.split());
         Boundary boundary = grounds == null ? Boundary.REFERENCE : grounds.apply(formRandom.split());
         return new Play(bowlingTeam, battingTeam, new OverCalculator(ballCalculator, fielding, umpiring, delivering,
-                strokeplay, Knocks.unseeded(), Fumbling.forMatch(seed)), surface, boundary);
+                strokeplay, Knocks.unseeded(), Fumbling.forMatch(seed), Variations.forMatch(seed)), surface, boundary);
     }
 
     private record Play(Team bowlingTeam, Team battingTeam, OverCalculator overCalculator, PitchSurface surface,

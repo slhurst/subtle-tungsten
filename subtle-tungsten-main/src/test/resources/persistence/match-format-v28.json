@@ -7,7 +7,7 @@
   "inningses" : [
     {
       "index" : 0,
-      "json" : "{\"battingTeamId\":2,\"bowlingTeamId\":1,\"partOver\":null,\"status\":\"COMPLETE\",\"declared\":true,\"runsToWin\":null,\"maxOvers\":2147483647,\"aggression\":{},\"fieldChanges\":[],\"keptFields\":{},\"unfit\":[],\"newBalls\":[],\"rollings\":null}",
+      "json" : "{\"battingTeamId\":2,\"bowlingTeamId\":1,\"partOver\":null,\"status\":\"COMPLETE\",\"declared\":true,\"runsToWin\":null,\"maxOvers\":2147483647,\"aggression\":{},\"fieldChanges\":[],\"keptFields\":{},\"unfit\":[],\"newBalls\":[]}",
       "overs" : [
         {
           "index" : 0,
@@ -17,7 +17,7 @@
     },
     {
       "index" : 1,
-      "json" : "{\"battingTeamId\":1,\"bowlingTeamId\":2,\"partOver\":null,\"status\":\"COMPLETE\",\"declared\":false,\"runsToWin\":null,\"maxOvers\":1,\"aggression\":{},\"fieldChanges\":[],\"keptFields\":{},\"unfit\":[],\"newBalls\":null,\"rollings\":[{\"over\":0,\"elapsed\":1,\"roller\":\"HEAVY\"}]}",
+      "json" : "{\"battingTeamId\":1,\"bowlingTeamId\":2,\"partOver\":null,\"status\":\"COMPLETE\",\"declared\":false,\"runsToWin\":null,\"maxOvers\":1,\"aggression\":{},\"fieldChanges\":[],\"keptFields\":{},\"unfit\":[],\"newBalls\":null}",
       "overs" : [
         {
           "index" : 0,
@@ -27,7 +27,7 @@
     },
     {
       "index" : 2,
-      "json" : "{\"battingTeamId\":2,\"bowlingTeamId\":1,\"partOver\":null,\"status\":\"COMPLETE\",\"declared\":false,\"runsToWin\":null,\"maxOvers\":1,\"aggression\":{},\"fieldChanges\":[],\"keptFields\":{},\"unfit\":[],\"newBalls\":null,\"rollings\":[]}",
+      "json" : "{\"battingTeamId\":2,\"bowlingTeamId\":1,\"partOver\":null,\"status\":\"COMPLETE\",\"declared\":false,\"runsToWin\":null,\"maxOvers\":1,\"aggression\":{},\"fieldChanges\":[],\"keptFields\":{},\"unfit\":[],\"newBalls\":null}",
       "overs" : [
         {
           "index" : 0,
@@ -37,7 +37,7 @@
     },
     {
       "index" : 3,
-      "json" : "{\"battingTeamId\":1,\"bowlingTeamId\":2,\"partOver\":{\"bowler\":\"Them11\",\"balls\":[{\"runs\":0,\"wicket\":false,\"batter\":\"You1\",\"wicketType\":null,\"fielder\":null,\"extra\":null,\"nonStriker\":\"You2\",\"nonStrikerOut\":false,\"missed\":{\"type\":\"CAUGHT\",\"fielder\":\"Them4\"},\"appeal\":null,\"trajectory\":null,\"shot\":null,\"retired\":null,\"fumble\":null},{\"runs\":7,\"wicket\":false,\"batter\":\"You1\",\"wicketType\":null,\"fielder\":null,\"extra\":\"NO_BALL\",\"nonStriker\":\"You2\",\"nonStrikerOut\":false,\"missed\":null,\"appeal\":null,\"trajectory\":null,\"shot\":null,\"retired\":null,\"fumble\":null},{\"runs\":1,\"wicket\":true,\"batter\":\"You1\",\"wicketType\":\"RUN_OUT\",\"fielder\":\"Them6\",\"extra\":null,\"nonStriker\":\"You2\",\"nonStrikerOut\":true,\"missed\":null,\"appeal\":null,\"trajectory\":null,\"shot\":null,\"retired\":null,\"fumble\":null}],\"striker\":null,\"nonStriker\":\"You1\"},\"status\":\"IN_PROGRESS\",\"declared\":false,\"runsToWin\":20,\"maxOvers\":300,\"aggression\":{\"You1\":\"ATTACK\"},\"fieldChanges\":[],\"keptFields\":{},\"unfit\":[],\"newBalls\":null,\"rollings\":[{\"over\":0,\"elapsed\":4,\"roller\":\"NONE\"}]}",
+      "json" : "{\"battingTeamId\":1,\"bowlingTeamId\":2,\"partOver\":{\"bowler\":\"Them11\",\"balls\":[{\"runs\":0,\"wicket\":false,\"batter\":\"You1\",\"wicketType\":null,\"fielder\":null,\"extra\":null,\"nonStriker\":\"You2\",\"nonStrikerOut\":false,\"missed\":{\"type\":\"CAUGHT\",\"fielder\":\"Them4\"},\"appeal\":null,\"trajectory\":{\"angle\":\"OVER_THE_WICKET\",\"target\":{\"fromStumpsM\":6.5,\"lineCm\":-18.0},\"landed\":{\"fromStumpsM\":6.0,\"lineCm\":-20.0},\"swingCm\":-2.0,\"deviationCm\":3.0,\"bounce\":\"TRUE\",\"variation\":{\"kind\":\"SLOWER_BALL\",\"picked\":true}},\"shot\":null,\"retired\":null,\"fumble\":null},{\"runs\":7,\"wicket\":false,\"batter\":\"You1\",\"wicketType\":null,\"fielder\":null,\"extra\":\"NO_BALL\",\"nonStriker\":\"You2\",\"nonStrikerOut\":false,\"missed\":null,\"appeal\":null,\"trajectory\":null,\"shot\":null,\"retired\":null,\"fumble\":null},{\"runs\":1,\"wicket\":true,\"batter\":\"You1\",\"wicketType\":\"RUN_OUT\",\"fielder\":\"Them6\",\"extra\":null,\"nonStriker\":\"You2\",\"nonStrikerOut\":true,\"missed\":null,\"appeal\":null,\"trajectory\":null,\"shot\":null,\"retired\":null,\"fumble\":null}],\"striker\":null,\"nonStriker\":\"You1\"},\"status\":\"IN_PROGRESS\",\"declared\":false,\"runsToWin\":20,\"maxOvers\":300,\"aggression\":{\"You1\":\"ATTACK\"},\"fieldChanges\":[],\"keptFields\":{},\"unfit\":[],\"newBalls\":null}",
       "overs" : []
     }
   ]

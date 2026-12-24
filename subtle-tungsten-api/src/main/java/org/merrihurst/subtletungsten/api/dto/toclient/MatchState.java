@@ -244,8 +244,10 @@ public record MatchState(long matchId, String error, boolean inningsComplete,
      * @param bounce      how it bounced
      * @param length      the length it pitched on, in words, which depends on the bowler's pace, for the pitch map to
      *                    say what its picture shows
+     * @param variation   what kind of ball it was, e.g. {@code "googly"}, or {@code null} for the bowler's stock ball
      */
-    public record Landing(End end, double fromStumpsM, double lineCm, Bounce bounce, String length) {
+    public record Landing(End end, double fromStumpsM, double lineCm, Bounce bounce, String length,
+                          String variation) {
     }
 
     /**

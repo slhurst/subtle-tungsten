@@ -13,6 +13,7 @@ import org.merrihurst.subtletungsten.engine.OverCalculator;
 import org.merrihurst.subtletungsten.engine.PitchInPlay;
 import org.merrihurst.subtletungsten.engine.Strokeplay;
 import org.merrihurst.subtletungsten.engine.Umpiring;
+import org.merrihurst.subtletungsten.engine.Variations;
 import org.merrihurst.subtletungsten.engine.Workload;
 import org.merrihurst.subtletungsten.engine.ball.AttributeBasedBallCalculator;
 import org.merrihurst.subtletungsten.engine.mind.MatchMinds;
@@ -152,7 +153,7 @@ public final class WinSimulator {
                 new AttributeBasedBallCalculator(random.nextInt()), Fielding.seeded(random.split()),
                 Umpiring.seeded(random.split()), Delivering.seeded(random.split()),
                 Strokeplay.seeded(random.split()), Knocks.seeded(random.split()),
-                Fumbling.forMatch(random.nextInt())));
+                Fumbling.forMatch(random.nextInt()), Variations.seeded(random.split())));
         RulebookCaptain captain = RulebookCaptain.followingTheInnings();
         MatchMinds.Following minds = new MatchMinds.Following();
         PitchWear.Tracker wear = new PitchWear.Tracker(match.surface());

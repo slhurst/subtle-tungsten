@@ -34,6 +34,7 @@ import org.merrihurst.subtletungsten.model.pitch.Length;
 import org.merrihurst.subtletungsten.model.pitch.PitchSurface;
 import org.merrihurst.subtletungsten.model.pitch.Roller;
 import org.merrihurst.subtletungsten.model.pitch.Trajectory;
+import org.merrihurst.subtletungsten.model.pitch.Variation;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
 import org.merrihurst.subtletungsten.model.players.Player;
@@ -484,7 +485,9 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
     private static MatchState.Landing landing(End towards, Trajectory trajectory, Player bowler) {
         return trajectory == null ? null : new MatchState.Landing(towards, trajectory.landed().fromStumpsM(),
                 trajectory.landed().lineCm(), trajectory.bounce(),
-                lengthInWords(Length.of(trajectory.landed(), bowler.bowlingAttributes().speedInMph())));
+                lengthInWords(Length.of(trajectory.landed(), bowler.bowlingAttributes().speedInMph())),
+                trajectory.variation().kind() == Variation.Kind.STOCK ? null
+                        : trajectory.variation().kind().description());
     }
 
     /**

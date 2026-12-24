@@ -47,7 +47,7 @@ it. The bowling side is told what the other captain used as it's chosen, at the 
 ## How it's kept
 
 The choices can't be worked out from the balls, so each `Innings` keeps them (`Rolled`: the innings' overs, the match's
-overs and the roller), and a save has them from format 28. An innings only has them if it was started with
+overs and the roller), and a save has them from the format after `MatchMapper.WITHOUT_ROLLERS`. An innings only has them if it was started with
 `offerRollers`; one without, as in any older save or an innings built by hand, is never rolled. So a match in progress
 when this arrived plays its current innings out as before, and has the roller from its next.
 

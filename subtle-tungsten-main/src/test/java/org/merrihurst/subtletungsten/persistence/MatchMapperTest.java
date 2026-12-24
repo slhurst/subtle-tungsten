@@ -27,6 +27,7 @@ import org.merrihurst.subtletungsten.model.pitch.PitchType;
 import org.merrihurst.subtletungsten.model.pitch.Rolled;
 import org.merrihurst.subtletungsten.model.pitch.Roller;
 import org.merrihurst.subtletungsten.model.pitch.Trajectory;
+import org.merrihurst.subtletungsten.model.pitch.Variation;
 import org.merrihurst.subtletungsten.model.Appeal;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Extra;
@@ -462,6 +463,8 @@ class MatchMapperTest {
         assertFalse(match.inningses().getFirst().isRollable());
         assertEquals(List.of(new Rolled(0, 1, Roller.HEAVY)), match.inningses().get(1).getRollings());
         assertTrue(match.inningses().get(2).isRollable());
+        assertEquals(new Variation(Variation.Kind.SLOWER_BALL, true),
+                latest.getPartOver().balls().getFirst().trajectory().variation());
         // Nothing is dropped or renamed on the way back out
         assertEquals(stored, MatchMapper.encode(stored.clientId(), stored.formToken(), match, Progress.NOTHING));
     }
@@ -858,6 +861,8 @@ class MatchMapperTest {
     void aMatchSavedBeforeRollersHasNoneInItsInningses() throws IOException {
         Match match = MatchMapper.decode(sampleOfVersion(MatchMapper.WITHOUT_ROLLERS));
 
+        assertEquals(new Variation(Variation.Kind.SLOWER_BALL, true),
+                match.getLatestInnings().getPartOver().balls().getFirst().trajectory().variation(), "kept as saved");
         assertTrue(match.inningses().stream().noneMatch(Innings::isRollable));
         assertEquals(match.unrolledPitch(), match.pitch());
     }
@@ -999,6 +1004,46 @@ class MatchMapperTest {
         Innings loaded = roundTrip(match(MatchType.TEST, innings)).getLatestInnings();
 
         assertEquals(trajectory, loaded.getPartOver().balls().getFirst().trajectory());
+    }
+
+    @Test
+    void whatABowlerBowledAndWhetherItWasPickedAreSaved() {
+        for (Variation variation : List.of(new Variation(Variation.Kind.GOOGLY, false),
+                new Variation(Variation.Kind.CUTTER, true))) {
+            Innings loaded = roundTrip(match(MatchType.TEST, oneBall(variation))).getLatestInnings();
+
+            assertEquals(variation, loaded.getPartOver().balls().getFirst().trajectory().variation());
+        }
+    }
+
+    /**
+     * A match saved before bowlers had variations, whose balls landed somewhere, as the oldest samples' didn't.
+     */
+    @Test
+    void aBallSavedBeforeVariationsIsAStockBall() {
+        Match match = match(MatchType.TEST, oneBall(Variation.STOCK));
+        StoredMatch now = MatchMapper.encode("alice", null, match, Progress.NOTHING);
+        StoredInnings row = now.inningses().getFirst();
+        String before = row.json().replace(",\"variation\":null", "");
+        assertNotEquals(row.json(), before);
+
+        Match loaded = MatchMapper.decode(new StoredMatch(now.clientId(), now.matchId(), now.formToken(),
+                MatchMapper.WITHOUT_VARIATIONS, now.json(),
+                List.of(new StoredInnings(row.index(), before, row.overs()))));
+
+        assertEquals(match.getLatestInnings().getPartOver().balls().getFirst().trajectory(),
+                loaded.getLatestInnings().getPartOver().balls().getFirst().trajectory());
+    }
+
+    private Innings oneBall(Variation variation) {
+        PitchSpot spot = new PitchSpot(6.5, -12);
+        Innings innings = new Innings(them, you, _ -> false, MatchType.TEST);
+        Player striker = you.players().get(0);
+        Player nonStriker = you.players().get(1);
+        innings.setPartOver(new PartOver(them.players().get(10), ImmutableList.of(
+                new BallResult(0, false, striker, null).withNonStriker(nonStriker).withTrajectory(new Trajectory(
+                        Angle.OVER_THE_WICKET, spot, spot, 0, 0, Bounce.TRUE, variation))), striker, nonStriker));
+        return innings;
     }
 
     @Test
