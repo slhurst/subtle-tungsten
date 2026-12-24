@@ -181,7 +181,7 @@ class MatchOccasionTest extends MatchFixture {
                 MomentThreshold.EVERY_WICKET_AND_SIX)).toMatchState();
         JsonMapper mapper = JsonMapper.builder().build();
         JsonNode json = mapper.readTree(mapper.writeValueAsString(state));
-        assertEquals(List.of("ground", "batting", "fielding"), List.copyOf(json.get("setting").propertyNames()));
+        assertEquals(List.of("ground", "batting", "fielding", "ball"), List.copyOf(json.get("setting").propertyNames()));
         assertEquals(2, json.get("setting").get("ground").get("stands").size());
         JsonNode script = json.get("balls").get(0).get("moment").get("script");
         assertNotNull(script);

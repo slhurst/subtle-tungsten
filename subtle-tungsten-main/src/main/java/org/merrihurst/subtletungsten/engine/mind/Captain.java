@@ -9,6 +9,7 @@ import org.merrihurst.subtletungsten.engine.Workload;
 import org.merrihurst.subtletungsten.model.Appeal;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.pitch.Roller;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
@@ -112,6 +113,16 @@ public interface Captain {
     Function<ImmutableList<Over>, Boolean> declare(Match match, Team battingTeam);
 
     /**
+     * Decides whether the side forfeits its next innings, giving it up without batting to set up a result.
+     *
+     * @param match the match between innings
+     * @param side  the side about to bat
+     */
+    default boolean forfeits(Match match, Team side) {
+        return false;
+    }
+
+    /**
      * As {@link #declare(Match, Team)}, for an innings played on its own, as in the batch simulator, where there's no
      * match around it.
      */
@@ -146,4 +157,23 @@ public interface Captain {
      * bowl the next over with. It's worked out again from the overs bowled each time, so nothing extra needs saving.
      */
     NewBallRule.BallInUse takeNewBall(Innings innings);
+
+    /**
+     * Chooses the roller for the side batting, before its innings or a day's play.
+     *
+     * @param match the match, with the innings about to start or go on as its latest, when a roller is on offer
+     *              ({@link Match#isRollerOnOffer})
+     */
+    Roller chooseRoller(Match match);
+
+    /**
+     * Has the pitch rolled as this captain chooses, if a roller is on offer before the next over and none has been
+     * chosen yet. Whoever plays a match calls it before each over, or before reading the pitch for it. Call it while
+     * holding the latest innings' lock.
+     */
+    default void rollIfDue(Match match) {
+        if (match.isRollerOnOffer() && match.getLatestInnings().getRollerForNextOver().isEmpty()) {
+            match.getLatestInnings().roll(chooseRoller(match), match.oversElapsed());
+        }
+    }
 }

@@ -61,6 +61,10 @@ function renderConditions(conditions) {
     $("#ballDetail").text(conditions.ballDetail);
     $("#weatherName").text(conditions.weather);
     $("#weatherDetail").text(conditions.weatherDetail);
+    // Nothing is said of a calm
+    $("#windName, #windDetail").toggleClass("hidden", !conditions.wind);
+    $("#windName").text(conditions.wind || "");
+    $("#windDetail").text(conditions.windDetail || "");
     $("#groundName").text(conditions.ground);
     $("#groundDetail").text(conditions.groundDetail);
 }

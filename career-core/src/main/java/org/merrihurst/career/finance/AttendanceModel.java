@@ -58,6 +58,15 @@ public final class AttendanceModel {
      */
     static final double DEAD_LAST_DAY = 0.5;
 
+    /** How much bigger a one-day event's crowd is in the evening under floodlights. */
+    private static final double UNDER_LIGHTS = 1.15;
+
+    /**
+     * How much bigger the crowd is for an event of several days played into the evening, as people can come after work
+     * to what is otherwise on while they're at it.
+     */
+    private static final double MULTI_DAY_UNDER_LIGHTS = 1.35;
+
     private AttendanceModel() {
     }
 
@@ -91,8 +100,8 @@ public final class AttendanceModel {
         if (match.cup()) {
             demand *= 1.1;
         }
-        if (match.floodlights() && !match.format().traits().multiDay()) {
-            demand *= 1.15;
+        if (match.floodlights()) {
+            demand *= match.format().traits().multiDay() ? MULTI_DAY_UNDER_LIGHTS : UNDER_LIGHTS;
         }
         return demand;
     }

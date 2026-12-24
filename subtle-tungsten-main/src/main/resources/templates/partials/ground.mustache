@@ -31,6 +31,8 @@
                     <path class="ground-stumps" d="M98 81h4M98 117h4"/>
                     <g id="groundField"></g>
                     <g id="groundShots"></g>
+                    {{! Turned to blow the right way by ground.js, and hidden in a calm }}
+                    <g id="groundWind" class="ground-wind hidden"><g id="groundWindArrow"><path d="M0 7V-7M-4 -3L0 -7L4 -3"/></g><text id="groundWindMph" y="15"></text></g>
                 </svg>
                 {{! The 22 yards from above, much widened. The stumps are at y 12 and 188, as pitchMap.js draws them }}
                 <svg class="pitch-map" viewBox="0 0 80 200" aria-hidden="true" focusable="false">
@@ -43,7 +45,7 @@
             </div>
             {{! The key is there for whoever wants it, rather than under the picture all match }}
             <details class="st-more mt-1"><summary>What the picture shows</summary>
-            <div class="small text-body-secondary mt-1">Bowler's end at the top. Small dots on the ground are the fielders, with the 30-yard circle dashed. Curved lines went in the air. Dots on the pitch show where balls landed;
+            <div class="small text-body-secondary mt-1">Bowler's end at the top. Small dots on the ground are the fielders, with the 30-yard circle dashed. Curved lines went in the air. An arrow in the corner shows which way the wind blows, and its miles an hour. Dots on the pitch show where balls landed;
                 brown patches are rough, jagged lines are cracks, and once found out, grey patches keep low and pale ones kick.</div>
             </details>
         </div>

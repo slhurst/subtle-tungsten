@@ -14,6 +14,7 @@ import org.merrihurst.career.model.FixtureResult;
 import org.merrihurst.career.versus.Sides;
 import org.merrihurst.subtletungsten.engine.TimeOfYear;
 import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
+import org.merrihurst.subtletungsten.league.cricket.DayNightRounds;
 import org.merrihurst.subtletungsten.league.cricket.groundspeople.Groundstaff;
 import org.merrihurst.subtletungsten.model.pitch.PitchType;
 import org.merrihurst.subtletungsten.repository.ClubRepository;
@@ -71,16 +72,18 @@ public class CareerFixturesController {
      * @param derby the clubs' rivalry in words if the fixture is a derby, otherwise {@code null}
      * @param homeHref the home club's page, or {@code null} for an amateur club, which has none
      * @param awayHref the away club's page, likewise
+     * @param dayNight the badge of a day-night match, or {@code null} for any other
      */
     public record Line(long id, int week, String competition, String format, String home, String away, boolean mine,
-                       boolean played, String result, String derby, String homeHref, String awayHref) {
+                       boolean played, String result, String derby, String homeHref, String awayHref,
+                       String dayNight) {
 
         /**
          * A fixture that isn't a derby, between clubs without pages.
          */
         public Line(long id, int week, String competition, String format, String home, String away, boolean mine,
                     boolean played, String result) {
-            this(id, week, competition, format, home, away, mine, played, result, null, null, null);
+            this(id, week, competition, format, home, away, mine, played, result, null, null, null, null);
         }
     }
 
@@ -196,7 +199,8 @@ public class CareerFixturesController {
                 mine.isPresent() && fixture.involves(mine.getAsInt()), result != null,
                 result == null ? "" : FixtureScores.of(fixture, result) + ". " + result.summary(),
                 derby(names.rivalry(Sides.home(fixture), Sides.away(fixture))),
-                ClubPages.href(names, Sides.home(fixture)), ClubPages.href(names, Sides.away(fixture)));
+                ClubPages.href(names, Sides.home(fixture)), ClubPages.href(names, Sides.away(fixture)),
+                DayNightRounds.badge(names.career(), fixture));
     }
 
     /**
@@ -219,7 +223,8 @@ public class CareerFixturesController {
                 : " Crowds " + crowd.days().stream().map(CareerFixturesController::count)
                         .collect(Collectors.joining(", ")) + " (" + crowd.percentFull() + "% full on average).";
         return new Line(line.id(), line.week(), line.competition(), line.format(), line.home(), line.away(),
-                line.mine(), true, line.result() + said, line.derby(), line.homeHref(), line.awayHref());
+                line.mine(), true, line.result() + said, line.derby(), line.homeHref(), line.awayHref(),
+                line.dayNight());
     }
 
     private static String count(int crowd) {

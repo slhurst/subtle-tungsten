@@ -5,13 +5,16 @@ import org.merrihurst.subtletungsten.engine.FieldPlacement;
 import org.merrihurst.subtletungsten.engine.FieldReader;
 import org.merrihurst.subtletungsten.engine.Strokeplay;
 import org.merrihurst.subtletungsten.engine.UnorthodoxThreat;
+import org.merrihurst.subtletungsten.engine.ball.WindCondition;
 import org.merrihurst.subtletungsten.engine.mind.UserCaptain;
 import org.merrihurst.subtletungsten.model.InningsPhase;
+import org.merrihurst.subtletungsten.model.Wind;
 import org.merrihurst.subtletungsten.model.field.Field;
 import org.merrihurst.subtletungsten.model.field.FieldPreset;
 import org.merrihurst.subtletungsten.model.field.FieldReading;
 import org.merrihurst.subtletungsten.model.field.FieldSetting;
 import org.merrihurst.subtletungsten.model.field.Position;
+import org.merrihurst.subtletungsten.model.pitch.End;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
 import org.merrihurst.subtletungsten.model.players.BowlingStyle;
 import org.merrihurst.subtletungsten.model.players.Player;
@@ -73,7 +76,17 @@ final class FieldViews {
                     Player player = placement.players().get(position);
                     return new MatchState.Fielder(position.name(), position.label(),
                             player == null ? null : player.name(), bearing(position.angle(), hand), reach(position));
-                }).toList(), reading);
+                }).toList(), reading, null);
+    }
+
+    /**
+     * @param wind    the wind the over is bowled in
+     * @param towards the end it's bowled towards
+     * @return the wind as the page draws it, or {@code null} in a calm
+     */
+    static MatchState.WindArrow wind(Wind wind, End towards) {
+        return wind.calm() ? null
+                : new MatchState.WindArrow(WindCondition.bearing(wind, towards), (int) Math.round(wind.mph()));
     }
 
     /**

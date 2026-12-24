@@ -44,5 +44,11 @@ function showToss(matchId, result) {
 }
 
 function startInnings(matchId, bowlingTeamId, battingTeamId) {
-    postRedirect("/startInnings", { matchId: matchId, bowlingTeamId: bowlingTeamId, battingTeamId: battingTeamId });
+    var form = { matchId: matchId, bowlingTeamId: bowlingTeamId, battingTeamId: battingTeamId };
+    // Only asked between the innings of a match with days, when the user's side may bat next
+    var roller = $("input[name=roller]:checked").val();
+    if (roller) {
+        form.roller = roller;
+    }
+    postRedirect("/startInnings", form);
 }

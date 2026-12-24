@@ -18,8 +18,17 @@ import java.util.random.RandomGenerator;
  * @param ground  the ground as the match keeps it
  * @param leaning the sort of pitch the ground tends to produce, or {@code null} at the neutral ground, whose pitch is
  *                drawn as every match's was before grounds were kept
+ * @param dayNight whether a multi-day match there is a day-night one. A ground without floodlights of its own has them
+ *                 brought in for it
  */
-public record Venue(MatchGround ground, PitchType leaning) {
+public record Venue(MatchGround ground, PitchType leaning, boolean dayNight) {
+
+    /**
+     * A ground where a match is played by day, or as its format always is.
+     */
+    public Venue(MatchGround ground, PitchType leaning) {
+        this(ground, leaning, false);
+    }
 
     /** The neutral ground, where a pitch is drawn exactly as it was before grounds could be chosen. */
     public static final Venue NEUTRAL = new Venue(MatchGround.NEUTRAL, null);
@@ -44,7 +53,14 @@ public record Venue(MatchGround ground, PitchType leaning) {
      * @return the same ground with the rope brought in for a women's match, and the same pitch
      */
     public Venue forWomen() {
-        return new Venue(ground.forWomen(), leaning);
+        return new Venue(ground.forWomen(), leaning, dayNight);
+    }
+
+    /**
+     * @return the same ground, for a day-night match
+     */
+    public Venue underLights() {
+        return new Venue(ground, leaning, true);
     }
 
     /**

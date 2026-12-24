@@ -2,6 +2,8 @@ package org.merrihurst.subtletungsten.match;
 
 import org.merrihurst.subtletungsten.model.field.Shot;
 import org.merrihurst.subtletungsten.model.field.ShotKind;
+import org.merrihurst.subtletungsten.model.pitch.End;
+import org.merrihurst.subtletungsten.model.Wind;
 import org.merrihurst.subtletungsten.model.players.BowlingStyle;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
 import org.merrihurst.subtletungsten.model.field.Position;
@@ -585,5 +587,13 @@ class InningsViewTest {
                 bowler.bowlingAttributes().style()), FieldPreset.STANDARD);
         assertEquals(striker.name() + " is looking for the scoop again, having found the rope with it",
                 FieldViews.reading(innings, standard, bowler, striker));
+    }
+
+    @Test
+    void theWindIsDrawnForTheEndEachOverIsBowledFrom() {
+        MatchState.WindArrow behind = FieldViews.wind(new Wind(14.4, 0), End.A);
+        assertEquals(new MatchState.WindArrow(180, 14), behind);
+        assertEquals(new MatchState.WindArrow(0, 14), FieldViews.wind(new Wind(14.4, 0), End.B));
+        assertNull(FieldViews.wind(Wind.CALM, End.A));
     }
 }

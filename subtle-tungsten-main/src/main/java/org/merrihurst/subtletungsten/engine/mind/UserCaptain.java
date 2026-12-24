@@ -9,6 +9,7 @@ import org.merrihurst.subtletungsten.model.Appeal;
 import org.merrihurst.subtletungsten.model.InningsPhase;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.pitch.Roller;
 import org.merrihurst.subtletungsten.model.field.FieldPreset;
 import org.merrihurst.subtletungsten.model.field.FieldRestrictions;
 import org.merrihurst.subtletungsten.model.field.FieldSetting;
@@ -34,7 +35,9 @@ import java.util.function.Function;
  *     <li>{@link #review} asks the user whenever the side has a review left, so the over stops with
  *     {@code OverOutcome.NeedsReview}. With none left it declines there and then.</li>
  *     <li>{@link #declare(Match, Team)} never declares: the user declares when they choose.</li>
+ *     <li>{@link #forfeits} never forfeits an innings, which the user does when they choose.</li>
  *     <li>{@link #takeNewBall} keeps the old ball until the user takes a new one, which the innings keeps.</li>
+ *     <li>{@link #chooseRoller} is advice, and what happens if the user plays on without choosing one.</li>
  * </ul>
  * The user's other decisions come with their requests rather than from a captain, so the rest only advise or follow
  * the rules the engine applies to both sides. Auto-mode has a {@link RulebookCaptain} make the decision play is
@@ -171,5 +174,10 @@ public final class UserCaptain implements Captain {
     @Override
     public NewBallRule.BallInUse takeNewBall(Innings innings) {
         return adviser.takeNewBall(innings);
+    }
+
+    @Override
+    public Roller chooseRoller(Match match) {
+        return adviser.chooseRoller(match);
     }
 }

@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.match;
 
 import org.merrihurst.subtletungsten.api.dto.toclient.FieldControls;
+import org.merrihurst.subtletungsten.api.dto.toclient.MatchState;
 import org.merrihurst.subtletungsten.engine.OverRate;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.field.Field;
@@ -29,13 +30,15 @@ final class FieldOptions {
 
     /**
      * Call it while holding the innings' lock.
+     *
+     * @param wind the wind the next ball will be bowled in, or {@code null} in a calm
      */
-    static FieldControls of(Innings innings) {
+    static FieldControls of(Innings innings, MatchState.WindArrow wind) {
         PartOver partOver = innings.getPartOver();
         Map<String, FieldControls.Choice> bowlers = new LinkedHashMap<>();
         for (Player player : innings.getBowlingTeam().players()) {
             FieldSetting setting = FieldViews.next(innings, player);
-            bowlers.put(player.name(), new FieldControls.Choice(InningsView.view(innings, setting, player),
+            bowlers.put(player.name(), new FieldControls.Choice(InningsView.view(innings, setting, player).withWind(wind),
                     setting.adjusted() ? null : setting.preset(), innings.getKeptFields().containsKey(player)));
         }
         Player striker = innings.nextStriker();

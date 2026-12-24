@@ -54,6 +54,13 @@ class SuperOversTest {
     }
 
     @Test
+    void aSuperOverNeverHasAPinkBall() {
+        Match superOver = new SuperOvers(tied(TieBreak.Rule.MUST_BE_SETTLED), List.of()).next(6);
+        assertFalse(superOver.dayNight());
+        assertFalse(superOver.weatherNow().light().pinkBall());
+    }
+
+    @Test
     void aMatchGivenANewIdKeepsItsDifficultyAndWhatHappensToATie() {
         Match match = tied(TieBreak.Rule.MUST_BE_SETTLED).withDifficulty(Difficulty.HARD).withId(9);
         assertEquals(9, match.id());
@@ -84,14 +91,15 @@ class SuperOversTest {
     }
 
     @Test
-    void itsWeatherIsTheMatchsWithoutTheRain() {
+    void itsWeatherIsTheMatchsWindAndAllWithoutTheRain() {
         Match match = tied(TieBreak.Rule.MUST_BE_SETTLED);
         MatchWeather weather = new MatchWeather(List.of(Weather.Sky.OVERCAST), true,
-                List.of(new Stoppage(Stoppage.Cause.RAIN, 5, 2)), 1.5);
+                List.of(new Stoppage(Stoppage.Cause.RAIN, 5, 2)), 1.5, List.of(new Wind(12, 40)));
         Match wet = new Match(match.id(), match.inningses(), you, them, match.type(), match.toss(), weather)
                 .withTieBreak(match.tieBreak());
 
-        assertEquals(new MatchWeather(List.of(Weather.Sky.OVERCAST), true, List.of(), 1.5),
+        assertEquals(new MatchWeather(List.of(Weather.Sky.OVERCAST), true, List.of(), 1.5,
+                        List.of(new Wind(12, 40))),
                 new SuperOvers(wet, List.of()).next(6).weather());
     }
 

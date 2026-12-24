@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.engine;
 
+import org.merrihurst.subtletungsten.model.Wind;
 import com.google.common.collect.ImmutableList;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.model.BallResult;
@@ -172,5 +173,18 @@ class BowlerStrengthsTest {
                 assertEquals(0, preference(bowler, new MatchStage(1, false), previous));
             }
         }
+    }
+
+    @Test
+    void theWindDecidesWhoSuitsTheEnd() {
+        Player spinner = spinner("Spinner", 70, 50);
+        // Two overs gone, so the next is from end A, towards bearing 180
+        MatchStage behind = MatchStage.NO_MATCH.withWeather(Weather.NEUTRAL.withWind(new Wind(18, 180)));
+        MatchStage against = MatchStage.NO_MATCH.withWeather(Weather.NEUTRAL.withWind(new Wind(18, 0)));
+        ImmutableList<Over> gone = overs(OLDER_BALL + 1, 1);
+        assertTrue(preference(PLAIN, behind, gone) - preference(spinner, behind, gone)
+                > preference(PLAIN, against, gone) - preference(spinner, against, gone) + 5);
+        assertEquals(preference(PLAIN, behind, gone), preference(PLAIN, against, overs(OLDER_BALL + 2, 1)), 1.0,
+                "the other end is the other way round");
     }
 }

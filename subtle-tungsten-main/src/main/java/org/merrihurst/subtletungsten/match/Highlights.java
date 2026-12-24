@@ -419,6 +419,7 @@ public class Highlights {
             case "nb" -> "no-ball, " + count(runs, "run");
             case "b" -> count(runs, "bye");
             case "lb" -> count(runs, "leg bye");
+            case "p" -> count(runs, "penalty run");
             default -> runs == 0 ? "no run" : runs == 4 ? "FOUR" : runs == 6 ? "SIX" : count(runs, "run");
         };
     }

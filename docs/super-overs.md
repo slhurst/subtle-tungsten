@@ -41,7 +41,7 @@ They follow the playing conditions, and `TieBreaker` where those leave a choice:
 - Anyone who retired hurt doesn't bat, and anyone hurt doesn't bowl. Nobody is hurt in a super over, so it can't cost a
   career a player.
 - After three tied super overs a cup tie goes to a bowl-out, which `TieBreaker` simulates. A single match stays tied.
-- It's played on the match's pitch, fully worn, in the weather after the match: its dew if it had any, but no rain. The
+- It's played on the match's pitch, fully worn, in the weather after the match: its dew if it had any and its wind, but no rain. The
   players keep their form, tiredness, nerves and confidence. A batter's preferred place in the order counts for nothing.
 
 `TieBreaker` differs in that the same side bats first in every super over and the same players may be used again. It's

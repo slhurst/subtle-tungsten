@@ -4,6 +4,7 @@ import org.merrihurst.subtletungsten.model.PitchAttributes;
 import org.merrihurst.subtletungsten.model.pitch.PitchFeature;
 import org.merrihurst.subtletungsten.model.pitch.PitchSurface;
 import org.merrihurst.subtletungsten.model.pitch.PitchType;
+import org.merrihurst.subtletungsten.model.pitch.RollerEffect;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -46,6 +47,19 @@ public record PitchCondition(String name, String detail) {
         String detail = type == PitchType.BALANCED ? condition.detail()
                 : "A " + type.label().toLowerCase(Locale.ROOT) + ". " + condition.detail();
         return new PitchCondition(condition.name(), detail + cracks(surface, progress));
+    }
+
+    /**
+     * As {@link #of(PitchSurface, PitchAttributes, double)}, for a pitch that rollers may have been used on: it's still
+     * called as worn as it is underneath, and what it offers is as the roller has left it.
+     *
+     * @param unrolled how it would be playing as a whole if no roller had been used on it
+     */
+    public static PitchCondition of(PitchSurface surface, PitchAttributes unrolled, double progress,
+                                    RollerEffect rolled) {
+        String name = of(surface, unrolled, progress).name();
+        return new PitchCondition(name, of(surface, rolled.apply(unrolled), progress).detail()
+                + RollerCondition.now(rolled));
     }
 
     /**
@@ -114,7 +128,8 @@ public record PitchCondition(String name, String detail) {
      */
     private static PitchCondition of(PitchAttributes pitch, PitchAttributes typical) {
         PitchAttributes midway = PitchAttributes.MIDWAY;
-        // Uneven bounce only ever rises as a match goes on, so unlike seam movement it says how worn the pitch is
+        // Uneven bounce only ever rises as a match goes on, but for a roller, so unlike seam movement it says how worn
+        // the pitch is
         int wear = pitch.unevenBounce() - typical.unevenBounce();
         String name = wear <= -NOTABLE ? "Fresh pitch" : wear >= NOTABLE ? "Worn pitch" : "Used pitch";
 

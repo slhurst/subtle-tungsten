@@ -1,10 +1,13 @@
 package org.merrihurst.subtletungsten.engine;
 
+import com.google.common.collect.ImmutableList;
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.MatchWeather;
 import org.merrihurst.subtletungsten.model.Stoppage;
 import org.merrihurst.subtletungsten.model.Weather;
+import org.merrihurst.subtletungsten.model.players.Teams;
 
 import java.util.Collections;
 import java.util.List;
@@ -130,6 +133,27 @@ class RainForecastTest {
                         time.badLightCost());
                 assertEquals(drawn / MatchType.FOUR_DAY.getDays(), expected, 1, time + " " + sky);
             }
+        }
+    }
+
+    @Test
+    void aDayNightMatchLosesNothingToBadLightInAnyMonth() {
+        int perDay = MatchType.FOUR_DAY.getOversPerDay();
+        for (TimeOfYear time : TimeOfYear.values()) {
+            SplittableRandom random = new SplittableRandom(7);
+            boolean drawn = false;
+            for (int i = 0; i < 300; i++) {
+                MatchWeather byDay = rain.addTo(new MatchWeather(List.of(Weather.Sky.OVERCAST), false, List.of(),
+                        time.badLightCost()), MatchType.FOUR_DAY, time, random);
+                MatchWeather lit = new Match(1, ImmutableList.of(), Teams.numbered("A", 1, "A"),
+                        Teams.numbered("B", 2, "B"), MatchType.FOUR_DAY, null, byDay).withDayNight(true).weather();
+                drawn |= byDay.stoppages().stream().anyMatch(s -> s.cause() == Stoppage.Cause.BAD_LIGHT);
+                assertEquals(byDay.stoppages().stream().filter(s -> s.cause() == Stoppage.Cause.RAIN).toList(),
+                        lit.stoppages(), time.name());
+                assertEquals(RainForecast.OVERCAST_RAIN * perDay / 4,
+                        RainForecast.expectedLoss(Weather.Sky.OVERCAST, perDay, lit.badLight()), 1e-9, time.name());
+            }
+            assertTrue(drawn, "bad light was there to be left out in " + time);
         }
     }
 }

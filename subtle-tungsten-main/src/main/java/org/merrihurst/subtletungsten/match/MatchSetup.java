@@ -2,9 +2,11 @@ package org.merrihurst.subtletungsten.match;
 
 import org.merrihurst.career.model.Category;
 import org.merrihurst.career.model.Difficulty;
+import org.merrihurst.subtletungsten.api.dto.toclient.PlayControls;
 import org.merrihurst.subtletungsten.engine.Form;
 import org.merrihurst.subtletungsten.engine.RainForecast;
 import org.merrihurst.subtletungsten.engine.WeatherForecast;
+import org.merrihurst.subtletungsten.engine.WindForecast;
 import org.merrihurst.subtletungsten.match.MatchService.RequestRefused.Reason;
 import org.merrihurst.subtletungsten.match.MatchService.RequestRefused;
 import org.merrihurst.subtletungsten.model.Match;
@@ -18,6 +20,7 @@ import org.merrihurst.subtletungsten.model.Reserves;
 import org.merrihurst.subtletungsten.model.Toss;
 import org.merrihurst.subtletungsten.model.ground.MatchGround;
 import org.merrihurst.subtletungsten.model.pitch.PitchSurface;
+import org.merrihurst.subtletungsten.model.pitch.Roller;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.InningsStatus;
@@ -31,6 +34,7 @@ import java.util.Optional;
 import java.util.SplittableRandom;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.function.UnaryOperator;
 import java.util.random.RandomGenerator;
 
 /**
@@ -83,10 +87,11 @@ public class MatchSetup {
                               Category category) {
         ThreadLocalRandom random = ThreadLocalRandom.current();
         Match match = matchRepository.createMatch(clientId, Form.drawFor(playerTeam, random),
-                Form.drawFor(oppositionTeam, random), type, drawWeather(type, random), venue.prepare(random),
+                Form.drawFor(oppositionTeam, random), type,
+                drawWeather(type, random).withWinds(WindForecast.forMatch(type, random.nextLong())), venue.prepare(random),
                 MatchFitness.NONE, venue.ground(), category);
         matches.save(clientId, match.id());
-        return match;
+        return venue.dayNight() ? makeDayNight(clientId, match.id()) : match;
     }
 
     /**
@@ -144,7 +149,8 @@ public class MatchSetup {
                         || sameFixture(current, playerTeam, oppositionTeam, type, venue, category)
                         || !sameSquads(current, playerTeam, oppositionTeam) ? current
                         : new Match(current.id(), current.inningses(), formedPlayer, formedOpposition, type, null,
-                        weather, surface, current.fitness(), venue.ground(), category));
+                        weather, surface, current.fitness(), venue.ground(), category)
+                        .withDayNight(venue.dayNight()));
         matches.save(clientId, updated.id());
         return updated;
     }
@@ -175,11 +181,13 @@ public class MatchSetup {
      */
     public Conditions conditions(UUID formToken, MatchType type, Venue venue) {
         // Mixed, so that tokens that differ little still draw differently
-        SplittableRandom random = new SplittableRandom(new SplittableRandom(formToken.getMostSignificantBits())
-                .nextLong() ^ formToken.getLeastSignificantBits());
+        long seed = new SplittableRandom(formToken.getMostSignificantBits()).nextLong()
+                ^ formToken.getLeastSignificantBits();
+        SplittableRandom random = new SplittableRandom(seed);
         // Each from its own generator, so that drawing more of the weather doesn't change the pitch
         SplittableRandom pitch = random.split();
-        return new Conditions(drawWeather(type, random.split()), venue.prepare(pitch));
+        return new Conditions(drawWeather(type, random.split()).withWinds(WindForecast.forMatch(type, seed)),
+                venue.prepare(pitch));
     }
 
     /**
@@ -212,6 +220,20 @@ public class MatchSetup {
         Match updated = matchRepository.update(clientId, matchId,
                 current -> current.toss() != null || current.difficulty() == difficulty ? current
                         : current.withDifficulty(difficulty));
+        matches.save(clientId, updated.id());
+        return updated;
+    }
+
+    /**
+     * Makes a multi-day match that hasn't been tossed for a day-night one. One that has been tossed for stays as it is.
+     * There's no way back, as the match no longer has the bad light it would need: a form that changes its mind has its
+     * match made again, with its weather afresh ({@link #createMatch}).
+     *
+     * @return the match as it now is
+     */
+    public Match makeDayNight(UUID clientId, long matchId) {
+        Match updated = matchRepository.update(clientId, matchId,
+                current -> current.toss() != null || current.dayNight() ? current : current.withDayNight(true));
         matches.save(clientId, updated.id());
         return updated;
     }
@@ -276,7 +298,7 @@ public class MatchSetup {
             }
             Match ready = match.withTieBreak(new TieBreak(match.tieBreak().rule(), named));
             Team batting = ready.nextBattingTeam();
-            return withNextInnings(ready, batting.id(), ready.opponentOf(batting).id());
+            return withNextInnings(ready, batting.id(), ready.opponentOf(batting).id(), null);
         });
         matches.save(clientId, matchId);
         return started;
@@ -322,11 +344,12 @@ public class MatchSetup {
     }
 
     /**
-     * @return whether the match is between these XIs, in this format, at this ground
+     * @return whether the match is between these XIs, in this format, at this ground, by day or into the night as it says
      */
     public static boolean sameFixture(Match match, Team playerTeam, Team oppositionTeam, MatchType type,
                                       Venue venue) {
-        return sameFixture(match, playerTeam, oppositionTeam, type) && match.ground().equals(venue.ground());
+        return sameFixture(match, playerTeam, oppositionTeam, type) && match.ground().equals(venue.ground())
+                && match.dayNight() == venue.dayNight();
     }
 
     /**
@@ -400,36 +423,105 @@ public class MatchSetup {
      * Starts the next innings of the match. If that innings has already started, e.g. because the page was refreshed,
      * which posts the form again, it's left as it is.
      *
-     * @return where the innings has got to
+     * @return where the innings has got to, or {@code null} if the side forfeited it, so there's none to play
      * @throws RequestRefused if there's no such match, the coin hasn't been tossed, or it isn't that side's turn to bat
      */
     public InningsView startInnings(UUID clientId, long matchId, long battingTeamId, long bowlingTeamId) {
-        Match started = start(clientId, matchId, battingTeamId, bowlingTeamId);
+        return startInnings(clientId, matchId, battingTeamId, bowlingTeamId, null);
+    }
+
+    /**
+     * As {@link #startInnings(UUID, long, long, long)}, with the roller the user chose before it.
+     *
+     * @param roller what the user wants on the pitch if their side is batting and may use one, or {@code null} if they
+     *               didn't say, which they may still do until the first over is bowled. The computer's side chooses its
+     *               own
+     */
+    public InningsView startInnings(UUID clientId, long matchId, long battingTeamId, long bowlingTeamId,
+                                    Roller roller) {
+        Match started = start(clientId, matchId, battingTeamId, bowlingTeamId, roller);
+        // Read from the match it was started in, so that it's the innings asked for
+        Innings innings = started.getLatestInnings();
+        if (MatchService.locked(innings, innings::isForfeited)) {
+            return null;
+        }
         return matches.view(started).withSaveWarning(matches.saveWarning(clientId, matchId));
     }
 
     /**
-     * Starts the next innings, as {@link #startInnings} does, and saves the match.
+     * The rollers the user may choose from before the next innings, on the page before it.
+     *
+     * @param match a match between innings, as {@link #afterInnings} gives it
+     * @return the choice, or {@code null} if the user's side can't bat next, or no roller is used in the match
+     */
+    public PlayControls.RollerOffer rollerOffer(Match match) {
+        if (!match.type().isMultiDay()) {
+            return null;
+        }
+        // The user's side may bat again rather than enforce the follow-on, but the computer has already chosen
+        Team due = matches.followOn(match).map(choice -> choice.usersChoice() ? match.playerTeam() : choice.batsNext())
+                .orElseGet(match::nextBattingTeam);
+        if (!match.playerTeam().equals(due)) {
+            return null;
+        }
+        // The innings isn't started here, only enough of it for the captain to say: none has runs or wickets to go by yet
+        Match next = match.withInnings(new Innings(match.asItStands(match.opposingTeam()),
+                match.asItStands(match.playerTeam()), _ -> false, match.type()).offerRollers());
+        return InningsView.roller(next, matches.captainOf(next, match.playerTeam()));
+    }
+
+    /**
+     * Forfeits the next innings of the user's side. Asking again, e.g. because the page was refreshed, leaves the match
+     * as it is.
+     *
+     * @return the match with the innings forfeited
+     * @throws RequestRefused if there's no such match, or the side {@linkplain Match#canForfeit can't forfeit now}
+     */
+    public Match forfeit(UUID clientId, long matchId) {
+        return update(clientId, matchId, match -> {
+            Innings latest = match.getLatestInnings();
+            if (latest != null && latest.isForfeited() && latest.getBattingTeam().equals(match.playerTeam())) {
+                return match;
+            }
+            if (!match.canForfeit(match.playerTeam())) {
+                throw new RequestRefused(Reason.CONFLICT, "Your side can't forfeit an innings now");
+            }
+            Innings innings = nextInnings(match, match.playerTeam().id(), match.opposingTeam().id());
+            innings.forfeit();
+            return match.withInnings(innings);
+        });
+    }
+
+    /**
+     * Starts the next innings, as {@link #startInnings} does, and saves the match. The computer's side may forfeit it
+     * instead.
      *
      * @return the match with the innings
      */
-    private Match start(UUID clientId, long matchId, long battingTeamId, long bowlingTeamId) {
+    private Match start(UUID clientId, long matchId, long battingTeamId, long bowlingTeamId, Roller roller) {
+        return update(clientId, matchId, match -> withNextInnings(match, battingTeamId, bowlingTeamId, roller));
+    }
+
+    /**
+     * Changes the match between innings, holding its lock and then its latest innings', and saves it.
+     */
+    private Match update(UUID clientId, long matchId, UnaryOperator<Match> change) {
         // Refuses with a clear message if there's no such match. The update below can still find it gone if it's
         // removed in between
         matches.match(clientId, matchId);
-        Match started;
+        Match changed;
         try {
-            started = matchRepository.update(clientId, matchId, match -> {
+            changed = matchRepository.update(clientId, matchId, match -> {
                 Innings latest = match.getLatestInnings();
-                return latest == null ? withNextInnings(match, battingTeamId, bowlingTeamId)
-                        : MatchService.locked(latest, () -> withNextInnings(match, battingTeamId, bowlingTeamId));
+                return latest == null ? change.apply(match)
+                        : MatchService.locked(latest, () -> change.apply(match));
             });
         } catch (MatchRepository.MatchNotFoundException e) {
             // Matches are never removed today, so this can't happen yet
             throw new RequestRefused(Reason.NOT_FOUND, "No match " + matchId + " for this browser");
         }
         matches.save(clientId, matchId);
-        return started;
+        return changed;
     }
 
     /**
@@ -451,7 +543,7 @@ public class MatchSetup {
             }
             // It needs no toss, and a side whose batters haven't been named sends in its best
             Team first = match.nextBattingTeam();
-            match = start(clientId, matchId, first.id(), match.opponentOf(first).id());
+            match = start(clientId, matchId, first.id(), match.opponentOf(first).id(), null);
         }
         // No match has more than four innings, so this is only a guard against playing on for ever
         for (int step = 0; step <= MAX_STEPS; step++) {
@@ -469,7 +561,7 @@ public class MatchSetup {
             } else {
                 Team batting = progress.due();
                 Team bowling = batting.equals(now.playerTeam()) ? now.opposingTeam() : now.playerTeam();
-                start(clientId, matchId, batting.id(), bowling.id());
+                start(clientId, matchId, batting.id(), bowling.id(), null);
             }
             match = matches.match(clientId, matchId);
         }
@@ -490,11 +582,30 @@ public class MatchSetup {
     /**
      * @return the match as it is if that innings is already in play, otherwise with the innings added
      */
-    private Match withNextInnings(Match match, long battingTeamId, long bowlingTeamId) {
+    private Match withNextInnings(Match match, long battingTeamId, long bowlingTeamId, Roller roller) {
         Innings latest = match.getLatestInnings();
-        boolean inPlay = latest != null && latest.getStatus() != InningsStatus.COMPLETE
-                && latest.getBattingTeam().id() == battingTeamId && latest.getBowlingTeam().id() == bowlingTeamId;
-        return inPlay ? match : match.withInnings(nextInnings(match, battingTeamId, bowlingTeamId));
+        boolean asked = latest != null && latest.getBattingTeam().id() == battingTeamId
+                && latest.getBowlingTeam().id() == bowlingTeamId;
+        // The opposition may have forfeited it when it was first asked for. The user's side never forfeits here, and may
+        // have to follow on after an innings it forfeited, which is a new one
+        boolean started = asked && (latest.getStatus() != InningsStatus.COMPLETE
+                || latest.isForfeited() && !latest.getBattingTeam().equals(match.playerTeam()));
+        if (started) {
+            return match;
+        }
+        Innings innings = nextInnings(match, battingTeamId, bowlingTeamId);
+        // Asked of the match before the innings, as only a side yet to begin can forfeit. The user's captain never does
+        if (matches.captainOf(match, innings.getBattingTeam()).forfeits(match, innings.getBattingTeam())) {
+            innings.forfeit();
+        }
+        Match next = match.withInnings(innings);
+        // Nothing is on offer to a side that has just forfeited, so the pitch is left to whichever side does bat
+        if (!innings.getBattingTeam().equals(next.playerTeam())) {
+            matches.captainOf(next, innings.getBattingTeam()).rollIfDue(next);
+        } else if (roller != null && next.isRollerOnOffer()) {
+            innings.roll(roller, next.oversElapsed());
+        }
+        return next;
     }
 
     private Innings nextInnings(Match match, long battingTeamId, long bowlingTeamId) {
@@ -524,7 +635,7 @@ public class MatchSetup {
         }
         Innings innings = match.keepingToItsRules(new Innings(bowlingTeam, battingTeam,
                 matches.captainOf(match, battingTeam).declare(match, battingTeam), match.type())
-                .withSubstitutes(match.reservesLeft(bowlingTeam)));
+                .withSubstitutes(match.reservesLeft(bowlingTeam)).offerRollers()).comingAfter(match);
         if (match.isFinalInningsNext()) {
             // Only the last innings of a match can end early, as soon as the batting side has passed the target
             innings.setRunsToWin(match.type().isMultiDay()

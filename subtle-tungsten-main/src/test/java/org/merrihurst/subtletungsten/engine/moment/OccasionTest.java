@@ -19,6 +19,7 @@ import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.players.Teams;
 import org.merrihurst.subtletungsten.model.Weather;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
+import org.merrihurst.subtletungsten.model.scorekeeping.InningsFixtures;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -44,6 +45,10 @@ class OccasionTest {
 
     private Innings innings(Team batting, MatchType type) {
         return new Innings(batting == you ? them : you, batting, overs -> false, type);
+    }
+
+    private Innings bowled(int overs) {
+        return InningsFixtures.innings(you, them, MatchType.TEST).runs(100).wickets(2).overs(overs).inProgress().build();
     }
 
     private Match match(MatchType type, MatchWeather weather, Innings... inningses) {
@@ -112,6 +117,24 @@ class OccasionTest {
                 innings(them, type))).ground().light());
         assertEquals(Light.DAY, league(BLUE, MAROON, false).setting(match(type, MatchWeather.NEUTRAL,
                 innings(you, type), innings(them, type))).ground().light());
+    }
+
+    @Test
+    void aDayNightMultiDayMatchGoesFromDayToNightWithAPinkBall() {
+        MatchType type = MatchType.TEST;
+        Match before = match(type, MatchWeather.NEUTRAL).withDayNight(true);
+        Occasion unlit = league(BLUE, MAROON, false);
+        assertEquals(Light.DAY, unlit.setting(before).ground().light());
+        assertEquals(Floodlights.OFF, unlit.setting(before).ground().floodlights(), "lights are brought in");
+        assertEquals(Occasion.PINK, unlit.setting(before).ball());
+
+        Match dusk = before.withInnings(bowled(50));
+        assertEquals(Light.EVENING, unlit.setting(dusk).ground().light());
+        assertEquals(Floodlights.ON, unlit.setting(dusk).ground().floodlights());
+        Match dark = before.withInnings(bowled(70));
+        assertEquals(Light.NIGHT, unlit.setting(dark).ground().light());
+
+        assertNull(unlit.setting(match(type, MatchWeather.NEUTRAL)).ball(), "any other match's ball is the page's");
     }
 
     @Test
@@ -207,7 +230,7 @@ class OccasionTest {
         MomentSetting setting = league(BLUE, MAROON, true)
                 .setting(match(type, MatchWeather.NEUTRAL, innings(you, type)));
         JsonNode json = JsonMapper.builder().build().valueToTree(setting);
-        assertEquals(List.of("ground", "batting", "fielding"), List.copyOf(json.propertyNames()));
+        assertEquals(List.of("ground", "batting", "fielding", "ball"), List.copyOf(json.propertyNames()));
         JsonNode ground = json.get("ground");
         assertEquals(List.of("boundaryM", "stands", "floodlights", "crowd", "sky", "light", "boards", "boundary"),
                 List.copyOf(ground.propertyNames()));

@@ -156,9 +156,9 @@ public record MomentScript(int seed, int durationMs, End end, MomentGround groun
 
     public enum Light {
         DAY,
-        /** The first innings of a day-night match, as the sun goes down. */
+        /** The first innings of a limited-overs match in the evening, or a day-night one's twilight. */
         EVENING,
-        /** Its second innings, in the dark under the lights. */
+        /** In the dark under the lights: the evening's second innings, or the end of a day-night match's day. */
         NIGHT
     }
 
@@ -276,8 +276,9 @@ public record MomentScript(int seed, int durationMs, End end, MomentGround groun
      * @param ground   the ground in full
      * @param batting  what the batting side wears, or {@code null} for the page's own colours
      * @param fielding what the fielding side wears, likewise
+     * @param ball     the colour of the ball, a CSS hex colour, or {@code null} for the page's own
      */
-    public record MomentSetting(MomentGround ground, Kit batting, Kit fielding) {
+    public record MomentSetting(MomentGround ground, Kit batting, Kit fielding, String ball) {
     }
 
     public enum Pace {

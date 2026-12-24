@@ -70,6 +70,8 @@ threes, and mis-hits that would have cleared the rope into catches. At 62 m ther
   the reference ground, as it does the field (`FieldOdds.relative`).
 - **Placing the shot.** A shot's reach is a share of the way to the rope, which the 3D measures to the real rope
   (`Outfield`), so a six on a short square boundary lands in the stand.
+- **The wind.** What it adds to or takes off a hit's carry counts as metres of rope for sixes and deep catches
+  (`wind.md`).
 - **The captain.** `FieldChooser` moves a deep fielder across to an uncovered short side
   (`towardsTheShortSide`), as a tie-break inside a preset.
 
@@ -150,7 +152,8 @@ people, covers and machinery, which decide how reliably the pitch behaves and ho
 
 A match outside a career can be played at any club's ground, chosen on the match form (`StandaloneGrounds`, `Venue`),
 or at the neutral ground, which is the default. The pitch is drawn from the ground's leaning; the neutral ground draws
-from no leaning. There's no home side. The 3D gets the ground's rope and stands, half full of a neutral crowd.
+from no leaning. There's no home side. The 3D gets the ground's rope and stands, half full of a neutral crowd. A day-night match
+(`docs/day-night.md`) can be at any of them, as a ground without floodlights has some brought in.
 
 ### The pages
 

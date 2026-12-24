@@ -3,6 +3,8 @@ package org.merrihurst.subtletungsten.web.controller;
 import org.merrihurst.career.model.Category;
 import org.merrihurst.subtletungsten.api.dto.toclient.Highlight;
 import org.merrihurst.career.model.Difficulty;
+import org.merrihurst.subtletungsten.api.dto.toclient.PlayControls;
+import org.merrihurst.subtletungsten.model.pitch.Roller;
 import org.merrihurst.subtletungsten.web.MatchDto;
 import org.merrihurst.subtletungsten.model.BreakInPlay;
 import org.merrihurst.subtletungsten.model.Match;
@@ -259,10 +261,11 @@ public class MainController {
      * @param groundKey the key of the ground chosen, which the form sends on
      * @param outlook   the ground, pitch and weather the match will start in, which the ground and token decide
      * @param error     why the XI submitted was refused, if it was
+     * @param dayNight  whether it will be a day-night match
      */
     record SelectXiPage(Squad squad, UUID token, List<SquadPlayer> players, Squad opposition,
                         List<Player> oppositionXi, MatchType type, String groundKey, Category category,
-                        Outlook outlook, String error, Difficulty difficulty) {
+                        Outlook outlook, String error, Difficulty difficulty, boolean dayNight) {
     }
 
     private ModelAndView selectXi(Fixture fixture, UUID token, List<String> selected, String keeper, String error,
@@ -283,8 +286,9 @@ public class MainController {
         MatchSetup.Conditions conditions = matchSetup.conditions(token, type, fixture.venue());
         return PageModel.view("selectXI", new SelectXiPage(squad, token, rows, opposition,
                 opposition.defaultTeam().players(), type, fixture.ground(), fixture.category(),
-                Outlook.of(type, conditions.weather(), conditions.surface()).at(fixture.venue().ground()), error,
-                fixture.difficulty()), model);
+                Outlook.of(type, conditions.weather(), conditions.surface()).at(fixture.venue().ground())
+                        .dayNight(fixture.venue().dayNight()), error,
+                fixture.difficulty(), fixture.venue().dayNight()), model);
     }
 
     private Fixture getFixture(TeamsForm form) {
@@ -310,6 +314,10 @@ public class MainController {
         String ground = form.ground() == null ? StandaloneGrounds.NEUTRAL : form.ground();
         Venue venue = grounds.venue(ground)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "No ground " + ground));
+        // Only a multi-day match has a day-night kind, as the form says, so it means nothing for any other
+        if (form.dayNight() != null && type.isMultiDay()) {
+            venue = venue.underLights();
+        }
         Difficulty difficulty;
         try {
             difficulty = form.difficulty() == null ? Difficulty.NORMAL : Difficulty.valueOf(form.difficulty());
@@ -391,8 +399,29 @@ public class MainController {
     public ModelAndView startInnings(@ModelAttribute StartInningsForm form, HttpServletRequest request,
                                      HttpServletResponse response, Map<String, Object> model) {
         UUID clientId = clientSession.clientId(request, response);
-        return PageModel.view("innings", InningsPage.of(refusalAsHttpError(() -> matchSetup.startInnings(clientId,
-                form.matchId(), form.battingTeamId(), form.bowlingTeamId())), false), model);
+        InningsView view = refusalAsHttpError(() -> matchSetup.startInnings(clientId, form.matchId(),
+                form.battingTeamId(), form.bowlingTeamId(), form.roller()));
+        // The opposition's captain gave the innings up, so there's nothing to play before the next one
+        return view == null ? afterInningsByAddress(form.matchId(), model)
+                : PageModel.view("innings", InningsPage.of(view, false), model);
+    }
+
+    /**
+     * Forfeits the user's side's next innings, and sends the browser back to the page between innings by address, so
+     * that refreshing it doesn't post this again.
+     */
+    @PostMapping("/forfeitInnings")
+    public ModelAndView forfeitInnings(@ModelAttribute MatchIdForm form, HttpServletRequest request,
+                                       HttpServletResponse response, Map<String, Object> model) {
+        UUID clientId = clientSession.clientId(request, response);
+        refusalAsHttpError(() -> matchSetup.forfeit(clientId, form.matchId()));
+        return afterInningsByAddress(form.matchId(), model);
+    }
+
+    private static ModelAndView afterInningsByAddress(long matchId, Map<String, Object> model) {
+        // Emptied so nothing in it is added to the redirect's address
+        model.clear();
+        return new ModelAndView("redirect:/afterInnings?matchId=" + matchId);
     }
 
     /**
@@ -481,11 +510,14 @@ public class MainController {
      * @param followOnReason why the computer has enforced the follow-on or not, or what the user's captain advises, if
      *                       it's available
      * @param interval    the break in play the match has reached, if it has
+     * @param forfeit     what forfeiting the user's side's next innings would do, if it could
      * @param elsewhere   whether the page was sent here because the match was played on without it
+     * @param roller      the rollers the user may choose from if their side bats next, if it may use one
      */
     record BetweenInningsPage(List<Scorecard> innings, long matchId, String saveWarning,
                               AfterInningsPage.Break headline, NextInnings next, String summary, String followOnReason,
-                              Interval interval, boolean elsewhere) {
+                              Interval interval, AfterInningsPage.Forfeit forfeit, boolean elsewhere,
+                              PlayControls.RollerOffer roller) {
     }
 
     /**
@@ -566,9 +598,7 @@ public class MainController {
                                 HttpServletResponse response, Map<String, Object> model) {
         UUID clientId = clientSession.clientId(request, response);
         refusalAsHttpError(() -> matchSetup.playOut(clientId, form.matchId()));
-        // Emptied so nothing in it is added to the redirect's address
-        model.clear();
-        return new ModelAndView("redirect:/afterInnings?matchId=" + form.matchId());
+        return afterInningsByAddress(form.matchId(), model);
     }
 
     @PostMapping("/afterInnings")
@@ -628,7 +658,8 @@ public class MainController {
         BreakInPlay interval = m.currentBreak();
         return PageModel.view("betweenInnings", new BetweenInningsPage(scorecards, match.matchId, saveWarning,
                 AfterInningsPage.breakOf(m, scorecards), sides, summary, followOnReason,
-                interval == null ? null : new Interval(interval, interval.detail()), elsewhere), model);
+                interval == null ? null : new Interval(interval, interval.detail()),
+                AfterInningsPage.forfeit(m), elsewhere, matchSetup.rollerOffer(m)), model);
     }
 
     static <T> T refusalAsHttpError(Supplier<T> request) {
@@ -647,9 +678,10 @@ public class MainController {
     /**
      * @param ground   the key of a ground from {@link StandaloneGrounds}; none is the neutral ground
      * @param category whose game it is, the men's if the form doesn't say
+     * @param dayNight there, whatever it says, for a day-night match, as a ticked box is
      */
     private record TeamsForm(String team1, String team2, String type, String ground, String category,
-                             String overs, String difficulty) {
+                             String overs, String difficulty, String dayNight) {
     }
 
     /**
@@ -668,7 +700,11 @@ public class MainController {
     private record TossForm(long matchId, String call) {
     }
 
-    private record StartInningsForm(long matchId, long battingTeamId, long bowlingTeamId) {
+    /**
+     * @param roller what the user chose to have on the pitch before their side's innings, or {@code null} if they
+     *               weren't asked
+     */
+    private record StartInningsForm(long matchId, long battingTeamId, long bowlingTeamId, Roller roller) {
     }
 
     private record MatchIdForm(long matchId) {

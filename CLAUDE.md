@@ -22,9 +22,17 @@ ball calculator profiles.
   `Conditions.of` and change what they need with the `with` methods.
 - The pitch is a surface with places that play differently, and each ball a `Trajectory` that lands
   somewhere (`model.pitch`, `Delivery.landing`). `docs/pitch-model.md` has the design and what's still open.
+- In a multi-day match the batting captain chooses a roller before an innings or a day's play (`Captain.rollIfDue`, by
+  `engine.RollerChooser`), which whoever plays a match calls before each over. The choices are saved on the innings
+  (`Innings.getRollings`), and `model.pitch.RollerEffect` is what they do to the pitch, worked out from them alone. An
+  innings not started with `offerRollers` is never rolled, and plays exactly as before. `docs/roller.md` has the design.
 - A match format is data (`model.MatchType`, a record), not an enum: rules with tables go by its `tempo()`, and
   anything counting an over's balls asks `ballsPerOver()`, which is five in the hundred. `docs/match-formats.md`
   has the design.
+- A multi-day match may be a day-night one with a pink ball (`Match.dayNight`, a property of the match and not a format).
+  `model.DayNight` is its clock (the light reaches the engine as `Weather.light`), `engine.ball.PinkBall` what the ball
+  does and `engine.UnderLights` how captains play round it; none says anything of another match, which plays exactly as
+  before. A career's are `league.cricket.DayNightRounds` (a slot). `docs/day-night.md` has the design.
 - A tied match's super over is a `Match` of its own (`MatchType.SUPER_OVER`, which `MatchType.values()` leaves out,
   and `Match.superOver()`), so nothing in it counts towards the match it settles. `model.SuperOvers` puts the two together, and `Match.battingSide` and
   `Match.keepingToItsRules` hold it to three batters and a new bowler wherever an innings is started, restored or
@@ -35,8 +43,12 @@ ball calculator profiles.
 - `model.RainRule` revises a rain-hit limited-overs target, DLS-style, with constants fitted to this engine by
   `RainRuleCalibrationTest`, so a change to how the engine scores may need them refitted. `docs/rain.md` describes
   the rain and the targets.
+- A match's wind (`model.Wind`, one a day in `MatchWeather`, the current one on `Weather`) is drawn by
+  `engine.WindForecast`. `engine.ball.WindOdds` is what it does to hits, `engine.ball.Breeze` to bowlers, by end; every
+  effect but swirling catches is worth as much one way as it costs the other, so averages hold. A calm plays exactly as
+  before. `docs/wind.md` has the design.
 - `engine.mind` is where decisions live. A `Captain` makes a side's: who bowls, how to bat, who goes in next,
-  the field, reviews, declarations, the toss, the new ball and the follow-on. `RulebookCaptain` (the computer) asks
+  the field, reviews, declarations, the toss, the new ball, the follow-on and the roller. `RulebookCaptain` (the computer) asks
   the engine's rule classes
   (`BasedOnPreviousSpellBowlerChooser`, `SituationalBattingApproachChooser`, `BattingOrderCaptain`, `ReviewRule`,
   `DeclarationRule`, `TossChooser`, `NewBallRule`, `FollowOnRule`, `FieldChooser`). Where to aim is the bowler's own decision (`PlayerMind.plan`, by `TargetChooser`, which sets batters up with `SetUps`), whether the batter reads a set-up their own (`PlayerMind.readSetUp`, by `SetUpReader`), and how to play the field
@@ -78,6 +90,11 @@ ball calculator profiles.
 - A career remembers who has got whom out in the user's side's matches (`league.cricket.records.Matchups`), which a match
   is given as `MatchFitness.history`: the bowler chooser (through `MatchStage`) and a bowler's mind go by it, and no
   ball's odds do. `docs/head-to-head.md` has the design.
+- `engine.RareLaws` calls short runs and penalty runs (`BallResult.rareCall`), and a side may forfeit an innings, which is a
+  declaration before a ball is bowled (`Innings.isForfeited`, `Match.canForfeit`, `ForfeitureRule`). A side given penalty
+  runs before it bats opens its innings with them, so a total added up from the balls starts at
+  `Innings.getOpeningPenalties`, and a new innings of a match needs `Innings.comingAfter`. `docs/rare-laws.md` has the
+  design.
 - `engine.moment` decides which balls are worth stopping for: `MomentRule` gives each ball of an innings a
   `Moment` (kind and weight) or none, from the scorecard alone, and `MomentThreshold` is the user's setting its
   weights are tuned against. `InningsView` puts it on each `MatchState.Ball`, and `atmosphere.js` takes the flourish
@@ -241,6 +258,8 @@ ball calculator profiles.
     generator in the simulator.
   - The weather (`WeatherForecast`) is drawn with the form, never from the ball calculator's stream. The simulator
     plays in `Weather.NEUTRAL`, which changes nothing.
+  - The wind (`WindForecast.forMatch`) is worked out from the match's seed alone, so it moves no other draw, and a calm
+    (`Wind.CALM`, as in `Weather.NEUTRAL`) draws nothing. `InningsSimulator.inTheWind` plays with it.
   - A career draws each fixture's injuries from a generator of its own (`Streams.of` with the fixture's id), so they
     don't depend on which other fixtures have been played.
   - Where a ball lands and what it does come from `Delivering`, which has its own generator too. Where the batter
@@ -262,6 +281,8 @@ ball calculator profiles.
     (`Fumbling.forMatch`), so the simulator and a career's fixture fumble alike. The neutral mode plays with the
     fielders, keeper and umpire as calibrated (`InTheField.AS_CALIBRATED`), which draws nothing more and changes no
     chance; a test's `OverCalculator` never fumbles unless it's given a `Fumbling`.
+  - Short runs and penalty runs come from `RareLaws`, seeded from the match's seed alone as `Fumbling` is. The batch
+    simulator has none in either mode.
   - Minds (`engine.mind`) never draw from the ball calculator's stream. A mind that needs chance gets its own
     generator, split from the form's like `Fielding`'s.
 - **Simulating fast.** The app works out the pitch's wear, the minds and the bowlers' tiredness from the whole match

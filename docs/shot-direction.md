@@ -19,6 +19,9 @@ The engine decides where the batter hits each ball that lands, before the ball i
 5. **The page.** `ShotDirection` shows the saved shot. A ball without one (not landed, or from an older save) has one
    made up, by drawing a zone from the delivery's numbers and placing it with the same `Strokeplay.place`.
 
+The wind shifts step 1's weights a little downwind for a batter hitting in the air, and changes the odds in step 2 and
+the catches in step 3 by how far a hit that way carries (`wind.md`).
+
 ## Randomness
 
 `Strokeplay` draws from its own generator, as `Delivering` does: `ThreadLocalRandom` in the app, and in the

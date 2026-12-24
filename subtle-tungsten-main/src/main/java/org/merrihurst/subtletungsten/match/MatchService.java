@@ -24,6 +24,7 @@ import org.merrihurst.subtletungsten.model.field.Field;
 import org.merrihurst.subtletungsten.model.field.FieldPreset;
 import org.merrihurst.subtletungsten.model.field.FieldRestrictions;
 import org.merrihurst.subtletungsten.model.field.FieldSetting;
+import org.merrihurst.subtletungsten.model.pitch.Roller;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.BowlingStyle;
 import org.merrihurst.subtletungsten.model.players.Player;
@@ -360,6 +361,7 @@ public class MatchService {
                     setAggression(match, innings, batterName, aggression);
             case MatchCommand.Declare _ -> declare(match, innings);
             case MatchCommand.TakeNewBall _ -> takeNewBall(match, innings);
+            case MatchCommand.UseRoller(Roller roller) -> useRoller(match, innings, roller);
             case MatchCommand.OnTheField field -> onTheField(match, innings, field);
         };
     }
@@ -393,6 +395,8 @@ public class MatchService {
         if (!isPlayerBatting(match, innings)) {
             return new Reply.Refused("Your side is bowling! Please choose a bowler");
         }
+        // The user may play on without choosing a roller, which leaves it to their captain
+        captainOf(match, innings.getBattingTeam()).rollIfDue(match);
         MatchStage stage = MatchStage.of(match);
         Player bowler = computerCaptain(match, innings.getBowlingTeam()).chooseBowler(innings, stage);
         return bowled(match, innings, () -> calculator(match).calculateNextOver(innings, bowler, captains(match, innings),
@@ -486,6 +490,20 @@ public class MatchService {
                     + MatchType.OVERS_PER_TEST_BALL + " overs");
         }
         innings.takeNewBall();
+        return inPlay(match);
+    }
+
+    private Reply useRoller(Match match, Innings innings, Roller roller) {
+        if (!isPlayerBatting(match, innings)) {
+            return new Reply.Refused("Your side isn't batting");
+        }
+        if (!match.isRollerOnOffer()) {
+            return new Reply.Refused("The pitch is only rolled before an innings or a day's play");
+        }
+        if (roller == null) {
+            return new Reply.Refused("Please choose a roller, or none");
+        }
+        innings.roll(roller, match.oversElapsed());
         return inPlay(match);
     }
 
@@ -742,6 +760,7 @@ public class MatchService {
                 computerCaptain(match, innings.getBattingTeam())
                         .instructBatters(innings, match.leadOf(innings.getBattingTeam()));
                 takeNewBallForTheUser(match, innings);
+                captainOf(match, innings.getBattingTeam()).rollIfDue(match);
                 MatchStage stage = MatchStage.of(match);
                 Player bowler = computerCaptain(match, innings.getBowlingTeam()).chooseBowler(innings, stage);
                 outcome = bowl(match, innings, () -> calculator(match).calculateNextOver(innings, bowler, both,
@@ -793,7 +812,12 @@ public class MatchService {
                 innings.injure(bowler);
             }
         }
-        return afterTimeLost(match, innings, outcome);
+        OverOutcome after = afterTimeLost(match, innings, outcome);
+        // The computer's captain chooses as the day before ends, so the user sees the pitch they'll bowl on
+        if (!isPlayerBatting(match, innings)) {
+            captainOf(match, innings.getBattingTeam()).rollIfDue(match);
+        }
+        return after;
     }
 
     /**

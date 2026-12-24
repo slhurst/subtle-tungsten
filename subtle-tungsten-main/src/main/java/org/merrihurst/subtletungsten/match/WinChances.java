@@ -372,6 +372,7 @@ public class WinChances {
         String bowler = overNumber < played.getOvers().size() ? played.getOvers().get(overNumber).bowler().name()
                 : played.getPartOver().bowler().name();
         String what = ball.wicket() ? "WICKET, " + ball.dismissed().name() + " out"
+                : ball.penaltyRuns() > 0 ? ball.runs() + " penalty runs"
                 : ball.runs() == 0 ? "no run" : ball.runs() == 1 ? "1 run" : ball.runs() + " runs";
         return Highlights.inningsName(innings + 1) + ", " + overNumber + "." + legalBalls + ": " + bowler + " to "
                 + ball.batter().name() + ", " + what + ". " + describe(match, at(match, innings, overStart + turn),
@@ -408,6 +409,10 @@ public class WinChances {
                     BallResult ball = over.get(b);
                     hash = 31 * hash + Objects.hash(ball.runs(), ball.wicket(), String.valueOf(ball.extra()),
                             ball.batter().name(), ball.awaitingReview());
+                    if (ball.rareCall() != null) {
+                        // Who is on strike, and what the next innings opens with, can turn on it
+                        hash = 31 * hash + ball.rareCall().name().hashCode();
+                    }
                 }
             }
         }
@@ -424,6 +429,7 @@ public class WinChances {
                 .toList();
         return new Match(match.id(), ImmutableList.copyOf(copies), match.playerTeam(),
                 match.opposingTeam(), match.type(), match.toss(), match.weather(), match.surface(), match.fitness(),
-                match.ground(), match.category(), match.reserves()).withTieBreak(match.tieBreak());
+                match.ground(), match.category(), match.reserves()).withTieBreak(match.tieBreak())
+                .withDayNight(match.dayNight());
     }
 }

@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.engine;
 
+import org.merrihurst.subtletungsten.model.Wind;
 import java.util.Optional;
 import org.merrihurst.subtletungsten.model.players.BowlingStyle;
 import org.merrihurst.subtletungsten.model.field.Position;
@@ -361,11 +362,53 @@ class FieldingTest {
         double tiredErrors = InTheField.of(InTheField.SESSION_OVERS, InTheField.SESSION_OVERS, false).errors();
         for (int i = 0; i < 20_000; i++) {
             fresh += early.field(chance(WicketType.CAUGHT), team, team.players().getFirst(), FieldEffect.STANDARD,
-                    null, null, ShotKind.ORTHODOX, GroundEffect.NEUTRAL, freshErrors).wicket() ? 0 : 1;
+                    null, null, GroundEffect.NEUTRAL, freshErrors).wicket() ? 0 : 1;
             tired += late.field(chance(WicketType.CAUGHT), team, team.players().getFirst(), FieldEffect.STANDARD,
-                    null, null, ShotKind.ORTHODOX, GroundEffect.NEUTRAL, tiredErrors).wicket() ? 0 : 1;
+                    null, null, GroundEffect.NEUTRAL, tiredErrors).wicket() ? 0 : 1;
         }
         // The same draws, so every catch dropped early would have gone down late too
         assertTrue(tired > fresh * 1.3, tired + " dropped tired against " + fresh + " fresh");
+    }
+
+    /** Somebody in the ring everywhere an unorthodox shot may be mistimed to, but fine leg. */
+    private static final Field RING = Field.of(Position.SHORT_THIRD_MAN, Position.POINT, Position.COVER,
+            Position.MID_OFF, Position.MID_ON, Position.MIDWICKET, Position.SQUARE_LEG, Position.LONG_ON,
+            Position.LONG_OFF);
+
+    private static double shareCaughtAt(Position at, Field field, Zone towards, ShotKind shot, Wind wind) {
+        Team team = team(70, 70, 70);
+        Player bowler = team.players().getFirst();
+        Player there = FieldPlacement.of(field, team, bowler).players().get(at);
+        Fielding fielding = Fielding.seeded(new SplittableRandom(11));
+        List<Player> catchers = Stream.generate(() -> fielding.field(chance(WicketType.CAUGHT), team, bowler,
+                        FieldEffect.of(field), null, towards, shot, GroundEffect.NEUTRAL, 1, wind)).limit(5_000)
+                .filter(BallResult::wicket).map(BallResult::fielder)
+                .filter(f -> !f.equals(bowler) && !f.equals(team.wicketkeeper())).toList();
+        assertFalse(catchers.isEmpty());
+        return catchers.stream().filter(there::equals).count() / (double) catchers.size();
+    }
+
+    @Test
+    void anUnorthodoxShotIsCaughtByWhoeverStandsWhereItWasAimed() {
+        assertEquals(1, shareCaughtAt(Position.SHORT_THIRD_MAN, RING, Zone.THIRD_MAN, ShotKind.RAMP, Wind.CALM));
+        assertEquals(1, shareCaughtAt(Position.SHORT_THIRD_MAN, RING, Zone.THIRD_MAN, ShotKind.REVERSE_SWEEP, Wind.CALM));
+        assertEquals(1, shareCaughtAt(Position.POINT, RING, Zone.POINT, ShotKind.SWITCH_HIT, Wind.CALM));
+    }
+
+    @Test
+    void anUnorthodoxShotAimedWhereNobodyStandsIsCaughtNearWhereItWasMeantToGo() {
+        assertCaughtMoreOftenAt(Position.SHORT_THIRD_MAN, RING, Zone.FINE_LEG, ShotKind.RAMP);
+        assertCaughtMoreOftenAt(Position.POINT, RING.move(Position.SHORT_THIRD_MAN, Position.SHORT_FINE_LEG),
+                Zone.THIRD_MAN, ShotKind.REVERSE_SWEEP);
+        assertCaughtMoreOftenAt(Position.COVER, RING.move(Position.POINT, Position.SHORT_FINE_LEG), Zone.POINT,
+                ShotKind.SWITCH_HIT);
+    }
+
+    private static void assertCaughtMoreOftenAt(Position at, Field field, Zone empty, ShotKind shot) {
+        double orthodox = shareCaughtAt(at, field, empty, ShotKind.ORTHODOX, Wind.CALM);
+        double unorthodox = shareCaughtAt(at, field, empty, shot, Wind.CALM);
+        assertTrue(unorthodox > 1.3 * orthodox, shot + " " + unorthodox + " against " + orthodox);
+        // The ring's catches are beyond the wind, so it takes those in the deep that it changes
+        assertTrue(shareCaughtAt(at, field, empty, shot, new Wind(16, 90)) > 1.3 * orthodox, shot + " in a wind");
     }
 }

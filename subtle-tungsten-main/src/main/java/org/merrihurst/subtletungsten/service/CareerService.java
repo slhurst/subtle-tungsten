@@ -250,6 +250,9 @@ public class CareerService {
             // Before anyone can toss for it: the client isn't told of the match until this call, under the career's
             // lock, returns
             setup.setDifficulty(clientId, match.id(), identified.difficulty());
+            if (prepared.dayNight()) {
+                setup.makeDayNight(clientId, match.id());
+            }
             if (prepared.fixture().isCup()) {
                 setup.setTieBreak(clientId, match.id(), TieBreak.Rule.MUST_BE_SETTLED);
             }

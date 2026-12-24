@@ -45,6 +45,7 @@ class FixtureSimulatorParityTest {
             assertEquals(expected.get(i).getOvers(), actual.get(i).getOvers());
             assertEquals(expected.get(i).getFieldChanges(), actual.get(i).getFieldChanges());
             assertEquals(expected.get(i).isDeclared(), actual.get(i).isDeclared());
+            assertEquals(expected.get(i).getRollings(), actual.get(i).getRollings());
         }
     }
 

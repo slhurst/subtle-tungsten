@@ -1,5 +1,9 @@
 package org.merrihurst.subtletungsten.league.cricket;
 
+import org.merrihurst.subtletungsten.model.Stoppage;
+import org.merrihurst.subtletungsten.model.MatchWeather;
+import org.merrihurst.subtletungsten.engine.TimeOfYear;
+import org.merrihurst.subtletungsten.engine.ForfeitureRule;
 import org.merrihurst.career.event.PlayedFixture;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.Slow;
@@ -41,6 +45,7 @@ import java.util.Set;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.LongStream;
+import java.util.random.RandomGenerator;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -630,5 +635,38 @@ class FixtureSimulatorTest {
             decided.add(enforced);
         }
         assertEquals(Set.of(true, false), decided, "some are enforced and some aren't");
+    }
+
+    /**
+     * Forfeits take a match that has lost most of its time, which hardly any does, so this one's rain always comes.
+     */
+    @Test
+    void aSideForfeitsOnlyWhereItCouldNotEnforceTheFollowOn() {
+        FixtureSimulator soaked = new FixtureSimulator(new RainForecast() {
+            @Override
+            public MatchWeather addTo(MatchWeather weather, MatchType type, TimeOfYear time, RandomGenerator random) {
+                return weather.withStoppages(List.of(new Stoppage(Stoppage.Cause.RAIN, 110, 130)));
+            }
+        });
+        int forfeited = 0;
+        int followOns = 0;
+        for (long id = 0; id < 400 && (forfeited == 0 || followOns == 0); id++) {
+            Match match = soaked.simulate(LeagueFixtures.setup(id, CricketFormats.FOUR_DAY, PitchType.BALANCED, 0))
+                    .match();
+            for (; !match.inningses().isEmpty(); match = match.beforeLatestInnings()) {
+                Match before = match.beforeLatestInnings();
+                Innings innings = match.getLatestInnings();
+                if (innings.isForfeited()) {
+                    forfeited++;
+                    assertFalse(before.isFollowOnAvailable(), "fixture " + id);
+                    assertTrue(ForfeitureRule.shouldForfeit(before, innings.getBattingTeam()), "fixture " + id);
+                    assertEquals(before.leadOf(innings.getBattingTeam()), match.leadOf(innings.getBattingTeam()));
+                } else if (before.isFollowOnAvailable()) {
+                    followOns++;
+                }
+            }
+        }
+        assertTrue(forfeited > 0, "some side forfeited");
+        assertTrue(followOns > 0, "some side could have enforced the follow-on");
     }
 }

@@ -97,6 +97,9 @@ public final class Press {
         List<String> text = new ArrayList<>();
         text.add((fixture.neutralVenue() ? home + " meet " + away : home + " host " + away) + " at " + ground + " in "
                 + competition + ".");
+        if (DayNightRounds.isDayNight(before, fixture)) {
+            text.add("It's the day-night round, so expect the pink ball to talk once the lights come on.");
+        }
         LeagueTable table = table(before, fixture);
         Set<FixtureStakes.Fight> fights = table == null ? Set.of() : FixtureStakes.fights(before, fixture, club, () -> table);
         if (table != null && table.standingOf(club).played() > 0 && table.standingOf(opponent).played() > 0) {

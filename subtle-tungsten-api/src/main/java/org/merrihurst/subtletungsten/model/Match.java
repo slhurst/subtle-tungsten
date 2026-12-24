@@ -10,11 +10,14 @@ import org.merrihurst.subtletungsten.model.pitch.PitchFeature;
 import org.merrihurst.subtletungsten.model.pitch.PitchSpot;
 import org.merrihurst.subtletungsten.model.pitch.PitchSurface;
 import org.merrihurst.subtletungsten.model.pitch.PitchWear;
+import org.merrihurst.subtletungsten.model.pitch.Rolled;
+import org.merrihurst.subtletungsten.model.pitch.RollerEffect;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.InningsStatus;
 
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -32,10 +35,12 @@ import java.util.Set;
  * @param reserves who each side can bring on to replace a concussed batter
  * @param difficulty how well the computer's captain plays against the user
  * @param tieBreak what happens if it's tied, and whether it's a super over itself
+ * @param dayNight whether it's a multi-day match played into the evening under floodlights with a pink ball (see
+ *                 {@link DayNight}), in which bad light never stops play, so its weather never holds any
  */
 public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, Team opposingTeam, MatchType type,
                     Toss toss, MatchWeather weather, PitchSurface surface, MatchFitness fitness, MatchGround ground,
-                    Category category, Reserves reserves, Difficulty difficulty, TieBreak tieBreak) {
+                    Category category, Reserves reserves, Difficulty difficulty, TieBreak tieBreak, boolean dayNight) {
 
     /**
      * The time lost to changing innings in a multi-day match, in overs
@@ -110,13 +115,13 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
     }
 
     /**
-     * A match whose tie stands, as every match's did before super overs could be played.
+     * A match whose tie stands, as every match's did before super overs could be played, played by day.
      */
     public Match(long id, ImmutableList<Innings> inningses, Team playerTeam, Team opposingTeam, MatchType type,
                  Toss toss, MatchWeather weather, PitchSurface surface, MatchFitness fitness, MatchGround ground,
                  Category category, Reserves reserves, Difficulty difficulty) {
         this(id, inningses, playerTeam, opposingTeam, type, toss, weather, surface, fitness, ground, category,
-                reserves, difficulty, TieBreak.NONE);
+                reserves, difficulty, TieBreak.NONE, false);
     }
 
     public Match {
@@ -128,6 +133,12 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
         Objects.requireNonNull(fitness, "fitness");
         Objects.requireNonNull(ground, "ground");
         Objects.requireNonNull(category, "category");
+        if (dayNight) {
+            if (!type.isMultiDay()) {
+                throw new IllegalArgumentException("Only a multi-day match is a day-night one, not " + type);
+            }
+            weather = DayNight.underLights(weather);
+        }
         if (ground.homeTeamId().isPresent()) {
             long home = ground.homeTeamId().getAsLong();
             if (home != playerTeam.id() && home != opposingTeam.id()) {
@@ -141,20 +152,26 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
      */
     public Match withId(long newId) {
         return new Match(newId, inningses, playerTeam, opposingTeam, type, toss, weather, surface, fitness, ground,
-                category, reserves, difficulty, tieBreak);
+                category, reserves, difficulty, tieBreak, dayNight);
     }
 
     public Innings getLatestInnings() {
         return inningses.isEmpty() ? null : inningses.getLast();
     }
 
+    /**
+     * Adds the next innings. In a day-night match the innings is told when its evenings are, which only the match knows.
+     */
     public Match withInnings(Innings innings) {
+        if (dayNight) {
+            innings.withDayNight(DayNight.ofNextInnings(this));
+        }
         ImmutableList<Innings> newInningses = ImmutableList.<Innings>builder()
                 .addAll(inningses)
                 .add(innings)
                 .build();
         return new Match(id, newInningses, playerTeam, opposingTeam, type, toss, weather, surface, fitness, ground,
-                category, reserves, difficulty, tieBreak);
+                category, reserves, difficulty, tieBreak, dayNight);
     }
 
     /**
@@ -167,42 +184,59 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
             throw new IllegalStateException("No innings has started");
         }
         return new Match(id, inningses.subList(0, inningses.size() - 1), playerTeam, opposingTeam, type, toss, weather,
-                surface, fitness, ground, category, reserves, difficulty, tieBreak);
+                surface, fitness, ground, category, reserves, difficulty, tieBreak, dayNight);
     }
 
     public Match withToss(Toss toss) {
         return new Match(id, inningses, playerTeam, opposingTeam, type, toss, weather, surface, fitness, ground,
-                category, reserves, difficulty, tieBreak);
+                category, reserves, difficulty, tieBreak, dayNight);
     }
 
     public Match withFitness(MatchFitness fitness) {
         return new Match(id, inningses, playerTeam, opposingTeam, type, toss, weather, surface, fitness, ground,
-                category, reserves, difficulty, tieBreak);
+                category, reserves, difficulty, tieBreak, dayNight);
     }
 
     public Match withGround(MatchGround ground) {
         return new Match(id, inningses, playerTeam, opposingTeam, type, toss, weather, surface, fitness, ground,
-                category, reserves, difficulty, tieBreak);
+                category, reserves, difficulty, tieBreak, dayNight);
     }
 
     public Match withReserves(Reserves reserves) {
         return new Match(id, inningses, playerTeam, opposingTeam, type, toss, weather, surface, fitness, ground,
-                category, reserves, difficulty, tieBreak);
+                category, reserves, difficulty, tieBreak, dayNight);
     }
 
     public Match withCategory(Category category) {
         return new Match(id, inningses, playerTeam, opposingTeam, type, toss, weather, surface, fitness, ground,
-                category, reserves, difficulty, tieBreak);
+                category, reserves, difficulty, tieBreak, dayNight);
     }
 
     public Match withDifficulty(Difficulty difficulty) {
         return new Match(id, inningses, playerTeam, opposingTeam, type, toss, weather, surface, fitness, ground,
-                category, reserves, difficulty, tieBreak);
+                category, reserves, difficulty, tieBreak, dayNight);
     }
 
     public Match withTieBreak(TieBreak tieBreak) {
         return new Match(id, inningses, playerTeam, opposingTeam, type, toss, weather, surface, fitness, ground,
-                category, reserves, difficulty, tieBreak);
+                category, reserves, difficulty, tieBreak, dayNight);
+    }
+
+    /**
+     * @return what the match is called, e.g. {@code "Test"} or {@code "Test, day-night"}
+     */
+    public String formatLabel() {
+        return type.getLabel() + (dayNight ? ", day-night" : "");
+    }
+
+    /**
+     * @param dayNight whether it's played into the evening with a pink ball, which has to be settled before it starts.
+     *                 One that is loses the bad light in its weather, so saying it isn't afterwards doesn't bring that back
+     * @throws IllegalArgumentException if it is, and it isn't a multi-day match
+     */
+    public Match withDayNight(boolean dayNight) {
+        return new Match(id, inningses, playerTeam, opposingTeam, type, toss, weather, surface, fitness, ground,
+                category, reserves, difficulty, tieBreak, dayNight);
     }
 
     /**
@@ -309,10 +343,26 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
 
     /**
      * The weather for the next delivery. The sky is the day's, and the dew, if any falls, is on for the second innings
-     * of a limited-overs match (see {@link #isDewTime()}).
+     * of a limited-overs match (see {@link #isDewTime()}). In a day-night match the light is that of the time of day.
      */
     public Weather weatherNow() {
-        return weather.at(day(), isDewTime());
+        Weather now = weather.at(day(), isDewTime());
+        return dayNight ? now.in(DayNight.lightAt(oversElapsed(), type.getOversPerDay())) : now;
+    }
+
+    /**
+     * The wind an over of the match was bowled in, or will be: the one on the day it came. For the next over it's
+     * {@link #weatherNow()}'s.
+     *
+     * @param inningsIndex which innings, counting from 0
+     * @param over         the over's place in it, counting from 0
+     */
+    public Wind windFor(int inningsIndex, int over) {
+        if (weather.winds().size() < 2 || !type.isMultiDay()) {
+            return weather.windOn(1);
+        }
+        return weather.windAfter(Stoppage.elapsedAfter(weather.stoppages(), oversElapsedBefore(inningsIndex), over),
+                type.getOversPerDay());
     }
 
     /**
@@ -430,6 +480,38 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
     }
 
     /**
+     * @param team one of the two sides, about to bat
+     * @return the penalty runs it was given while the other side batted, which its innings opens with. Only a side yet
+     * to bat is ever given any (see {@link RareCall}), so only the match's second innings can have some
+     */
+    public int penaltiesOwedTo(Team team) {
+        if (inningses.size() != 1 || !inningses.getFirst().getBowlingTeam().equals(team)) {
+            return 0;
+        }
+        return inningses.getFirst().getOvers().stream()
+                .flatMap(over -> over.ballResults().stream())
+                .filter(ball -> ball.rareCall() != null)
+                .mapToInt(ball -> ball.rareCall().toFieldingSide())
+                .sum();
+    }
+
+    /**
+     * Whether a side may give up its next innings without batting (Law 15.2). The Laws let it forfeit either of its
+     * innings, but only the two in the middle of the match are offered: forfeiting the first sets nothing up, and
+     * forfeiting the last concedes the match, as forfeiting the third does without a lead for the other side to chase.
+     * Nor is it offered to a side that can enforce the follow-on, which puts the other in next on better terms.
+     *
+     * @param team one of the two sides
+     */
+    public boolean canForfeit(Team team) {
+        if (!type.isMultiDay() || inningses.isEmpty() || inningses.size() >= totalInningses() - 1 || isComplete()
+                || getLatestInnings().getStatus() != InningsStatus.COMPLETE || isFollowOnAvailable()) {
+            return false;
+        }
+        return team.equals(nextBattingTeam()) && (inningses.size() == 1 || leadOf(team) > 0);
+    }
+
+    /**
      * @return the runs a side is ahead in the match, counting the innings in progress; negative if it's behind
      */
     public int leadOf(Team team) {
@@ -522,19 +604,60 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
      * The pitch wears as the match goes on, in proportion to how much of the match's scheduled overs have elapsed.
      * A limited-overs match is scheduled for every innings to run its full length, so one that finishes early ends
      * before the pitch is fully worn. In a multi-day match the seam movement also follows the days (see
-     * {@link PitchAttributes#at(double, int)}).
+     * {@link PitchAttributes#at(double, int)}). Any roller used on it changes that for a while, or for good.
      *
      * @return how the pitch is playing now
      */
     public PitchAttributes pitch() {
+        return rolled().apply(unrolledPitch());
+    }
+
+    /**
+     * @return how the pitch would be playing now had no roller been used on it, which says how worn it is
+     */
+    public PitchAttributes unrolledPitch() {
         return surface.type().at(progress(), pitchDays());
+    }
+
+    /**
+     * @return what the rollers used so far are doing to the pitch now. It reads only the captains' choices, not the
+     * balls, but the latest innings' choices may change, so call it while holding that innings' lock
+     */
+    public RollerEffect rolled() {
+        List<Rolled> rollings = null;
+        for (int i = 0; i < inningses.size(); i++) {
+            List<Rolled> innings = inningses.get(i).getRollings();
+            if (!innings.isEmpty()) {
+                if (rollings == null) {
+                    rollings = new ArrayList<>();
+                }
+                rollings.addAll(innings);
+            }
+        }
+        return rollings == null ? RollerEffect.NONE
+                : RollerEffect.of(rollings, surface, oversElapsed(), MatchClock.scheduledOvers(this));
+    }
+
+    /**
+     * Whether the captain of the side batting may have the pitch rolled before the next over: in a multi-day match,
+     * before each innings but the match's first, and before each day's play after the first. A choice already made for
+     * the next over may still be changed, so it's true then too. An innings from before there were rollers has none.
+     * Call it while holding the latest innings' lock.
+     */
+    public boolean isRollerOnOffer() {
+        Innings latest = getLatestInnings();
+        if (latest == null || !type.isMultiDay() || !latest.isRollable()
+                || latest.getStatus() == InningsStatus.COMPLETE || latest.getPartOver() != null) {
+            return false;
+        }
+        return latest.getOvers().isEmpty() ? inningses.size() > 1 : MatchClock.isDayStarting(this);
     }
 
     /**
      * @return how the pitch is playing now at a spot at this end, with any features there
      */
     public PitchAttributes pitchAt(End end, PitchSpot spot) {
-        return surface.at(end, spot, progress(), pitchDays());
+        return rolled().apply(surface.at(end, spot, progress(), pitchDays()));
     }
 
     /**
@@ -577,7 +700,15 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
      * @return from 0 at the start to 1 at the end, which is where a super over is all through, as it follows a match
      */
     public double progress() {
-        return isSuperOver() ? 1 : (double) oversElapsed() / MatchClock.scheduledOvers(this);
+        return isSuperOver() ? 1 : progressAfter(oversElapsed());
+    }
+
+    /**
+     * @param elapsed overs of the match's time, as {@link #oversElapsed()} counts them
+     * @return how far through its scheduled time the match was, or will be, once that much has gone
+     */
+    public double progressAfter(int elapsed) {
+        return (double) elapsed / MatchClock.scheduledOvers(this);
     }
 
     /**
@@ -613,8 +744,8 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
     }
 
     /**
-     * Each day's overs are split evenly into sessions, one for each kind of {@link Interval}: lunch and tea, then
-     * stumps at the close of play.
+     * Each day's overs are split evenly into sessions, one for each kind of {@link Interval}: lunch (dinner in a
+     * day-night match) and tea, then stumps at the close of play.
      *
      * @return the break that the last over bowled, or the change of innings after it, has brought about, whether by
      * reaching it or because the weather then washed out the rest of the session, or {@code null} if there's none
@@ -633,11 +764,12 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
     }
 
     /**
-     * @return whether the next over will be bowled in the first session of a day, before lunch; always {@code false}
-     * if the match isn't split into days
+     * @return whether the next over will be bowled in the morning, before lunch, when there's still moisture in the
+     * pitch; always {@code false} if the match isn't split into days, or starts each of them in the afternoon, as a
+     * day-night match does
      */
     public boolean isFirstSessionOfDay() {
-        return MatchClock.isFirstSessionOfDay(this);
+        return !dayNight && MatchClock.isFirstSessionOfDay(this);
     }
 
     /**

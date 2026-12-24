@@ -40,11 +40,11 @@ public record UnorthodoxOdds(Approach scoring, double wickets, double bowled, do
         return switch (shot) {
             case ORTHODOX -> NONE;
             case RAMP -> new UnorthodoxOdds(new Approach(1, 0.75 + 0.2 * skill, 1.1 + 0.3 * skill, 0.8),
-                    1.7 - 0.6 * skill, 1.1, 0.9, 1);
+                    1.4 - 0.44 * skill, 1.1, 0.9, 1);
             case REVERSE_SWEEP -> new UnorthodoxOdds(new Approach(1, 0.85 + 0.2 * skill, 0.9 + 0.25 * skill, 0.4),
-                    1.57 - 0.6 * skill, 0.7, 1.4, 0.5);
+                    1.36 - 0.4 * skill, 0.7, 1.4, 0.5);
             case SWITCH_HIT -> new UnorthodoxOdds(new Approach(1, 0.7 + 0.2 * skill, 1.1 + 0.4 * skill, 1.4),
-                    2.3 - 0.6 * skill, 1, 1.1, 1);
+                    2.15 - 0.6 * skill, 1, 1.1, 1);
         };
     }
 

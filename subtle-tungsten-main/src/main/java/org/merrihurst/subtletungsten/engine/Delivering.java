@@ -1,8 +1,9 @@
 package org.merrihurst.subtletungsten.engine;
 
-import org.merrihurst.subtletungsten.engine.ball.AttributeBasedBallCalculator;
 import org.merrihurst.subtletungsten.engine.ball.SetUp;
+import org.merrihurst.subtletungsten.engine.ball.Swing;
 import org.merrihurst.subtletungsten.model.PitchAttributes;
+import org.merrihurst.subtletungsten.model.PlayingLight;
 import org.merrihurst.subtletungsten.model.Weather;
 import org.merrihurst.subtletungsten.model.pitch.Bounce;
 import org.merrihurst.subtletungsten.model.pitch.Length;
@@ -13,7 +14,6 @@ import org.merrihurst.subtletungsten.model.pitch.Variation;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
 import org.merrihurst.subtletungsten.model.players.BowlingArm;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
-import org.merrihurst.subtletungsten.model.players.BowlingStyle;
 import org.merrihurst.subtletungsten.model.players.Player;
 
 import java.util.Objects;
@@ -38,6 +38,9 @@ public final class Delivering implements TrajectoryModel {
 
     /** How far a new ball swings in cloudy weather for a bowler with all the movement there is. */
     static final double SWING_CM = 20;
+
+    /** How many times as far a pink ball swings under the lights as by day. */
+    static final double LIGHTS_SWING = 1.4;
 
     /** The typical movement off the seam for a bowler of 100 movement on a pitch of 100 seam movement. */
     static final double SEAM_CM = 15;
@@ -214,7 +217,8 @@ public final class Delivering implements TrajectoryModel {
 
     /**
      * Only seamers swing the ball: a new one, or for the quickest an old one that reverses and so goes the other way.
-     * Right-armers swing it towards their left, away from a right-hander, and left-armers towards their right.
+     * Which way it goes, and how much of it is left in the ball, is {@link Swing}'s, and a breeze across the pitch
+     * helps it along or holds it up.
      */
     private static double expectedSwing(BowlingSituation situation, double swing) {
         BowlingAttributes bowling = situation.bowler().bowlingAttributes();
@@ -222,21 +226,19 @@ public final class Delivering implements TrajectoryModel {
             return 0;
         }
         int age = situation.ballAge();
-        boolean reverses = (bowling.style() == BowlingStyle.FAST || bowling.style() == BowlingStyle.FAST_MEDIUM)
-                && age > AttributeBasedBallCalculator.REVERSE_SWING_FROM;
-        // Conventional swing fades more slowly than the calculator's help from the new ball, as an old ball still
-        // moves a little
-        double fromBall = reverses ? 0.5
-                : Math.max(0, 1 - (double) age / (2 * AttributeBasedBallCalculator.NEW_BALL_OVERS));
+        PlayingLight light = situation.weather().light();
+        double fromBall = Swing.inTheBall(bowling, age, light);
         Weather weather = situation.weather();
         double fromSky = switch (weather.sky()) {
             case CLEAR -> 0.5;
             case CLOUDY -> 1;
             case OVERCAST -> 1.5;
         };
-        int direction = (bowling.arm() == BowlingArm.RIGHT ? -1 : 1) * (reverses ? -1 : 1);
+        int direction = Swing.direction(bowling, age, light);
         // A ball wet from the dew is hard to keep shiny on one side
-        return direction * SWING_CM * swing * fromBall * fromSky * (weather.dew() ? 0.5 : 1);
+        double fromLight = light.underLights() ? LIGHTS_SWING : 1;
+        return direction * SWING_CM * swing * fromBall * fromSky * (weather.dew() ? 0.5 : 1) * fromLight
+                * situation.breeze().swing(bowling, age, light);
     }
 
     /**

@@ -66,6 +66,17 @@ describe("the conditions", () => {
         assert.equal(hidden("phaseName"), true);
         assert.equal(hidden("phaseDetail"), true);
     });
+
+    test("tells the wind when there is one, and says nothing of a calm", () => {
+        const { context, text, hidden } = setUp();
+        context.renderConditions({ ...conditions, wind: "Breeze", windDetail: "Across" });
+        assert.equal(text("windName"), "Breeze");
+        assert.equal(text("windDetail"), "Across");
+        assert.equal(hidden("windName"), false);
+        context.renderConditions(conditions);
+        assert.equal(hidden("windName"), true);
+        assert.equal(hidden("windDetail"), true);
+    });
 });
 
 describe("the last overs", () => {

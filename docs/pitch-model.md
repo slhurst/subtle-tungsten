@@ -87,7 +87,8 @@ preference per progress together set spin's share by innings.
   depend on pace: a spinner's good length is fuller, and they move evenly between 50 and 85 mph.
 - `End` (`A`, `B`): over *n* of an innings is bowled from `End.of(n)`, so ends needn't be saved. Every innings is
   taken to start from `A`, so in a multi-day match the wear on each end carries across innings by that rule. If a
-  captain later chooses the end to start from, the choice must be saved so footmarks can still be rebuilt.
+  captain later chooses the end to start from, the choice must be saved so footmarks can still be rebuilt. The wind
+  (`wind.md`) makes an end suit a bowler, but captains answer it by which over they bring the bowler on for.
 - `Angle`: over or round the wicket, close to the stumps or wide of the crease. The width is two more constants
   rather than a component of its own, so saved balls keep it without a new format.
 - `Bounce`: `KEPT_LOW`, `TRUE`, `STEEP`.
@@ -159,6 +160,11 @@ The match state has the pitch's visible features and each ball's landing. A pitc
 yards, the features, and where the over's balls landed. The conditions panel describes the pitch type and features, the
 commentary uses the trajectory ("pitched short", "kept low", "spat out of the rough"), and the zone a shot is aimed at
 is weighted by line, length and hand (see `shot-direction.md`).
+
+### The roller
+
+In a multi-day match the batting side's captain may have the pitch rolled before an innings or a day's play, which
+changes how all of it plays for a while. `roller.md` has the design.
 
 ## Towards a physical simulation
 

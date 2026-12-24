@@ -1,5 +1,8 @@
 package org.merrihurst.subtletungsten.engine;
 
+import org.merrihurst.subtletungsten.model.field.Zone;
+import org.merrihurst.subtletungsten.model.Wind;
+import org.merrihurst.subtletungsten.model.Weather;
 import org.merrihurst.subtletungsten.model.field.ShotKind;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.engine.ball.BallCalculator;
@@ -85,9 +88,27 @@ class FieldReadingPlayTest {
 
     @Test
     void aBatterWhoImprovisesHasTheirShotBowledAtAndRecorded() {
+        assertImprovised(Weather.NEUTRAL);
+    }
+
+    @Test
+    void theWindDoesNotTurnAnUnorthodoxShotAside() {
+        assertImprovised(Weather.NEUTRAL.withWind(new Wind(30, 90)));
+        assertImprovised(Weather.NEUTRAL.withWind(new Wind(30, 270)));
+    }
+
+    private void assertImprovised(Weather weather) {
         List<ShotKind> bowledAt = new ArrayList<>();
         BallCalculator fours = delivery -> {
             bowledAt.add(delivery.shot());
+            assertEquals(weather, delivery.weather());
+            List<Zone> meant = switch (delivery.shot()) {
+                case ORTHODOX -> List.of(Zone.values());
+                case RAMP -> List.of(Zone.FINE_LEG, Zone.THIRD_MAN);
+                case REVERSE_SWEEP -> List.of(Zone.THIRD_MAN, Zone.POINT);
+                case SWITCH_HIT -> List.of(Zone.POINT, Zone.COVER);
+            };
+            assertTrue(meant.contains(delivery.towards()), delivery.shot() + " to " + delivery.towards());
             return new BallResult(4, false, delivery.batter(), null);
         };
         MatchMinds minds = new MatchMinds(
@@ -95,7 +116,7 @@ class FieldReadingPlayTest {
                 new SideMinds(bowling, captain, p -> new PlayerMind(p, BattingAggression.NEUTRAL, 0)));
         OverCalculator.Conditions conditions = OverCalculator.Conditions.of(MatchType.TWENTY_OVER,
                 batting.players().subList(2, 11), bowling, OptionalInt.empty(), OverCalculator.OnWicket.SEND_IN_NEXT,
-                PitchAttributes.MIDWAY, minds).withPhase(InningsPhase.DEATH_OVERS)
+                PitchAttributes.MIDWAY, minds).withPhase(InningsPhase.DEATH_OVERS).withWeather(weather)
                 .withLandingOn(new PitchInPlay(PitchSurface.NEUTRAL, Footmarks.NONE, 0, 1, List.of()), End.B);
         SplittableRandom random = new SplittableRandom(8);
         OverCalculator calculator = new OverCalculator(fours, Fielding.seeded(random.split()),

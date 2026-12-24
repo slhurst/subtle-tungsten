@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.match;
 
+import org.merrihurst.subtletungsten.model.RareCall;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.engine.moment.MomentThreshold;
 import org.merrihurst.subtletungsten.model.BallResult;
@@ -72,6 +73,8 @@ class SuperOverPlayTest extends MatchFixture {
         SuperOvers settled = service.superOvers(client, superOver.id());
         assertEquals("Match tied (Them won the super over)", settled.summary());
         assertEquals(2, service.match(client, id).inningses().size(), "the match itself is as it was");
+        assertTrue(service.match(client, superOver.id()).inningses().stream()
+                .allMatch(innings -> innings.getRollings().isEmpty()), "the pitch isn't rolled for it");
         assertEquals(MatchService.RequestRefused.Reason.CONFLICT,
                 assertThrows(MatchService.RequestRefused.class, () -> setup.superOver(client, id)).reason());
     }
@@ -164,5 +167,56 @@ class SuperOverPlayTest extends MatchFixture {
         setup.playOut(client, superOver.id());
 
         assertFalse(new WinChances(20).report(service.match(client, superOver.id())).points().isEmpty());
+    }
+
+    @Test
+    void penaltyRunsToTheFieldingSideCountInItsSuperOver() {
+        Match superOver = setup.superOver(client, tied(TieBreak.Rule.MUST_BE_SETTLED));
+        setup.startSuperOver(client, superOver.id(), names(1, 2, 3));
+        int[] balls = {0};
+        // Your batters make 6, with one warned off the pitch, and the reply is worth 1 from the bat
+        ballCalculator = d -> {
+            boolean yours = d.batter().name().startsWith("You");
+            int ball = balls[0]++;
+            return yours ? ball == 0 ? new BallResult(6, false, d.batter(), null)
+                    : ball == 1 ? new BallResult(0, false, d.batter(), null).withRareCall(RareCall.BATTER_ON_PITCH)
+                    : new BallResult(0, false, d.batter(), null)
+                    : new BallResult(ball == 6 ? 2 : 0, false, d.batter(), null);
+        };
+        service.handle(client, superOver.id(), at(superOver.id()), new MatchCommand.NextOver());
+
+        Match between = service.match(client, superOver.id());
+        assertEquals(6, between.getLatestInnings().getRuns());
+        assertEquals("Them need 2 runs to win", between.situation());
+        setup.playOut(client, superOver.id());
+
+        Match over = service.match(client, superOver.id());
+        assertEquals(7, over.getLatestInnings().getRuns(), "five it opened with and two off the bat");
+        assertEquals(7, over.getLatestInnings().getRunsToWin());
+        assertEquals(them, over.result().winner());
+        assertEquals(them, service.superOvers(client, superOver.id()).winner().orElseThrow());
+        Match restored = MatchMapper.decode(service.export(client, superOver.id()).orElseThrow());
+        assertEquals(5, restored.getLatestInnings().getOpeningPenalties());
+        assertEquals(them, restored.result().winner());
+    }
+
+    @Test
+    void aSuperOverWonByPenaltyRunsAloneEndsWithItsFirstBall() {
+        Match superOver = setup.superOver(client, tied(TieBreak.Rule.MUST_BE_SETTLED));
+        setup.startSuperOver(client, superOver.id(), names(1, 2, 3));
+        int[] balls = {0};
+        ballCalculator = d -> balls[0]++ == 0
+                ? new BallResult(0, false, d.batter(), null).withRareCall(RareCall.BATTER_ON_PITCH)
+                : d.batter().name().startsWith("You") ? new BallResult(0, false, d.batter(), null)
+                : BallResult.runOut(0, d.batter(), false);
+        service.handle(client, superOver.id(), at(superOver.id()), new MatchCommand.NextOver());
+        assertEquals("Them have the runs they need already", service.match(client, superOver.id()).situation());
+
+        setup.playOut(client, superOver.id());
+
+        Innings reply = service.match(client, superOver.id()).getLatestInnings();
+        assertEquals(1, reply.getOvers().getFirst().ballResults().size());
+        assertEquals(5, reply.getRuns());
+        assertEquals(them, service.match(client, superOver.id()).result().winner());
     }
 }

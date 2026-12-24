@@ -2,15 +2,18 @@ package org.merrihurst.subtletungsten.engine;
 
 import org.merrihurst.subtletungsten.engine.ball.AttributeBasedBallCalculator;
 import org.merrihurst.subtletungsten.engine.ball.GroundEffect;
+import org.merrihurst.subtletungsten.engine.ball.WindOdds;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.InningsPhase;
 import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.Wind;
 import org.merrihurst.subtletungsten.model.field.Depth;
 import org.merrihurst.subtletungsten.model.field.Field;
 import org.merrihurst.subtletungsten.model.field.FieldPreset;
 import org.merrihurst.subtletungsten.model.field.FieldRestrictions;
 import org.merrihurst.subtletungsten.model.field.FieldSetting;
 import org.merrihurst.subtletungsten.model.field.Position;
+import org.merrihurst.subtletungsten.model.field.Zone;
 import org.merrihurst.subtletungsten.model.pitch.End;
 import org.merrihurst.subtletungsten.model.pitch.WideLines;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
@@ -63,6 +66,12 @@ public final class FieldChooser {
     /** How much shorter the rope must be on the other side before a deep fielder is moved across to it. */
     static final double SHORT_SIDE_MARGIN_M = 2;
 
+    /**
+     * As {@link #SHORT_SIDE_MARGIN_M}, on a day with a wind, whose carry counts as the rope being nearer or further. It
+     * takes more than a breath to move a fielder: about 6 mph straight across on a round ground.
+     */
+    static final double WINDY_MARGIN_M = 4;
+
     private FieldChooser() {
     }
 
@@ -106,30 +115,35 @@ public final class FieldChooser {
         }
         // Overs alternate ends, and balls are hit from the end they're bowled towards
         GroundEffect ground = new GroundEffect(stage.boundary(), End.of(innings.getOvers().size()).opposite());
-        Field field = towardsTheShortSide(preset.field(phase, bowling.style()), ground,
-                current.striker().battingAttributes().hand(), innings.getMatchType(), phase);
-        return new FieldSetting(!guarding || preferred == FieldPreset.SAVE_THE_SINGLE ? field
-                : against(field, innings, current, phase), preset);
+        // A side saving the single has everybody where they're wanted already
+        UnorthodoxThreat threat = guarding && preferred != FieldPreset.SAVE_THE_SINGLE ? threat(innings, current) : null;
+        Field field = preset.field(phase, bowling.style());
+        if (threat != null) {
+            field = threat.guard(field, innings.getMatchType(), phase);
+        }
+        field = towardsTheShortSide(field, ground, stage.weather().wind(),
+                current.striker().battingAttributes().hand(), innings.getMatchType(), phase,
+                threat == null ? null : threat.zone());
+        return new FieldSetting(field, preset);
     }
 
     /**
-     * Guards the place a batter at the crease has been sending unorthodox shots to in a limited-overs match, if
-     * either has (see {@link UnorthodoxThreat}): the striker first, as they face the next ball. A side saving the
-     * single has everybody where they're wanted already, and in a multi-day match the catchers are worth more.
+     * @return the place a batter at the crease has been sending unorthodox shots to in a limited-overs match, or
+     * {@code null} if neither has: the striker first, as they face the next ball. In a multi-day match the catchers are
+     * worth more than a fielder there
      */
-    private static Field against(Field field, Innings innings, PartOver current, InningsPhase phase) {
-        MatchType type = innings.getMatchType();
-        if (type.isMultiDay()) {
-            return field;
+    private static UnorthodoxThreat threat(Innings innings, PartOver current) {
+        if (innings.getMatchType().isMultiDay()) {
+            return null;
         }
         for (Player batter : Arrays.asList(current.striker(), current.nonStriker())) {
             Optional<UnorthodoxThreat> threat = batter == null ? Optional.empty()
                     : UnorthodoxThreat.of(innings, current, batter);
             if (threat.isPresent()) {
-                return threat.get().guard(field, type, phase);
+                return threat.get();
             }
         }
-        return field;
+        return null;
     }
 
     /**
@@ -142,20 +156,32 @@ public final class FieldChooser {
      */
     static Field towardsTheShortSide(Field field, GroundEffect ground, BattingHand hand, MatchType type,
                                      InningsPhase phase) {
-        if (ground.boundary().circular()) {
+        return towardsTheShortSide(field, ground, Wind.CALM, hand, type, phase, null);
+    }
+
+    /**
+     * As {@link #towardsTheShortSide(Field, GroundEffect, BattingHand, MatchType, InningsPhase)}, in a wind, which makes
+     * the side it blows towards the short one, as shots carry further that way (see {@link WindOdds#carryM}).
+     *
+     * @param guarded a zone whose deep fielder stays, as a batter has been sending unorthodox shots there, or
+     *                {@code null} if there's none
+     */
+    static Field towardsTheShortSide(Field field, GroundEffect ground, Wind wind, BattingHand hand, MatchType type,
+                                     InningsPhase phase, Zone guarded) {
+        if (ground.boundary().circular() && wind.calm()) {
             return field;
         }
         Position from = null;
         Position to = null;
-        double most = SHORT_SIDE_MARGIN_M;
+        double most = wind.calm() ? SHORT_SIDE_MARGIN_M : WINDY_MARGIN_M;
         for (Position deep : field.positions()) {
-            if (deep.depth() != Depth.DEEP) {
+            if (deep.depth() != Depth.DEEP || deep.zone() == guarded) {
                 continue;
             }
             Position mirror = mirror(deep);
             boolean covered = field.positions().stream()
                     .anyMatch(p -> p.depth() == Depth.DEEP && p.zone() == mirror.zone());
-            double gain = distanceM(ground, deep, hand) - distanceM(ground, mirror, hand);
+            double gain = distanceM(ground, wind, deep, hand) - distanceM(ground, wind, mirror, hand);
             if (!covered && gain > most
                     && FieldRestrictions.check(field.move(deep, mirror), type, phase).isEmpty()) {
                 from = deep;
@@ -176,8 +202,12 @@ public final class FieldChooser {
                 .orElseThrow();
     }
 
-    private static double distanceM(GroundEffect ground, Position position, BattingHand hand) {
-        return ground.boundary().distanceTowards(ground.bearing(position.angle(), hand));
+    /**
+     * @return how far a hit that way has to be to clear the rope, in the metres it would take in a calm
+     */
+    private static double distanceM(GroundEffect ground, Wind wind, Position position, BattingHand hand) {
+        return ground.boundary().distanceTowards(ground.bearing(position.angle(), hand))
+                - WindOdds.carryM(wind, ground, position.angle(), hand);
     }
 
     private static FieldPreset preference(Innings innings, PartOver current, MatchStage stage, int ballAge) {
@@ -233,7 +263,8 @@ public final class FieldChooser {
             return innings.getMatchType().tempo() == MatchType.Tempo.TWENTY20 ? FieldPreset.STANDARD : attack;
         }
         if (multiDay && !spin && (ballAge < AttributeBasedBallCalculator.NEW_BALL_OVERS
-                || (stage.firstSession() && ballAge < MORNING_BALL_OVERS))) {
+                || ((stage.firstSession() || stage.weather().light().underLights())
+                && ballAge < MORNING_BALL_OVERS))) {
             return FieldPreset.ATTACKING;
         }
         if (!spin && bowling.speedAsMensInMph(stage.category()) >= TargetChooser.SHORT_BALL_MPH

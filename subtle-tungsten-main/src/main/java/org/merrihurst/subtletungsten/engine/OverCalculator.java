@@ -5,6 +5,7 @@ import org.merrihurst.career.model.Category;
 import org.merrihurst.subtletungsten.engine.ball.BallCalculator;
 import org.merrihurst.subtletungsten.engine.ball.BallWear;
 import org.merrihurst.subtletungsten.engine.ball.Bouncer;
+import org.merrihurst.subtletungsten.engine.ball.Breeze;
 import org.merrihurst.subtletungsten.engine.ball.Delivery;
 import org.merrihurst.subtletungsten.engine.ball.FieldEffect;
 import org.merrihurst.subtletungsten.engine.ball.GroundEffect;
@@ -70,6 +71,7 @@ public class OverCalculator {
     private final Fumbling fumbling;
     private final Variations variations;
     private final Improvising improvising;
+    private final RareLaws rareLaws;
 
     /**
      * Fields with {@link Fielding#unseeded()}, under a {@linkplain Umpiring#perfect() perfect} umpire.
@@ -130,6 +132,9 @@ public class OverCalculator {
     /**
      * Has batters {@linkplain Improvising#never() who never improvise}, so that a caller who counts where shots go gets
      * only those the balls' lines and lengths send them to.
+     *
+     * @param variations only drawn from when the {@link Conditions} say what balls land on, as only a ball that lands
+     *                   somewhere can be anything but a stock ball
      */
     public OverCalculator(BallCalculator ballCalculator, Fielding fielding, Umpiring umpiring,
                           TrajectoryModel trajectoryModel, Strokeplay strokeplay, Knocks knocks, Fumbling fumbling,
@@ -139,13 +144,21 @@ public class OverCalculator {
     }
 
     /**
-     * @param variations  only drawn from when the {@link Conditions} say what balls land on, as only a ball that lands
-     *                    somewhere can be anything but a stock ball
-     * @param improvising likewise only drawn from for a ball that lands somewhere
+     * Has umpires with {@linkplain RareLaws#never() nothing rare to call}.
+     *
+     * @param improvising like the variations, only drawn from for a ball that lands somewhere
      */
     public OverCalculator(BallCalculator ballCalculator, Fielding fielding, Umpiring umpiring,
                           TrajectoryModel trajectoryModel, Strokeplay strokeplay, Knocks knocks, Fumbling fumbling,
                           Variations variations, Improvising improvising) {
+        this(ballCalculator, fielding, umpiring, trajectoryModel, strokeplay, knocks, fumbling, variations, improvising,
+                RareLaws.never());
+    }
+
+    public OverCalculator(BallCalculator ballCalculator, Fielding fielding, Umpiring umpiring,
+                          TrajectoryModel trajectoryModel, Strokeplay strokeplay, Knocks knocks, Fumbling fumbling,
+                          Variations variations, Improvising improvising, RareLaws rareLaws) {
+        this.rareLaws = rareLaws;
         this.variations = variations;
         this.improvising = improvising;
         this.knocks = knocks;
@@ -166,7 +179,7 @@ public class OverCalculator {
                           @Value("${subtletungsten.umpiring-errors:true}") boolean umpiringErrors) {
         this(ballCalculator, Fielding.unseeded(), umpiringErrors ? Umpiring.unseeded() : Umpiring.perfect(),
                 Delivering.unseeded(), Strokeplay.unseeded(), Knocks.unseeded(), Fumbling.unseeded(),
-                Variations.unseeded(), Improvising.unseeded());
+                Variations.unseeded(), Improvising.unseeded(), RareLaws.unseeded());
     }
 
     /**
@@ -201,6 +214,7 @@ public class OverCalculator {
         // Who stands where is the same all over, as the field and the bowler are, so it's worked out for the first
         // ball that needs it and kept
         FieldPlacement placement = null;
+        Breeze breeze = Breeze.of(conditions.weather().wind(), conditions.end());
         EndInView endInView = conditions.landingOn() == null ? null : EndInView.of(conditions);
         // Only a ball that lands can be a bouncer, so without landings none is ever counted. The allowance is the
         // over's, as the playing conditions have it, so a bowler finishing an injured one's over inherits their
@@ -225,7 +239,7 @@ public class OverCalculator {
                 // generator and the variations' own are drawn from here
                 PlayerMind bowlersMind = conditions.minds().bowling().mind(bowler);
                 PlayerMind strikersMind = conditions.minds().batting().mind(striker);
-                BowlingSituation situation = situation(delivery, endInView, balls, variations.whim(bowler));
+                BowlingSituation situation = situation(delivery, endInView, breeze, balls, variations.whim(bowler));
                 BowlingPlan plan = bowlersMind.plan(situation);
                 LandedOn surface = new LandedOn(conditions.landingOn(), conditions.end());
                 trajectory = trajectoryModel.bowl(situation, plan, surface);
@@ -237,14 +251,14 @@ public class OverCalculator {
                     delivery = delivery.withSetUp(strikersMind.readSetUp(plan.setUp(), bowler.bowlingAttributes()));
                 }
                 // Where a shot goes is only modelled for a ball that lands somewhere, which decides where it's hit
-                towards = strokeplay.aim(trajectory, striker, bowler, conditions.fieldFor(bowler),
-                        delivery.reading());
+                towards = strokeplay.aim(trajectory, conditions.fieldFor(bowler), delivery);
                 UnorthodoxShots.Option unorthodox = improvising.improvises() ? improvising.choose(
                         strikersMind.improvise(new UnorthodoxShots.Ball(trajectory,
                                 bowler.bowlingAttributes(), conditions.category(), conditions.fieldFor(bowler),
                                 conditions.matchType(), conditions.phase(), freeHit))) : null;
                 if (unorthodox != null) {
-                    // Aimed all the same, so that the shots after it are aimed as they would have been
+                    // Aimed all the same, so that the shots after it are aimed as they would have been. Where this one
+                    // goes is the batter's choice of shot, so the wind changes how far it carries but not its zone
                     towards = unorthodox.towards();
                     shot = unorthodox.shot();
                     delivery = delivery.withShot(shot);
@@ -260,7 +274,7 @@ public class OverCalculator {
                 ballResult = offAFreeHit(ballResult);
             }
             ballResult = fielding.field(ballResult, conditions.bowlingTeam(), bowler, conditions.field(),
-                    trajectory, towards, shot, conditions.ground(), inTheField.errors());
+                    trajectory, towards, shot, conditions.ground(), inTheField.errors(), conditions.weather().wind());
             // The umpire is only asked about LBWs and catches behind, neither of which is out off a free hit
             ballResult = (freeHit ? ballResult : umpiring.umpire(ballResult, conditions.bowlingTeam(),
                     conditions.matchType(), homeCaptain(inTheField, conditions.minds().batting().team(), ballResult)))
@@ -278,6 +292,7 @@ public class OverCalculator {
                 // Once the ball has been placed, so it's whoever it went to who fumbles it
                 ballResult = fumbling.fumble(ballResult, conditions.bowlingTeam(), bowler, placement,
                         inTheField.errors());
+                ballResult = rareLaws.call(ballResult, bowler, inTheField.yetToBat());
             }
             // Once everything has been drawn for it, so that a seeded match draws as it always has
             if (runsNeeded.isPresent()) {
@@ -366,7 +381,11 @@ public class OverCalculator {
      */
     static BallResult noRunOutOnceWon(BallResult ball, int needed) {
         // A run out's runs are those completed before it, and any penalty or extras among them
-        return ball.wicketType() != WicketType.RUN_OUT || ball.runs() < needed ? ball : ball.notRunOut(needed);
+        if (ball.wicketType() != WicketType.RUN_OUT || ball.runs() < needed) {
+            return ball;
+        }
+        // Penalty runs can pass a tiny target before a ball is bowled, and then what was run on the first still counts
+        return ball.notRunOut(needed > 0 ? needed : ball.runs());
     }
 
     /**
@@ -388,8 +407,8 @@ public class OverCalculator {
      * @param whim      how much the bowler feels like mixing it up (see {@link Variety})
      * @return what the bowler knows when deciding where to aim the next ball
      */
-    private static BowlingSituation situation(Delivery delivery, EndInView endInView, List<BallResult> overSoFar,
-                                              double whim) {
+    private static BowlingSituation situation(Delivery delivery, EndInView endInView, Breeze breeze,
+                                              List<BallResult> overSoFar, double whim) {
         // Made in one go, where a with-method for each component made and checked nine situations a ball
         return new BowlingSituation(delivery.bowler(), delivery.batter(), delivery.phase(),
                 delivery.ballAge(), delivery.fatigue(), delivery.weather(), endInView.rough(), endInView.cracks(),
@@ -397,7 +416,7 @@ public class OverCalculator {
                 aimedAt(overSoFar, delivery.batter()),
                 Math.max(0, delivery.matchType().getBouncersPerOver() - delivery.bouncersBowled()),
                 // The bowler's own memory, which their mind adds, as it does what they've bowled lately
-                Dismissals.NONE, new Variety(delivery.matchType().tempo(), RecentBalls.NONE, whim));
+                Dismissals.NONE, new Variety(delivery.matchType().tempo(), RecentBalls.NONE, whim), breeze);
     }
 
     /**
@@ -547,6 +566,12 @@ public class OverCalculator {
         }
 
         public Conditions withBallAge(int ballAge) {
+            return new Conditions(matchType, yetToBat, bowlingTeam, runsNeeded, onWicket, pitch, minds, ballAge,
+                    weather, phase, reviews, landingOn, end, field, ground, category, freeHits, knockRisk,
+                    inTheField, wear);
+        }
+
+        public Conditions withWeather(Weather weather) {
             return new Conditions(matchType, yetToBat, bowlingTeam, runsNeeded, onWicket, pitch, minds, ballAge,
                     weather, phase, reviews, landingOn, end, field, ground, category, freeHits, knockRisk,
                     inTheField, wear);

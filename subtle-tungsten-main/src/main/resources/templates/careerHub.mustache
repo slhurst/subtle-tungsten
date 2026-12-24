@@ -88,6 +88,7 @@
                 {{#ownFixture}}
                 <p class="mb-1">Your fixture: <strong>{{description}}</strong> ({{format}}), week {{week}}.</p>
                 {{#detail}}<p class="mb-3 text-body-secondary" id="fixtureDetail">{{venue}}. {{#opponentHref}}<a href="{{opponentHref}}">{{opponent}}</a>{{/opponentHref}}{{^opponentHref}}{{opponent}}{{/opponentHref}}{{#opponentStanding}}: {{opponentStanding}}{{/opponentStanding}}.</p>{{/detail}}
+                {{#dayNight}}<p class="mb-3" id="dayNight">{{dayNight}}</p>{{/dayNight}}
                 {{#reserveDay}}<p class="mb-3" id="reserveDay">Rain washed out the first attempt, so it's played again on the reserve day.</p>{{/reserveDay}}
                 {{! Every match is played with a side the user has confirmed, so until they have the team sheet is the way on }}
                 {{^picked}}

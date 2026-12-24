@@ -587,6 +587,10 @@ function start(stage, fetched) {
     const options = function () {
         // A fetched script is dressed by the chosen ground too, as a match's script is by its setting
         const dressing = fetched || query.has("setting") ? { setting: setting() } : {};
+        if (query.get("ball") === "pink") {
+            // As a day-night match's setting has it (Occasion.PINK)
+            dressing.setting = Object.assign({}, dressing.setting, { ball: "#ff4f93" });
+        }
         if (query.has("from")) {
             return Object.assign(dressing, { camera: { from: numbers(query.get("from"), [6, 2, 0]),
                 at: numbers(query.get("at"), [0, 1, 9]), fov: number(query.get("fov"), 30) } });

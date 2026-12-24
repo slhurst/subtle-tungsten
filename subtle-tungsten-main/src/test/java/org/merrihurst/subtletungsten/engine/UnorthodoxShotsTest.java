@@ -175,4 +175,16 @@ class UnorthodoxShotsTest {
         assertEquals(certain.getFirst(), Improvising.unseeded().choose(certain));
         assertEquals(certain.getFirst(), Improvising.forMatch(4).choose(certain));
     }
+
+    @Test
+    void aSuperOverIsAllDeathWithNoTimeForALook() {
+        InningsPhase phase = InningsPhase.of(MatchType.SUPER_OVER, 1, 0);
+        for (BowlingStyle style : List.of(BowlingStyle.FAST, BowlingStyle.WRIST_SPIN)) {
+            UnorthodoxShots.Ball superOver = ball(style, Length.GOOD, 0, OPEN, MatchType.SUPER_OVER, phase, false);
+            assertEquals(attacking(death(style, OPEN)),
+                    total(UnorthodoxShots.options(superOver, GOOD, BattingAggression.ATTACK, 0)), style.name());
+            assertTrue(total(UnorthodoxShots.options(death(style, OPEN), GOOD, BattingAggression.ATTACK, 0))
+                    < attacking(death(style, OPEN)), "a new batter in the match itself has a look");
+        }
+    }
 }

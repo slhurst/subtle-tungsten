@@ -288,8 +288,22 @@ public record MatchState(long matchId, String error, boolean inningsComplete,
      * @param label   what to call it, e.g. {@code "Attacking"} or {@code "Custom (from Attacking)"}
      * @param reading what the batter facing makes of it, e.g. {@code "JE Root is working the singles against the
      *                spread field"}, or {@code null} if nothing, or if it's the field a ball was bowled to
+     * @param wind    the wind over it, or {@code null} in a calm
      */
-    public record FieldView(String preset, String label, List<Fielder> fielders, String reading) {
+    public record FieldView(String preset, String label, List<Fielder> fielders, String reading, WindArrow wind) {
+
+        public FieldView withWind(WindArrow wind) {
+            return new FieldView(preset, label, fielders, reading, wind);
+        }
+    }
+
+    /**
+     * The wind for an over, for an arrow on the picture of the ground.
+     *
+     * @param bearing the way it blows, as a {@link Shot}'s bearing is
+     * @param mph     how strong it is, in whole miles an hour
+     */
+    public record WindArrow(int bearing, int mph) {
     }
 
     /**

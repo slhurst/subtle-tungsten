@@ -29,7 +29,8 @@ import java.util.Objects;
  *     tries it, and seldom;</li>
  *     <li><b>the batter</b>: how good they are at it (see {@link UnorthodoxOdds#ability}), how much more they like to
  *     attack than defend, and whether they place the ball or hit it hard: a placer ramps and reverse-sweeps, and a
- *     hitter switch-hits. One who has only just come in looks at a few balls first, and a tailender never tries;</li>
+ *     hitter switch-hits. One who has only just come in looks at a few balls first, but for in a super over, which is
+ *     over before they could, and a tailender never tries;</li>
  *     <li><b>the ball</b>: quick bowling is ramped and spin swept, off the lengths and lines it can be;</li>
  *     <li><b>the field</b>: a zone with nobody in it is a temptation, a ring fielder there is one to go over, and a
  *     fielder on the rope puts them off.</li>
@@ -101,7 +102,7 @@ public final class UnorthodoxShots {
         if (occasion == 0) {
             return List.of();
         }
-        if (ballsFaced < HAVING_A_LOOK) {
+        if (ballsFaced < HAVING_A_LOOK && !ball.matchType().isSuperOver()) {
             occasion /= 2;
         }
         BowlingAttributes bowling = ball.bowling();

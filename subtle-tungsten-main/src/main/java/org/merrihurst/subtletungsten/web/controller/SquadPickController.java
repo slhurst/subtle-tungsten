@@ -272,7 +272,7 @@ public class SquadPickController {
                 sheet.from() == Desk.Start.LAST_SIDE, sheet.lastSideKnown(), sheet.changes(), !sheet.changes().isEmpty(), sheet.note(),
                 squad.lapsed(career, fixture, roster).orElse(null), playable,
                 SeasonRules.of(career).maxOverseas(), Outlook.of(conditions.type(), conditions.weather(), conditions.surface())
-                        .during(TimeOfYear.ofWeek(fixture.week())),
+                        .during(TimeOfYear.ofWeek(fixture.week())).dayNight(conditions.dayNight()),
                 message, derby(career, new Clubs(clubs, career), fixture, roster),
                 clubCaptain.map(p -> clubCaptainNote(p, shown)).orElse(null), ratings.batting(),
                 ratings.battingTitle(), ratings.bowling(), ratings.bowlingTitle(),

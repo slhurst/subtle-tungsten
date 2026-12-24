@@ -53,6 +53,9 @@ top (`NewBallRule.spinnersOnTop`):
   than a seamer's); or
 - spinners have bowled at least 4 of the last 6 overs for no more than 2.5 an over between them.
 
+In a day-night match a new ball due shortly before the lights come on is kept for them, and one due under them is taken
+at once (`UnderLights`, `docs/day-night.md`). What a pink ball does beyond this one is `engine.ball.PinkBall`.
+
 The tail and the 100-over limit still win over the spinners. A captain at a difficulty other than hard may still miss
 the call (`NewBallRule.Judgement`, `docs/captaincy.md`).
 
