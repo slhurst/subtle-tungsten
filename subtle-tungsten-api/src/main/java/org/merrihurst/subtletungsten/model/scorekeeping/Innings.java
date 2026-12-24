@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.model.scorekeeping;
 import com.google.common.collect.ImmutableList;
 import org.merrihurst.subtletungsten.model.Appeal;
 import org.merrihurst.subtletungsten.model.BallResult;
+import org.merrihurst.subtletungsten.model.DayNight;
 import org.merrihurst.subtletungsten.model.InningsPhase;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.RetiredHurt;
@@ -78,6 +79,8 @@ public class Innings {
     private int newBallCallsThrough = Integer.MAX_VALUE;
     /** The fielding side's players outside its XI who may field for one who's hurt, in the order they'd come on. */
     private List<Player> substitutes = List.of();
+    /** When the evenings of the day-night match it's part of are, or {@code null} in any other. */
+    private DayNight dayNight;
     /*
      * What the finished overs come to, counted as each is added rather than from every ball each time it's asked: a
      * whole match is simulated by asking these before every over. A part-over's balls are never in them.
@@ -385,6 +388,7 @@ public class Innings {
                 .withSubstitutes(substitutes);
         // The copy is played on by the computer, whose rule takes the new balls from here, as its captain declares
         copy.newBallCallsThrough = Math.min(newBallCallsThrough, overCount);
+        copy.dayNight = dayNight;
         return copy;
     }
 
@@ -417,6 +421,23 @@ public class Innings {
     public Innings withSubstitutes(List<Player> substitutes) {
         this.substitutes = List.copyOf(substitutes);
         return this;
+    }
+
+    /**
+     * Tells the innings when its evenings are, as the day-night match it's part of has them.
+     *
+     * @return this innings
+     */
+    public Innings withDayNight(DayNight dayNight) {
+        this.dayNight = dayNight;
+        return this;
+    }
+
+    /**
+     * @return when the evenings of the day-night match it's part of are, or {@code null} if it isn't part of one
+     */
+    public DayNight getDayNight() {
+        return dayNight;
     }
 
     public List<Player> getSubstitutes() {

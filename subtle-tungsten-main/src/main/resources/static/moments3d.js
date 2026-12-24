@@ -40,6 +40,7 @@ const DUSK = { EVENING: 0xf0b888, NIGHT: 0x0a1226 };
 
 // ---- The stage ----
 
+const RED_BALL = 0xb3171d;
 const UNSUPPORTED = "This browser can't draw the moment";
 
 /**
@@ -283,7 +284,7 @@ export function createStage(container) {
         bounceCrowd(surround, since);
     }
 
-    const ball = mesh(new THREE.SphereGeometry(BALL_RADIUS, 12, 10), 0xb3171d);
+    const ball = mesh(new THREE.SphereGeometry(BALL_RADIUS, 12, 10), RED_BALL);
     scene.add(ball);
     const ballShadow = shadow(.09);
     scene.add(ballShadow);
@@ -471,6 +472,9 @@ export function createStage(container) {
         floods.forEach(function (flood) {
             flood.intensity = ground.floodlights === "ON" ? light.floods : 0;
         });
+
+        // A day-night match's ball is pink
+        ball.material.color.set(colourOf(setting && setting.ball, RED_BALL));
 
         const kits = kitsOf(script, setting);
         ["batting", "fielding"].forEach(function (side) {

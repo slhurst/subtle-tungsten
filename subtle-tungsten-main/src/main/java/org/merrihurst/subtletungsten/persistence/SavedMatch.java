@@ -63,7 +63,8 @@ public record SavedMatch(long id, MatchType type, SavedToss toss, SavedTeam play
      */
     public record MatchRow(long id, MatchType type, SavedToss toss, SavedTeam playerTeam, SavedTeam opposingTeam,
                            SavedWeather weather, SavedPitch pitch, SavedFitness fitness, SavedGround ground,
-                           Category category, List<SavedReserves> reserves, Difficulty difficulty) {
+                           Category category, List<SavedReserves> reserves, Difficulty difficulty,
+                           boolean dayNight) {
         public MatchRow {
             Objects.requireNonNull(difficulty, "difficulty");
             reserves = List.copyOf(Objects.requireNonNull(reserves, "reserves"));

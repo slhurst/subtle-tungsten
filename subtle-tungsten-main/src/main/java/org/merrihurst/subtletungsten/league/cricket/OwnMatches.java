@@ -84,16 +84,17 @@ public final class OwnMatches {
      * @param fitness    the players' carried tiredness and chances of injury, as a simulation would have them
      * @param ground     where it's played
      * @param reserves   who each side can bring on for a concussed batter
+     * @param dayNight   whether it's a day-night match
      */
     public record OwnMatch(Fixture fixture, Team playerTeam, Team opposition, MatchType type, MatchWeather weather,
                            PitchSurface surface, Toss.Coin coin, OwnFixture link, MatchFitness fitness,
-                           MatchGround ground, Reserves reserves) {
+                           MatchGround ground, Reserves reserves, boolean dayNight) {
     }
 
     /**
-     * The weather and pitch a fixture starts in.
+     * The weather and pitch a fixture starts in, and whether it's a day-night match.
      */
-    public record Conditions(MatchType type, MatchWeather weather, PitchSurface surface) {
+    public record Conditions(MatchType type, MatchWeather weather, PitchSurface surface, boolean dayNight) {
     }
 
     /**
@@ -109,7 +110,7 @@ public final class OwnMatches {
         MatchWeather weather = engine.isReserveDay(career, fixture.id())
                 ? simulator.reserveDayWeatherOf(type, keeping, seed) : simulator.weatherOf(type, keeping, seed);
         return new Conditions(type, weather,
-                Pitches.of(career, clubs, fixture).surface(seed));
+                Pitches.of(career, clubs, fixture).surface(seed), DayNightRounds.isDayNight(career, fixture));
     }
 
     /**
@@ -138,7 +139,8 @@ public final class OwnMatches {
         return new OwnMatch(fixture, teams.get(0), teams.get(1), type,
                 conditions.weather(), conditions.surface(),
                 reserveDay ? FixtureSimulator.reserveDayCoinOf(seed) : FixtureSimulator.coinOf(seed), link,
-                FixtureSimulator.fitnessOf(setup), Venues.venue(clubs, fixture), FixtureSimulator.reservesOf(setup));
+                FixtureSimulator.fitnessOf(setup), Venues.venue(clubs, fixture), FixtureSimulator.reservesOf(setup),
+                setup.dayNight());
     }
 
     /**

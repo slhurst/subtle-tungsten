@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.engine.NewBallRule.BallInUse;
 import org.merrihurst.subtletungsten.engine.ball.BallCondition;
 import org.merrihurst.subtletungsten.model.BallResult;
+import org.merrihurst.subtletungsten.model.DayNight;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.players.BowlingArm;
@@ -99,6 +100,42 @@ class NewBallRuleTest {
             innings.addOver(over(over, wickets.get(over)));
         }
         return innings;
+    }
+
+    /**
+     * @param startElapsed how far into the match's time the innings started, which decides when its lights come on
+     */
+    private static Innings dayNight(int overs, Map<Integer, WicketType> wickets, int startElapsed) {
+        return bowled(overs, wickets).withDayNight(new DayNight(startElapsed, 90, List.of()));
+    }
+
+    @Test
+    void aNewBallDueShortlyBeforeTheLightsIsKeptForThem() {
+        // Twilight is 50 overs into a day of 90, so an innings that started at 50 has it at its 90th over
+        assertEquals(new BallInUse(80, 0), NewBallRule.ballFor(dayNight(80, Map.of(), 50)));
+        assertTrue(NewBallRule.waitsForLights(dayNight(80, Map.of(), 50)));
+        assertFalse(NewBallRule.advises(dayNight(80, Map.of(), 50), new BallInUse(80, 0)));
+        assertEquals(new BallInUse(0, 1), NewBallRule.ballFor(dayNight(90, Map.of(), 50)));
+        assertEquals(new BallInUse(0, 1), NewBallRule.ballFor(dayNight(80, Map.of(), 0)), "too long to wait");
+        assertFalse(NewBallRule.waitsForLights(bowled(80, Map.of())));
+    }
+
+    @Test
+    void aNewBallDueUnderTheLightsIsTakenEvenIfTheOldOneIsWorking() {
+        Map<Integer, WicketType> late = Map.of(78, WicketType.BOWLED);
+        assertEquals(new BallInUse(80, 0), NewBallRule.ballFor(bowled(80, late)), "by day the rule keeps it");
+        assertEquals(new BallInUse(0, 1), NewBallRule.ballFor(dayNight(80, late, 65)));
+    }
+
+    @Test
+    void anInningsWithEveningsFollowedOverByOverHasTheBallThatReadingAllOfItGives() {
+        NewBallRule.Following following = new NewBallRule.Following();
+        for (int overs = 1; overs <= 200; overs++) {
+            Innings innings = dayNight(overs, SOME_WICKETS, 50);
+            assertEquals(NewBallRule.ballFor(innings), following.ballFor(innings), "after " + overs + " overs");
+        }
+        Innings byDay = bowled(200, SOME_WICKETS);
+        assertEquals(NewBallRule.ballFor(byDay), following.ballFor(byDay), "the same overs without evenings");
     }
 
     @Test

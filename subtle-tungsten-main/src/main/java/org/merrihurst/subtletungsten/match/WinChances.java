@@ -424,6 +424,6 @@ public class WinChances {
                 .toList();
         return new Match(match.id(), ImmutableList.copyOf(copies), match.playerTeam(),
                 match.opposingTeam(), match.type(), match.toss(), match.weather(), match.surface(), match.fitness(),
-                match.ground(), match.category(), match.reserves());
+                match.ground(), match.category(), match.reserves()).withDayNight(match.dayNight());
     }
 }

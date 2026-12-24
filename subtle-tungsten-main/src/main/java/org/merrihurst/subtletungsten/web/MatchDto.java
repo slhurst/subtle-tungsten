@@ -67,7 +67,7 @@ public class MatchDto {
     public static MatchDto fromMatch(UUID clientId, Match match) {
         MatchDto dto = new MatchDto(clientId, match.id(), match.playerTeam().id(), match.opposingTeam().id(),
                 match.playerTeam().name(), match.opposingTeam().name(), match.inningses(), match.isComplete(),
-                match.type().getLabel(), match.toss());
+                match.formatLabel(), match.toss());
         MatchResult result = match.result();
         dto.outcome = result == null ? null : result.summary();
         return dto;

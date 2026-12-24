@@ -270,7 +270,8 @@ public class SquadPickController {
                 candidates, sheet.saved(), sheet.from() == Desk.Start.SELECTORS,
                 sheet.from() == Desk.Start.LAST_SIDE, sheet.lastSideKnown(), sheet.changes(), !sheet.changes().isEmpty(), sheet.note(),
                 squad.lapsed(career, fixture, roster).orElse(null), playable,
-                SeasonRules.of(career).maxOverseas(), Outlook.of(conditions.type(), conditions.weather(), conditions.surface()),
+                SeasonRules.of(career).maxOverseas(), Outlook.of(conditions.type(), conditions.weather(), conditions.surface())
+                        .dayNight(conditions.dayNight()),
                 message, derby(career, new Clubs(clubs, career), fixture, roster),
                 clubCaptain.map(p -> clubCaptainNote(p, shown)).orElse(null), ratings.batting(),
                 ratings.battingTitle(), ratings.bowling(), ratings.bowlingTitle(),

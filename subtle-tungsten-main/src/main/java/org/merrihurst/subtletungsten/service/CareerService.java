@@ -240,6 +240,7 @@ public class CareerService {
             // Before anyone can toss for it: the client isn't told of the match until this call, under the career's
             // lock, returns
             setup.setDifficulty(clientId, match.id(), identified.difficulty());
+            setup.setDayNight(clientId, match.id(), prepared.dayNight());
             return Change.of(engine.linked(identified, prepared.link(), match.id()), match.id());
         });
         return started;

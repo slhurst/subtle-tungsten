@@ -60,7 +60,7 @@ final class MatchClock {
         if (!match.type().isMultiDay() || match.isComplete()) {
             return null;
         }
-        return intervalAt(match.type(), clockBefore(match, match.inningses().size()));
+        return intervalAt(match, clockBefore(match, match.inningses().size()));
     }
 
     static boolean isFirstSessionOfDay(Match match) {
@@ -84,7 +84,7 @@ final class MatchClock {
         Interval.Kind[] kinds = Interval.Kind.values();
         // The next break ends the session after the one now being played, so its index is the overs elapsed per session
         Interval.Kind kind = kinds[(oversElapsed(match) / oversPerSession(match.type())) % kinds.length];
-        return kind.label() + " in " + Match.plural(oversUntilBreak(match), "over");
+        return kind.label(match.dayNight()) + " in " + Match.plural(oversUntilBreak(match), "over");
     }
 
     static int oversPerSession(MatchType type) {
@@ -173,19 +173,19 @@ final class MatchClock {
         return ahead == null ? List.of() : ahead;
     }
 
-    private static Interval intervalAt(MatchType type, Clock clock) {
-        Interval reached = intervalAt(type, clock.due());
-        return reached != null ? reached : intervalAt(type, clock.elapsed());
+    private static Interval intervalAt(Match match, Clock clock) {
+        Interval reached = intervalAt(match, clock.due());
+        return reached != null ? reached : intervalAt(match, clock.elapsed());
     }
 
-    private static Interval intervalAt(MatchType type, int overs) {
-        int oversPerSession = oversPerSession(type);
+    private static Interval intervalAt(Match match, int overs) {
+        int oversPerSession = oversPerSession(match.type());
         if (overs == 0 || overs % oversPerSession != 0) {
             return null;
         }
         Interval.Kind[] kinds = Interval.Kind.values();
         int session = overs / oversPerSession - 1;
-        return new Interval(kinds[session % kinds.length], session / kinds.length + 1);
+        return new Interval(kinds[session % kinds.length], session / kinds.length + 1, match.dayNight());
     }
 
     static BreakInPlay currentBreak(Match match) {
@@ -197,7 +197,7 @@ final class MatchClock {
             return rainBreak(match);
         }
         Clock clock = clockBefore(match, match.inningses().size());
-        Interval interval = intervalAt(type, clock);
+        Interval interval = intervalAt(match, clock);
         int lost = clock.elapsed() - clock.due();
         if (interval == null && lost == 0) {
             return null;

@@ -241,10 +241,11 @@ public class MainController {
      * @param groundKey the key of the ground chosen, which the form sends on
      * @param outlook   the ground, pitch and weather the match will start in, which the ground and token decide
      * @param error     why the XI submitted was refused, if it was
+     * @param dayNight  whether it will be a day-night match
      */
     record SelectXiPage(Squad squad, UUID token, List<SquadPlayer> players, Squad opposition,
                         List<Player> oppositionXi, MatchType type, String groundKey, Category category,
-                        Outlook outlook, String error, Difficulty difficulty) {
+                        Outlook outlook, String error, Difficulty difficulty, boolean dayNight) {
     }
 
     private ModelAndView selectXi(Fixture fixture, UUID token, List<String> selected, String keeper, String error,
@@ -265,8 +266,9 @@ public class MainController {
         MatchSetup.Conditions conditions = matchSetup.conditions(token, type, fixture.venue());
         return PageModel.view("selectXI", new SelectXiPage(squad, token, rows, opposition,
                 opposition.defaultTeam().players(), type, fixture.ground(), fixture.category(),
-                Outlook.of(type, conditions.weather(), conditions.surface()).at(fixture.venue().ground()), error,
-                fixture.difficulty()), model);
+                Outlook.of(type, conditions.weather(), conditions.surface()).at(fixture.venue().ground())
+                        .dayNight(fixture.venue().dayNight()), error,
+                fixture.difficulty(), fixture.venue().dayNight()), model);
     }
 
     private Fixture getFixture(TeamsForm form) {
@@ -292,6 +294,10 @@ public class MainController {
         String ground = form.ground() == null ? StandaloneGrounds.NEUTRAL : form.ground();
         Venue venue = grounds.venue(ground)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "No ground " + ground));
+        // Only a multi-day match has a day-night kind, as the form says, so it means nothing for any other
+        if (form.dayNight() != null && type.isMultiDay()) {
+            venue = venue.underLights();
+        }
         Difficulty difficulty;
         try {
             difficulty = form.difficulty() == null ? Difficulty.NORMAL : Difficulty.valueOf(form.difficulty());
@@ -616,9 +622,10 @@ public class MainController {
     /**
      * @param ground   the key of a ground from {@link StandaloneGrounds}; none is the neutral ground
      * @param category whose game it is, the men's if the form doesn't say
+     * @param dayNight there, whatever it says, for a day-night match, as a ticked box is
      */
     private record TeamsForm(String team1, String team2, String type, String ground, String category,
-                             String overs, String difficulty) {
+                             String overs, String difficulty, String dayNight) {
     }
 
     /**

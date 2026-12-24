@@ -134,7 +134,7 @@ public final class WinSimulator {
     private static Match copy(Match match, List<Innings> inningses, MatchWeather weather) {
         return new Match(match.id(), ImmutableList.copyOf(inningses), match.playerTeam(), match.opposingTeam(),
                 match.type(), match.toss(), weather, match.surface(), match.fitness(), match.ground(),
-                match.category(), match.reserves());
+                match.category(), match.reserves()).withDayNight(match.dayNight());
     }
 
     private static MatchResult playOut(Match from, SplittableRandom random) {

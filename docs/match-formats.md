@@ -19,6 +19,11 @@ Twenty overs of five balls. Anything counting balls in an over asks the format (
 rates are shown in the format's own overs, so a run rate is runs per five balls. Ends change after every five balls
 and no bowler bowls ten in a row, unlike the real competition.
 
+## Day-night matches
+
+Whether a Test or a four-day match is a day-night one is a property of the match (`Match.dayNight`), not a format, as
+its rules are the same. `docs/day-night.md` has the design.
+
 ## Saving
 
 A format is saved by its name alone (`TWENTY_OVER`, `OVERS_15`), as the enum it replaced was, so old saves load.

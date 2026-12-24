@@ -449,6 +449,7 @@ class MatchMapperTest {
         assertEquals(65.5, match.ground().boundary().distanceTowards(22.5));
         assertEquals(OptionalLong.of(1), match.ground().homeTeamId());
         assertEquals(Category.WOMEN, match.category());
+        assertTrue(match.dayNight());
         assertEquals(0.001, match.fitness().knockRisk());
         assertEquals(List.of("You12"), match.reserves().of(match.playerTeam()).stream().map(Player::name).toList());
         assertEquals(new RetiredHurt(RetiredHurt.Injury.KNOCK),
@@ -746,6 +747,32 @@ class MatchMapperTest {
         assertEquals(Difficulty.NORMAL,
                 MatchMapper.decode(sampleOfVersion(MatchMapper.WITHOUT_DIFFICULTY)).difficulty());
         assertEquals(Difficulty.EASY, MatchMapper.decode(sampleOfVersion(MatchMapper.FORMAT_VERSION)).difficulty());
+    }
+
+    /**
+     * Matches saved before there were day-night ones are still read, as played by day. Don't edit the sample to make
+     * this pass.
+     */
+    @Test
+    void aMatchSavedBeforeDayNightMatchesIsPlayedByDay() throws IOException {
+        Match match = MatchMapper.decode(sampleOfVersion(MatchMapper.WITHOUT_DAY_NIGHT));
+        assertFalse(match.dayNight());
+        assertNull(match.getLatestInnings().getDayNight());
+    }
+
+    @Test
+    void aDayNightMatchsInningsKnowsItsEveningsAfterLoading() {
+        Match before = match(MatchType.TEST,
+                InningsFixtures.innings(them, you, MatchType.TEST).runs(200).wickets(10).overs(41).build())
+                .withDayNight(true);
+        Match live = before.withInnings(new Innings(them, you, _ -> false, MatchType.TEST));
+        live.getLatestInnings().addOver(sixes(you, them));
+
+        Match loaded = roundTrip(live);
+
+        assertTrue(loaded.dayNight());
+        assertEquals(live.getLatestInnings().getDayNight(), loaded.getLatestInnings().getDayNight());
+        assertEquals(live.weatherNow(), loaded.weatherNow());
     }
 
     /**

@@ -81,7 +81,7 @@ public class MatchSetup {
                 Form.drawFor(oppositionTeam, random), type, drawWeather(type, random), venue.prepare(random),
                 MatchFitness.NONE, venue.ground(), category);
         matches.save(clientId, match.id());
-        return match;
+        return venue.dayNight() ? setDayNight(clientId, match.id(), true) : match;
     }
 
     /**
@@ -139,7 +139,8 @@ public class MatchSetup {
                         || sameFixture(current, playerTeam, oppositionTeam, type, venue, category)
                         || !sameSquads(current, playerTeam, oppositionTeam) ? current
                         : new Match(current.id(), current.inningses(), formedPlayer, formedOpposition, type, null,
-                        weather, surface, current.fitness(), venue.ground(), category));
+                        weather, surface, current.fitness(), venue.ground(), category)
+                        .withDayNight(venue.dayNight()));
         matches.save(clientId, updated.id());
         return updated;
     }
@@ -211,6 +212,20 @@ public class MatchSetup {
         return updated;
     }
 
+    /**
+     * Makes a multi-day match that hasn't been tossed for a day-night one, or one played by day. One that has been
+     * tossed for stays as it is.
+     *
+     * @return the match as it now is
+     */
+    public Match setDayNight(UUID clientId, long matchId, boolean dayNight) {
+        Match updated = matchRepository.update(clientId, matchId,
+                current -> current.toss() != null || current.dayNight() == dayNight ? current
+                        : current.withDayNight(dayNight));
+        matches.save(clientId, updated.id());
+        return updated;
+    }
+
     private MatchWeather drawWeather(MatchType type, RandomGenerator random) {
         return rainForecast.addTo(WeatherForecast.draw(type, random), type, random);
     }
@@ -233,11 +248,12 @@ public class MatchSetup {
     }
 
     /**
-     * @return whether the match is between these XIs, in this format, at this ground
+     * @return whether the match is between these XIs, in this format, at this ground, by day or into the night as it says
      */
     public static boolean sameFixture(Match match, Team playerTeam, Team oppositionTeam, MatchType type,
                                       Venue venue) {
-        return sameFixture(match, playerTeam, oppositionTeam, type) && match.ground().equals(venue.ground());
+        return sameFixture(match, playerTeam, oppositionTeam, type) && match.ground().equals(venue.ground())
+                && match.dayNight() == venue.dayNight();
     }
 
     /**

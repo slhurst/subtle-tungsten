@@ -95,7 +95,8 @@ import java.util.stream.Stream;
  * @param history        who has got whom out before the match, likewise
  */
 public record InningsView(long matchId, String battingTeam, String bowlingTeam, int runs, int wickets, int oversBowled,
-                          boolean canDeclare, String summary, String requiredRunRate, MatchType format, boolean multiDay, int day,
+                          boolean canDeclare, String summary, String requiredRunRate, MatchType format,
+                          boolean multiDay, boolean dayNight, int day,
                           String nextBreak,
                           boolean playerBatting, Batter striker, Batter nonStriker,
                           Player nextBowler, Player defaultBowler, Scorecard scorecard,
@@ -211,7 +212,8 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
 
         return new InningsView(match.id(), innings.getBattingTeam().name(), bowlingTeam.name(), innings.getRuns(),
                 innings.getWickets(), innings.getOvers().size(), innings.canDeclare(), match.situation(),
-                match.requiredRunRate(), match.type(), match.type().isMultiDay(), match.day(), match.nextBreakSummary(),
+                match.requiredRunRate(), match.type(), match.type().isMultiDay(), match.dayNight(), match.day(),
+                match.nextBreakSummary(),
                 playerBatting, batter(innings, innings.nextStriker()),
                 batter(innings, innings.nextNonStriker()), nextBowler, defaultBowler, scorecard,
                 thisOver,
@@ -248,8 +250,10 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
             return null;
         }
         boolean advised = NewBallRule.advises(innings, ball);
-        return new PlayControls.NewBall(ball.age(), advised ? "Your captain would take it now."
-                : "Your captain would keep the old one while it's working.", advised);
+        String advice = advised ? "Your captain would take it now."
+                : NewBallRule.waitsForLights(innings) ? "Your captain would wait for the lights to come on."
+                : "Your captain would keep the old one while it's working.";
+        return new PlayControls.NewBall(ball.age(), advice, advised);
     }
 
     private static MatchState.Candidate candidate(Player player) {
@@ -261,7 +265,7 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
      */
     InningsView withBalls(List<MatchState.Ball> replaced) {
         return new InningsView(matchId, battingTeam, bowlingTeam, runs, wickets, oversBowled, canDeclare, summary,
-                requiredRunRate, format, multiDay, day, nextBreak, playerBatting, striker, nonStriker, nextBowler,
+                requiredRunRate, format, multiDay, dayNight, day, nextBreak, playerBatting, striker, nonStriker, nextBowler,
                 defaultBowler, scorecard, thisOver, replaced, batterChoices, wicket, declareWarning, breakInPlay,
                 commentary, insight, controls, position, saveWarning, reviews, pitch, fieldControls, field, setting,
                 battingXi, bowlingXi, replacement, confidence, history);
@@ -269,7 +273,7 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
 
     InningsView withSaveWarning(String warning) {
         return new InningsView(matchId, battingTeam, bowlingTeam, runs, wickets, oversBowled, canDeclare, summary,
-                requiredRunRate, format, multiDay, day, nextBreak, playerBatting, striker, nonStriker, nextBowler,
+                requiredRunRate, format, multiDay, dayNight, day, nextBreak, playerBatting, striker, nonStriker, nextBowler,
                 defaultBowler, scorecard, thisOver, balls, batterChoices, wicket, declareWarning, breakInPlay, commentary,
                 insight, controls, position, warning, reviews, pitch, fieldControls, field, setting,
                 battingXi, bowlingXi, replacement, confidence, history);

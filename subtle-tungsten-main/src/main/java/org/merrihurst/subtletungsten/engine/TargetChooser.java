@@ -142,7 +142,8 @@ public final class TargetChooser {
             length = Length.FULL;
             line = Line.STUMPS;
         } else if (situation.ballAge() < AttributeBasedBallCalculator.NEW_BALL_OVERS
-                && situation.weather().sky() == Weather.Sky.OVERCAST) {
+                && (situation.weather().sky() == Weather.Sky.OVERCAST
+                || situation.weather().light().underLights())) {
             length = Length.FULL;
         }
         // Only the line, so that whatever length the ball calls for, it's the stumps they go for

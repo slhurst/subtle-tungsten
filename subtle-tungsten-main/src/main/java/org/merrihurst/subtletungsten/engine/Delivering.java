@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.engine;
 import org.merrihurst.subtletungsten.engine.ball.AttributeBasedBallCalculator;
 import org.merrihurst.subtletungsten.engine.ball.SetUp;
 import org.merrihurst.subtletungsten.model.PitchAttributes;
+import org.merrihurst.subtletungsten.model.PlayingLight;
 import org.merrihurst.subtletungsten.model.Weather;
 import org.merrihurst.subtletungsten.model.pitch.Bounce;
 import org.merrihurst.subtletungsten.model.pitch.Length;
@@ -37,6 +38,9 @@ public final class Delivering implements TrajectoryModel {
 
     /** How far a new ball swings in cloudy weather for a bowler with all the movement there is. */
     static final double SWING_CM = 20;
+
+    /** How many times as far a pink ball swings under the lights as by day. */
+    static final double LIGHTS_SWING = 1.4;
 
     /** The typical movement off the seam for a bowler of 100 movement on a pitch of 100 seam movement. */
     static final double SEAM_CM = 15;
@@ -172,7 +176,9 @@ public final class Delivering implements TrajectoryModel {
             return 0;
         }
         int age = situation.ballAge();
-        boolean reverses = (bowling.style() == BowlingStyle.FAST || bowling.style() == BowlingStyle.FAST_MEDIUM)
+        PlayingLight light = situation.weather().light();
+        // A pink ball's lacquer lasts, so it hardly ever roughens enough on one side to go the other way
+        boolean reverses = !light.pinkBall() && (bowling.style() == BowlingStyle.FAST || bowling.style() == BowlingStyle.FAST_MEDIUM)
                 && age > AttributeBasedBallCalculator.REVERSE_SWING_FROM;
         // Conventional swing fades more slowly than the calculator's help from the new ball, as an old ball still
         // moves a little
@@ -186,7 +192,8 @@ public final class Delivering implements TrajectoryModel {
         };
         int direction = (bowling.arm() == BowlingArm.RIGHT ? -1 : 1) * (reverses ? -1 : 1);
         // A ball wet from the dew is hard to keep shiny on one side
-        return direction * SWING_CM * swing * fromBall * fromSky * (weather.dew() ? 0.5 : 1);
+        double fromLight = light.underLights() ? LIGHTS_SWING : 1;
+        return direction * SWING_CM * swing * fromBall * fromSky * (weather.dew() ? 0.5 : 1) * fromLight;
     }
 
     /**

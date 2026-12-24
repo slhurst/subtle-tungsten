@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.web.controller;
 
+import org.merrihurst.subtletungsten.league.cricket.DayNightRounds;
 import org.merrihurst.subtletungsten.league.cricket.Press;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -80,9 +81,11 @@ public class CareerHubController {
      * @param week   when it's played
      * @param detail where, against whom and how they stand
      * @param picked whether the user has confirmed a side for it, without which it can't be played or simulated
+     * @param dayNight what the user should know of a day-night match, or {@code null} for any other
      */
     public record OwnFixtureView(long id, String description, String format, boolean reserveDay, int week,
-                                 HubDashboard.FixtureDetail detail, boolean picked) {
+                                 HubDashboard.FixtureDetail detail, boolean picked,
+                                 String dayNight) {
     }
 
     /**
@@ -399,7 +402,7 @@ public class CareerHubController {
                     fixture.format().name().replace('_', ' ').toLowerCase(), reserveDay, fixture.week(),
                     career.userClub().isPresent() && fixture.involves(career.userClub().getAsInt())
                             ? HubDashboard.detail(career, names, fixture, career.userClub().getAsInt()) : null,
-                    !needsSide(career, squad, fixture.id()));
+                    !needsSide(career, squad, fixture.id()), DayNightRounds.note(career, fixture));
         }
         return null;
     }

@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.web.controller;
 
+import org.merrihurst.subtletungsten.engine.ball.LightCondition;
 import org.merrihurst.subtletungsten.engine.ball.PitchCondition;
 import org.merrihurst.subtletungsten.engine.ball.WeatherCondition;
 import org.merrihurst.subtletungsten.model.MatchType;
@@ -19,6 +20,13 @@ record Outlook(String pitch, String weather, String ground) {
 
     static Outlook of(MatchType type, MatchWeather weather, PitchSurface surface) {
         return new Outlook(PitchCondition.preview(surface, type.pitchDays()), WeatherCondition.outlook(weather), null);
+    }
+
+    /**
+     * @return the outlook for a day-night match, or this one if it isn't
+     */
+    Outlook dayNight(boolean dayNight) {
+        return dayNight ? new Outlook(pitch, weather + " " + LightCondition.OUTLOOK, ground) : this;
     }
 
     /**

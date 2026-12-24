@@ -25,6 +25,10 @@ ball calculator profiles.
 - A match format is data (`model.MatchType`, a record), not an enum: rules with tables go by its `tempo()`, and
   anything counting an over's balls asks `ballsPerOver()`, which is five in the hundred. `docs/match-formats.md`
   has the design.
+- A multi-day match may be a day-night one with a pink ball (`Match.dayNight`, a property of the match and not a format).
+  `model.DayNight` is its clock (the light reaches the engine as `Weather.light`), `engine.ball.PinkBall` what the ball
+  does and `engine.UnderLights` how captains play round it; none says anything of another match, which plays exactly as
+  before. A career's are `league.cricket.DayNightRounds` (a slot). `docs/day-night.md` has the design.
 - A bowling side's field is nine `model.field.Position`s, relative to the batter (`Field`, `FieldPreset`,
   `FieldRestrictions`). `model.field.Position` isn't `api.dto.Position`. `docs/field-settings.md` has the design.
 - `model.RainRule` revises a rain-hit limited-overs target, DLS-style, with constants fitted to this engine by

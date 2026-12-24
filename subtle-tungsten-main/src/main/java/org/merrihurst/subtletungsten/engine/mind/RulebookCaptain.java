@@ -237,7 +237,7 @@ public class RulebookCaptain implements Captain {
     @Override
     public boolean batFirst(Match match, Team side) {
         boolean batFirst = TossChooser.batsFirst(match.type(),
-                TossChooser.pitchAsRead(match.surface().type(), match.ground(), side), match.weather());
+                TossChooser.pitchAsRead(match.surface().type(), match.ground(), side), match.weather(), match.dayNight());
         // The toss is never a critical moment: nothing has happened yet
         boolean missed = misses(side, Captaincy.Call.TOSS,
                 () -> Captaincy.lapses(side, Captaincy.Call.TOSS, false, match.id()), match::id);

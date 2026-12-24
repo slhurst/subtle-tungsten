@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.engine.moment;
 
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Brand;
+import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Floodlights;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Kit;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Light;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.MomentGround;
@@ -24,7 +25,8 @@ import java.util.Objects;
  *                   left out, because they change as the match goes on (see {@link #setting})
  * @param player     the colours of the user's side, or {@code null} if it has none, as outside a career
  * @param opposition the other side's, likewise
- * @param dayNight   whether it's played into the evening under the ground's floodlights
+ * @param dayNight   whether it's a limited-overs match in the evening under the ground's floodlights. A day-night
+ *                   multi-day match needn't be said to be one here, as the match says it is, and what time it is
  * @param stakes     what rides on it, which lifts the weight of its moments
  * @param records    the game's records that can be broken in it, which only a career has, and whose breaking is a
  *                   moment
@@ -55,6 +57,9 @@ public record Occasion(MomentGround ground, Colours player, Colours opposition, 
 
     /** What cricketers wear in a multi-day match, whoever they play for. */
     static final String WHITES = "#f3efe2";
+
+    /** The colour of a day-night match's ball. */
+    static final String PINK = "#ff4f93";
 
     /** How far apart two colours' red, green and blue must be, in all, before two shirts can be told apart. */
     private static final int CLASH = 120;
@@ -131,12 +136,28 @@ public record Occasion(MomentGround ground, Colours player, Colours opposition, 
         // The side that isn't the user's changes when the two would look alike. In a career that's not always the
         // visitors, but which of them it is doesn't matter so long as it's always the same one
         Kit theirs = kit(opposition, player, match.type(), true);
-        MomentGround now = new MomentGround(boundaryM(), ground.stands(), ground.floodlights(), ground.crowd(),
+        MomentGround now = new MomentGround(boundaryM(), ground.stands(), floodlights(match), ground.crowd(),
                 sky(match), light(match), ground.boards(), ground.boundary());
-        return new MomentSetting(now, playerBatting ? mine : theirs, playerBatting ? theirs : mine);
+        return new MomentSetting(now, playerBatting ? mine : theirs, playerBatting ? theirs : mine,
+                match.dayNight() ? PINK : null);
+    }
+
+    private Floodlights floodlights(Match match) {
+        if (!match.dayNight()) {
+            return ground.floodlights();
+        }
+        // A ground with none of its own has some brought in
+        return match.weatherNow().light().underLights() ? Floodlights.ON : Floodlights.OFF;
     }
 
     private Light light(Match match) {
+        if (match.dayNight()) {
+            return switch (match.weatherNow().light()) {
+                case TWILIGHT -> Light.EVENING;
+                case FLOODLIT -> Light.NIGHT;
+                case AFTERNOON, ORDINARY -> Light.DAY;
+            };
+        }
         if (!dayNight) {
             return Light.DAY;
         }

@@ -4,6 +4,7 @@ import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.model.BallResult;
+import org.merrihurst.subtletungsten.model.DayNight;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.PitchAttributes;
 import org.merrihurst.subtletungsten.model.Weather;
@@ -78,6 +79,15 @@ class BattingOrderCaptainTest {
     void nightwatchmanGoesInBeforeStumps() {
         Team team = batting(false);
         assertEquals(team.players().get(DEFENDER), sentIn(innings(team, MatchType.TEST), elapsed(85)));
+    }
+
+    @Test
+    void nightwatchmanGoesInEarlierUnderTheLights() {
+        Team team = batting(false);
+        Player next = team.players().get(NEXT_IN);
+        assertEquals(next, sentIn(innings(team, MatchType.TEST), elapsed(79)), "by day there's time to settle");
+        Innings underLights = innings(team, MatchType.TEST).withDayNight(new DayNight(79, 90, List.of()));
+        assertEquals(team.players().get(DEFENDER), sentIn(underLights, elapsed(79)));
     }
 
     @Test

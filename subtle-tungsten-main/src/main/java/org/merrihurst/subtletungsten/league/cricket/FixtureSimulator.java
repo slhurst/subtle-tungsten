@@ -527,6 +527,7 @@ public class FixtureSimulator implements FixturePlayer {
             Match match = new Match(setup.fixture().id(), ImmutableList.of(), home, away, type, null, weather, surface)
                     .withGround(setup.ground())
                     .withReserves(reservesOf(setup))
+                    .withDayNight(setup.dayNight())
                     .withCategory(ClubIds.categoryOf(setup.fixture().entrants().getFirst()));
             Team battingFirst = home;
             if (setup.influences().toss()) {
@@ -584,7 +585,9 @@ public class FixtureSimulator implements FixturePlayer {
             Player bowler = unfit.isEmpty() || bowling.players().stream().noneMatch(unfit::contains)
                     ? captain.chooseBowler(innings, stage)
                     : bowlerChooser.choose(bowling, innings.getOvers(), innings.getMaxOversPerBowler(), stage,
-                    innings.battersAtTheCrease(), unfit);
+                    innings.battersAtTheCrease(), unfit,
+                    // The rule's own call, which knows nothing of a day-night match's evenings, unless it's one
+                    match.dayNight() ? captain.takeNewBall(innings).age() : -1);
             captain.instructBatters(innings, match.leadOf(innings.getBattingTeam()));
             int before = innings.getOvers().size();
             inningsCalculator.on(PitchInPlay.of(match, stage))
