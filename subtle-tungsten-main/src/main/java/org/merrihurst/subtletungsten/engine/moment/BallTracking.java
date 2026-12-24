@@ -116,7 +116,7 @@ record BallTracking(Vec impact, Vec landing, List<Vec> projected, Judgement pitc
      */
     static Optional<BallTracking> of(Trajectory trajectory, int speedInMph, BowlingAction action, BattingHand hand,
                                      Appeal appeal) {
-        double speed = speedInMph * Flight.MPH_TO_METRES_A_SECOND;
+        double speed = speedInMph * trajectory.variation().kind().pace() * Flight.MPH_TO_METRES_A_SECOND;
         int off = hand == BattingHand.LEFT ? -1 : 1;
         Vec release = action.release();
         // As Flight has them, so that the path it makes is the one judged here

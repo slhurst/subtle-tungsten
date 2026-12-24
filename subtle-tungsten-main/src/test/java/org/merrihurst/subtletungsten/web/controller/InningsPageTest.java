@@ -176,6 +176,9 @@ class InningsPageTest {
                 them);
         assertTrue(spinner.spinner());
         assertEquals(List.of(79, 67, 75), List.of(spinner.flight(), spinner.variation(), spinner.nerve()));
+        assertEquals("slower ball, cutter", seamer.alsoBowls());
+        assertEquals("googly, top-spinner", spinner.alsoBowls());
+        assertNull(PlayerCard.of(Players.player("Part-timer"), them).alsoBowls());
     }
 
     @Test
