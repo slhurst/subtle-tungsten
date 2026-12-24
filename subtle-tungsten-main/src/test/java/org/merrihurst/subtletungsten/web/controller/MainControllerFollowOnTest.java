@@ -5,6 +5,7 @@ import org.merrihurst.subtletungsten.model.BreakInPlay;
 import org.merrihurst.subtletungsten.model.Stoppage;
 import org.merrihurst.subtletungsten.model.MatchWeather;
 import org.junit.jupiter.api.Test;
+import com.samskivert.mustache.Mustache;
 import org.merrihurst.subtletungsten.engine.InningsCalculator;
 import org.merrihurst.subtletungsten.engine.OverCalculator;
 import org.merrihurst.subtletungsten.match.CoinToss;
@@ -24,15 +25,18 @@ import org.merrihurst.subtletungsten.repository.MatchRepository;
 import org.merrihurst.subtletungsten.web.ClientSession;
 
 import java.util.HashMap;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * The pages shown after a Test innings: between innings the follow-on is offered to the user's side, or the computer is
- * said to have enforced it, and a drawn match still shows who led.
+ * said to have enforced it or batted again, and a drawn match still shows who led.
  */
 class MainControllerFollowOnTest {
 
@@ -85,15 +89,31 @@ class MainControllerFollowOnTest {
         assertEquals(1L, model.get("playerTeamId"));
         assertEquals(2L, model.get("oppositionTeamId"));
         assertEquals("You lead Them by 200. You can enforce the follow-on", model.get("summary"));
+        assertEquals("Your captain would bat again: a lead of 200 could still leave a chase in the last innings.",
+                model.get("followOnReason"));
     }
 
     @Test
     void computerEnforcesTheFollowOn() {
-        Map<String, Object> model = afterFirstInningses(them, 400, 200);
+        Map<String, Object> model = afterFirstInningses(them, 600, 200);
         assertNull(model.get("followOnChoice"));
         assertEquals(1L, model.get("nextBattingTeamId"));
         assertEquals(2L, model.get("nextBowlingTeamId"));
-        assertEquals("Them lead You by 200. Them enforce the follow-on", model.get("summary"));
+        assertEquals("Them lead You by 400. Them enforce the follow-on", model.get("summary"));
+        assertEquals("Their captain's thinking: a lead of 400 could win it without batting again.",
+                model.get("followOnReason"));
+    }
+
+    @Test
+    void computerSaysSoWhenItBatsAgain() {
+        Map<String, Object> model = afterFirstInningses(them, 400, 200);
+        assertNull(model.get("followOnChoice"));
+        assertEquals(2L, model.get("nextBattingTeamId"));
+        assertEquals(1L, model.get("nextBowlingTeamId"));
+        assertEquals("Them lead You by 200. Them choose to bat again, not enforce the follow-on",
+                model.get("summary"));
+        assertEquals("Their captain's thinking: a lead of 200 could still leave a chase in the last innings.",
+                model.get("followOnReason"));
     }
 
     @Test
@@ -103,6 +123,7 @@ class MainControllerFollowOnTest {
         assertEquals(2L, model.get("nextBattingTeamId"));
         assertEquals(1L, model.get("nextBowlingTeamId"));
         assertEquals("Them lead You by 199", model.get("summary"));
+        assertNull(model.get("followOnReason"));
     }
 
     private long rainedOn(MatchType type, Stoppage stoppage) {
@@ -144,5 +165,24 @@ class MainControllerFollowOnTest {
 
         assertEquals("endMatch", controller.afterInnings(id, client, false, model).getViewName());
         assertEquals("Time ran out after 5 days. The weather cost 350 overs.", model.get("detail"));
+    }
+
+    /**
+     * @return the page between innings as it renders
+     */
+    private static String render(Map<String, Object> model) {
+        return Mustache.compiler().withLoader(name -> new InputStreamReader(Objects.requireNonNull(
+                MainControllerFollowOnTest.class.getResourceAsStream("/templates/" + name + ".mustache"), name),
+                StandardCharsets.UTF_8)).defaultValue("").loadTemplate("betweenInnings").execute(model);
+    }
+
+    @Test
+    void thePageShowsTheReasonOnlyWhenThereIsAFollowOn() {
+        String advised = render(afterFirstInningses(you, 400, 200));
+        assertTrue(advised.contains("id=\"followOnReason\"") && advised.contains("Your captain would bat again: "),
+                advised);
+        assertTrue(advised.contains("id=\"enforceFollowOn\"") && advised.contains("id=\"batAgain\""));
+
+        assertFalse(render(afterFirstInningses(them, 399, 200)).contains("followOnReason"));
     }
 }

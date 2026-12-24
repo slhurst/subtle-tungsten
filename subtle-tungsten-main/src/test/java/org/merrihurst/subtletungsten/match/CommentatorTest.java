@@ -675,4 +675,30 @@ class CommentatorTest {
         assertTrue(lines.get(3).text().endsWith(
                 "3 runs, de Kock shies at the stumps and misses, and they take an overthrow"), lines.get(3).text());
     }
+
+    /**
+     * @return what's called out on the first ball of the third innings, {@code england} having batted first
+     */
+    private List<CommentaryLine.Callout> thirdInningsStarts(int englandRuns, Team batting) {
+        Team other = batting.equals(england) ? africa : england;
+        Player striker = batting.players().get(0);
+        Innings third = new Innings(other, batting, _ -> false, MatchType.TEST);
+        third.setPartOver(new PartOver(other.players().get(0), ImmutableList.of(
+                new BallResult(0, false, striker, null).withNonStriker(batting.players().get(1))), striker,
+                batting.players().get(1)));
+        Match match = new Match(1, ImmutableList.of(
+                InningsFixtures.innings(england, africa, MatchType.TEST).runs(englandRuns).wickets(10).build(),
+                InningsFixtures.innings(africa, england, MatchType.TEST).runs(200).wickets(10).build(), third),
+                england, africa, MatchType.TEST);
+        return Commentator.commentary(match).getFirst().callouts();
+    }
+
+    @Test
+    void theThirdInningsStartsWithWhatCameOfTheFollowOn() {
+        assertEquals(List.of(new CommentaryLine.Callout(CommentaryLine.Kind.FOLLOW_ON,
+                "England bat again rather than enforce the follow-on, leading by 220")), thirdInningsStarts(420, england));
+        assertEquals(List.of(new CommentaryLine.Callout(CommentaryLine.Kind.FOLLOW_ON,
+                "Africa follow on, 220 behind")), thirdInningsStarts(420, africa));
+        assertEquals(List.of(), thirdInningsStarts(399, england), "it was never on");
+    }
 }

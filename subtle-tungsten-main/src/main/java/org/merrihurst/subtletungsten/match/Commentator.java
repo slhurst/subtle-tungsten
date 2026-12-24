@@ -283,6 +283,10 @@ final class Commentator {
             if (fieldChange != null) {
                 callouts.addFirst(new Callout(Kind.FIELD, fieldChange));
             }
+            String followOn = number == 1 && i == 0 ? followOn() : null;
+            if (followOn != null) {
+                callouts.addFirst(new Callout(Kind.FOLLOW_ON, followOn));
+            }
             if (i == 0 && fellBehind(number)) {
                 int outside = FieldRestrictions.maxOutsideCircle(matchType,
                         InningsPhase.of(matchType, innings.getMaxOvers(), number - 1), true);
@@ -321,6 +325,24 @@ final class Commentator {
         }
         boolean ended = text.endsWith("!") || text.endsWith(".");
         return text + (ended ? " " : ". ") + remark;
+    }
+
+    /**
+     * Says at the start of the third innings what came of a follow-on that could have been enforced, as the scorecard
+     * shows it by who bats.
+     *
+     * @return the callout, or {@code null} if this isn't the innings or the follow-on was never on
+     */
+    private String followOn() {
+        if (inningsNumber != 3 || !match.beforeLatestInnings().isFollowOnAvailable()) {
+            return null;
+        }
+        Innings first = match.inningses().getFirst();
+        int lead = first.getRuns() - match.inningses().get(1).getRuns();
+        String ahead = first.getBattingTeam().name();
+        return first.getBattingTeam().equals(innings.getBattingTeam())
+                ? ahead + " bat again rather than enforce the follow-on, leading by " + lead
+                : innings.getBattingTeam().name() + " follow on, " + lead + " behind";
     }
 
     /**
