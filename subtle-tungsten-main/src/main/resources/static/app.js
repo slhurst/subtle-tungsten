@@ -5,7 +5,7 @@
 // Everything that sends a request, or chooses what to send, disabled while waiting for a reply or replaying one
 var CONTROLS = "#sendBowler, input[name=bowler], #bowlNextOver, #declare, #sendBatter, #nextBatter, #sendReplacement, #replacement, "
         + "#nextBatterAggression, .aggression input, #fieldPresets input, #editField, #keepField, #playMode, #playCaptain, #takeReview, #acceptDecision, "
-        + "#momentAgain, #takeNewBall";
+        + "#momentAgain, #takeNewBall, #roller input";
 
 var stompClient = new StompJs.Client({
     brokerURL: (location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/match-websocket",
@@ -122,8 +122,9 @@ function receive(newState) {
     }
     var unseen = from < balls.length;
     replay.markSeen(balls);
-    // A change of aggression, field or ball bowls nothing, so mustn't bring back a break that play has already resumed from
-    var showStoppage = !catchingUp && ["/match/aggression", "/match/field", "/match/keepField", "/match/newBall"].indexOf(lastDestination) < 0;
+    // A change of aggression, field, ball or roller bowls nothing, so mustn't bring back a break that play has already resumed from
+    var showStoppage = !catchingUp && ["/match/aggression", "/match/field", "/match/keepField", "/match/newBall",
+        "/match/roller"].indexOf(lastDestination) < 0;
     afterReplay = { state: newState, catchingUp: catchingUp, showStoppage: showStoppage };
     if (newState.inningsComplete) {
         // From here a refresh should show how the innings ended, not post the form that started it again
@@ -286,6 +287,21 @@ function showNewBall(newBall) {
     $("#newBallAdvice").text(newBall ? "The ball is " + newBall.age + " overs old. " + newBall.advice : "");
 }
 
+// Offers the user's side the rollers before an innings or a day's play, or hides them. One is always chosen, the
+// captain's choice until the user makes their own, so they can just play on
+function showRoller(offer) {
+    $("#roller").toggleClass("hidden", !offer);
+    if (!offer) {
+        return;
+    }
+    var chosen = offer.options.filter(function (option) {
+        return option.chosen;
+    })[0];
+    $("#roller" + chosen.roller).prop("checked", true);
+    $("#rollerEffect").text(chosen.effect);
+    $("#rollerAdvice").text(offer.advice);
+}
+
 var bowlerPicker = createBowlerPicker();
 var overRun = createOverRun({
     // The first over of a run is bowled by the user's choice, and the rest by the captain's
@@ -380,6 +396,7 @@ function updateState(newState, catchingUp, showStoppage) {
         // Setting the field mustn't undo the user's choice of who bowls next
         bowlerPicker.render(newState.controls, /^\/match\/(field|keepField|newBall)$/.test(lastDestination));
         showNewBall(newState.controls && newState.controls.newBall);
+        showRoller(newState.controls && newState.controls.roller);
         // Between overs the user may have someone else in mind to bowl, whose field is the one to show
         var field = fieldPresets.render(newState.fieldControls) || newState.field;
         $(document).trigger("fieldShown", [field]);
@@ -601,6 +618,9 @@ $(function () {
     $("#declare").on("click", declare);
     $("#takeNewBall").on("click", function () {
         send("/match/newBall", {});
+    });
+    $("#roller").on("change", "input", function () {
+        send("/match/roller", { roller: $(this).val() });
     });
     $("#takeReview").on("click", function () {
         decideReview(true);

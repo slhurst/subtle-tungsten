@@ -68,6 +68,20 @@ final class MatchClock {
         return type.isMultiDay() && oversElapsed(match) % type.getOversPerDay() < oversPerSession(type);
     }
 
+    /**
+     * @return whether the next over is the first of a day but the match's first, once some of the latest innings has
+     * been bowled
+     */
+    static boolean isDayStarting(Match match) {
+        if (!match.type().isMultiDay() || match.getLatestInnings().getOvers().isEmpty()) {
+            return false;
+        }
+        Clock clock = clockBefore(match, match.inningses().size());
+        int perDay = match.type().getOversPerDay();
+        // The last over bowled ran up to the time due, and the weather may have taken play into a later day since
+        return clock.elapsed() < scheduledOvers(match) && clock.elapsed() / perDay > (clock.due() - 1) / perDay;
+    }
+
     static int oversUntilBreak(Match match) {
         if (!match.type().isMultiDay() || match.isComplete()) {
             return 0;

@@ -3,6 +3,8 @@ package org.merrihurst.subtletungsten.web.controller;
 import org.merrihurst.career.model.Category;
 import org.merrihurst.subtletungsten.api.dto.toclient.Highlight;
 import org.merrihurst.career.model.Difficulty;
+import org.merrihurst.subtletungsten.api.dto.toclient.PlayControls;
+import org.merrihurst.subtletungsten.model.pitch.Roller;
 import org.merrihurst.subtletungsten.web.MatchDto;
 import org.merrihurst.subtletungsten.model.BreakInPlay;
 import org.merrihurst.subtletungsten.model.Match;
@@ -398,7 +400,7 @@ public class MainController {
                                      HttpServletResponse response, Map<String, Object> model) {
         UUID clientId = clientSession.clientId(request, response);
         InningsView view = refusalAsHttpError(() -> matchSetup.startInnings(clientId, form.matchId(),
-                form.battingTeamId(), form.bowlingTeamId()));
+                form.battingTeamId(), form.bowlingTeamId(), form.roller()));
         // The opposition's captain gave the innings up, so there's nothing to play before the next one
         return view == null ? afterInningsByAddress(form.matchId(), model)
                 : PageModel.view("innings", InningsPage.of(view, false), model);
@@ -510,10 +512,12 @@ public class MainController {
      * @param interval    the break in play the match has reached, if it has
      * @param forfeit     what forfeiting the user's side's next innings would do, if it could
      * @param elsewhere   whether the page was sent here because the match was played on without it
+     * @param roller      the rollers the user may choose from if their side bats next, if it may use one
      */
     record BetweenInningsPage(List<Scorecard> innings, long matchId, String saveWarning,
                               AfterInningsPage.Break headline, NextInnings next, String summary, String followOnReason,
-                              Interval interval, AfterInningsPage.Forfeit forfeit, boolean elsewhere) {
+                              Interval interval, AfterInningsPage.Forfeit forfeit, boolean elsewhere,
+                              PlayControls.RollerOffer roller) {
     }
 
     /**
@@ -655,7 +659,7 @@ public class MainController {
         return PageModel.view("betweenInnings", new BetweenInningsPage(scorecards, match.matchId, saveWarning,
                 AfterInningsPage.breakOf(m, scorecards), sides, summary, followOnReason,
                 interval == null ? null : new Interval(interval, interval.detail()),
-                AfterInningsPage.forfeit(m), elsewhere), model);
+                AfterInningsPage.forfeit(m), elsewhere, matchSetup.rollerOffer(m)), model);
     }
 
     static <T> T refusalAsHttpError(Supplier<T> request) {
@@ -696,7 +700,11 @@ public class MainController {
     private record TossForm(long matchId, String call) {
     }
 
-    private record StartInningsForm(long matchId, long battingTeamId, long bowlingTeamId) {
+    /**
+     * @param roller what the user chose to have on the pitch before their side's innings, or {@code null} if they
+     *               weren't asked
+     */
+    private record StartInningsForm(long matchId, long battingTeamId, long bowlingTeamId, Roller roller) {
     }
 
     private record MatchIdForm(long matchId) {

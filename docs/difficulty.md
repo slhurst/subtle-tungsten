@@ -7,8 +7,8 @@ played: it draws the same numbers and makes the same choices.
 ## The computer's captain
 
 A captain already misses calls (`docs/captaincy.md`), and difficulty reuses them: the bowler, how the batters
-play, the field, the toss, reviews, declarations, the new ball and the follow-on. `RulebookCaptain.at`
-(or `judging`, a difficulty for each side) gives the captain.
+play, the field, the toss, reviews, declarations, the new ball, the follow-on and the
+roller. `RulebookCaptain.at` (or `judging`, a difficulty for each side) gives the captain.
 
 - **Easy:** as well as anything they'd miss anyway, each call is missed 40% of the time
   (`Captaincy.EASY_LAPSES`). The draw is seeded from the situation, like a captain's own, so asking twice gives the

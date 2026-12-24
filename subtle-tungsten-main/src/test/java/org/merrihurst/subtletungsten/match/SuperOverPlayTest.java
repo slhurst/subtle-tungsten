@@ -73,6 +73,8 @@ class SuperOverPlayTest extends MatchFixture {
         SuperOvers settled = service.superOvers(client, superOver.id());
         assertEquals("Match tied (Them won the super over)", settled.summary());
         assertEquals(2, service.match(client, id).inningses().size(), "the match itself is as it was");
+        assertTrue(service.match(client, superOver.id()).inningses().stream()
+                .allMatch(innings -> innings.getRollings().isEmpty()), "the pitch isn't rolled for it");
         assertEquals(MatchService.RequestRefused.Reason.CONFLICT,
                 assertThrows(MatchService.RequestRefused.class, () -> setup.superOver(client, id)).reason());
     }

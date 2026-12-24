@@ -55,6 +55,11 @@
     background: transparent;
 }
 
+/* As wide as its longest line reads well at, in the middle of the innings' card */
+.roller-choice {
+    max-width: 26rem;
+}
+
 .target .label {
     letter-spacing: 0;
 }

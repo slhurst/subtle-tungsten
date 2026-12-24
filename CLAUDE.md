@@ -22,6 +22,10 @@ ball calculator profiles.
   `Conditions.of` and change what they need with the `with` methods.
 - The pitch is a surface with places that play differently, and each ball a `Trajectory` that lands
   somewhere (`model.pitch`, `Delivery.landing`). `docs/pitch-model.md` has the design and what's still open.
+- In a multi-day match the batting captain chooses a roller before an innings or a day's play (`Captain.rollIfDue`, by
+  `engine.RollerChooser`), which whoever plays a match calls before each over. The choices are saved on the innings
+  (`Innings.getRollings`), and `model.pitch.RollerEffect` is what they do to the pitch, worked out from them alone. An
+  innings not started with `offerRollers` is never rolled, and plays exactly as before. `docs/roller.md` has the design.
 - A match format is data (`model.MatchType`, a record), not an enum: rules with tables go by its `tempo()`, and
   anything counting an over's balls asks `ballsPerOver()`, which is five in the hundred. `docs/match-formats.md`
   has the design.
@@ -40,7 +44,7 @@ ball calculator profiles.
   `RainRuleCalibrationTest`, so a change to how the engine scores may need them refitted. `docs/rain.md` describes
   the rain and the targets.
 - `engine.mind` is where decisions live. A `Captain` makes a side's: who bowls, how to bat, who goes in next,
-  the field, reviews, declarations, the toss, the new ball and the follow-on. `RulebookCaptain` (the computer) asks
+  the field, reviews, declarations, the toss, the new ball, the follow-on and the roller. `RulebookCaptain` (the computer) asks
   the engine's rule classes
   (`BasedOnPreviousSpellBowlerChooser`, `SituationalBattingApproachChooser`, `BattingOrderCaptain`, `ReviewRule`,
   `DeclarationRule`, `TossChooser`, `NewBallRule`, `FollowOnRule`, `FieldChooser`). Where to aim is the bowler's own decision (`PlayerMind.plan`, by `TargetChooser`, which sets batters up with `SetUps`), whether the batter reads a set-up their own (`PlayerMind.readSetUp`, by `SetUpReader`), and how to play the field

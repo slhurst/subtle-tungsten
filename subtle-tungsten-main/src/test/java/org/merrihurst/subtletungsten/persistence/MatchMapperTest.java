@@ -25,6 +25,8 @@ import org.merrihurst.subtletungsten.model.pitch.PitchFeature;
 import org.merrihurst.subtletungsten.model.pitch.PitchSpot;
 import org.merrihurst.subtletungsten.model.pitch.PitchSurface;
 import org.merrihurst.subtletungsten.model.pitch.PitchType;
+import org.merrihurst.subtletungsten.model.pitch.Rolled;
+import org.merrihurst.subtletungsten.model.pitch.Roller;
 import org.merrihurst.subtletungsten.model.pitch.Trajectory;
 import org.merrihurst.subtletungsten.model.pitch.Variation;
 import org.merrihurst.subtletungsten.model.Appeal;
@@ -462,6 +464,9 @@ class MatchMapperTest {
         assertEquals(Fumble.Kind.MISFIELD, misfielded.fumble().kind());
         assertEquals("You5", misfielded.fumble().fielder().name());
         assertEquals(1, misfielded.fumble().runs());
+        assertFalse(match.inningses().getFirst().isRollable());
+        assertEquals(List.of(new Rolled(0, 1, Roller.HEAVY)), match.inningses().get(1).getRollings());
+        assertTrue(match.inningses().get(2).isRollable());
         assertEquals(new Variation(Variation.Kind.SLOWER_BALL, true),
                 latest.getPartOver().balls().getFirst().trajectory().variation());
         // Nothing is dropped or renamed on the way back out
@@ -931,6 +936,62 @@ class MatchMapperTest {
         match.playerTeam().players().forEach(p -> assertEquals(BattingPreference.NONE, p.preference()));
         match.opposingTeam().players().forEach(p -> assertEquals(BattingPreference.NONE, p.preference()));
         assertEquals("You1", match.playerTeam().captain().name());
+    }
+
+    /**
+     * An innings in progress goes on unrolled, as it would have been played by the build that saved it.
+     */
+    @Test
+    void aMatchSavedBeforeRollersHasNoneInItsInningses() throws IOException {
+        Match match = MatchMapper.decode(sampleOfVersion(MatchMapper.WITHOUT_ROLLERS));
+
+        assertEquals(new Variation(Variation.Kind.SLOWER_BALL, true),
+                match.getLatestInnings().getPartOver().balls().getFirst().trajectory().variation(), "kept as saved");
+        assertTrue(match.inningses().stream().noneMatch(Innings::isRollable));
+        assertEquals(match.unrolledPitch(), match.pitch());
+    }
+
+    /**
+     * An older save is filled in only with what its version lacked, so whatever it had is written back as it was: by 28
+     * the variations, by 31 the umpires' rare calls, and so on.
+     */
+    @ParameterizedTest
+    @ValueSource(ints = {28, 29, 30, 31, 32})
+    void anOlderSaveKeepsEverythingItHad(int version) throws IOException {
+        StoredMatch stored = sampleOfVersion(version);
+        StoredMatch again = MatchMapper.encode(stored.clientId(), stored.formToken(), MatchMapper.decode(stored),
+                Progress.NOTHING);
+
+        assertKept(stored.json(), again.json());
+        for (int i = 0; i < stored.inningses().size(); i++) {
+            StoredInnings before = stored.inningses().get(i);
+            StoredInnings after = again.inningses().get(i);
+            assertKept(before.json(), after.json());
+            for (int over = 0; over < before.overs().size(); over++) {
+                assertKept(before.overs().get(over).json(), after.overs().get(over).json());
+            }
+        }
+    }
+
+    private static void assertKept(String before, String after) {
+        JsonMapper json = JsonMapper.builder().build();
+        assertKept(json.readTree(before), json.readTree(after), "");
+    }
+
+    private static void assertKept(JsonNode before, JsonNode after, String path) {
+        if (before.isObject()) {
+            for (String name : before.propertyNames()) {
+                assertTrue(after.has(name), path + "/" + name + " was dropped");
+                assertKept(before.get(name), after.get(name), path + "/" + name);
+            }
+        } else if (before.isArray()) {
+            assertEquals(before.size(), after.size(), path);
+            for (int i = 0; i < before.size(); i++) {
+                assertKept(before.get(i), after.get(i), path + "/" + i);
+            }
+        } else {
+            assertEquals(before, after, path);
+        }
     }
 
     private static StoredMatch sampleOfVersion(int version) throws IOException {

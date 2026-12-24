@@ -95,6 +95,29 @@ class MainControllerFollowOnTest {
     }
 
     @Test
+    void usersSideChoosesARollerWhenItMayBatNext() {
+        assertNotNull(afterFirstInningses(you, 400, 200).get("roller"), "it may bat again rather than enforce");
+        assertNotNull(afterFirstInningses(them, 600, 200).get("roller"), "it's following on");
+        assertNull(afterFirstInningses(them, 400, 200).get("roller"), "the computer's side bats again");
+        assertNull(afterFirstInningses(them, 399, 200).get("roller"), "the computer's side bats");
+        assertTrue(render(afterFirstInningses(you, 400, 200)).contains("Roller if you bat again"));
+        assertTrue(render(afterFirstInningses(them, 600, 200)).contains("Roller before your innings"));
+    }
+
+    @Test
+    void thePageOffersBothARollerAndForfeiting() {
+        long id = matchRepository.createMatch(client, you, them, MatchType.TEST).id();
+        matchRepository.update(client, id, match -> match.withInnings(declared(them, you, 300)));
+        Map<String, Object> model = new HashMap<>();
+        controller.afterInnings(id, client, false, model);
+        String page = render(model);
+
+        assertTrue(page.contains("id=\"rollerHEAVY\"") && page.contains("id=\"forfeit\""), page);
+        // The roller isn't in the form that forfeits, so choosing one first makes no difference to it
+        assertFalse(page.substring(page.indexOf("<form id=\"forfeitForm\"")).contains("name=\"roller\""));
+    }
+
+    @Test
     void computerEnforcesTheFollowOn() {
         Map<String, Object> model = afterFirstInningses(them, 600, 200);
         assertNull(model.get("followOnChoice"));

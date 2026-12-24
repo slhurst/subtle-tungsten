@@ -13,6 +13,7 @@ import org.merrihurst.subtletungsten.api.dto.toclient.ReviewState;
 import org.merrihurst.subtletungsten.engine.FieldPlacement;
 import org.merrihurst.subtletungsten.engine.MatchStage;
 import org.merrihurst.subtletungsten.engine.NewBallRule;
+import org.merrihurst.subtletungsten.engine.ball.RollerCondition;
 import org.merrihurst.subtletungsten.engine.mind.Captain;
 import org.merrihurst.subtletungsten.engine.moment.Moment;
 import org.merrihurst.subtletungsten.engine.moment.MomentBall;
@@ -30,6 +31,8 @@ import org.merrihurst.subtletungsten.model.field.FieldSetting;
 import org.merrihurst.subtletungsten.model.ground.Boundary;
 import org.merrihurst.subtletungsten.model.pitch.End;
 import org.merrihurst.subtletungsten.model.pitch.Length;
+import org.merrihurst.subtletungsten.model.pitch.PitchSurface;
+import org.merrihurst.subtletungsten.model.pitch.Roller;
 import org.merrihurst.subtletungsten.model.pitch.Trajectory;
 import org.merrihurst.subtletungsten.model.pitch.Variation;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
@@ -45,6 +48,7 @@ import org.merrihurst.subtletungsten.model.scorekeeping.Scorecard;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -225,7 +229,8 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
                 new PlayControls(options, suggestedBowler == null ? null : suggestedBowler.name(),
                         Milestones.reached(innings),
                         PlayAlerts.bowlingChange(innings, playerBatting ? nextBowler : suggestedBowler),
-                        PlayAlerts.expensiveOver(innings), playerBatting ? null : newBall(innings, bowlingCaptain)),
+                        PlayAlerts.expensiveOver(innings), playerBatting ? null : newBall(innings, bowlingCaptain),
+                        playerBatting ? roller(match, captain) : null),
                 position(match), null, Reviews.of(innings, balls, overBowler),
                 PitchMaps.of(match), playerBatting ? null : FieldOptions.of(innings),
                 nextField(innings, playerBatting,
@@ -255,6 +260,24 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
                 : NewBallRule.waitsForLights(innings) ? "Your captain would wait for the lights to come on."
                 : "Your captain would keep the old one while it's working.";
         return new PlayControls.NewBall(ball.age(), advice, advised);
+    }
+
+    /**
+     * @param captain the computer's captain, who advises the user's side, which is batting
+     * @return the rollers the user's side may use before the next over, or {@code null} if it can't use one then
+     */
+    static PlayControls.RollerOffer roller(Match match, Captain captain) {
+        if (!match.isRollerOnOffer()) {
+            return null;
+        }
+        Roller advised = captain.chooseRoller(match);
+        Roller chosen = match.getLatestInnings().getRollerForNextOver().orElse(advised);
+        PitchSurface seen = match.surface().visible();
+        return new PlayControls.RollerOffer(Stream.of(Roller.values())
+                .map(roller -> new PlayControls.RollerOption(roller, roller.label(),
+                        RollerCondition.expected(roller, seen, match.progress()), roller == chosen))
+                .toList(), advised == Roller.NONE ? "Your captain would leave the pitch as it is."
+                : "Your captain would use the " + advised.label().toLowerCase(Locale.ROOT) + ".");
     }
 
     private static MatchState.Candidate candidate(Player player) {

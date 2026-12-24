@@ -105,10 +105,11 @@ What a missed call is:
 | A declaration       | bats on another over when the rule would declare                                |
 | The new ball        | once one is due, takes it while the old one is working, or keeps the old one    |
 | The follow-on       | the other choice (`docs/follow-on.md`)                                          |
+| The roller          | the light one instead of the heavy, or the heavy instead of either other (`docs/roller.md`) |
 
 Only the computer's decisions can be missed. The user makes their own, so their captain's tactics count where the
 computer decides for them: the suggested bowler, auto-play's stand-in (its reviews and declarations too) and advice at
-the toss and on the follow-on. The user takes their side's new balls themselves (`docs/new-ball.md`), except in an
+the toss, on the follow-on and on the roller. The user takes their side's new balls themselves (`docs/new-ball.md`), except in an
 innings saved before they could, where the rule still takes them and their captain's tactics count.
 
 ### Reviews, declarations and the new ball
