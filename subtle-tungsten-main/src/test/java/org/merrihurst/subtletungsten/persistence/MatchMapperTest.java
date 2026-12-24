@@ -24,6 +24,8 @@ import org.merrihurst.subtletungsten.model.pitch.PitchFeature;
 import org.merrihurst.subtletungsten.model.pitch.PitchSpot;
 import org.merrihurst.subtletungsten.model.pitch.PitchSurface;
 import org.merrihurst.subtletungsten.model.pitch.PitchType;
+import org.merrihurst.subtletungsten.model.pitch.Rolled;
+import org.merrihurst.subtletungsten.model.pitch.Roller;
 import org.merrihurst.subtletungsten.model.pitch.Trajectory;
 import org.merrihurst.subtletungsten.model.Appeal;
 import org.merrihurst.subtletungsten.model.BallResult;
@@ -457,6 +459,9 @@ class MatchMapperTest {
         assertEquals(Fumble.Kind.MISFIELD, misfielded.fumble().kind());
         assertEquals("You5", misfielded.fumble().fielder().name());
         assertEquals(1, misfielded.fumble().runs());
+        assertFalse(match.inningses().getFirst().isRollable());
+        assertEquals(List.of(new Rolled(0, 1, Roller.HEAVY)), match.inningses().get(1).getRollings());
+        assertTrue(match.inningses().get(2).isRollable());
         // Nothing is dropped or renamed on the way back out
         assertEquals(stored, MatchMapper.encode(stored.clientId(), stored.formToken(), match, Progress.NOTHING));
     }
@@ -844,6 +849,17 @@ class MatchMapperTest {
         match.playerTeam().players().forEach(p -> assertEquals(BattingPreference.NONE, p.preference()));
         match.opposingTeam().players().forEach(p -> assertEquals(BattingPreference.NONE, p.preference()));
         assertEquals("You1", match.playerTeam().captain().name());
+    }
+
+    /**
+     * An innings in progress goes on unrolled, as it would have been played by the build that saved it.
+     */
+    @Test
+    void aMatchSavedBeforeRollersHasNoneInItsInningses() throws IOException {
+        Match match = MatchMapper.decode(sampleOfVersion(MatchMapper.WITHOUT_ROLLERS));
+
+        assertTrue(match.inningses().stream().noneMatch(Innings::isRollable));
+        assertEquals(match.unrolledPitch(), match.pitch());
     }
 
     private static StoredMatch sampleOfVersion(int version) throws IOException {

@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.match;
 
 import org.merrihurst.career.model.Category;
 import org.merrihurst.career.model.Difficulty;
+import org.merrihurst.subtletungsten.api.dto.toclient.PlayControls;
 import org.merrihurst.subtletungsten.engine.Form;
 import org.merrihurst.subtletungsten.engine.RainForecast;
 import org.merrihurst.subtletungsten.engine.WeatherForecast;
@@ -15,6 +16,7 @@ import org.merrihurst.subtletungsten.model.Reserves;
 import org.merrihurst.subtletungsten.model.Toss;
 import org.merrihurst.subtletungsten.model.ground.MatchGround;
 import org.merrihurst.subtletungsten.model.pitch.PitchSurface;
+import org.merrihurst.subtletungsten.model.pitch.Roller;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.InningsStatus;
@@ -315,8 +317,37 @@ public class MatchSetup {
      * @throws RequestRefused if there's no such match, the coin hasn't been tossed, or it isn't that side's turn to bat
      */
     public InningsView startInnings(UUID clientId, long matchId, long battingTeamId, long bowlingTeamId) {
-        Match started = start(clientId, matchId, battingTeamId, bowlingTeamId);
+        return startInnings(clientId, matchId, battingTeamId, bowlingTeamId, null);
+    }
+
+    /**
+     * As {@link #startInnings(UUID, long, long, long)}, with the roller the user chose before it.
+     *
+     * @param roller what the user wants on the pitch if their side is batting and may use one, or {@code null} if they
+     *               didn't say, which they may still do until the first over is bowled. The computer's side chooses its
+     *               own
+     */
+    public InningsView startInnings(UUID clientId, long matchId, long battingTeamId, long bowlingTeamId,
+                                    Roller roller) {
+        Match started = start(clientId, matchId, battingTeamId, bowlingTeamId, roller);
         return matches.view(started).withSaveWarning(matches.saveWarning(clientId, matchId));
+    }
+
+    /**
+     * The rollers the user may choose from before the next innings, on the page before it.
+     *
+     * @param match a match between innings, as {@link #afterInnings} gives it
+     * @return the choice, or {@code null} if the user's side can't bat next, or no roller is used in the match
+     */
+    public PlayControls.RollerOffer rollerOffer(Match match) {
+        Team due = match.nextBattingTeam();
+        if (!match.type().isMultiDay() || due != null && !due.equals(match.playerTeam())) {
+            return null;
+        }
+        // The innings isn't started here, only enough of it for the captain to say: none has runs or wickets to go by yet
+        Match next = match.withInnings(new Innings(match.asItStands(match.opposingTeam()),
+                match.asItStands(match.playerTeam()), _ -> false, match.type()).offerRollers());
+        return InningsView.roller(next, matches.captainOf(next, match.playerTeam()));
     }
 
     /**
@@ -324,7 +355,7 @@ public class MatchSetup {
      *
      * @return the match with the innings
      */
-    private Match start(UUID clientId, long matchId, long battingTeamId, long bowlingTeamId) {
+    private Match start(UUID clientId, long matchId, long battingTeamId, long bowlingTeamId, Roller roller) {
         // Refuses with a clear message if there's no such match. The update below can still find it gone if it's
         // removed in between
         matches.match(clientId, matchId);
@@ -332,8 +363,9 @@ public class MatchSetup {
         try {
             started = matchRepository.update(clientId, matchId, match -> {
                 Innings latest = match.getLatestInnings();
-                return latest == null ? withNextInnings(match, battingTeamId, bowlingTeamId)
-                        : MatchService.locked(latest, () -> withNextInnings(match, battingTeamId, bowlingTeamId));
+                return latest == null ? withNextInnings(match, battingTeamId, bowlingTeamId, roller)
+                        : MatchService.locked(latest,
+                                () -> withNextInnings(match, battingTeamId, bowlingTeamId, roller));
             });
         } catch (MatchRepository.MatchNotFoundException e) {
             // Matches are never removed today, so this can't happen yet
@@ -376,7 +408,7 @@ public class MatchSetup {
                 // Nobody's due only when the user's side batted first and may make the other follow on
                 Team batting = progress.due() != null ? progress.due() : now.opposingTeam();
                 Team bowling = batting.equals(now.playerTeam()) ? now.opposingTeam() : now.playerTeam();
-                start(clientId, matchId, batting.id(), bowling.id());
+                start(clientId, matchId, batting.id(), bowling.id(), null);
             }
             match = matches.match(clientId, matchId);
         }
@@ -396,11 +428,21 @@ public class MatchSetup {
     /**
      * @return the match as it is if that innings is already in play, otherwise with the innings added
      */
-    private Match withNextInnings(Match match, long battingTeamId, long bowlingTeamId) {
+    private Match withNextInnings(Match match, long battingTeamId, long bowlingTeamId, Roller roller) {
         Innings latest = match.getLatestInnings();
         boolean inPlay = latest != null && latest.getStatus() != InningsStatus.COMPLETE
                 && latest.getBattingTeam().id() == battingTeamId && latest.getBowlingTeam().id() == bowlingTeamId;
-        return inPlay ? match : match.withInnings(nextInnings(match, battingTeamId, bowlingTeamId));
+        if (inPlay) {
+            return match;
+        }
+        Match next = match.withInnings(nextInnings(match, battingTeamId, bowlingTeamId));
+        Innings innings = next.getLatestInnings();
+        if (!innings.getBattingTeam().equals(next.playerTeam())) {
+            matches.captainOf(next, innings.getBattingTeam()).rollIfDue(next);
+        } else if (roller != null && next.isRollerOnOffer()) {
+            innings.roll(roller, next.oversElapsed());
+        }
+        return next;
     }
 
     private Innings nextInnings(Match match, long battingTeamId, long bowlingTeamId) {
@@ -428,7 +470,7 @@ public class MatchSetup {
         }
         Innings innings = new Innings(bowlingTeam, battingTeam,
                 matches.captainOf(match, battingTeam).declare(match, battingTeam), match.type())
-                .withSubstitutes(match.reservesLeft(bowlingTeam));
+                .withSubstitutes(match.reservesLeft(bowlingTeam)).offerRollers();
         if (match.isFinalInningsNext()) {
             // Only the last innings of a match can end early, as soon as the batting side has passed the target
             innings.setRunsToWin(match.type().isMultiDay()

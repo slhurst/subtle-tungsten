@@ -10,11 +10,14 @@ import org.merrihurst.subtletungsten.model.pitch.PitchFeature;
 import org.merrihurst.subtletungsten.model.pitch.PitchSpot;
 import org.merrihurst.subtletungsten.model.pitch.PitchSurface;
 import org.merrihurst.subtletungsten.model.pitch.PitchWear;
+import org.merrihurst.subtletungsten.model.pitch.Rolled;
+import org.merrihurst.subtletungsten.model.pitch.RollerEffect;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.InningsStatus;
 
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -457,19 +460,60 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
      * The pitch wears as the match goes on, in proportion to how much of the match's scheduled overs have elapsed.
      * A limited-overs match is scheduled for every innings to run its full length, so one that finishes early ends
      * before the pitch is fully worn. In a multi-day match the seam movement also follows the days (see
-     * {@link PitchAttributes#at(double, int)}).
+     * {@link PitchAttributes#at(double, int)}). Any roller used on it changes that for a while, or for good.
      *
      * @return how the pitch is playing now
      */
     public PitchAttributes pitch() {
+        return rolled().apply(unrolledPitch());
+    }
+
+    /**
+     * @return how the pitch would be playing now had no roller been used on it, which says how worn it is
+     */
+    public PitchAttributes unrolledPitch() {
         return surface.type().at(progress(), pitchDays());
+    }
+
+    /**
+     * @return what the rollers used so far are doing to the pitch now. It reads only the captains' choices, not the
+     * balls, but the latest innings' choices may change, so call it while holding that innings' lock
+     */
+    public RollerEffect rolled() {
+        List<Rolled> rollings = null;
+        for (int i = 0; i < inningses.size(); i++) {
+            List<Rolled> innings = inningses.get(i).getRollings();
+            if (!innings.isEmpty()) {
+                if (rollings == null) {
+                    rollings = new ArrayList<>();
+                }
+                rollings.addAll(innings);
+            }
+        }
+        return rollings == null ? RollerEffect.NONE
+                : RollerEffect.of(rollings, surface, oversElapsed(), MatchClock.scheduledOvers(this));
+    }
+
+    /**
+     * Whether the captain of the side batting may have the pitch rolled before the next over: in a multi-day match,
+     * before each innings but the match's first, and before each day's play after the first. A choice already made for
+     * the next over may still be changed, so it's true then too. An innings from before there were rollers has none.
+     * Call it while holding the latest innings' lock.
+     */
+    public boolean isRollerOnOffer() {
+        Innings latest = getLatestInnings();
+        if (latest == null || !type.isMultiDay() || !latest.isRollable()
+                || latest.getStatus() == InningsStatus.COMPLETE || latest.getPartOver() != null) {
+            return false;
+        }
+        return latest.getOvers().isEmpty() ? inningses.size() > 1 : MatchClock.isDayStarting(this);
     }
 
     /**
      * @return how the pitch is playing now at a spot at this end, with any features there
      */
     public PitchAttributes pitchAt(End end, PitchSpot spot) {
-        return surface.at(end, spot, progress(), pitchDays());
+        return rolled().apply(surface.at(end, spot, progress(), pitchDays()));
     }
 
     /**
@@ -512,7 +556,15 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
      * @return from 0 at the start to 1 at the end
      */
     public double progress() {
-        return (double) oversElapsed() / MatchClock.scheduledOvers(this);
+        return progressAfter(oversElapsed());
+    }
+
+    /**
+     * @param elapsed overs of the match's time, as {@link #oversElapsed()} counts them
+     * @return how far through its scheduled time the match was, or will be, once that much has gone
+     */
+    public double progressAfter(int elapsed) {
+        return (double) elapsed / MatchClock.scheduledOvers(this);
     }
 
     /**

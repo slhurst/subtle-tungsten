@@ -88,6 +88,13 @@ class MainControllerFollowOnTest {
     }
 
     @Test
+    void usersSideChoosesARollerWhenItMayBatNext() {
+        assertNotNull(afterFirstInningses(you, 400, 200).get("roller"), "it may bat again rather than enforce");
+        assertNotNull(afterFirstInningses(them, 400, 200).get("roller"), "it's following on");
+        assertNull(afterFirstInningses(them, 399, 200).get("roller"), "the computer's side bats");
+    }
+
+    @Test
     void computerEnforcesTheFollowOn() {
         Map<String, Object> model = afterFirstInningses(them, 400, 200);
         assertNull(model.get("followOnChoice"));

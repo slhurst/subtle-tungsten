@@ -83,7 +83,8 @@ final class MatchInsights {
             batted.add(team);
         }
 
-        PitchCondition pitch = PitchCondition.of(match.surface(), match.pitch(), match.progress());
+        PitchCondition pitch = PitchCondition.of(match.surface(), match.unrolledPitch(), match.progress(),
+                match.rolled());
         NewBallRule.BallInUse inUse = captain.takeNewBall(innings);
         BallCondition ball = BallCondition.of(innings.getMatchType(), inUse.age(), inUse.earlierBalls(),
                 BallChanges.ageInPlay(innings.getMatchType(), innings.getOvers(), inUse.age()));

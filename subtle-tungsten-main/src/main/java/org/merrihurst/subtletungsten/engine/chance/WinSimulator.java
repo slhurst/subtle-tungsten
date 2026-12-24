@@ -168,6 +168,7 @@ public final class WinSimulator {
                 workload = Workload.of(match);
                 workloadOf = match;
             }
+            captain.rollIfDue(match);
             MatchStage stage = MatchStage.of(match, workload, wear);
             InningsCalculator bowling = calculator.on(PitchInPlay.of(match, stage))
                     .settingFields(stage)
@@ -208,7 +209,7 @@ public final class WinSimulator {
         Team bowling = match.asItStands(batting.equals(match.playerTeam()) ? match.opposingTeam()
                 : match.playerTeam());
         Innings innings = new Innings(bowling, batting, DeclarationRule.forNextInnings(match, batting), match.type())
-                .withSubstitutes(match.reservesLeft(bowling));
+                .withSubstitutes(match.reservesLeft(bowling)).offerRollers();
         // As the match's own next innings would be: anyone hurt earlier bowls no more, and is fielded for
         match.injured().stream().filter(bowling.players()::contains).forEach(innings::injure);
         if (match.isFinalInningsNext()) {

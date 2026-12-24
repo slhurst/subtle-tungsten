@@ -9,6 +9,7 @@ import org.merrihurst.subtletungsten.engine.FieldPlacement;
 import org.merrihurst.subtletungsten.engine.OverRate;
 import org.merrihurst.subtletungsten.engine.ball.GroundEffect;
 import org.merrihurst.subtletungsten.engine.ball.Pressure;
+import org.merrihurst.subtletungsten.engine.ball.RollerCondition;
 import org.merrihurst.subtletungsten.model.Appeal;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Extra;
@@ -282,6 +283,10 @@ final class Commentator {
             if (fieldChange != null) {
                 callouts.addFirst(new Callout(Kind.FIELD, fieldChange));
             }
+            String rolled = i == 0 ? rolledBefore(number) : null;
+            if (rolled != null) {
+                callouts.addFirst(new Callout(Kind.ROLLER, rolled));
+            }
             if (i == 0 && fellBehind(number)) {
                 int outside = FieldRestrictions.maxOutsideCircle(matchType,
                         InningsPhase.of(matchType, innings.getMaxOvers(), number - 1), true);
@@ -331,6 +336,18 @@ final class Commentator {
         int maxOvers = innings.getMaxOvers();
         return over >= 2 && OverRate.behind(matchType, maxOvers, overs.subList(0, over - 1))
                 && !OverRate.behind(matchType, maxOvers, overs.subList(0, over - 2));
+    }
+
+    /**
+     * @param over which over of the innings, counting from 1
+     * @return what to say of the roller used just before it, or {@code null} if none was
+     */
+    private String rolledBefore(int over) {
+        return innings.getRollings().stream().filter(r -> r.over() == over - 1).findFirst()
+                .map(r -> RollerCondition.used(r.roller(), innings.getBattingTeam().name(),
+                        over == 1 ? "the innings" : "the day's play", match.surface().visible(),
+                        match.progressAfter(r.elapsed())))
+                .orElse(null);
     }
 
     /**

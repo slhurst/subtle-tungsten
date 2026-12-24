@@ -18,6 +18,7 @@ import org.merrihurst.subtletungsten.model.pitch.Angle;
 import org.merrihurst.subtletungsten.model.pitch.Bounce;
 import org.merrihurst.subtletungsten.model.pitch.End;
 import org.merrihurst.subtletungsten.model.pitch.PitchType;
+import org.merrihurst.subtletungsten.model.pitch.Roller;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
 import org.merrihurst.subtletungsten.model.players.BattingPreference;
@@ -136,6 +137,15 @@ public record SavedMatch(long id, MatchType type, SavedToss toss, SavedTeam play
     }
 
     /**
+     * A choice of roller, as {@code Rolled}.
+     */
+    public record SavedRolling(int over, int elapsed, Roller roller) {
+        public SavedRolling {
+            Objects.requireNonNull(roller, "roller");
+        }
+    }
+
+    /**
      * An innings' row: everything but its overs. The part-over is here, not with the
      * overs, as it changes with every ball.
      *
@@ -148,12 +158,14 @@ public record SavedMatch(long id, MatchType type, SavedToss toss, SavedTeam play
      * @param newBalls   the overs after which the side bowling took a new ball, if it made its own calls, as the
      *                   user's side does; {@code null} if the engine's rule made them, as it did for every side in an
      *                   innings saved before the user's made its own
+     * @param rollings   the batting side's choices of roller, in order; {@code null} if it wasn't asked for any, as in
+     *                   an innings saved before it was
      */
     public record InningsRow(long battingTeamId, long bowlingTeamId, SavedPartOver partOver, InningsStatus status,
                              boolean declared, Integer runsToWin, int maxOvers,
                              Map<String, BattingAggression> aggression,
                              List<SavedFieldChange> fieldChanges, Map<String, SavedField> keptFields,
-                             List<String> unfit, List<Integer> newBalls) {
+                             List<String> unfit, List<Integer> newBalls, List<SavedRolling> rollings) {
         public InningsRow {
             unfit = List.copyOf(Objects.requireNonNull(unfit, "unfit"));
             Objects.requireNonNull(status, "status");
@@ -273,12 +285,13 @@ public record SavedMatch(long id, MatchType type, SavedToss toss, SavedTeam play
      * @param fieldChanges the fields set, in the order of the balls they were set before
      * @param keptFields by bowler's name
      * @param newBalls   as for {@link InningsRow}
+     * @param rollings   as for {@link InningsRow}
      */
     public record SavedInnings(long battingTeamId, long bowlingTeamId, List<SavedOver> overs, SavedPartOver partOver,
                                InningsStatus status, boolean declared, Integer runsToWin, int maxOvers,
                                Map<String, BattingAggression> aggression,
                              List<SavedFieldChange> fieldChanges, Map<String, SavedField> keptFields,
-                               List<String> unfit, List<Integer> newBalls) {
+                               List<String> unfit, List<Integer> newBalls, List<SavedRolling> rollings) {
         public SavedInnings {
             unfit = List.copyOf(Objects.requireNonNull(unfit, "unfit"));
             Objects.requireNonNull(status, "status");

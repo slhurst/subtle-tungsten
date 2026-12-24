@@ -1,5 +1,7 @@
 package org.merrihurst.subtletungsten.api.dto.toclient;
 
+import org.merrihurst.subtletungsten.model.pitch.Roller;
+
 import java.util.List;
 
 /**
@@ -21,16 +23,18 @@ import java.util.List;
  *                        otherwise {@code null}, as it always is while an over is in progress
  * @param newBall         when the user's side is bowling between overs of a multi-day match and a new ball is due, the
  *                        offer of one; otherwise {@code null}
+ * @param roller          when the user's side is batting and a roller may be used before the next over, the choice of
+ *                        one; otherwise {@code null}
  */
 public record PlayControls(List<BowlerOption> bowlers, String suggestedBowler, String milestone, String bowlingChange,
-                           String expensiveOver, NewBall newBall) {
+                           String expensiveOver, NewBall newBall, RollerOffer roller) {
 
     /**
      * Before a new ball can be offered, as in a limited-overs match, which never has one to take.
      */
     public PlayControls(List<BowlerOption> bowlers, String suggestedBowler, String milestone, String bowlingChange,
                         String expensiveOver) {
-        this(bowlers, suggestedBowler, milestone, bowlingChange, expensiveOver, null);
+        this(bowlers, suggestedBowler, milestone, bowlingChange, expensiveOver, null, null);
     }
 
     /**
@@ -42,6 +46,25 @@ public record PlayControls(List<BowlerOption> bowlers, String suggestedBowler, S
      * @param advised whether the computer's captain would take it now
      */
     public record NewBall(int age, String advice, boolean advised) {
+    }
+
+    /**
+     * The rollers the user's side may have on the pitch before it bats on. The text is ready to show.
+     *
+     * @param options every roller, none of them first, exactly one of which is {@code chosen}
+     * @param advice  what the computer's captain would do, and so what happens if the user plays on without choosing,
+     *                e.g. {@code "Your captain would use the light roller."}
+     */
+    public record RollerOffer(List<RollerOption> options, String advice) {
+    }
+
+    /**
+     * @param label  e.g. {@code "Heavy roller"}
+     * @param effect what it would do now, in a sentence
+     * @param chosen whether it's what will be used as things stand: the user's choice, or until they make one what
+     *               the computer's captain advises
+     */
+    public record RollerOption(Roller roller, String label, String effect, boolean chosen) {
     }
 
     /**

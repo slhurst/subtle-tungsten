@@ -10,6 +10,7 @@ import org.merrihurst.subtletungsten.engine.FieldChooser;
 import org.merrihurst.subtletungsten.engine.MatchStage;
 import org.merrihurst.subtletungsten.engine.NewBallRule;
 import org.merrihurst.subtletungsten.engine.ReviewRule;
+import org.merrihurst.subtletungsten.engine.RollerChooser;
 import org.merrihurst.subtletungsten.engine.SituationalBattingApproachChooser;
 import org.merrihurst.subtletungsten.engine.TossChooser;
 import org.merrihurst.subtletungsten.engine.Workload;
@@ -17,6 +18,7 @@ import org.merrihurst.subtletungsten.model.Appeal;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.field.FieldSetting;
+import org.merrihurst.subtletungsten.model.pitch.Roller;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
@@ -39,7 +41,7 @@ import java.util.function.LongSupplier;
  * player who captains now and then misses, by their tactics and nerve (see {@link Captaincy#lapses}): they bring on
  * the bowler the rules would have turned to next, misjudge how the batters should play, set the standard field when the
  * situation asked for another, choose the other way at the toss, review when the rules wouldn't or not when they
- * would, bat on past a declaration, or misjudge when to take the new ball. The game's {@link Difficulty} makes them miss
+ * would, bat on past a declaration, misjudge when to take the new ball, or send for the wrong roller. The game's {@link Difficulty} makes them miss
  * more often, or never ({@link #at}).
  */
 @Component
@@ -242,6 +244,20 @@ public class RulebookCaptain implements Captain {
         boolean missed = misses(side, Captaincy.Call.TOSS,
                 () -> Captaincy.lapses(side, Captaincy.Call.TOSS, false, match.id()), match::id);
         return batFirst != missed;
+    }
+
+    /**
+     * Chooses by {@link RollerChooser}. A captain who misses the call sends for the other roller, or for the heavy one
+     * when the pitch was best left alone.
+     */
+    @Override
+    public Roller chooseRoller(Match match) {
+        Roller chosen = RollerChooser.choose(match);
+        Innings innings = match.getLatestInnings();
+        if (!misses(innings.getBattingTeam(), Captaincy.Call.ROLLER, innings, null)) {
+            return chosen;
+        }
+        return chosen == Roller.HEAVY ? Roller.LIGHT : Roller.HEAVY;
     }
 
     /**

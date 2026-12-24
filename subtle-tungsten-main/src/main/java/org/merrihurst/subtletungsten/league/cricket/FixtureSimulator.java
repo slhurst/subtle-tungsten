@@ -562,7 +562,7 @@ public class FixtureSimulator implements FixturePlayer {
             Team bowling = match.asItStands(other(batting));
             // The computer's captain declares for either side, as neither is the user's here
             Innings innings = new Innings(bowling, batting, captain.declare(match, batting), type)
-                    .withSubstitutes(match.reservesLeft(bowling));
+                    .withSubstitutes(match.reservesLeft(bowling)).offerRollers();
             // Anyone hurt earlier in the match is fielded for, as the app has it. The bowlers are chosen from this
             // simulator's own list of the unfit, which has them already
             match.injured().stream().filter(bowling.players()::contains).forEach(innings::injure);
@@ -579,6 +579,7 @@ public class FixtureSimulator implements FixturePlayer {
                 workload = tiredness.isEmpty() ? Workload.of(match) : Workload.of(match, tiredness);
                 workloadOf = match;
             }
+            captain.rollIfDue(match);
             MatchStage stage = MatchStage.of(match, workload, wear).withHistory(setup.history());
             Team bowling = innings.getBowlingTeam();
             Player bowler = unfit.isEmpty() || bowling.players().stream().noneMatch(unfit::contains)

@@ -366,7 +366,8 @@ public class InningsSimulator {
             Team bowling = batting.equals(battingFirst) ? bowlingFirst : battingFirst;
             // The rule itself, not the captain's: a captain never declares for the match's player team, which is
             // the user's in the app
-            Innings innings = new Innings(bowling, batting, DeclarationRule.forNextInnings(match, batting), matchType);
+            Innings innings = new Innings(bowling, batting, DeclarationRule.forNextInnings(match, batting), matchType)
+                    .offerRollers();
             if (match.isFinalInningsNext()) {
                 innings.setRunsToWin(match.runsFor(bowling) - match.runsFor(batting) + 1);
             }
@@ -375,6 +376,7 @@ public class InningsSimulator {
             // It only depends on the inningses before this one, so it's the same for every over of it
             Workload workload = Workload.of(match);
             while (innings.getStatus() != InningsStatus.COMPLETE) {
+                captain.rollIfDue(match);
                 MatchStage stage = MatchStage.of(match, workload, wear);
                 Player bowler = captain.chooseBowler(innings, stage);
                 captain.instructBatters(innings, match.leadOf(batting));

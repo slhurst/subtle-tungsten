@@ -26,6 +26,7 @@ import org.merrihurst.subtletungsten.model.pitch.PitchArea;
 import org.merrihurst.subtletungsten.model.pitch.PitchFeature;
 import org.merrihurst.subtletungsten.model.pitch.PitchSpot;
 import org.merrihurst.subtletungsten.model.pitch.PitchSurface;
+import org.merrihurst.subtletungsten.model.pitch.Rolled;
 import org.merrihurst.subtletungsten.model.pitch.Trajectory;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
@@ -68,6 +69,7 @@ import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedPlayer;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedPreference;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedReserves;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedRetired;
+import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedRolling;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedShot;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedSpot;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedStoppage;
@@ -113,8 +115,8 @@ public final class MatchMapper {
     private static final RulebookCaptain COMPUTER = new RulebookCaptain();
 
     /**
-     * The version of the format that's written, to be stored alongside the JSON. It, {@link #WITHOUT_BOWLING_DETAIL},
-     * {@link #WITHOUT_PREFERENCES},
+     * The version of the format that's written, to be stored alongside the JSON. It, {@link #WITHOUT_ROLLERS},
+     * {@link #WITHOUT_BOWLING_DETAIL}, {@link #WITHOUT_PREFERENCES},
      * {@link #WITHOUT_NEW_BALLS},
      * {@link #WITHOUT_DIFFICULTY}, {@link #WITHOUT_HISTORY}, {@link #WITHOUT_CAPTAINS},
      * {@link #WITHOUT_CONFIDENCE},
@@ -122,18 +124,25 @@ public final class MatchMapper {
      * {@link #WITHOUT_NERVES} and {@link #WITHOUT_GROUND} are the only versions read: a match saved in any other is
      * refused.
      */
-    public static final int FORMAT_VERSION = 27;
+    public static final int FORMAT_VERSION = 28;
+
+    /**
+     * The version before a side batting in a multi-day match chose a roller, whose innings are read as ones it isn't
+     * asked for one in, so an innings in progress plays on as it would have. Its over rows are as the current
+     * version's.
+     */
+    static final int WITHOUT_ROLLERS = 27;
 
     /**
      * The version before a bowler had finer detail (swing, seam, bounce, flight, variation and composure), whose
      * players are read with none, as everyone then had, so a match in progress plays on as it would have. Its innings
-     * and over rows are as the current version's.
+     * and over rows are as {@link #WITHOUT_ROLLERS}'s.
      */
     static final int WITHOUT_BOWLING_DETAIL = 26;
 
     /**
      * The version before players had a preference for where they bat, whose players are read as having none, as
-     * nobody then did. Its innings and over rows are as the current version's.
+     * nobody then did. Its innings and over rows are as {@link #WITHOUT_ROLLERS}'s.
      */
     static final int WITHOUT_PREFERENCES = 25;
 
@@ -280,7 +289,8 @@ public final class MatchMapper {
     public static Match decode(StoredMatch stored) {
         MatchRow match = switch (stored.formatVersion()) {
             case FORMAT_VERSION -> JSON.readValue(stored.json(), MatchRow.class);
-            case WITHOUT_BOWLING_DETAIL, WITHOUT_PREFERENCES, WITHOUT_NEW_BALLS, WITHOUT_DIFFICULTY, WITHOUT_HISTORY, WITHOUT_CAPTAINS,
+            case WITHOUT_ROLLERS, WITHOUT_BOWLING_DETAIL, WITHOUT_PREFERENCES, WITHOUT_NEW_BALLS,
+                 WITHOUT_DIFFICULTY, WITHOUT_HISTORY, WITHOUT_CAPTAINS,
                  WITHOUT_CONFIDENCE, WITHOUT_FUMBLES, WITHOUT_RETIREMENTS, WITHOUT_FINER, WITHOUT_CATEGORY,
                  WITHOUT_NERVES, WITHOUT_GROUND ->
                     upgraded(stored.json(), stored.formatVersion());
@@ -293,11 +303,12 @@ public final class MatchMapper {
                 throw new IllegalArgumentException("Innings " + storedInnings.index() + " has overs but no row");
             }
             // Innings and over rows saved in WITHOUT_FUMBLES or earlier lack the fumble, and maybe the retirement, so
-            // they're filled in, and innings rows saved before the user's side took its own new balls lack them.
+            // they're filled in, and innings rows saved before the user's side took its own new balls, or either chose a
+            // roller, lack those.
             // Other versions changed only the match row
             boolean old = stored.formatVersion() <= WITHOUT_FUMBLES;
-            InningsRow innings = stored.formatVersion() <= WITHOUT_NEW_BALLS
-                    ? JSON.treeToValue(withoutNewBalls(old ? filled(JSON.readTree(storedInnings.json()), "partOver")
+            InningsRow innings = stored.formatVersion() <= WITHOUT_ROLLERS
+                    ? JSON.treeToValue(withoutChoices(old ? filled(JSON.readTree(storedInnings.json()), "partOver")
                     : JSON.readTree(storedInnings.json())), InningsRow.class)
                     : JSON.readValue(storedInnings.json(), InningsRow.class);
             List<SavedOver> overs = new ArrayList<>();
@@ -309,7 +320,7 @@ public final class MatchMapper {
             inningses.add(new SavedInnings(innings.battingTeamId(), innings.bowlingTeamId(), overs, innings.partOver(),
                     innings.status(), innings.declared(), innings.runsToWin(), innings.maxOvers(),
                     innings.aggression(), innings.fieldChanges(), innings.keptFields(), innings.unfit(),
-                    innings.newBalls()));
+                    innings.newBalls(), innings.rollings()));
         }
         return fromSaved(new SavedMatch(match.id(), match.type(), match.toss(), match.playerTeam(),
                 match.opposingTeam(), inningses), weather(match.weather()), surface(match.pitch()),
@@ -341,12 +352,17 @@ public final class MatchMapper {
     }
 
     /**
-     * @return an innings row saved before the user's side took its own new balls, as the current version would have
-     * written it: as one whose new balls the engine's rule takes
+     * @return an innings row saved before the user's side took its own new balls, or before either side chose a roller,
+     * as the current version would have written it: as one whose new balls the engine's rule takes, if it doesn't say,
+     * and where nobody is asked for a roller
      */
-    private static JsonNode withoutNewBalls(JsonNode row) {
-        if (row instanceof ObjectNode saved && !saved.has("newBalls")) {
-            saved.putNull("newBalls");
+    private static JsonNode withoutChoices(JsonNode row) {
+        if (row instanceof ObjectNode saved) {
+            for (String lacking : List.of("newBalls", "rollings")) {
+                if (!saved.has(lacking)) {
+                    saved.putNull(lacking);
+                }
+            }
         }
         return row;
     }
@@ -576,7 +592,7 @@ public final class MatchMapper {
         SavedInnings saved = saved(innings, false);
         return new InningsRow(saved.battingTeamId(), saved.bowlingTeamId(), saved.partOver(), saved.status(),
                 saved.declared(), saved.runsToWin(), saved.maxOvers(), saved.aggression(), saved.fieldChanges(),
-                saved.keptFields(), saved.unfit(), saved.newBalls());
+                saved.keptFields(), saved.unfit(), saved.newBalls(), saved.rollings());
     }
 
     private static SavedTeam saved(Team team) {
@@ -634,7 +650,9 @@ public final class MatchMapper {
                         .map(change -> new SavedFieldChange(change.ball(), saved(change.setting())))
                         .toList(),
                 keptFields, innings.getUnfit().stream().map(Player::name).sorted().toList(),
-                innings.getNewBallCalls() == null ? null : innings.getNewBallCalls().takenAfter());
+                innings.getNewBallCalls() == null ? null : innings.getNewBallCalls().takenAfter(),
+                !innings.isRollable() ? null : innings.getRollings().stream()
+                        .map(r -> new SavedRolling(r.over(), r.elapsed(), r.roller())).toList());
     }
 
     private static SavedField saved(FieldSetting setting) {
@@ -798,7 +816,9 @@ public final class MatchMapper {
                                 .collect(Collectors.toMap(e -> bowling.player(e.getKey()),
                                         e -> setting(e.getValue()))),
                         saved.unfit().stream().map(bowling::player).collect(Collectors.toSet()),
-                        saved.newBalls()))
+                        saved.newBalls(),
+                        saved.rollings() == null ? null : saved.rollings().stream()
+                                .map(r -> new Rolled(r.over(), r.elapsed(), r.roller())).toList()))
                 // Those who could field for anyone hurt, as when it started, which isn't saved as it follows
                 .withSubstitutes(before.reservesLeft(bowling.team()));
     }

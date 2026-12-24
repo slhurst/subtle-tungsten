@@ -436,6 +436,14 @@ computer's captain keeps the old one while it has taken a wicket in the last 6 o
 top, unless 7 wickets are down, and never beyond 100 overs. `docs/new-ball.md` has the design.
 `AttributeBasedBallCalculator` has the numbers; the other calculators ignore the ball.
 
+### The roller
+
+In a multi-day match the side about to bat chooses a heavy roller, a light one or none, before each innings but the
+first and before each day's play after the first. The heavy roller flattens the pitch for about the first 20 overs, but
+early in a match it brings up moisture for the seamers, and on a dry, cracked pitch it hastens the break-up. The light
+one does half as much of each. You're offered the choice between innings and before the day's first over, with your
+captain's advice, which is what's used if you simply play on. `docs/roller.md` has the design.
+
 ### Weather
 
 Each match draws its weather when it's made, from its own random numbers rather than those that decide the balls, and

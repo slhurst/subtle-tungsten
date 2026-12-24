@@ -30,6 +30,18 @@
                 <div class="col"><dt class="label">Required R.P.O.</dt><dd class="h3 mb-0">{{runRate}}</dd></div>
             </dl>
             {{/target}}
+            {{#roller}}
+            <fieldset class="roller-choice text-start mx-auto mb-4">
+                <legend class="label">Roller before your innings</legend>
+                {{#options}}
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="roller" id="roller{{roller}}" value="{{roller}}"{{#chosen}} checked{{/chosen}}>
+                    <label class="form-check-label" for="roller{{roller}}">{{label}} <span class="small text-body-secondary d-block">{{effect}}</span></label>
+                </div>
+                {{/options}}
+                <p class="form-text mb-0">{{advice}}</p>
+            </fieldset>
+            {{/roller}}
             {{#followOnChoice}}
             <button id="enforceFollowOn" type="button" class="btn btn-primary btn-lg px-4" onclick="startInnings({{matchId}}, {{playerTeamId}}, {{oppositionTeamId}})">Enforce the follow-on</button>
             <button id="batAgain" type="button" class="btn btn-outline-primary btn-lg px-4" onclick="startInnings({{matchId}}, {{oppositionTeamId}}, {{playerTeamId}})">Bat again</button>

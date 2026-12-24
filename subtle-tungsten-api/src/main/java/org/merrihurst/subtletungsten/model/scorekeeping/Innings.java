@@ -10,6 +10,8 @@ import org.merrihurst.subtletungsten.model.field.Field;
 import org.merrihurst.subtletungsten.model.field.FieldChange;
 import org.merrihurst.subtletungsten.model.field.FieldPreset;
 import org.merrihurst.subtletungsten.model.field.FieldSetting;
+import org.merrihurst.subtletungsten.model.pitch.Rolled;
+import org.merrihurst.subtletungsten.model.pitch.Roller;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.BowlingStyle;
 import org.merrihurst.subtletungsten.model.players.Player;
@@ -76,6 +78,11 @@ public class Innings {
     private List<Integer> newBallsTaken;
     /** How many overs the side bowling makes its own calls for, if it makes any: every one, unless it's a copy. */
     private int newBallCallsThrough = Integer.MAX_VALUE;
+    /**
+     * The roller the batting side's captain chose each time they could, or {@code null} if they're never asked, as in
+     * an innings from before they were.
+     */
+    private List<Rolled> rollings;
     /** The fielding side's players outside its XI who may field for one who's hurt, in the order they'd come on. */
     private List<Player> substitutes = List.of();
     /*
@@ -128,10 +135,23 @@ public class Innings {
      * @param unfit      the bowlers who can't bowl in it, as {@link #getUnfit()}
      * @param newBalls   the overs after which the side bowling took a new ball, if it makes its own calls (see
      *                   {@link #chooseNewBalls()}), or {@code null} if the engine's rule makes them
+     * @param rollings   the batting side's choices of roller, or {@code null} if it isn't asked for any (see
+     *                   {@link #offerRollers()})
      */
     public record State(List<Over> overs, PartOver partOver, InningsStatus status, boolean declared, Integer runsToWin,
                         int maxOvers, Map<Player, BattingAggression> aggression, List<FieldChange> fieldChanges,
-                        Map<Player, FieldSetting> keptFields, Set<Player> unfit, List<Integer> newBalls) {
+                        Map<Player, FieldSetting> keptFields, Set<Player> unfit, List<Integer> newBalls,
+                        List<Rolled> rollings) {
+        /**
+         * The state of an innings whose batting side isn't asked for a roller.
+         */
+        public State(List<Over> overs, PartOver partOver, InningsStatus status, boolean declared, Integer runsToWin,
+                     int maxOvers, Map<Player, BattingAggression> aggression, List<FieldChange> fieldChanges,
+                     Map<Player, FieldSetting> keptFields, Set<Player> unfit, List<Integer> newBalls) {
+            this(overs, partOver, status, declared, runsToWin, maxOvers, aggression, fieldChanges, keptFields, unfit,
+                    newBalls, null);
+        }
+
         /**
          * The state of an innings whose new balls the engine's rule takes.
          */
@@ -167,6 +187,15 @@ public class Innings {
             if (newBalls != null) {
                 // Checks them as the calls would
                 newBalls = new NewBallCalls(newBalls, overs.size()).takenAfter();
+            }
+            if (rollings != null) {
+                rollings = List.copyOf(rollings);
+                for (int i = 0; i < rollings.size(); i++) {
+                    if (rollings.get(i).over() > overs.size()
+                            || (i > 0 && rollings.get(i).over() <= rollings.get(i - 1).over())) {
+                        throw new IllegalArgumentException("The pitch is rolled once before an over: " + rollings);
+                    }
+                }
             }
             for (int i = 1; i < fieldChanges.size(); i++) {
                 if (fieldChanges.get(i).ball() <= fieldChanges.get(i - 1).ball()) {
@@ -212,6 +241,9 @@ public class Innings {
         innings.unfit.addAll(state.unfit());
         if (state.newBalls() != null) {
             innings.newBallsTaken = new ArrayList<>(state.newBalls());
+        }
+        if (state.rollings() != null) {
+            innings.rollings = new ArrayList<>(state.rollings());
         }
         innings.extractRunsAndWickets();
         return innings;
@@ -366,7 +398,9 @@ public class Innings {
     /**
      * A copy of this innings, which can be played on without touching this one, as it stood after some of its overs and
      * the balls of the next. Asked for all its overs and the part-over it has, it's the innings as it is; anything
-     * earlier is in progress, or yet to start, with the field changes up to then.
+     * earlier is in progress, or yet to start, with the field changes up to then. A roller chosen for an over that
+     * hasn't begun is left out, and chosen afresh by whoever plays the copy on, so that the innings between the same
+     * two overs always gives the same copy, whether or not the choice had been made.
      *
      * @param overCount     how many of the finished overs it has
      * @param part          the over being bowled then, or {@code null} between overs
@@ -381,7 +415,9 @@ public class Innings {
         Innings copy = restore(bowlingTeam, startingTeam, shouldDeclare, matchType, new State(earlier, part, then,
                 exact && declared, runsToWin, getMaxOvers(), aggression,
                 fieldChanges.stream().filter(c -> exact || c.ball() <= balls).toList(), keptFields, unfit,
-                newBallsTaken == null ? null : newBallsTaken.stream().filter(o -> o <= overCount).toList()))
+                newBallsTaken == null ? null : newBallsTaken.stream().filter(o -> o <= overCount).toList(),
+                rollings == null ? null : rollings.stream()
+                        .filter(r -> r.over() < overCount || (part != null && r.over() == overCount)).toList()))
                 .withSubstitutes(substitutes);
         // The copy is played on by the computer, whose rule takes the new balls from here, as its captain declares
         copy.newBallCallsThrough = Math.min(newBallCallsThrough, overCount);
@@ -758,6 +794,10 @@ public class Innings {
         if (!canDeclare()) {
             throw new IllegalStateException("The innings can't be declared");
         }
+        if (getRollerForNextOver().isPresent()) {
+            // The over it was for won't be bowled, and the next side's captain has their own choice to make
+            rollings.removeLast();
+        }
         this.declared = true;
         this.status = COMPLETE;
     }
@@ -910,6 +950,63 @@ public class Innings {
         if (newBallsTaken.isEmpty() || newBallsTaken.getLast() != overs.size()) {
             newBallsTaken.add(overs.size());
         }
+    }
+
+    /**
+     * Has the batting side's captain asked for a roller whenever they may have one, which {@code Match} says. It draws
+     * and changes nothing until they choose one.
+     *
+     * @return this innings
+     */
+    public Innings offerRollers() {
+        if (rollings == null) {
+            rollings = new ArrayList<>();
+        }
+        return this;
+    }
+
+    /**
+     * @return whether the batting side's captain is asked for a roller in this innings
+     */
+    public boolean isRollable() {
+        return rollings != null;
+    }
+
+    /**
+     * @return the batting side's choices of roller so far, in order, with those of no roller among them
+     */
+    public List<Rolled> getRollings() {
+        return rollings == null ? List.of() : List.copyOf(rollings);
+    }
+
+    /**
+     * @return the roller chosen for the over about to begin, which may still be changed, or empty if none has been
+     */
+    public Optional<Roller> getRollerForNextOver() {
+        return rollings == null || rollings.isEmpty() || partOver != null || status == COMPLETE
+                || rollings.getLast().over() != overs.size()
+                ? Optional.empty() : Optional.of(rollings.getLast().roller());
+    }
+
+    /**
+     * Rolls the pitch before the next over, in place of any roller already chosen for it. The caller checks that one
+     * is allowed then, as only the match knows ({@code Match.isRollerOnOffer}).
+     *
+     * @param roller  the roller, or {@link Roller#NONE} to leave the pitch as it is
+     * @param elapsed how much of the match's time has gone, in overs
+     */
+    public void roll(Roller roller, int elapsed) {
+        if (rollings == null) {
+            throw new IllegalStateException("The pitch isn't rolled in this innings");
+        }
+        if (partOver != null || status == COMPLETE) {
+            throw new IllegalStateException("The pitch is only rolled before an over");
+        }
+        Rolled rolled = new Rolled(overs.size(), elapsed, roller);
+        if (getRollerForNextOver().isPresent()) {
+            rollings.removeLast();
+        }
+        rollings.add(rolled);
     }
 
     /**
