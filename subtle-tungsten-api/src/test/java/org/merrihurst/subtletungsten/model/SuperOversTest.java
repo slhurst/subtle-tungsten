@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.model;
 
 import com.google.common.collect.ImmutableList;
 import org.junit.jupiter.api.Test;
+import org.merrihurst.career.model.Difficulty;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.players.Teams;
@@ -50,6 +51,14 @@ class SuperOversTest {
                 .withInnings(innings(you, MatchType.TWENTY_OVER, 110, 7, 20));
         assertFalse(new SuperOvers(won, List.of()).due());
         assertThrows(IllegalStateException.class, () -> new SuperOvers(won, List.of()).next(6));
+    }
+
+    @Test
+    void aMatchGivenANewIdKeepsItsDifficultyAndWhatHappensToATie() {
+        Match match = tied(TieBreak.Rule.MUST_BE_SETTLED).withDifficulty(Difficulty.HARD).withId(9);
+        assertEquals(9, match.id());
+        assertEquals(Difficulty.HARD, match.difficulty());
+        assertEquals(TieBreak.Rule.MUST_BE_SETTLED, match.tieBreak().rule());
     }
 
     @Test

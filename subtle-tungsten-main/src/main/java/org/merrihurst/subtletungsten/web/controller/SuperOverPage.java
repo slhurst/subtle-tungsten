@@ -89,7 +89,7 @@ final class SuperOverPage {
      *
      * @param tiedMatchId the match they settle
      * @param offer       what the button that plays the next one says, or {@code null} if there's none to play
-     * @param note        what's to come, or how they came out
+     * @param note        what's to come, or how they came out, or {@code null} if the headline says so
      * @param required    whether the career waits for it, so there's nothing else to go on to
      * @param after       whether this is a super over's own end page, which leads back to the match
      */
@@ -118,7 +118,9 @@ final class SuperOverPage {
         }
         String note = superOvers.allTied() && superOvers.match().tieBreak().rule()
                 == TieBreak.Rule.MUST_BE_SETTLED
-                ? "Every super over was tied, so a bowl-out settles it." : superOvers.summary() + ".";
+                ? "Every super over was tied, so a bowl-out settles it."
+                // The settled match's own headline already says who won
+                : after || superOvers.winner().isEmpty() ? superOvers.summary() + "." : null;
         return new Panel(tied, null, note, false, after);
     }
 }

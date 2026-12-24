@@ -117,6 +117,10 @@ class SuperOverPagesTest {
         SuperOvers superOvers = SuperOvers.of(matches.getMatch(client, id), matches.getMatches(client));
         assertFalse(superOvers.due());
         assertTrue(settled.contains(superOvers.summary()), settled);
+        String result = get("/afterInnings?matchId=" + id);
+        assertTrue(result.contains(superOvers.winner().isEmpty() ? "bowl-out settles it" : superOvers.summary()), result);
+        assertEquals(superOvers.winner().isEmpty(), result.contains("id=\"superOverNote\""),
+                "a winner is in the headline, so it isn't said twice");
         assertTrue(get("/").contains(superOvers.summary()));
         assertEquals(409, post("/superOver", "matchId=" + id).statusCode());
     }

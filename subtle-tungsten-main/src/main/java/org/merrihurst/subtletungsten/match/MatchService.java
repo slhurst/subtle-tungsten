@@ -174,7 +174,8 @@ public class MatchService {
     }
 
     /**
-     * @param matchId a match, or one of its super overs
+     * @param clientId the browser whose match it is
+     * @param matchId  a match, or one of its super overs
      * @return the match with its super overs, if it has had any
      * @throws RequestRefused if this client has no such match
      */

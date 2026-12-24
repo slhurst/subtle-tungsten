@@ -36,7 +36,7 @@
             {{#superOvers}}
             {{! A tied match leads to its super over, or says how it came out; a super over leads back to the match }}
             <div id="superOvers" class="mb-3">
-                <p id="superOverNote" class="lead mb-3">{{note}}</p>
+                {{#note}}<p id="superOverNote" class="lead mb-3">{{note}}</p>{{/note}}
                 <div class="d-flex flex-wrap justify-content-center gap-2">
                     {{#offer}}
                     <form action="/superOver" method="post">
@@ -63,7 +63,7 @@
                 </form>
                 {{/careerMatch}}
                 {{^careerMatch}}
-                {{#singleMatch}}<a id="endMatch" class="btn btn-primary btn-lg px-4" href="/teams">New match</a>{{/singleMatch}}
+                {{#singleMatch}}<a id="endMatch" class="btn {{#superOvers}}{{#offer}}btn-outline-secondary{{/offer}}{{^offer}}btn-primary{{/offer}}{{/superOvers}}{{^superOvers}}btn-primary{{/superOvers}} btn-lg px-4" href="/teams">New match</a>{{/singleMatch}}
                 <a class="btn {{#singleMatch}}btn-outline-primary{{/singleMatch}}{{^singleMatch}}btn-primary{{/singleMatch}} btn-lg px-4" href="/">Back to main menu</a>
                 {{/careerMatch}}
             </div>
