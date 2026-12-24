@@ -6,6 +6,8 @@ import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.players.Teams;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.merrihurst.subtletungsten.model.MatchType.*;
@@ -79,6 +81,15 @@ class SituationalBattingApproachChooserTest {
     void chasingSidesComfortablyAheadDontHurry() {
         assertEquals(NEUTRAL, chooser.choose(chasing(FIFTY_OVER, 200, 50, 190, 2, 45)), "even in the death overs");
         assertEquals(DEFEND, chooser.choose(chasing(FIFTY_OVER, 200, 50, 150, 7, 30)), "with only the tail left");
+    }
+
+    @Test
+    void aSuperOverHasNoTailToProtect() {
+        Innings first = new Innings(bowling, batting, _ -> false, SUPER_OVER).limitedTo(3, List.of());
+        assertEquals(ATTACK, chooser.choose(first));
+        Innings easy = new Innings(bowling, batting, _ -> false, SUPER_OVER).limitedTo(3, List.of());
+        easy.setRunsToWin(2);
+        assertEquals(NEUTRAL, chooser.choose(easy), "two to win, two wickets to lose");
     }
 
     @Test

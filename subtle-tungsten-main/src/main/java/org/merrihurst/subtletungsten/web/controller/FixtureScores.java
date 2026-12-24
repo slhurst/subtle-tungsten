@@ -49,6 +49,9 @@ final class FixtureScores {
      * @param withOvers whether to say how many overs it lasted, which matters when there's a limit to them
      */
     static String innings(InningsScore innings, boolean withOvers) {
+        if (innings.declared() && innings.balls() == 0) {
+            return "forfeited";
+        }
         // Ten wickets end an innings, so there's no need to say so
         String score = innings.wickets() == ALL_OUT ? Integer.toString(innings.runs())
                 : innings.runs() + "/" + innings.wickets();

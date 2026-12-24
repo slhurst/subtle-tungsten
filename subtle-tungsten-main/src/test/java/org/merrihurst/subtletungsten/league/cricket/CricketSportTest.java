@@ -23,9 +23,10 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 class CricketSportTest {
 
     @Test
-    void cricketKeepsItsEightFeaturesInSlots() {
+    void cricketKeepsItsNineFeaturesInSlots() {
         assertEquals(List.of(Groundstaff.EXTENSION, RecordBook.EXTENSION, Matchups.EXTENSION, Feats.EXTENSION,
-                        Bests.EXTENSION, Splits.EXTENSION, Rulebook.EXTENSION, SecondElevens.EXTENSION),
+                        Bests.EXTENSION, Splits.EXTENSION, Rulebook.EXTENSION, SecondElevens.EXTENSION,
+                        DayNightRounds.EXTENSION),
                 CricketSport.SPORT.extensions());
     }
 

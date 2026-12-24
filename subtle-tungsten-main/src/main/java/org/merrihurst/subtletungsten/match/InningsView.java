@@ -100,7 +100,8 @@ import java.util.stream.Stream;
  * @param history        who has got whom out before the match, likewise
  */
 public record InningsView(long matchId, String battingTeam, String bowlingTeam, int runs, int wickets, int oversBowled,
-                          boolean canDeclare, String summary, String requiredRunRate, MatchType format, boolean multiDay, int day,
+                          boolean canDeclare, String summary, String requiredRunRate, MatchType format,
+                          boolean multiDay, boolean dayNight, int day,
                           String nextBreak,
                           boolean playerBatting, Batter striker, Batter nonStriker,
                           Player nextBowler, Player defaultBowler, Scorecard scorecard,
@@ -216,7 +217,8 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
 
         return new InningsView(match.id(), innings.getBattingTeam().name(), bowlingTeam.name(), innings.getRuns(),
                 innings.getWickets(), innings.getOvers().size(), innings.canDeclare(), match.situation(),
-                match.requiredRunRate(), match.type(), match.type().isMultiDay(), match.day(), match.nextBreakSummary(),
+                match.requiredRunRate(), match.type(), match.type().isMultiDay(), match.dayNight(), match.day(),
+                match.nextBreakSummary(),
                 playerBatting, batter(innings, innings.nextStriker()),
                 batter(innings, innings.nextNonStriker()), nextBowler, defaultBowler, scorecard,
                 thisOver,
@@ -254,8 +256,10 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
             return null;
         }
         boolean advised = NewBallRule.advises(innings, ball);
-        return new PlayControls.NewBall(ball.age(), advised ? "Your captain would take it now."
-                : "Your captain would keep the old one while it's working.", advised);
+        String advice = advised ? "Your captain would take it now."
+                : NewBallRule.waitsForLights(innings) ? "Your captain would wait for the lights to come on."
+                : "Your captain would keep the old one while it's working.";
+        return new PlayControls.NewBall(ball.age(), advice, advised);
     }
 
     /**
@@ -285,7 +289,7 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
      */
     InningsView withBalls(List<MatchState.Ball> replaced) {
         return new InningsView(matchId, battingTeam, bowlingTeam, runs, wickets, oversBowled, canDeclare, summary,
-                requiredRunRate, format, multiDay, day, nextBreak, playerBatting, striker, nonStriker, nextBowler,
+                requiredRunRate, format, multiDay, dayNight, day, nextBreak, playerBatting, striker, nonStriker, nextBowler,
                 defaultBowler, scorecard, thisOver, replaced, batterChoices, wicket, declareWarning, breakInPlay,
                 commentary, insight, controls, position, saveWarning, reviews, pitch, fieldControls, field, setting,
                 battingXi, bowlingXi, replacement, confidence, history);
@@ -293,7 +297,7 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
 
     InningsView withSaveWarning(String warning) {
         return new InningsView(matchId, battingTeam, bowlingTeam, runs, wickets, oversBowled, canDeclare, summary,
-                requiredRunRate, format, multiDay, day, nextBreak, playerBatting, striker, nonStriker, nextBowler,
+                requiredRunRate, format, multiDay, dayNight, day, nextBreak, playerBatting, striker, nonStriker, nextBowler,
                 defaultBowler, scorecard, thisOver, balls, batterChoices, wicket, declareWarning, breakInPlay, commentary,
                 insight, controls, position, warning, reviews, pitch, fieldControls, field, setting,
                 battingXi, bowlingXi, replacement, confidence, history);
@@ -406,7 +410,7 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
         int overNumber = earlier.size() + 1;
         End towards = End.of(earlier.size()).opposite();
         Player keeper = innings.getBowlingTeam().wicketkeeper();
-        Tally tally = new Tally();
+        Tally tally = new Tally(innings);
         earlier.forEach(o -> o.ballResults().forEach(tally::add));
         List<MatchState.Ball> replay = new ArrayList<>();
         int bowledBefore = earlier.stream().mapToInt(o -> o.ballResults().size()).sum();
@@ -540,6 +544,10 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
         private final Map<Player, Integer> scores = new HashMap<>();
         private final Map<Player, Integer> faced = new HashMap<>();
 
+        Tally(Innings innings) {
+            runs = innings.getOpeningPenalties();
+        }
+
         void add(BallResult ball) {
             runs += ball.runs();
             if (ball.wicket()) {
@@ -609,7 +617,8 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
 
     /**
      * @return e.g. {@code .} for a dot ball, {@code 4}, {@code W}, or for an extra the runs and its kind, e.g.
-     * {@code 1wd} or {@code 5nb}, as the runs alone would hide that the ball was bowled again or not off the bat
+     * {@code 1wd} or {@code 5nb}, or {@code 5p} for penalty runs, as the runs alone would hide that the ball was bowled
+     * again or not off the bat
      */
     static String symbol(BallResult ball) {
         if (ball.wicket()) {
@@ -618,6 +627,9 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
         }
         if (ball.extra() != null) {
             return ball.runs() + ball.extra().symbol();
+        }
+        if (ball.penaltyRuns() > 0) {
+            return ball.runs() + "p";
         }
         return ball.runs() == 0 ? "." : Integer.toString(ball.runs());
     }

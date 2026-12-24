@@ -115,6 +115,8 @@ class CareerPagesTest {
         assertTrue(tables.contains("<a href=\"/career/clubs/"), "the tables lead to the clubs' pages");
         assertTrue(get("/career/fixtures").contains("<a href=\"/career/clubs/"), "and the fixtures do");
         assertTrue(get("/career/fixtures?week=24").contains("Week 24"));
+        assertTrue(get("/career/fixtures?week=17").contains("Day-night, pink ball"), "the day-night round is marked");
+        assertFalse(get("/career/fixtures").contains("Day-night, pink ball"), "and no other week");
         assertTrue(get("/career/cup").contains("hasn't been drawn"));
         String womensCup = get("/career/cup?category=WOMEN");
         assertTrue(womensCup.contains("The Women&#39;s Cup") || womensCup.contains("The Women's Cup"), womensCup);
@@ -149,7 +151,7 @@ class CareerPagesTest {
         String season = get("/career/fixtures?club=mine");
         assertTrue(season.contains("href=\"/career/scorecard?fixtureId=" + id + "\""),
                 "the club's season has the result and its scorecard");
-        assertTrue(season.contains("Week 2."), "and the fixtures still to come");
+        assertTrue(season.contains("Week 2, April."), "and the fixtures still to come");
         assertTrue(season.contains("href=\"/career/fixtures\" id=\"back\""), "with a way back");
         assertTrue(get("/career/fixtures").contains("href=\"/career/fixtures?club=mine\""), "and a way there");
         assertTrue(simulated.contains("href=\"/career/scorecard?fixtureId=" + id + "\""), "the hub leads to its scorecard");

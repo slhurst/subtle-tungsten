@@ -58,5 +58,9 @@ class SeasonRolloverDeterminismTest {
     // which leaves more in the bank and so more in the boards' wage budgets
     // Repinned when the selectors began arranging the batting order by where batters prefer to bat
     // (SquadSelector.inTheirPlaces), which moves who scores the quick fixtures' runs and so who is worth what
-    private static final String PINNED_DIGEST = "1732 1574 283938369 212699200 40 16 4 {ONE=4, TWO=47, THREE=58, FOUR=15, NATIONAL_NORTH=45, NATIONAL_SOUTH=3}";
+    // Repinned when a fixture's month began to shape the weather its crowds go by, and the selectors to lean to seamers
+    // in spring and spinners late on (TimeOfYear)
+    // Repinned when the Championship was given a day-night round (DayNightRounds), whose crowds are bigger, which leaves
+    // more in the bank and so a little more in the boards' wage budgets
+    private static final String PINNED_DIGEST = "1731 1575 284819066 215453100 40 16 4 {ONE=4, TWO=47, THREE=58, FOUR=15, NATIONAL_NORTH=45, NATIONAL_SOUTH=3}";
 }

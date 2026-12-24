@@ -100,6 +100,19 @@ class DeclarationRuleTest {
     }
 
     @Test
+    void anEveningUnderTheLightsIsWorthDeclaringForOnLess() {
+        assertFalse(shouldDeclare(new Situation(1, 460, 460, 340, 0.25)));
+        assertTrue(shouldDeclare(new Situation(1, 460, 460, 340, 0.25, 6, 30)));
+        assertFalse(shouldDeclare(new Situation(1, 260, 260, 340, 0.25, 8, 30)), "there are runs to come");
+        assertTrue(shouldDeclare(new Situation(1, 260, 260, 340, 0.25, 9, 30)), "only the last pair is in");
+        assertTrue(shouldDeclare(new Situation(2, 500, 140, 340, 0.25, 5, 30)));
+        assertFalse(shouldDeclare(new Situation(2, 300, -20, 340, 0.25, 9, 30)), "behind, every run counts");
+        assertFalse(shouldDeclare(new Situation(3, 300, 410, 200, 0.55)));
+        assertTrue(shouldDeclare(new Situation(3, 300, 410, 200, 0.55, 5, 30)));
+        assertFalse(shouldDeclare(new Situation(4, 700, 300, 200, 0.55, 5, 30)));
+    }
+
+    @Test
     void aSideBehindNeverDeclares() {
         assertFalse(shouldDeclare(new Situation(3, 100, -50, 200, 0.55)));
     }

@@ -146,6 +146,39 @@ class RollerServiceTest extends MatchFixture {
         assertTrue(over.inningses().stream().skip(1).allMatch(i -> i.getRollings().getFirst().over() == 0));
     }
 
+    @Test
+    void aSideThatForfeitsDoesNotRollAndTheOneThatBatsDoes() {
+        long id = newMatch();
+        // Too few for the other side to enforce the follow-on once the user's forfeits
+        matchRepository.update(client, id, match -> match.withInnings(
+                InningsFixtures.innings(them, you, MatchType.TEST).runs(150).wickets(10).overs(150).build()));
+        assertNotNull(setup.rollerOffer(match(id)));
+        assertTrue(match(id).canForfeit(you), "both are offered on the same page");
+
+        setup.forfeit(client, id);
+
+        assertTrue(match(id).getLatestInnings().isForfeited());
+        assertEquals(List.of(), match(id).getLatestInnings().getRollings());
+        assertNull(setup.rollerOffer(match(id)), "the other side bats");
+        setup.startInnings(client, id, them.id(), you.id(), Roller.LIGHT);
+        assertEquals(List.of(new Rolled(0, 150, Roller.HEAVY)), match(id).getLatestInnings().getRollings(),
+                "the computer's own choice, not the one the user had made");
+    }
+
+    @Test
+    void aSideThatFollowsOnAfterForfeitingMayHaveARoller() {
+        long id = newMatch();
+        matchRepository.update(client, id, match -> match.withInnings(
+                InningsFixtures.innings(them, you, MatchType.TEST).runs(600).wickets(10).overs(150).build()));
+        setup.forfeit(client, id);
+        assertTrue(match(id).isFollowOnAvailable());
+        assertNotNull(setup.rollerOffer(match(id)));
+
+        setup.startInnings(client, id, you.id(), them.id(), Roller.LIGHT);
+
+        assertEquals(List.of(new Rolled(0, 150, Roller.LIGHT)), match(id).getLatestInnings().getRollings());
+    }
+
     private static String refusal(MatchService.Reply reply) {
         return assertInstanceOf(MatchService.Reply.Refused.class, reply).reason();
     }

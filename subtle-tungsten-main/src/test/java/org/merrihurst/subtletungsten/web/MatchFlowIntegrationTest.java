@@ -14,6 +14,7 @@ import org.merrihurst.subtletungsten.api.dto.toserver.MatchAction;
 import org.merrihurst.subtletungsten.api.dto.toserver.NextBatter;
 import org.merrihurst.subtletungsten.api.dto.toserver.NextOver;
 import org.merrihurst.subtletungsten.engine.RainForecast;
+import org.merrihurst.subtletungsten.engine.TimeOfYear;
 import org.merrihurst.subtletungsten.match.CoinToss;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.field.FieldPreset;
@@ -94,7 +95,7 @@ class MatchFlowIntegrationTest {
         RainForecast dry() {
             return new RainForecast() {
                 @Override
-                public MatchWeather addTo(MatchWeather weather, MatchType type, RandomGenerator random) {
+                public MatchWeather addTo(MatchWeather weather, MatchType type, TimeOfYear time, RandomGenerator random) {
                     return washout ? weather.withStoppages(List.of(
                             new Stoppage(Stoppage.Cause.RAIN, 0, type.getMaxOvers()))) : weather;
                 }
@@ -636,6 +637,7 @@ class MatchFlowIntegrationTest {
         Browser ivy = new Browser();
         ivy.get("/");
         String selection = ivy.post("/teams", "team1=1&team2=2&type=FOUR_DAY").body();
+        assertFalse(selection.contains("id=\"seasonReport\""), "a match outside a career has no time of year");
         assertTrue(selection.contains("id=\"pitchReport\">A ") && selection.contains("Expect "), selection);
         Matcher forecast = FORECAST.matcher(selection);
         assertTrue(forecast.find(), selection);
@@ -669,6 +671,25 @@ class MatchFlowIntegrationTest {
         assertTrue(match.contains("Two innings a side over 4 days of 96 overs, at Fenside"), match);
 
         assertEquals(400, una.post("/teams", "team1=1&team2=2&type=FOUR_DAY&ground=Lords").statusCode());
+    }
+
+    @Test
+    void aTestCanBeADayNightMatchAndSaysSo() throws Exception {
+        Browser gil = new Browser();
+        gil.get("/");
+        assertTrue(gil.get("/teams").body().contains("name=\"dayNight\""));
+        String selection = gil.post("/teams", "team1=1&team2=2&type=TEST&dayNight=true").body();
+        assertTrue(selection.contains("name=\"dayNight\" value=\"true\""), "the XI form sends it on");
+        assertTrue(selection.contains("a day-night match with a pink ball"), selection);
+
+        String match = gil.post("/selectXI", xiForm("TEST", picked(selection)) + "&dayNight=true" + token(selection))
+                .body();
+        assertTrue(match.contains("Test, day-night"), match);
+        assertTrue(match.contains("a day-night match with a pink ball"), match);
+
+        String t20 = gil.post("/teams", "team1=1&team2=2&type=TWENTY_OVER&dayNight=true").body();
+        assertFalse(t20.contains("name=\"dayNight\""), "it means nothing for a limited-overs match");
+        assertFalse(t20.contains("pink ball"), t20);
     }
 
     @Test

@@ -209,7 +209,8 @@ public final class FieldChooser {
             return innings.getMatchType().tempo() == MatchType.Tempo.TWENTY20 ? FieldPreset.STANDARD : attack;
         }
         if (multiDay && !spin && (ballAge < AttributeBasedBallCalculator.NEW_BALL_OVERS
-                || (stage.firstSession() && ballAge < MORNING_BALL_OVERS))) {
+                || ((stage.firstSession() || stage.weather().light().underLights())
+                && ballAge < MORNING_BALL_OVERS))) {
             return FieldPreset.ATTACKING;
         }
         if (!spin && bowling.speedAsMensInMph(stage.category()) >= TargetChooser.SHORT_BALL_MPH

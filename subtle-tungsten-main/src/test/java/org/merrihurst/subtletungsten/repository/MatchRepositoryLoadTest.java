@@ -177,13 +177,15 @@ class MatchRepositoryLoadTest {
     void aMatchSavedBeforeTheGroundWasIsLoaded() {
         StoredMatch current = row(3, null);
         String withoutGround = current.json()
-                .replaceFirst(",\"ground\":\\{[^}]*},\"category\":\"MEN\",\"reserves\":\\[]}$", "}")
-                .replace(",\"nerves\":{},\"knockRisk\":0.0,\"confidence\":{},\"history\":{\"byBatter\":{}}", "");
+                .replaceFirst(",\"ground\":\\{[^}]*},\"category\":\"MEN\",\"reserves\":\\[],\"dayNight\":false}$", "}")
+                .replace(",\"nerves\":{},\"knockRisk\":0.0,\"confidence\":{},\"history\":{\"byBatter\":{}}", "")
+                .replace(",\"badLight\":1.0", "");
         assertNotEquals(current.json(), withoutGround);
-        // Fourteen versions back, as nerves, the category, finer attributes, retirements, fumbles, confidence, captains, the
+        // Eighteen versions back, as nerves, the category, finer attributes, retirements, fumbles, confidence, captains, the
         // history between the players, the difficulty, the user's new balls, batting preferences, the bowlers'
-        // detail, their variations and then the rollers were saved after the ground
-        StoredMatch older = new StoredMatch(current.clientId(), 3, null, MatchMapper.FORMAT_VERSION - 14,
+        // detail, their variations, what happens to a tie, the bad light to expect, the
+        // umpires' rare calls, day-night matches and then the rollers were saved after the ground
+        StoredMatch older = new StoredMatch(current.clientId(), 3, null, MatchMapper.FORMAT_VERSION - 18,
                 withoutGround, current.inningses());
 
         MatchRepository repository = load(row(1, null), older);

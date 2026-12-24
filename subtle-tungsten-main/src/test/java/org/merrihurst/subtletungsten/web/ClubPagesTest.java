@@ -155,6 +155,7 @@ class ClubPagesTest {
                 "the sheet starts from the selectors' side");
         assertTrue(pick.contains("name=\"slot_") && pick.contains("id=\"playWithSide\"")
                 && pick.contains("id=\"simulateWithSide\""), "the sheet is filled in, to confirm or change");
+        assertTrue(pick.contains("id=\"seasonReport\">April is "), pick);
         assertTrue(pick.contains("id=\"pitchReport\">A ") && pick.contains("id=\"weatherReport\">Forecast: "),
                 "the pick is made knowing the pitch and the weather");
         assertTrue(pick.contains("title=\"Batting rating\"") && pick.contains("Career, ")

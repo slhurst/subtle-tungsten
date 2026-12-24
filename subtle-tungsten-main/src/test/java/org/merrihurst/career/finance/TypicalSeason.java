@@ -90,7 +90,7 @@ final class TypicalSeason {
     private static HostedDay day(CompetitionFormat format, int dayOfMatch, Support support, Ground ground,
                                RandomGenerator random) {
         MatchDay match = MatchDay.of(format, support, support, 0, ground.capacity())
-                .withFloodlights(ground.floodlights()).withDayOfMatch(dayOfMatch);
+                .withFloodlights(ground.floodlights() && !format.traits().multiDay()).withDayOfMatch(dayOfMatch);
         match = match.withTicketPrice(AttendanceModel.fairPrice(match));
         return new HostedDay(AttendanceModel.attendance(match, random).crowd(), match.ticketPrice(), false, format,
                 match.forecast());

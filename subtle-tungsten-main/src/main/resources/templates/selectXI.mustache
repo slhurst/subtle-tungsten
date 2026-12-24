@@ -16,6 +16,7 @@
         <input type="hidden" name="ground" value="{{groundKey}}">
         <input type="hidden" name="category" value="{{category}}">
         <input type="hidden" name="difficulty" value="{{difficulty}}">
+        {{#dayNight}}<input type="hidden" name="dayNight" value="true">{{/dayNight}}
         {{! Stops this form starting a second match if it's submitted again }}
         <input type="hidden" name="token" value="{{token}}">
         <div class="card mb-4">

@@ -85,6 +85,13 @@ public class CareerOccasions implements Occasions {
      */
     @Override
     public Occasion of(UUID clientId, Match match) {
+        if (match.isSuperOver()) {
+            return dressed(clientId, match).ofSuperOver();
+        }
+        return dressed(clientId, match);
+    }
+
+    private Occasion dressed(UUID clientId, Match match) {
         Optional<Career> career;
         try {
             career = careers.get(clientId);
@@ -106,11 +113,13 @@ public class CareerOccasions implements Occasions {
     }
 
     /**
-     * @return the occasion of the match if it's one of the career's fixtures being played, otherwise empty
+     * @return the occasion of the match if it's one of the career's fixtures being played, or a super over of one's,
+     * otherwise empty
      */
     public Optional<Occasion> of(Career career, Match match) {
+        long matchId = match.isSuperOver() ? match.superOver().matchId() : match.id();
         return career.own().stream()
-                .filter(own -> !own.isSimulated() && own.matchId() == match.id())
+                .filter(own -> !own.isSimulated() && own.matchId() == matchId)
                 .findFirst()
                 .flatMap(own -> career.competition().fixtures().stream()
                         .filter(fixture -> fixture.id() == own.fixtureId()).findFirst())

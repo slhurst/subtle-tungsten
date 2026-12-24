@@ -15,6 +15,7 @@ import org.merrihurst.subtletungsten.league.cricket.OwnMatches;
 import org.merrihurst.subtletungsten.match.MatchService;
 import org.merrihurst.subtletungsten.match.MatchSetup;
 import org.merrihurst.subtletungsten.model.Match;
+import org.merrihurst.subtletungsten.model.TieBreak;
 import org.merrihurst.subtletungsten.repository.CareerRepository.Change;
 import org.merrihurst.subtletungsten.repository.CareerRepository;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -140,8 +141,9 @@ public class CareerService {
      * @return whether the match is one the client's career is playing for them, which its pages lead back to
      */
     public boolean playsInCareer(UUID clientId, long matchId) {
+        long settled = settledBy(clientId, matchId);
         return career(clientId).stream().flatMap(c -> c.own().stream())
-                .anyMatch(o -> !o.isSimulated() && o.matchId() == matchId);
+                .anyMatch(o -> !o.isSimulated() && o.matchId() == settled);
     }
 
     /**
@@ -149,11 +151,19 @@ public class CareerService {
      * can decide a title, promotion or relegation. Empty if it isn't one of the career's matches being played
      */
     public Optional<String> matchContext(UUID clientId, long matchId) {
+        long settled = settledBy(clientId, matchId);
         return career(clientId).flatMap(career -> career.own().stream()
-                .filter(o -> !o.isSimulated() && o.matchId() == matchId).findFirst()
+                .filter(o -> !o.isSimulated() && o.matchId() == settled).findFirst()
                 .flatMap(own -> career.competition().fixtures().stream()
                         .filter(f -> f.id() == own.fixtureId()).findFirst())
                 .map(fixture -> context(career, fixture)));
+    }
+
+    /**
+     * @return the match a super over settles, which is the one the career knows, or the match itself if it isn't one
+     */
+    private long settledBy(UUID clientId, long matchId) {
+        return match(clientId, matchId).filter(Match::isSuperOver).map(m -> m.superOver().matchId()).orElse(matchId);
     }
 
     static String context(Career career, Fixture fixture) {
@@ -240,6 +250,12 @@ public class CareerService {
             // Before anyone can toss for it: the client isn't told of the match until this call, under the career's
             // lock, returns
             setup.setDifficulty(clientId, match.id(), identified.difficulty());
+            if (prepared.dayNight()) {
+                setup.makeDayNight(clientId, match.id());
+            }
+            if (prepared.fixture().isCup()) {
+                setup.setTieBreak(clientId, match.id(), TieBreak.Rule.MUST_BE_SETTLED);
+            }
             return Change.of(engine.linked(identified, prepared.link(), match.id()), match.id());
         });
         return started;
@@ -257,7 +273,8 @@ public class CareerService {
 
     /**
      * Has one of the user's fixtures this week played for them, instead of playing it, and carries on as Continue does,
-     * so that the hub shows how it went beside whatever comes next, with no step between.
+     * so that the hub shows how it went beside whatever comes next, with no step between. A match that is tied and only
+     * waits for its super over keeps its score, and just the super over is played for them.
      *
      * @return why the world stopped: one of the user's fixtures if another this week needs them, otherwise the next
      * thing Continue would stop at
@@ -265,8 +282,26 @@ public class CareerService {
     public Decision simulateOwn(UUID clientId, long fixtureId) {
         return careers.update(clientId, current -> {
             Career career = current.orElseThrow(() -> new IllegalStateException("There's no career"));
+            Optional<OwnFixture> tied = career.own().stream()
+                    .filter(o -> o.fixtureId() == fixtureId && superOverAwaited(clientId, o)).findFirst();
+            if (tied.isPresent()) {
+                setup.playSuperOversOut(clientId, tied.get().matchId());
+                return advance(clientId, career);
+            }
             return advance(clientId, engine.simulateOwn(career, fixtureId));
         });
+    }
+
+    /**
+     * @return whether one of the career's matches is tied and waits for its super over
+     */
+    public boolean superOverAwaited(UUID clientId, long matchId) {
+        return match(clientId, matchId).filter(Match::isComplete)
+                .map(match -> matches.superOvers(clientId, matchId).awaited()).orElse(false);
+    }
+
+    private boolean superOverAwaited(UUID clientId, OwnFixture own) {
+        return !own.isSimulated() && !own.awaitsReserveDay() && superOverAwaited(clientId, own.matchId());
     }
 
     public void apply(UUID clientId, int clubId) {
@@ -297,7 +332,7 @@ public class CareerService {
     }
 
     private UserEvents seen(UUID clientId) {
-        return own.seen(matchId -> match(clientId, matchId));
+        return own.seen(matchId -> match(clientId, matchId), match -> matches.superOvers(clientId, match.id()));
     }
 
     private Optional<Match> match(UUID clientId, long matchId) {

@@ -61,10 +61,11 @@ class ScorebookPropertiesTest {
         List<List<BallResult>> overs = overs(innings);
         List<BallResult> balls = overs.stream().flatMap(List::stream).toList();
         int ballsPerOver = innings.getMatchType().ballsPerOver();
-        assertEquals(balls.stream().mapToInt(BallResult::runs).sum(), innings.getRuns(), "runs");
+        int opening = innings.getOpeningPenalties();
+        assertEquals(opening + balls.stream().mapToInt(BallResult::runs).sum(), innings.getRuns(), "runs");
         assertEquals(balls.stream().filter(BallResult::wicket).count(), innings.getWickets(), "wickets");
         // What the innings keeps of its finished overs is what the engine reads in place of adding them up again
-        assertEquals(innings.getOvers().stream().flatMap(over -> over.ballResults().stream())
+        assertEquals(opening + innings.getOvers().stream().flatMap(over -> over.ballResults().stream())
                 .mapToInt(BallResult::runs).sum(), innings.getRunsInFinishedOvers(), "runs in finished overs");
         assertTrue(innings.getWickets() <= 10, () -> innings.getWickets() + " wickets");
         assertEquals(balls.size(), innings.ballsBowled(innings.getPartOver()));
@@ -84,7 +85,8 @@ class ScorebookPropertiesTest {
                     "bowled two overs running");
         }
         Integer target = innings.getRunsToWin();
-        if (target != null && innings.getRuns() >= target) {
+        // Penalty runs alone can pass a tiny target, and then the first ball ends it
+        if (target != null && innings.getRuns() >= target && !balls.isEmpty()) {
             assertEquals(InningsStatus.COMPLETE, innings.getStatus(), "the chase has been won");
         }
     }
@@ -161,7 +163,8 @@ class ScorebookPropertiesTest {
         int unchargedToBowlers = balls.stream()
                 .filter(b -> b.extra() == Extra.BYE || b.extra() == Extra.LEG_BYE)
                 .mapToInt(BallResult::runs).sum();
-        assertEquals(innings.getRuns() - unchargedToBowlers,
+        int penalties = innings.getOpeningPenalties() + balls.stream().mapToInt(BallResult::penaltyRuns).sum();
+        assertEquals(innings.getRuns() - unchargedToBowlers - penalties,
                 card.bowlers().stream().mapToInt(Scorecard.Bowler::runs).sum(), "the bowling figures add up");
         assertEquals(balls.stream().filter(b -> b.wicket() && b.wicketType().bowlerCredit).count(),
                 card.bowlers().stream().mapToInt(Scorecard.Bowler::wickets).sum(), "bowlers' wickets");
@@ -176,6 +179,14 @@ class ScorebookPropertiesTest {
     }
 
     private static void checkMatch(Match match) {
+        for (int i = 0; i < match.inningses().size(); i++) {
+            Innings innings = match.inningses().get(i);
+            // Every penalty run given to the side in the field opens its first innings, and no other
+            int given = i != 1 ? 0 : overs(match.inningses().getFirst()).stream().flatMap(List::stream)
+                    .filter(b -> b.rareCall() != null).mapToInt(b -> b.rareCall().toFieldingSide()).sum();
+            assertEquals(given, innings.getOpeningPenalties(), "penalty runs opening innings " + i);
+            assertEquals(innings.isForfeited(), Scorecard.of(innings).forfeited());
+        }
         int runs = match.inningses().stream().mapToInt(Innings::getRuns).sum();
         assertEquals(runs, match.runsFor(match.playerTeam()) + match.runsFor(match.opposingTeam()));
         assertTrue(match.inningses().size() <= 2 * match.type().getMaxInningsesPerTeam());

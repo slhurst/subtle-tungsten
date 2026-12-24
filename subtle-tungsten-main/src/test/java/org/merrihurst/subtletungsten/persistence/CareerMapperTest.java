@@ -439,7 +439,7 @@ class CareerMapperTest {
         Career career = Worlds.founded();
         StoredSnapshot saved = CareerMapper.encode(career);
 
-        assertTrue(json(saved).contains("\"extensions\":{\"groundstaff\":{\"people\":["), "saved by its key");
+        assertTrue(json(saved).contains("\"groundstaff\":{\"people\":["), "saved by its key");
         assertEquals(career.extension(Groundstaff.EXTENSION),
                 CareerMapper.decode(saved).extension(Groundstaff.EXTENSION));
     }
@@ -456,8 +456,8 @@ class CareerMapperTest {
     @Test
     void aFeatureSavedInAShapeItCantHaveIsRefused() throws Exception {
         String json = json(CareerMapper.encode(Worlds.founded()));
-        String damaged = json.replace("\"extensions\":{\"groundstaff\":{\"people\":[",
-                "\"extensions\":{\"groundstaff\":{\"people\":7,\"was\":[");
+        String damaged = json.replace("\"groundstaff\":{\"people\":[",
+                "\"groundstaff\":{\"people\":7,\"was\":[");
         assertNotEquals(json, damaged);
         assertThrows(CareerStoreException.class, () -> CareerMapper.decode(new StoredSnapshot(2027, 0, true,
                 CareerMapper.FORMAT_VERSION, gzip(damaged))));

@@ -49,6 +49,14 @@ public record BallCondition(String name, String detail) {
      * @param ageInPlay how many overs old the ball plays as
      */
     public static BallCondition of(MatchType type, int age, int earlierBalls, int ageInPlay) {
+        return of(type, age, earlierBalls, ageInPlay, false);
+    }
+
+    /**
+     * Like {@link #of(MatchType, int, int, int)}, for a ball that may be a day-night match's {@link PinkBall}, which
+     * hardly reverses however old it gets.
+     */
+    public static BallCondition of(MatchType type, int age, int earlierBalls, int ageInPlay, boolean pink) {
         String name;
         String effect;
         if (ageInPlay < NEW_BALL_OVERS) {
@@ -64,6 +72,9 @@ public record BallCondition(String name, String detail) {
         } else if (ageInPlay <= REVERSE_SWING_FROM) {
             name = "Soft ball";
             effect = "The easiest time to bat against the seamers.";
+        } else if (pink) {
+            name = "Old pink ball";
+            effect = "Soft, and its lacquer keeps it from reversing much.";
         } else if (ageInPlay < REVERSE_SWING_FROM + REVERSE_SWING_BUILDS_OVER) {
             name = "Starting to reverse";
             effect = "Soft, but beginning to reverse swing for the quicker bowlers.";

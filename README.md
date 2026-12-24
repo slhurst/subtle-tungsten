@@ -168,6 +168,7 @@ browser:
 | `from=3,1.1,8.2&at=0,0.8,8.9&fov=30` | Films everything from a camera placed anywhere, in metres |
 | `stroke=PULL` | Has the striker play that stroke, whatever the ball |
 | `reach=1.7` | Has the slip catch taken that far from the catcher, which makes it a dive |
+| `ball=pink` | A day-night match's pink ball |
 | `salute=1` | Has the striker raise the bat after a six, which is the easiest place to look at the bat |
 | `played=1` | Plays the moment through, then shows its last frame and how it ended |
 | `script=/some.json` | Plays a `MomentScript` fetched from there instead of a made-up one |
@@ -459,6 +460,10 @@ innings page's conditions say what it's doing now.
 - **Dew.** Some limited-overs matches are played into the night: 40% of T20s and 30% of 50-over matches get dew under
   the lights, and a Test never does. It settles for the second innings, and the wet ball is hard to grip: spinners lose
   8 rating points and seamers 4, so a side chasing in the dew scores about 5% more.
+- **The time of year.** In a career the chances above are a whole season's average. April is cloudier and wetter with
+  green pitches, July clear and dry with roads, and by September the squares are worn and turn, while the light goes
+  early (`docs/time-of-year.md`). The selectors lean to seamers in spring and spinners late on, and the team sheet
+  says what the month usually brings.
 
 The computer's captain bowls first on winning the toss when dew is forecast, on a green seamer, or on a balanced pitch
 under an overcast first day. Otherwise it bats, in a T20 too: it used to chase in every T20, as real captains like to,
@@ -471,6 +476,15 @@ match, so it's played in any dew that was forecast for it (`Match.weatherAfterPl
 Cloudy with no dew is the neutral weather, which plays exactly as matches did before the weather counted; matches saved
 before then load in it. The batch simulator plays every innings in it too, as it plays them on a midway pitch, so its
 results don't change. `AttributeBasedBallCalculator` has the numbers; the other calculators ignore the weather.
+
+### Day-night matches
+
+A Test or a four-day match can be a day-night one, ticked on the teams form. It starts in the afternoon, breaks for
+dinner and tea, and ends under floodlights with a pink ball, which swings and seams more from twilight on, most of all
+when it's new. It seldom reverses and gives spinners a little less. Bad light never stops play, though rain does. The
+computer's captain keeps a new ball for the lights, declares to bowl under them and sends in a nightwatchman earlier. In
+a career, one round of the County Championship a season is day-night at the grounds with floodlights, which draws bigger
+crowds. `docs/day-night.md` has the design.
 
 ### Rain and bad light
 

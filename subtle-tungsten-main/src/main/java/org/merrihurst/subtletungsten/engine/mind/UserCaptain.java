@@ -35,6 +35,7 @@ import java.util.function.Function;
  *     <li>{@link #review} asks the user whenever the side has a review left, so the over stops with
  *     {@code OverOutcome.NeedsReview}. With none left it declines there and then.</li>
  *     <li>{@link #declare(Match, Team)} never declares: the user declares when they choose.</li>
+ *     <li>{@link #forfeits} never forfeits an innings, which the user does when they choose.</li>
  *     <li>{@link #takeNewBall} keeps the old ball until the user takes a new one, which the innings keeps.</li>
  *     <li>{@link #chooseRoller} is advice, and what happens if the user plays on without choosing one.</li>
  * </ul>

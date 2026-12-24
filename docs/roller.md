@@ -44,6 +44,13 @@ The user's own choice comes in two places, neither of which stops play:
 Playing on without choosing uses the advice (`Captain.rollIfDue`), so auto-play and playing a match out never wait for
 it. The bowling side is told what the other captain used as it's chosen, at the end of the day before.
 
+A side that forfeits an innings doesn't roll for it, and the choice then belongs to whichever side bats next. A super over
+has no roller, as only matches with days do. A day-night match is rolled before each day's play too, in the afternoon.
+
+The time of year needs no rule of its own. It makes green seamers likelier in April and dustbowls in September
+(`time-of-year.md`), and the choice and the harm go by the type, its cracks and how far the match has gone: a green pitch is
+left alone early on, and a cracked one gets the light roller while the side may have to bat on it again.
+
 ## How it's kept
 
 The choices can't be worked out from the balls, so each `Innings` keeps them (`Rolled`: the innings' overs, the match's
@@ -83,7 +90,7 @@ enough that some of the difference is chance.
 
 ## Decisions
 
-- **No stop for the user.** Stopping auto-play every morning for a small choice would be a nuisance, so it's offered where
+- **No stop for the user.** Stopping auto-play before each day for a small choice would be a nuisance, so it's offered where
   the user already is, with a default.
 - **Modest harm.** A heavy roller on a badly cracked pitch at the very end of a match costs about 4 rating points against
   seamers for good. It shouldn't decide matches.

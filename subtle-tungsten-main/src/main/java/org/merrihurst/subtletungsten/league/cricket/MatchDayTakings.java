@@ -24,6 +24,8 @@ import org.merrihurst.career.model.FixtureResult;
 import org.merrihurst.career.versus.Sides;
 import org.merrihurst.career.world.ClubDirectory;
 import org.merrihurst.career.world.ClubIds;
+import org.merrihurst.subtletungsten.engine.Groundkeeping;
+import org.merrihurst.subtletungsten.engine.TimeOfYear;
 import org.merrihurst.subtletungsten.league.cricket.SeasonDays;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.MatchWeather;
@@ -193,7 +195,7 @@ public final class MatchDayTakings implements IncomeSource {
                 .withRivalry(clubs.rivalry(home, away))
                 .withDay(day, holiday)
                 .withDayOfMatch(d)
-                .withFloodlights(lit && matchDays.evening())
+                .withFloodlights(lit && matchDays.evening() || DayNightRounds.isDayNight(career, fixture))
                 .withWeather(Sky.valueOf(forecast.skyOn(d + 1).name()), washedOut ? 0.9 : rainShare(forecast, type, d), washedOut);
         return fixture.isCup() ? matchDay.asCupTie(neutral) : matchDay;
     }
@@ -232,7 +234,8 @@ public final class MatchDayTakings implements IncomeSource {
         int capacity = capacity(clubs, fixture);
         // The weather the fixture is played in, which the forecast the public went on
         MatchType type = FixtureSetup.matchType(fixture.format());
-        MatchWeather forecast = simulator.weatherOf(type, FixtureSimulator.seedFor(career.seed(), fixture.id()));
+        MatchWeather forecast = simulator.weatherOf(type, Groundkeeping.STANDARD,
+                TimeOfYear.ofWeek(fixture.week()), FixtureSimulator.seedFor(career.seed(), fixture.id()));
         long gate = 0;
         double fillTotal = 0;
         long crowdTotal = 0;

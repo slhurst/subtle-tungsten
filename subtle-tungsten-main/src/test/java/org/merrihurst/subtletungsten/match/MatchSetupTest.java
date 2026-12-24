@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.match;
 import java.util.random.RandomGenerator;
 import org.merrihurst.career.model.Category;
 import org.merrihurst.subtletungsten.engine.RainForecast;
+import org.merrihurst.subtletungsten.engine.TimeOfYear;
 import org.merrihurst.subtletungsten.engine.mind.Captain;
 import org.merrihurst.subtletungsten.engine.mind.RulebookCaptain;
 import org.merrihurst.subtletungsten.model.Stoppage;
@@ -202,6 +203,26 @@ class MatchSetupTest extends MatchFixture {
         assertEquals(started, setup.createMatch(client, form, you, usurper, MatchType.TEST), "the opposition's id");
         assertEquals(started, setup.createMatch(client, form, otherPlayer, them, MatchType.TEST), "your side's id");
         assertEquals(1, service.matches(client).size());
+    }
+
+    @Test
+    void aFormCanStartADayNightMatchAndChangeItsMindUntilTheToss() {
+        UUID form = UUID.randomUUID();
+        Match pink = setup.createMatch(client, form, you, them, MatchType.TEST, ROAD_GROUND.underLights());
+        assertTrue(pink.dayNight());
+        assertEquals(pink, setup.createMatch(client, form, you, them, MatchType.TEST, ROAD_GROUND.underLights()),
+                "sent twice, it's the same match");
+        assertFalse(MatchSetup.sameFixture(pink, you, them, MatchType.TEST, ROAD_GROUND));
+
+        Match byDay = setup.createMatch(client, form, you, them, MatchType.TEST, ROAD_GROUND);
+        assertFalse(byDay.dayNight());
+        assertEquals(setup.conditions(form, MatchType.TEST, ROAD_GROUND).weather(), byDay.weather(),
+                "with the bad light an ordinary match has");
+        assertEquals(1, byDay.weather().badLight());
+        assertTrue(setup.createMatch(client, null, you, them, MatchType.TEST, Venue.NEUTRAL.underLights()).dayNight());
+
+        setup.toss(client, pink.id(), Toss.Coin.HEADS);
+        assertFalse(setup.makeDayNight(client, pink.id()).dayNight(), "it's settled by the toss");
     }
 
     @Test
@@ -500,7 +521,7 @@ class MatchSetupTest extends MatchFixture {
         Stoppage delay = new Stoppage(Stoppage.Cause.RAIN, 0, 3);
         RainForecast wet = new RainForecast() {
             @Override
-            public MatchWeather addTo(MatchWeather weather, MatchType type, RandomGenerator random) {
+            public MatchWeather addTo(MatchWeather weather, MatchType type, TimeOfYear time, RandomGenerator random) {
                 return weather.withStoppages(List.of(delay));
             }
         };
@@ -538,5 +559,88 @@ class MatchSetupTest extends MatchFixture {
         Workload workload = Workload.of(service.match(client, id));
         assertEquals(30.0, workload.tiredness(them.players().get(1), List.of()).workload());
         assertEquals(0, workload.tiredness(them.players().get(2), List.of()).workload(), "the rest start fresh");
+    }
+
+    @Test
+    void theUserForfeitsAnInningsOnce() {
+        long id = afterFirstInningses(you, 300, 250);
+
+        assertTrue(setup.forfeit(client, id).getLatestInnings().isForfeited());
+        Match again = setup.forfeit(client, id);
+
+        assertEquals(3, again.inningses().size(), "posting it again changes nothing");
+        setup.startInnings(client, id, them.id(), you.id());
+        assertEquals(51, matchRepository.getMatch(client, id).getLatestInnings().getRunsToWin());
+    }
+
+    @Test
+    void anInningsThatSetsNothingUpCantBeForfeited() {
+        long id = afterFirstInningses(you, 200, 250);
+        assertEquals(MatchService.RequestRefused.Reason.CONFLICT, refusedToStart(() -> setup.forfeit(client, id)));
+        assertEquals(MatchService.RequestRefused.Reason.CONFLICT,
+                refusedToStart(() -> setup.forfeit(client, newMatch())));
+    }
+
+    @Test
+    void aSideThatForfeitedItsFirstInningsCanFollowOn() {
+        long id = newMatch();
+        matchRepository.update(client, id, match -> match.withInnings(
+                InningsFixtures.innings(them, you, MatchType.TEST).runs(600).wickets(10).build()));
+        setup.forfeit(client, id);
+
+        assertNotNull(setup.startInnings(client, id, you.id(), them.id()));
+
+        assertEquals(3, matchRepository.getMatch(client, id).inningses().size());
+        assertEquals(you, latestBattingTeam(id));
+    }
+
+    @Test
+    void theOppositionForfeitsWhenItsLeadIsEnoughForTheTimeLeft() {
+        long id = matchRepository.createMatch(client, you, them, MatchType.TEST, MatchWeather.NEUTRAL.withStoppages(
+                List.of(new Stoppage(Stoppage.Cause.RAIN, 100, 215)))).id();
+        setup.toss(client, id, landing);
+        matchRepository.update(client, id, match -> match
+                .withInnings(InningsFixtures.innings(them, you, MatchType.TEST).runs(449).wickets(10).overs(100).build())
+                .withInnings(InningsFixtures.innings(you, them, MatchType.TEST).runs(300).wickets(10).overs(100)
+                        .build()));
+        assertEquals(them, matchRepository.getMatch(client, id).nextBattingTeam());
+        InningsView view = setup.startInnings(client, id, them.id(), you.id());
+        Match match = matchRepository.getMatch(client, id);
+
+        assertNull(view, "there's no innings to play");
+        assertTrue(match.getLatestInnings().isForfeited());
+        assertNull(setup.startInnings(client, id, them.id(), you.id()), "asking again changes nothing");
+        assertEquals(3, matchRepository.getMatch(client, id).inningses().size());
+    }
+
+    @Test
+    void theOppositionMayBatAgainAfterTheUsersSideForfeitsItsFirstInnings() {
+        long id = newMatch();
+        matchRepository.update(client, id, match -> match.withInnings(
+                InningsFixtures.innings(them, you, MatchType.TEST).runs(200).wickets(10).build()));
+        Match forfeited = setup.forfeit(client, id);
+        assertTrue(forfeited.isFollowOnAvailable());
+        FollowOn choice = service.followOn(forfeited).orElseThrow();
+        assertFalse(choice.usersChoice());
+
+        Team next = choice.batsNext();
+        assertNotNull(setup.startInnings(client, id, next.id(), next.equals(you) ? them.id() : you.id()));
+
+        assertEquals(next, latestBattingTeam(id));
+    }
+
+    @Test
+    void aMatchWithAForfeitedInningsIsPlayedOutToItsResult() {
+        long id = newMatch();
+        matchRepository.update(client, id, match -> match.withInnings(
+                InningsFixtures.innings(them, you, MatchType.TEST).runs(600).wickets(10).build()));
+        setup.forfeit(client, id);
+        ballCalculator = d -> new BallResult(0, true, d.batter(), WicketType.BOWLED);
+
+        Match over = setup.playOut(client, id);
+
+        assertEquals(List.of(them, you, you), over.inningses().stream().map(i -> i.getBattingTeam()).toList());
+        assertEquals(them, over.result().winner());
+        assertTrue(over.result().margin().contains("an innings and 600"), over.result().margin());
     }
 }
