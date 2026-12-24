@@ -137,6 +137,7 @@ public final class MatchMapper {
      */
     static final int WITHOUT_SHOT_KINDS = 29;
 
+    /**
      * The version before super overs could be played, whose matches are read as ones whose ties stand, so one tied then
      * is settled as it would have been.
      */
