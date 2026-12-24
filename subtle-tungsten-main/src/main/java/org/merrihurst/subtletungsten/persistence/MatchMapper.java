@@ -117,15 +117,11 @@ public final class MatchMapper {
 
     /**
      * The version of the format that's written, to be stored alongside the JSON. It, {@link #WITHOUT_SHOT_KINDS},
-     * {@link #WITHOUT_VARIATIONS},
-     * {@link #WITHOUT_BOWLING_DETAIL},
-     * {@link #WITHOUT_PREFERENCES},
-     * {@link #WITHOUT_NEW_BALLS},
-     * {@link #WITHOUT_DIFFICULTY}, {@link #WITHOUT_HISTORY}, {@link #WITHOUT_CAPTAINS},
-     * {@link #WITHOUT_CONFIDENCE},
-     * {@link #WITHOUT_FUMBLES}, {@link #WITHOUT_RETIREMENTS}, {@link #WITHOUT_FINER}, {@link #WITHOUT_CATEGORY},
-     * {@link #WITHOUT_NERVES} and {@link #WITHOUT_GROUND} are the only versions read: a match saved in any other is
-     * refused.
+     * {@link #WITHOUT_VARIATIONS}, {@link #WITHOUT_BOWLING_DETAIL}, {@link #WITHOUT_PREFERENCES},
+     * {@link #WITHOUT_NEW_BALLS}, {@link #WITHOUT_DIFFICULTY}, {@link #WITHOUT_HISTORY}, {@link #WITHOUT_CAPTAINS},
+     * {@link #WITHOUT_CONFIDENCE}, {@link #WITHOUT_FUMBLES}, {@link #WITHOUT_RETIREMENTS}, {@link #WITHOUT_FINER},
+     * {@link #WITHOUT_CATEGORY}, {@link #WITHOUT_NERVES} and {@link #WITHOUT_GROUND} are the only versions read: a
+     * match saved in any other is refused.
      */
     public static final int FORMAT_VERSION = 29;
 

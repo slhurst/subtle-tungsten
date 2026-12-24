@@ -132,7 +132,7 @@ final class DevMomentBalls {
         kinds.put("finalWicket", s -> new Made(s.ball(0, WicketType.CAUGHT, s.at(Position.COVER),
                 new Shot(Position.COVER.angle() + 1, 38, true, Position.COVER)), Moment.Celebration.FIELDING_WIN,
                 null));
-        kinds.put("ramp", s -> new Made(s.ball(4, null, null, new Shot(-148, 100, true, null, ShotKind.RAMP))));
+        kinds.put("ramp", s -> new Made(s.ball(4, null, null, new Shot(140, 100, true, null, ShotKind.RAMP))));
         kinds.put("reverseSweep", s -> new Made(s.ball(4, null, null,
                 new Shot(118, 100, false, null, ShotKind.REVERSE_SWEEP))));
         kinds.put("switchHit", s -> new Made(s.ball(6, null, null,
