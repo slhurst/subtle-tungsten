@@ -9,7 +9,8 @@ do: most still enforce it in a four-day match, where time is short, and about ha
 Time comes first. The rule works out the overs left over if the side bats until `DeclarationRule` would have it declare
 (at 3.7 runs an over), then bowls the other side out (90 overs, fewer for a strong attack and more for a weak one).
 With fewer than 15 to spare it always enforces. The time left allows for what the forecast's skies usually cost
-(`RainForecast.expectedLoss`), but never for the stoppages drawn, which nobody in the match knows of.
+(`RainForecast.expectedLoss`), with the bad light its time of year brings in a career, but never for the stoppages
+drawn, which nobody in the match knows of.
 
 With time in hand it adds up what's left to weigh, and enforces if the sum isn't negative:
 

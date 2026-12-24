@@ -29,6 +29,11 @@ ball calculator profiles.
   `model.DayNight` is its clock (the light reaches the engine as `Weather.light`), `engine.ball.PinkBall` what the ball
   does and `engine.UnderLights` how captains play round it; none says anything of another match, which plays exactly as
   before. A career's are `league.cricket.DayNightRounds` (a slot). `docs/day-night.md` has the design.
+- A tied match's super over is a `Match` of its own (`MatchType.SUPER_OVER`, which `MatchType.values()` leaves out,
+  and `Match.superOver()`), so nothing in it counts towards the match it settles. `model.SuperOvers` puts the two together, and `Match.battingSide` and
+  `Match.keepingToItsRules` hold it to three batters and a new bowler wherever an innings is started, restored or
+  copied. Ties the user didn't play are still settled by `league.cricket.TieBreaker`. `docs/super-overs.md` has the
+  design.
 - A bowling side's field is nine `model.field.Position`s, relative to the batter (`Field`, `FieldPreset`,
   `FieldRestrictions`). `model.field.Position` isn't `api.dto.Position`. `docs/field-settings.md` has the design.
 - `model.RainRule` revises a rain-hit limited-overs target, DLS-style, with constants fitted to this engine by
@@ -63,12 +68,21 @@ ball calculator profiles.
   `BowlingAttributes` reads only for the kind of bowler it belongs to; `engine.ball.BowlerCraft` is what each does.
   A bowler with none, as every static side's and every one in a save from before, plays exactly as before.
   `docs/player-attributes.md` has the design.
+- What kind of ball a bowler bowls (`model.pitch.Variation`, on the ball's `Trajectory`: a googly, an arm ball, a slower
+  ball) is part of their plan, by `VariationChooser`; `VariationReader` says how likely the batter is to pick it, and
+  `engine.ball.VariationOdds` is all it does to the odds beyond its movement. It must help neither side on average
+  (`VariationBalanceTest`). `docs/bowling-variations.md` has the design.
 - `career.model.Difficulty` (on `Match` and `Career`) makes the computer's captain miss more of those calls, or none, and
   computer clubs judge players worse or better (`MarketJudgement`). It never touches the odds, and `NORMAL` must play
   exactly as before. `docs/difficulty.md` has the design.
 - A career remembers who has got whom out in the user's side's matches (`league.cricket.records.Matchups`), which a match
   is given as `MatchFitness.history`: the bowler chooser (through `MatchStage`) and a bowler's mind go by it, and no
   ball's odds do. `docs/head-to-head.md` has the design.
+- `engine.RareLaws` calls short runs and penalty runs (`BallResult.rareCall`), and a side may forfeit an innings, which is a
+  declaration before a ball is bowled (`Innings.isForfeited`, `Match.canForfeit`, `ForfeitureRule`). A side given penalty
+  runs before it bats opens its innings with them, so a total added up from the balls starts at
+  `Innings.getOpeningPenalties`, and a new innings of a match needs `Innings.comingAfter`. `docs/rare-laws.md` has the
+  design.
 - `engine.moment` decides which balls are worth stopping for: `MomentRule` gives each ball of an innings a
   `Moment` (kind and weight) or none, from the scorecard alone, and `MomentThreshold` is the user's setting its
   weights are tuned against. `InningsView` puts it on each `MatchState.Ball`, and `atmosphere.js` takes the flourish
@@ -143,6 +157,10 @@ ball calculator profiles.
   they confirm on its team sheet, which starts from the selectors' side or their last side in the format
   (`SquadDesk.sheet`, `Desk.lastSides`; `docs/league.md`, "The user's team sheet"). The user's club's choices go through `choices.ClubChoices` (`UserClubChoices`, falling back to `ComputerChoices`), and `Career.userClubs()` is the set of clubs the computer's market and renewals
   leave alone because the user does their own business. Careers are saved by `CareerRepository` and `SqliteCareerStore`.
+- A career fixture's week gives it a time of year (`engine.TimeOfYear`, `docs/time-of-year.md`), a table of each month's
+  chances that the weather and pitch draws are compared with; the draws themselves don't move, and the months average to
+  the usual chances, so a change to one month needs another to balance it. The selectors lean by it too. A match outside
+  a career has `UNKNOWN`, which must play exactly as before.
 - Every men's league club has a 2nd XI (`league.cricket.seconds`, `docs/second-eleven.md`): picked each week from the
   squad's players the first team didn't use and the academy's youngsters, playing one-day matches in its first team's
   division, by `SecondElevenWeek` (a weekly step that plays them with the week's own fixture player,
@@ -249,6 +267,8 @@ ball calculator profiles.
     (`Fumbling.forMatch`), so the simulator and a career's fixture fumble alike. The neutral mode plays with the
     fielders, keeper and umpire as calibrated (`InTheField.AS_CALIBRATED`), which draws nothing more and changes no
     chance; a test's `OverCalculator` never fumbles unless it's given a `Fumbling`.
+  - Short runs and penalty runs come from `RareLaws`, seeded from the match's seed alone as `Fumbling` is. The batch
+    simulator has none in either mode.
   - Minds (`engine.mind`) never draw from the ball calculator's stream. A mind that needs chance gets its own
     generator, split from the form's like `Fielding`'s.
 - **Simulating fast.** The app works out the pitch's wear, the minds and the bowlers' tiredness from the whole match

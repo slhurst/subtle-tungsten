@@ -8,6 +8,8 @@ import org.merrihurst.subtletungsten.model.BreakInPlay;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchResult;
 import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.SuperOvers;
+import org.merrihurst.subtletungsten.model.TieBreak;
 import org.merrihurst.subtletungsten.model.Toss;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Squad;
@@ -45,10 +47,10 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 @RestController
 public class MainController {
@@ -99,11 +101,13 @@ public class MainController {
         UUID clientId = clientSession.clientId(request, response);
         matchService.matches(clientId).forEach(m -> matchService.retryFailedSave(clientId, m.id()));
         // Newest first, as that's the one most likely to be wanted
-        Map<Boolean, List<MatchDto>> matches = matchService.matches(clientId).stream()
-                .sorted(Comparator.comparingLong(Match::id).reversed())
-                .map(m -> MatchDto.fromMatch(clientId, m))
+        List<Match> all = matchService.matches(clientId).stream()
+                .sorted(Comparator.comparingLong(Match::id).reversed()).toList();
+        // A super over is listed as the match it settles, which leads to it while there's one to play
+        Map<Boolean, List<MatchDto>> matches = all.stream().filter(m -> !m.isSuperOver())
+                .map(m -> MatchDto.fromMatch(clientId, SuperOvers.of(m, all)))
                 .collect(Collectors.partitioningBy(m -> m.complete));
-        List<Unsaved> unsaved = Stream.concat(matches.get(false).stream(), matches.get(true).stream())
+        List<Unsaved> unsaved = all.stream().map(m -> MatchDto.fromMatch(clientId, m))
                 .map(m -> unsaved(m, matchService.saveWarning(clientId, m.matchId)))
                 .filter(Objects::nonNull)
                 .toList();
@@ -201,6 +205,7 @@ public class MainController {
         Team oppositionTeam = oppositionSquad.defaultTeam();
         Match match = matchSetup.createMatch(clientId, token, playerTeam, oppositionTeam, type, fixture.venue(),
                 fixture.category());
+        matchSetup.setTieBreak(clientId, match.id(), TieBreak.Rule.MAY_BE_SETTLED);
         match = matchSetup.setDifficulty(clientId, match.id(), fixture.difficulty());
         // A match that has been tossed for keeps its teams, so the page says if they aren't the ones just submitted
         String kept = MatchSetup.sameFixture(match, playerTeam, oppositionTeam, type, fixture.venue(),
@@ -225,6 +230,18 @@ public class MainController {
             return PageModel.view("innings", InningsPage.of(inPlay, elsewhere), model);
         }
         Match match = refusalAsHttpError(() -> matchService.match(clientId, matchId));
+        if (match.isSuperOver() && match.inningses().isEmpty()) {
+            matchService.retryFailedSave(clientId, matchId);
+            return PageModel.view("superOver", SuperOverPage.of(match, List.of(), null,
+                    matchService.saveWarning(clientId, matchId)), model);
+        }
+        Optional<Match> superOver = match.isSuperOver() || !match.isComplete() ? Optional.empty()
+                : matchService.superOvers(clientId, matchId).underWay();
+        if (superOver.isPresent()) {
+            // Whatever leads to the tied match, such as the career's hub, carries on with what settles it
+            model.clear();
+            return new ModelAndView("redirect:/match?matchId=" + superOver.get().id());
+        }
         if (match.inningses().isEmpty()) {
             matchService.retryFailedSave(clientId, matchId);
             return PageModel.view("newMatch", TossPage.of(match, kept, matchService.saveWarning(clientId, matchId),
@@ -380,8 +397,29 @@ public class MainController {
     public ModelAndView startInnings(@ModelAttribute StartInningsForm form, HttpServletRequest request,
                                      HttpServletResponse response, Map<String, Object> model) {
         UUID clientId = clientSession.clientId(request, response);
-        return PageModel.view("innings", InningsPage.of(refusalAsHttpError(() -> matchSetup.startInnings(clientId,
-                form.matchId(), form.battingTeamId(), form.bowlingTeamId())), false), model);
+        InningsView view = refusalAsHttpError(() -> matchSetup.startInnings(clientId, form.matchId(),
+                form.battingTeamId(), form.bowlingTeamId()));
+        // The opposition's captain gave the innings up, so there's nothing to play before the next one
+        return view == null ? afterInningsByAddress(form.matchId(), model)
+                : PageModel.view("innings", InningsPage.of(view, false), model);
+    }
+
+    /**
+     * Forfeits the user's side's next innings, and sends the browser back to the page between innings by address, so
+     * that refreshing it doesn't post this again.
+     */
+    @PostMapping("/forfeitInnings")
+    public ModelAndView forfeitInnings(@ModelAttribute MatchIdForm form, HttpServletRequest request,
+                                       HttpServletResponse response, Map<String, Object> model) {
+        UUID clientId = clientSession.clientId(request, response);
+        refusalAsHttpError(() -> matchSetup.forfeit(clientId, form.matchId()));
+        return afterInningsByAddress(form.matchId(), model);
+    }
+
+    private static ModelAndView afterInningsByAddress(long matchId, Map<String, Object> model) {
+        // Emptied so nothing in it is added to the redirect's address
+        model.clear();
+        return new ModelAndView("redirect:/afterInnings?matchId=" + matchId);
     }
 
     /**
@@ -470,11 +508,12 @@ public class MainController {
      * @param followOnReason why the computer has enforced the follow-on or not, or what the user's captain advises, if
      *                       it's available
      * @param interval    the break in play the match has reached, if it has
+     * @param forfeit     what forfeiting the user's side's next innings would do, if it could
      * @param elsewhere   whether the page was sent here because the match was played on without it
      */
     record BetweenInningsPage(List<Scorecard> innings, long matchId, String saveWarning,
                               AfterInningsPage.Break headline, NextInnings next, String summary, String followOnReason,
-                              Interval interval, boolean elsewhere) {
+                              Interval interval, AfterInningsPage.Forfeit forfeit, boolean elsewhere) {
     }
 
     /**
@@ -483,9 +522,10 @@ public class MainController {
      * @param saveWarning what to tell the user if the match isn't being saved, if it isn't
      * @param elsewhere   whether the page was sent here because the match was played on without it
      * @param reel        the match's moments to watch again, if it has any
+     * @param superOvers  what follows a tie, or how the super overs that did came out, if there's any of either
      */
     record EndMatchPage(List<Scorecard> innings, long matchId, String saveWarning, AfterInningsPage.Result result,
-                        boolean elsewhere, HighlightsPanel reel) {
+                        boolean elsewhere, HighlightsPanel reel, SuperOverPage.Panel superOvers) {
     }
 
     /**
@@ -554,9 +594,7 @@ public class MainController {
                                 HttpServletResponse response, Map<String, Object> model) {
         UUID clientId = clientSession.clientId(request, response);
         refusalAsHttpError(() -> matchSetup.playOut(clientId, form.matchId()));
-        // Emptied so nothing in it is added to the redirect's address
-        model.clear();
-        return new ModelAndView("redirect:/afterInnings?matchId=" + form.matchId());
+        return afterInningsByAddress(form.matchId(), model);
     }
 
     @PostMapping("/afterInnings")
@@ -585,10 +623,12 @@ public class MainController {
         List<Scorecard> scorecards = scorecardsWithLeads(match.innings, decided);
         String saveWarning = matchService.saveWarning(clientId, matchId);
         if (result != null) {
+            SuperOvers superOvers = refusalAsHttpError(() -> matchService.superOvers(clientId, matchId));
             // A match with a result is over, so its highlights aren't refused
             return PageModel.view("endMatch", new EndMatchPage(scorecards, match.matchId, saveWarning,
-                    AfterInningsPage.result(m, result, scorecards), elsewhere,
-                    HighlightsPanel.of(highlights.offer(clientId, matchId), m)), model);
+                    AfterInningsPage.result(m, result, scorecards, superOvers), elsewhere,
+                    HighlightsPanel.of(highlights.offer(clientId, matchId), m),
+                    SuperOverPage.panel(m, superOvers)), model);
         }
         String summary = m.situation();
         FollowOn followOn = matchService.followOn(m).orElse(null);
@@ -614,7 +654,8 @@ public class MainController {
         BreakInPlay interval = m.currentBreak();
         return PageModel.view("betweenInnings", new BetweenInningsPage(scorecards, match.matchId, saveWarning,
                 AfterInningsPage.breakOf(m, scorecards), sides, summary, followOnReason,
-                interval == null ? null : new Interval(interval, interval.detail()), elsewhere), model);
+                interval == null ? null : new Interval(interval, interval.detail()),
+                AfterInningsPage.forfeit(m), elsewhere), model);
     }
 
     static <T> T refusalAsHttpError(Supplier<T> request) {

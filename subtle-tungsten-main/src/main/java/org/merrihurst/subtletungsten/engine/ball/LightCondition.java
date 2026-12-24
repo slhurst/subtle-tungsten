@@ -12,7 +12,8 @@ public final class LightCondition {
     /** What a day-night match is, for wherever a fixture or its forecast is shown. */
     public static final String OUTLOOK = "It's a day-night match with a pink ball: play starts in the afternoon and ends"
             + " under floodlights, when the seamers, most of all with a new ball, are at their most dangerous. The ball"
-            + " seldom reverses and grips a little less for the spinners. Bad light won't stop play.";
+            + " seldom reverses and grips a little less for the spinners. Bad light won't stop play, and"
+            + " dew never settles in a match of more than a day.";
 
     private LightCondition() {
     }

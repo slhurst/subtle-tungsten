@@ -193,12 +193,13 @@ public final class DeclarationRule {
         Team bowlingTeam = battingTeam.equals(match.playerTeam()) ? match.opposingTeam() : match.playerTeam();
         int inningsOfMatch = match.inningses().size() + 1;
         int leadBefore = match.runsFor(battingTeam) - match.runsFor(bowlingTeam);
+        int openingPenalties = match.penaltiesOwedTo(battingTeam);
         int elapsedBefore = match.oversElapsed();
         int oversLeftBefore = match.maxOversForNextInnings();
         double scheduled = elapsedBefore + oversLeftBefore;
         RunsSoFar scored = new RunsSoFar();
         return overs -> {
-            int runs = scored.in(overs);
+            int runs = openingPenalties + scored.in(overs);
             // The captain knows the time the weather has cost so far, but not what's to come
             int elapsed = Stoppage.elapsedAfter(match.weather().stoppages(), elapsedBefore, overs.size());
             return shouldDeclare(match.type(), new Situation(inningsOfMatch, runs, leadBefore + runs,

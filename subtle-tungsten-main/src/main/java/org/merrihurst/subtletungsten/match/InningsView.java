@@ -31,6 +31,7 @@ import org.merrihurst.subtletungsten.model.ground.Boundary;
 import org.merrihurst.subtletungsten.model.pitch.End;
 import org.merrihurst.subtletungsten.model.pitch.Length;
 import org.merrihurst.subtletungsten.model.pitch.Trajectory;
+import org.merrihurst.subtletungsten.model.pitch.Variation;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
 import org.merrihurst.subtletungsten.model.players.Player;
@@ -386,7 +387,7 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
         int overNumber = earlier.size() + 1;
         End towards = End.of(earlier.size()).opposite();
         Player keeper = innings.getBowlingTeam().wicketkeeper();
-        Tally tally = new Tally();
+        Tally tally = new Tally(innings);
         earlier.forEach(o -> o.ballResults().forEach(tally::add));
         List<MatchState.Ball> replay = new ArrayList<>();
         int bowledBefore = earlier.stream().mapToInt(o -> o.ballResults().size()).sum();
@@ -465,7 +466,9 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
     private static MatchState.Landing landing(End towards, Trajectory trajectory, Player bowler) {
         return trajectory == null ? null : new MatchState.Landing(towards, trajectory.landed().fromStumpsM(),
                 trajectory.landed().lineCm(), trajectory.bounce(),
-                lengthInWords(Length.of(trajectory.landed(), bowler.bowlingAttributes().speedInMph())));
+                lengthInWords(Length.of(trajectory.landed(), bowler.bowlingAttributes().speedInMph())),
+                trajectory.variation().kind() == Variation.Kind.STOCK ? null
+                        : trajectory.variation().kind().description());
     }
 
     /**
@@ -517,6 +520,10 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
         private int legalBalls;
         private final Map<Player, Integer> scores = new HashMap<>();
         private final Map<Player, Integer> faced = new HashMap<>();
+
+        Tally(Innings innings) {
+            runs = innings.getOpeningPenalties();
+        }
 
         void add(BallResult ball) {
             runs += ball.runs();
@@ -587,7 +594,8 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
 
     /**
      * @return e.g. {@code .} for a dot ball, {@code 4}, {@code W}, or for an extra the runs and its kind, e.g.
-     * {@code 1wd} or {@code 5nb}, as the runs alone would hide that the ball was bowled again or not off the bat
+     * {@code 1wd} or {@code 5nb}, or {@code 5p} for penalty runs, as the runs alone would hide that the ball was bowled
+     * again or not off the bat
      */
     static String symbol(BallResult ball) {
         if (ball.wicket()) {
@@ -596,6 +604,9 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
         }
         if (ball.extra() != null) {
             return ball.runs() + ball.extra().symbol();
+        }
+        if (ball.penaltyRuns() > 0) {
+            return ball.runs() + "p";
         }
         return ball.runs() == 0 ? "." : Integer.toString(ball.runs());
     }

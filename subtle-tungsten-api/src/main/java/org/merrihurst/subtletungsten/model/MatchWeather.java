@@ -12,8 +12,10 @@ import java.util.Objects;
  *              has it, and only its second innings is bowled in it
  * @param stoppages when rain or bad light keeps the players off, in the order they come, without overlapping. Nobody in
  *                  the match, user or computer, is told of one before it comes
+ * @param badLight how many overs bad light should cost under a grey sky, against the usual, which anyone can tell from
+ *                 the time of year: 1 outside a career, and more as the days draw in
  */
-public record MatchWeather(List<Weather.Sky> skies, boolean dew, List<Stoppage> stoppages) {
+public record MatchWeather(List<Weather.Sky> skies, boolean dew, List<Stoppage> stoppages, double badLight) {
 
     /**
      * The weather of a match from before the weather counted: some cloud all match, and no dew. Every delivery is
@@ -32,6 +34,16 @@ public record MatchWeather(List<Weather.Sky> skies, boolean dew, List<Stoppage> 
                 throw new IllegalArgumentException("Stoppages must be in order and not overlap");
             }
         }
+        if (!(badLight >= 0 && badLight < Double.POSITIVE_INFINITY)) {
+            throw new IllegalArgumentException("Bad light can't cost " + badLight + " times the usual");
+        }
+    }
+
+    /**
+     * Weather with the usual bad light to expect.
+     */
+    public MatchWeather(List<Weather.Sky> skies, boolean dew, List<Stoppage> stoppages) {
+        this(skies, dew, stoppages, 1);
     }
 
     /**
@@ -45,7 +57,7 @@ public record MatchWeather(List<Weather.Sky> skies, boolean dew, List<Stoppage> 
      * @return this weather, with these stoppages instead
      */
     public MatchWeather withStoppages(List<Stoppage> stoppages) {
-        return new MatchWeather(skies, dew, stoppages);
+        return new MatchWeather(skies, dew, stoppages, badLight);
     }
 
     /**

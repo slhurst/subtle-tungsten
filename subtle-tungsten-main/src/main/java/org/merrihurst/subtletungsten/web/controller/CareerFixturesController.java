@@ -12,6 +12,7 @@ import org.merrihurst.career.model.Division;
 import org.merrihurst.career.model.Fixture;
 import org.merrihurst.career.model.FixtureResult;
 import org.merrihurst.career.versus.Sides;
+import org.merrihurst.subtletungsten.engine.TimeOfYear;
 import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.cricket.DayNightRounds;
 import org.merrihurst.subtletungsten.league.cricket.groundspeople.Groundstaff;
@@ -58,8 +59,10 @@ public class CareerFixturesController {
 
     /**
      * One of the user's fixtures, with the pitch they could ask for if it's at their ground and still to be prepared.
+     *
+     * @param month when it's played, which decides how easily each pitch is prepared
      */
-    public record OwnLine(Line line, boolean askable, List<CareerStadiumController.ChoiceView> choices) {
+    public record OwnLine(Line line, String month, boolean askable, List<CareerStadiumController.ChoiceView> choices) {
     }
 
     /**
@@ -166,14 +169,15 @@ public class CareerFixturesController {
         int club = career.userClub().orElseThrow();
         boolean askable = career.sport().structure().hosts(fixture, club) && !line.played()
                 && fixture.week() >= career.week() && career.own().stream().noneMatch(o -> o.fixtureId() == fixture.id());
+        TimeOfYear time = TimeOfYear.ofWeek(fixture.week());
         if (!askable) {
-            return new OwnLine(line, false, List.of());
+            return new OwnLine(line, time.label(), false, List.of());
         }
         PitchType standing = career.extension(Groundstaff.EXTENSION).requests().standing(club, fixture.format());
         PitchType single = career.extension(Groundstaff.EXTENSION).requests().single().get(fixture.id());
         String none = standing == null ? "As it comes" : "As you usually ask (" + CareerStadiumController.pitch(standing)
                 .toLowerCase(Locale.UK) + ")";
-        return new OwnLine(line, true, CareerStadiumController.choices(single, none));
+        return new OwnLine(line, time.label(), true, CareerStadiumController.choices(single, none, time));
     }
 
     @PostMapping("/career/fixtures/pitch")

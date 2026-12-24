@@ -81,9 +81,14 @@ var LENGTH_ORDER = ["full toss", "yorker", "full", "good length", "back of a len
 
 function describeLengths(balls) {
     var counts = {};
+    // Anything but the bowler's stock ball, in the order they were first bowled
+    var variations = {};
     balls.forEach(function (ball) {
         if (ball.landing && ball.landing.length) {
             counts[ball.landing.length] = (counts[ball.landing.length] || 0) + 1;
+        }
+        if (ball.landing && ball.landing.variation) {
+            variations[ball.landing.variation] = (variations[ball.landing.variation] || 0) + 1;
         }
     });
     var said = LENGTH_ORDER.filter(function (length) {
@@ -91,7 +96,11 @@ function describeLengths(balls) {
     }).map(function (length) {
         return counts[length] + " " + length;
     });
-    return said.length ? "Where this over's balls landed: " + said.join(", ") + "." : "";
+    var varied = Object.keys(variations).map(function (kind) {
+        return variations[kind] + " " + (variations[kind] > 1 ? kind.replace(/y$/, "ie") + "s" : kind);
+    });
+    return (said.length ? "Where this over's balls landed: " + said.join(", ") + "." : "")
+            + (varied.length ? " Among them " + varied.join(", ") + "." : "");
 }
 
 // Called with each state reply, once any replay of it is over

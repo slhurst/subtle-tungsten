@@ -14,6 +14,7 @@ import org.merrihurst.subtletungsten.api.dto.toserver.MatchAction;
 import org.merrihurst.subtletungsten.api.dto.toserver.NextBatter;
 import org.merrihurst.subtletungsten.api.dto.toserver.NextOver;
 import org.merrihurst.subtletungsten.engine.RainForecast;
+import org.merrihurst.subtletungsten.engine.TimeOfYear;
 import org.merrihurst.subtletungsten.match.CoinToss;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.field.FieldPreset;
@@ -94,7 +95,7 @@ class MatchFlowIntegrationTest {
         RainForecast dry() {
             return new RainForecast() {
                 @Override
-                public MatchWeather addTo(MatchWeather weather, MatchType type, RandomGenerator random) {
+                public MatchWeather addTo(MatchWeather weather, MatchType type, TimeOfYear time, RandomGenerator random) {
                     return washout ? weather.withStoppages(List.of(
                             new Stoppage(Stoppage.Cause.RAIN, 0, type.getMaxOvers()))) : weather;
                 }
@@ -636,6 +637,7 @@ class MatchFlowIntegrationTest {
         Browser ivy = new Browser();
         ivy.get("/");
         String selection = ivy.post("/teams", "team1=1&team2=2&type=FOUR_DAY").body();
+        assertFalse(selection.contains("id=\"seasonReport\""), "a match outside a career has no time of year");
         assertTrue(selection.contains("id=\"pitchReport\">A ") && selection.contains("Expect "), selection);
         Matcher forecast = FORECAST.matcher(selection);
         assertTrue(forecast.find(), selection);

@@ -86,12 +86,14 @@ public final class TargetChooser {
      * their stock ball at the stumps.
      * <p>
      * A bowler who has set the batter up over the over's earlier balls bowls the ball they were setting them up for
-     * instead (see {@link SetUps}).
+     * instead (see {@link SetUps}). Otherwise they may bowl one of their variations where the stock ball would have
+     * gone (see {@link VariationChooser}).
      */
     public static BowlingPlan choose(BowlingSituation situation) {
         BowlingPlan stock = stock(situation);
         SetUp.Kind setUp = SetUps.next(situation);
-        return setUp == SetUp.Kind.NONE ? stock : SetUps.plan(setUp, stock, situation);
+        return setUp == SetUp.Kind.NONE ? stock.withVariation(VariationChooser.choose(situation, stock))
+                : SetUps.plan(setUp, stock, situation);
     }
 
     /**

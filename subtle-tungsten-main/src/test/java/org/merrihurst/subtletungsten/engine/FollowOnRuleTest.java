@@ -130,6 +130,16 @@ class FollowOnRuleTest {
     }
 
     @Test
+    void theDrawingInOfTheDaysCounts() {
+        List<Weather.Sky> skies = List.of(Weather.Sky.OVERCAST);
+        double usual = FollowOnRule.situationOf(match(new MatchWeather(skies, false), 110, 70)).oversToRain();
+        double september = FollowOnRule.situationOf(match(new MatchWeather(skies, false, List.of(),
+                TimeOfYear.SEPTEMBER.badLightCost()), 110, 70)).oversToRain();
+
+        assertTrue(september > usual + 3, september + " against " + usual);
+    }
+
+    @Test
     void theForecastCountsButNotTheRainToCome() {
         MatchWeather clear = new MatchWeather(List.of(Weather.Sky.CLEAR), false);
         MatchWeather gloomy = new MatchWeather(List.of(Weather.Sky.CLEAR, Weather.Sky.CLEAR, Weather.Sky.OVERCAST,

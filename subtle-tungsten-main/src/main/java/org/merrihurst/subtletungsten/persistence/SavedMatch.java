@@ -5,8 +5,10 @@ import org.merrihurst.career.model.Difficulty;
 import org.merrihurst.subtletungsten.model.Appeal;
 import org.merrihurst.subtletungsten.model.Extra;
 import org.merrihurst.subtletungsten.model.Fumble;
+import org.merrihurst.subtletungsten.model.RareCall;
 import org.merrihurst.subtletungsten.model.HeadToHead;
 import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.TieBreak;
 import org.merrihurst.subtletungsten.model.RetiredHurt;
 import org.merrihurst.subtletungsten.model.Stoppage;
 import org.merrihurst.subtletungsten.model.Toss;
@@ -16,6 +18,7 @@ import org.merrihurst.subtletungsten.model.field.FieldPreset;
 import org.merrihurst.subtletungsten.model.field.Position;
 import org.merrihurst.subtletungsten.model.pitch.Angle;
 import org.merrihurst.subtletungsten.model.pitch.Bounce;
+import org.merrihurst.subtletungsten.model.pitch.Variation;
 import org.merrihurst.subtletungsten.model.pitch.End;
 import org.merrihurst.subtletungsten.model.pitch.PitchType;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
@@ -64,8 +67,9 @@ public record SavedMatch(long id, MatchType type, SavedToss toss, SavedTeam play
     public record MatchRow(long id, MatchType type, SavedToss toss, SavedTeam playerTeam, SavedTeam opposingTeam,
                            SavedWeather weather, SavedPitch pitch, SavedFitness fitness, SavedGround ground,
                            Category category, List<SavedReserves> reserves, Difficulty difficulty,
-                           boolean dayNight) {
+                           SavedTieBreak tieBreak, boolean dayNight) {
         public MatchRow {
+            Objects.requireNonNull(tieBreak, "tieBreak");
             Objects.requireNonNull(difficulty, "difficulty");
             reserves = List.copyOf(Objects.requireNonNull(reserves, "reserves"));
             Objects.requireNonNull(category, "category");
@@ -90,8 +94,9 @@ public record SavedMatch(long id, MatchType type, SavedToss toss, SavedTeam play
 
     /**
      * @param skies a sky for each day, first day first; a match played in a day has one
+     * @param badLight how much bad light to expect, against the usual
      */
-    public record SavedWeather(List<Weather.Sky> skies, boolean dew, List<SavedStoppage> stoppages) {
+    public record SavedWeather(List<Weather.Sky> skies, boolean dew, List<SavedStoppage> stoppages, double badLight) {
         public SavedWeather {
             skies = List.copyOf(Objects.requireNonNull(skies, "skies"));
             stoppages = List.copyOf(Objects.requireNonNull(stoppages, "stoppages"));
@@ -108,6 +113,41 @@ public record SavedMatch(long id, MatchType type, SavedToss toss, SavedTeam play
         public SavedPitch {
             Objects.requireNonNull(type, "type");
             features = List.copyOf(Objects.requireNonNull(features, "features"));
+        }
+    }
+
+    /**
+     * What the match has to do with super overs, as {@code TieBreak}.
+     *
+     * @param superOver what makes the match a super over, or {@code null} if it isn't one
+     */
+    public record SavedTieBreak(TieBreak.Rule rule, SavedSuperOver superOver) {
+        public SavedTieBreak {
+            Objects.requireNonNull(rule, "rule");
+        }
+    }
+
+    /**
+     * As {@code SuperOver}.
+     *
+     * @param matchId the id of the match it settles
+     */
+    public record SavedSuperOver(long matchId, int number, long battingFirstId, List<SavedSuperOverSide> sides) {
+        public SavedSuperOver {
+            sides = List.copyOf(Objects.requireNonNull(sides, "sides"));
+        }
+    }
+
+    /**
+     * As {@code SuperOver.Side}, with its players by name.
+     */
+    public record SavedSuperOverSide(long teamId, List<String> batters, List<String> cannotBat, List<String> hurt,
+                                     List<String> haveBowled) {
+        public SavedSuperOverSide {
+            batters = List.copyOf(Objects.requireNonNull(batters, "batters"));
+            cannotBat = List.copyOf(Objects.requireNonNull(cannotBat, "cannotBat"));
+            hurt = List.copyOf(Objects.requireNonNull(hurt, "hurt"));
+            haveBowled = List.copyOf(Objects.requireNonNull(haveBowled, "haveBowled"));
         }
     }
 
@@ -326,10 +366,12 @@ public record SavedMatch(long id, MatchType type, SavedToss toss, SavedTeam play
     /**
      * @param retired {@code null} unless the ball hurt the batter, who retired
      * @param fumble  {@code null} unless a fielder's error gave away some of its runs
+     * @param rareCall {@code null} unless the umpires called a short run or gave penalty runs
      */
     public record SavedBall(int runs, boolean wicket, String batter, WicketType wicketType, String fielder, Extra extra,
                             String nonStriker, boolean nonStrikerOut, SavedMissedChance missed, SavedAppeal appeal,
-                            SavedTrajectory trajectory, SavedShot shot, SavedRetired retired, SavedFumble fumble) {
+                            SavedTrajectory trajectory, SavedShot shot, SavedRetired retired, SavedFumble fumble,
+                            RareCall rareCall) {
     }
 
     public record SavedFumble(Fumble.Kind kind, String fielder, int runs) {
@@ -354,13 +396,22 @@ public record SavedMatch(long id, MatchType type, SavedToss toss, SavedTeam play
     public record SavedShot(int angle, int reach, boolean aerial, Position fielder) {
     }
 
+    /**
+     * @param variation {@code null} for a stock ball
+     */
     public record SavedTrajectory(Angle angle, SavedSpot target, SavedSpot landed, double swingCm, double deviationCm,
-                                  Bounce bounce) {
+                                  Bounce bounce, SavedVariation variation) {
         public SavedTrajectory {
             Objects.requireNonNull(angle, "angle");
             Objects.requireNonNull(target, "target");
             Objects.requireNonNull(landed, "landed");
             Objects.requireNonNull(bounce, "bounce");
+        }
+    }
+
+    public record SavedVariation(Variation.Kind kind, boolean picked) {
+        public SavedVariation {
+            Objects.requireNonNull(kind, "kind");
         }
     }
 

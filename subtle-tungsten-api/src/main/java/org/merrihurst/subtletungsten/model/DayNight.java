@@ -41,12 +41,13 @@ public record DayNight(int startElapsed, int oversPerDay, List<Stoppage> stoppag
     }
 
     /**
-     * @return the weather for a day-night match: the lights are on, so bad light never stops play, though rain does
+     * @return the weather for a day-night match: the lights are on, so bad light never stops play, and none is to be
+     * expected whatever the time of year, though rain stops it as ever
      */
     static MatchWeather underLights(MatchWeather weather) {
         List<Stoppage> rain = weather.stoppages().stream()
                 .filter(s -> s.cause() != Stoppage.Cause.BAD_LIGHT).toList();
-        return rain.size() == weather.stoppages().size() ? weather : weather.withStoppages(rain);
+        return new MatchWeather(weather.skies(), weather.dew(), rain, 0);
     }
 
     /**

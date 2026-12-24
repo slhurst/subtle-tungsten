@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.persistence;
 
+import org.merrihurst.subtletungsten.model.RareCall;
 import org.merrihurst.career.model.Category;
 import org.merrihurst.subtletungsten.model.HeadToHead;
 import org.merrihurst.subtletungsten.model.Dismissals;
@@ -25,6 +26,7 @@ import org.merrihurst.subtletungsten.model.pitch.PitchSpot;
 import org.merrihurst.subtletungsten.model.pitch.PitchSurface;
 import org.merrihurst.subtletungsten.model.pitch.PitchType;
 import org.merrihurst.subtletungsten.model.pitch.Trajectory;
+import org.merrihurst.subtletungsten.model.pitch.Variation;
 import org.merrihurst.subtletungsten.model.Appeal;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Extra;
@@ -39,6 +41,8 @@ import org.merrihurst.subtletungsten.model.Stoppage;
 import org.merrihurst.subtletungsten.model.MissedChance;
 import org.merrihurst.subtletungsten.model.Reserves;
 import org.merrihurst.subtletungsten.model.RetiredHurt;
+import org.merrihurst.subtletungsten.model.SuperOver;
+import org.merrihurst.subtletungsten.model.TieBreak;
 import org.merrihurst.subtletungsten.model.Toss;
 import org.merrihurst.subtletungsten.model.Weather;
 import org.merrihurst.subtletungsten.model.WicketType;
@@ -458,6 +462,8 @@ class MatchMapperTest {
         assertEquals(Fumble.Kind.MISFIELD, misfielded.fumble().kind());
         assertEquals("You5", misfielded.fumble().fielder().name());
         assertEquals(1, misfielded.fumble().runs());
+        assertEquals(new Variation(Variation.Kind.SLOWER_BALL, true),
+                latest.getPartOver().balls().getFirst().trajectory().variation());
         // Nothing is dropped or renamed on the way back out
         assertEquals(stored, MatchMapper.encode(stored.clientId(), stored.formToken(), match, Progress.NOTHING));
     }
@@ -760,6 +766,34 @@ class MatchMapperTest {
         assertNull(match.getLatestInnings().getDayNight());
     }
 
+    /**
+     * Being played by day is all that a match saved in each version since variations is given for lacking day-night
+     * matches: it keeps its variations, tie, bad light and rare calls, from whichever version brought each in.
+     */
+    @Test
+    void aMatchSavedBeforeDayNightMatchesKeepsWhatItsVersionHad() throws IOException {
+        for (int version : List.of(MatchMapper.WITHOUT_TIE_BREAK, MatchMapper.WITHOUT_BAD_LIGHT,
+                MatchMapper.WITHOUT_RARE_LAWS, MatchMapper.WITHOUT_DAY_NIGHT)) {
+            Match match = MatchMapper.decode(sampleOfVersion(version));
+            String told = "version " + version;
+            assertFalse(match.dayNight(), told);
+            assertEquals(new Variation(Variation.Kind.SLOWER_BALL, true), match.getLatestInnings().getPartOver()
+                    .balls().getFirst().trajectory().variation(), told);
+            assertEquals(version >= MatchMapper.WITHOUT_RARE_LAWS ? 1.5 : 1, match.weather().badLight(), told);
+            assertEquals(version == MatchMapper.WITHOUT_DAY_NIGHT ? 1 : 0, match.inningses().stream()
+                    .flatMap(innings -> innings.getOvers().stream()).flatMap(over -> over.ballResults().stream())
+                    .filter(BallResult::ranShort).count(), told);
+        }
+
+        TieBreak cupTie = new TieBreak(TieBreak.Rule.MUST_BE_SETTLED, null);
+        StoredMatch now = MatchMapper.encode("alice", null, new Match(15, ImmutableList.of(), you, them,
+                MatchType.TWENTY_OVER, null).withTieBreak(cupTie), Progress.NOTHING);
+        String before = now.json().replace(",\"dayNight\":false", "");
+        assertNotEquals(now.json(), before);
+        assertEquals(cupTie, MatchMapper.decode(new StoredMatch(now.clientId(), now.matchId(), now.formToken(),
+                MatchMapper.WITHOUT_DAY_NIGHT, before, now.inningses())).tieBreak());
+    }
+
     @Test
     void aDayNightMatchsInningsKnowsItsEveningsAfterLoading() {
         Match before = match(MatchType.TEST,
@@ -787,6 +821,32 @@ class MatchMapperTest {
         assertEquals(new BowlingDetail(6, -6, 4, 0, 0, -3), MatchMapper.decode(
                 sampleOfVersion(MatchMapper.FORMAT_VERSION)).playerTeam().players().getFirst().bowlingAttributes()
                 .detail());
+    }
+
+    @Test
+    void aMatchSavedBeforeSuperOversCouldBePlayedHasItsTieStand() throws IOException {
+        Match match = MatchMapper.decode(sampleOfVersion(MatchMapper.WITHOUT_TIE_BREAK));
+
+        assertEquals(TieBreak.NONE, match.tieBreak());
+        assertEquals(1, match.weather().badLight());
+        // Its bowlers already had variations, which it keeps
+        assertEquals(new Variation(Variation.Kind.SLOWER_BALL, true),
+                match.getLatestInnings().getPartOver().balls().getFirst().trajectory().variation());
+    }
+
+    @Test
+    void whatASuperOverSettlesAndItsRulesAreSaved() {
+        SuperOver superOver = new SuperOver(3, 2, you.id(), List.of(
+                new SuperOver.Side(you.id(), you.players().subList(3, 6).stream().map(Player::name).toList(),
+                        Set.of(you.players().getFirst().name()), Set.of(), Set.of(you.players().getLast().name())),
+                new SuperOver.Side(them.id(), List.of(), Set.of(), Set.of(them.players().get(4).name()), Set.of())));
+        TieBreak tieBreak = new TieBreak(TieBreak.Rule.STANDS, superOver);
+
+        Match saved = roundTrip(new Match(15, ImmutableList.of(), you, them, MatchType.SUPER_OVER, null)
+                .withTieBreak(tieBreak));
+
+        assertEquals(tieBreak, saved.tieBreak());
+        assertEquals(MatchType.SUPER_OVER, saved.type());
     }
 
     @Test
@@ -1013,6 +1073,46 @@ class MatchMapperTest {
     }
 
     @Test
+    void whatABowlerBowledAndWhetherItWasPickedAreSaved() {
+        for (Variation variation : List.of(new Variation(Variation.Kind.GOOGLY, false),
+                new Variation(Variation.Kind.CUTTER, true))) {
+            Innings loaded = roundTrip(match(MatchType.TEST, oneBall(variation))).getLatestInnings();
+
+            assertEquals(variation, loaded.getPartOver().balls().getFirst().trajectory().variation());
+        }
+    }
+
+    /**
+     * A match saved before bowlers had variations, whose balls landed somewhere, as the oldest samples' didn't.
+     */
+    @Test
+    void aBallSavedBeforeVariationsIsAStockBall() {
+        Match match = match(MatchType.TEST, oneBall(Variation.STOCK));
+        StoredMatch now = MatchMapper.encode("alice", null, match, Progress.NOTHING);
+        StoredInnings row = now.inningses().getFirst();
+        String before = row.json().replace(",\"variation\":null", "");
+        assertNotEquals(row.json(), before);
+
+        Match loaded = MatchMapper.decode(new StoredMatch(now.clientId(), now.matchId(), now.formToken(),
+                MatchMapper.WITHOUT_VARIATIONS, now.json(),
+                List.of(new StoredInnings(row.index(), before, row.overs()))));
+
+        assertEquals(match.getLatestInnings().getPartOver().balls().getFirst().trajectory(),
+                loaded.getLatestInnings().getPartOver().balls().getFirst().trajectory());
+    }
+
+    private Innings oneBall(Variation variation) {
+        PitchSpot spot = new PitchSpot(6.5, -12);
+        Innings innings = new Innings(them, you, _ -> false, MatchType.TEST);
+        Player striker = you.players().get(0);
+        Player nonStriker = you.players().get(1);
+        innings.setPartOver(new PartOver(them.players().get(10), ImmutableList.of(
+                new BallResult(0, false, striker, null).withNonStriker(nonStriker).withTrajectory(new Trajectory(
+                        Angle.OVER_THE_WICKET, spot, spot, 0, 0, Bounce.TRUE, variation))), striker, nonStriker));
+        return innings;
+    }
+
+    @Test
     void shotsAreSaved() {
         Shot shot = new Shot(-55, 38, true, Position.MIDWICKET);
         Innings innings = new Innings(them, you, _ -> false, MatchType.TEST);
@@ -1107,6 +1207,43 @@ class MatchMapperTest {
 
         roundTrip(new Match(8, ImmutableList.of(), you, them, MatchType.TWENTY_OVER, null,
                 new MatchWeather(List.of(Weather.Sky.CLEAR), true)));
+        Match september = new Match(9, ImmutableList.of(), you, them, MatchType.FOUR_DAY, null,
+                new MatchWeather(List.of(Weather.Sky.OVERCAST), false, List.of(), 2));
+        assertEquals(2, roundTrip(september).weather().badLight());
+    }
+
+    /**
+     * Matches saved before the weather said how much bad light to expect are still read, as expecting the usual. Don't
+     * edit the sample to make this pass.
+     */
+    @Test
+    void aMatchSavedBeforeBadLightWasForecastExpectsTheUsual() throws IOException {
+        assertEquals(1, MatchMapper.decode(sampleOfVersion(MatchMapper.WITHOUT_BAD_LIGHT)).weather().badLight());
+        assertEquals(1.5, MatchMapper.decode(sampleOfVersion(MatchMapper.WITHOUT_RARE_LAWS)).weather().badLight());
+    }
+
+    @Test
+    void aMatchSavedBeforeBadLightWasForecastKeepsWhatHappensToItsTie() {
+        TieBreak cupTie = new TieBreak(TieBreak.Rule.MUST_BE_SETTLED, null);
+        TieBreak superOver = new TieBreak(TieBreak.Rule.STANDS, new SuperOver(3, 1, them.id(), List.of(
+                new SuperOver.Side(you.id(), List.of(), Set.of(), Set.of(), Set.of()),
+                new SuperOver.Side(them.id(), List.of(), Set.of(), Set.of(), Set.of()))));
+
+        assertEquals(cupTie, savedBeforeBadLight(MatchType.TWENTY_OVER, cupTie).tieBreak());
+        assertEquals(superOver, savedBeforeBadLight(MatchType.SUPER_OVER, superOver).tieBreak());
+    }
+
+    private Match savedBeforeBadLight(MatchType type, TieBreak tieBreak) {
+        StoredMatch now = MatchMapper.encode("alice", null, new Match(15, ImmutableList.of(), you, them, type, null,
+                new MatchWeather(List.of(Weather.Sky.CLEAR), true)).withTieBreak(tieBreak), Progress.NOTHING);
+        String before = now.json().replace(",\"badLight\":1.0", "");
+        assertNotEquals(now.json(), before);
+
+        Match loaded = MatchMapper.decode(new StoredMatch(now.clientId(), now.matchId(), now.formToken(),
+                MatchMapper.WITHOUT_BAD_LIGHT, before, now.inningses()));
+
+        assertEquals(new MatchWeather(List.of(Weather.Sky.CLEAR), true), loaded.weather());
+        return loaded;
     }
 
     @Test
@@ -1302,5 +1439,84 @@ class MatchMapperTest {
             }
         }
         return fail("Nothing in the sample was changed");
+    }
+
+    /**
+     * Matches saved before the umpires called anything rare are still read, as ones in which they didn't. Don't edit
+     * the sample to make this pass.
+     */
+    @Test
+    void aMatchSavedBeforeRareLawsHasNone() throws IOException {
+        StoredMatch stored = sampleOfVersion(MatchMapper.WITHOUT_RARE_LAWS);
+        Match match = MatchMapper.decode(stored);
+
+        for (Innings innings : match.inningses()) {
+            innings.getOvers().forEach(over -> over.ballResults().forEach(ball -> assertNull(ball.rareCall())));
+            assertEquals(0, innings.getOpeningPenalties());
+        }
+        assertTrue(match.getLatestInnings().getPartOver().balls().stream().allMatch(ball -> ball.rareCall() == null));
+        assertEquals(1, MatchMapper.decode(sampleOfVersion(MatchMapper.FORMAT_VERSION)).inningses().stream()
+                .flatMap(innings -> innings.getOvers().stream()).flatMap(over -> over.ballResults().stream())
+                .filter(BallResult::ranShort).count());
+    }
+
+    @Test
+    void anInningsOpenedWithPenaltyRunsAndAForfeitedOneAreSaved() {
+        BallResult warned = new BallResult(0, false, you.players().getFirst(), null)
+                .withRareCall(RareCall.BATTER_ON_PITCH);
+        Innings first = new Innings(them, you, _ -> false, MatchType.TEST);
+        first.addOver(new Over(them.players().getLast(), ImmutableList.of(warned), you.players().get(1),
+                you.players().getFirst()));
+        first.declare();
+        Match match = new Match(15, ImmutableList.of(first), you, them, MatchType.TEST, null);
+        Innings second = new Innings(you, them, _ -> false, MatchType.TEST).comingAfter(match);
+        second.forfeit();
+
+        Match saved = roundTrip(match.withInnings(second));
+
+        assertTrue(saved.getLatestInnings().isForfeited());
+        assertEquals(5, saved.getLatestInnings().getOpeningPenalties());
+        assertEquals(5, saved.runsFor(them));
+        assertEquals(0, saved.runsFor(you));
+    }
+
+    /**
+     * Each older version is given only what it lacked, so a save keeps what its own version brought in.
+     */
+    @Test
+    void aMatchSavedBeforeRareLawsKeepsWhatItsVersionHad() throws IOException {
+        Variation slower = new Variation(Variation.Kind.SLOWER_BALL, true);
+        for (int version : List.of(MatchMapper.WITHOUT_TIE_BREAK, MatchMapper.WITHOUT_BAD_LIGHT,
+                MatchMapper.WITHOUT_RARE_LAWS)) {
+            Match match = MatchMapper.decode(sampleOfVersion(version));
+            BallResult ball = match.getLatestInnings().getPartOver().balls().getFirst();
+            assertEquals(slower, ball.trajectory().variation(), () -> "variation in version " + version);
+            assertNull(ball.rareCall());
+        }
+        assertEquals(1.5, MatchMapper.decode(sampleOfVersion(MatchMapper.WITHOUT_RARE_LAWS)).weather().badLight());
+        assertEquals(MatchMapper.decode(sampleOfVersion(MatchMapper.FORMAT_VERSION)).tieBreak(),
+                MatchMapper.decode(sampleOfVersion(MatchMapper.WITHOUT_BAD_LIGHT)).tieBreak());
+
+        TieBreak cupTie = new TieBreak(TieBreak.Rule.MUST_BE_SETTLED, null);
+        StoredMatch now = MatchMapper.encode("alice", null, new Match(15, ImmutableList.of(), you, them,
+                MatchType.TWENTY_OVER, null).withTieBreak(cupTie), Progress.NOTHING);
+        assertEquals(cupTie, MatchMapper.decode(new StoredMatch(now.clientId(), now.matchId(), now.formToken(),
+                MatchMapper.WITHOUT_RARE_LAWS, now.json(), now.inningses())).tieBreak());
+    }
+
+    @Test
+    void aRareCallOnAVariationIsSaved() {
+        Variation googly = new Variation(Variation.Kind.GOOGLY, false);
+        Innings innings = oneBall(googly);
+        PartOver over = innings.getPartOver();
+        BallResult ball = over.balls().getFirst().withShot(Shot.NOWHERE).withRareCall(RareCall.HELMET_STRUCK);
+        innings.setPartOver(new PartOver(over.bowler(), ImmutableList.of(ball), over.striker(), over.nonStriker()));
+
+        BallResult saved = roundTrip(match(MatchType.TEST, innings)).getLatestInnings().getPartOver().balls()
+                .getFirst();
+
+        assertEquals(ball, saved);
+        assertEquals(googly, saved.trajectory().variation());
+        assertEquals(RareCall.HELMET_STRUCK, saved.rareCall());
     }
 }

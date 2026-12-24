@@ -95,7 +95,7 @@ threes, and mis-hits that would have cleared the rope into catches. At 62 m ther
   asks for nothing when nothing stands out.
 - **Preparing it.** `PitchPreparation.draw(leaning, request, groundsperson, keeping, random)` gives the type asked for
   with a chance that rises with the head groundsperson's skill, their specialism and the ground's leaning, and
-  otherwise the leaning or a drawn type.
+  otherwise the leaning or a drawn type. In a career the time of year moves those chances (`docs/time-of-year.md`).
 
 ### Pitch inspections
 

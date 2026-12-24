@@ -178,12 +178,14 @@ class MatchRepositoryLoadTest {
         StoredMatch current = row(3, null);
         String withoutGround = current.json()
                 .replaceFirst(",\"ground\":\\{[^}]*},\"category\":\"MEN\",\"reserves\":\\[],\"dayNight\":false}$", "}")
-                .replace(",\"nerves\":{},\"knockRisk\":0.0,\"confidence\":{},\"history\":{\"byBatter\":{}}", "");
+                .replace(",\"nerves\":{},\"knockRisk\":0.0,\"confidence\":{},\"history\":{\"byBatter\":{}}", "")
+                .replace(",\"badLight\":1.0", "");
         assertNotEquals(current.json(), withoutGround);
-        // Thirteen versions back, as nerves, the category, finer attributes, retirements, fumbles, confidence, captains, the
+        // Seventeen versions back, as nerves, the category, finer attributes, retirements, fumbles, confidence, captains, the
         // history between the players, the difficulty, the user's new balls, batting preferences, the bowlers'
-        // detail and then day-night matches were saved after the ground
-        StoredMatch older = new StoredMatch(current.clientId(), 3, null, MatchMapper.FORMAT_VERSION - 13,
+        // detail, their variations, what happens to a tie, the bad light to expect, the
+        // umpires' rare calls and then day-night matches were saved after the ground
+        StoredMatch older = new StoredMatch(current.clientId(), 3, null, MatchMapper.FORMAT_VERSION - 17,
                 withoutGround, current.inningses());
 
         MatchRepository repository = load(row(1, null), older);

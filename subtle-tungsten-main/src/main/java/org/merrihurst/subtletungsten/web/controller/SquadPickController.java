@@ -19,6 +19,7 @@ import org.merrihurst.career.squad.PlayerCondition;
 import org.merrihurst.career.squad.Selection;
 import org.merrihurst.career.squad.Temperament;
 import org.merrihurst.career.versus.Sides;
+import org.merrihurst.subtletungsten.engine.TimeOfYear;
 import org.merrihurst.subtletungsten.league.cricket.CricketConditioning;
 import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.league.cricket.CricketLine;
@@ -181,7 +182,7 @@ public class SquadPickController {
      * @param lapsed  why a side the user saved can no longer be played, so the sheet starts afresh
      * @param playable whether the fixture is the one Continue is waiting on, which the sheet can send to be played or
      *                 simulated; a later one's side can only be saved
-     * @param outlook the pitch and weather the fixture will start in
+     * @param outlook the pitch and weather the fixture will start in, and what the time of year usually brings
      * @param message why the user's last pick was refused, if it was
      * @param derby   what the fixture means if it's a derby, and who will feel it most, otherwise {@code null}
      * @param clubCaptain what the club captain means for this side, or {@code null} if there isn't one
@@ -271,7 +272,7 @@ public class SquadPickController {
                 sheet.from() == Desk.Start.LAST_SIDE, sheet.lastSideKnown(), sheet.changes(), !sheet.changes().isEmpty(), sheet.note(),
                 squad.lapsed(career, fixture, roster).orElse(null), playable,
                 SeasonRules.of(career).maxOverseas(), Outlook.of(conditions.type(), conditions.weather(), conditions.surface())
-                        .dayNight(conditions.dayNight()),
+                        .during(TimeOfYear.ofWeek(fixture.week())).dayNight(conditions.dayNight()),
                 message, derby(career, new Clubs(clubs, career), fixture, roster),
                 clubCaptain.map(p -> clubCaptainNote(p, shown)).orElse(null), ratings.batting(),
                 ratings.battingTitle(), ratings.bowling(), ratings.bowlingTitle(),

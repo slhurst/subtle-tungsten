@@ -8,6 +8,7 @@ import org.merrihurst.subtletungsten.engine.ConcussionReplacement;
 import org.merrihurst.subtletungsten.engine.DeclarationRule;
 import org.merrihurst.subtletungsten.engine.FieldChooser;
 import org.merrihurst.subtletungsten.engine.FollowOnRule;
+import org.merrihurst.subtletungsten.engine.ForfeitureRule;
 import org.merrihurst.subtletungsten.engine.MatchStage;
 import org.merrihurst.subtletungsten.engine.NewBallRule;
 import org.merrihurst.subtletungsten.engine.ReviewRule;
@@ -137,12 +138,12 @@ public class RulebookCaptain implements Captain {
         // open with seam to a new ball that was never taken
         int ballAge = takeNewBall(innings).age();
         Player chosen = bowlerChooser.choose(side, innings.getOvers(), innings.getMaxOversPerBowler(), stage,
-                innings.battersAtTheCrease(), innings.getUnfit(), ballAge);
+                innings.battersAtTheCrease(), innings.getCannotBowl(), ballAge);
         if (!misses(side, Captaincy.Call.BOWLER, innings, null)) {
             return chosen;
         }
         // The one the rules would have turned to without them, who is whoever's left if there's nobody else
-        Set<Player> passedOver = new HashSet<>(innings.getUnfit());
+        Set<Player> passedOver = new HashSet<>(innings.getCannotBowl());
         passedOver.add(chosen);
         return bowlerChooser.choose(side, innings.getOvers(), innings.getMaxOversPerBowler(), stage,
                 innings.battersAtTheCrease(), passedOver, ballAge);
@@ -228,6 +229,20 @@ public class RulebookCaptain implements Captain {
                 () -> battingTeam.captain() != null && Captaincy.lapses(battingTeam, Captaincy.Call.DECLARATION,
                         Captaincy.collapsing(overs), Captaincy.situation(battingTeam, bowlingTeam, overs)),
                 () -> Captaincy.situation(battingTeam, bowlingTeam, overs));
+    }
+
+    /**
+     * Forfeits by {@link ForfeitureRule}. A captain who misses the call bats, and can still declare after an over.
+     */
+    @Override
+    public boolean forfeits(Match match, Team side) {
+        if (!ForfeitureRule.shouldForfeit(match, side)) {
+            return false;
+        }
+        Team other = side.equals(match.playerTeam()) ? match.opposingTeam() : match.playerTeam();
+        LongSupplier situation = () -> Captaincy.situation(side, other, List.of());
+        return !misses(side, Captaincy.Call.DECLARATION, () -> side.captain() != null
+                && Captaincy.lapses(side, Captaincy.Call.DECLARATION, false, situation.getAsLong()), situation);
     }
 
     @Override

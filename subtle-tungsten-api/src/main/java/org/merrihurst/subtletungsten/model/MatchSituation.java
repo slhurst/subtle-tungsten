@@ -74,7 +74,7 @@ final class MatchSituation {
     private static int runsNeeded(Match match, Team chasing, Team defending) {
         Innings latest = match.getLatestInnings();
         if (!match.type().isMultiDay() && latest.getStatus() == InningsStatus.COMPLETE && match.isFinalInningsNext()) {
-            return match.target();
+            return match.target() - match.penaltiesOwedTo(chasing);
         }
         if (latest.getBattingTeam().equals(chasing) && latest.getStatus() != InningsStatus.COMPLETE
                 && latest.getRunsToWin() != null) {
@@ -85,6 +85,10 @@ final class MatchSituation {
 
     private static String needs(Match match, Team chasing, Team defending) {
         int needed = runsNeeded(match, chasing, defending);
+        if (needed <= 0) {
+            // The runs it opens its innings with can be enough, and then the first ball ends it
+            return chasing.name() + " have the runs they need already";
+        }
         return chasing.name() + " need " + Match.plural(needed, "run") + " to win";
     }
 }

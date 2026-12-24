@@ -15,6 +15,7 @@ import org.merrihurst.subtletungsten.model.Extra;
 import org.merrihurst.subtletungsten.model.Fumble;
 import org.merrihurst.subtletungsten.model.FreeHit;
 import org.merrihurst.subtletungsten.model.InningsPhase;
+import org.merrihurst.subtletungsten.model.RareCall;
 import org.merrihurst.subtletungsten.model.RetiredHurt;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
@@ -31,6 +32,7 @@ import org.merrihurst.subtletungsten.model.pitch.End;
 import org.merrihurst.subtletungsten.model.pitch.Footmarks;
 import org.merrihurst.subtletungsten.model.pitch.Length;
 import org.merrihurst.subtletungsten.model.pitch.Trajectory;
+import org.merrihurst.subtletungsten.model.pitch.Variation;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
@@ -393,19 +395,20 @@ final class Commentator {
 
     /**
      * @param over which over of the innings it was bowled in, counting from 1
-     * @return how the ball pitched and bounced, ready to go before what came of it, or nothing if there's nothing to
-     * remark on: no trajectory, or a good length that bounced true
+     * @return what kind of ball it was and how it pitched and bounced, ready to go before what came of it, or nothing if
+     * there's nothing to remark on: no trajectory, or a stock ball on a good length that bounced true
      */
     private String pitched(BallResult ball, Player bowler, int over) {
         Trajectory trajectory = trajectories.apply(ball);
         if (trajectory == null) {
             return "";
         }
+        String called = varied(ball, trajectory.variation());
         Length length = Length.of(trajectory.landed(), bowler.bowlingAttributes().speedInMph());
         // A wide is called for passing out of reach, so how it came off the pitch is beside the point. Only a bouncer
         // over the batter's head says why it was one
         if (ball.extra() == Extra.WIDE) {
-            return length == Length.SHORT ? "pitched short, " : "";
+            return called + (length == Length.SHORT ? "pitched short, " : "");
         }
         String where = switch (length) {
             case FULL_TOSS -> "a full toss";
@@ -418,7 +421,23 @@ final class Commentator {
         // A full toss never touches the pitch, so has no bounce to speak of
         String how = length == Length.FULL_TOSS ? "" : offThePitch(trajectory, bowler, length, over);
         String both = where.isEmpty() || how.isEmpty() ? where + how : where + " and " + how;
-        return both.isEmpty() ? "" : both + ", ";
+        return called + (both.isEmpty() ? "" : both + ", ");
+    }
+
+    /**
+     * Whether the batter picked it is only said when it shows: a miss, a block or a wicket off one they didn't, or a
+     * boundary off one they did.
+     */
+    private static String varied(BallResult ball, Variation variation) {
+        if (variation.kind() == Variation.Kind.STOCK) {
+            return "";
+        }
+        // Runs run short on purpose don't count, so they'd pass for a block
+        String read = ball.extra() != null || ball.wicketType() == WicketType.RUN_OUT
+                || ball.rareCall() == RareCall.DELIBERATE_SHORT_RUN ? ""
+                : !variation.picked() && ball.batterRuns() == 0 ? " and not picked"
+                : variation.picked() && ball.batterRuns() >= 4 ? ", picked early" : "";
+        return variation.kind().called() + read + ", ";
     }
 
     private String offThePitch(Trajectory trajectory, Player bowler, Length length, int over) {
@@ -492,6 +511,9 @@ final class Commentator {
         if (ball.appeal() != null && ball.appeal().status() == Appeal.Status.OVERTURNED) {
             callouts.add(new Callout(Kind.REVIEW, "Overturned on review! " + batter.name()
                     + (ball.wicket() ? " has to go" : " survives on " + score)));
+        }
+        if (ball.rareCall() != null) {
+            callouts.add(new Callout(Kind.UMPIRE, umpired(ball)));
         }
         if (ball.missed() != null) {
             String what = ball.missed().type() == WicketType.STUMPED ? "Missed stumping! " : "Dropped! ";
@@ -581,6 +603,9 @@ final class Commentator {
         if (ball.fumble() != null) {
             return fumbled(ball);
         }
+        if (ball.rareCall() != null) {
+            return called(ball);
+        }
         Extra extra = ball.extra();
         if (extra == null) {
             return switch (ball.runs()) {
@@ -620,6 +645,34 @@ final class Commentator {
             case OVERTHROW -> runs + (fumble.toTheRope()
                     ? fielder + " shies at the stumps, misses, and it runs away for four overthrows"
                     : fielder + " shies at the stumps and misses, and they take an overthrow");
+        };
+    }
+
+    /**
+     * @return what led the umpires to call a short run or a penalty, whose runs {@link #umpired} then says
+     */
+    private String called(BallResult ball) {
+        String batter = shortName(ball.batter());
+        return switch (ball.rareCall()) {
+            case SHORT_RUN -> count(ball.runs(), "run") + ", they run " + ball.runsRun()
+                    + " but one of them is short, a bat not quite grounded on the turn";
+            case HELMET_STRUCK -> "beats everyone, and hits the helmet on the ground behind the keeper";
+            case FIELDER_ON_PITCH -> "no run, but a fielder has run on the pitch again after a warning";
+            case DELIBERATE_SHORT_RUN -> "no run, they come back for another, but the umpires say " + batter
+                    + " ran short on purpose, so none of it counts";
+            case BATTER_ON_PITCH -> "no run, but " + batter + " has run down the pitch again after a warning";
+        };
+    }
+
+    /**
+     * @return the umpires' signal, for a ball they called something rare on
+     */
+    private String umpired(BallResult ball) {
+        return switch (ball.rareCall()) {
+            case SHORT_RUN -> "Short run signalled: " + ball.runs() + " scored, not " + ball.runsRun();
+            case HELMET_STRUCK, FIELDER_ON_PITCH -> "Five penalty runs to " + innings.getBattingTeam().name();
+            case DELIBERATE_SHORT_RUN, BATTER_ON_PITCH -> "Five penalty runs to " + innings.getBowlingTeam().name()
+                    + ", to start their innings with";
         };
     }
 

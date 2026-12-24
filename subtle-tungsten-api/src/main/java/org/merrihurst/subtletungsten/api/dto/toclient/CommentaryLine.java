@@ -16,7 +16,7 @@ public record CommentaryLine(int over, int delivery, String label, String text, 
 
     public enum Kind {
         WICKET, CHANCE, REVIEW, MILESTONE, PARTNERSHIP, MAIDEN, FIELD, FREE_HIT, BALL_CHANGE, INJURY, OVER_RATE,
-        FOLLOW_ON
+        FOLLOW_ON, UMPIRE
     }
 
     /**

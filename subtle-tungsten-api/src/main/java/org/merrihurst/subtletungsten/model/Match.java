@@ -31,12 +31,13 @@ import java.util.Set;
  * @param category whose game it is. Both sides are of it, as no team is mixed
  * @param reserves who each side can bring on to replace a concussed batter
  * @param difficulty how well the computer's captain plays against the user
+ * @param tieBreak what happens if it's tied, and whether it's a super over itself
  * @param dayNight whether it's a multi-day match played into the evening under floodlights with a pink ball (see
  *                 {@link DayNight}), in which bad light never stops play, so its weather never holds any
  */
 public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, Team opposingTeam, MatchType type,
                     Toss toss, MatchWeather weather, PitchSurface surface, MatchFitness fitness, MatchGround ground,
-                    Category category, Reserves reserves, Difficulty difficulty, boolean dayNight) {
+                    Category category, Reserves reserves, Difficulty difficulty, TieBreak tieBreak, boolean dayNight) {
 
     /**
      * The time lost to changing innings in a multi-day match, in overs
@@ -111,16 +112,17 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
     }
 
     /**
-     * A match played by day, or a limited-overs one, whose floodlights are only for show.
+     * A match whose tie stands, as every match's did before super overs could be played, played by day.
      */
     public Match(long id, ImmutableList<Innings> inningses, Team playerTeam, Team opposingTeam, MatchType type,
                  Toss toss, MatchWeather weather, PitchSurface surface, MatchFitness fitness, MatchGround ground,
                  Category category, Reserves reserves, Difficulty difficulty) {
         this(id, inningses, playerTeam, opposingTeam, type, toss, weather, surface, fitness, ground, category,
-                reserves, difficulty, false);
+                reserves, difficulty, TieBreak.NONE, false);
     }
 
     public Match {
+        Objects.requireNonNull(tieBreak, "tieBreak");
         Objects.requireNonNull(difficulty, "difficulty");
         Objects.requireNonNull(reserves, "reserves");
         Objects.requireNonNull(weather, "weather");
@@ -147,7 +149,7 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
      */
     public Match withId(long newId) {
         return new Match(newId, inningses, playerTeam, opposingTeam, type, toss, weather, surface, fitness, ground,
-                category, reserves, difficulty, dayNight);
+                category, reserves, difficulty, tieBreak, dayNight);
     }
 
     public Innings getLatestInnings() {
@@ -166,7 +168,7 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
                 .add(innings)
                 .build();
         return new Match(id, newInningses, playerTeam, opposingTeam, type, toss, weather, surface, fitness, ground,
-                category, reserves, difficulty, dayNight);
+                category, reserves, difficulty, tieBreak, dayNight);
     }
 
     /**
@@ -179,37 +181,42 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
             throw new IllegalStateException("No innings has started");
         }
         return new Match(id, inningses.subList(0, inningses.size() - 1), playerTeam, opposingTeam, type, toss, weather,
-                surface, fitness, ground, category, reserves, difficulty, dayNight);
+                surface, fitness, ground, category, reserves, difficulty, tieBreak, dayNight);
     }
 
     public Match withToss(Toss toss) {
         return new Match(id, inningses, playerTeam, opposingTeam, type, toss, weather, surface, fitness, ground,
-                category, reserves, difficulty, dayNight);
+                category, reserves, difficulty, tieBreak, dayNight);
     }
 
     public Match withFitness(MatchFitness fitness) {
         return new Match(id, inningses, playerTeam, opposingTeam, type, toss, weather, surface, fitness, ground,
-                category, reserves, difficulty, dayNight);
+                category, reserves, difficulty, tieBreak, dayNight);
     }
 
     public Match withGround(MatchGround ground) {
         return new Match(id, inningses, playerTeam, opposingTeam, type, toss, weather, surface, fitness, ground,
-                category, reserves, difficulty, dayNight);
+                category, reserves, difficulty, tieBreak, dayNight);
     }
 
     public Match withReserves(Reserves reserves) {
         return new Match(id, inningses, playerTeam, opposingTeam, type, toss, weather, surface, fitness, ground,
-                category, reserves, difficulty, dayNight);
+                category, reserves, difficulty, tieBreak, dayNight);
     }
 
     public Match withCategory(Category category) {
         return new Match(id, inningses, playerTeam, opposingTeam, type, toss, weather, surface, fitness, ground,
-                category, reserves, difficulty, dayNight);
+                category, reserves, difficulty, tieBreak, dayNight);
     }
 
     public Match withDifficulty(Difficulty difficulty) {
         return new Match(id, inningses, playerTeam, opposingTeam, type, toss, weather, surface, fitness, ground,
-                category, reserves, difficulty, dayNight);
+                category, reserves, difficulty, tieBreak, dayNight);
+    }
+
+    public Match withTieBreak(TieBreak tieBreak) {
+        return new Match(id, inningses, playerTeam, opposingTeam, type, toss, weather, surface, fitness, ground,
+                category, reserves, difficulty, tieBreak, dayNight);
     }
 
     /**
@@ -225,7 +232,46 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
      */
     public Match withDayNight(boolean dayNight) {
         return new Match(id, inningses, playerTeam, opposingTeam, type, toss, weather, surface, fitness, ground,
-                category, reserves, difficulty, dayNight);
+                category, reserves, difficulty, tieBreak, dayNight);
+    }
+
+    /**
+     * @return whether this is a super over, played to settle another match
+     */
+    public boolean isSuperOver() {
+        return tieBreak.superOver() != null;
+    }
+
+    /**
+     * @return what makes this a super over, or {@code null} if it isn't one
+     */
+    public SuperOver superOver() {
+        return tieBreak.superOver();
+    }
+
+    /**
+     * @param team one of the two sides
+     * @return the side as it goes in to bat: {@linkplain #asItStands as it stands}, and in a super over with its
+     * batters for it at the top of the order
+     */
+    public Team battingSide(Team team) {
+        return isSuperOver() ? superOver().lineUp(asItStands(team)) : asItStands(team);
+    }
+
+    /**
+     * Has an innings of this match keep to a super over's rules, if the match is one. Whatever starts or restores an
+     * innings calls it, as they aren't saved with the innings.
+     *
+     * @return the innings
+     */
+    public Innings keepingToItsRules(Innings innings) {
+        if (!isSuperOver()) {
+            return innings;
+        }
+        Team bowling = innings.getBowlingTeam();
+        Set<String> haveBowled = superOver().side(bowling).haveBowled();
+        return innings.limitedTo(SuperOver.BATTERS,
+                bowling.players().stream().filter(p -> haveBowled.contains(p.name())).toList());
     }
 
     /**
@@ -239,6 +285,12 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
             injured.addAll(innings.getUnfit());
             injured.addAll(innings.getHurt());
         });
+        if (isSuperOver()) {
+            for (Team team : List.of(playerTeam, opposingTeam)) {
+                Set<String> hurt = superOver().side(team).hurt();
+                team.players().stream().filter(p -> hurt.contains(p.name())).forEach(injured::add);
+            }
+        }
         return Set.copyOf(injured);
     }
 
@@ -314,11 +366,11 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
      * Whether the next delivery comes once any dew has settled: from the second innings of a limited-overs match on,
      * which in a day/night match is bowled under lights. A match with only one innings so far is still in its first,
      * even between inningses, as the next delivery can't be bowled until the second has started. Every innings after
-     * the first counts, so an innings beyond the second would be in the dew too; a super over isn't one of the match's
-     * inningses, and asks {@link #weatherAfterPlay()} instead.
+     * the first counts, and both of a super over the user plays, as it follows the match. One that's simulated isn't a
+     * match, and asks {@link #weatherAfterPlay()} instead.
      */
     private boolean isDewTime() {
-        return !type.isMultiDay() && inningses.size() > 1;
+        return !type.isMultiDay() && (isSuperOver() || inningses.size() > 1);
     }
 
     /**
@@ -365,9 +417,12 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
      * match itself doesn't know.
      *
      * @return the side due to bat next, or {@code null} when either may: before the toss, once the user has won it
-     * and has yet to choose, or when a side can enforce the follow-on
+     * and has yet to choose, or when a side can enforce the follow-on. A super over has no toss
      */
     public Team nextBattingTeam() {
+        if (inningses.isEmpty() && isSuperOver()) {
+            return superOver().battingFirstId() == playerTeam.id() ? playerTeam : opposingTeam;
+        }
         if (inningses.isEmpty()) {
             return toss == null ? null : toss.battingFirst();
         }
@@ -403,6 +458,38 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
             }
         }
         return runs;
+    }
+
+    /**
+     * @param team one of the two sides, about to bat
+     * @return the penalty runs it was given while the other side batted, which its innings opens with. Only a side yet
+     * to bat is ever given any (see {@link RareCall}), so only the match's second innings can have some
+     */
+    public int penaltiesOwedTo(Team team) {
+        if (inningses.size() != 1 || !inningses.getFirst().getBowlingTeam().equals(team)) {
+            return 0;
+        }
+        return inningses.getFirst().getOvers().stream()
+                .flatMap(over -> over.ballResults().stream())
+                .filter(ball -> ball.rareCall() != null)
+                .mapToInt(ball -> ball.rareCall().toFieldingSide())
+                .sum();
+    }
+
+    /**
+     * Whether a side may give up its next innings without batting (Law 15.2). The Laws let it forfeit either of its
+     * innings, but only the two in the middle of the match are offered: forfeiting the first sets nothing up, and
+     * forfeiting the last concedes the match, as forfeiting the third does without a lead for the other side to chase.
+     * Nor is it offered to a side that can enforce the follow-on, which puts the other in next on better terms.
+     *
+     * @param team one of the two sides
+     */
+    public boolean canForfeit(Team team) {
+        if (!type.isMultiDay() || inningses.isEmpty() || inningses.size() >= totalInningses() - 1 || isComplete()
+                || getLatestInnings().getStatus() != InningsStatus.COMPLETE || isFollowOnAvailable()) {
+            return false;
+        }
+        return team.equals(nextBattingTeam()) && (inningses.size() == 1 || leadOf(team) > 0);
     }
 
     /**
@@ -550,10 +637,10 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
      * How far through its scheduled time the match is: the overs elapsed as a share of the overs it's scheduled for.
      * Anyone watching can see this, unlike {@link #pitch()}, so the computer's captain can judge the conditions by it.
      *
-     * @return from 0 at the start to 1 at the end
+     * @return from 0 at the start to 1 at the end, which is where a super over is all through, as it follows a match
      */
     public double progress() {
-        return (double) oversElapsed() / MatchClock.scheduledOvers(this);
+        return isSuperOver() ? 1 : (double) oversElapsed() / MatchClock.scheduledOvers(this);
     }
 
     /**
@@ -646,7 +733,7 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
     /**
      * @return the other of the two sides
      */
-    Team opponentOf(Team team) {
+    public Team opponentOf(Team team) {
         return team.equals(playerTeam) ? opposingTeam : playerTeam;
     }
 

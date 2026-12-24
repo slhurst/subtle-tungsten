@@ -107,6 +107,13 @@ public record Occasion(MomentGround ground, Colours player, Colours opposition, 
     }
 
     /**
+     * @return the occasion of a super over that settles this match. It counts towards no records
+     */
+    public Occasion ofSuperOver() {
+        return new Occasion(ground, player, opposition, dayNight, stakes);
+    }
+
+    /**
      * @return how far the rope is from the middle of the pitch, in metres, which is never less than a script can be
      * made for
      */
@@ -162,7 +169,7 @@ public record Occasion(MomentGround ground, Colours player, Colours opposition, 
             return Light.DAY;
         }
         // The side batting second bats in the dark, as it's the one that bowls with a wet ball (Match.weatherNow)
-        return match.inningses().size() > 1 ? Light.NIGHT : Light.EVENING;
+        return match.isSuperOver() || match.inningses().size() > 1 ? Light.NIGHT : Light.EVENING;
     }
 
     private static Sky sky(Match match) {

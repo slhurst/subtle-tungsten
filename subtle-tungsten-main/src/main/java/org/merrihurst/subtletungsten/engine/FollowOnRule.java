@@ -164,7 +164,7 @@ public final class FollowOnRule {
         // being what's left of today
         for (int day = match.type().getDays(); left > 0 && day > 0; day--) {
             Weather.Sky sky = match.weather().skyOn(day);
-            lost += RainForecast.expectedLoss(sky, perDay, match.dayNight()) * Math.min(1, left / perDay);
+            lost += RainForecast.expectedLoss(sky, perDay, match.weather().badLight()) * Math.min(1, left / perDay);
             left -= perDay;
         }
         return lost;

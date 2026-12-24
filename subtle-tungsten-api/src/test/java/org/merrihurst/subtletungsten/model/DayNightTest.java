@@ -13,7 +13,6 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -67,6 +66,8 @@ class DayNightTest {
     void onlyAMultiDayMatchCanBeOne() {
         Match t20 = new Match(1, ImmutableList.of(), A, B, MatchType.TWENTY_OVER);
         assertThrows(IllegalArgumentException.class, () -> t20.withDayNight(true));
+        assertThrows(IllegalArgumentException.class, () -> new Match(1, ImmutableList.of(), A, B, MatchType.SUPER_OVER)
+                .withDayNight(true));
         assertFalse(t20.withDayNight(false).dayNight());
         assertEquals("Test, day-night", test().withDayNight(true).formatLabel());
         assertEquals("Test", test().formatLabel());
@@ -80,8 +81,7 @@ class DayNightTest {
         Match match = new Match(1, ImmutableList.of(), A, B, MatchType.TEST, null, both);
         assertEquals(both, match.weather());
         assertEquals(List.of(rain), match.withDayNight(true).weather().stoppages());
-        MatchWeather wet = MatchWeather.NEUTRAL.withStoppages(List.of(rain));
-        assertSame(wet, DayNight.underLights(wet));
+        assertEquals(0, match.withDayNight(true).weather().badLight(), "and none is to be expected");
     }
 
     @Test

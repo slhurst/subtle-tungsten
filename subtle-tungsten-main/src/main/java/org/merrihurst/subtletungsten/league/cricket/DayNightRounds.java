@@ -24,7 +24,7 @@ import java.util.Map;
  */
 public record DayNightRounds(int season, List<Integer> grounds) {
 
-    /** The week of the round: late July, the last of the four-day weeks before the evenings draw in. */
+    /** The week of the round, in early August. */
     public static final int WEEK = 17;
 
     private static final DayNightRounds NONE = new DayNightRounds(0, List.of());

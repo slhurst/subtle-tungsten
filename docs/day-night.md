@@ -37,7 +37,7 @@ bring the evening nearer. The light travels in `Weather`, which already reaches 
 - The day has no morning, so the moisture a first session has for the seamers isn't there (`Match.isFirstSessionOfDay`).
 - **Bad light never stops play**, as the lights are on. The weather is drawn as ever, so a match draws no differently,
   and `Match` leaves the bad light out of it (`DayNight.underLights`). Rain stops play as it always does, and it's all a
-  captain weighing the follow-on allows for (`RainForecast.expectedLoss`).
+  captain weighing the follow-on allows for: the match's weather expects no bad light, whatever the month.
 - There's no dew. A multi-day match has never had any, and the seamers' gain is what an evening in one is known for.
 
 ## The pink ball
@@ -63,6 +63,8 @@ For the landed ball, it swings 1.4 times as far under the lights, and an old one
 - **Declaring** (`DeclarationRule`). When twilight is no more than 5 overs off and at least 12 overs would be left to
   bowl in it, a side settles for three quarters of the total it would bat on to, or in its first innings for 250 with
   its last pair in, or nine tenths of its usual lead or target. The user declares when they choose.
+- **Forfeiting** (`ForfeitureRule`). It follows the declaration rule, so an evening in reach makes nine tenths of the
+  usual lead enough for that too.
 - **The nightwatchman** (`BattingOrderCaptain`) goes in for the last 12 overs of the day, rather than 8.
 - **Bowlers and fields.** The seamers are preferred under the lights and the spinners a little less all day
   (`BowlerStrengths`), who bowl fuller with the new ball (`TargetChooser`) and keep their catchers for its first 30 overs
@@ -76,7 +78,7 @@ nightwatchman see only the innings. It follows from the match, so it isn't saved
 
 ## In a career
 
-The professional divisions' four-day matches of week 17, in late July, are day-night ones where the home ground has
+The professional divisions' four-day matches of week 17, in early August, are day-night ones where the home ground has
 floodlights (`league.cricket.DayNightRounds`). The fixture list isn't changed: the same clubs meet at the same grounds
 in the same week, some of them later in the day.
 
@@ -100,43 +102,44 @@ in.
 ## Calibration
 
 `DayNightCalibrationTest` plays the same four-day fixtures by day and as day-night matches, on balanced pitches between
-equal sides. Runs per wicket, over 7,000 of each:
+equal sides. No time of year is
+set, so both have the usual weather. Runs per wicket, over 7,000 of each:
 
 | | By day | Day-night |
 |---|---|---|
 | First session | 28.7 | 29.5 |
-| Middle session | 29.0 | 28.4 |
-| Last session | 27.7 | 24.5 |
+| Middle session | 29.0 | 28.3 |
+| Last session | 27.7 | 24.3 |
 | Afternoon (the same overs by day) | 28.8 | 29.6 |
-| Twilight | 28.2 | 24.8 |
-| Floodlit | 28.0 | 24.9 |
-| First innings | 32.7 | 32.3 |
-| Second innings | 29.1 | 27.9 |
-| Third innings | 26.3 | 25.4 |
-| Fourth innings | 23.3 | 22.1 |
-| **Whole match** | **28.5** | **27.5** |
+| Twilight | 28.3 | 24.7 |
+| Floodlit | 27.8 | 24.7 |
+| First innings | 32.7 | 32.4 |
+| Second innings | 29.0 | 27.8 |
+| Third innings | 26.2 | 25.2 |
+| Fourth innings | 23.1 | 22.0 |
+| **Whole match** | **28.5** | **27.4** |
 
 | | By day | Day-night |
 |---|---|---|
 | Wickets a match | 33.1 | 33.6 |
 | Wickets in the last session | 10.1 | 11.0 |
 | Balls bowled by spinners | 52% | 42% |
-| Declarations a match | 0.45 | 0.70 |
-| Drawn | 28.1% | 22.2% |
-| Won by the side batting first, of those decided | 55.6% | 58.5% |
-| The same, under cloud on the first day | 54.2% (of 903) | 52.1% (of 989) |
+| Declarations a match | 0.45 | 0.69 |
+| Drawn | 27.4% | 21.6% |
+| Won by the side batting first, of those decided | 55.5% | 58.5% |
+| The same, under cloud on the first day | 53.6% (of 898) | 53.6% (of 1,006) |
 
-The last session is worth 17% less than the first, against 3% by day, and the match about 4% less. The points are a
+The last session is worth 18% less than the first, against 3% by day, and the match about 4% less. The points are a
 judgement, chosen to make the evening plainly the bowlers' without making the match a lottery, rather than fitted to a
 real figure. Batters gain a little in the afternoon, from there being no damp morning and from a spinner's poorer grip.
 
 The toss rule rests on the last line. When the computer still bowled first under cloud, as it does in an ordinary match,
-the side put in won 56.2% of 1,003 decided day-night matches; now that it bats there, the side batting first wins 52.1%.
-That's 54% over the two, so batting is the better choice, but not by much.
+the side put in won 56.2% of 1,003 decided day-night matches; now that it bats there, the side batting first wins 53.6%.
+So batting is the better choice, but not by much.
 
 ## Saving
 
-A match saves whether it's a day-night one (`MatchMapper.FORMAT_VERSION` 28). One saved in an earlier version was played
+A match saves whether it's a day-night one (`MatchMapper.FORMAT_VERSION` 32). One saved in an earlier version was played
 by day.
 
 ## Possible additions
