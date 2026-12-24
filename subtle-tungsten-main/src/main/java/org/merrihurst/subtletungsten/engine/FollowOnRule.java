@@ -146,8 +146,8 @@ public final class FollowOnRule {
         double tiredness = attack.stream()
                 .mapToDouble(p -> workload.tiredness(p, ImmutableList.of()).total()).average().orElse(0);
         double bowling = attack.stream().mapToInt(p -> p.bowlingAttributes().overallRating()).average().orElse(0);
-        double batting = behind.players().stream().mapToInt(p -> p.battingAttributes().overallRating())
-                .map(rating -> -rating).sorted().limit(BATTERS).map(rating -> -rating).average().orElse(0);
+        double batting = behind.players().stream().map(p -> p.battingAttributes().overallRating())
+                .sorted(Comparator.reverseOrder()).limit(BATTERS).mapToInt(rating -> rating).average().orElse(0);
         return new Situation(match.leadOf(ahead), match.maxOversForNextInnings(), oversToRain(match),
                 match.progress(), second.getOvers().size(), tiredness, bowling - batting, match.surface().type());
     }
@@ -160,8 +160,10 @@ public final class FollowOnRule {
         int perDay = match.type().getOversPerDay();
         double left = match.maxOversForNextInnings();
         double lost = 0;
-        for (int day = match.type().getDays(); left > 0; day--) {
-            Weather.Sky sky = match.weather().skyOn(Math.max(1, day));
+        // The overs left are the last of the match's, so they're counted back from its last day, the earliest of them
+        // being what's left of today
+        for (int day = match.type().getDays(); left > 0 && day > 0; day--) {
+            Weather.Sky sky = match.weather().skyOn(day);
             lost += RainForecast.expectedLoss(sky, perDay) * Math.min(1, left / perDay);
             left -= perDay;
         }
@@ -172,14 +174,19 @@ public final class FollowOnRule {
         double spare = sparedByBattingAgain(type, s, s.oversLeft());
         double spareInRain = sparedByBattingAgain(type, s, s.oversLeft() - s.oversToRain());
         List<Consideration> weighed = weigh(type, s);
-        String against = weighed.stream().min(Comparator.comparingDouble(Consideration::points)).orElseThrow().batOn();
+        // A captain who misses the call may have nothing real on their side, so has something vaguer to say
+        String against = weighed.stream().filter(c -> c.points() < 0)
+                .min(Comparator.comparingDouble(Consideration::points)).map(Consideration::batOn)
+                .orElse("more runs would put the match beyond them");
         if (spareInRain < OVERS_IN_HAND) {
             return new Judgement(true, spare < OVERS_IN_HAND
                     ? "there isn't time to bat again and still bowl them out"
                     : "rain may take too much time to bat again and still bowl them out", against);
         }
         double points = weighed.stream().mapToDouble(Consideration::points).sum();
-        String favour = weighed.stream().max(Comparator.comparingDouble(Consideration::points)).orElseThrow().enforce();
+        String favour = weighed.stream().filter(c -> c.points() > 0)
+                .max(Comparator.comparingDouble(Consideration::points)).map(Consideration::enforce)
+                .orElse("it's the quickest way to win");
         return points >= 0 ? new Judgement(true, favour, against) : new Judgement(false, against, favour);
     }
 

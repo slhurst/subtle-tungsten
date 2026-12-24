@@ -594,6 +594,7 @@ public class MainController {
             followOnReason = "Your captain would " + (followOn.judgement().enforce() ? "enforce it: " : "bat again: ")
                     + followOn.judgement().reason() + ".";
         } else {
+            // Only a follow-on leaves the next innings open once one has been played, so there's always a side due
             Team next = followOn == null ? m.nextBattingTeam() : followOn.batsNext();
             Team bowling = next.equals(m.playerTeam()) ? m.opposingTeam() : m.playerTeam();
             sides = new NextSides(next.id(), bowling.id());

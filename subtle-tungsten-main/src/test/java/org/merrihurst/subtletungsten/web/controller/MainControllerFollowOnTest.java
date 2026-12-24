@@ -5,6 +5,7 @@ import org.merrihurst.subtletungsten.model.BreakInPlay;
 import org.merrihurst.subtletungsten.model.Stoppage;
 import org.merrihurst.subtletungsten.model.MatchWeather;
 import org.junit.jupiter.api.Test;
+import com.samskivert.mustache.Mustache;
 import org.merrihurst.subtletungsten.engine.InningsCalculator;
 import org.merrihurst.subtletungsten.engine.OverCalculator;
 import org.merrihurst.subtletungsten.match.CoinToss;
@@ -24,8 +25,11 @@ import org.merrihurst.subtletungsten.repository.MatchRepository;
 import org.merrihurst.subtletungsten.web.ClientSession;
 
 import java.util.HashMap;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -161,5 +165,24 @@ class MainControllerFollowOnTest {
 
         assertEquals("endMatch", controller.afterInnings(id, client, false, model).getViewName());
         assertEquals("Time ran out after 5 days. The weather cost 350 overs.", model.get("detail"));
+    }
+
+    /**
+     * @return the page between innings as it renders
+     */
+    private static String render(Map<String, Object> model) {
+        return Mustache.compiler().withLoader(name -> new InputStreamReader(Objects.requireNonNull(
+                MainControllerFollowOnTest.class.getResourceAsStream("/templates/" + name + ".mustache"), name),
+                StandardCharsets.UTF_8)).defaultValue("").loadTemplate("betweenInnings").execute(model);
+    }
+
+    @Test
+    void thePageShowsTheReasonOnlyWhenThereIsAFollowOn() {
+        String advised = render(afterFirstInningses(you, 400, 200));
+        assertTrue(advised.contains("id=\"followOnReason\"") && advised.contains("Your captain would bat again: "),
+                advised);
+        assertTrue(advised.contains("id=\"enforceFollowOn\"") && advised.contains("id=\"batAgain\""));
+
+        assertFalse(render(afterFirstInningses(them, 399, 200)).contains("followOnReason"));
     }
 }

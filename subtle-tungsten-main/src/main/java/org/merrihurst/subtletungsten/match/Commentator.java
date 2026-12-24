@@ -282,8 +282,9 @@ final class Commentator {
             if (fieldChange != null) {
                 callouts.addFirst(new Callout(Kind.FIELD, fieldChange));
             }
-            if (number == 1 && i == 0 && followOn() != null) {
-                callouts.addFirst(new Callout(Kind.FOLLOW_ON, followOn()));
+            String followOn = number == 1 && i == 0 ? followOn() : null;
+            if (followOn != null) {
+                callouts.addFirst(new Callout(Kind.FOLLOW_ON, followOn));
             }
             if (i == 0 && fellBehind(number)) {
                 int outside = FieldRestrictions.maxOutsideCircle(matchType,
@@ -332,15 +333,11 @@ final class Commentator {
      * @return the callout, or {@code null} if this isn't the innings or the follow-on was never on
      */
     private String followOn() {
-        int needed = matchType.getFollowOnLead();
-        if (needed == 0 || inningsNumber != 3) {
+        if (inningsNumber != 3 || !match.beforeLatestInnings().isFollowOnAvailable()) {
             return null;
         }
         Innings first = match.inningses().getFirst();
         int lead = first.getRuns() - match.inningses().get(1).getRuns();
-        if (lead < needed) {
-            return null;
-        }
         String ahead = first.getBattingTeam().name();
         return first.getBattingTeam().equals(innings.getBattingTeam())
                 ? ahead + " bat again rather than enforce the follow-on, leading by " + lead

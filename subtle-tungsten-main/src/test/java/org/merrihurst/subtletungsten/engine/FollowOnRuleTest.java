@@ -168,4 +168,13 @@ class FollowOnRuleTest {
         Match early = new Match(1, ImmutableList.of(only), US, THEM, MatchType.TEST);
         assertThrows(IllegalArgumentException.class, () -> FollowOnRule.judge(early));
     }
+
+    @Test
+    void aMissedCallWithNothingBehindItHasAVaguerReason() {
+        // Everything leans one way, so nothing the captain weighs is a reason for the other
+        assertEquals("more runs would put the match beyond them",
+                judge(with(test(350), 0.4, 15, PitchType.ROAD)).missed().reason());
+        assertEquals("it's the quickest way to win",
+                judge(with(test(205), 1.5, -5, PitchType.DUSTBOWL)).missed().reason());
+    }
 }
