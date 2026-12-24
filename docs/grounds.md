@@ -97,7 +97,7 @@ threes, and mis-hits that would have cleared the rope into catches. At 62 m ther
   asks for nothing when nothing stands out.
 - **Preparing it.** `PitchPreparation.draw(leaning, request, groundsperson, keeping, random)` gives the type asked for
   with a chance that rises with the head groundsperson's skill, their specialism and the ground's leaning, and
-  otherwise the leaning or a drawn type.
+  otherwise the leaning or a drawn type. In a career the time of year moves those chances (`docs/time-of-year.md`).
 
 ### Pitch inspections
 
@@ -152,7 +152,8 @@ people, covers and machinery, which decide how reliably the pitch behaves and ho
 
 A match outside a career can be played at any club's ground, chosen on the match form (`StandaloneGrounds`, `Venue`),
 or at the neutral ground, which is the default. The pitch is drawn from the ground's leaning; the neutral ground draws
-from no leaning. There's no home side. The 3D gets the ground's rope and stands, half full of a neutral crowd.
+from no leaning. There's no home side. The 3D gets the ground's rope and stands, half full of a neutral crowd. A day-night match
+(`docs/day-night.md`) can be at any of them, as a ground without floodlights has some brought in.
 
 ### The pages
 

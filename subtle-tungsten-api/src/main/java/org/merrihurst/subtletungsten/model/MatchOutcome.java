@@ -43,7 +43,7 @@ final class MatchOutcome {
         // Only rain gives a limited-overs chase a target other than one more than the first innings
         boolean revised = !type.isMultiDay() && chaseTarget != null && chaseTarget != match.runsFor(other) + 1;
         if (lead == 0) {
-            return new MatchResult(null, null, playerRuns, opposingRuns, "");
+            return new MatchResult(null, null, playerRuns, opposingRuns, match.isSuperOver() ? "Super over tied" : "");
         }
         Team winner = lead > 0 ? lastBatting : other;
         Team loser = match.opponentOf(winner);
@@ -53,7 +53,10 @@ final class MatchOutcome {
 
         String margin;
         int ballsRemaining = 0;
-        if (inningses.size() < match.totalInningses()) {
+        if (match.isSuperOver()) {
+            // Only who won it matters, so nobody counts by how much
+            margin = "the super over";
+        } else if (inningses.size() < match.totalInningses()) {
             margin = "by an innings and " + Match.plural(difference, "run");
         } else if (match.getLatestInnings().getBattingTeam().equals(winner)) {
             // The side batting last won by passing the target, so count the wickets it had left

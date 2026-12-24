@@ -88,6 +88,7 @@
                 {{#ownFixture}}
                 <p class="mb-1">Your fixture: <strong>{{description}}</strong> ({{format}}), week {{week}}.</p>
                 {{#detail}}<p class="mb-3 text-body-secondary" id="fixtureDetail">{{venue}}. {{#opponentHref}}<a href="{{opponentHref}}">{{opponent}}</a>{{/opponentHref}}{{^opponentHref}}{{opponent}}{{/opponentHref}}{{#opponentStanding}}: {{opponentStanding}}{{/opponentStanding}}.</p>{{/detail}}
+                {{#dayNight}}<p class="mb-3" id="dayNight">{{dayNight}}</p>{{/dayNight}}
                 {{#reserveDay}}<p class="mb-3" id="reserveDay">Rain washed out the first attempt, so it's played again on the reserve day.</p>{{/reserveDay}}
                 {{! Every match is played with a side the user has confirmed, so until they have the team sheet is the way on }}
                 {{^picked}}
@@ -109,12 +110,13 @@
                 {{/picked}}
                 {{/ownFixture}}
                 {{#awaiting}}
-                <p class="mb-3">You are playing <strong>{{awaitingDescription}}</strong>. The world waits for it to finish.</p>
+                {{#superOver}}<p class="mb-3"><strong>{{awaitingDescription}}</strong> finished level. The world waits for the super over.</p>{{/superOver}}
+                {{^superOver}}<p class="mb-3">You are playing <strong>{{awaitingDescription}}</strong>. The world waits for it to finish.</p>{{/superOver}}
                 <div class="d-flex gap-2 flex-wrap">
                     <a class="btn btn-primary" id="openFixtureMatch" href="/match?matchId={{awaitingMatchId}}">Back to the match</a>
                     <form action="/career/simulate" method="post">
                         <input type="hidden" name="fixtureId" value="{{awaitingFixtureId}}">
-                        <button type="submit" class="btn btn-outline-secondary" data-busy="Simulating…">Give it up and simulate it</button>
+                        <button type="submit" class="btn btn-outline-secondary" data-busy="Simulating…">{{#superOver}}Simulate the super over{{/superOver}}{{^superOver}}Give it up and simulate it{{/superOver}}</button>
                     </form>
                 </div>
                 {{/awaiting}}

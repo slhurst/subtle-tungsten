@@ -271,7 +271,7 @@ describe("describing a ball", () => {
     const outcomes = [
         ["0", "no run"], ["1", "1 run"], ["2", "2 runs"], ["4", "FOUR"], ["6", "SIX"],
         ["1wd", "wide"], ["3wd", "wide, 3 runs"], ["1nb", "no-ball, 1 run"], ["5nb", "no-ball, 5 runs"],
-        ["1b", "1 bye"], ["4b", "4 byes"], ["2lb", "2 leg byes"]
+        ["1b", "1 bye"], ["4b", "4 byes"], ["2lb", "2 leg byes"], ["5p", "5 penalty runs"]
     ];
     for (const [symbol, words] of outcomes) {
         test(`${symbol} is "${words}"`, () => {

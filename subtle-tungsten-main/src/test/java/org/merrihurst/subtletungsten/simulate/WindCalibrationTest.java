@@ -56,29 +56,36 @@ class WindCalibrationTest {
 
     /**
      * The wind makes the later innings of a Test up to 2% harder against the first than in a calm (docs/wind.md has
-     * why), which must still leave them on target. Chance moves the second
-     * innings' figure by about 0.02 in 1,000 Tests and 0.01 in 3,000, and in the wind it's about 0.035 above the least
-     * it may be, so it takes this many to judge.
+     * why), which must still leave them on target. Chance moves the second innings' figure by about 0.02 in 1,000 Tests
+     * and 0.01 in 3,000, and in the wind it's about 0.035 above the least it may be, so it takes this many to judge.
      */
     @Test
     void windyTestsAreOnTarget() {
+        assertTestsAreOnTarget(SOUTH_AFRICA, ENGLAND, Category.MEN);
+    }
+
+    @Test
+    void womensWindyTestsAreOnTarget() {
+        assertTestsAreOnTarget(WomensSides.of(SOUTH_AFRICA), WomensSides.of(ENGLAND), Category.WOMEN);
+    }
+
+    private static void assertTestsAreOnTarget(Team one, Team other, Category category) {
         List<MatchCalibration> batches = new ArrayList<>();
         for (int first = 1; first <= TESTS; first += BATCH) {
             batches.add(MatchCalibration.of(MatchType.TEST, IntStream.range(first, first + BATCH).parallel()
-                    .mapToObj(WindCalibrationTest::windyTest).toList()));
+                    .mapToObj(seed -> windyTest(one, other, seed, category)).toList()));
         }
         for (CalibrationReport.Measure measure : together(batches).measures()) {
-            System.out.printf("WIND Test match %s: windy %.3f (%s to %s)%n", measure.name(), measure.value(),
+            System.out.printf("WIND %s Test match %s: windy %.3f (%s to %s)%n", category, measure.name(), measure.value(),
                     measure.low(), measure.high());
             assertTrue(measure.onTarget(), measure.toString());
         }
     }
 
     /** The sides take turns to bat first, as {@link InningsSimulator#matchAnalysis} has them. */
-    private static List<Innings> windyTest(int seed) {
+    private static List<Innings> windyTest(Team one, Team other, int seed, Category category) {
         boolean odd = seed % 2 != 0;
-        return InningsSimulator.playMatch(odd ? SOUTH_AFRICA : ENGLAND, odd ? ENGLAND : SOUTH_AFRICA, seed,
-                MatchType.TEST, Category.MEN,
+        return InningsSimulator.playMatch(odd ? one : other, odd ? other : one, seed, MatchType.TEST, category,
                 MatchWeather.NEUTRAL.withWinds(WindForecast.forMatch(MatchType.TEST, seed)));
     }
 

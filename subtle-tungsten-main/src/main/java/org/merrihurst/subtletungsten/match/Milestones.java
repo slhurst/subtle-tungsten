@@ -37,7 +37,7 @@ final class Milestones {
             overs.add(partOver.balls());
         }
 
-        int total = 0;
+        int total = innings.getOpeningPenalties();
         Map<Player, Integer> scores = new HashMap<>();
         List<String> reached = new ArrayList<>();
         for (int i = 0; i < overs.size(); i++) {

@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.match;
 
 import org.merrihurst.subtletungsten.model.MatchWeather;
 import org.merrihurst.subtletungsten.model.Wind;
+import org.merrihurst.subtletungsten.model.RareCall;
 import org.merrihurst.subtletungsten.model.field.Position;
 import org.merrihurst.subtletungsten.model.field.FieldSetting;
 import org.merrihurst.subtletungsten.model.field.FieldPreset;
@@ -283,6 +284,23 @@ class CommentatorTest {
         assertTrue(off(seen, 7, runs(6)).startsWith(start + "a slower ball, picked early, SIX"));
         assertTrue(off(missed, 7, extra(Extra.WIDE, 1)).startsWith(start + "a slower ball, wide"));
         assertTrue(off(new Variation(Variation.Kind.GOOGLY, true), 7, runs(1)).startsWith(start + "the googly, 1 run"));
+    }
+
+    @Test
+    void aRareCallOnAVariationDoesNotPassForHowItWasPlayed() {
+        String start = "Anderson to Amla, a slower ball";
+        Variation missed = new Variation(Variation.Kind.SLOWER_BALL, false);
+        Variation seen = new Variation(Variation.Kind.SLOWER_BALL, true);
+
+        String helmet = off(seen, 7, runs(0).withRareCall(RareCall.HELMET_STRUCK));
+        assertTrue(helmet.startsWith(start + ", "), helmet);
+        assertFalse(helmet.contains("picked early"), "the five are penalty runs, not a big hit: " + helmet);
+        String beaten = off(missed, 7, runs(0).withRareCall(RareCall.HELMET_STRUCK));
+        assertTrue(beaten.startsWith(start + " and not picked, "), beaten);
+        String ranShort = off(missed, 7, runs(0).withRareCall(RareCall.DELIBERATE_SHORT_RUN));
+        assertTrue(ranShort.startsWith(start + ", "), "they ran, so weren't beaten: " + ranShort);
+        String shortRun = off(missed, 7, runs(2).withRareCall(RareCall.SHORT_RUN));
+        assertTrue(shortRun.startsWith(start + ", 1 run"), shortRun);
     }
 
     @Test
@@ -698,6 +716,28 @@ class CommentatorTest {
         assertTrue(inWind(new Wind(16, 270), caught).contains(", held up in the wind, "),
                 inWind(new Wind(16, 270), caught));
         assertFalse(inWind(new Wind(16, 90), caught).contains("wind"));
+    }
+
+    @Test
+    void theUmpiresRareCallsAreExplained() {
+        assertCalled("Anderson to Amla, 1 run, they run 2 but one of them is short",
+                "Short run signalled: 1 scored, not 2", runs(2).withRareCall(RareCall.SHORT_RUN));
+        assertCalled("Anderson to Amla, beats everyone, and hits the helmet", "Five penalty runs to England",
+                runs(0).withRareCall(RareCall.HELMET_STRUCK));
+        assertCalled("Anderson to Amla, no run, but a fielder has run on the pitch", "Five penalty runs to England",
+                runs(0).withRareCall(RareCall.FIELDER_ON_PITCH));
+        assertCalled("Anderson to Amla, no run, they come back for another, but",
+                "Five penalty runs to Africa, to start their innings with",
+                runs(2).withRareCall(RareCall.DELIBERATE_SHORT_RUN));
+        assertCalled("Anderson to Amla, no run, but Amla has run down the pitch",
+                "Five penalty runs to Africa, to start their innings with",
+                runs(0).withRareCall(RareCall.BATTER_ON_PITCH));
+    }
+
+    private void assertCalled(String text, String callout, BallResult ball) {
+        CommentaryLine line = commentaryOn(ball).getFirst();
+        assertStarts(text, line);
+        assertEquals(List.of(callout), callouts(line, Kind.UMPIRE));
     }
 
     /**

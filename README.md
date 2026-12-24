@@ -168,6 +168,7 @@ browser:
 | `from=3,1.1,8.2&at=0,0.8,8.9&fov=30` | Films everything from a camera placed anywhere, in metres |
 | `stroke=PULL` | Has the striker play that stroke, whatever the ball |
 | `reach=1.7` | Has the slip catch taken that far from the catcher, which makes it a dive |
+| `ball=pink` | A day-night match's pink ball |
 | `salute=1` | Has the striker raise the bat after a six, which is the easiest place to look at the bat |
 | `played=1` | Plays the moment through, then shows its last frame and how it ended |
 | `script=/some.json` | Plays a `MomentScript` fetched from there instead of a made-up one |
@@ -436,6 +437,14 @@ computer's captain keeps the old one while it has taken a wicket in the last 6 o
 top, unless 7 wickets are down, and never beyond 100 overs. `docs/new-ball.md` has the design.
 `AttributeBasedBallCalculator` has the numbers; the other calculators ignore the ball.
 
+### The roller
+
+In a multi-day match the side about to bat chooses a heavy roller, a light one or none, before each innings but the
+first and before each day's play after the first. The heavy roller flattens the pitch for about the first 20 overs, but
+early in a match it brings up moisture for the seamers, and on a dry, cracked pitch it hastens the break-up. The light
+one does half as much of each. You're offered the choice between innings and before the day's first over, with your
+captain's advice, which is what's used if you simply play on. `docs/roller.md` has the design.
+
 ### Weather
 
 Each match draws its weather when it's made, from its own random numbers rather than those that decide the balls, and
@@ -455,6 +464,10 @@ innings page's conditions say what it's doing now.
   it are held up, it helps the ball swing one way and hinders the other, quicks like it behind them and spinners in
   their face. An arrow on the picture of the ground shows which way it blows for each over
   ([docs/wind.md](docs/wind.md)).
+- **The time of year.** In a career the chances above are a whole season's average. April is cloudier and wetter with
+  green pitches, July clear and dry with roads, and by September the squares are worn and turn, while the light goes
+  early (`docs/time-of-year.md`). The selectors lean to seamers in spring and spinners late on, and the team sheet
+  says what the month usually brings.
 
 The computer's captain bowls first on winning the toss when dew is forecast, on a green seamer, or on a balanced pitch
 under an overcast first day. Otherwise it bats, in a T20 too: it used to chase in every T20, as real captains like to,
@@ -467,6 +480,15 @@ match, so it's played in any dew that was forecast for it (`Match.weatherAfterPl
 Cloudy with no dew is the neutral weather, which plays exactly as matches did before the weather counted; matches saved
 before then load in it. The batch simulator plays every innings in it too, as it plays them on a midway pitch, so its
 results don't change. `AttributeBasedBallCalculator` has the numbers; the other calculators ignore the weather.
+
+### Day-night matches
+
+A Test or a four-day match can be a day-night one, ticked on the teams form. It starts in the afternoon, breaks for
+dinner and tea, and ends under floodlights with a pink ball, which swings and seams more from twilight on, most of all
+when it's new. It seldom reverses and gives spinners a little less. Bad light never stops play, though rain does. The
+computer's captain keeps a new ball for the lights, declares to bowl under them and sends in a nightwatchman earlier. In
+a career, one round of the County Championship a season is day-night at the grounds with floodlights, which draws bigger
+crowds. `docs/day-night.md` has the design.
 
 ### Rain and bad light
 

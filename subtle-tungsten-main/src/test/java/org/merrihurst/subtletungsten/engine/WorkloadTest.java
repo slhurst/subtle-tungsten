@@ -368,20 +368,23 @@ class WorkloadTest {
                 new Wind(16, 0));
         Team first = team("A", 1);
         Team second = team("B", 2);
+        // Rain, and an innings given up, move the clock on in ways of their own
+        Innings forfeited = new Innings(second, first, _ -> false, MatchType.TEST);
+        forfeited.forfeit();
         Match match = new Match(1, ImmutableList.of(
-                InningsFixtures.innings(first, second, MatchType.TEST).overs(101).wickets(10).build(),
+                InningsFixtures.innings(first, second, MatchType.TEST).overs(101).wickets(10).build(), forfeited,
                 new Innings(first, second, _ -> false, MatchType.TEST)), first, second, MatchType.TEST, null,
                 new MatchWeather(List.of(Weather.Sky.CLOUDY), false,
                         List.of(new Stoppage(Stoppage.Cause.RAIN, 40, 25), new Stoppage(Stoppage.Cause.RAIN, 200, 17)),
-                        winds));
+                        1, winds));
         Workload workload = Workload.of(match);
         double calm = Workload.effort(BowlingStyle.FAST) * Workload.staminaFactor(QUICK.bowlingAttributes());
 
         int compared = 0;
         for (int over = 0; over < 200; over++) {
-            Wind wind = match.windFor(1, over);
+            Wind wind = match.windFor(2, over);
             // A night's rest between them takes some of the day's work off
-            if (!wind.equals(match.windFor(1, over + 1))) {
+            if (!wind.equals(match.windFor(2, over + 1))) {
                 continue;
             }
             double effort = workload.tiredness(QUICK, Collections.nCopies(over + 1, over(QUICK))).workload()

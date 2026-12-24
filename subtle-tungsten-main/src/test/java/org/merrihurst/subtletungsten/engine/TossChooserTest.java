@@ -98,4 +98,11 @@ class TossChooserTest {
         assertEquals(PitchType.BALANCED, TossChooser.pitchAsRead(PitchType.DUSTBOWL, ground, away));
         assertEquals(PitchType.BALANCED, TossChooser.pitchAsRead(PitchType.ROAD, ground, away));
     }
+
+    @Test
+    void cloudIsNoReasonToBowlInADayNightMatch() {
+        assertTrue(TossChooser.batsFirst(MatchType.TEST, PitchType.BALANCED, OVERCAST, true));
+        assertFalse(TossChooser.batsFirst(MatchType.TEST, PitchType.BALANCED, OVERCAST, false));
+        assertFalse(TossChooser.batsFirst(MatchType.TEST, PitchType.GREEN_SEAMER, OVERCAST, true));
+    }
 }

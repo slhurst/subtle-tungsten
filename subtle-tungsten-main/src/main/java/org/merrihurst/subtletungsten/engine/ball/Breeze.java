@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.engine.ball;
 
+import org.merrihurst.subtletungsten.model.PlayingLight;
 import org.merrihurst.subtletungsten.model.Wind;
 import org.merrihurst.subtletungsten.model.pitch.End;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
@@ -70,36 +71,39 @@ public record Breeze(double behind, double across) {
     }
 
     /**
+     * It's added to what the light does for a pink ball ({@link PinkBall}), which is worth the same in a calm, and asks
+     * the light only whether an old ball would reverse, and so go the other way with the wind.
+     *
      * @return the bowling rating points it's worth to this bowler with a ball of this age
      */
-    public double rating(BowlingAttributes bowling, int ballAge) {
+    public double rating(BowlingAttributes bowling, int ballAge, PlayingLight light) {
         if (none()) {
             return 0;
         }
         if (bowling.style().isSpin()) {
             return -behind * DRIFT_RATING_PER_MPH * AttributeBasedBallCalculator.movementFactor(bowling);
         }
-        return behind * PACE_RATING_PER_MPH + withTheSwing(bowling, ballAge) * SWING_RATING_PER_MPH
-                * Swing.inTheBall(bowling, ballAge) * BowlerCraft.swingFactor(bowling);
+        return behind * PACE_RATING_PER_MPH + withTheSwing(bowling, ballAge, light) * SWING_RATING_PER_MPH
+                * Swing.inTheBall(bowling, ballAge, light) * BowlerCraft.swingFactor(bowling);
     }
 
     /**
      * What a captain adds to a bowler coming on at this end for the wind. A bowler could be kept for the other end
      * instead, where the wind is the other way round and so costs them what it's worth here, so it counts twice.
      */
-    public double endPreference(BowlingAttributes bowling, int ballAge) {
+    public double endPreference(BowlingAttributes bowling, int ballAge, PlayingLight light) {
         if (none()) {
             return 0;
         }
         double spell = bowling.style().isSpin() ? 0 : behind * SPELL_RATING_PER_MPH;
-        return 2 * (rating(bowling, ballAge) + spell);
+        return 2 * (rating(bowling, ballAge, light) + spell);
     }
 
     /**
      * @return how many times as far as it would in a calm the ball swings, for a seamer
      */
-    public double swing(BowlingAttributes bowling, int ballAge) {
-        return none() ? 1 : Math.clamp(1 + SWING_PER_MPH * withTheSwing(bowling, ballAge), 0.4, 1.6);
+    public double swing(BowlingAttributes bowling, int ballAge, PlayingLight light) {
+        return none() ? 1 : Math.clamp(1 + SWING_PER_MPH * withTheSwing(bowling, ballAge, light), 0.4, 1.6);
     }
 
     /**
@@ -113,7 +117,7 @@ public record Breeze(double behind, double across) {
     /**
      * @return how hard it blows the way the bowler swings a ball of this age
      */
-    private double withTheSwing(BowlingAttributes bowling, int ballAge) {
-        return across * Swing.direction(bowling, ballAge);
+    private double withTheSwing(BowlingAttributes bowling, int ballAge, PlayingLight light) {
+        return across * Swing.direction(bowling, ballAge, light);
     }
 }

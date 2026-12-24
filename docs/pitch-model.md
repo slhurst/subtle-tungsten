@@ -161,6 +161,11 @@ yards, the features, and where the over's balls landed. The conditions panel des
 commentary uses the trajectory ("pitched short", "kept low", "spat out of the rough"), and the zone a shot is aimed at
 is weighted by line, length and hand (see `shot-direction.md`).
 
+### The roller
+
+In a multi-day match the batting side's captain may have the pitch rolled before an innings or a day's play, which
+changes how all of it plays for a while. `roller.md` has the design.
+
 ## Towards a physical simulation
 
 The trajectory is qualitative: a landing spot drawn around the target, and swing, deviation and bounce drawn from the

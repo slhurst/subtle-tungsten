@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 import org.merrihurst.career.model.CompetitionFormat;
 import org.merrihurst.subtletungsten.engine.Groundkeeping;
 import org.merrihurst.subtletungsten.engine.RainForecast;
+import org.merrihurst.subtletungsten.engine.TimeOfYear;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.pitch.Groundsperson;
@@ -48,13 +49,29 @@ class FixtureFidelityTest {
                         .withGroundkeeping(keeping);
                 Match match = simulator.simulate(setup).match();
                 String what = keeping + " " + seed;
-                assertEquals(match.weather(), simulator.weatherOf(setup.matchType(), keeping, setup.seed()), what);
+                assertEquals(match.weather(), simulator.weatherOf(setup.matchType(), keeping, setup.time(), setup.seed()), what);
                 assertEquals(match.surface(),
                         FixtureSimulator.surfaceOf(PitchType.DUSTBOWL, keeping, setup.seed()), what);
                 changed |= !match.surface().equals(FixtureSimulator.surfaceOf(PitchType.DUSTBOWL, setup.seed()));
             }
         }
         assertTrue(changed, "a ground kept unusually well or badly sometimes prepares a different pitch");
+    }
+
+    @Test
+    void theTimeOfYearIsTheSameInBoth() {
+        boolean changed = false;
+        for (int seed = 1; seed <= 6; seed++) {
+            FixtureSetup setup = LeagueFixtures.setup(seed, CricketFormats.FOUR_DAY, PitchType.ROAD, 0);
+            FixtureSetup april = setup.at(TimeOfYear.APRIL);
+            Match match = simulator.simulate(april).match();
+            assertEquals(match.weather(), simulator.weatherOf(april.matchType(), april.groundkeeping(),
+                    TimeOfYear.APRIL, april.seed()), "seed " + seed);
+            assertEquals(match.surface(), FixtureSimulator.surfaceOf(PitchType.ROAD, april.groundkeeping(),
+                    april.pitchRequest(), april.groundsperson(), TimeOfYear.APRIL, april.seed()), "seed " + seed);
+            changed |= !match.weather().equals(simulator.weatherOf(setup.matchType(), setup.seed()));
+        }
+        assertTrue(changed, "April's weather is sometimes different");
     }
 
     @Test
@@ -68,7 +85,7 @@ class FixtureFidelityTest {
                     .withPitchRequest(request, groundsperson);
             Match match = simulator.simulate(setup).match();
             assertEquals(match.surface(), FixtureSimulator.surfaceOf(PitchType.DUSTBOWL, Groundkeeping.STANDARD,
-                    request, groundsperson, setup.seed()), "seed " + seed);
+                    request, groundsperson, setup.time(), setup.seed()), "seed " + seed);
             changed |= match.surface().type() == PitchType.ROAD;
         }
         assertTrue(changed, "a good groundsperson sometimes prepares the road asked for");

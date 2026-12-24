@@ -60,12 +60,26 @@ final class MatchClock {
         if (!match.type().isMultiDay() || match.isComplete()) {
             return null;
         }
-        return intervalAt(match.type(), clockBefore(match, match.inningses().size()));
+        return intervalAt(match, clockBefore(match, match.inningses().size()));
     }
 
     static boolean isFirstSessionOfDay(Match match) {
         MatchType type = match.type();
         return type.isMultiDay() && oversElapsed(match) % type.getOversPerDay() < oversPerSession(type);
+    }
+
+    /**
+     * @return whether the next over is the first of a day but the match's first, once some of the latest innings has
+     * been bowled
+     */
+    static boolean isDayStarting(Match match) {
+        if (!match.type().isMultiDay() || match.getLatestInnings().getOvers().isEmpty()) {
+            return false;
+        }
+        Clock clock = clockBefore(match, match.inningses().size());
+        int perDay = match.type().getOversPerDay();
+        // The last over bowled ran up to the time due, and the weather may have taken play into a later day since
+        return clock.elapsed() < scheduledOvers(match) && clock.elapsed() / perDay > (clock.due() - 1) / perDay;
     }
 
     static int oversUntilBreak(Match match) {
@@ -84,7 +98,7 @@ final class MatchClock {
         Interval.Kind[] kinds = Interval.Kind.values();
         // The next break ends the session after the one now being played, so its index is the overs elapsed per session
         Interval.Kind kind = kinds[(oversElapsed(match) / oversPerSession(match.type())) % kinds.length];
-        return kind.label() + " in " + Match.plural(oversUntilBreak(match), "over");
+        return kind.label(match.dayNight()) + " in " + Match.plural(oversUntilBreak(match), "over");
     }
 
     static int oversPerSession(MatchType type) {
@@ -120,6 +134,10 @@ final class MatchClock {
         Clock clock = new Clock(0, 0, 0).to(0, weather.stoppages());
         for (int i = 0; i < inningsIndex; i++) {
             Innings innings = inningses.get(i);
+            if (innings.isForfeited()) {
+                // Given up in the interval before it, which the next innings then follows
+                continue;
+            }
             int overs = innings.getOvers().size();
             // Only a stoppage that hasn't ended can hold the clock up, and the clock only goes forward, so a
             // match with none left can be moved on over by over without asking each time
@@ -173,19 +191,19 @@ final class MatchClock {
         return ahead == null ? List.of() : ahead;
     }
 
-    private static Interval intervalAt(MatchType type, Clock clock) {
-        Interval reached = intervalAt(type, clock.due());
-        return reached != null ? reached : intervalAt(type, clock.elapsed());
+    private static Interval intervalAt(Match match, Clock clock) {
+        Interval reached = intervalAt(match, clock.due());
+        return reached != null ? reached : intervalAt(match, clock.elapsed());
     }
 
-    private static Interval intervalAt(MatchType type, int overs) {
-        int oversPerSession = oversPerSession(type);
+    private static Interval intervalAt(Match match, int overs) {
+        int oversPerSession = oversPerSession(match.type());
         if (overs == 0 || overs % oversPerSession != 0) {
             return null;
         }
         Interval.Kind[] kinds = Interval.Kind.values();
         int session = overs / oversPerSession - 1;
-        return new Interval(kinds[session % kinds.length], session / kinds.length + 1);
+        return new Interval(kinds[session % kinds.length], session / kinds.length + 1, match.dayNight());
     }
 
     static BreakInPlay currentBreak(Match match) {
@@ -197,7 +215,7 @@ final class MatchClock {
             return rainBreak(match);
         }
         Clock clock = clockBefore(match, match.inningses().size());
-        Interval interval = intervalAt(type, clock);
+        Interval interval = intervalAt(match, clock);
         int lost = clock.elapsed() - clock.due();
         if (interval == null && lost == 0) {
             return null;

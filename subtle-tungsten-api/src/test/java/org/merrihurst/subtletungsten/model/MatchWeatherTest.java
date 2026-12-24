@@ -71,6 +71,8 @@ class MatchWeatherTest {
         assertEquals(first, windy.windAfter(89, 90));
         assertEquals(second, windy.windAfter(90, 90));
         assertEquals(windy.winds(), windy.withStoppages(List.of()).winds());
+        assertEquals(2, new MatchWeather(List.of(Weather.Sky.CLEAR), false, List.of(), 2).withWinds(windy.winds())
+                .withStoppages(List.of()).badLight(), "neither loses the light to expect");
         assertEquals(Wind.CALM, THREE_DAYS.windOn(2));
         assertEquals(THREE_DAYS, THREE_DAYS.withWinds(List.of(Wind.CALM, Wind.CALM)), "calm days are no wind at all");
     }

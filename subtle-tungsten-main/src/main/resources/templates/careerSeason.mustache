@@ -13,7 +13,7 @@
         <div class="card-body p-4">
             <h1 class="h4 mb-3">{{clubName}}: season {{season}}</h1>
             {{#ownLines}}
-            {{#line}}<p class="mb-2"><span class="text-body-secondary">Week {{week}}.</span> {{#homeHref}}<a href="{{homeHref}}">{{home}}</a>{{/homeHref}}{{^homeHref}}{{home}}{{/homeHref}} v {{#awayHref}}<a href="{{awayHref}}">{{away}}</a>{{/awayHref}}{{^awayHref}}{{away}}{{/awayHref}} ({{competition}}, {{format}}){{#derby}} <span class="badge text-bg-warning derby">{{derby}}</span>{{/derby}}{{#played}}<br><span class="small">{{result}} <a href="/career/scorecard?fixtureId={{id}}">Scorecard</a></span>{{/played}}</p>{{/line}}
+            {{#line}}<p class="mb-2"><span class="text-body-secondary">Week {{week}}, {{month}}.</span> {{#homeHref}}<a href="{{homeHref}}">{{home}}</a>{{/homeHref}}{{^homeHref}}{{home}}{{/homeHref}} v {{#awayHref}}<a href="{{awayHref}}">{{away}}</a>{{/awayHref}}{{^awayHref}}{{away}}{{/awayHref}} ({{competition}}, {{format}}){{#dayNight}} <span class="badge text-bg-dark day-night">{{dayNight}}</span>{{/dayNight}}{{#derby}} <span class="badge text-bg-warning derby">{{derby}}</span>{{/derby}}{{#played}}<br><span class="small">{{result}} <a href="/career/scorecard?fixtureId={{id}}">Scorecard</a></span>{{/played}}</p>{{/line}}
             {{> partials/pitchAsk}}
             {{/ownLines}}
             {{#noFixtures}}<p class="text-body-secondary mb-0">No fixtures this season.</p>{{/noFixtures}}

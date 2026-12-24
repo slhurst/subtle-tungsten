@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.web.controller;
 
+import org.merrihurst.subtletungsten.league.cricket.DayNightRounds;
 import org.merrihurst.subtletungsten.league.cricket.Press;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -45,6 +46,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.UUID;
+import java.util.function.LongPredicate;
 import java.util.stream.Collectors;
 
 /**
@@ -80,9 +82,11 @@ public class CareerHubController {
      * @param week   when it's played
      * @param detail where, against whom and how they stand
      * @param picked whether the user has confirmed a side for it, without which it can't be played or simulated
+     * @param dayNight what the user should know of a day-night match, or {@code null} for any other
      */
     public record OwnFixtureView(long id, String description, String format, boolean reserveDay, int week,
-                                 HubDashboard.FixtureDetail detail, boolean picked) {
+                                 HubDashboard.FixtureDetail detail, boolean picked,
+                                 String dayNight) {
     }
 
     /**
@@ -117,7 +121,8 @@ public class CareerHubController {
     /**
      * A match the user has started for one of their fixtures, which the world waits on until it's finished.
      */
-    record Awaiting(boolean awaiting, long awaitingMatchId, String awaitingDescription, long awaitingFixtureId)
+    record Awaiting(boolean awaiting, long awaitingMatchId, String awaitingDescription, long awaitingFixtureId,
+                    boolean superOver)
             implements PageModel.Part {
     }
 
@@ -244,7 +249,7 @@ public class CareerHubController {
                 club.isPresent() ? ClubPages.business(career, names) : null,
                 club.isPresent() ? null : jobs(career, names),
                 pending.map(decision -> ownFixture(decision, names, career, squad)).orElse(null),
-                pending.map(decision -> awaiting(decision, names)).orElse(null),
+                pending.map(decision -> awaiting(decision, names, id -> careers.superOverAwaited(visit.clientId(), id))).orElse(null),
                 MoneyAlerts.section(whole), celebrations(whole),
                 club.isPresent() ? latest(career, names, club.getAsInt(), since) : null,
                 club.isPresent() ? HubDashboard.glance(career, names, club.getAsInt(), squad.squad(career)) : null,
@@ -399,15 +404,18 @@ public class CareerHubController {
                     fixture.format().name().replace('_', ' ').toLowerCase(), reserveDay, fixture.week(),
                     career.userClub().isPresent() && fixture.involves(career.userClub().getAsInt())
                             ? HubDashboard.detail(career, names, fixture, career.userClub().getAsInt()) : null,
-                    !needsSide(career, squad, fixture.id()));
+                    !needsSide(career, squad, fixture.id()), DayNightRounds.note(career, fixture));
         }
         return null;
     }
 
-    private static Awaiting awaiting(Decision decision, Clubs names) {
+    /**
+     * @param superOver tells whether a match is tied and only its super over is awaited
+     */
+    private static Awaiting awaiting(Decision decision, Clubs names, LongPredicate superOver) {
         if (decision instanceof Decision.AwaitingMatch awaiting) {
             return new Awaiting(true, awaiting.matchId(), names.describe(awaiting.fixture()),
-                    awaiting.fixture().id());
+                    awaiting.fixture().id(), superOver.test(awaiting.matchId()));
         }
         return null;
     }

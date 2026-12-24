@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.web.controller;
 
+import org.merrihurst.subtletungsten.engine.ball.LightCondition;
 import org.merrihurst.subtletungsten.engine.ball.PitchCondition;
 import org.merrihurst.subtletungsten.engine.ball.WeatherCondition;
 import org.merrihurst.subtletungsten.model.Match;
@@ -39,8 +40,9 @@ final class TossPage {
         String delay = lost > 0 ? "Rain has delayed the start: " + (match.type().isMultiDay()
                 ? "the match has lost " : "each side has lost ") + lost + (lost == 1 ? " over." : " overs.") : null;
         return new Page(saveWarning, match.playerTeam().name(), match.opposingTeam().name(), match.playerTeam().id(),
-                match.opposingTeam().id(), match.id(), match.type().getLabel(), describe(match),
-                WeatherCondition.forecast(match.weather()) + PitchCondition.report(match.surface().type()), delay,
+                match.opposingTeam().id(), match.id(), match.formatLabel(), describe(match),
+                WeatherCondition.forecast(match.weather()) + PitchCondition.report(match.surface().type())
+                        + (match.dayNight() ? " " + LightCondition.OUTLOOK : ""), delay,
                 washedOut ? "Rain has washed the match out without a ball bowled." : null,
                 xi(match.playerTeam()), xi(match.opposingTeam()),
                 // Only a tossed match keeps its XIs, whatever the address says

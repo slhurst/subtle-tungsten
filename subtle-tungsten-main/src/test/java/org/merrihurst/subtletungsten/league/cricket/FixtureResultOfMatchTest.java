@@ -7,6 +7,8 @@ import org.merrihurst.career.versus.Outcome;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.SuperOvers;
+import org.merrihurst.subtletungsten.model.TieBreak;
 import org.merrihurst.subtletungsten.model.Weather;
 import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.ground.MatchGround;
@@ -300,6 +302,55 @@ class FixtureResultOfMatchTest {
         assertTrue(result.summary().startsWith("Match tied: "), result.summary());
         assertEquals(180, ScoreSummary.of(result).home().runs());
         assertEquals(result, simulator.resultOf(cup, match));
+    }
+
+    /**
+     * @return a super over of the tie with these runs for the side batting first, Essex, and Kent
+     */
+    private Match superOver(SuperOvers superOvers, int essexRuns, int kentRuns) {
+        Match superOver = superOvers.next(20 + superOvers.played().size());
+        Team first = superOver.nextBattingTeam();
+        Team second = superOver.opponentOf(first);
+        return superOver.withInnings(innings(first, MatchType.SUPER_OVER, first.equals(essex) ? essexRuns : kentRuns, 0, 1))
+                .withInnings(innings(second, MatchType.SUPER_OVER, second.equals(essex) ? essexRuns : kentRuns, 0, 1));
+    }
+
+    private Match tiedCupMatch() {
+        return match(MatchType.FIFTY_OVER, innings(kent, MatchType.FIFTY_OVER, 180, 4, 50),
+                innings(essex, MatchType.FIFTY_OVER, 180, 6, 50))
+                .withTieBreak(new TieBreak(TieBreak.Rule.MUST_BE_SETTLED, null));
+    }
+
+    @Test
+    void aSuperOverTheUserPlayedSettlesTheCupTieAndCountsForNothingElse() {
+        FixtureSetup cup = LeagueFixtures.setup(1, CricketFormats.ONE_DAY, PitchType.BALANCED, 1);
+        Match tied = tiedCupMatch();
+        for (boolean kentWin : new boolean[]{true, false}) {
+            Match played = superOver(new SuperOvers(tied, List.of()), 9, kentWin ? 10 : 8);
+
+            FixtureResult result = simulator.playedOf(cup, new SuperOvers(tied, List.of(played))).result();
+
+            assertEquals(kentWin ? Outcome.HOME_WIN : Outcome.AWAY_WIN, Outcome.of(cup.fixture(), result));
+            assertEquals("Match tied: " + (kentWin ? "Kent" : "Essex") + " won the super over", result.summary());
+            FixtureResult simulated = simulator.resultOf(cup, tied);
+            assertEquals(simulated.performances(), result.performances());
+            assertEquals(ScoreSummary.of(simulated), ScoreSummary.of(result));
+        }
+    }
+
+    @Test
+    void aCupTieWhoseSuperOversWereAllTiedGoesToABowlOut() {
+        FixtureSetup cup = LeagueFixtures.setup(1, CricketFormats.ONE_DAY, PitchType.BALANCED, 1);
+        SuperOvers superOvers = new SuperOvers(tiedCupMatch(), List.of());
+        for (int i = 0; i < SuperOvers.MOST; i++) {
+            List<Match> played = new ArrayList<>(superOvers.played());
+            played.add(superOver(superOvers, 7, 7));
+            superOvers = new SuperOvers(superOvers.match(), played);
+        }
+
+        String summary = simulator.playedOf(cup, superOvers).result().summary();
+
+        assertTrue(summary.matches("Match tied: (Kent|Essex) won the bowl-out \\d+-\\d+"), summary);
     }
 
     @Test

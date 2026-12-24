@@ -89,11 +89,33 @@ than chance might:
 | Aiming downwind, harder catches, the field chooser | 0.000 | under 0.001 |
 | The bowler chooser's choice of end | +0.004 | 0.002 |
 
+Those figures are from before bowlers' variations, the pink ball and the roller joined the engine. With them all, over
+12,000 matches each way (standard error of each figure about 0.005), calm and then wind:
+
+| Runs per wicket against the first innings' | Target | Test | Four-day | Women's Test | Women's four-day |
+| --- | --- | --- | --- | --- | --- |
+| Second innings | 0.88 to 1.03 | 0.939, 0.922 | 0.925, 0.909 | 0.960, 0.940 | 0.943, 0.925 |
+| Third innings | 0.76 to 0.93 | 0.885, 0.868 | 0.866, 0.857 | 0.904, 0.884 | 0.886, 0.863 |
+| Fourth innings | 0.65 to 0.85 | 0.784, 0.773 | 0.772, 0.765 | 0.806, 0.791 | 0.793, 0.779 |
+
 It's kept, as captains do bowl their quicks downwind for longer, and it stays on target. It isn't a mistake in the
 reckoning: the wind a bowler tires in is the one each over was bowled in, from its own end and on its own day, whichever
 the innings (`WorkloadTest`).
 
 A spinner's drift is only in the odds: the ball's path (`Trajectory`) doesn't bend for it.
+
+### With the other conditions
+
+- **The pink ball** (`docs/day-night.md`). What the lights do for a seamer is `PinkBall`'s and what the breeze does is
+  `Breeze`'s, and they add up. The breeze asks the light only whether an old ball reverses, which a pink one doesn't, so
+  a wind that helps its swing goes on helping it. On the ball's path the swing is 1.4 times as far under the lights, and
+  the breeze is its share of that.
+- **Variations** (`docs/bowling-variations.md`). A slower ball's worth doesn't come from its speed, so the wind's tenth of
+  a mile an hour is counted once, in the bowler's rating. A slower ball or a cutter swings less, so the breeze moves it
+  less too.
+- **A super over** is played in its match's wind, as it is under its match's sky (`docs/super-overs.md`).
+- **Forfeited innings, rain and the roller.** An over's wind is the one on the day the match's clock had reached, so an
+  innings given up, which takes no time, doesn't move it.
 
 ## Who uses it
 
@@ -118,4 +140,4 @@ A spinner's drift is only in the odds: the ball's path (`Trajectory`) doesn't be
 - **It doesn't change during a day.** The wind in a match would back and gust, but an over's wind has to be found again
   from the scorecard, and one a day is what a captain can plan around.
 - **Not in 3D.** A scene doesn't show it: flags would change how every existing scene draws.
-- **Saves.** The match format went to version 29. An older match is read with no winds.
+- **Saves.** The match format went to version 34. An older match is read with no winds.

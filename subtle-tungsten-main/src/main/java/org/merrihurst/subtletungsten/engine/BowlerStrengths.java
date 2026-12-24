@@ -4,6 +4,7 @@ import com.google.common.collect.ImmutableList;
 import org.merrihurst.subtletungsten.engine.ball.AttributeBasedBallCalculator;
 import org.merrihurst.subtletungsten.engine.ball.BowlerCraft;
 import org.merrihurst.subtletungsten.engine.ball.Breeze;
+import org.merrihurst.subtletungsten.engine.ball.PinkBall;
 import org.merrihurst.subtletungsten.engine.ball.Pressure;
 import org.merrihurst.subtletungsten.model.Weather;
 import org.merrihurst.subtletungsten.model.pitch.End;
@@ -19,6 +20,7 @@ import java.util.function.ToDoubleFunction;
  * <ul>
  *     <li>the weather, which anyone can see: seamers under cloud rather than clear skies, and whoever suffers least
  *     from the dew;</li>
+ *     <li>a day-night match's pink ball, which is the seamers' under the lights;</li>
  *     <li>a big swinger with the new ball or under cloud;</li>
  *     <li>a bowler who moves the ball a lot when the ball or the expected pitch helps that, and one who doesn't when
  *     it won't;</li>
@@ -26,8 +28,9 @@ import java.util.function.ToDoubleFunction;
  *     <li>the wind, and which end the over is bowled from: a quick with it behind them, a spinner into it, and whoever
  *     swings the ball the way it blows (see {@link Breeze#endPreference});</li>
  * </ul>
- * Apart from the weather, which is worth nothing when neutral, each counts only the gap between a bowler's accuracy or
- * movement and their overall rating. So bowlers nobody has rated for those are chosen as they were before.
+ * Apart from the weather and the pink ball, which are worth nothing in an ordinary match under neutral skies, each
+ * counts only the gap between a bowler's accuracy or movement and their overall rating. So bowlers nobody has rated for
+ * those are chosen as they were before.
  * <p>
  * The values of conditions are the attribute-based calculator's, so the captain judges them about right; with the
  * other calculators they're only a captain's hunch.
@@ -69,13 +72,14 @@ final class BowlerStrengths {
         boolean buildPressure = pressure.building(stage.matchType()) || pressure.settledPartnership(stage.matchType());
         Breeze breeze = Breeze.of(stage.weather().wind(), End.of(previousOvers.size()).opposite());
         return bowler -> preference(bowler.bowlingAttributes(), stage, ballAge, buildPressure)
-                + breeze.endPreference(bowler.bowlingAttributes(), ballAge);
+                + breeze.endPreference(bowler.bowlingAttributes(), ballAge, stage.weather().light());
     }
 
     private static double preference(BowlingAttributes bowling, MatchStage stage, int ballAge, boolean buildPressure) {
         // How much more than usual the conditions that help movement are worth to this bowler, negative if less
         double extraMovement = AttributeBasedBallCalculator.movementFactor(bowling) - 1;
         double preference = AttributeBasedBallCalculator.weatherRating(bowling, stage.weather())
+                + PinkBall.lightRating(bowling, ballAge, stage.weather().light())
                 + extraMovement * BasedOnPreviousSpellBowlerChooser.pitchPreference(bowling, stage);
         if (!bowling.style().isSpin()) {
             double newness = Math.clamp(1 - ballAge / (double) AttributeBasedBallCalculator.NEW_BALL_OVERS, 0, 1);

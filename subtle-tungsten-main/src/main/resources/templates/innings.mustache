@@ -144,6 +144,21 @@
                                 <button id="bowlNextOver" class="btn btn-primary px-4 text-nowrap" type="button" aria-keyshortcuts="N" disabled>Bowl next over</button>
                             </div>
                         </div>
+                        {{! Shown by app.js before the first over of an innings or a day, with the captain's advice chosen }}
+                        {{#multiDay}}
+                        <fieldset id="roller" class="mt-3 hidden">
+                            <legend class="label">Roller before play</legend>
+                            <div class="btn-group btn-group-sm w-100">
+                                <input type="radio" class="btn-check" name="roller" id="rollerNONE" value="NONE" autocomplete="off" disabled>
+                                <label class="btn btn-outline-primary" for="rollerNONE">None</label>
+                                <input type="radio" class="btn-check" name="roller" id="rollerLIGHT" value="LIGHT" autocomplete="off" disabled>
+                                <label class="btn btn-outline-primary" for="rollerLIGHT">Light</label>
+                                <input type="radio" class="btn-check" name="roller" id="rollerHEAVY" value="HEAVY" autocomplete="off" disabled>
+                                <label class="btn btn-outline-primary" for="rollerHEAVY">Heavy</label>
+                            </div>
+                            <div class="form-text"><span id="rollerEffect"></span> <span id="rollerAdvice"></span></div>
+                        </fieldset>
+                        {{/multiDay}}
                         {{> partials/playOvers}}
                     </div>
                     <form id="batterControls" class="hidden">
