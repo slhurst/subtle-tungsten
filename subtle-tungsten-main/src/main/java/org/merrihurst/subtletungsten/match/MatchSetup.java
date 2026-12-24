@@ -6,6 +6,7 @@ import org.merrihurst.subtletungsten.api.dto.toclient.PlayControls;
 import org.merrihurst.subtletungsten.engine.Form;
 import org.merrihurst.subtletungsten.engine.RainForecast;
 import org.merrihurst.subtletungsten.engine.WeatherForecast;
+import org.merrihurst.subtletungsten.engine.WindForecast;
 import org.merrihurst.subtletungsten.match.MatchService.RequestRefused.Reason;
 import org.merrihurst.subtletungsten.match.MatchService.RequestRefused;
 import org.merrihurst.subtletungsten.model.Match;
@@ -86,7 +87,8 @@ public class MatchSetup {
                               Category category) {
         ThreadLocalRandom random = ThreadLocalRandom.current();
         Match match = matchRepository.createMatch(clientId, Form.drawFor(playerTeam, random),
-                Form.drawFor(oppositionTeam, random), type, drawWeather(type, random), venue.prepare(random),
+                Form.drawFor(oppositionTeam, random), type,
+                drawWeather(type, random).withWinds(WindForecast.forMatch(type, random.nextLong())), venue.prepare(random),
                 MatchFitness.NONE, venue.ground(), category);
         matches.save(clientId, match.id());
         return venue.dayNight() ? makeDayNight(clientId, match.id()) : match;
@@ -179,11 +181,13 @@ public class MatchSetup {
      */
     public Conditions conditions(UUID formToken, MatchType type, Venue venue) {
         // Mixed, so that tokens that differ little still draw differently
-        SplittableRandom random = new SplittableRandom(new SplittableRandom(formToken.getMostSignificantBits())
-                .nextLong() ^ formToken.getLeastSignificantBits());
+        long seed = new SplittableRandom(formToken.getMostSignificantBits()).nextLong()
+                ^ formToken.getLeastSignificantBits();
+        SplittableRandom random = new SplittableRandom(seed);
         // Each from its own generator, so that drawing more of the weather doesn't change the pitch
         SplittableRandom pitch = random.split();
-        return new Conditions(drawWeather(type, random.split()), venue.prepare(pitch));
+        return new Conditions(drawWeather(type, random.split()).withWinds(WindForecast.forMatch(type, seed)),
+                venue.prepare(pitch));
     }
 
     /**

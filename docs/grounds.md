@@ -70,6 +70,8 @@ threes, and mis-hits that would have cleared the rope into catches. At 62 m ther
   the reference ground, as it does the field (`FieldOdds.relative`).
 - **Placing the shot.** A shot's reach is a share of the way to the rope, which the 3D measures to the real rope
   (`Outfield`), so a six on a short square boundary lands in the stand.
+- **The wind.** What it adds to or takes off a hit's carry counts as metres of rope for sixes and deep catches
+  (`wind.md`).
 - **The captain.** `FieldChooser` moves a deep fielder across to an uncovered short side
   (`towardsTheShortSide`), as a tie-break inside a preset.
 

@@ -47,7 +47,7 @@ public record DayNight(int startElapsed, int oversPerDay, List<Stoppage> stoppag
     static MatchWeather underLights(MatchWeather weather) {
         List<Stoppage> rain = weather.stoppages().stream()
                 .filter(s -> s.cause() != Stoppage.Cause.BAD_LIGHT).toList();
-        return new MatchWeather(weather.skies(), weather.dew(), rain, 0);
+        return new MatchWeather(weather.skies(), weather.dew(), rain, 0, weather.winds());
     }
 
     /**

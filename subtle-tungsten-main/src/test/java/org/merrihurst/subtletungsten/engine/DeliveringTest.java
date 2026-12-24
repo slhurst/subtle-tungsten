@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.engine;
 
+import org.merrihurst.subtletungsten.engine.ball.Breeze;
 import org.merrihurst.subtletungsten.model.pitch.PitchSpot;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.engine.ball.SetUp;
@@ -244,5 +245,20 @@ class DeliveringTest {
             assertEquals(Delivering.seeded(afresh).bowl(situation, plan, _ -> PitchAttributes.MIDWAY),
                     delivering.bowl(situation, plan, _ -> PitchAttributes.MIDWAY), "ball " + ball);
         }
+    }
+
+    private static double averageSwing(Breeze breeze) {
+        BowlingSituation situation = BowlingSituation.of(bowler(BowlingArm.RIGHT, BowlingStyle.FAST, 70), BATTER)
+                .withBallAge(0).withBreeze(breeze);
+        return bowl(situation, PitchAttributes.MIDWAY).stream().mapToDouble(Trajectory::swingCm).average()
+                .orElseThrow();
+    }
+
+    @Test
+    void aBreezeAcrossThePitchHelpsTheBallSwingOrHoldsItUp() {
+        // A right-armer swings it to their left, which is negative
+        double still = averageSwing(Breeze.NONE);
+        assertTrue(averageSwing(new Breeze(0, -15)) < still * 1.2, "with the swing");
+        assertTrue(averageSwing(new Breeze(0, 15)) > still * 0.8, "against it");
     }
 }

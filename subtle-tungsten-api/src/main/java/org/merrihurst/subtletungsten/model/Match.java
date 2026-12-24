@@ -351,6 +351,21 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
     }
 
     /**
+     * The wind an over of the match was bowled in, or will be: the one on the day it came. For the next over it's
+     * {@link #weatherNow()}'s.
+     *
+     * @param inningsIndex which innings, counting from 0
+     * @param over         the over's place in it, counting from 0
+     */
+    public Wind windFor(int inningsIndex, int over) {
+        if (weather.winds().size() < 2 || !type.isMultiDay()) {
+            return weather.windOn(1);
+        }
+        return weather.windAfter(Stoppage.elapsedAfter(weather.stoppages(), oversElapsedBefore(inningsIndex), over),
+                type.getOversPerDay());
+    }
+
+    /**
      * @return whether dew will settle later in the match, once the second innings is under way
      */
     public boolean isDewToCome() {

@@ -460,6 +460,10 @@ innings page's conditions say what it's doing now.
 - **Dew.** Some limited-overs matches are played into the night: 40% of T20s and 30% of 50-over matches get dew under
   the lights, and a Test never does. It settles for the second innings, and the wet ball is hard to grip: spinners lose
   8 rating points and seamers 4, so a side chasing in the dew scores about 5% more.
+- **The wind.** About 70% of matches have one, shifting a little from day to day. Hits with it carry further and hits into
+  it are held up, it helps the ball swing one way and hinders the other, quicks like it behind them and spinners in
+  their face. An arrow on the picture of the ground shows which way it blows for each over
+  ([docs/wind.md](docs/wind.md)).
 - **The time of year.** In a career the chances above are a whole season's average. April is cloudier and wetter with
   green pitches, July clear and dry with roads, and by September the squares are worn and turn, while the light goes
   early (`docs/time-of-year.md`). The selectors lean to seamers in spring and spinners late on, and the team sheet

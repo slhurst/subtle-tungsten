@@ -85,6 +85,16 @@ class DayNightTest {
     }
 
     @Test
+    void theWindBlowsOnUnderTheLights() {
+        List<Wind> winds = List.of(new Wind(10, 90), new Wind(14, 110));
+        Match match = new Match(1, ImmutableList.of(), A, B, MatchType.TEST, null, MatchWeather.NEUTRAL.withWinds(winds))
+                .withDayNight(true);
+        assertEquals(winds, match.weather().winds());
+        assertEquals(new Weather(Weather.Sky.CLOUDY, false, PlayingLight.AFTERNOON, winds.getFirst()),
+                match.weatherNow());
+    }
+
+    @Test
     void theWeatherSaysWhatLightItIs() {
         assertEquals(PlayingLight.ORDINARY, after(test(), 60).weatherNow().light());
         Match match = test().withDayNight(true);

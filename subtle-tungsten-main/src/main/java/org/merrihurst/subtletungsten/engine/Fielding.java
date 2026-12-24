@@ -4,14 +4,17 @@ import org.merrihurst.subtletungsten.engine.ball.CatchingWeights;
 import org.merrihurst.subtletungsten.engine.ball.FieldEffect;
 import org.merrihurst.subtletungsten.engine.ball.GroundEffect;
 import org.merrihurst.subtletungsten.engine.ball.ShotZones;
+import org.merrihurst.subtletungsten.engine.ball.WindOdds;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.MissedChance;
 import org.merrihurst.subtletungsten.model.WicketType;
+import org.merrihurst.subtletungsten.model.Wind;
 import org.merrihurst.subtletungsten.model.field.Depth;
 import org.merrihurst.subtletungsten.model.field.Field;
 import org.merrihurst.subtletungsten.model.field.Position;
 import org.merrihurst.subtletungsten.model.field.Zone;
 import org.merrihurst.subtletungsten.model.pitch.Trajectory;
+import org.merrihurst.subtletungsten.model.players.BattingHand;
 import org.merrihurst.subtletungsten.model.players.FieldingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
@@ -114,13 +117,23 @@ public final class Fielding {
 
     /**
      * As {@link #field(BallResult, Team, Player, FieldEffect, Trajectory, Zone, GroundEffect)}, by fielders who may
-     * have tired.
+     * have tired, in a calm.
      *
      * @param errors how many times as often as fresh fielders these ones drop a catch or miss a stumping (see
      *               {@link InTheField#errors}). At 1 a chance is taken exactly as it was before fielders tired
      */
     BallResult field(BallResult ball, Team bowlingTeam, Player bowler, FieldEffect effect, Trajectory trajectory,
                      Zone towards, GroundEffect ground, double errors) {
+        return field(ball, bowlingTeam, bowler, effect, trajectory, towards, ground, errors, Wind.CALM);
+    }
+
+    /**
+     * As {@link #field(BallResult, Team, Player, FieldEffect, Trajectory, Zone, GroundEffect, double)}, in a wind, which
+     * gives the fielders in the deep more catches from shots into it and fewer from those with it, and makes theirs a
+     * little harder to hold (see {@link WindOdds}). A calm changes nothing.
+     */
+    BallResult field(BallResult ball, Team bowlingTeam, Player bowler, FieldEffect effect, Trajectory trajectory,
+                     Zone towards, GroundEffect ground, double errors, Wind wind) {
         if (bowlingTeam == null || !ball.wicket() || ball.wicketType() == null || !ball.wicketType().fielderRequired) {
             return ball;
         }
@@ -131,6 +144,7 @@ public final class Fielding {
                 && (type == WicketType.STUMPED || (type == WicketType.CAUGHT && random.nextInt(CatchingWeights.KEEPER_CATCHES_ONE_IN) == 0));
         Player fielder;
         int rating;
+        double swirl = 1;
         if (keeperTakes) {
             fielder = keeper;
             // Behind the stumps, with gloves on, it's keeping that counts, even for a catch
@@ -138,8 +152,11 @@ public final class Fielding {
         } else if (effect instanceof FieldEffect.Placed(Field field)) {
             FieldPlacement placement = FieldPlacement.of(field, bowlingTeam, bowler);
             fielder = inTheField(random, ball, placement, bowlingTeam, bowler, trajectory, towards,
-                    deepCatches(ground, ball));
+                    deepCatches(ground, wind, ball));
             rating = catching(placement, fielder);
+            if (placement.positionOf(fielder).map(at -> at.depth() == Depth.DEEP).orElse(false)) {
+                swirl = WindOdds.dropped(wind);
+            }
         } else {
             // The bowler can catch (caught and bowled) but not stump; the keeper's catches were decided above
             List<Player> candidates = bowlingTeam.players().stream()
@@ -155,7 +172,7 @@ public final class Fielding {
             // A run out is either made or not attempted, so it's never missed
             default -> 0;
         };
-        if (averageMiss > 0 && random.nextDouble() < missChance(averageMiss, rating) * errors) {
+        if (averageMiss > 0 && random.nextDouble() < missChance(averageMiss, rating) * errors * swirl) {
             return BallResult.missedChance(ball.batter(), new MissedChance(type, fielder));
         }
         return ball.withFielder(fielder);
@@ -171,10 +188,12 @@ public final class Fielding {
     }
 
     /**
-     * @return what the ground does to the catches each deep fielder takes, by the rope's distance in their zone
+     * @return what the ground and the wind do to the catches each deep fielder takes, by the rope's distance and how
+     * far the ball carries in their zone
      */
-    private static ToDoubleFunction<Zone> deepCatches(GroundEffect ground, BallResult ball) {
-        return zone -> ground.deepCatchFactor(zone, ball.batter().battingAttributes().hand());
+    private static ToDoubleFunction<Zone> deepCatches(GroundEffect ground, Wind wind, BallResult ball) {
+        BattingHand hand = ball.batter().battingAttributes().hand();
+        return zone -> ground.deepCatchFactor(zone, hand) * WindOdds.deepCatchFactor(wind, ground, zone, hand);
     }
 
     /**

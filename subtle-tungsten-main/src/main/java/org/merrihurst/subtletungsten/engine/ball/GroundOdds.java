@@ -69,7 +69,14 @@ record GroundOdds(double boundaryFactor, double sixFactor, double deepCatchFacto
                 1 - DEEP_CATCHES_PER_METRE * shorter);
     }
 
+    /**
+     * @return what the rope does to this ball, and the wind to how far it carries towards it (see {@link WindOdds})
+     */
     static GroundOdds of(Delivery delivery) {
+        return WindOdds.on(ofRope(delivery), delivery, USUAL_SHOTS, USUAL_SIXES);
+    }
+
+    private static GroundOdds ofRope(Delivery delivery) {
         GroundEffect ground = delivery.ground();
         if (ground.boundary().circular()) {
             return at(ground.boundary().meanM(), ground.referenceM());

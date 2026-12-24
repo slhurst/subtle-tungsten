@@ -43,6 +43,10 @@ ball calculator profiles.
 - `model.RainRule` revises a rain-hit limited-overs target, DLS-style, with constants fitted to this engine by
   `RainRuleCalibrationTest`, so a change to how the engine scores may need them refitted. `docs/rain.md` describes
   the rain and the targets.
+- A match's wind (`model.Wind`, one a day in `MatchWeather`, the current one on `Weather`) is drawn by
+  `engine.WindForecast`. `engine.ball.WindOdds` is what it does to hits, `engine.ball.Breeze` to bowlers, by end; every
+  effect but swirling catches is worth as much one way as it costs the other, so averages hold. A calm plays exactly as
+  before. `docs/wind.md` has the design.
 - `engine.mind` is where decisions live. A `Captain` makes a side's: who bowls, how to bat, who goes in next,
   the field, reviews, declarations, the toss, the new ball, the follow-on and the roller. `RulebookCaptain` (the computer) asks
   the engine's rule classes
@@ -250,6 +254,8 @@ ball calculator profiles.
     generator in the simulator.
   - The weather (`WeatherForecast`) is drawn with the form, never from the ball calculator's stream. The simulator
     plays in `Weather.NEUTRAL`, which changes nothing.
+  - The wind (`WindForecast.forMatch`) is worked out from the match's seed alone, so it moves no other draw, and a calm
+    (`Wind.CALM`, as in `Weather.NEUTRAL`) draws nothing. `InningsSimulator.inTheWind` plays with it.
   - A career draws each fixture's injuries from a generator of its own (`Streams.of` with the fixture's id), so they
     don't depend on which other fixtures have been played.
   - Where a ball lands and what it does come from `Delivering`, which has its own generator too. Where the batter

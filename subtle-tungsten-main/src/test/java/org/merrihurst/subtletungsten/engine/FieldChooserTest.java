@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.engine;
 
+import org.merrihurst.subtletungsten.model.Wind;
 import org.merrihurst.subtletungsten.model.ground.Boundary;
 import org.merrihurst.subtletungsten.model.field.Position;
 import org.merrihurst.subtletungsten.model.field.Depth;
@@ -310,6 +311,18 @@ class FieldChooserTest {
             Position to = moved.positions().stream().filter(p -> p.depth() == Depth.DEEP).findFirst().orElseThrow();
             assertTrue(to.isLegSide() != deep.isLegSide(), deep + " went to " + to);
             assertTrue(Math.abs(to.angle() + deep.angle()) <= 25, deep + " went to " + to);
+        }
+    }
+
+    @Test
+    void aWindMakesTheSideItBlowsTowardsTheShortOne() {
+        // Bowled towards A, a right-hander's off side is towards bearing 90
+        GroundEffect round = new GroundEffect(Boundary.REFERENCE, End.A);
+        assertTrue(FieldChooser.towardsTheShortSide(ONE_DEEP_ON_THE_LEG_SIDE, round, new Wind(12, 90),
+                BattingHand.RIGHT, MatchType.TEST, InningsPhase.NONE).has(Position.DEEP_POINT));
+        for (Wind wind : List.of(Wind.CALM, new Wind(4, 90), new Wind(12, 270))) {
+            assertEquals(ONE_DEEP_ON_THE_LEG_SIDE, FieldChooser.towardsTheShortSide(ONE_DEEP_ON_THE_LEG_SIDE, round,
+                    wind, BattingHand.RIGHT, MatchType.TEST, InningsPhase.NONE), wind.toString());
         }
     }
 }

@@ -18,6 +18,7 @@ import org.merrihurst.subtletungsten.model.Stoppage;
 import org.merrihurst.subtletungsten.model.SuperOver;
 import org.merrihurst.subtletungsten.model.TieBreak;
 import org.merrihurst.subtletungsten.model.Toss;
+import org.merrihurst.subtletungsten.model.Wind;
 import org.merrihurst.subtletungsten.model.field.Field;
 import org.merrihurst.subtletungsten.model.field.FieldChange;
 import org.merrihurst.subtletungsten.model.field.FieldSetting;
@@ -84,6 +85,7 @@ import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedToss;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedTrajectory;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedVariation;
 import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedWeather;
+import org.merrihurst.subtletungsten.persistence.SavedMatch.SavedWind;
 import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.core.JsonGenerator;
@@ -123,7 +125,8 @@ public final class MatchMapper {
     private static final RulebookCaptain COMPUTER = new RulebookCaptain();
 
     /**
-     * The version of the format that's written, to be stored alongside the JSON. It, {@link #WITHOUT_ROLLERS},
+     * The version of the format that's written, to be stored alongside the JSON. It, {@link #WITHOUT_WIND},
+     * {@link #WITHOUT_ROLLERS},
      * {@link #WITHOUT_DAY_NIGHT},
      * {@link #WITHOUT_RARE_LAWS},
      * {@link #WITHOUT_BAD_LIGHT},
@@ -138,7 +141,13 @@ public final class MatchMapper {
      * {@link #WITHOUT_NERVES} and {@link #WITHOUT_GROUND} are the only versions read: a match saved in any other is
      * refused.
      */
-    public static final int FORMAT_VERSION = 33;
+    public static final int FORMAT_VERSION = 34;
+
+    /**
+     * The version before the wind counted, whose matches are read as played in a calm, as every match then was. Its
+     * innings and over rows are as the current version's.
+     */
+    static final int WITHOUT_WIND = 33;
 
     /**
      * The version before a side batting in a multi-day match chose a roller, whose innings are read as ones it isn't
@@ -333,9 +342,8 @@ public final class MatchMapper {
     public static Match decode(StoredMatch stored) {
         MatchRow match = switch (stored.formatVersion()) {
             case FORMAT_VERSION -> JSON.readValue(stored.json(), MatchRow.class);
-            case WITHOUT_ROLLERS, WITHOUT_DAY_NIGHT, WITHOUT_RARE_LAWS, WITHOUT_BAD_LIGHT, WITHOUT_TIE_BREAK, WITHOUT_VARIATIONS,
-                 WITHOUT_BOWLING_DETAIL,
-                 WITHOUT_PREFERENCES, WITHOUT_NEW_BALLS, WITHOUT_DIFFICULTY, WITHOUT_HISTORY, WITHOUT_CAPTAINS,
+            case WITHOUT_WIND, WITHOUT_ROLLERS, WITHOUT_DAY_NIGHT, WITHOUT_RARE_LAWS, WITHOUT_BAD_LIGHT, WITHOUT_TIE_BREAK,
+                 WITHOUT_VARIATIONS, WITHOUT_BOWLING_DETAIL, WITHOUT_PREFERENCES, WITHOUT_NEW_BALLS, WITHOUT_DIFFICULTY, WITHOUT_HISTORY, WITHOUT_CAPTAINS,
                  WITHOUT_CONFIDENCE, WITHOUT_FUMBLES, WITHOUT_RETIREMENTS, WITHOUT_FINER, WITHOUT_CATEGORY,
                  WITHOUT_NERVES, WITHOUT_GROUND ->
                     upgraded(stored.json(), stored.formatVersion());
@@ -436,6 +444,9 @@ public final class MatchMapper {
     private static MatchRow upgraded(String json, int version) {
         if (!(JSON.readTree(json) instanceof ObjectNode row)) {
             throw new IllegalArgumentException("A match row is a JSON object");
+        }
+        if (version <= WITHOUT_WIND && row.get("weather") instanceof ObjectNode weather) {
+            weather.putArray("winds");
         }
         if (version <= WITHOUT_DAY_NIGHT) {
             row.put("dayNight", false);
@@ -633,13 +644,15 @@ public final class MatchMapper {
     private static SavedWeather saved(MatchWeather weather) {
         return new SavedWeather(weather.skies(), weather.dew(), weather.stoppages().stream()
                 .map(s -> new SavedStoppage(s.cause(), s.from(), s.overs()))
-                .toList(), weather.badLight());
+                .toList(), weather.badLight(),
+                weather.winds().stream().map(w -> new SavedWind(w.mph(), w.towards())).toList());
     }
 
     private static MatchWeather weather(SavedWeather saved) {
         return new MatchWeather(saved.skies(), saved.dew(), saved.stoppages().stream()
                 .map(s -> new Stoppage(s.cause(), s.from(), s.overs()))
-                .toList(), saved.badLight());
+                .toList(), saved.badLight(),
+                saved.winds().stream().map(w -> new Wind(w.mph(), w.towards())).toList());
     }
 
     private static SavedPitch saved(PitchSurface surface) {

@@ -17,7 +17,7 @@ when September's days are damper and the light goes early.
 - **Hardly anything is saved.** The month follows from the fixture's week, and a match keeps the weather and pitch it
   was drawn. Its weather also keeps how much bad light to expect (`MatchWeather.badLight`), as the match doesn't know its
   week. One saved before format 30 has the usual, 1. A super over is a match of its own (`docs/super-overs.md`) and
-  keeps its match's sky, dew and bad light.
+  keeps its match's sky, dew, wind and bad light.
 
 ## The months
 

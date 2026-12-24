@@ -1,6 +1,8 @@
 package org.merrihurst.subtletungsten.engine;
 
+import org.merrihurst.subtletungsten.engine.ball.Delivery;
 import org.merrihurst.subtletungsten.engine.ball.ShotZones;
+import org.merrihurst.subtletungsten.engine.ball.WindOdds;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Extra;
 import org.merrihurst.subtletungsten.model.WicketType;
@@ -81,6 +83,17 @@ public final class Strokeplay {
     Zone aim(Trajectory trajectory, Player batter, Player bowler, Field field, FieldReading reading) {
         return aim(random.get(), gaps(ShotZones.shots(trajectory, batter.battingAttributes().hand(),
                 bowler.bowlingAttributes().speedInMph()), field, reading));
+    }
+
+    /**
+     * As {@link #aim(Trajectory, Player, Player, Field, FieldReading)}, for a ball bowled in a wind, which a batter
+     * hitting in the air goes with (see {@link WindOdds#aimed}). A calm leaves the weights as they are, so the same
+     * numbers are drawn as before the wind counted.
+     */
+    Zone aim(Trajectory trajectory, Field field, Delivery delivery) {
+        int[] shots = ShotZones.shots(trajectory, delivery.batter().battingAttributes().hand(),
+                delivery.bowler().bowlingAttributes().speedInMph());
+        return aim(random.get(), WindOdds.aimed(gaps(shots, field, delivery.reading()), delivery));
     }
 
     /**
