@@ -180,10 +180,10 @@ class MatchRepositoryLoadTest {
                 .replaceFirst(",\"ground\":\\{[^}]*},\"category\":\"MEN\",\"reserves\":\\[]}$", "}")
                 .replace(",\"nerves\":{},\"knockRisk\":0.0,\"confidence\":{},\"history\":{\"byBatter\":{}}", "");
         assertNotEquals(current.json(), withoutGround);
-        // Thirteen versions back, as nerves, the category, finer attributes, retirements, fumbles, confidence, captains, the
+        // Fourteen versions back, as nerves, the category, finer attributes, retirements, fumbles, confidence, captains, the
         // history between the players, the difficulty, the user's new balls, batting preferences, the bowlers'
-        // detail and then their variations were saved after the ground
-        StoredMatch older = new StoredMatch(current.clientId(), 3, null, MatchMapper.FORMAT_VERSION - 13,
+        // detail, their variations and then the kinds of shot were saved after the ground
+        StoredMatch older = new StoredMatch(current.clientId(), 3, null, MatchMapper.FORMAT_VERSION - 14,
                 withoutGround, current.inningses());
 
         MatchRepository repository = load(row(1, null), older);
