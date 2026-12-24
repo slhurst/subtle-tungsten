@@ -382,11 +382,11 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
 
     /**
      * The first innings is up to whoever won the toss. After that the sides take turns to bat, except that a side made
-     * to follow on bats twice running. The user's captain decides whether to enforce the follow-on. The computer's
-     * always does: a big first-innings lead is its best chance of winning, and it has no tired bowlers to rest.
+     * to follow on bats twice running. Whether to enforce the follow-on is for the captain of the side ahead, which the
+     * match itself doesn't know.
      *
      * @return the side due to bat next, or {@code null} when either may: before the toss, once the user has won it
-     * and has yet to choose, or when the user's side can enforce the follow-on. A super over has no toss
+     * and has yet to choose, or when a side can enforce the follow-on. A super over has no toss
      */
     public Team nextBattingTeam() {
         if (inningses.isEmpty() && isSuperOver()) {
@@ -396,7 +396,7 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
             return toss == null ? null : toss.battingFirst();
         }
         if (isFollowOnAvailable()) {
-            return inningses.getFirst().getBattingTeam().equals(playerTeam) ? null : playerTeam;
+            return null;
         }
         return opponentOf(getLatestInnings().getBattingTeam());
     }

@@ -846,6 +846,22 @@ public class MatchService {
     }
 
     /**
+     * Whether a side is to follow on, as the captain of the side ahead sees it. It's the same however often it's asked,
+     * so the page between innings can say what the computer has chosen before that innings starts.
+     *
+     * @return the choice there is now, or empty if the follow-on isn't available
+     */
+    public Optional<FollowOn> followOn(Match match) {
+        if (!match.isFollowOnAvailable()) {
+            return Optional.empty();
+        }
+        Innings second = match.getLatestInnings();
+        Team ahead = second.getBowlingTeam();
+        return Optional.of(new FollowOn(ahead, second.getBattingTeam(), ahead.equals(match.playerTeam()),
+                captainOf(match, ahead).followOn(match)));
+    }
+
+    /**
      * @return the captain of the side in the match: one who leaves the decisions that stop play to the user, for
      * the user's side, advised by the computer's captain, or the computer's captain for the opposition
      */

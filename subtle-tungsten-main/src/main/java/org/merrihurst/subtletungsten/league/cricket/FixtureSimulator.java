@@ -582,7 +582,7 @@ public class FixtureSimulator implements FixturePlayer {
         private Innings nextInnings(Match match, Team battingFirst) {
             Innings latest = match.getLatestInnings();
             Team batting = latest == null ? battingFirst
-                    : setup.influences().followOn() && match.isFollowOnAvailable() ? latest.getBattingTeam()
+                    : setup.influences().followOn() && enforcesFollowOn(match) ? latest.getBattingTeam()
                     : latest.getBowlingTeam();
             // As the sides now stand, with anyone concussed earlier in the match replaced
             batting = match.asItStands(batting);
@@ -599,6 +599,12 @@ public class FixtureSimulator implements FixturePlayer {
             }
             innings.setMaxOvers(match.maxOversForNextInnings());
             return innings;
+        }
+
+        private boolean enforcesFollowOn(Match match) {
+            // The tiredness the players brought is kept apart from the match here, but the captain weighs it, as they
+            // do in the same fixture played by the user
+            return match.isFollowOnAvailable() && captain.followOn(match.withFitness(fitnessOf(setup))).enforce();
         }
 
         private void bowlOver(Match match, Innings innings, PitchWear.Tracker wear) {
