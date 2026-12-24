@@ -40,6 +40,7 @@ class WindForecastTest {
                 .filter(winds -> !winds.isEmpty()).toList();
         double turned = tests.stream().mapToDouble(winds -> {
             assertEquals(MatchType.TEST.getDays(), winds.size());
+            assertTrue(winds.stream().noneMatch(Wind::calm), "a windy match never drops to a calm");
             int round = Math.abs(winds.get(0).towards() - winds.get(1).towards());
             return Math.min(round, 360 - round);
         }).average().orElseThrow();

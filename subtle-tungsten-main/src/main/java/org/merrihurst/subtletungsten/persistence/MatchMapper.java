@@ -16,6 +16,7 @@ import org.merrihurst.subtletungsten.model.Reserves;
 import org.merrihurst.subtletungsten.model.RetiredHurt;
 import org.merrihurst.subtletungsten.model.Stoppage;
 import org.merrihurst.subtletungsten.model.Toss;
+import org.merrihurst.subtletungsten.model.Wind;
 import org.merrihurst.subtletungsten.model.field.Field;
 import org.merrihurst.subtletungsten.model.field.FieldChange;
 import org.merrihurst.subtletungsten.model.field.FieldSetting;
@@ -30,7 +31,6 @@ import org.merrihurst.subtletungsten.model.pitch.Trajectory;
 import org.merrihurst.subtletungsten.model.pitch.Variation;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
-import org.merrihurst.subtletungsten.model.Wind;
 import org.merrihurst.subtletungsten.model.players.BattingPreference;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingDetail;
@@ -117,7 +117,8 @@ public final class MatchMapper {
     private static final RulebookCaptain COMPUTER = new RulebookCaptain();
 
     /**
-     * The version of the format that's written, to be stored alongside the JSON. It, {@link #WITHOUT_WIND}, {@link #WITHOUT_VARIATIONS},
+     * The version of the format that's written, to be stored alongside the JSON. It, {@link #WITHOUT_WIND},
+     * {@link #WITHOUT_VARIATIONS},
      * {@link #WITHOUT_BOWLING_DETAIL},
      * {@link #WITHOUT_PREFERENCES},
      * {@link #WITHOUT_NEW_BALLS},

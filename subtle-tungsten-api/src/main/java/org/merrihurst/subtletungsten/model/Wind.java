@@ -1,7 +1,7 @@
 package org.merrihurst.subtletungsten.model;
 
 /**
- * The wind over the ground on a day of a match, taken as steady all day. {@link #CALM} is how every match was played
+ * The wind over the ground on a day of a match, taken as steady through that day. {@link #CALM} is how every match was played
  * before the wind counted, so it changes nothing. What it does to the ball is the engine's to say
  * ({@code engine.ball.Breeze} and {@code WindOdds}).
  *

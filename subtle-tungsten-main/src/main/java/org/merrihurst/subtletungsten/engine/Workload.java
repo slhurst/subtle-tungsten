@@ -189,7 +189,7 @@ public record Workload(ImmutableMap<Player, Tiredness> carried, int startElapsed
                 Breeze breeze = breeze(match.weather(), oversPerSession, elapsed, bowled++);
                 int after = ++elapsed;
                 Player bowler = bowling ? over.bowler() : null;
-                state.replaceAll((p, t) -> after(t, p.equals(bowler) ? effort(p, effort(p), breeze) : 0, after,
+                state.replaceAll((p, t) -> after(t, p.equals(bowler) ? inTheBreeze(p, effort(p), breeze) : 0, after,
                         oversPerSession));
                 elapsed = restUntil(state, elapsed, Stoppage.playResumes(stoppages, elapsed), oversPerSession);
             }
@@ -252,7 +252,7 @@ public record Workload(ImmutableMap<Player, Tiredness> carried, int startElapsed
     /**
      * @param effort what an over takes out of the bowler in a calm
      */
-    private static double effort(Player bowler, double effort, Breeze breeze) {
+    private static double inTheBreeze(Player bowler, double effort, Breeze breeze) {
         return breeze.none() ? effort : effort * breeze.effort(bowler.bowlingAttributes().style());
     }
 
@@ -275,7 +275,7 @@ public record Workload(ImmutableMap<Player, Tiredness> carried, int startElapsed
     }
 
     /**
-     * @param overs the innings' overs so far
+     * @param overs the innings' overs so far, all of them from its first, as an over's place says which end it was from
      * @return how tired the bowler is before the next over of the innings
      */
     public Tiredness tiredness(Player bowler, List<Over> overs) {
@@ -285,7 +285,7 @@ public record Workload(ImmutableMap<Player, Tiredness> carried, int startElapsed
         int bowled = 0;
         for (Over over : overs) {
             Breeze breeze = breeze(weather, oversPerSession, elapsed, bowled++);
-            tiredness = after(tiredness, over.bowler().equals(bowler) ? effort(bowler, effort, breeze) : 0, ++elapsed,
+            tiredness = after(tiredness, over.bowler().equals(bowler) ? inTheBreeze(bowler, effort, breeze) : 0, ++elapsed,
                     oversPerSession);
             int resumes = Stoppage.playResumes(stoppages, elapsed);
             while (elapsed < resumes) {
@@ -356,7 +356,7 @@ public record Workload(ImmutableMap<Player, Tiredness> carried, int startElapsed
                 for (int i = 0; i < players.length; i++) {
                     boolean bowled = places == null ? over.bowler().equals(players[i])
                             : bowling != null && bowling == i;
-                    Tiredness now = after(tiredness[i], bowled ? effort(players[i], effort[i], breeze) : 0, after,
+                    Tiredness now = after(tiredness[i], bowled ? inTheBreeze(players[i], effort[i], breeze) : 0, after,
                             workload.oversPerSession);
                     for (int rested = after; rested < resumes; ) {
                         now = after(now, 0, ++rested, workload.oversPerSession);
