@@ -198,6 +198,9 @@ class VariationsTest {
 
         assertEquals(0.3, picked / 20_000.0, 0.015);
         assertSame(Variation.STOCK, variations.faced(Kind.STOCK, 1));
+        assertSame(Variation.STOCK, Variations.never().faced(Kind.GOOGLY, 1));
+        assertThrows(IllegalArgumentException.class,
+                () -> VariationChooser.skill(Kind.STOCK, SEAMER.bowlingAttributes()));
         assertThrows(IllegalArgumentException.class, () -> new Variation(Kind.STOCK, true));
     }
 

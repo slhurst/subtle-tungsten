@@ -68,10 +68,10 @@ public final class Variations {
 
     /**
      * @param chance the chance that the batter picks it, which isn't asked about for a stock ball
-     * @return the ball as the batter saw it
+     * @return the ball as the batter saw it, which is a stock ball from bowlers who never vary, whatever was planned
      */
     Variation faced(Variation.Kind kind, double chance) {
-        return kind == Variation.Kind.STOCK ? Variation.STOCK
+        return random == null || kind == Variation.Kind.STOCK ? Variation.STOCK
                 : new Variation(kind, random.get().nextDouble() < chance);
     }
 }

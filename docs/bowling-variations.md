@@ -96,6 +96,11 @@ The calibration of the static squads, every ball landed, before and after (1,500
 The T20's balls per wicket were already below their target (17 to 24) without variations, as were the second innings of
 50 overs, T20 and the Hundred against the first; no target is missed that was met before.
 
+The women's formats, with 1,000 innings of a multi-day one and the rest as above, stay on every target too: a T20 goes
+from 134.2 runs an innings and 16.42 balls a wicket to 133.3 and 16.29, and 50 overs from 230.3 and 33.9 to 229.0 and
+33.8. A women's T20 has little room in its bowled share (26.6% before and 26.7% after, against at most 27%), so
+`WomensCalibrationTest` judges it over 3,000 innings rather than 300.
+
 ## Chance
 
 `Variations` draws whether the bowler feels like one (a whim, given to their mind, which draws nothing) and whether it's

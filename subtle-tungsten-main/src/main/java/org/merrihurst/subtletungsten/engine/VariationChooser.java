@@ -136,7 +136,7 @@ public final class VariationChooser {
      */
     static int skill(Variation.Kind kind, BowlingAttributes bowling) {
         return switch (kind) {
-            case STOCK -> bowling.overallRating();
+            case STOCK -> throw new IllegalArgumentException("A stock ball is no variation");
             case GOOGLY, TOP_SPINNER, ARM_BALL -> bowling.variation();
             case SLOWER_BALL -> bowling.death();
             case CUTTER -> bowling.seam();
