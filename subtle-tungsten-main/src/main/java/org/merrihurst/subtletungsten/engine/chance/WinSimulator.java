@@ -130,7 +130,7 @@ public final class WinSimulator {
         for (int i = Math.max(1, then.day()); i < skies.size(); i++) {
             skies.set(i, today);
         }
-        return new MatchWeather(Collections.unmodifiableList(skies), weather.dew(), struck);
+        return new MatchWeather(Collections.unmodifiableList(skies), weather.dew(), struck, weather.badLight());
     }
 
     private static Match copy(Match match, List<Innings> inningses, MatchWeather weather) {

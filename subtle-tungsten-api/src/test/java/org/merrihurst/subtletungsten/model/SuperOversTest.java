@@ -84,6 +84,18 @@ class SuperOversTest {
     }
 
     @Test
+    void itsWeatherIsTheMatchsWithoutTheRain() {
+        Match match = tied(TieBreak.Rule.MUST_BE_SETTLED);
+        MatchWeather weather = new MatchWeather(List.of(Weather.Sky.OVERCAST), true,
+                List.of(new Stoppage(Stoppage.Cause.RAIN, 5, 2)), 1.5);
+        Match wet = new Match(match.id(), match.inningses(), you, them, match.type(), match.toss(), weather)
+                .withTieBreak(match.tieBreak());
+
+        assertEquals(new MatchWeather(List.of(Weather.Sky.OVERCAST), true, List.of(), 1.5),
+                new SuperOvers(wet, List.of()).next(6).weather());
+    }
+
+    @Test
     void anotherFollowsATiedOneWithTheOrderReversedUntilThereHaveBeenEnough() {
         Match match = tied(TieBreak.Rule.MUST_BE_SETTLED);
         List<Match> played = new ArrayList<>();

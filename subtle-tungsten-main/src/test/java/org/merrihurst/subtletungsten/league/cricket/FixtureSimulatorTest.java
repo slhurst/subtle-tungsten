@@ -547,7 +547,7 @@ class FixtureSimulatorTest {
                 .map(s -> LeagueFixtures.setup(s.match().id(), CricketFormats.ONE_DAY, PitchType.BALANCED, 1))
                 .map(setup -> Map.entry(setup, simulator.simulate(setup)))
                 .filter(e -> e.getValue().match().weather().equals(simulator.reserveDayWeatherOf(
-                        MatchType.FIFTY_OVER, e.getKey().groundkeeping(), e.getKey().seed()))
+                        MatchType.FIFTY_OVER, e.getKey().groundkeeping(), e.getKey().time(), e.getKey().seed()))
                         && e.getValue().match().inningses().stream().anyMatch(i -> !i.getOvers().isEmpty()))
                 .map(Map.Entry::getValue)
                 .findFirst()
@@ -577,7 +577,7 @@ class FixtureSimulatorTest {
         Match replayed = simulator.simulate(cup).match();
 
         assertEquals(replayed.weather(),
-                simulator.reserveDayWeatherOf(MatchType.FIFTY_OVER, cup.groundkeeping(), cup.seed()));
+                simulator.reserveDayWeatherOf(MatchType.FIFTY_OVER, cup.groundkeeping(), cup.time(), cup.seed()));
         if (replayed.toss() != null) {
             assertEquals(replayed.toss().landed(), FixtureSimulator.reserveDayCoinOf(cup.seed()));
         }

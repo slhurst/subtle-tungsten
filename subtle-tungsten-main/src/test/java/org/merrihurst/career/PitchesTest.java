@@ -53,7 +53,7 @@ class PitchesTest {
         int seed = FixtureSimulator.seedFor(asked.seed(), fixture.id());
         Pitches.Order order = Pitches.of(asked, clubs(asked), fixture);
         assertEquals(FixtureSimulator.surfaceOf(order.leaning(), order.keeping(), order.request(),
-                        order.groundsperson(), seed),
+                        order.groundsperson(), order.time(), seed),
                 Worlds.own(Worlds.ENGINE).conditionsOf(asked, fixture).surface());
     }
 

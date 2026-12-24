@@ -148,6 +148,10 @@ ball calculator profiles.
   they confirm on its team sheet, which starts from the selectors' side or their last side in the format
   (`SquadDesk.sheet`, `Desk.lastSides`; `docs/league.md`, "The user's team sheet"). The user's club's choices go through `choices.ClubChoices` (`UserClubChoices`, falling back to `ComputerChoices`), and `Career.userClubs()` is the set of clubs the computer's market and renewals
   leave alone because the user does their own business. Careers are saved by `CareerRepository` and `SqliteCareerStore`.
+- A career fixture's week gives it a time of year (`engine.TimeOfYear`, `docs/time-of-year.md`), a table of each month's
+  chances that the weather and pitch draws are compared with; the draws themselves don't move, and the months average to
+  the usual chances, so a change to one month needs another to balance it. The selectors lean by it too. A match outside
+  a career has `UNKNOWN`, which must play exactly as before.
 - Every men's league club has a 2nd XI (`league.cricket.seconds`, `docs/second-eleven.md`): picked each week from the
   squad's players the first team didn't use and the academy's youngsters, playing one-day matches in its first team's
   division, by `SecondElevenWeek` (a weekly step that plays them with the week's own fixture player,

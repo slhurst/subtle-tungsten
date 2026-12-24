@@ -14,6 +14,7 @@ import org.merrihurst.career.squad.CareerRecord;
 import org.merrihurst.career.squad.PlayerCondition;
 import org.merrihurst.career.squad.Selection;
 import org.merrihurst.career.versus.Sides;
+import org.merrihurst.subtletungsten.engine.TimeOfYear;
 import org.merrihurst.subtletungsten.league.cricket.CricketEvents;
 import org.merrihurst.subtletungsten.league.cricket.CricketLineUp;
 import org.merrihurst.subtletungsten.league.cricket.Cricketer;
@@ -81,7 +82,8 @@ public final class SecondElevenWeek implements WeeklyStep {
                 setups.add(FixtureSetup.of(fixture, home, away,
                                 CricketGround.of(week.clubs().ground(Sides.home(fixture))).pitchLeaning(),
                                 FixtureSimulator.seedFor(career.seed(), fixture.id()))
-                        .withGround(Venues.venue(week.clubs(), fixture)));
+                        .withGround(Venues.venue(week.clubs(), fixture))
+                        .at(TimeOfYear.ofWeek(fixture.week())));
             }
         }
         // A fixture player gives what came of each in the order given, which pairs them with their fixtures
