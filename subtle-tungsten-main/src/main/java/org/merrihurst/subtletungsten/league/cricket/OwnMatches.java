@@ -15,6 +15,7 @@ import org.merrihurst.career.model.LeaguePlayer;
 import org.merrihurst.career.world.ClubDirectory;
 import org.merrihurst.subtletungsten.engine.Groundkeeping;
 import org.merrihurst.subtletungsten.model.Match;
+import org.merrihurst.subtletungsten.model.SuperOvers;
 import org.merrihurst.subtletungsten.model.MatchFitness;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.MatchWeather;
@@ -30,6 +31,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Function;
 import java.util.function.LongFunction;
 import java.util.random.RandomGenerator;
 
@@ -54,21 +56,33 @@ public final class OwnMatches {
 
     /**
      * @param matches finds a match the user is playing by its id
-     * @return the user's matches as the career sees them: a fixture's is over once its match is complete
+     * @return the user's matches as the career sees them, as {@link #seen(LongFunction, Function)} has them, none of
+     * which has had a super over
      */
     public UserEvents seen(LongFunction<Optional<Match>> matches) {
+        return seen(matches, match -> new SuperOvers(match, List.of()));
+    }
+
+    /**
+     * @param matches    finds a match the user is playing by its id
+     * @param superOvers finds the super overs of one that's over
+     * @return the user's matches as the career sees them: a fixture's is over once its match is complete, and if that
+     * was tied and the user is to play super overs, once they've been played
+     */
+    public UserEvents seen(LongFunction<Optional<Match>> matches, Function<Match, SuperOvers> superOvers) {
         return (career, fixture, own) -> matches.apply(own.matchId()).filter(Match::isComplete)
-                .map(match -> new UserEvents.Ended() {
+                .map(superOvers).filter(settled -> !settled.awaited())
+                .map(settled -> new UserEvents.Ended() {
                     @Override
                     public boolean washedOut() {
-                        return match.result().noResult();
+                        return settled.match().result().noResult();
                     }
 
                     @Override
                     public PlayedFixture played() {
                         FixtureSetup setup = setup(career, fixture, own);
-                        return own.washedOutDays() == null ? simulator.playedOf(setup, match)
-                                : simulator.playedOnReserveDay(setup, match, own.washedOutDays(), own.injured());
+                        return own.washedOutDays() == null ? simulator.playedOf(setup, settled)
+                                : simulator.playedOnReserveDay(setup, settled, own.washedOutDays(), own.injured());
                     }
                 });
     }

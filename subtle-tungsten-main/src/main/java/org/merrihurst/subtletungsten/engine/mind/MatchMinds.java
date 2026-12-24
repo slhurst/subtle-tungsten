@@ -234,10 +234,10 @@ public record MatchMinds(SideMinds batting, SideMinds bowling) {
     /**
      * @param order by batter, where each who has come in did
      * @return the rating points the player plays above themselves for where they bat: where they came in, or for one
-     * yet to, where the next in will bat. Anyone without a preference gets 0, without the order being asked
+     * yet to, where the next in will bat. Anyone without a preference gets 0, without the order being asked. Nobody has a place of their own in a super over, so there everyone gets 0
      */
-    private static double roleFit(Player player, Map<Player, Integer> order) {
-        if (player.preference().none()) {
+    private static double roleFit(Innings innings, Player player, Map<Player, Integer> order) {
+        if (player.preference().none() || innings.getMatchType().isSuperOver()) {
             return 0;
         }
         Integer position = order.get(player);
@@ -319,7 +319,7 @@ public record MatchMinds(SideMinds batting, SideMinds bowling) {
             for (PlayerMind mind : minds.batting().minds()) {
                 Player player = mind.player();
                 mind.settle(innings.getAggression(player), 0, batters.getOrDefault(player, BatterState.NEW), pressure,
-                        roleFit(player, order));
+                        roleFit(innings, player, order));
             }
             Map<Player, Workload.Tiredness> tiredness = workload.tiredness(innings.getBowlingTeam().players(), overs,
                     bowlersTiredness);
@@ -387,7 +387,8 @@ public record MatchMinds(SideMinds batting, SideMinds bowling) {
         SideMinds batting = new SideMinds(battingTeam, battingCaptain,
                 p -> new PlayerMind(p, innings.getAggression(p), 0, -groundEdge, nerves.getOrDefault(p.name(), 0.0),
                         confidence.getOrDefault(p.name(), 0.0), Captaincy.lift(battingTeam, p),
-                        batters.getOrDefault(p, BatterState.NEW), sharedPressure, Map.of(), roleFit(p, order)));
+                        batters.getOrDefault(p, BatterState.NEW), sharedPressure, Map.of(),
+                        roleFit(innings, p, order)));
         // Worked out for the whole side from one reading of the overs, rather than one a player
         Map<Player, Workload.Tiredness> tiredness = workload.tiredness(innings.getBowlingTeam().players(), overs,
                 tired);

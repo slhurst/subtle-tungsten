@@ -4,6 +4,7 @@ import org.merrihurst.subtletungsten.league.cricket.records.PlayerOfTheMatch;
 import org.merrihurst.subtletungsten.match.TopPerformers;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchResult;
+import org.merrihurst.subtletungsten.model.SuperOvers;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Scorecard;
 
@@ -79,6 +80,24 @@ final class AfterInningsPage {
     }
 
     /**
+     * As {@link #result(Match, MatchResult, List)}, for a match that may have been settled by super overs.
+     */
+    static Result result(Match match, MatchResult result, List<Scorecard> scorecards, SuperOvers superOvers) {
+        Result played = result(match, result, scorecards);
+        if (match.isSuperOver()) {
+            // Nobody's figures in it count, so nobody is the player of it
+            return new Result(played.headline(), played.detail(), played.won(), played.teamScores(), null,
+                    played.performers());
+        }
+        if (superOvers.winner().isEmpty()) {
+            return played;
+        }
+        boolean won = superOvers.winner().get().equals(match.playerTeam());
+        return new Result(superOvers.summary(), won ? "Congratulations, your side won." : "Your side was beaten.", won,
+                played.teamScores(), played.playerOfMatch(), played.performers());
+    }
+
+    /**
      * @param scorecards a scorecard for each innings played
      */
     static Result result(Match match, MatchResult result, List<Scorecard> scorecards) {
@@ -98,7 +117,7 @@ final class AfterInningsPage {
                     teamScores, PlayerOfTheMatch.of(match, result).orElse(null), performers(scorecards));
         }
         if (result.isTie()) {
-            return new Result("It's a tie!", "The scores finished level.", null, teamScores, PlayerOfTheMatch.of(match, result).orElse(null), performers(scorecards));
+            return new Result(match.isSuperOver() ? "Super over tied" : "It's a tie!", "The scores finished level.", null, teamScores, PlayerOfTheMatch.of(match, result).orElse(null), performers(scorecards));
         }
         boolean won = result.winner().equals(match.playerTeam());
         // Only a win is cheered: an exclamation over the other side's margin read as if the user had won
