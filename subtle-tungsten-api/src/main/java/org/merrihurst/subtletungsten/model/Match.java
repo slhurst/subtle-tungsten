@@ -430,6 +430,38 @@ public record Match(long id, ImmutableList<Innings> inningses, Team playerTeam, 
     }
 
     /**
+     * @param team one of the two sides, about to bat
+     * @return the penalty runs it was given while the other side batted, which its innings opens with. Only a side yet
+     * to bat is ever given any (see {@link RareCall}), so only the match's second innings can have some
+     */
+    public int penaltiesOwedTo(Team team) {
+        if (inningses.size() != 1 || !inningses.getFirst().getBowlingTeam().equals(team)) {
+            return 0;
+        }
+        return inningses.getFirst().getOvers().stream()
+                .flatMap(over -> over.ballResults().stream())
+                .filter(ball -> ball.rareCall() != null)
+                .mapToInt(ball -> ball.rareCall().toFieldingSide())
+                .sum();
+    }
+
+    /**
+     * Whether a side may give up its next innings without batting (Law 15.2). The Laws let it forfeit either of its
+     * innings, but only the two in the middle of the match are offered: forfeiting the first sets nothing up, and
+     * forfeiting the last concedes the match, as forfeiting the third does without a lead for the other side to chase.
+     * Nor is it offered to a side that can enforce the follow-on, which puts the other in next on better terms.
+     *
+     * @param team one of the two sides
+     */
+    public boolean canForfeit(Team team) {
+        if (!type.isMultiDay() || inningses.isEmpty() || inningses.size() >= totalInningses() - 1 || isComplete()
+                || getLatestInnings().getStatus() != InningsStatus.COMPLETE || isFollowOnAvailable()) {
+            return false;
+        }
+        return team.equals(nextBattingTeam()) && (inningses.size() == 1 || leadOf(team) > 0);
+    }
+
+    /**
      * @return the runs a side is ahead in the match, counting the innings in progress; negative if it's behind
      */
     public int leadOf(Team team) {

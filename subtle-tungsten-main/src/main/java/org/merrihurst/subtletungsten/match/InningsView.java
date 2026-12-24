@@ -383,7 +383,7 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
         int overNumber = earlier.size() + 1;
         End towards = End.of(earlier.size()).opposite();
         Player keeper = innings.getBowlingTeam().wicketkeeper();
-        Tally tally = new Tally();
+        Tally tally = new Tally(innings);
         earlier.forEach(o -> o.ballResults().forEach(tally::add));
         List<MatchState.Ball> replay = new ArrayList<>();
         int bowledBefore = earlier.stream().mapToInt(o -> o.ballResults().size()).sum();
@@ -517,6 +517,10 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
         private final Map<Player, Integer> scores = new HashMap<>();
         private final Map<Player, Integer> faced = new HashMap<>();
 
+        Tally(Innings innings) {
+            runs = innings.getOpeningPenalties();
+        }
+
         void add(BallResult ball) {
             runs += ball.runs();
             if (ball.wicket()) {
@@ -586,7 +590,8 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
 
     /**
      * @return e.g. {@code .} for a dot ball, {@code 4}, {@code W}, or for an extra the runs and its kind, e.g.
-     * {@code 1wd} or {@code 5nb}, as the runs alone would hide that the ball was bowled again or not off the bat
+     * {@code 1wd} or {@code 5nb}, or {@code 5p} for penalty runs, as the runs alone would hide that the ball was bowled
+     * again or not off the bat
      */
     static String symbol(BallResult ball) {
         if (ball.wicket()) {
@@ -595,6 +600,9 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
         }
         if (ball.extra() != null) {
             return ball.runs() + ball.extra().symbol();
+        }
+        if (ball.penaltyRuns() > 0) {
+            return ball.runs() + "p";
         }
         return ball.runs() == 0 ? "." : Integer.toString(ball.runs());
     }

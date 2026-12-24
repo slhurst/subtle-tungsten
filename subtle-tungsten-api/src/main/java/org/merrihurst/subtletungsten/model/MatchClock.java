@@ -120,6 +120,10 @@ final class MatchClock {
         Clock clock = new Clock(0, 0, 0).to(0, weather.stoppages());
         for (int i = 0; i < inningsIndex; i++) {
             Innings innings = inningses.get(i);
+            if (innings.isForfeited()) {
+                // Given up in the interval before it, which the next innings then follows
+                continue;
+            }
             int overs = innings.getOvers().size();
             // Only a stoppage that hasn't ended can hold the clock up, and the clock only goes forward, so a
             // match with none left can be moved on over by over without asking each time

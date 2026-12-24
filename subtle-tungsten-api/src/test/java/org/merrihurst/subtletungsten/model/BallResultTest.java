@@ -165,4 +165,47 @@ class BallResultTest {
         assertThrows(IllegalArgumentException.class, () -> new Fumble(Fumble.Kind.MISFIELD, Players.player("F"), 0));
         assertThrows(NullPointerException.class, () -> new Fumble(null, Players.player("F"), 1));
     }
+
+    @Test
+    void aShortRunCostsARunButNotTheEndsTheyRanTo() {
+        BallResult ball = new BallResult(2, false, null, null).withRareCall(RareCall.SHORT_RUN);
+        assertEquals(1, ball.runs());
+        assertEquals(1, ball.batterRuns());
+        assertEquals(1, ball.bowlerRuns());
+        assertEquals(2, ball.runsRun(), "they ran two, so the same batter is on strike");
+        assertTrue(ball.ranShort());
+    }
+
+    @Test
+    void penaltyRunsAreExtrasNobodyRanOrBowled() {
+        for (RareCall call : new RareCall[]{RareCall.HELMET_STRUCK, RareCall.FIELDER_ON_PITCH}) {
+            BallResult ball = new BallResult(0, false, null, null).withRareCall(call);
+            assertEquals(5, ball.runs());
+            assertEquals(5, ball.penaltyRuns());
+            assertEquals(0, ball.batterRuns());
+            assertEquals(0, ball.bowlerRuns());
+            assertEquals(0, ball.runsRun());
+            assertTrue(ball.isLegal(), "the ball counts");
+        }
+    }
+
+    @Test
+    void runsRunShortOnPurposeDontCount() {
+        BallResult ball = new BallResult(3, false, null, null).withRareCall(RareCall.DELIBERATE_SHORT_RUN);
+        assertEquals(0, ball.runs());
+        assertEquals(0, ball.runsRun(), "they go back to where they started");
+        assertEquals(0, ball.penaltyRuns(), "the five aren't the batting side's");
+    }
+
+    @Test
+    void nothingRareIsCalledOnAWicketOrAnExtra() {
+        BallResult out = new BallResult(0, true, null, WicketType.BOWLED);
+        assertThrows(IllegalArgumentException.class, () -> out.withRareCall(RareCall.HELMET_STRUCK));
+        BallResult byes = BallResult.extra(Extra.BYE, 2, null);
+        assertThrows(IllegalArgumentException.class, () -> byes.withRareCall(RareCall.SHORT_RUN));
+        BallResult dot = new BallResult(1, false, null, null);
+        assertThrows(IllegalArgumentException.class, () -> dot.withRareCall(RareCall.SHORT_RUN), "one can't be short");
+        BallResult four = new BallResult(4, false, null, null);
+        assertThrows(IllegalArgumentException.class, () -> four.withRareCall(RareCall.SHORT_RUN), "nor a boundary");
+    }
 }

@@ -68,6 +68,7 @@ public class OverCalculator {
     private final Knocks knocks;
     private final Fumbling fumbling;
     private final Variations variations;
+    private final RareLaws rareLaws;
 
     /**
      * Fields with {@link Fielding#unseeded()}, under a {@linkplain Umpiring#perfect() perfect} umpire.
@@ -126,12 +127,22 @@ public class OverCalculator {
     }
 
     /**
+     * Has umpires with {@linkplain RareLaws#never() nothing rare to call}.
+     *
      * @param variations only drawn from when the {@link Conditions} say what balls land on, as only a ball that lands
      *                   somewhere can be anything but a stock ball
      */
     public OverCalculator(BallCalculator ballCalculator, Fielding fielding, Umpiring umpiring,
                           TrajectoryModel trajectoryModel, Strokeplay strokeplay, Knocks knocks, Fumbling fumbling,
                           Variations variations) {
+        this(ballCalculator, fielding, umpiring, trajectoryModel, strokeplay, knocks, fumbling, variations,
+                RareLaws.never());
+    }
+
+    public OverCalculator(BallCalculator ballCalculator, Fielding fielding, Umpiring umpiring,
+                          TrajectoryModel trajectoryModel, Strokeplay strokeplay, Knocks knocks, Fumbling fumbling,
+                          Variations variations, RareLaws rareLaws) {
+        this.rareLaws = rareLaws;
         this.variations = variations;
         this.knocks = knocks;
         this.fumbling = fumbling;
@@ -151,7 +162,7 @@ public class OverCalculator {
                           @Value("${subtletungsten.umpiring-errors:true}") boolean umpiringErrors) {
         this(ballCalculator, Fielding.unseeded(), umpiringErrors ? Umpiring.unseeded() : Umpiring.perfect(),
                 Delivering.unseeded(), Strokeplay.unseeded(), Knocks.unseeded(), Fumbling.unseeded(),
-                Variations.unseeded());
+                Variations.unseeded(), RareLaws.unseeded());
     }
 
     /**
@@ -252,6 +263,7 @@ public class OverCalculator {
                 // Once the ball has been placed, so it's whoever it went to who fumbles it
                 ballResult = fumbling.fumble(ballResult, conditions.bowlingTeam(), bowler, placement,
                         inTheField.errors());
+                ballResult = rareLaws.call(ballResult, bowler, inTheField.yetToBat());
             }
             // Once everything has been drawn for it, so that a seeded match draws as it always has
             if (runsNeeded.isPresent()) {
@@ -340,7 +352,11 @@ public class OverCalculator {
      */
     static BallResult noRunOutOnceWon(BallResult ball, int needed) {
         // A run out's runs are those completed before it, and any penalty or extras among them
-        return ball.wicketType() != WicketType.RUN_OUT || ball.runs() < needed ? ball : ball.notRunOut(needed);
+        if (ball.wicketType() != WicketType.RUN_OUT || ball.runs() < needed) {
+            return ball;
+        }
+        // Penalty runs can pass a tiny target before a ball is bowled, and then what was run on the first still counts
+        return ball.notRunOut(needed > 0 ? needed : ball.runs());
     }
 
     /**

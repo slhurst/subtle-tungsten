@@ -75,6 +75,7 @@ public final class RecordBreaks {
 
         Walk(Match match, Innings innings, List<RecordReach> reaches, List<RecordBars> bars) {
             this.innings = innings;
+            this.runs = innings.getOpeningPenalties();
             this.reaches = reaches;
             this.bars = bars;
             this.playerBatting = innings.getBattingTeam().equals(match.playerTeam());

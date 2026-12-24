@@ -160,7 +160,7 @@ sealed interface Scene {
         if (runs == 4) {
             return shot.reach() >= 100 ? Optional.of(new Boundary(false)) : Optional.empty();
         }
-        return Optional.of(new Played(shot.nowhere() ? 0 : Math.min(runs, MOST_RUNS)));
+        return Optional.of(new Played(shot.nowhere() ? 0 : Math.min(result.runsRun(), MOST_RUNS)));
     }
 
     /**

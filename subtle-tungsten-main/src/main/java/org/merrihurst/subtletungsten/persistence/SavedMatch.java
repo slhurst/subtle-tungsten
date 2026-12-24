@@ -5,6 +5,7 @@ import org.merrihurst.career.model.Difficulty;
 import org.merrihurst.subtletungsten.model.Appeal;
 import org.merrihurst.subtletungsten.model.Extra;
 import org.merrihurst.subtletungsten.model.Fumble;
+import org.merrihurst.subtletungsten.model.RareCall;
 import org.merrihurst.subtletungsten.model.HeadToHead;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.TieBreak;
@@ -365,10 +366,12 @@ public record SavedMatch(long id, MatchType type, SavedToss toss, SavedTeam play
     /**
      * @param retired {@code null} unless the ball hurt the batter, who retired
      * @param fumble  {@code null} unless a fielder's error gave away some of its runs
+     * @param rareCall {@code null} unless the umpires called a short run or gave penalty runs
      */
     public record SavedBall(int runs, boolean wicket, String batter, WicketType wicketType, String fielder, Extra extra,
                             String nonStriker, boolean nonStrikerOut, SavedMissedChance missed, SavedAppeal appeal,
-                            SavedTrajectory trajectory, SavedShot shot, SavedRetired retired, SavedFumble fumble) {
+                            SavedTrajectory trajectory, SavedShot shot, SavedRetired retired, SavedFumble fumble,
+                            RareCall rareCall) {
     }
 
     public record SavedFumble(Fumble.Kind kind, String fielder, int runs) {

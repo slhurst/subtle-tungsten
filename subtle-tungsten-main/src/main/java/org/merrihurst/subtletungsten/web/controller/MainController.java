@@ -391,8 +391,29 @@ public class MainController {
     public ModelAndView startInnings(@ModelAttribute StartInningsForm form, HttpServletRequest request,
                                      HttpServletResponse response, Map<String, Object> model) {
         UUID clientId = clientSession.clientId(request, response);
-        return PageModel.view("innings", InningsPage.of(refusalAsHttpError(() -> matchSetup.startInnings(clientId,
-                form.matchId(), form.battingTeamId(), form.bowlingTeamId())), false), model);
+        InningsView view = refusalAsHttpError(() -> matchSetup.startInnings(clientId, form.matchId(),
+                form.battingTeamId(), form.bowlingTeamId()));
+        // The opposition's captain gave the innings up, so there's nothing to play before the next one
+        return view == null ? afterInningsByAddress(form.matchId(), model)
+                : PageModel.view("innings", InningsPage.of(view, false), model);
+    }
+
+    /**
+     * Forfeits the user's side's next innings, and sends the browser back to the page between innings by address, so
+     * that refreshing it doesn't post this again.
+     */
+    @PostMapping("/forfeitInnings")
+    public ModelAndView forfeitInnings(@ModelAttribute MatchIdForm form, HttpServletRequest request,
+                                       HttpServletResponse response, Map<String, Object> model) {
+        UUID clientId = clientSession.clientId(request, response);
+        refusalAsHttpError(() -> matchSetup.forfeit(clientId, form.matchId()));
+        return afterInningsByAddress(form.matchId(), model);
+    }
+
+    private static ModelAndView afterInningsByAddress(long matchId, Map<String, Object> model) {
+        // Emptied so nothing in it is added to the redirect's address
+        model.clear();
+        return new ModelAndView("redirect:/afterInnings?matchId=" + matchId);
     }
 
     /**
@@ -481,11 +502,12 @@ public class MainController {
      * @param followOnReason why the computer has enforced the follow-on or not, or what the user's captain advises, if
      *                       it's available
      * @param interval    the break in play the match has reached, if it has
+     * @param forfeit     what forfeiting the user's side's next innings would do, if it could
      * @param elsewhere   whether the page was sent here because the match was played on without it
      */
     record BetweenInningsPage(List<Scorecard> innings, long matchId, String saveWarning,
                               AfterInningsPage.Break headline, NextInnings next, String summary, String followOnReason,
-                              Interval interval, boolean elsewhere) {
+                              Interval interval, AfterInningsPage.Forfeit forfeit, boolean elsewhere) {
     }
 
     /**
@@ -566,9 +588,7 @@ public class MainController {
                                 HttpServletResponse response, Map<String, Object> model) {
         UUID clientId = clientSession.clientId(request, response);
         refusalAsHttpError(() -> matchSetup.playOut(clientId, form.matchId()));
-        // Emptied so nothing in it is added to the redirect's address
-        model.clear();
-        return new ModelAndView("redirect:/afterInnings?matchId=" + form.matchId());
+        return afterInningsByAddress(form.matchId(), model);
     }
 
     @PostMapping("/afterInnings")
@@ -628,7 +648,8 @@ public class MainController {
         BreakInPlay interval = m.currentBreak();
         return PageModel.view("betweenInnings", new BetweenInningsPage(scorecards, match.matchId, saveWarning,
                 AfterInningsPage.breakOf(m, scorecards), sides, summary, followOnReason,
-                interval == null ? null : new Interval(interval, interval.detail()), elsewhere), model);
+                interval == null ? null : new Interval(interval, interval.detail()),
+                AfterInningsPage.forfeit(m), elsewhere), model);
     }
 
     static <T> T refusalAsHttpError(Supplier<T> request) {

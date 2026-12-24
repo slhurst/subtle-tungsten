@@ -11,13 +11,16 @@ package org.merrihurst.subtletungsten.engine;
  * @param tiredness     how far the fielders have tired since the last break, from 0 when fresh to 1 at the end of a
  *                      long session (see {@link #of}). Tired fielders drop more catches and fumble more, and fresh ones
  *                      fewer
- * @param fumbles       whether fielders misfield and give away overthrows (see {@link Fumbling})
+ * @param fumbles       whether fielders misfield and give away overthrows (see {@link Fumbling}), and the umpires
+ *                      call the rare things {@link RareLaws} has
  * @param keeperChooses whether the keeper chooses to stand up to a medium pacer or back (see
  *                      {@code StandingUp}). Otherwise the odds are the usual mix of both
  * @param homeBatting   whether the batting side is at its own ground, where the umpire is a little slower to give its
  *                      captain out (see {@code FallibleUmpiring})
+ * @param yetToBat      whether the fielding side has yet to bat in the match, so that penalty runs could open its innings
  */
-public record InTheField(double tiredness, boolean fumbles, boolean keeperChooses, boolean homeBatting) {
+public record InTheField(double tiredness, boolean fumbles, boolean keeperChooses, boolean homeBatting,
+                         boolean yetToBat) {
 
     /**
      * As the engine was calibrated: fielders as tired as they are on average over a session, who never fumble, the
@@ -44,6 +47,17 @@ public record InTheField(double tiredness, boolean fumbles, boolean keeperChoose
         if (!(tiredness >= 0 && tiredness <= 1)) {
             throw new IllegalArgumentException("Tiredness is from 0 to 1, not " + tiredness);
         }
+    }
+
+    /**
+     * A side in the field that has already batted, or plays an innings on its own.
+     */
+    public InTheField(double tiredness, boolean fumbles, boolean keeperChooses, boolean homeBatting) {
+        this(tiredness, fumbles, keeperChooses, homeBatting, false);
+    }
+
+    InTheField withYetToBat(boolean yetToBat) {
+        return new InTheField(tiredness, fumbles, keeperChooses, homeBatting, yetToBat);
     }
 
     /**

@@ -53,6 +53,33 @@ final class AfterInningsPage {
     }
 
     /**
+     * The user's choice to forfeit their side's next innings.
+     *
+     * @param consequence what it leaves both sides to do, for the user to confirm
+     */
+    record Forfeit(String consequence) {
+    }
+
+    /**
+     * @return what forfeiting would do, or {@code null} if the user's side can't
+     */
+    static Forfeit forfeit(Match match) {
+        Team side = match.playerTeam();
+        if (!match.canForfeit(side)) {
+            return null;
+        }
+        String other = match.opposingTeam().name();
+        int lead = match.leadOf(side);
+        if (match.inningses().size() == 2) {
+            return new Forfeit(other + " will need " + (lead + 1) + " to win, with at most "
+                    + match.maxOversForNextInnings() + " overs left in the match.");
+        }
+        return new Forfeit(-lead >= match.type().getFollowOnLead()
+                ? other + " will lead by " + -lead + ", and can make your side follow on."
+                : other + " will bat again at once, leading by " + -lead + ".");
+    }
+
+    /**
      * The headline of the page at the end of a match: how it ended, each side's scores and the match's best players.
      *
      * @param won whether the user's side won, if the match was won or lost rather than drawn or tied
@@ -73,7 +100,8 @@ final class AfterInningsPage {
             // Level isn't enough: the chasing side has to pass the other's total
             int runs = match.runsFor(defending) - match.runsFor(chasing) + 1;
             int overs = match.maxOversForNextInnings();
-            target = new Target(runs, overs, Scorecard.formatRunsPerOver(runs,
+            target = new Target(runs, overs, Scorecard.formatRunsPerOver(
+                    Math.max(0, runs - match.penaltiesOwedTo(chasing)),
                     overs * match.type().ballsPerOver(), match.type().ballsPerOver()));
         }
         return new Break(latest, score(latest), performers(List.of(latest)), target);
@@ -139,6 +167,9 @@ final class AfterInningsPage {
      * @return an innings' score as cricket writes it, without the wickets if the side was all out
      */
     private static String score(Scorecard card) {
+        if (card.forfeited()) {
+            return "forfeited";
+        }
         // Ten wickets end an innings, so there's no need to say so
         String score = card.wickets() == 10 ? Integer.toString(card.runs()) : card.runs() + "/" + card.wickets();
         return card.declared() ? score + " dec" : score;
