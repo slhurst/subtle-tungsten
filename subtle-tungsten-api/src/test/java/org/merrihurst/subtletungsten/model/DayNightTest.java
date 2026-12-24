@@ -40,7 +40,11 @@ class DayNightTest {
         assertEquals(PlayingLight.FLOODLIT, DayNight.lightAt(70, 90));
         assertEquals(PlayingLight.FLOODLIT, DayNight.lightAt(89, 90));
         assertEquals(PlayingLight.AFTERNOON, DayNight.lightAt(90, 90), "the next day starts in daylight");
+        // A four-day match's day doesn't divide evenly, so each goes to the nearest over
+        assertEquals(PlayingLight.AFTERNOON, DayNight.lightAt(96 + 52, 96));
         assertEquals(PlayingLight.TWILIGHT, DayNight.lightAt(96 + 53, 96));
+        assertEquals(PlayingLight.TWILIGHT, DayNight.lightAt(96 + 74, 96));
+        assertEquals(PlayingLight.FLOODLIT, DayNight.lightAt(96 + 75, 96));
     }
 
     @Test

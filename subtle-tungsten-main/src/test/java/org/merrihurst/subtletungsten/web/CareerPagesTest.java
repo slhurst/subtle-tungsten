@@ -115,6 +115,8 @@ class CareerPagesTest {
         assertTrue(tables.contains("<a href=\"/career/clubs/"), "the tables lead to the clubs' pages");
         assertTrue(get("/career/fixtures").contains("<a href=\"/career/clubs/"), "and the fixtures do");
         assertTrue(get("/career/fixtures?week=24").contains("Week 24"));
+        assertTrue(get("/career/fixtures?week=17").contains("Day-night, pink ball"), "the day-night round is marked");
+        assertFalse(get("/career/fixtures").contains("Day-night, pink ball"), "and no other week");
         assertTrue(get("/career/cup").contains("hasn't been drawn"));
         String womensCup = get("/career/cup?category=WOMEN");
         assertTrue(womensCup.contains("The Women&#39;s Cup") || womensCup.contains("The Women's Cup"), womensCup);
