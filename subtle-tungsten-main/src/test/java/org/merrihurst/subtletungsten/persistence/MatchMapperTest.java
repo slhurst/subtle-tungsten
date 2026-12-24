@@ -1080,6 +1080,19 @@ class MatchMapperTest {
 
         roundTrip(new Match(8, ImmutableList.of(), you, them, MatchType.TWENTY_OVER, null,
                 new MatchWeather(List.of(Weather.Sky.CLEAR), true)));
+        Match september = new Match(9, ImmutableList.of(), you, them, MatchType.FOUR_DAY, null,
+                new MatchWeather(List.of(Weather.Sky.OVERCAST), false, List.of(), 2));
+        assertEquals(2, roundTrip(september).weather().badLight());
+    }
+
+    /**
+     * Matches saved before the weather said how much bad light to expect are still read, as expecting the usual. Don't
+     * edit the sample to make this pass.
+     */
+    @Test
+    void aMatchSavedBeforeBadLightWasForecastExpectsTheUsual() throws IOException {
+        assertEquals(1, MatchMapper.decode(sampleOfVersion(MatchMapper.WITHOUT_BAD_LIGHT)).weather().badLight());
+        assertEquals(1.5, MatchMapper.decode(sampleOfVersion(MatchMapper.FORMAT_VERSION)).weather().badLight());
     }
 
     @Test

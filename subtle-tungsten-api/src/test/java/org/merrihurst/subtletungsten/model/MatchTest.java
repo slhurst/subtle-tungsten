@@ -609,7 +609,7 @@ class MatchTest {
         MatchType t = MatchType.TEST;
         Match atThreshold = match(t, innings(a, b, t, 400, 10), innings(b, a, t, 200, 10));
         assertTrue(atThreshold.isFollowOnAvailable());
-        assertNull(atThreshold.nextBattingTeam(), "the user's side chooses whether to enforce it");
+        assertNull(atThreshold.nextBattingTeam(), "the captain chooses whether to enforce it");
         assertEquals("A lead B by 200", atThreshold.situation());
 
         Match below = match(t, innings(a, b, t, 399, 10), innings(b, a, t, 200, 10));
@@ -648,9 +648,9 @@ class MatchTest {
     }
 
     @Test
-    void theComputerAlwaysEnforcesTheFollowOn() {
+    void whetherToEnforceTheFollowOnIsForTheCaptainWhicheverSideIsAhead() {
         MatchType t = MatchType.TEST;
-        assertEquals(a, match(t, innings(b, a, t, 400, 10), innings(a, b, t, 200, 10)).nextBattingTeam());
+        assertNull(match(t, innings(b, a, t, 400, 10), innings(a, b, t, 200, 10)).nextBattingTeam());
     }
 
     @Test

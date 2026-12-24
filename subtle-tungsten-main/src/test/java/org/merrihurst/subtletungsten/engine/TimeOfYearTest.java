@@ -72,6 +72,7 @@ class TimeOfYearTest {
             assertEquals(0, TimeOfYear.UNKNOWN.shift(type));
         }
         assertEquals(RainForecast.MOST_LOST_TO_LIGHT, TimeOfYear.UNKNOWN.mostLostToLight());
+        assertEquals(1, TimeOfYear.UNKNOWN.badLightCost());
     }
 
     @Test
@@ -182,6 +183,17 @@ class TimeOfYearTest {
                 assertTrue(PitchPreparation.BASE_CHANCE + time.shift(type) > 0, time + " " + type);
             }
         }
+    }
+
+    @Test
+    void thePagesSayWhichPitchesAMonthHelps() {
+        assertEquals(List.of(TimeOfYear.APRIL, TimeOfYear.MAY), helping(PitchType.GREEN_SEAMER));
+        assertEquals(List.of(TimeOfYear.JULY), helping(PitchType.ROAD));
+        assertEquals(List.of(TimeOfYear.AUGUST, TimeOfYear.SEPTEMBER), helping(PitchType.DUSTBOWL));
+    }
+
+    private static List<TimeOfYear> helping(PitchType type) {
+        return Arrays.stream(TimeOfYear.values()).filter(t -> t.helps(type)).toList();
     }
 
     @Test

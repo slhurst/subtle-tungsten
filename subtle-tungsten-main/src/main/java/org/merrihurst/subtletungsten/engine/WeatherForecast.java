@@ -65,7 +65,7 @@ public final class WeatherForecast {
             skies.add(keep ? skies.getLast() : sky(time, random));
         }
         boolean dew = random.nextDouble() < dewChance(type) * time.dewFactor();
-        return new MatchWeather(skies, dew);
+        return new MatchWeather(skies, dew, List.of(), time.badLightCost());
     }
 
     private static Weather.Sky sky(TimeOfYear time, RandomGenerator random) {

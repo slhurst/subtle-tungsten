@@ -87,7 +87,9 @@ public enum TimeOfYear {
     }
 
     /**
-     * @param week the week of the season, from 1
+     * @param week the week of the season, from 1. Every calendar keeps its fixtures within the season's weeks, so one
+     *             outside them is a mistake in the scheduling
+     * @throws IllegalArgumentException if the season has no such week
      */
     public static TimeOfYear ofWeek(int week) {
         int month = (week - 1) / WEEKS_A_MONTH;
@@ -118,6 +120,13 @@ public enum TimeOfYear {
 
     int mostLostToLight() {
         return light.most();
+    }
+
+    /**
+     * How many overs bad light should cost under a grey sky, against the usual: how likely it is by how long it lasts.
+     */
+    double badLightCost() {
+        return light.factor() * light.most() / RainForecast.MOST_LOST_TO_LIGHT;
     }
 
     /**

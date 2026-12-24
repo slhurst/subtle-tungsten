@@ -4,6 +4,7 @@ import com.google.common.collect.ImmutableList;
 import org.merrihurst.subtletungsten.engine.DeclarationRule;
 import org.merrihurst.subtletungsten.engine.Delivering;
 import org.merrihurst.subtletungsten.engine.Fielding;
+import org.merrihurst.subtletungsten.engine.FollowOnRule;
 import org.merrihurst.subtletungsten.engine.Fumbling;
 import org.merrihurst.subtletungsten.engine.InningsCalculator;
 import org.merrihurst.subtletungsten.engine.Knocks;
@@ -128,7 +129,7 @@ public final class WinSimulator {
         for (int i = Math.max(1, then.day()); i < skies.size(); i++) {
             skies.set(i, today);
         }
-        return new MatchWeather(Collections.unmodifiableList(skies), weather.dew(), struck);
+        return new MatchWeather(Collections.unmodifiableList(skies), weather.dew(), struck, weather.badLight());
     }
 
     private static Match copy(Match match, List<Innings> inningses, MatchWeather weather) {
@@ -203,7 +204,9 @@ public final class WinSimulator {
 
     private static Innings nextInnings(Match match) {
         Innings latest = match.getLatestInnings();
-        Team batting = match.isFollowOnAvailable() ? latest.getBattingTeam() : latest.getBowlingTeam();
+        // By the rule itself, as declarations are: both sides are taken to be captained as the rules would
+        Team batting = match.isFollowOnAvailable() && FollowOnRule.judge(match).enforce() ? latest.getBattingTeam()
+                : latest.getBowlingTeam();
         batting = match.asItStands(batting);
         Team bowling = match.asItStands(batting.equals(match.playerTeam()) ? match.opposingTeam()
                 : match.playerTeam());

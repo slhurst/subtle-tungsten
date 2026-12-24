@@ -17,6 +17,7 @@ import org.merrihurst.career.world.PlayerGenerator;
 import org.merrihurst.career.world.WorldGenerator;
 import org.merrihurst.subtletungsten.Slow;
 import org.merrihurst.subtletungsten.engine.RainForecast;
+import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.pitch.PitchType;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.repository.ClubRepository;
@@ -74,6 +75,7 @@ class FourDayCalibrationTest {
         List<Integer> firstInningsRuns = new ArrayList<>();
         int[] declared = new int[4];
         long[] daysPlayed = new long[1];
+        int[] followOns = new int[2];
         Random random = new Random(5);
         IntStream.range(0, MATCHES).forEach(i -> {
             int home = division.get(i % division.size());
@@ -88,6 +90,11 @@ class FourDayCalibrationTest {
             if (!inningses.isEmpty()) {
                 firstInningsRuns.add(inningses.getFirst().getRuns());
             }
+            int lead = inningses.size() < 3 ? 0 : inningses.get(0).getRuns() - inningses.get(1).getRuns();
+            if (lead >= MatchType.FOUR_DAY.getFollowOnLead()) {
+                followOns[0]++;
+                followOns[1] += inningses.get(2).getBattingTeam().equals(inningses.get(1).getBattingTeam()) ? 1 : 0;
+            }
             for (int n = 0; n < inningses.size(); n++) {
                 declared[n] += inningses.get(n).isDeclared() ? 1 : 0;
             }
@@ -95,8 +102,8 @@ class FourDayCalibrationTest {
         int draws = outcomes.getOrDefault(Outcome.DRAW, 0);
         double meanFirst = firstInningsRuns.stream().mapToInt(Integer::intValue).average().orElse(0);
         System.out.printf("Four-day calibration, %d matches: %s; mean first innings %.0f; declarations by innings %s;"
-                        + " mean days played %.2f%n", MATCHES, outcomes, meanFirst, Arrays.toString(declared),
-                (double) daysPlayed[0] / MATCHES);
+                        + " mean days played %.2f; follow-on enforced %d of %d%n", MATCHES, outcomes, meanFirst, Arrays.toString(declared),
+                (double) daysPlayed[0] / MATCHES, followOns[1], followOns[0]);
 
         double drawShare = (double) draws / MATCHES;
         assertTrue(drawShare > 0.1 && drawShare < 0.6, "draws " + drawShare);

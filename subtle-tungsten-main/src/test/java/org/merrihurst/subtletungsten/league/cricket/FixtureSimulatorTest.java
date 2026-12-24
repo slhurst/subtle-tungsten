@@ -6,6 +6,7 @@ import org.merrihurst.subtletungsten.Slow;
 import org.merrihurst.subtletungsten.engine.Groundkeeping;
 import org.merrihurst.subtletungsten.engine.Knocks;
 import org.merrihurst.subtletungsten.engine.RainForecast;
+import org.merrihurst.subtletungsten.engine.mind.RulebookCaptain;
 import org.merrihurst.career.squad.Temperament;
 import org.merrihurst.career.versus.Outcome;
 import org.merrihurst.career.versus.Sides;
@@ -32,6 +33,7 @@ import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.OptionalLong;
@@ -607,5 +609,26 @@ class FixtureSimulatorTest {
                 dismissals.size());
         result.performances().forEach(p -> assertEquals(CricketFigures.of(p).wickets(),
                 dismissals.stream().filter(d -> d.bowlerId() == p.playerId()).count()));
+    }
+
+    @Test
+    void theCaptainDecidesWhetherAFixturesFollowOnIsEnforced() {
+        Set<Boolean> decided = new HashSet<>();
+        for (long id = 0; id < 200 && decided.size() < 2; id++) {
+            FixtureSetup setup = LeagueFixtures.setup(id, CricketFormats.FOUR_DAY, PitchType.BALANCED, 0);
+            Match match = simulator.simulate(setup).match();
+            while (match.inningses().size() > 3) {
+                match = match.beforeLatestInnings();
+            }
+            if (match.inningses().size() < 3 || !match.beforeLatestInnings().isFollowOnAvailable()) {
+                continue;
+            }
+            boolean enforced = match.getLatestInnings().getBattingTeam()
+                    .equals(match.inningses().get(1).getBattingTeam());
+            assertEquals(new RulebookCaptain().followOn(match.beforeLatestInnings()
+                    .withFitness(FixtureSimulator.fitnessOf(setup))).enforce(), enforced, "fixture " + id);
+            decided.add(enforced);
+        }
+        assertEquals(Set.of(true, false), decided, "some are enforced and some aren't");
     }
 }

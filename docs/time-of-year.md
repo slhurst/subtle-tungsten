@@ -14,7 +14,9 @@ when September's days are damper and the light goes early.
 - **A season averages out.** The six months' chances average to the usual ones, and the overs lost to bad light to
   within a few per cent of the usual (`TimeOfYearTest` holds them to it), so
   the engine's calibration stands, and `TimeOfYearCalibrationTest` plays a season's fixtures both ways to check.
-- **Nothing is saved.** The month follows from the fixture's week, and a match keeps the weather and pitch it was drawn.
+- **Hardly anything is saved.** The month follows from the fixture's week, and a match keeps the weather and pitch it
+  was drawn. Its weather also keeps how much bad light to expect (`MatchWeather.badLight`), as the match doesn't know its
+  week. One saved before has the usual, 1.
 
 ## The months
 
@@ -57,7 +59,8 @@ the pitch then comes as it would have.
   lean added to one kind of bowler and half taken off the other. It's about what the month's pitches and skies are worth
   to a seamer over a spinner. It settles who is the last bowler in, since a side still has a spinner if one is fit. It
   goes by the month and not the pitch itself, for both the computer's sides and the user's suggested one.
-- **The captain** already goes by the pitch and the weather there are, at the toss and in the bowling.
+- **The captain** already goes by the pitch and the weather there are, at the toss and in the bowling. Deciding on the
+  follow-on (`docs/follow-on.md`), they allow for the month's bad light as well as the forecast's rain.
 - **The user** reads what the month usually brings, and whom the selectors lean to, above the pitch report and the
   forecast on the team sheet (`Outlook.during`). The season's fixture list names each fixture's month, and the choice of
   pitch there says which are easier or harder to prepare in it. The stadium page's standing requests say so in general.

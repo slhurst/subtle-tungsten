@@ -265,8 +265,32 @@ class MatchSetupTest extends MatchFixture {
     }
 
     @Test
-    void theComputerMakesTheUsersSideFollowOn() {
+    void theComputerBatsAgainWhenItDeclinesToEnforceTheFollowOn() {
         long id = afterFirstInningses(them, 400, 200);
+        MatchService.RequestRefused refused = assertThrows(MatchService.RequestRefused.class,
+                () -> setup.startInnings(client, id, you.id(), them.id()));
+        assertEquals(MatchService.RequestRefused.Reason.CONFLICT, refused.reason());
+        assertEquals("Them have chosen to bat again", refused.getMessage());
+        setup.startInnings(client, id, them.id(), you.id());
+        assertEquals(them, latestBattingTeam(id));
+    }
+
+    @Test
+    void aMatchPlayedOutHasTheUsersCaptainDecideOnTheFollowOn() {
+        long id = afterFirstInningses(you, 400, 200);
+        // You can't get out and Them can't score
+        ballCalculator = d -> d.batter().name().startsWith("You") ? new BallResult(6, false, d.batter(), null)
+                : new BallResult(0, true, d.batter(), WicketType.BOWLED);
+
+        Match over = setup.playOut(client, id);
+
+        assertEquals(you, over.inningses().get(2).getBattingTeam(), "with so small a lead, your captain bats again");
+        assertEquals(you, over.result().winner());
+    }
+
+    @Test
+    void theComputerMakesTheUsersSideFollowOn() {
+        long id = afterFirstInningses(them, 600, 200);
         MatchService.RequestRefused refused = assertThrows(MatchService.RequestRefused.class,
                 () -> setup.startInnings(client, id, them.id(), you.id()));
         assertEquals(MatchService.RequestRefused.Reason.CONFLICT, refused.reason());

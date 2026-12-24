@@ -100,6 +100,24 @@ public class RainForecast {
     }
 
     /**
+     * What a captain can make of the forecast: how much of a day the weather usually takes under its sky, which says
+     * nothing of whether or when it will.
+     *
+     * @param badLight how much bad light to expect, against the usual ({@link MatchWeather#badLight})
+     * @return the overs a whole day of a multi-day match loses to rain and bad light, on average
+     */
+    static double expectedLoss(Weather.Sky sky, int oversPerDay, double badLight) {
+        // Rain starts at any time of the day and lasts for any share of what's left of it, so a quarter on average
+        double rain = oversPerDay / 4.0;
+        double light = badLight * MOST_LOST_TO_LIGHT / 2.0;
+        return switch (sky) {
+            case CLEAR -> 0;
+            case CLOUDY -> CLOUDY_RAIN * rain + CLOUDY_BAD_LIGHT * light;
+            case OVERCAST -> OVERCAST_RAIN * rain + OVERCAST_BAD_LIGHT * light;
+        };
+    }
+
+    /**
      * @return the weather with the stoppages of a match at no time of year in particular drawn for it
      */
     public final MatchWeather addTo(MatchWeather weather, MatchType type, RandomGenerator random) {
