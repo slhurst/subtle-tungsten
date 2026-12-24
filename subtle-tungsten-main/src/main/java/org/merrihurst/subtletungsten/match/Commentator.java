@@ -117,6 +117,8 @@ final class Commentator {
     // What came of one, where the words for an orthodox shot wouldn't suit it
     private static final List<String> UNORTHODOX_DOT = List.of("it doesn't come off", "no contact to speak of",
             "nothing for the cheek of it");
+    private static final List<String> UNORTHODOX_DOT_TO = List.of("straight to %s", "but %s was waiting for it",
+            "no way past %s");
     private static final List<String> UNORTHODOX_FOUR = List.of("cheeky, and it works", "how do you set a field for that?",
             "the bowler can only smile", "right out of the box of tricks");
     private static final List<String> UNORTHODOX_SIX = List.of("outrageous", "the bowler can't believe it",
@@ -615,7 +617,8 @@ final class Commentator {
         Extra extra = ball.extra();
         if (extra == null) {
             return switch (ball.runs()) {
-                case 0 -> "no run, " + toFielder(shot, DOT_TO, isOrthodox(ball) ? DOT : UNORTHODOX_DOT, wording);
+                case 0 -> "no run, " + (isOrthodox(ball) ? toFielder(shot, DOT_TO, DOT, wording)
+                        : toFielder(shot, UNORTHODOX_DOT_TO, UNORTHODOX_DOT, wording));
                 case 1 -> "1 run, " + toFielder(shot, SINGLE_TO, SINGLE, wording);
                 case 2 -> "2 runs, " + pick(TWO, wording);
                 case 4 -> "FOUR" + through(shot) + ", "

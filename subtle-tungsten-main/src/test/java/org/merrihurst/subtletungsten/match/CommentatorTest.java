@@ -678,6 +678,16 @@ class CommentatorTest {
     }
 
     @Test
+    void aReverseSweepStraightToAFielderIsNotDefended() {
+        BallResult toPoint = runs(0).withShot(new Shot(85, 25, false, Position.POINT, ShotKind.REVERSE_SWEEP));
+        commentaryOn(toPoint, toPoint, toPoint, toPoint, toPoint).forEach(line -> {
+            assertTrue(line.text().contains("reverse sweep, no run, "), line.text());
+            assertTrue(line.text().contains("point"), line.text());
+            assertFalse(line.text().contains("defended") || line.text().contains("played to"), line.text());
+        });
+    }
+
+    @Test
     void anUnorthodoxShotIsNamedBeforeWhatCameOfIt() {
         List<CommentaryLine> lines = commentaryOn(
                 runs(4).withShot(new Shot(-140, 100, true, null, ShotKind.RAMP)),
