@@ -292,7 +292,8 @@ public class MatchSetup {
      */
     public SuperOvers playSuperOversOut(UUID clientId, long matchId) {
         SuperOvers superOvers = matches.superOvers(clientId, matchId);
-        while (superOvers.due()) {
+        // There are never more than the most there can be, so this can't play on for ever
+        for (int i = 0; i < SuperOvers.MOST && superOvers.due(); i++) {
             playOut(clientId, superOver(clientId, superOvers.match().id()).id());
             superOvers = matches.superOvers(clientId, superOvers.match().id());
         }
@@ -521,10 +522,9 @@ public class MatchSetup {
                     : " have chosen to bat again")
                     : battingTeam.name() + " batted last; it's " + due.name() + "'s turn");
         }
-        Innings innings = new Innings(bowlingTeam, battingTeam,
+        Innings innings = match.keepingToItsRules(new Innings(bowlingTeam, battingTeam,
                 matches.captainOf(match, battingTeam).declare(match, battingTeam), match.type())
-                .withSubstitutes(match.reservesLeft(bowlingTeam));
-        match.keepingToItsRules(innings);
+                .withSubstitutes(match.reservesLeft(bowlingTeam)));
         if (match.isFinalInningsNext()) {
             // Only the last innings of a match can end early, as soon as the batting side has passed the target
             innings.setRunsToWin(match.type().isMultiDay()

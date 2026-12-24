@@ -210,9 +210,9 @@ public final class WinSimulator {
         batting = match.battingSide(batting);
         Team bowling = match.asItStands(batting.equals(match.playerTeam()) ? match.opposingTeam()
                 : match.playerTeam());
-        Innings innings = new Innings(bowling, batting, DeclarationRule.forNextInnings(match, batting), match.type())
-                .withSubstitutes(match.reservesLeft(bowling));
-        match.keepingToItsRules(innings);
+        Innings innings = match.keepingToItsRules(new Innings(bowling, batting,
+                DeclarationRule.forNextInnings(match, batting), match.type())
+                .withSubstitutes(match.reservesLeft(bowling)));
         // As the match's own next innings would be: anyone hurt earlier bowls no more, and is fielded for
         match.injured().stream().filter(bowling.players()::contains).forEach(innings::injure);
         if (match.isFinalInningsNext()) {

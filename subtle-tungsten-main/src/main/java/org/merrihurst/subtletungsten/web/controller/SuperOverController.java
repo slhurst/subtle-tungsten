@@ -51,19 +51,18 @@ public class SuperOverController {
                               @RequestParam(name = "batters", defaultValue = "") List<String> batters,
                               HttpServletRequest request, HttpServletResponse response, Map<String, Object> model) {
         UUID clientId = clientSession.clientId(request, response);
-        try {
-            setup.startSuperOver(clientId, matchId, batters);
-        } catch (MatchService.RequestRefused e) {
-            if (e.reason() != MatchService.RequestRefused.Reason.BAD_REQUEST) {
-                return MainController.refusalAsHttpError(() -> {
+        return MainController.refusalAsHttpError(() -> {
+            try {
+                setup.startSuperOver(clientId, matchId, batters);
+            } catch (MatchService.RequestRefused e) {
+                if (e.reason() != MatchService.RequestRefused.Reason.BAD_REQUEST) {
                     throw e;
-                });
+                }
+                return PageModel.view("superOver", SuperOverPage.of(matches.match(clientId, matchId), batters,
+                        e.getMessage(), matches.saveWarning(clientId, matchId)), model);
             }
-            Match superOver = MainController.refusalAsHttpError(() -> matches.match(clientId, matchId));
-            return PageModel.view("superOver", SuperOverPage.of(superOver, batters, e.getMessage(),
-                    matches.saveWarning(clientId, matchId)), model);
-        }
-        return redirect("/match?matchId=" + matchId, model);
+            return redirect("/match?matchId=" + matchId, model);
+        });
     }
 
     /**
