@@ -37,7 +37,7 @@ the others.
 The user's own choice comes in two places, neither of which stops play:
 
 - The page between innings lists the three with what each would do now, and their captain's advice chosen, whenever their
-  side bats next or may do.
+  side bats next, or would if they bat again rather than enforce the follow-on.
 - Before the first over of an innings or a day, the batting card offers the same choice, which can be changed until the
   over is bowled (`MatchCommand.UseRoller`).
 
@@ -68,7 +68,18 @@ Nothing is drawn at random. The simulator's neutral and detailed innings are out
 their pins stand. Whole matches are rolled by the computer's captains in `InningsSimulator.playMatch`,
 `FixtureSimulator` and the app alike.
 
-CALIBRATION
+1000 whole matches of each (`InningsSimulator.matchAnalysis`), without the roller and then with it, against the targets of
+`CalibrationReport`, none of which changed:
+
+| Runs per wicket against the first innings' | Target | Test | Four-day | Women's Test | Women's four-day |
+|---|---|---|---|---|---|
+| Second innings | 0.88-1.03 | 0.93, 0.94 | 0.91, 0.91 | 0.95, 0.96 | 0.93, 0.94 |
+| Third innings | 0.76-0.93 | 0.87, 0.89 | 0.85, 0.87 | 0.90, 0.92 | 0.89, 0.88 |
+| Fourth innings | 0.65-0.85 | 0.76, 0.76 | 0.76, 0.75 | 0.82, 0.81 | 0.81, 0.79 |
+| Spin's share of the wickets (%) | 20-35 | 31.8, 31.8 | 31.9, 32.0 | 31.6, 31.9 | 31.4, 31.9 |
+
+So the sides batting second and third gain a little from it, and the fourth innings pays for some of that. These are small
+enough that some of the difference is chance.
 
 ## Decisions
 
