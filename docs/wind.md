@@ -50,6 +50,18 @@ Test):
 Extras in the T20s fall because the captain bowls differently, not because the balls do: in the wind this side's
 part-time spinner takes some overs from its least accurate seamer, who bowls more wides.
 
+Over 3,000 whole Tests each way, runs per wicket in each innings against the first (standard error of a difference 0.009):
+
+| | Calm | Wind | Target |
+| --- | --- | --- | --- |
+| Second | 0.952 | 0.920 | 0.88 to 1.03 |
+| Third | 0.884 | 0.867 | 0.76 to 0.93 |
+| Fourth | 0.789 | 0.776 | 0.65 to 0.85 |
+
+So the wind makes the second innings about 3% harder against the first, more than chance would, and still well within the
+target. Why hasn't been pinned down. `WindCalibrationTest` plays only 300, where chance alone moves a figure by about
+0.03, so it allows a windy one to miss its target by a twentieth of the target's width.
+
 A spinner's drift is only in the odds: the ball's path (`Trajectory`) doesn't bend for it.
 
 ## Who uses it

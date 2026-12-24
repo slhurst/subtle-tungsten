@@ -55,7 +55,8 @@ class WindCalibrationTest {
 
     /**
      * A windy figure may differ from the calm one by chance, but may not leave a target the calm one is on by more than
-     * a hair: a twentieth of the target's width.
+     * a hair: a twentieth of the target's width. In 300 Tests chance moves an innings' figure by more than that, and the
+     * second innings' lands just under its target; over 3,000 it's well inside (docs/wind.md).
      */
     private static void compare(String what, List<CalibrationReport.Measure> calm,
                                 List<CalibrationReport.Measure> windy) {
