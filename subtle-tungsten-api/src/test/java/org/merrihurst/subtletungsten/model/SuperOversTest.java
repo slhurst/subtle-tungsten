@@ -54,6 +54,13 @@ class SuperOversTest {
     }
 
     @Test
+    void aSuperOverNeverHasAPinkBall() {
+        Match superOver = new SuperOvers(tied(TieBreak.Rule.MUST_BE_SETTLED), List.of()).next(6);
+        assertFalse(superOver.dayNight());
+        assertFalse(superOver.weatherNow().light().pinkBall());
+    }
+
+    @Test
     void aMatchGivenANewIdKeepsItsDifficultyAndWhatHappensToATie() {
         Match match = tied(TieBreak.Rule.MUST_BE_SETTLED).withDifficulty(Difficulty.HARD).withId(9);
         assertEquals(9, match.id());

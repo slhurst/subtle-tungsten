@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.engine;
 
 import org.merrihurst.subtletungsten.model.BallResult;
+import org.merrihurst.subtletungsten.model.DayNight;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.NewBallCalls;
@@ -14,7 +15,9 @@ import java.util.Objects;
  * still taking wickets, as one reversing or turning may, and takes the new one after a few overs without a wicket,
  * or to finish off the tail, and in any case before the old one gets much older. Where the ball's wear counts (see
  * {@code BallWear}), a new ball helps the batters score and spinners grip an old one better, so the captain also keeps
- * the old ball while the spinners are on top (see {@link #spinnersOnTop}). It's worked out from the overs bowled, so
+ * the old ball while the spinners are on top (see {@link #spinnersOnTop}). In a day-night match the new ball is best
+ * bowled under the lights, so one due shortly before them is kept for them, and one due in them is taken at once (see
+ * {@link UnderLights#newBall}). It's worked out from the overs bowled, so
  * nothing extra needs saving, and it draws no random numbers. Other formats have no choice to make.
  * <p>
  * A side that makes its own calls, as the user's does, has them kept on the innings ({@link NewBallCalls}), and the
@@ -101,7 +104,7 @@ public final class NewBallRule {
      * changed between overs
      */
     public static BallInUse ballFor(Innings innings) {
-        return ballFor(innings.getMatchType(), innings.getOvers());
+        return new Following().ballFor(innings);
     }
 
     /**
@@ -113,6 +116,14 @@ public final class NewBallRule {
      */
     public static BallInUse ballFor(Innings innings, Judgement judgement, boolean wearCounts) {
         return new Following().ballFor(innings, judgement, wearCounts);
+    }
+
+    /**
+     * @return whether a new ball due now is one the rule would keep for the lights of a day-night match, which will soon
+     * be on
+     */
+    public static boolean waitsForLights(Innings innings) {
+        return UnderLights.newBall(innings.getDayNight(), innings.getOvers().size()) == UnderLights.NewBall.WAIT;
     }
 
     /**
@@ -138,17 +149,21 @@ public final class NewBallRule {
                 }
             }
         }
-        return takes(overs, bowled, ball.age(), wickets, lastWicketOver, true);
+        return takes(overs, bowled, ball.age(), wickets, lastWicketOver, true, innings.getDayNight());
     }
 
     /**
      * @return whether the rule takes a new ball after the over {@code bowled}, before any captain misses its call
      */
     private static boolean takes(List<Over> overs, int bowled, int age, int wickets, int lastWicketOver,
-                                 boolean wearCounts) {
+                                 boolean wearCounts, DayNight dayNight) {
         boolean due = age >= MatchType.OVERS_PER_TEST_BALL;
         if (!due || wickets >= TAIL_WICKETS_DOWN || age >= OLDEST_BALL) {
             return due;
+        }
+        UnderLights.NewBall evening = UnderLights.newBall(dayNight, bowled);
+        if (evening != UnderLights.NewBall.AS_EVER) {
+            return evening == UnderLights.NewBall.TAKE;
         }
         boolean stillWorking = lastWicketOver > 0 && bowled - lastWicketOver < OVERS_WITHOUT_A_WICKET;
         return !stillWorking && !(wearCounts && spinnersOnTop(overs, bowled));
@@ -191,7 +206,8 @@ public final class NewBallRule {
     }
 
     /**
-     * As {@link #ballFor(Innings)}, for the bowling captain, who is told the overs rather than given the innings.
+     * As {@link #ballFor(Innings)}, for a caller told the overs rather than given the innings, who so can't be told of a
+     * day-night match's evenings.
      *
      * @param overs the finished overs of the innings
      */
@@ -220,12 +236,15 @@ public final class NewBallRule {
         private NewBallCalls calls;
         /** Whether the balls counted so far were taken with the ball's wear counting. */
         private boolean wearCounted;
+        /** The evenings the balls counted so far were taken round, or {@code null} outside a day-night match. */
+        private DayNight evenings;
 
         /**
          * @return as {@link NewBallRule#ballFor(Innings)}
          */
         public BallInUse ballFor(Innings innings) {
-            return ballFor(innings.getMatchType(), innings.getOvers());
+            return ballFor(innings.getMatchType(), innings.getOvers(), Judgement.RULEBOOK, null, false,
+                    innings.getDayNight());
         }
 
         /**
@@ -233,18 +252,18 @@ public final class NewBallRule {
          */
         public BallInUse ballFor(Innings innings, Judgement judgement, boolean wearCounts) {
             return ballFor(innings.getMatchType(), innings.getOvers(), judgement, innings.getNewBallCalls(),
-                    wearCounts);
+                    wearCounts, innings.getDayNight());
         }
 
         /**
          * @param overs the finished overs of the innings
          */
         BallInUse ballFor(MatchType type, List<Over> overs) {
-            return ballFor(type, overs, Judgement.RULEBOOK, null, false);
+            return ballFor(type, overs, Judgement.RULEBOOK, null, false, null);
         }
 
         private BallInUse ballFor(MatchType type, List<Over> overs, Judgement judgement, NewBallCalls sidesCalls,
-                                  boolean wearCounts) {
+                                  boolean wearCounts, DayNight dayNight) {
             if (!type.isMultiDay()) {
                 return new BallInUse(type.ballAge(overs.size()), 0);
             }
@@ -253,7 +272,8 @@ public final class NewBallRule {
             // So would one whose captain judges otherwise, or whose side has made a call since, as their calls may
             // have been different all along
             boolean carriesOn = overs.size() >= counted && (counted == 0 || overs.get(counted - 1) == lastCounted)
-                    && judgement.equals(judgedBy) && Objects.equals(sidesCalls, calls) && wearCounts == wearCounted;
+                    && judgement.equals(judgedBy) && Objects.equals(sidesCalls, calls) && wearCounts == wearCounted
+                    && Objects.equals(dayNight, evenings);
             if (!carriesOn) {
                 counted = 0;
                 takenAfter = 0;
@@ -264,6 +284,7 @@ public final class NewBallRule {
                 judgedBy = judgement;
                 calls = sidesCalls;
                 wearCounted = wearCounts;
+                evenings = dayNight;
             }
             while (counted < overs.size()) {
                 lastCounted = overs.get(counted);
@@ -294,7 +315,7 @@ public final class NewBallRule {
                 // The side's own call, which it may make whenever it chooses, as the Laws allow once one is due
                 takes = calls.takenAfter(bowled);
             } else {
-                takes = takes(overs, bowled, age, wickets, lastWicketOver, wearCounted);
+                takes = takes(overs, bowled, age, wickets, lastWicketOver, wearCounted, evenings);
                 boolean due = age >= MatchType.OVERS_PER_TEST_BALL;
                 // Only once one is due can the call be missed, and never so far that the ball is kept past the oldest
                 // any captain keeps one. The rulebook's judgement is never asked, so a side without a captain is

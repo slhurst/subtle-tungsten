@@ -206,6 +206,26 @@ class MatchSetupTest extends MatchFixture {
     }
 
     @Test
+    void aFormCanStartADayNightMatchAndChangeItsMindUntilTheToss() {
+        UUID form = UUID.randomUUID();
+        Match pink = setup.createMatch(client, form, you, them, MatchType.TEST, ROAD_GROUND.underLights());
+        assertTrue(pink.dayNight());
+        assertEquals(pink, setup.createMatch(client, form, you, them, MatchType.TEST, ROAD_GROUND.underLights()),
+                "sent twice, it's the same match");
+        assertFalse(MatchSetup.sameFixture(pink, you, them, MatchType.TEST, ROAD_GROUND));
+
+        Match byDay = setup.createMatch(client, form, you, them, MatchType.TEST, ROAD_GROUND);
+        assertFalse(byDay.dayNight());
+        assertEquals(setup.conditions(form, MatchType.TEST, ROAD_GROUND).weather(), byDay.weather(),
+                "with the bad light an ordinary match has");
+        assertEquals(1, byDay.weather().badLight());
+        assertTrue(setup.createMatch(client, null, you, them, MatchType.TEST, Venue.NEUTRAL.underLights()).dayNight());
+
+        setup.toss(client, pink.id(), Toss.Coin.HEADS);
+        assertFalse(setup.makeDayNight(client, pink.id()).dayNight(), "it's settled by the toss");
+    }
+
+    @Test
     void theDifficultyIsSetOnlyUntilTheToss() {
         long id = setup.createMatch(client, you, them, MatchType.TWENTY_OVER).id();
         assertEquals(Difficulty.NORMAL, matchRepository.getMatch(client, id).difficulty());

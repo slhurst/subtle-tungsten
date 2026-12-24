@@ -25,6 +25,10 @@ ball calculator profiles.
 - A match format is data (`model.MatchType`, a record), not an enum: rules with tables go by its `tempo()`, and
   anything counting an over's balls asks `ballsPerOver()`, which is five in the hundred. `docs/match-formats.md`
   has the design.
+- A multi-day match may be a day-night one with a pink ball (`Match.dayNight`, a property of the match and not a format).
+  `model.DayNight` is its clock (the light reaches the engine as `Weather.light`), `engine.ball.PinkBall` what the ball
+  does and `engine.UnderLights` how captains play round it; none says anything of another match, which plays exactly as
+  before. A career's are `league.cricket.DayNightRounds` (a slot). `docs/day-night.md` has the design.
 - A tied match's super over is a `Match` of its own (`MatchType.SUPER_OVER`, which `MatchType.values()` leaves out,
   and `Match.superOver()`), so nothing in it counts towards the match it settles. `model.SuperOvers` puts the two together, and `Match.battingSide` and
   `Match.keepingToItsRules` hold it to three batters and a new bowler wherever an innings is started, restored or

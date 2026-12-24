@@ -81,8 +81,8 @@ public record CompetitionFormat(String name, int rank, boolean canBeDrawn, Trait
         }
 
         /**
-         * @return whether an event in the format lasts more than a day, which takes floodlights out of it and gives
-         * its crowd a shape over the days
+         * @return whether an event in the format lasts more than a day, which gives its crowd a shape over the days
+         * and is played under floodlights only as an exception
          */
         public boolean multiDay() {
             return days > 1;

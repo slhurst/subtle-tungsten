@@ -121,7 +121,8 @@ public final class MatchMapper {
     private static final RulebookCaptain COMPUTER = new RulebookCaptain();
 
     /**
-     * The version of the format that's written, to be stored alongside the JSON. It, {@link #WITHOUT_RARE_LAWS},
+     * The version of the format that's written, to be stored alongside the JSON. It, {@link #WITHOUT_DAY_NIGHT},
+     * {@link #WITHOUT_RARE_LAWS},
      * {@link #WITHOUT_BAD_LIGHT},
      * {@link #WITHOUT_TIE_BREAK},
      * {@link #WITHOUT_VARIATIONS},
@@ -134,7 +135,13 @@ public final class MatchMapper {
      * {@link #WITHOUT_NERVES} and {@link #WITHOUT_GROUND} are the only versions read: a match saved in any other is
      * refused.
      */
-    public static final int FORMAT_VERSION = 31;
+    public static final int FORMAT_VERSION = 32;
+
+    /**
+     * The version before a multi-day match could be a day-night one, whose matches are read as played by day, as all
+     * then were. Its innings and over rows are as the current version's.
+     */
+    static final int WITHOUT_DAY_NIGHT = 31;
 
     /**
      * The version before the umpires called short runs and penalty runs, whose balls are read as having neither, as
@@ -316,7 +323,8 @@ public final class MatchMapper {
     public static Match decode(StoredMatch stored) {
         MatchRow match = switch (stored.formatVersion()) {
             case FORMAT_VERSION -> JSON.readValue(stored.json(), MatchRow.class);
-            case WITHOUT_RARE_LAWS, WITHOUT_BAD_LIGHT, WITHOUT_TIE_BREAK, WITHOUT_VARIATIONS, WITHOUT_BOWLING_DETAIL,
+            case WITHOUT_DAY_NIGHT, WITHOUT_RARE_LAWS, WITHOUT_BAD_LIGHT, WITHOUT_TIE_BREAK, WITHOUT_VARIATIONS,
+                 WITHOUT_BOWLING_DETAIL,
                  WITHOUT_PREFERENCES, WITHOUT_NEW_BALLS, WITHOUT_DIFFICULTY, WITHOUT_HISTORY, WITHOUT_CAPTAINS,
                  WITHOUT_CONFIDENCE, WITHOUT_FUMBLES, WITHOUT_RETIREMENTS, WITHOUT_FINER, WITHOUT_CATEGORY,
                  WITHOUT_NERVES, WITHOUT_GROUND ->
@@ -349,7 +357,7 @@ public final class MatchMapper {
         return fromSaved(new SavedMatch(match.id(), match.type(), match.toss(), match.playerTeam(),
                 match.opposingTeam(), inningses), weather(match.weather()), surface(match.pitch()),
                 fitness(match.fitness()), ground(match.ground()), match.category(), match.reserves(),
-                match.difficulty(), tieBreak(match.tieBreak()));
+                match.difficulty(), tieBreak(match.tieBreak()), match.dayNight());
     }
 
     /**
@@ -409,6 +417,9 @@ public final class MatchMapper {
     private static MatchRow upgraded(String json, int version) {
         if (!(JSON.readTree(json) instanceof ObjectNode row)) {
             throw new IllegalArgumentException("A match row is a JSON object");
+        }
+        if (version <= WITHOUT_DAY_NIGHT) {
+            row.put("dayNight", false);
         }
         if (version <= WITHOUT_BAD_LIGHT && row.get("weather") instanceof ObjectNode weather) {
             weather.put("badLight", 1.0);
@@ -513,7 +524,7 @@ public final class MatchMapper {
      */
     private static Match fromSaved(SavedMatch saved, MatchWeather weather, PitchSurface surface, MatchFitness fitness,
                                    MatchGround ground, Category category, List<SavedReserves> savedReserves,
-                                   Difficulty difficulty, TieBreak tieBreak) {
+                                   Difficulty difficulty, TieBreak tieBreak, boolean dayNight) {
         Map<Long, List<SavedPlayer>> reserved = new HashMap<>();
         savedReserves.forEach(r -> reserved.put(r.teamId(), r.players()));
         Side player = Side.of(saved.playerTeam(), reserved.getOrDefault(saved.playerTeam().id(), List.of()));
@@ -537,7 +548,9 @@ public final class MatchMapper {
                 // Before the inningses, whose declarations are the computer's captain's at this difficulty
                 .withDifficulty(difficulty)
                 // Likewise, as a super over says who may bat and bowl in them
-                .withTieBreak(tieBreak);
+                .withTieBreak(tieBreak)
+                // Likewise, as each innings is told when its evenings are
+                .withDayNight(dayNight);
         for (SavedInnings innings : saved.inningses()) {
             // The match so far is as it was when this innings started, which is what the declaration rule is made from
             match = match.withInnings(innings(match, innings, sides.apply(innings.battingTeamId()),
@@ -555,7 +568,7 @@ public final class MatchMapper {
                         .map(team -> new SavedReserves(team.id(),
                                 match.reserves().of(team).stream().map(MatchMapper::saved).toList()))
                         .toList(),
-                match.difficulty(), saved(match.tieBreak()));
+                match.difficulty(), saved(match.tieBreak()), match.dayNight());
     }
 
     private static SavedTieBreak saved(TieBreak tieBreak) {

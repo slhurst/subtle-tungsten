@@ -195,7 +195,7 @@ public final class MatchDayTakings implements IncomeSource {
                 .withRivalry(clubs.rivalry(home, away))
                 .withDay(day, holiday)
                 .withDayOfMatch(d)
-                .withFloodlights(lit && matchDays.evening())
+                .withFloodlights(lit && matchDays.evening() || DayNightRounds.isDayNight(career, fixture))
                 .withWeather(Sky.valueOf(forecast.skyOn(d + 1).name()), washedOut ? 0.9 : rainShare(forecast, type, d), washedOut);
         return fixture.isCup() ? matchDay.asCupTie(neutral) : matchDay;
     }

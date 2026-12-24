@@ -71,6 +71,8 @@ class AttendanceModelTest {
         assertTrue(demand(t20().withDay(DayOfWeek.FRIDAY, true)) > plain);
         assertTrue(demand(t20().asCupTie(false)) > plain);
         assertTrue(demand(t20().withFloodlights(true)) > plain);
+        MatchDay fourDay = MatchDay.of(CricketFormats.FOUR_DAY, HOME, AWAY, 19, 30_000);
+        assertTrue(demand(fourDay.withFloodlights(true)) > demand(fourDay) * 1.2, "people come after work");
     }
 
     @Test

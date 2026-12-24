@@ -117,7 +117,7 @@ public record SuperOvers(Match match, List<Match> played) {
                         fitness.history()),
                 match.ground(), match.category(), match.reservesLeft(), match.difficulty(),
                 new TieBreak(TieBreak.Rule.STANDS, new SuperOver(match.id(), played.size() + 1, battingFirst,
-                        List.of(side(player), side(opposition)))));
+                        List.of(side(player), side(opposition)))), false);
     }
 
     private SuperOver.Side side(Team team) {

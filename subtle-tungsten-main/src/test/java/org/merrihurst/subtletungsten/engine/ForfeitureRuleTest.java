@@ -70,4 +70,13 @@ class ForfeitureRuleTest {
         assertTrue(match.canForfeit(US));
         assertFalse(ForfeitureRule.shouldForfeit(match, US));
     }
+
+    @Test
+    void anEveningUnderTheLightsMakesALittleLessOfALeadEnough() {
+        // The change of innings takes play into the last day at twilight, with thirty-odd overs left
+        Match byDay = leading(135, 210);
+        assertFalse(ForfeitureRule.shouldForfeit(byDay, US), "the overs left: " + byDay.maxOversForNextInnings());
+        assertTrue(ForfeitureRule.shouldForfeit(byDay.withDayNight(true), US));
+        assertFalse(ForfeitureRule.shouldForfeit(leading(40, 210).withDayNight(true), US), "but not too little of one");
+    }
 }

@@ -67,7 +67,7 @@ public record SavedMatch(long id, MatchType type, SavedToss toss, SavedTeam play
     public record MatchRow(long id, MatchType type, SavedToss toss, SavedTeam playerTeam, SavedTeam opposingTeam,
                            SavedWeather weather, SavedPitch pitch, SavedFitness fitness, SavedGround ground,
                            Category category, List<SavedReserves> reserves, Difficulty difficulty,
-                           SavedTieBreak tieBreak) {
+                           SavedTieBreak tieBreak, boolean dayNight) {
         public MatchRow {
             Objects.requireNonNull(tieBreak, "tieBreak");
             Objects.requireNonNull(difficulty, "difficulty");

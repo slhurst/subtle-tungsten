@@ -7,6 +7,7 @@ import org.merrihurst.subtletungsten.engine.ball.BallCondition;
 import org.merrihurst.subtletungsten.engine.ball.GroundCondition;
 import org.merrihurst.subtletungsten.model.Weather;
 import org.merrihurst.subtletungsten.model.InningsPhase;
+import org.merrihurst.subtletungsten.engine.ball.LightCondition;
 import org.merrihurst.subtletungsten.engine.ball.PitchCondition;
 import org.merrihurst.subtletungsten.engine.ball.WeatherCondition;
 import org.merrihurst.subtletungsten.engine.mind.Captain;
@@ -86,7 +87,7 @@ final class MatchInsights {
         PitchCondition pitch = PitchCondition.of(match.surface(), match.pitch(), match.progress());
         NewBallRule.BallInUse inUse = captain.takeNewBall(innings);
         BallCondition ball = BallCondition.of(innings.getMatchType(), inUse.age(), inUse.earlierBalls(),
-                BallChanges.ageInPlay(innings.getMatchType(), innings.getOvers(), inUse.age()));
+                BallChanges.ageInPlay(innings.getMatchType(), innings.getOvers(), inUse.age()), match.dayNight());
         WeatherCondition weather = WeatherCondition.of(match.weatherNow(), match.isDewToCome());
         InningsPhase phase = InningsPhase.of(innings.getMatchType(), innings.getMaxOvers(), innings.getOvers().size());
         // Before a new batter comes in, the ground is described for a right-hander
@@ -97,7 +98,8 @@ final class MatchInsights {
                 List.copyOf(progress), match.type().isMultiDay() ? 0 : innings.getMaxOvers(),
                 innings.getMatchType().ballsPerOver(), innings.getRunsToWin(),
                 new MatchInsight.Conditions(pitch.name(), pitch.detail(), ball.name(), ball.detail(), weather.name(),
-                        weather.detail() + timeLost(match), phase.label(), phase.detail(), ground.name(),
+                        weather.detail() + LightCondition.of(match) + timeLost(match),
+                        phase.label(), phase.detail(), ground.name(),
                         ground.detail()));
     }
 

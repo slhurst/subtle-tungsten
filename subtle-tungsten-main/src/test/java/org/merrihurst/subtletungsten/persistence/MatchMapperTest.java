@@ -453,6 +453,7 @@ class MatchMapperTest {
         assertEquals(65.5, match.ground().boundary().distanceTowards(22.5));
         assertEquals(OptionalLong.of(1), match.ground().homeTeamId());
         assertEquals(Category.WOMEN, match.category());
+        assertTrue(match.dayNight());
         assertEquals(0.001, match.fitness().knockRisk());
         assertEquals(List.of("You12"), match.reserves().of(match.playerTeam()).stream().map(Player::name).toList());
         assertEquals(new RetiredHurt(RetiredHurt.Injury.KNOCK),
@@ -752,6 +753,60 @@ class MatchMapperTest {
         assertEquals(Difficulty.NORMAL,
                 MatchMapper.decode(sampleOfVersion(MatchMapper.WITHOUT_DIFFICULTY)).difficulty());
         assertEquals(Difficulty.EASY, MatchMapper.decode(sampleOfVersion(MatchMapper.FORMAT_VERSION)).difficulty());
+    }
+
+    /**
+     * Matches saved before there were day-night ones are still read, as played by day. Don't edit the sample to make
+     * this pass.
+     */
+    @Test
+    void aMatchSavedBeforeDayNightMatchesIsPlayedByDay() throws IOException {
+        Match match = MatchMapper.decode(sampleOfVersion(MatchMapper.WITHOUT_DAY_NIGHT));
+        assertFalse(match.dayNight());
+        assertNull(match.getLatestInnings().getDayNight());
+    }
+
+    /**
+     * Being played by day is all that a match saved in each version since variations is given for lacking day-night
+     * matches: it keeps its variations, tie, bad light and rare calls, from whichever version brought each in.
+     */
+    @Test
+    void aMatchSavedBeforeDayNightMatchesKeepsWhatItsVersionHad() throws IOException {
+        for (int version : List.of(MatchMapper.WITHOUT_TIE_BREAK, MatchMapper.WITHOUT_BAD_LIGHT,
+                MatchMapper.WITHOUT_RARE_LAWS, MatchMapper.WITHOUT_DAY_NIGHT)) {
+            Match match = MatchMapper.decode(sampleOfVersion(version));
+            String told = "version " + version;
+            assertFalse(match.dayNight(), told);
+            assertEquals(new Variation(Variation.Kind.SLOWER_BALL, true), match.getLatestInnings().getPartOver()
+                    .balls().getFirst().trajectory().variation(), told);
+            assertEquals(version >= MatchMapper.WITHOUT_RARE_LAWS ? 1.5 : 1, match.weather().badLight(), told);
+            assertEquals(version == MatchMapper.WITHOUT_DAY_NIGHT ? 1 : 0, match.inningses().stream()
+                    .flatMap(innings -> innings.getOvers().stream()).flatMap(over -> over.ballResults().stream())
+                    .filter(BallResult::ranShort).count(), told);
+        }
+
+        TieBreak cupTie = new TieBreak(TieBreak.Rule.MUST_BE_SETTLED, null);
+        StoredMatch now = MatchMapper.encode("alice", null, new Match(15, ImmutableList.of(), you, them,
+                MatchType.TWENTY_OVER, null).withTieBreak(cupTie), Progress.NOTHING);
+        String before = now.json().replace(",\"dayNight\":false", "");
+        assertNotEquals(now.json(), before);
+        assertEquals(cupTie, MatchMapper.decode(new StoredMatch(now.clientId(), now.matchId(), now.formToken(),
+                MatchMapper.WITHOUT_DAY_NIGHT, before, now.inningses())).tieBreak());
+    }
+
+    @Test
+    void aDayNightMatchsInningsKnowsItsEveningsAfterLoading() {
+        Match before = match(MatchType.TEST,
+                InningsFixtures.innings(them, you, MatchType.TEST).runs(200).wickets(10).overs(41).build())
+                .withDayNight(true);
+        Match live = before.withInnings(new Innings(them, you, _ -> false, MatchType.TEST));
+        live.getLatestInnings().addOver(sixes(you, them));
+
+        Match loaded = roundTrip(live);
+
+        assertTrue(loaded.dayNight());
+        assertEquals(live.getLatestInnings().getDayNight(), loaded.getLatestInnings().getDayNight());
+        assertEquals(live.weatherNow(), loaded.weatherNow());
     }
 
     /**
@@ -1164,7 +1219,7 @@ class MatchMapperTest {
     @Test
     void aMatchSavedBeforeBadLightWasForecastExpectsTheUsual() throws IOException {
         assertEquals(1, MatchMapper.decode(sampleOfVersion(MatchMapper.WITHOUT_BAD_LIGHT)).weather().badLight());
-        assertEquals(1.5, MatchMapper.decode(sampleOfVersion(MatchMapper.FORMAT_VERSION)).weather().badLight());
+        assertEquals(1.5, MatchMapper.decode(sampleOfVersion(MatchMapper.WITHOUT_RARE_LAWS)).weather().badLight());
     }
 
     @Test

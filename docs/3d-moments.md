@@ -373,7 +373,8 @@ The script is what the Java and the JavaScript agree on, so its shape is fixed h
 ### Dressed by the League
 
 For a league fixture the ground is the home club's: its boundary size, each stand at its capacity and place, a stand
-under construction shown closed, floodlights if built and lit for a day-night T20, and the crowd filled to the
+under construction shown closed, floodlights if built and lit for a day-night T20 (or, from twilight, for a day-night multi-day match,
+whose ball is pink: `docs/day-night.md`), and the crowd filled to the
 fixture's attendance in a mix of both clubs' colours. The weather sets the sky and light. A match outside a career
 plays at a plain ground with a modest crowd. A cup final is at the cup's headquarters, with the crowd split evenly.
 

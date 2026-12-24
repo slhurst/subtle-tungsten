@@ -87,7 +87,7 @@ public class MatchSetup {
                 Form.drawFor(oppositionTeam, random), type, drawWeather(type, random), venue.prepare(random),
                 MatchFitness.NONE, venue.ground(), category);
         matches.save(clientId, match.id());
-        return match;
+        return venue.dayNight() ? makeDayNight(clientId, match.id()) : match;
     }
 
     /**
@@ -145,7 +145,8 @@ public class MatchSetup {
                         || sameFixture(current, playerTeam, oppositionTeam, type, venue, category)
                         || !sameSquads(current, playerTeam, oppositionTeam) ? current
                         : new Match(current.id(), current.inningses(), formedPlayer, formedOpposition, type, null,
-                        weather, surface, current.fitness(), venue.ground(), category));
+                        weather, surface, current.fitness(), venue.ground(), category)
+                        .withDayNight(venue.dayNight()));
         matches.save(clientId, updated.id());
         return updated;
     }
@@ -213,6 +214,20 @@ public class MatchSetup {
         Match updated = matchRepository.update(clientId, matchId,
                 current -> current.toss() != null || current.difficulty() == difficulty ? current
                         : current.withDifficulty(difficulty));
+        matches.save(clientId, updated.id());
+        return updated;
+    }
+
+    /**
+     * Makes a multi-day match that hasn't been tossed for a day-night one. One that has been tossed for stays as it is.
+     * There's no way back, as the match no longer has the bad light it would need: a form that changes its mind has its
+     * match made again, with its weather afresh ({@link #createMatch}).
+     *
+     * @return the match as it now is
+     */
+    public Match makeDayNight(UUID clientId, long matchId) {
+        Match updated = matchRepository.update(clientId, matchId,
+                current -> current.toss() != null || current.dayNight() ? current : current.withDayNight(true));
         matches.save(clientId, updated.id());
         return updated;
     }
@@ -323,11 +338,12 @@ public class MatchSetup {
     }
 
     /**
-     * @return whether the match is between these XIs, in this format, at this ground
+     * @return whether the match is between these XIs, in this format, at this ground, by day or into the night as it says
      */
     public static boolean sameFixture(Match match, Team playerTeam, Team oppositionTeam, MatchType type,
                                       Venue venue) {
-        return sameFixture(match, playerTeam, oppositionTeam, type) && match.ground().equals(venue.ground());
+        return sameFixture(match, playerTeam, oppositionTeam, type) && match.ground().equals(venue.ground())
+                && match.dayNight() == venue.dayNight();
     }
 
     /**

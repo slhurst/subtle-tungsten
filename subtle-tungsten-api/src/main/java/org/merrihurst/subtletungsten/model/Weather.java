@@ -8,8 +8,9 @@ import java.util.Objects;
  *
  * @param sky what the sky is doing
  * @param dew whether dew has settled, which makes the ball wet and hard to grip
+ * @param light the light it's bowled in, which only matters to a day-night match's pink ball
  */
-public record Weather(Sky sky, boolean dew) {
+public record Weather(Sky sky, boolean dew, PlayingLight light) {
 
     /**
      * Some cloud and no dew, which helps neither bat nor ball.
@@ -18,6 +19,21 @@ public record Weather(Sky sky, boolean dew) {
 
     public Weather {
         Objects.requireNonNull(sky, "sky");
+        Objects.requireNonNull(light, "light");
+    }
+
+    /**
+     * The weather in a match that isn't a day-night one.
+     */
+    public Weather(Sky sky, boolean dew) {
+        this(sky, dew, PlayingLight.ORDINARY);
+    }
+
+    /**
+     * @return this weather, in that light
+     */
+    public Weather in(PlayingLight light) {
+        return new Weather(sky, dew, light);
     }
 
     /**

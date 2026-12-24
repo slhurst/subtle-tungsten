@@ -6,6 +6,7 @@ import org.merrihurst.subtletungsten.model.Extra;
 import org.merrihurst.subtletungsten.model.InningsPhase;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.PitchAttributes;
+import org.merrihurst.subtletungsten.model.PlayingLight;
 import org.merrihurst.subtletungsten.model.Weather;
 import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
@@ -62,6 +63,8 @@ import static org.merrihurst.subtletungsten.engine.ball.BallOdds.NEUTRAL_EDGE;
  *     ability (see {@link Approach})</li>
  *     <li>a batter still getting set, just back from a break, tiring late in a long innings or nearing a hundred is
  *     more likely to get out (see {@link Temperament#whenFaced(Approach, BatterState)})</li>
+ *     <li>a day-night match's pink ball helps the seamers more under the lights, and reverses and turns less (see
+ *     {@link PinkBall})</li>
  *     <li>each player's {@link Player#form() form} for the match adds to all their batting abilities, or to their
  *     bowling rating</li>
  *     <li>a run of dot balls makes a wicket a little more likely, and a settled partnership a little less (see
@@ -326,6 +329,11 @@ public class AttributeBasedBallCalculator implements BallCalculator {
         if (!wear.none() && bowling.style().isSpin()) {
             bowlingRating += movementFactor(bowling) * wear.spinRating();
         }
+        // Nor is anything added for a match that isn't a day-night one
+        PlayingLight light = delivery.weather().light();
+        if (light.pinkBall()) {
+            bowlingRating += PinkBall.rating(bowling, ballAge, light);
+        }
         // Captains lift or lower their players as form does, but only where there are any, so that a match without
         // them adds nothing to the sums
         Leadership leadership = delivery.leadership();
@@ -567,7 +575,17 @@ public class AttributeBasedBallCalculator implements BallCalculator {
         if (style != BowlingStyle.FAST && style != BowlingStyle.FAST_MEDIUM) {
             return newBall - soft;
         }
-        return newBall - soft + REVERSE_SWING_RATING
+        return newBall - soft + reverseSwingRating(style, ballAge);
+    }
+
+    /**
+     * @return the part of {@link #ballAgeRating} that's reverse swing, which only the quicker bowlers find
+     */
+    static double reverseSwingRating(BowlingStyle style, int ballAge) {
+        if (style != BowlingStyle.FAST && style != BowlingStyle.FAST_MEDIUM) {
+            return 0;
+        }
+        return REVERSE_SWING_RATING
                 * Math.clamp((ballAge - REVERSE_SWING_FROM) / (double) REVERSE_SWING_BUILDS_OVER, 0, 1);
     }
 }

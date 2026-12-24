@@ -674,6 +674,25 @@ class MatchFlowIntegrationTest {
     }
 
     @Test
+    void aTestCanBeADayNightMatchAndSaysSo() throws Exception {
+        Browser gil = new Browser();
+        gil.get("/");
+        assertTrue(gil.get("/teams").body().contains("name=\"dayNight\""));
+        String selection = gil.post("/teams", "team1=1&team2=2&type=TEST&dayNight=true").body();
+        assertTrue(selection.contains("name=\"dayNight\" value=\"true\""), "the XI form sends it on");
+        assertTrue(selection.contains("a day-night match with a pink ball"), selection);
+
+        String match = gil.post("/selectXI", xiForm("TEST", picked(selection)) + "&dayNight=true" + token(selection))
+                .body();
+        assertTrue(match.contains("Test, day-night"), match);
+        assertTrue(match.contains("a day-night match with a pink ball"), match);
+
+        String t20 = gil.post("/teams", "team1=1&team2=2&type=TWENTY_OVER&dayNight=true").body();
+        assertFalse(t20.contains("name=\"dayNight\""), "it means nothing for a limited-overs match");
+        assertFalse(t20.contains("pink ball"), t20);
+    }
+
+    @Test
     void theComputersCaptainCanBeMadeEasyUntilTheToss() throws Exception {
         Browser ed = new Browser();
         ed.get("/");

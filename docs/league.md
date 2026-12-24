@@ -202,7 +202,8 @@ A template (`league.cricket.CricketCalendar`), the same every year, fixes which 
 | Cup, first qualifying round to final | 3, 5, 7, 10, 12, 14, 16, 19, 24 |
 | Reserve | 11, 13, 15, 18 |
 
-Weeks 1, 5, 8 and 21 end in holiday weekends (Easter, May Day, Whitsun and August).
+Weeks 1, 5, 8 and 21 end in holiday weekends (Easter, May Day, Whitsun and August). Week 17's four-day matches are
+day-night ones at grounds with floodlights (`docs/day-night.md`).
 
 The round-robin for each format comes from the circle method. The rounds are shuffled with the schedule's generator,
 and home and away are balanced. The rounds with the most derbies are placed in holiday weeks where the format has one.
@@ -658,6 +659,7 @@ A match's attendance is:
 - for a four-day match, thinning day by day from a fuller first day, and on a last day with no result to be had,
   thinner still, so each day has its own crowd (the fixtures page shows them all);
 - raised for a derby or a rival, and by the opponent's own pull;
+- raised under floodlights, by 15% for a limited-overs match and 35% for a day-night four-day one;
 - adjusted for the day of the week and the weather forecast;
 - adjusted for the ticket price for that format: each of those interested pays it with a probability that falls as it
   rises against what a club at its level usually charges (a day of four-day cricket usually costs three quarters of a
@@ -811,7 +813,8 @@ user's club has won, and the season review totals it.
 A ground is a set of parts:
 
 - Stands, each with a capacity, a cost per seat and weeks to build.
-- Floodlights, which allow day-night T20s and bigger crowds, and are needed for ground grading from Division One up.
+- Floodlights, which allow evening T20s, a day-night Championship match in the season's day-night round
+  (`docs/day-night.md`) and bigger crowds at both, and are needed for ground grading from Division One up.
 - Hospitality boxes.
 - The pavilion, whose standard ground grading also checks. It can be raised beyond the fifth standard, the best any
   grading asks for: each standard beyond costs twice the last (£6m for the sixth, then £12m and so on), costs 5% of

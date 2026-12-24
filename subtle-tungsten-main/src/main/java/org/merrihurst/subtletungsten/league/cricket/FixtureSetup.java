@@ -44,12 +44,13 @@ import java.util.stream.Stream;
  * @param history      who of those playing has got whom out before, which the captains and bowlers go by
  * @param time         the time of year it's played at, which shapes its weather and pitch. {@link TimeOfYear#UNKNOWN}
  *                     draws as a match outside a career does
+ * @param dayNight     whether it's a four-day match played into the evening with a pink ball (see {@link DayNightRounds})
  */
 public record FixtureSetup(Fixture fixture, FixtureSide home, FixtureSide away, PitchType pitchLeaning, int seed,
                            Influences influences, Map<Integer, Double> tiredness, Injuries injuries,
                            MatchGround ground, Groundkeeping groundkeeping, PitchRequest pitchRequest,
                            Groundsperson groundsperson, Map<Integer, Double> nerves, Map<Integer, Double> confidence,
-                           HeadToHead history, TimeOfYear time) {
+                           HeadToHead history, TimeOfYear time, boolean dayNight) {
     public FixtureSetup {
         nerves = nerves == null ? Map.of() : Map.copyOf(nerves);
         confidence = confidence == null ? Map.of() : Map.copyOf(confidence);
@@ -90,7 +91,7 @@ public record FixtureSetup(Fixture fixture, FixtureSide home, FixtureSide away, 
                                   int seed) {
         return new FixtureSetup(fixture, home, away, pitchLeaning, seed, Influences.ALL, Map.of(), Injuries.OFF,
                 MatchGround.NEUTRAL, Groundkeeping.STANDARD, PitchRequest.AS_IT_COMES, null, Map.of(), Map.of(),
-                HeadToHead.NONE, TimeOfYear.UNKNOWN);
+                HeadToHead.NONE, TimeOfYear.UNKNOWN, false);
     }
 
     /**
@@ -100,7 +101,7 @@ public record FixtureSetup(Fixture fixture, FixtureSide home, FixtureSide away, 
                         Influences influences, Map<Integer, Double> tiredness, Injuries injuries, MatchGround ground,
                         Groundkeeping groundkeeping) {
         this(fixture, home, away, pitchLeaning, seed, influences, tiredness, injuries, ground, groundkeeping,
-                PitchRequest.AS_IT_COMES, null, Map.of(), Map.of(), HeadToHead.NONE, TimeOfYear.UNKNOWN);
+                PitchRequest.AS_IT_COMES, null, Map.of(), Map.of(), HeadToHead.NONE, TimeOfYear.UNKNOWN, false);
     }
 
     /**
@@ -110,32 +111,32 @@ public record FixtureSetup(Fixture fixture, FixtureSide home, FixtureSide away, 
                         Influences influences, Map<Integer, Double> tiredness, Injuries injuries, MatchGround ground,
                         Groundkeeping groundkeeping, PitchRequest pitchRequest, Groundsperson groundsperson) {
         this(fixture, home, away, pitchLeaning, seed, influences, tiredness, injuries, ground, groundkeeping,
-                pitchRequest, groundsperson, Map.of(), Map.of(), HeadToHead.NONE, TimeOfYear.UNKNOWN);
+                pitchRequest, groundsperson, Map.of(), Map.of(), HeadToHead.NONE, TimeOfYear.UNKNOWN, false);
     }
 
     public FixtureSetup withInfluences(Influences influences) {
         return new FixtureSetup(fixture, home, away, pitchLeaning, seed, influences, tiredness, injuries, ground,
-                groundkeeping, pitchRequest, groundsperson, nerves, confidence, history, time);
+                groundkeeping, pitchRequest, groundsperson, nerves, confidence, history, time, dayNight);
     }
 
     public FixtureSetup withTiredness(Map<Integer, Double> tiredness) {
         return new FixtureSetup(fixture, home, away, pitchLeaning, seed, influences, tiredness, injuries, ground,
-                groundkeeping, pitchRequest, groundsperson, nerves, confidence, history, time);
+                groundkeeping, pitchRequest, groundsperson, nerves, confidence, history, time, dayNight);
     }
 
     public FixtureSetup withInjuries(Injuries injuries) {
         return new FixtureSetup(fixture, home, away, pitchLeaning, seed, influences, tiredness, injuries, ground,
-                groundkeeping, pitchRequest, groundsperson, nerves, confidence, history, time);
+                groundkeeping, pitchRequest, groundsperson, nerves, confidence, history, time, dayNight);
     }
 
     public FixtureSetup withGround(MatchGround ground) {
         return new FixtureSetup(fixture, home, away, pitchLeaning, seed, influences, tiredness, injuries, ground,
-                groundkeeping, pitchRequest, groundsperson, nerves, confidence, history, time);
+                groundkeeping, pitchRequest, groundsperson, nerves, confidence, history, time, dayNight);
     }
 
     public FixtureSetup withGroundkeeping(Groundkeeping groundkeeping) {
         return new FixtureSetup(fixture, home, away, pitchLeaning, seed, influences, tiredness, injuries, ground,
-                groundkeeping, pitchRequest, groundsperson, nerves, confidence, history, time);
+                groundkeeping, pitchRequest, groundsperson, nerves, confidence, history, time, dayNight);
     }
 
     /**
@@ -144,27 +145,32 @@ public record FixtureSetup(Fixture fixture, FixtureSide home, FixtureSide away, 
      */
     public FixtureSetup withPitchRequest(PitchRequest newRequest, Groundsperson newGroundsperson) {
         return new FixtureSetup(fixture, home, away, pitchLeaning, seed, influences, tiredness, injuries, ground,
-                groundkeeping, newRequest, newGroundsperson, nerves, confidence, history, time);
+                groundkeeping, newRequest, newGroundsperson, nerves, confidence, history, time, dayNight);
     }
 
     public FixtureSetup withNerves(Map<Integer, Double> nerves) {
         return new FixtureSetup(fixture, home, away, pitchLeaning, seed, influences, tiredness, injuries, ground,
-                groundkeeping, pitchRequest, groundsperson, nerves, confidence, history, time);
+                groundkeeping, pitchRequest, groundsperson, nerves, confidence, history, time, dayNight);
     }
 
     public FixtureSetup withConfidence(Map<Integer, Double> confidence) {
         return new FixtureSetup(fixture, home, away, pitchLeaning, seed, influences, tiredness, injuries, ground,
-                groundkeeping, pitchRequest, groundsperson, nerves, confidence, history, time);
+                groundkeeping, pitchRequest, groundsperson, nerves, confidence, history, time, dayNight);
     }
 
     public FixtureSetup withHistory(HeadToHead history) {
         return new FixtureSetup(fixture, home, away, pitchLeaning, seed, influences, tiredness, injuries, ground,
-                groundkeeping, pitchRequest, groundsperson, nerves, confidence, history, time);
+                groundkeeping, pitchRequest, groundsperson, nerves, confidence, history, time, dayNight);
     }
 
     public FixtureSetup at(TimeOfYear time) {
         return new FixtureSetup(fixture, home, away, pitchLeaning, seed, influences, tiredness, injuries, ground,
-                groundkeeping, pitchRequest, groundsperson, nerves, confidence, history, time);
+                groundkeeping, pitchRequest, groundsperson, nerves, confidence, history, time, dayNight);
+    }
+
+    public FixtureSetup withDayNight(boolean dayNight) {
+        return new FixtureSetup(fixture, home, away, pitchLeaning, seed, influences, tiredness, injuries, ground,
+                groundkeeping, pitchRequest, groundsperson, nerves, confidence, history, time, dayNight);
     }
 
     /**
