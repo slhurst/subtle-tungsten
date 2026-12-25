@@ -58,6 +58,12 @@ class CricketCompetitionsTest {
     }
 
     @Test
+    void theMensAndTheWomensCupsHaveNamesOfTheirOwn() {
+        assertEquals("Challenge Cup", structure.cupName(Category.MEN));
+        assertEquals("Women's Cup", structure.cupName(Category.WOMEN));
+    }
+
+    @Test
     void theSideAtHomeHostsAndIsBilledFirst() {
         Fixture match = new Fixture(1, 2027, 1, CricketFormats.T20, CountyPyramid.ONE, 0, 7, 9, false);
         assertEquals(OptionalInt.of(7), structure.host(match));
