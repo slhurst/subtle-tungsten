@@ -38,6 +38,14 @@ public final class ShotZones {
     private static final int[] BACK_OF_LENGTH = {7, 8, 10, 15, 14, 12, 8, 11, 14, 12};
     private static final int[] SHORT = {3, 3, 5, 18, 15, 15, 4, 18, 22, 18};
 
+    private static final int LENGTHS = Length.values().length;
+
+    /** Where {@link #byLanding} keeps the weights of a ball that wasn't modelled. */
+    private static final int USUAL = Line.values().length * LENGTHS;
+
+    private static final int[][] SHOTS_BY_LANDING = byLanding(SHOTS);
+    private static final int[][] SIXES_BY_LANDING = byLanding(SIXES);
+
     private ShotZones() {
     }
 
@@ -48,41 +56,62 @@ public final class ShotZones {
      * @return the weight of each zone for a shot short of a six, in a new array
      */
     public static int[] shots(Trajectory trajectory, BattingHand hand, int speedInMph) {
-        return weighted(SHOTS, trajectory, hand, speedInMph);
+        return weighted(SHOTS_BY_LANDING, trajectory, hand, speedInMph);
     }
 
     /**
      * Like {@link #shots}, for sixes.
      */
     public static int[] sixes(Trajectory trajectory, BattingHand hand, int speedInMph) {
-        return weighted(SIXES, trajectory, hand, speedInMph);
+        return weighted(SIXES_BY_LANDING, trajectory, hand, speedInMph);
     }
 
-    private static int[] weighted(int[] base, Trajectory trajectory, BattingHand hand, int speedInMph) {
+    private static int[] weighted(int[][] byLanding, Trajectory trajectory, BattingHand hand, int speedInMph) {
         if (trajectory == null) {
-            return base.clone();
+            return byLanding[USUAL].clone();
         }
-        int[] multipliers = multipliers(trajectory, hand, speedInMph);
-        // Not streams, here or below, as this is asked more than once a ball
-        int[] weighted = new int[base.length];
-        for (int i = 0; i < weighted.length; i++) {
-            weighted[i] = base[i] * multipliers[i];
-        }
-        return weighted;
+        return byLanding[index(Line.of(trajectory.landed(), hand), Length.of(trajectory.landed(), speedInMph))]
+                .clone();
     }
 
     /**
-     * @return what to multiply each zone's weight by for a ball that landed where this one did
+     * Every line and length's weights, worked out once: there are only thirty of them, and they're asked for several
+     * times a ball.
+     *
+     * @return the weights by {@link #index}, with the base's own, for a ball that wasn't modelled, last
      */
-    private static int[] multipliers(Trajectory trajectory, BattingHand hand, int speedInMph) {
-        int[] line = switch (Line.of(trajectory.landed(), hand)) {
+    private static int[][] byLanding(int[] base) {
+        int[][] byLanding = new int[USUAL + 1][];
+        for (Line line : Line.values()) {
+            for (Length length : Length.values()) {
+                int[] multipliers = multipliers(line, length);
+                int[] weighted = new int[base.length];
+                for (int i = 0; i < weighted.length; i++) {
+                    weighted[i] = base[i] * multipliers[i];
+                }
+                byLanding[index(line, length)] = weighted;
+            }
+        }
+        byLanding[USUAL] = base;
+        return byLanding;
+    }
+
+    private static int index(Line line, Length length) {
+        return line.ordinal() * LENGTHS + length.ordinal();
+    }
+
+    /**
+     * @return what to multiply each zone's weight by for a ball that landed on this line and length
+     */
+    private static int[] multipliers(Line onLine, Length ofLength) {
+        int[] line = switch (onLine) {
             case WIDE_DOWN_LEG -> DOWN_LEG;
             case LEG -> ON_THE_PADS;
             case STUMPS -> AT_THE_STUMPS;
             case OFF_CHANNEL -> IN_THE_CHANNEL;
             case WIDE_OUTSIDE_OFF -> WIDE_OF_OFF;
         };
-        int[] length = switch (Length.of(trajectory.landed(), speedInMph)) {
+        int[] length = switch (ofLength) {
             case FULL_TOSS -> FULL_TOSS;
             case YORKER -> YORKER;
             case FULL -> FULL;
