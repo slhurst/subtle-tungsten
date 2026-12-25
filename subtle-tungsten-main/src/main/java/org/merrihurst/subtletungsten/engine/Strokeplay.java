@@ -106,12 +106,9 @@ public final class Strokeplay {
      * @return the weights the batter aims by
      */
     static int[] gaps(int[] weights, Field field, FieldReading reading) {
-        if (reading == FieldReading.NONE || reading == FieldReading.SOFT_HANDS || reading == FieldReading.HOOK
-                || reading == FieldReading.DUCK) {
-            return weights;
-        }
-        // Asked of each zone by name rather than through a predicate, as every ball is aimed
-        int[] aimed = weights.clone();
+        // Asked of each zone by name rather than through a predicate, as every ball is aimed. The weights are only
+        // copied once there's a gap to aim at, so a reading that looks for none gives back the very same ones
+        int[] aimed = weights;
         for (Zone zone : ZONES) {
             boolean gap = switch (reading) {
                 case WORK_SINGLES -> isEmpty(field, zone, Depth.RING);
@@ -122,6 +119,9 @@ public final class Strokeplay {
                 case NONE, SOFT_HANDS, HOOK, DUCK -> false;
             };
             if (gap) {
+                if (aimed == weights) {
+                    aimed = weights.clone();
+                }
                 aimed[zone.ordinal()] *= GAP_PULL;
             }
         }

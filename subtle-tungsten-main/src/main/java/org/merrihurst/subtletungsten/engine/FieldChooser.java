@@ -26,6 +26,7 @@ import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 import org.merrihurst.subtletungsten.model.scorekeeping.PartOver;
 
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.Map;
@@ -75,15 +76,7 @@ public final class FieldChooser {
     static final double WINDY_MARGIN_M = 4;
 
     /** Each deep position's {@link #mirror}, worked out once, as a captain asks for each before every over. */
-    private static final Map<Position, Position> MIRRORS = new EnumMap<>(Position.class);
-
-    static {
-        for (Position position : Position.values()) {
-            if (position.depth() == Depth.DEEP) {
-                MIRRORS.put(position, mirror(position));
-            }
-        }
-    }
+    private static final Map<Position, Position> MIRRORS = mirrors();
 
     private FieldChooser() {
     }
@@ -204,6 +197,16 @@ public final class FieldChooser {
             }
         }
         return from == null ? field : field.move(from, to);
+    }
+
+    private static Map<Position, Position> mirrors() {
+        Map<Position, Position> mirrors = new EnumMap<>(Position.class);
+        for (Position position : Position.values()) {
+            if (position.depth() == Depth.DEEP) {
+                mirrors.put(position, mirror(position));
+            }
+        }
+        return Collections.unmodifiableMap(mirrors);
     }
 
     /**
