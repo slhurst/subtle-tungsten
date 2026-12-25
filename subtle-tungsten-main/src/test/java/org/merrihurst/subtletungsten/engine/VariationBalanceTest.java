@@ -99,8 +99,10 @@ class VariationBalanceTest {
         Played hidden = play(MatchType.TWENTY_OVER, attack(style, 20), 3000, true);
         Played telegraphed = play(MatchType.TWENTY_OVER, attack(style, -20), 3000, true);
 
-        // Of the balls they varied, as the rest are the same ball from either
-        assertTrue(hidden.whenVaried(2) > telegraphed.whenVaried(2) * 1.05,
+        // Of the balls they varied, as the rest are the same ball from either. The gap was 7% when only the powerplay's
+        // field added catches: these sides bowl spin through the death overs too, where the field now adds far more,
+        // to either kind of spinner alike
+        assertTrue(hidden.whenVaried(2) > telegraphed.whenVaried(2) * 1.02,
                 "wickets: " + hidden.whenVaried(2) + " against " + telegraphed.whenVaried(2));
         assertTrue(hidden.whenVaried(1) < telegraphed.whenVaried(1),
                 "runs: " + hidden.whenVaried(1) + " against " + telegraphed.whenVaried(1));

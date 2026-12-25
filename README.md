@@ -472,10 +472,10 @@ innings page's conditions say what it's doing now.
 
 The computer's captain bowls first on winning the toss when dew is forecast, on a green seamer, or on a balanced pitch
 under an overcast first day. Otherwise it bats, in a T20 too: it used to chase in every T20, as real captains like to,
-but the side chasing without dew won only 47% (below), so it no longer does. Bowling first in the dew doesn't make the toss decide the
+but the side chasing without dew wins only 48% (below), so it no longer does. Bowling first in the dew doesn't make the toss decide the
 match: between equal sides (`DewTossCalibrationTest`, 2,000 fixtures of each format), the side that won the toss and
-chased in the dew won 52% of the decided matches in both formats (of about 600 and 750, so within about 4 points),
-against 47% (T20) and 48% (50 overs) for the side chasing without dew. A super over to settle a cup tie comes after the
+chased in the dew won 54% of the decided 50-over matches and 56% of the T20s (of about 600 and 750, so within about 4
+points), against 49% (50 overs) and 48% (T20) for the side chasing without dew. A super over to settle a cup tie comes after the
 match, so it's played in any dew that was forecast for it (`Match.weatherAfterPlay`).
 
 Cloudy with no dew is the neutral weather, which plays exactly as matches did before the weather counted; matches saved
@@ -528,12 +528,14 @@ The umpire draws from a generator of their own, like fielding, and is perfect if
 A limited-overs innings has three phases (`InningsPhase`). The powerplay is the first 10 overs of a 50-over innings and
 the first 6 of a T20 (3 overs of a T10, the first 25 balls of the
 hundred; see [match formats](docs/match-formats.md) for those and for setting the overs), with only two fielders allowed outside the circle: 30% more of the scoring shots go for 4 or 6,
-a few more balls are scored off, and 10% more batters get out, all of the extra ones caught in the ring. In the middle
-overs the field spreads, so boundaries are harder to find and scoring slows a little. The death overs, the last fifth,
-keep the middle overs' field; the batters attack (see [Batting aggression](#batting-aggression)). A shortened innings
-has a powerplay in proportion. A Test has no phases. `Approach` has the numbers; only the attribute-based calculator
-uses them. To make up for the powerplay's extra wickets, a T20's base odds give a wicket 1 ball in 17 rather than 16,
-which the probability-based calculator shares.
+a few more balls are scored off, and 15% fewer batters get out, as a ball hit over the ring lands safe: the wickets
+lost are all catches. In the middle overs the field spreads, so boundaries are harder to find and scoring slows a
+little. The death overs, the last fifth, keep the middle overs' field; the batters attack (see
+[Batting aggression](#batting-aggression)), and 65% more of them get out, all of the extra ones caught, mostly on the
+rope. So wickets fall fastest at the death and runs come dearest there, as in the real game, and a side that wins a
+chase early has missed the costliest overs rather than the cheapest. A shortened innings has a powerplay in
+proportion. A Test has no phases. `Approach` has the numbers; only the attribute-based calculator uses them. A T20's
+base odds give a wicket 1 ball in 18, which the probability-based calculator shares.
 
 ### Handedness
 

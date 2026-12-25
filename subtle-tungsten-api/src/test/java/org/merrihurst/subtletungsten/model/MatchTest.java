@@ -442,8 +442,8 @@ class MatchTest {
         MatchType t20 = MatchType.TWENTY_OVER;
         Match match = match(t20, innings(a, b, t20, 90, 10).overs(12), innings(b, a, t20, 91, 2).overs(15));
         assertTrue(match.isComplete());
-        // 27 overs of 40 is 0.675 of the way, which a one-day pitch takes as 0.5525 (see PitchAttributes.ONE_DAY_WEAR)
-        assertEquals(new PitchAttributes(42, 38, 42), match.pitch());
+        // 27 overs of 40 is 0.675 of the way, which a one-day pitch takes as 0.535 (see PitchAttributes.ONE_DAY_WEAR)
+        assertEquals(new PitchAttributes(43, 37, 41), match.pitch());
     }
 
     @Test

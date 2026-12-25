@@ -692,13 +692,26 @@ class AttributeBasedBallCalculatorTest {
     }
 
     @Test
-    void thePowerplayGivesMoreBoundariesAndMoreCatches() {
+    void thePowerplayGivesMoreBoundariesAndFewerCatches() {
         InPhase middle = bowlInPhase(InningsPhase.MIDDLE_OVERS);
         InPhase powerplay = bowlInPhase(InningsPhase.POWERPLAY);
         assertTrue(powerplay.totals().boundaries() > middle.totals().boundaries() * 1.3, powerplay + " vs " + middle);
         assertTrue(powerplay.totals().runs() > middle.totals().runs(), powerplay + " vs " + middle);
-        assertTrue(powerplay.dismissals().get(WicketType.CAUGHT) > middle.dismissals().get(WicketType.CAUGHT) * 1.1,
+        assertTrue(powerplay.dismissals().get(WicketType.CAUGHT) < middle.dismissals().get(WicketType.CAUGHT) * 0.9,
                 powerplay + " vs " + middle);
+        // Only the catches go: what's bowled or leg before is as likely with the field up
+        assertEquals(middle.dismissals().get(WicketType.BOWLED), powerplay.dismissals().get(WicketType.BOWLED), 60,
+                powerplay + " vs " + middle);
+    }
+
+    @Test
+    void theDeathOversGiveMoreCatches() {
+        InPhase middle = bowlInPhase(InningsPhase.MIDDLE_OVERS);
+        InPhase death = bowlInPhase(InningsPhase.DEATH_OVERS);
+        assertTrue(death.dismissals().get(WicketType.CAUGHT) > middle.dismissals().get(WicketType.CAUGHT) * 1.4,
+                death + " vs " + middle);
+        assertEquals(middle.dismissals().get(WicketType.BOWLED), death.dismissals().get(WicketType.BOWLED), 60,
+                death + " vs " + middle);
     }
 
     private static Player seamer(int accuracy, int movement) {

@@ -25,13 +25,16 @@ of each one-day one), every figure is on target:
 | Test spin wickets by innings (%)   | 14, 20, 28, 33 | |
 | Test spin wickets over the match   | 23%    | 20-35% |
 | Test stumpings in innings 4        | 2.7%   | |
-| 50-over innings 2 runs/wkt vs 1st  | 0.89   | 0.88-1.08 |
-| 50-over spin wickets               | 26%    | 20-35% |
-| T20 innings 2 runs/wkt vs 1st      | 0.89   | 0.88-1.08 |
-| T20 spin wickets                   | 21%    | 20-35% |
+| 50-over innings 2 runs/wkt vs 1st  | 0.98   | 0.88-1.08 |
+| 50-over spin wickets               | 27%    | 20-35% |
+| T20 innings 2 runs/wkt vs 1st      | 0.92   | 0.88-1.08 |
+| T20 spin wickets                   | 23%    | 20-35% |
 
-The second innings of a one-day match is near the bottom of its range, and so is a Test's. Real chases are too, as a
-chase that is lost tends to collapse, so the range may want lowering rather than the chase easing further.
+The one-day rows are the weekly balance report's (`docs/balance-report.md`, 1000 matches of each), from after the
+field's catches were moved from the powerplay to the death overs and a one-day pitch's wear was cut. Before that the
+second innings of a one-day match sat at the bottom of its range or under it (0.84 in a T20), and no way of chasing
+lifted it without losing matches: the death overs were where runs came cheapest, so a side that won early had missed
+them, and a first innings never did. A Test's second innings is still near the bottom of its range.
 
 What holds the figures there:
 
@@ -42,8 +45,9 @@ What holds the figures there:
   limited amount** (`Footmarks.MAX_EXTRA_SPIN`, 40) but bounces unevenly (`MAX_EXTRA_BOUNCE`, 55), which keeps a
   four-day match's fourth innings in range. The captain's swing from seam to spin over a match matches it
   (`BasedOnPreviousSpellBowlerChooser.PREFERENCE_PER_PROGRESS`).
-- **A one-day pitch barely wears** (`PitchAttributes.ONE_DAY_WEAR`): it goes only 30% of the way from midway towards
-  fresh or worn, so the side batting second in a T20 doesn't face a fully worn pitch.
+- **A one-day pitch barely wears** (`PitchAttributes.ONE_DAY_WEAR`): it goes only 20% of the way from midway towards
+  fresh or worn, so the side batting second in a T20 doesn't face a fully worn pitch. At 30% that side still made
+  about a twentieth fewer runs a wicket for the wear alone.
 - **Spinners leave rough near the wide line alone** (`TargetChooser.worthAimingAt`, given the format's `WideLines`
   through `BowlingSituation.wideLines`). Aiming at rough just inside the line gives away nearly six extras an over in
   a T20's second innings. The wide lines are set so that wides come at about the rate drawn without landings.

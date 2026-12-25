@@ -54,9 +54,9 @@ class PitchAttributesTest {
     @Test
     void aOneDayPitchBarelyWears() {
         assertEquals(PitchAttributes.MIDWAY, PitchAttributes.at(0.5));
-        // 30% of the way from midway to fresh, and to worn: seam 45 +/- 7.5, bounce 35 -/+ 7.5 and spin 40 -/+ 4.5
-        assertEquals(new PitchAttributes(53, 28, 36), PitchAttributes.at(0));
-        assertEquals(new PitchAttributes(38, 43, 45), PitchAttributes.at(1));
+        // 20% of the way from midway to fresh, and to worn: seam 45 +/- 5, bounce 35 -/+ 5 and spin 40 -/+ 3
+        assertEquals(new PitchAttributes(50, 30, 37), PitchAttributes.at(0));
+        assertEquals(new PitchAttributes(40, 40, 43), PitchAttributes.at(1));
     }
 
     @Test
