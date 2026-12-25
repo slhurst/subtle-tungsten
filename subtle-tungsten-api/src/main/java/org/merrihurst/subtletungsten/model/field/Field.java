@@ -22,7 +22,7 @@ public record Field(List<Position> positions) {
     /** How many fielders a full side's field places. */
     public static final int SIZE = 9;
 
-    /** How many the smallest side that may play has to place. */
+    /** How many the smallest side that may play ({@code Team.FEWEST}) places, being all but its bowler and keeper. */
     public static final int FEWEST = 6;
 
     /**

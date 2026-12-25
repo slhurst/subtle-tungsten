@@ -6,6 +6,7 @@ import org.merrihurst.career.model.FixtureResult;
 import org.merrihurst.career.squad.PlayerCondition;
 import org.merrihurst.career.versus.Outcome;
 import org.merrihurst.career.versus.Sides;
+import org.merrihurst.subtletungsten.league.cricket.ConcededMatch;
 import org.merrihurst.subtletungsten.league.cricket.OwnMatches;
 import org.merrihurst.subtletungsten.league.cricket.ScoreSummary;
 import org.merrihurst.subtletungsten.league.cricket.WeeklyConcededMatches;
@@ -88,6 +89,15 @@ class ConcededMatchesTest {
         FixtureResult result = result(after.competition(), fixture);
         assertEquals(Outcome.ABANDONED, Outcome.of(fixture, result));
         assertTrue(docked(after.competition()).containsAll(List.of(kent, opponent)));
+    }
+
+    @Test
+    void theHostsGoThroughWhenNeitherSideCanPlayACupTie() {
+        Fixture tie = new Fixture(9, career.season(), 5, fixture.format(), null, 1, opponent, kent, false);
+        FixtureResult result = new ConcededMatch(tie, List.of(opponent, kent)).result(new Clubs(Worlds.CLUBS, career))
+                .result();
+        assertEquals(opponent, result.classification().winner().getAsInt());
+        assertTrue(result.summary().endsWith("go through as hosts"), result.summary());
     }
 
     @Test

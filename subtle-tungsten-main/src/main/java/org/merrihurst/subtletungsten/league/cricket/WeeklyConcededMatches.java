@@ -2,13 +2,13 @@ package org.merrihurst.subtletungsten.league.cricket;
 
 import org.merrihurst.career.Career;
 import org.merrihurst.career.Competition;
+import org.merrihurst.career.NewsItem;
 import org.merrihurst.career.SeasonDeduction;
 import org.merrihurst.career.WeeklyStep;
 import org.merrihurst.career.Women;
 import org.merrihurst.career.competition.PointsDeduction;
 import org.merrihurst.career.model.Fixture;
 import org.merrihurst.career.model.FixtureResult;
-import org.merrihurst.career.NewsItem;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -16,8 +16,8 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
- * The week's matches conceded for want of players ({@link ConcededMatch}): a club that gives up a league match loses points
- * as well as the match. A cup tie has no table to lose them from, and going out is penalty enough.
+ * The week's matches conceded for want of players ({@link ConcededMatch}): a club that gives up a league match loses
+ * points as well as the match. A cup tie has no table to lose them from, and going out is penalty enough.
  */
 public final class WeeklyConcededMatches implements WeeklyStep {
 
