@@ -71,5 +71,9 @@ class RollerPlayTest {
             }
         }
         assertFalse(read.rolled().flattening() == 0);
+        // The simulator takes the pitch as a whole from the one it built for the over, rather than ask the match
+        assertEquals(match.pitch(), followed.overall());
+        assertEquals(match.pitch(), read.overall());
+        assertFalse(match.pitch().equals(match.unrolledPitch()));
     }
 }

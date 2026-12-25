@@ -77,7 +77,7 @@ public record PitchInPlay(PitchSurface surface, Footmarks footmarks, double prog
 
     /**
      * @return how the pitch as a whole is playing, which is the match's own {@link Match#pitch()} when this was made
-     * {@linkplain #of(Match) of it}: asked here by a simulator, it saves working out the match's progress and its
+     * {@linkplain #of(Match) of it}, with its stage or without: asked here by a simulator, it saves working out the match's progress and its
      * rollers a second time for every over
      */
     public PitchAttributes overall() {
