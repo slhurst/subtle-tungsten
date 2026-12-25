@@ -16,7 +16,7 @@ import java.util.Objects;
  * @param contracts    its players' contracts, loaned-in players' excluded
  * @param ground       its ground, with every stand, closed or not
  * @param sponsorships its deals
- * @param hostedDays     the days of its sport's events at its ground this week
+ * @param hostedDays   the days of its sport's events at its ground this week
  * @param travelDays   the days of events it played away
  * @param other        money from elsewhere: transfer and loan fees, cup prize money and gate shares, memberships,
  *                     merit payments and sponsors' bonuses

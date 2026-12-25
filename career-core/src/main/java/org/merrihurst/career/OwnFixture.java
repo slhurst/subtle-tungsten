@@ -30,8 +30,8 @@ public record OwnFixture(long fixtureId, long matchId, List<Pick> picks, Fixture
     /**
      * One entrant's side, as picked when the match was made.
      *
-     * @param players who played, in the order they were picked
-     * @param keeper  the player the sport's line-up marks out, as cricket's wicketkeeper, or 0 if it marks out none
+     * @param players    who played, in the order they were picked
+     * @param specialist the player the sport's line-up marks out, as cricket's wicketkeeper, or 0 if it marks out none
      */
     public record Pick(int clubId, List<Integer> players, Integer specialist) {
         public Pick {
