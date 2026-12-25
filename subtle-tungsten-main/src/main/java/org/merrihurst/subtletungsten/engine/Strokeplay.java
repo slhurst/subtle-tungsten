@@ -23,7 +23,6 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.SplittableRandom;
 import java.util.concurrent.ThreadLocalRandom;
-import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.random.RandomGenerator;
 
@@ -107,20 +106,22 @@ public final class Strokeplay {
      * @return the weights the batter aims by
      */
     static int[] gaps(int[] weights, Field field, FieldReading reading) {
-        Predicate<Zone> gap = switch (reading) {
-            case WORK_SINGLES -> zone -> isEmpty(field, zone, Depth.RING);
-            case TAKE_ON -> zone -> isEmpty(field, zone, Depth.DEEP);
-            // Straight is on neither side
-            case INTO_THE_OFF_SIDE -> zone -> zone.from() > 0;
-            case INTO_THE_LEG_SIDE -> zone -> zone.to() < 0;
-            case NONE, SOFT_HANDS, HOOK, DUCK -> null;
-        };
-        if (gap == null) {
+        if (reading == FieldReading.NONE || reading == FieldReading.SOFT_HANDS || reading == FieldReading.HOOK
+                || reading == FieldReading.DUCK) {
             return weights;
         }
+        // Asked of each zone by name rather than through a predicate, as every ball is aimed
         int[] aimed = weights.clone();
         for (Zone zone : ZONES) {
-            if (gap.test(zone)) {
+            boolean gap = switch (reading) {
+                case WORK_SINGLES -> isEmpty(field, zone, Depth.RING);
+                case TAKE_ON -> isEmpty(field, zone, Depth.DEEP);
+                // Straight is on neither side
+                case INTO_THE_OFF_SIDE -> zone.from() > 0;
+                case INTO_THE_LEG_SIDE -> zone.to() < 0;
+                case NONE, SOFT_HANDS, HOOK, DUCK -> false;
+            };
+            if (gap) {
                 aimed[zone.ordinal()] *= GAP_PULL;
             }
         }

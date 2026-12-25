@@ -637,7 +637,8 @@ public class FixtureSimulator implements FixturePlayer {
                     match.dayNight() ? captain.takeNewBall(innings).age() : -1);
             captain.instructBatters(innings, match.leadOf(innings.getBattingTeam()));
             int before = innings.getOvers().size();
-            inningsCalculator.on(PitchInPlay.of(match, stage))
+            PitchInPlay pitch = PitchInPlay.of(match, stage);
+            inningsCalculator.on(pitch)
                     .settingFields(stage)
                     .at(match.ground())
                     .feeling(nerves)
@@ -647,7 +648,7 @@ public class FixtureSimulator implements FixturePlayer {
                     .playing(match.category())
                     .knocking(knockRisk)
                     .replacingFrom(match.reservesLeft())
-                    .calculateNextOver(innings, bowler, InningsCalculator.Captains.both(captain), match.pitch(),
+                    .calculateNextOver(innings, bowler, InningsCalculator.Captains.both(captain), pitch.overall(),
                             stage.workload(), match.weatherNow());
             // Otherwise the match would never end
             if (innings.getOvers().size() == before) {

@@ -27,6 +27,8 @@ import org.merrihurst.subtletungsten.model.scorekeeping.PartOver;
 
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.EnumMap;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -71,6 +73,17 @@ public final class FieldChooser {
      * takes more than a breath to move a fielder: about 6 mph straight across on a round ground.
      */
     static final double WINDY_MARGIN_M = 4;
+
+    /** Each deep position's {@link #mirror}, worked out once, as a captain asks for each before every over. */
+    private static final Map<Position, Position> MIRRORS = new EnumMap<>(Position.class);
+
+    static {
+        for (Position position : Position.values()) {
+            if (position.depth() == Depth.DEEP) {
+                MIRRORS.put(position, mirror(position));
+            }
+        }
+    }
 
     private FieldChooser() {
     }
@@ -178,11 +191,12 @@ public final class FieldChooser {
             if (deep.depth() != Depth.DEEP || deep.zone() == guarded) {
                 continue;
             }
-            Position mirror = mirror(deep);
-            boolean covered = field.positions().stream()
-                    .anyMatch(p -> p.depth() == Depth.DEEP && p.zone() == mirror.zone());
+            Position mirror = MIRRORS.get(deep);
+            if (field.count(mirror.zone(), Depth.DEEP) > 0) {
+                continue;
+            }
             double gain = distanceM(ground, wind, deep, hand) - distanceM(ground, wind, mirror, hand);
-            if (!covered && gain > most
+            if (gain > most
                     && FieldRestrictions.check(field.move(deep, mirror), type, phase).isEmpty()) {
                 from = deep;
                 to = mirror;
