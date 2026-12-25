@@ -97,34 +97,61 @@ class BallOddsTest {
     @Test
     void aTestHasNoPhaseSoNeitherDoesAnInningsOutsideOne() {
         assertEquals(Approach.NEUTRAL, Approach.inPhase(InningsPhase.NONE));
-        assertEquals(Approach.NEUTRAL, Approach.inPhase(InningsPhase.DEATH_OVERS),
-                "the death overs' field is the middle overs', and it's the batters who change");
     }
 
     @Test
-    void thePowerplayGivesMoreBoundariesAndMoreWicketsAndTheMiddleOversFewerRuns() {
+    void thePowerplayGivesMoreBoundariesAndFewerWicketsAndTheMiddleOversFewerRuns() {
         Approach powerplay = Approach.inPhase(InningsPhase.POWERPLAY);
-        assertTrue(powerplay.boundaryFactor() > 1 && powerplay.wicketFactor() > 1 && powerplay.scoringFactor() >= 1);
+        assertTrue(powerplay.boundaryFactor() > 1 && powerplay.wicketFactor() < 1 && powerplay.scoringFactor() >= 1);
         Approach middle = Approach.inPhase(InningsPhase.MIDDLE_OVERS);
         assertTrue(middle.boundaryFactor() < 1 && middle.scoringFactor() < 1);
         assertEquals(1, middle.wicketFactor());
     }
 
+    @Test
+    void theDeathOversKeepTheMiddleOversFieldButItCatchesMore() {
+        Approach death = Approach.inPhase(InningsPhase.DEATH_OVERS);
+        assertTrue(death.wicketFactor() > 1, "more of what's hit in the air goes to hand");
+        assertEquals(1, death.scoringFactor(), "it's the batters who change how they score");
+        assertEquals(1, death.boundaryFactor());
+    }
+
     /**
-     * A wicket factor below 1 takes catches out of the dismissal mix, which is meant for a defensive field. A phase
-     * with one would do that to the standard field too, so it would need thinking about.
+     * A wicket factor below 1 takes catches out of the dismissal mix, as a defensive field does. Only the powerplay
+     * has one, where a ball hit over the ring lands safe, so its standard field has fewer catches than any other.
      */
     @Test
-    void noPhaseMakesWicketsLessLikely() {
+    void onlyThePowerplayMakesWicketsLessLikely() {
         for (InningsPhase phase : InningsPhase.values()) {
-            assertTrue(Approach.inPhase(phase).wicketFactor() >= 1, phase.toString());
+            assertEquals(phase == InningsPhase.POWERPLAY, Approach.inPhase(phase).wicketFactor() < 1,
+                    phase.toString());
         }
     }
 
+    /** The powerplay takes wickets away from the same one draw a ball, and adds none */
     @Test
-    void outsideThePowerplayAWicketIsDrawnAsBefore() {
+    void thePowerplayOnlyTakesWicketsAway() {
+        BallOdds odds = BallOdds.of(MatchType.TWENTY_OVER);
+        RandomGenerator before = RandomGeneratorFactory.getDefault().create(29);
+        RandomGenerator withPhase = RandomGeneratorFactory.getDefault().create(29);
+        double factor = Approach.inPhase(InningsPhase.POWERPLAY).wicketFactor();
+        int usual = 0;
+        int out = 0;
+        for (int i = 0; i < 100_000; i++) {
+            boolean wasOut = odds.wicket(before, 0, Approach.NEUTRAL);
+            BallOdds.Wicket wicket = odds.wicket(withPhase, 0, Approach.NEUTRAL, factor);
+            assertTrue(wicket != BallOdds.Wicket.CAUGHT_BY_THE_FIELD);
+            assertTrue(wasOut || wicket == BallOdds.Wicket.NOT_OUT, "a wicket that wouldn't have fallen");
+            usual += wasOut ? 1 : 0;
+            out += wicket == BallOdds.Wicket.OUT ? 1 : 0;
+        }
+        assertEquals(factor, (double) out / usual, 0.03);
+    }
+
+    @Test
+    void awayFromThePowerplayAndTheDeathAWicketIsDrawnAsBefore() {
         BallOdds odds = BallOdds.of(MatchType.FIFTY_OVER);
-        for (InningsPhase phase : EnumSet.of(InningsPhase.NONE, InningsPhase.MIDDLE_OVERS, InningsPhase.DEATH_OVERS)) {
+        for (InningsPhase phase : EnumSet.of(InningsPhase.NONE, InningsPhase.MIDDLE_OVERS)) {
             RandomGenerator before = RandomGeneratorFactory.getDefault().create(19);
             RandomGenerator withPhase = RandomGeneratorFactory.getDefault().create(19);
             for (int i = 0; i < 10_000; i++) {
@@ -136,9 +163,9 @@ class BallOddsTest {
         }
     }
 
-    /** The powerplay keeps every wicket there would have been and adds catches, from the same one draw a ball */
+    /** The death overs keep every wicket there would have been and add catches, from the same one draw a ball */
     @Test
-    void thePowerplaysExtraWicketsAreCatches() {
+    void theDeathOversExtraWicketsAreCatches() {
         BallOdds odds = BallOdds.of(MatchType.TWENTY_OVER);
         RandomGenerator before = RandomGeneratorFactory.getDefault().create(23);
         RandomGenerator withPhase = RandomGeneratorFactory.getDefault().create(23);
@@ -147,7 +174,7 @@ class BallOddsTest {
         for (int i = 0; i < 100_000; i++) {
             boolean usual = odds.wicket(before, 0, Approach.NEUTRAL);
             BallOdds.Wicket wicket = odds.wicket(withPhase, 0, Approach.NEUTRAL,
-                    Approach.inPhase(InningsPhase.POWERPLAY).wicketFactor());
+                    Approach.inPhase(InningsPhase.DEATH_OVERS).wicketFactor());
             assertEquals(usual, wicket == BallOdds.Wicket.OUT);
             if (wicket == BallOdds.Wicket.CAUGHT_BY_THE_FIELD) {
                 caught++;
@@ -155,8 +182,8 @@ class BallOddsTest {
                 out++;
             }
         }
-        double extra = Approach.inPhase(InningsPhase.POWERPLAY).wicketFactor() - 1;
-        assertEquals(extra, (double) caught / out, 0.03);
+        double extra = Approach.inPhase(InningsPhase.DEATH_OVERS).wicketFactor() - 1;
+        assertEquals(extra, (double) caught / out, 0.05);
     }
 
     /** A defensive field only takes wickets away, from the same one draw a ball */

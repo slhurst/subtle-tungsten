@@ -31,19 +31,19 @@ public final class RainRule {
 
     // Each array has a figure for each number of wickets lost, from none to nine. Neither Z0 nor Z0 * b ever rises
     // from one to the next, which is what keeps a lost wicket from ever adding resources.
-    private static final RainRule FIFTY_OVER = new RainRule(50, 260,
-            new double[]{386.3, 343.2, 286.4, 228.5, 179.9, 135.2, 100.2, 70.3, 48.6, 25.6},
-            new double[]{0.0233, 0.0257, 0.0308, 0.0386, 0.0490, 0.0612, 0.0805, 0.1054, 0.1344, 0.1933});
-    private static final RainRule TWENTY_OVER = new RainRule(20, 141,
-            new double[]{208.6, 208.5, 176.1, 139.5, 109.2, 83.5, 59.8, 40.1, 26.9, 15.0},
-            new double[]{0.0582, 0.0513, 0.0594, 0.0750, 0.0944, 0.1164, 0.1608, 0.2277, 0.3033, 0.4403});
+    private static final RainRule FIFTY_OVER = new RainRule(50, 254,
+            new double[]{410.8, 340.2, 270.1, 211.2, 161.4, 121.2, 97.3, 60.4, 40.8, 23.1},
+            new double[]{0.0199, 0.0239, 0.0301, 0.0378, 0.0485, 0.0560, 0.0598, 0.0896, 0.1104, 0.1191});
+    private static final RainRule TWENTY_OVER = new RainRule(20, 147,
+            new double[]{349.7, 302.7, 226.7, 161.5, 124.1, 88.8, 69.7, 44.5, 23.6, 13.6},
+            new double[]{0.0277, 0.0304, 0.0405, 0.0568, 0.0706, 0.0905, 0.1025, 0.1429, 0.2554, 0.2853});
 
-    private static final RainRule WOMENS_FIFTY_OVER = new RainRule(50, 205,
-            new double[]{273.9, 238.8, 207.1, 165.4, 135.6, 100.4, 80.9, 53.8, 39.9, 20.6},
-            new double[]{0.0295, 0.0337, 0.0377, 0.0472, 0.0563, 0.0717, 0.0806, 0.1135, 0.1241, 0.1740});
-    private static final RainRule WOMENS_TWENTY_OVER = new RainRule(20, 118,
-            new double[]{166.4, 166.0, 139.5, 112.2, 89.4, 66.0, 53.9, 35.0, 24.5, 12.7},
-            new double[]{0.0640, 0.0573, 0.0659, 0.0819, 0.0993, 0.1294, 0.1425, 0.2129, 0.2881, 0.4565});
+    private static final RainRule WOMENS_FIFTY_OVER = new RainRule(50, 201,
+            new double[]{302.7, 257.5, 212.4, 163.8, 128.0, 96.2, 82.4, 57.9, 41.9, 23.0},
+            new double[]{0.0227, 0.0259, 0.0312, 0.0404, 0.0490, 0.0553, 0.0536, 0.0616, 0.0681, 0.0788});
+    private static final RainRule WOMENS_TWENTY_OVER = new RainRule(20, 119,
+            new double[]{232.3, 187.4, 147.4, 114.5, 87.8, 73.9, 55.7, 43.6, 24.4, 14.1},
+            new double[]{0.0370, 0.0450, 0.0562, 0.0708, 0.0883, 0.0862, 0.1077, 0.1103, 0.1856, 0.2088});
 
     private final int overs;
     /** How much of a six-ball over each of the format's overs is. */
