@@ -15,17 +15,29 @@ import org.merrihurst.career.model.FixtureResult;
  *                       point each in the County Championship; 0 for a side that kept up, or a fixture of any other
  *                       format
  * @param awayOversShort likewise for the away side
+ * @param conceded       the ids of the clubs that conceded the match before it began, having too few players to raise a
+ *                       side ({@link ConcededMatch}); empty for a fixture that was played
  */
 public record ScoreSummary(SideScore home, SideScore away, List<InningsScore> innings, int homeOversShort,
-                           int awayOversShort) implements FixtureResult.Detail {
+                           int awayOversShort, List<Integer> conceded) implements FixtureResult.Detail {
 
     public ScoreSummary {
         Objects.requireNonNull(home, "home");
         Objects.requireNonNull(away, "away");
         innings = innings == null ? List.of() : List.copyOf(innings);
+        // An older save has none
+        conceded = conceded == null ? List.of() : List.copyOf(conceded);
         if (homeOversShort < 0 || awayOversShort < 0) {
             throw new IllegalArgumentException("A side can't be a negative number of overs short");
         }
+    }
+
+    /**
+     * A fixture that neither side conceded.
+     */
+    public ScoreSummary(SideScore home, SideScore away, List<InningsScore> innings, int homeOversShort,
+                        int awayOversShort) {
+        this(home, away, innings, homeOversShort, awayOversShort, List.of());
     }
 
     /**
@@ -57,7 +69,7 @@ public record ScoreSummary(SideScore home, SideScore away, List<InningsScore> in
     @Override
     public ScoreSummary forHistory() {
         return new ScoreSummary(home, away, innings.stream().map(InningsScore::forHistory).toList(), homeOversShort,
-                awayOversShort);
+                awayOversShort, conceded);
     }
 
     /**
@@ -66,6 +78,6 @@ public record ScoreSummary(SideScore home, SideScore away, List<InningsScore> in
     @Override
     public ScoreSummary slim() {
         return new ScoreSummary(home, away, innings.stream().map(InningsScore::totalOnly).toList(), homeOversShort,
-                awayOversShort);
+                awayOversShort, conceded);
     }
 }

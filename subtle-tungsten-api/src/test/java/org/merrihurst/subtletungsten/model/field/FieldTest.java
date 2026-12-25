@@ -18,9 +18,11 @@ class FieldTest {
     }
 
     @Test
-    void needsNineDifferentPositions() {
-        List<Position> eight = FIELD.positions().subList(0, 8);
-        assertThrows(IllegalArgumentException.class, () -> new Field(eight));
+    void needsSixToNineDifferentPositions() {
+        // As few as the smallest side allowed has left with a bowler and a keeper
+        assertEquals(6, new Field(FIELD.positions().subList(0, 6)).positions().size());
+        List<Position> five = FIELD.positions().subList(0, 5);
+        assertThrows(IllegalArgumentException.class, () -> new Field(five));
         assertThrows(IllegalArgumentException.class, () -> Field.of(FIRST_SLIP, FIRST_SLIP, POINT, COVER, MID_OFF,
                 MID_ON, MIDWICKET, SQUARE_LEG, LONG_LEG));
     }

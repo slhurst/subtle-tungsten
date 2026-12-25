@@ -646,10 +646,7 @@ public class InningsCalculator {
                             Captaincy.juncture(innings, current)),
                     // Overs alternate ends, and balls land at the end they're bowled towards
                     landing, End.of(innings.getOvers().size()).opposite(),
-                    // Until a field is set, the side has the standard one for the phase and bowler
-                    innings.fieldAt(innings.ballsBowled(current))
-                            .map(set -> FieldEffect.of(set.field()))
-                            .orElse(FieldEffect.STANDARD), ground.judgedAs(category), category, everyLaw, knockRisk,
+                    fieldOf(innings, current), ground.judgedAs(category), category, everyLaw, knockRisk,
                     inTheField, wear));
             switch (result) {
                 case OverCalculator.Result.Finished(Over over) -> {
@@ -676,6 +673,18 @@ public class InningsCalculator {
                 }
             }
         }
+    }
+
+    /**
+     * @return the field the next ball is bowled to. Until one is set, a side has the standard one for the phase and
+     * bowler, which changes nothing, unless it's short of the fielders for it
+     */
+    private static FieldEffect fieldOf(Innings innings, PartOver current) {
+        if (innings.getBowlingTeam().fielders() < Field.SIZE) {
+            return FieldEffect.of(innings.fieldFor(current));
+        }
+        return innings.fieldAt(innings.ballsBowled(current)).map(set -> FieldEffect.of(set.field()))
+                .orElse(FieldEffect.STANDARD);
     }
 
     /**

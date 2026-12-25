@@ -63,6 +63,16 @@ public final class CricketLineUp implements LineUp {
     }
 
     @Override
+    public int fewest() {
+        return Team.FEWEST;
+    }
+
+    @Override
+    public boolean standsIn(Candidate specialist) {
+        return !Cricketer.player(specialist.player()).wicketkeeper();
+    }
+
+    @Override
     public int squadMinimum() {
         return Squad.MIN_PLAYERS;
     }

@@ -512,9 +512,30 @@ The risk isn't hidden. The squad page shows each bowler's tiredness and an injur
 quick is a choice the user can see the price of.
 
 The computer picks a keeper, five bowlers with a spinner among them, then the best batters, marking down tired
-bowlers. Only if it can't otherwise field an XI does it call on part-timers who couldn't make it and then, in the last
-resort, injured players. It picks for the format (`SquadSelector`): batters by their defence in a four-day match and
+bowlers. Nobody who is hurt or can't get away from work is ever picked. It picks for the format (`SquadSelector`): batters by their defence in a four-day match and
 their attack in a T20, bowlers by their stamina in a four-day match and their death bowling in the shorter ones.
+
+### Short of players
+
+A club that can't find eleven who are fit and free, whoever manages it, makes do (`SquadSelector`):
+
+- **No keeper.** Whoever would do it best stands in. The user has to choose who does for their own side. A stand-in keeps
+  half as well as they catch close to the bat (`FieldingAttributes.standInKeeping`), for the match alone
+  (`Player.withTheGloves`), and the engine makes them pay as it does any poor keeper: byes, dropped catches and missed
+  stumpings. They can't bowl either. While a keeper can play, only a keeper may be chosen.
+- **Eight to ten players** (`Team.FEWEST`) play as they are. The side is all out for one wicket fewer than it has
+  players, has fewer bowlers to share the overs and no reserves, and sets its fields without those it can best spare
+  (`Field.thinnedTo`, see `docs/field-settings.md`), so more shots find a gap and fewer edges a catcher. The form of those
+  missing is still drawn (`Form`), so the weather and pitch are the same however many play.
+- **Fewer than eight** concede the match before it begins (`ConcededMatch`): the other side wins, nobody's figures or
+  fitness change, nobody travels and there's no gate. A league match also costs the club half what a win is worth in the
+  format, rounded up (`WeeklyConcededMatches`): six points in a four-day match and three in a one-day match or T20. A
+  cup tie costs only the tie. If neither side can play, a league match is abandoned and both are docked, and the hosts
+  go through in the cup.
+
+It's rare for the computer's clubs. In a season played through from a new career (seed 42), no league side
+was short, 12 of the cup's 432 were, and nobody conceded. Somebody stood in as keeper for 25 of the cup's sides and
+about one in a hundred of the league's four-day and T20 sides. A user who runs a small squad risks more.
 
 ### The user's team sheet
 
@@ -532,14 +553,11 @@ the team sheet until a side for it is saved; playing or simulating it from the h
   the sheet lists the changes. A last side that still can't be fielded (too many gone, too many overseas players)
   gives way to the selectors' side, saying why. Those in the side shown who are exhausted or at a high injury risk are
   flagged rather than dropped, as resting them is the user's choice.
-- **A stand-in keeper.** The computer's selectors send for a keeper who's at work, or play one who's hurt, sooner than
-  do without. The user has to manage: when none of their keepers can play, the sheet fills the place with the next
-  best player (`SquadDesk.selectorsSide`), leaves the gloves to nobody and won't be confirmed until the user gives them
-  to somebody. While a keeper can play, only a keeper may be chosen. A stand-in keeps half as well as they catch close to
-  the bat (`FieldingAttributes.standInKeeping`), for the match alone (`Player.withTheGloves`), and the engine makes them
-  pay as it does any poor keeper: byes, dropped catches and missed stumpings. They can't bowl either.
-- **Too few to play.** Only a club without eleven who are ready may pick those at work or hurt whom the selectors call on
-  (`SquadDesk.calledOn`), flagged on the sheet. Otherwise the user would have no side they could play.
+- **A stand-in keeper.** When none of the user's keepers can play, the sheet leaves the gloves to nobody
+  (`SquadDesk.selectorsSide`) and won't be confirmed until the user gives them to somebody.
+- **Too few to play.** A side must have as many players as can play, up to eleven, so nobody plays short by choice. The
+  sheet says how short a side is. With fewer than eight, or against a side with fewer, it offers only to carry on
+  without playing (`OwnMatches.conceded`).
 - **The format's figures.** Beside the overall ratings the sheet shows what the format asks most of, as the selectors
   weigh it (defence or attack, stamina or death bowling), and each player's figures in the format.
 - **Confirming.** The sheet's buttons save the side and play or simulate the match with it, or only save it (all a

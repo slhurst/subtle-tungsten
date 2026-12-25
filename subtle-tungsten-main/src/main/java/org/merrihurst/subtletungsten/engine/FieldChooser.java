@@ -117,7 +117,7 @@ public final class FieldChooser {
         GroundEffect ground = new GroundEffect(stage.boundary(), End.of(innings.getOvers().size()).opposite());
         // A side saving the single has everybody where they're wanted already
         UnorthodoxThreat threat = guarding && preferred != FieldPreset.SAVE_THE_SINGLE ? threat(innings, current) : null;
-        Field field = preset.field(phase, bowling.style());
+        Field field = preset.field(phase, bowling.style()).thinnedTo(innings.getBowlingTeam().fielders());
         if (threat != null) {
             field = threat.guard(field, innings.getMatchType(), phase);
         }

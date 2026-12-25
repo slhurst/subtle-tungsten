@@ -190,9 +190,10 @@ class PlayerAndTeamTest {
     }
 
     @Test
-    void teamsNeedElevenPlayers() {
-        List<Player> ten = players(false).subList(0, 10);
-        assertThrows(IllegalArgumentException.class, () -> new Team(ten, "short", 1));
+    void teamsNeedEightToElevenPlayers() {
+        assertEquals(6, new Team(players(false).subList(0, 8), "short", 1).fielders());
+        List<Player> seven = players(false).subList(0, 7);
+        assertThrows(IllegalArgumentException.class, () -> new Team(seven, "too short", 1));
         List<Player> twelve = new ArrayList<>(players(false));
         twelve.add(player("P12", 50, false));
         assertThrows(IllegalArgumentException.class, () -> new Team(twelve, "long", 1));

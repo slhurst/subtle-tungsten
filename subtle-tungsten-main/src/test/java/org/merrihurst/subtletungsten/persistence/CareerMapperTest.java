@@ -253,6 +253,18 @@ class CareerMapperTest {
     }
 
     @Test
+    void aConcededFixtureAndAShortSidesInningsReadBackAsTheyWere() {
+        FixtureResult conceded = new FixtureResult(9, Outcome.AWAY_WIN.between(1, 2), List.of(), "Kent conceded", 0,
+                new ScoreSummary(SideScore.NONE, SideScore.NONE, List.of(), 0, 0, List.of(1)));
+        assertEquals(conceded, CareerMapper.decode(CareerMapper.encode(2027, 3, conceded)));
+        InningsScore allOutForSeven = new InningsScore(1, 90, 7, 100, false, List.of(), List.of(), List.of(),
+                List.of(), true);
+        FixtureResult played = new FixtureResult(9, Outcome.AWAY_WIN.between(1, 2), List.of(), "Essex won", 1,
+                new ScoreSummary(new SideScore(90, 7, 100), SideScore.NONE, List.of(allOutForSeven)));
+        assertEquals(played, CareerMapper.decode(CareerMapper.encode(2027, 3, played)));
+    }
+
+    @Test
     void whoCaptainedAFixtureReadsBackWithIt() {
         FixtureResult result = new FixtureResult(9, Outcome.HOME_WIN.between(1, 2),
                 List.of(new PlayerPerformance(1, 2, true, new CricketFigures(1, 1, 50, 40, 50, 0, 0, 0, 0, 1, 0))),

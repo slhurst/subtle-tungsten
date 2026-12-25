@@ -12,6 +12,8 @@ import org.merrihurst.career.event.PlayedFixture;
 import org.merrihurst.career.market.MarketBook;
 import org.merrihurst.career.model.Fixture;
 import org.merrihurst.career.model.LeaguePlayer;
+import org.merrihurst.career.squad.PlayerCondition;
+import org.merrihurst.career.versus.Sides;
 import org.merrihurst.career.world.ClubDirectory;
 import org.merrihurst.subtletungsten.engine.Groundkeeping;
 import org.merrihurst.subtletungsten.engine.TimeOfYear;
@@ -132,16 +134,37 @@ public final class OwnMatches {
     }
 
     /**
+     * @return the concession of the user's fixture this week, if either side has too few players to play it. It's never
+     * made a match, and having it simulated records it
+     */
+    public Optional<ConcededMatch> conceded(Career whole, Fixture fixture) {
+        Career career = WomensSeason.forUser(whole);
+        Matchmaking matchmaking = matchmaking(career);
+        Map<Integer, PlayerCondition> conditions = career.squads().conditions();
+        return ConcededMatch.of(fixture, matchmaking.pick(Sides.home(fixture), fixture, conditions),
+                matchmaking.pick(Sides.away(fixture), fixture, conditions));
+    }
+
+    private Matchmaking matchmaking(Career career) {
+        return new Matchmaking(career, new Clubs(repository, career),
+                MarketBook.open(career.market(), career.sport().squads(), career.week()), engine.choicesFor(career));
+    }
+
+    /**
      * Picks the sides for the user's fixture, so that it can be played as a {@link Match}. Nothing is changed until
      * {@link CareerEngine#linked} says what match was made.
+     *
+     * @throws IllegalStateException if a side has too few players to play it (see {@link #conceded})
      */
     public OwnMatch prepare(Career whole, long fixtureId) {
         Fixture fixture = engine.requireOwn(whole, fixtureId);
         Career career = WomensSeason.forUser(whole);
         int mine = career.userClub().orElseThrow();
         Clubs clubs = new Clubs(repository, career);
-        MarketBook book = MarketBook.open(career.market(), career.sport().squads(), career.week());
-        Matchmaking matchmaking = new Matchmaking(career, clubs, book, engine.choicesFor(career));
+        if (conceded(whole, fixture).isPresent()) {
+            throw new IllegalStateException("This match can't be played, as a side has too few players");
+        }
+        Matchmaking matchmaking = matchmaking(career);
         RandomGenerator form = Streams.of(career.seed(), Purpose.FORM, career.season(), career.week(),
                 Math.toIntExact(fixture.id()));
         // The carried form is drawn as in Matchmaking, then the match's own, away side first, as in a simulation: so

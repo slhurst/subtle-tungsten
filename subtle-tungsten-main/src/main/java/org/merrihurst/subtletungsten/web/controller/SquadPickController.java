@@ -25,7 +25,10 @@ import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.league.cricket.CricketLine;
 import org.merrihurst.subtletungsten.league.cricket.CricketLineUp;
 import org.merrihurst.subtletungsten.league.cricket.Cricketer;
+import org.merrihurst.subtletungsten.league.cricket.ConcededMatch;
 import org.merrihurst.subtletungsten.league.cricket.OwnMatches;
+import org.merrihurst.subtletungsten.league.cricket.WeeklyConcededMatches;
+import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.league.cricket.Role;
 import org.merrihurst.subtletungsten.league.cricket.SeasonDays;
 import org.merrihurst.subtletungsten.league.cricket.SquadSelector;
@@ -69,7 +72,7 @@ import java.util.UUID;
 @Controller
 public class SquadPickController {
 
-    private static final int XI = 11;
+    private static final int XI = Team.FULL;
     private static final String SLOT = "slot_";
     private static final String RESERVE = "R";
 
@@ -189,13 +192,51 @@ public class SquadPickController {
      * @param derby   what the fixture means if it's a derby, and who will feel it most, otherwise {@code null}
      * @param clubCaptain what the club captain means for this side, or {@code null} if there isn't one
      * @param warnings who in the side shown is a risk to pick, and why, in words, or {@code null} if nobody is
+     * @param standIn  whether none of the club's keepers can play, so the user must choose who stands in
+     * @param size     how many the side has: eleven, or as many as can play
+     * @param shortHanded what playing short means, if fewer than eleven can, otherwise {@code null}
+     * @param conceded who concedes the match for want of players, and what it costs, if either side has too few;
+     *                 otherwise {@code null}
      */
     record PickPage(CareerPages.Menu menu, long fixtureId, String fixture, int week, String format,
                     List<Candidacy> candidates, boolean saved, boolean fromSelectors, boolean fromLastSide,
                     boolean lastSideKnown, List<String> changes, boolean anyChanges, String note, String lapsed, boolean playable,
                     int maxOverseas, Outlook outlook, String message, String derby, String clubCaptain,
                     String formatBattingHeading, String formatBattingTitle, String formatBowlingHeading,
-                    String formatBowlingTitle, String warnings, boolean standIn) {
+                    String formatBowlingTitle, String warnings, boolean standIn, int size, String shortHanded,
+                    String conceded) {
+    }
+
+    /**
+     * @param size how many can play
+     * @return what the user is told of a side short of players, or {@code null} if it's a full one
+     */
+    static String shortHanded(int size) {
+        if (size == Team.FULL) {
+            return null;
+        }
+        if (size < Team.FEWEST) {
+            return "As things stand only " + size + " of your players can play, and a side needs " + Team.FEWEST + ".";
+        }
+        return "Only " + size + " of your players can play, so you're " + (Team.FULL - size) + " short: with "
+                + (size - 1) + " wickets to lose, " + (size - 2) + " fielders besides the bowler and keeper, and fewer"
+                + " bowlers to turn to.";
+    }
+
+    /**
+     * @param size how many of the user's own can play
+     * @return who concedes the match and what comes of it, in words
+     */
+    private String concededInWords(ConcededMatch concession, Career career, int size) {
+        int mine = career.userClub().orElseThrow();
+        if (!concession.clubs().contains(mine)) {
+            return new Clubs(clubs, career).club(concession.clubs().getFirst()).name() + " can't raise "
+                    + Team.FEWEST + " players, so they concede the match and you win it without playing.";
+        }
+        Fixture fixture = concession.fixture();
+        return "Only " + size + " of your players can play, and a side needs " + Team.FEWEST + ", so you must concede"
+                + " the match" + (fixture.isCup() ? "." : ", which also costs you "
+                + WeeklyConcededMatches.penalty(fixture) + " points.");
     }
 
     /**
@@ -259,11 +300,14 @@ public class SquadPickController {
         Integer captainId = CricketLineUp.captainIn(shown, roster);
         FormatRatings ratings = FormatRatings.of(fixture.format());
         Selection selectors = SquadDesk.selectorsSide(career, fixture, roster);
-        Set<Integer> calledOn = SquadDesk.calledOn(career, fixture, roster, selectors);
         boolean standIn = selectors.specialistId() == null;
+        int size = selectors.xi().size();
         List<Candidacy> candidates = roster.stream()
-                .map(c -> candidacy(c, calledOn.contains(c.player().id()), standIn, shown, captainId, day, CricketLine.of(records.getOrDefault(c.player().id(),
-                        CareerRecord.NONE).in(fixture.format())), ratings))
+                .map(c -> {
+                    CricketLine figures = CricketLine.of(records.getOrDefault(c.player().id(), CareerRecord.NONE)
+                            .in(fixture.format()));
+                    return candidacy(c, standIn, size, shown, captainId, day, figures, ratings);
+                })
                 .sorted(Comparator.comparingInt((Candidacy c) -> position(shown, c.id()))
                         .thenComparing(Comparator.comparing(Candidacy::pickable).reversed())
                         .thenComparing(Comparator.comparingInt(Candidacy::ability).reversed())).toList();
@@ -271,6 +315,9 @@ public class SquadPickController {
                 .map(c -> c.name() + " (" + c.warning().toLowerCase(Locale.UK) + ")").toList();
         boolean playable = careers.pending(visit.clientId())
                 .filter(d -> d instanceof Decision.OwnFixture own && own.fixture().id() == fixture.id()).isPresent();
+        // Who can play a later match isn't known yet, so only the next one can be conceded
+        String conceded = playable ? own.conceded(career, fixture).map(c -> concededInWords(c, career, size))
+                .orElse(null) : null;
         return PageModel.view("careerPick", new PickPage(CareerPages.menu(CareerPages.Page.SQUAD, career), fixture.id(),
                 new Clubs(clubs, career).describe(fixture), fixture.week(), SquadController.format(fixture.format()),
                 candidates, sheet.saved(), sheet.from() == Desk.Start.SELECTORS,
@@ -281,7 +328,8 @@ public class SquadPickController {
                 message, derby(career, new Clubs(clubs, career), fixture, roster),
                 clubCaptain.map(p -> clubCaptainNote(p, shown)).orElse(null), ratings.batting(),
                 ratings.battingTitle(), ratings.bowling(), ratings.bowlingTitle(),
-                risky.isEmpty() ? null : String.join(", ", risky), standIn));
+                risky.isEmpty() ? null : String.join(", ", risky), standIn && size >= Team.FEWEST,
+                size, shortHanded(size), conceded));
     }
 
     /**
@@ -304,22 +352,21 @@ public class SquadPickController {
      */
     static Candidacy candidacy(Candidate c, Selection shown, Integer captainId, int day, CricketLine figures,
                                FormatRatings ratings) {
-        return candidacy(c, false, false, shown, captainId, day, figures, ratings);
+        return candidacy(c, false, XI, shown, captainId, day, figures, ratings);
     }
 
     /**
-     * As {@link #candidacy(Candidate, Selection, Integer, int, CricketLine, FormatRatings)}, for a player who may be
-     * needed.
+     * As {@link #candidacy(Candidate, Selection, Integer, int, CricketLine, FormatRatings)}, for a club that may be
+     * short of players.
      *
-     * @param calledOn whether the club has to call on them though they're hurt or at work, so that they can be picked
-     *                 (see {@link SquadDesk#calledOn})
-     * @param standIn  whether none of the club's keepers can play, so that anybody may stand in
+     * @param standIn whether none of the club's keepers can play, so that anybody may stand in
+     * @param size    how many bat, being all who can play if that's fewer than eleven
      */
-    static Candidacy candidacy(Candidate c, boolean calledOn, boolean standIn, Selection shown, Integer captainId, int day,
+    static Candidacy candidacy(Candidate c, boolean standIn, int size, Selection shown, Integer captainId, int day,
                                CricketLine figures, FormatRatings ratings) {
         PlayerCondition condition = c.condition().restedTo(day);
         boolean fit = condition.fitOn(day);
-        boolean pickable = fit && c.available() || calledOn;
+        boolean pickable = fit && c.available();
         String why = !fit ? "Injured, out " + condition.weeksOut(day) + " more weeks" : !c.available() ? "At work" : "";
         int id = c.player().id();
         int at = shown.xi().indexOf(id);
@@ -329,7 +376,7 @@ public class SquadPickController {
         slots.add(new Slot(RESERVE, "Reserve", chosen.equals(RESERVE)));
         Player player = Cricketer.player(c.player());
         BattingPreference preference = player.preference();
-        for (int i = 1; i <= XI; i++) {
+        for (int i = 1; i <= size; i++) {
             // The places they prefer are marked, so the user sees as they choose whether a batter is in their place
             boolean preferred = !preference.none() && BattingRole.at(i) == preference.role();
             slots.add(new Slot(String.valueOf(i), "Bats " + i + (preferred ? " (preferred)" : ""),
@@ -339,8 +386,7 @@ public class SquadPickController {
         InjuryRisk risk = CricketConditioning.INSTANCE.risk(c.player(), condition.load());
         String tiredness = SquadDesk.tiredness(condition.load());
         // Those the side shown would play though they're worn out or likely to break down, which the user should know
-        String warning = at < 0 || !pickable ? null : !fit ? "Injured, but you're short of players"
-                : !c.available() ? "At work, but asked to take the time off" : SquadDesk.EXHAUSTED.equals(tiredness) ? tiredness
+        String warning = at < 0 || !pickable ? null : SquadDesk.EXHAUSTED.equals(tiredness) ? tiredness
                 : risk.compareTo(InjuryRisk.HIGH) >= 0 ? risk.label() + " injury risk" : null;
         return new Candidacy(id, player.name(), Role.of(player).label(), style(player), styleInFull(player),
                 c.player().age(),
@@ -437,7 +483,7 @@ public class SquadPickController {
                     : CareerNotices.Done.FROM_LAST_SIDE;
             return new ModelAndView(done.redirect("/career/squad/pick?fixtureId=" + fixtureId));
         }
-        if (!List.of("save", "play", "simulate").contains(action)) {
+        if (!List.of("save", "play", "simulate", "concede").contains(action)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No such action " + action);
         }
         // Where the career was, so the hub can say how far simulating took it
@@ -448,6 +494,9 @@ public class SquadPickController {
                 .filter(d -> d instanceof Decision.OwnFixture own && own.fixture().id() == fixtureId).isEmpty()) {
             return page(fixtureId, "This isn't the match to play next, so its side can only be saved", request,
                     response);
+        }
+        if (action.equals("concede")) {
+            return concede(clientId, fixtureId, was, request, response);
         }
         try {
             Map<Integer, Integer> batting = new TreeMap<>();
@@ -482,5 +531,20 @@ public class SquadPickController {
         } catch (IllegalArgumentException | IllegalStateException e) {
             return page(fixtureId, e.getMessage(), request, response);
         }
+    }
+
+    /**
+     * Carries on past a match a side concedes, whichever of them it is. It's checked again here, so that a match which
+     * can be played is never given up by a page left open.
+     */
+    private ModelAndView concede(UUID clientId, long fixtureId, String was, HttpServletRequest request,
+                                 HttpServletResponse response) {
+        Career career = WomensSeason.forUser(careers.career(clientId).orElseThrow());
+        if (own.conceded(career, squad.upcoming(career, fixtureId)).isEmpty()) {
+            return page(fixtureId, "Both sides can play this match, so it can't be conceded", request, response);
+        }
+        // Simulating it records the concession, as no side is there to play
+        return new ModelAndView(CareerHubController.since(
+                CareerArrivals.destination(careers.simulateOwn(clientId, fixtureId)), was));
     }
 }

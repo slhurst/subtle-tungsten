@@ -148,7 +148,7 @@ public final class Achievements {
             InningsScore first = innings.getFirst();
             // An innings the rain cut short is no defence of a small total
             if (CricketFormats.T20.equals(fixture.format()) && first.clubId() == side && first.runs() < DEFENDED
-                    && (first.balls() >= T20_BALLS || first.wickets() == 10)) {
+                    && (first.balls() >= T20_BALLS || first.allOut())) {
                 earned.add(Achievement.DEFEND_UNDER_120);
             }
             if (CricketFormats.ONE_DAY.equals(fixture.format()) && innings.getLast().clubId() == side

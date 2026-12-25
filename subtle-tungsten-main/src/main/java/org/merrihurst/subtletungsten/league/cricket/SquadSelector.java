@@ -10,6 +10,7 @@ import org.merrihurst.subtletungsten.model.players.BattingPreference;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Squad;
+import org.merrihurst.subtletungsten.model.players.Team;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -27,7 +28,7 @@ public final class SquadSelector {
     /** The most overseas players an XI may field, unless the League has changed it ({@code SeasonRules}). */
     public static final int MAX_OVERSEAS = 2;
 
-    static final int XI = 11;
+    static final int XI = Team.FULL;
     private static final int BOWLERS = 5;
 
     /** Carried load a bowler is picked through without a thought; beyond it they're marked down, so get rested. */
@@ -59,13 +60,11 @@ public final class SquadSelector {
     }
 
     /**
-     * Only fit, available players are picked for the XI. If there aren't enough of those to make an XI with a keeper,
-     * the club has to ask part-timers to take the day off, and in the last resort play someone hurt.
-     *
-     * The keeper is chosen first, so a club with a single keeper plays him even when hurt rather than go without.
+     * Only fit, available players are picked. The keeper is chosen first, and if none of the club's can play, whoever
+     * would do it best stands in. If fewer than eleven can play the side is short, and one of fewer than
+     * {@link Team#FEWEST} can't play at all, so the club concedes ({@link ConcededMatch}).
      *
      * @param roster the club's players, with unique names
-     * @throws IllegalStateException if the whole roster can't make a legal XI with a wicketkeeper
      */
     public static Selection select(List<Candidate> roster, Fixture fixture) {
         return select(roster, fixture, MAX_OVERSEAS);
@@ -81,17 +80,18 @@ public final class SquadSelector {
         CompetitionFormat format = fixture.format();
         List<Candidate> rested = roster.stream()
                 .map(c -> new Candidate(c.player(), c.condition().restedTo(day), c.available()))
+                .filter(c -> c.available() && c.condition().fitOn(day))
                 .toList();
-        // Everyone else is a last resort: first those who can't make it, then the injured, nearest to fit first
-        Comparator<Candidate> readiness = Comparator.comparingInt((Candidate c) -> tier(c, day))
-                .thenComparingInt(c -> c.condition().weeksOut(day));
-
         List<Candidate> xi = new ArrayList<>(XI);
         ToDoubleFunction<Candidate> keeping = c -> batting(c, format)
                 + Cricketer.player(c.player()).fielding().keeping();
-        pick(xi, rested, c -> Cricketer.player(c.player()).wicketkeeper(), readiness, keeping, 1, maxOverseas);
+        pick(xi, rested, c -> Cricketer.player(c.player()).wicketkeeper(), keeping, 1, maxOverseas);
         if (xi.isEmpty()) {
-            throw new IllegalStateException("Nobody on the roster can keep wicket");
+            pick(xi, rested, _ -> true, c -> batting(c, format)
+                    + Cricketer.player(c.player()).fielding().standInKeeping(), 1, maxOverseas);
+        }
+        if (xi.isEmpty()) {
+            return new Selection(List.of(), List.of(), null);
         }
         int specialistId = xi.getFirst().player().id();
 
@@ -99,15 +99,10 @@ public final class SquadSelector {
         ToDoubleFunction<Candidate> bowling = c -> bowling(c, format, seamLean);
         Predicate<Candidate> bowler = c -> PlayerType.of(Cricketer.player(c.player())).bowls();
         Predicate<Candidate> spinner = c -> PlayerType.of(Cricketer.player(c.player())) == PlayerType.SPINNER;
-        // The spinner goes in first, if there's one ready to play
-        pick(xi, rested, spinner.and(c -> tier(c, day) == 0), readiness, bowling, 1, maxOverseas);
-        pick(xi, rested, bowler.and(c -> tier(c, day) == 0), readiness, bowling, 1 + BOWLERS - xi.size(),
-                maxOverseas);
-        pick(xi, rested, c -> tier(c, day) == 0, readiness, c -> batting(c, format), XI - xi.size(), maxOverseas);
-        pick(xi, rested, _ -> true, readiness, c -> batting(c, format), XI - xi.size(), maxOverseas);
-        if (xi.size() < XI) {
-            throw new IllegalStateException("The roster can't make a legal XI");
-        }
+        // The spinner goes in first, if there's one
+        pick(xi, rested, spinner, bowling, 1, maxOverseas);
+        pick(xi, rested, bowler, bowling, 1 + BOWLERS - xi.size(), maxOverseas);
+        pick(xi, rested, _ -> true, c -> batting(c, format), XI - xi.size(), maxOverseas);
 
         List<Candidate> order = inTheirPlaces(xi.stream()
                 .sorted(Comparator.comparingDouble((Candidate c) -> batting(c, format)).reversed()
@@ -115,13 +110,10 @@ public final class SquadSelector {
                 .toList(), c -> batting(c, format));
         Stream<Candidate> reserves = rested.stream()
                 .filter(c -> !xi.contains(c))
-                .sorted(readiness.thenComparing(Comparator.comparingDouble(
-                        (Candidate c) -> Math.max(batting(c, format), bowling.applyAsDouble(c))).reversed()));
-        // The squad is as big as it can be from those ready to play, and no smaller than it must be
-        int ready = (int) rested.stream().filter(c -> !xi.contains(c) && tier(c, day) == 0).count();
-        int size = Math.clamp(XI + ready, Squad.MIN_PLAYERS, Squad.MAX_PLAYERS);
+                .sorted(Comparator.comparingDouble(
+                        (Candidate c) -> Math.max(batting(c, format), bowling.applyAsDouble(c))).reversed());
         List<Integer> squad = Stream.concat(order.stream(), reserves)
-                .limit(size)
+                .limit(Squad.MAX_PLAYERS)
                 .map(c -> c.player().id())
                 .toList();
         return new Selection(squad, order.stream().map(c -> c.player().id()).toList(), specialistId);
@@ -173,21 +165,9 @@ public final class SquadSelector {
         return Cricketer.player(candidate.player()).preference().ratingPoints(index + 1);
     }
 
-    /**
-     * @return 0 for a player ready to play, 1 for one who'd have to take time off, 2 for one injured
-     */
-    private static int tier(Candidate candidate, int day) {
-        if (!candidate.condition().fitOn(day)) {
-            return 2;
-        }
-        return candidate.available() ? 0 : 1;
-    }
-
     private static void pick(List<Candidate> xi, List<Candidate> roster, Predicate<Candidate> wanted,
-                             Comparator<Candidate> readiness, ToDoubleFunction<Candidate> score, int count,
-                             int maxOverseas) {
-        Comparator<Candidate> best = readiness
-                .thenComparing(Comparator.comparingDouble(score).reversed())
+                             ToDoubleFunction<Candidate> score, int count, int maxOverseas) {
+        Comparator<Candidate> best = Comparator.comparingDouble(score).reversed()
                 .thenComparingInt(c -> c.player().id());
         int target = Math.min(XI, xi.size() + Math.max(0, count));
         for (Candidate candidate : roster.stream().filter(wanted).sorted(best).toList()) {

@@ -62,5 +62,7 @@ class SeasonRolloverDeterminismTest {
     // in spring and spinners late on (TimeOfYear)
     // Repinned when the Championship was given a day-night round (DayNightRounds), whose crowds are bigger, which leaves
     // more in the bank and so a little more in the boards' wage budgets
-    private static final String PINNED_DIGEST = "1731 1575 284819066 215453100 40 16 4 {ONE=4, TWO=47, THREE=58, FOUR=15, NATIONAL_NORTH=45, NATIONAL_SOUTH=3}";
+    // Repinned when the selectors stopped calling on players who were at work or hurt (SquadSelector), which moves who plays
+    // in a few cup ties and so who is worth what
+    private static final String PINNED_DIGEST = "1731 1575 284819066 215452000 40 16 4 {ONE=4, TWO=47, THREE=58, FOUR=15, NATIONAL_NORTH=45, NATIONAL_SOUTH=3}";
 }

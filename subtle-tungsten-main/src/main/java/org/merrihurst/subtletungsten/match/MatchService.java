@@ -378,7 +378,7 @@ public class MatchService {
             return new Reply.Refused(bowlerName + " isn't in the " + innings.getBowlingTeam().name()
                     + " XI! Please choose someone else");
         }
-        if (innings.getUnfit().contains(bowler)) {
+        if (innings.isTooHurtToBowl(bowler)) {
             return new Reply.Refused(bowlerName + " is injured and can't bowl again in this match");
         }
         if (innings.isBarred(bowler)) {
@@ -535,7 +535,8 @@ public class MatchService {
         }
         BowlingStyle style = bowler.bowlingAttributes().style();
         InningsPhase phase = innings.phase();
-        Field field = preset.field(phase, style);
+        int fielders = innings.getBowlingTeam().fielders();
+        Field field = preset.field(phase, style).thinnedTo(fielders);
         // The innings takes any field, so the rules are checked here
         Optional<String> broken = FieldRestrictions.check(field, innings.getMatchType(), phase);
         if (broken.isPresent()) {
@@ -554,9 +555,10 @@ public class MatchService {
     private Reply setCustomField(Match match, Innings innings, Player bowler,
                                  List<org.merrihurst.subtletungsten.model.field.Position> positions,
                                  FieldPreset adjustedFrom) {
-        if (positions.size() != Field.SIZE || positions.stream().anyMatch(Objects::isNull)
-                || positions.stream().distinct().count() != Field.SIZE) {
-            return new Reply.Refused("A field needs " + Field.SIZE + " fielders in different positions");
+        int fielders = innings.getBowlingTeam().fielders();
+        if (positions.size() != fielders || positions.stream().anyMatch(Objects::isNull)
+                || positions.stream().distinct().count() != fielders) {
+            return new Reply.Refused("A field needs " + fielders + " fielders in different positions");
         }
         Field field = new Field(positions);
         InningsPhase phase = innings.phase();
@@ -567,7 +569,7 @@ public class MatchService {
         }
         // Fielders put back where the preset has them leave it as it was, free to follow the phase and bowler
         boolean adjusted = adjustedFrom == null
-                || !adjustedFrom.field(phase, bowler.bowlingAttributes().style()).equals(field);
+                || !adjustedFrom.field(phase, bowler.bowlingAttributes().style()).thinnedTo(fielders).equals(field);
         return setFieldFor(match, innings, bowler, new FieldSetting(field, adjustedFrom, adjusted));
     }
 

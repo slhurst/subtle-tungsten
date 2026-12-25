@@ -104,7 +104,7 @@ final class AfterInningsPage {
                     Math.max(0, runs - match.penaltiesOwedTo(chasing)),
                     overs * match.type().ballsPerOver(), match.type().ballsPerOver()));
         }
-        return new Break(latest, score(latest), performers(List.of(latest)), target);
+        return new Break(latest, score(latest, match.getLatestInnings().getWicketsToLose()), performers(List.of(latest)), target);
     }
 
     /**
@@ -157,21 +157,21 @@ final class AfterInningsPage {
 
     private static TeamScore teamScore(Team team, MatchResult result, List<Scorecard> scorecards) {
         String scores = scorecards.stream().filter(c -> c.battingTeamName().equals(team.name()))
-                .map(AfterInningsPage::score)
+                .map(card -> score(card, team.players().size() - 1))
                 .collect(Collectors.joining(" & "));
         // A side can win by an innings having batted once, but it has always batted
         return new TeamScore(team.name(), scores, team.equals(result.winner()));
     }
 
     /**
+     * @param wicketsToLose how many the side had: ten, or fewer if it was short of players
      * @return an innings' score as cricket writes it, without the wickets if the side was all out
      */
-    private static String score(Scorecard card) {
+    private static String score(Scorecard card, int wicketsToLose) {
         if (card.forfeited()) {
             return "forfeited";
         }
-        // Ten wickets end an innings, so there's no need to say so
-        String score = card.wickets() == 10 ? Integer.toString(card.runs()) : card.runs() + "/" + card.wickets();
+        String score = card.wickets() == wicketsToLose ? Integer.toString(card.runs()) : card.runs() + "/" + card.wickets();
         return card.declared() ? score + " dec" : score;
     }
 

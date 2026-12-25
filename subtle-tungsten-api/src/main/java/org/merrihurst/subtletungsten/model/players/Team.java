@@ -9,16 +9,26 @@ import java.util.function.UnaryOperator;
 /**
  * Teams are identified by {@code id} alone, so equality ignores the name and players.
  *
+ * @param players      the side in batting order: {@link #FULL} of them, or as few as {@link #FEWEST} for a club that
+ *                     couldn't find any more who were fit and free. A short side has fewer wickets to lose, fewer
+ *                     bowlers to turn to and fewer fielders (see {@link #fielders})
  * @param wicketkeeper who keeps wicket: one of the players able to, or {@code null} if the team has none
  * @param captain      who captains: one of the players, or {@code null} if nobody has been named, when the side plays
  *                     as every side did before captains were, its decisions all by the engine's rules of thumb
  */
 public record Team(List<Player> players, String name, long id, Player wicketkeeper, Player captain) {
+    /** How many a side has, unless its club is short of players. */
+    public static final int FULL = 11;
+
+    /** The fewest a side may play with. A club with fewer concedes the match. */
+    public static final int FEWEST = 8;
+
     /** What {@link #captaincyScore} gives an average captain, whose composure is their batting. */
     public static final int AVERAGE_CAPTAINCY = 2 * CaptaincyAttributes.AVERAGE_RATING;
 
     public Team {
-        Preconditions.checkArgument(players.size() == 11, "Teams have 11 players");
+        Preconditions.checkArgument(players.size() >= FEWEST && players.size() <= FULL,
+                "Teams have %s to %s players, not %s", FEWEST, FULL, players.size());
         if (wicketkeeper != null) {
             int index = players.indexOf(wicketkeeper);
             Preconditions.checkArgument(index >= 0 && players.get(index).wicketkeeper(),
@@ -31,6 +41,13 @@ public record Team(List<Player> players, String name, long id, Player wicketkeep
             Preconditions.checkArgument(index >= 0, "%s isn't in the %s XI to captain it", captain.name(), name);
             captain = players.get(index);
         }
+    }
+
+    /**
+     * @return how many of the side a field places, being all but the bowler and the keeper
+     */
+    public int fielders() {
+        return players.size() - 2;
     }
 
     /**

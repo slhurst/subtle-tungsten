@@ -453,6 +453,9 @@ public class CareerHubController {
             return new ModelAndView(teamSheet(fixtureId));
         }
         try {
+            if (careers.conceded(clientId, fixtureId)) {
+                return new ModelAndView(teamSheet(fixtureId));
+            }
             long matchId = careers.playOwn(clientId, fixtureId);
             return new ModelAndView("redirect:/match?matchId=" + matchId);
         } catch (IllegalStateException | IllegalArgumentException e) {

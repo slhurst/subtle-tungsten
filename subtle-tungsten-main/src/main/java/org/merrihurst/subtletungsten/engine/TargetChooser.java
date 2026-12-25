@@ -213,7 +213,7 @@ public final class TargetChooser {
         if (legSide >= LEG_SIDE_FIELD) {
             return Packed.LEG;
         }
-        return Field.SIZE - legSide >= OFF_SIDE_FIELD ? Packed.OFF : Packed.NEITHER;
+        return field.positions().size() - legSide >= OFF_SIDE_FIELD ? Packed.OFF : Packed.NEITHER;
     }
 
     /**

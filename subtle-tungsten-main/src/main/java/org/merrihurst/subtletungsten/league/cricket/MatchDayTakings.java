@@ -229,7 +229,9 @@ public final class MatchDayTakings implements IncomeSource {
         boolean neutral = fixture.neutralVenue();
         long price = ticketPrice(career, clubs, fixture);
         boolean fourDay = CricketFormats.FOUR_DAY.equals(fixture.format());
-        int daysHeld = fourDay ? Math.max(1, result.daysPlayed()) : 1;
+        // Nobody comes to a match conceded before it began, or travels to it
+        boolean conceded = !ScoreSummary.of(result).conceded().isEmpty();
+        int daysHeld = conceded ? 0 : fourDay ? Math.max(1, result.daysPlayed()) : 1;
         boolean washedOut = result.daysPlayed() == 0;
         int capacity = capacity(clubs, fixture);
         // The weather the fixture is played in, which the forecast the public went on
@@ -262,7 +264,7 @@ public final class MatchDayTakings implements IncomeSource {
                     (int) Math.round((double) crowdTotal / daysHeld), capacity,
                     dayCrowds.size() > 1 ? dayCrowds : List.of()));
         }
-        int travel = fourDay ? daysHeld : 1;
+        int travel = fourDay || conceded ? daysHeld : 1;
         takings.computeIfAbsent(away, _ -> new Takings()).addTravel(travel);
         if (neutral) {
             takings.computeIfAbsent(home, _ -> new Takings()).addTravel(travel);

@@ -30,8 +30,6 @@ public final class PitchInspector {
     /** At or below these totals, a first innings bowled out is a collapse worth looking at. */
     static final int CHEAP_ONE_DAY = 150;
     static final int CHEAP_T20 = 100;
-    /** The wickets that end an innings; a league side always has eleven to bat. */
-    static final int ALL_OUT = 10;
     /** The points a first offence costs. */
     public static final int FOUR_DAY_POINTS = 8;
     public static final int LIMITED_OVERS_POINTS = 2;
@@ -64,6 +62,10 @@ public final class PitchInspector {
     }
 
     static boolean tooQuick(CompetitionFormat format, FixtureResult result) {
+        // A match conceded was over soonest of all, but not because of the pitch
+        if (!ScoreSummary.of(result).conceded().isEmpty()) {
+            return false;
+        }
         if (CricketFormats.FOUR_DAY.equals(format)) {
             boolean won = result.classification().decided();
             return won && result.daysPlayed() <= SHORT_MATCH_DAYS;
@@ -73,6 +75,6 @@ public final class PitchInspector {
         }
         InningsScore first = ScoreSummary.of(result).innings().getFirst();
         int cheap = CricketFormats.T20.equals(format) ? CHEAP_T20 : CHEAP_ONE_DAY;
-        return first.wickets() >= ALL_OUT && first.runs() <= cheap;
+        return first.allOut() && first.runs() <= cheap;
     }
 }

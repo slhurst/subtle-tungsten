@@ -115,11 +115,12 @@ public final class UserCaptain implements Captain {
         InningsPhase phase = innings.phase();
         BowlingStyle style = bowler.bowlingAttributes().style();
         FieldPreset preset = set.preset();
+        int fielders = innings.getBowlingTeam().fielders();
         if (!set.adjusted() && preset.suits(type, phase, style)) {
-            return new FieldSetting(preset.field(phase, style), preset);
+            return new FieldSetting(preset.field(phase, style).thinnedTo(fielders), preset);
         }
         if (FieldRestrictions.check(set.field(), type, phase).isPresent()) {
-            return new FieldSetting(FieldPreset.STANDARD.field(phase, style), FieldPreset.STANDARD);
+            return new FieldSetting(FieldPreset.STANDARD.field(phase, style).thinnedTo(fielders), FieldPreset.STANDARD);
         }
         return set;
     }

@@ -38,13 +38,25 @@
                     <ul class="mb-0">{{#changes}}<li>{{.}}</li>{{/changes}}</ul>
                 </div>
                 {{/anyChanges}}
-                {{#standIn}}<p class="alert alert-warning py-2 small" id="standInKeeper">None of your wicketkeepers can play, so choose somebody to stand in under Keeps. The number there is how well they'd keep: the lower it is, the more byes they let through and the more catches and stumpings they miss. Whoever keeps can't bowl.</p>{{/standIn}}
+                {{^conceded}}{{#standIn}}<p class="alert alert-warning py-2 small" id="standInKeeper">None of your wicketkeepers can play, so choose somebody to stand in under Keeps. The number there is how well they'd keep: the lower it is, the more byes they let through and the more catches and stumpings they miss. Whoever keeps can't bowl.</p>{{/standIn}}{{/conceded}}
+                {{^conceded}}{{#shortHanded}}<p class="alert alert-warning py-2 small" id="shortHanded">{{shortHanded}}</p>{{/shortHanded}}{{/conceded}}
                 {{#warnings}}<p class="alert alert-warning py-2 small" id="sideWarnings">In this side all the same: {{warnings}}.</p>{{/warnings}}
                 {{! The rules of picking, for whoever hasn't picked a side before }}
                 <details class="st-more mb-2" id="pickRules"><summary>How picking works</summary>
-                <p class="small mt-1 mb-0">Choose eleven, in batting order, with a wicketkeeper, a captain and any reserves. A captain's management lifts the rest of the side, their tactics decide how often they make the right call, and how they handle pressure decides whether the job lifts their own game or weighs it down. No more than {{maxOverseas}} overseas players may play. Only players who are fit and free can be picked, unless you can't make a side without them. {{#formatBowlingHeading}}For a {{format}} match look to {{#formatBattingHeading}}{{formatBattingHeading}} batting, {{/formatBattingHeading}}{{formatBowlingHeading}} bowling and each player's {{format}} figures.{{/formatBowlingHeading}}</p>
+                <p class="small mt-1 mb-0">Choose eleven, or everyone who can play if that's fewer, in batting order, with a wicketkeeper, a captain and any reserves. A captain's management lifts the rest of the side, their tactics decide how often they make the right call, and how they handle pressure decides whether the job lifts their own game or weighs it down. No more than {{maxOverseas}} overseas players may play. Only players who are fit and free can be picked, and a club with fewer than eight of them has to concede. {{#formatBowlingHeading}}For a {{format}} match look to {{#formatBattingHeading}}{{formatBattingHeading}} batting, {{/formatBattingHeading}}{{formatBowlingHeading}} bowling and each player's {{format}} figures.{{/formatBowlingHeading}}</p>
                 </details>
-                <form action="/career/squad/pick" method="post" id="pickForm" data-max-overseas="{{maxOverseas}}">
+                {{#conceded}}
+                <div class="alert alert-danger" id="conceded">
+                    <p class="mb-2">{{conceded}}</p>
+                    <form action="/career/squad/pick" method="post">
+                        <input type="hidden" name="fixtureId" value="{{fixtureId}}">
+                        <button type="submit" name="action" value="concede" class="btn btn-primary" id="concede" data-busy="Carrying on…">Carry on without playing</button>
+                        <a class="btn btn-link" href="/career">Back to the hub</a>
+                    </form>
+                </div>
+                {{/conceded}}
+                {{^conceded}}
+                <form action="/career/squad/pick" method="post" id="pickForm" data-max-overseas="{{maxOverseas}}" data-size="{{size}}">
                     <input type="hidden" name="fixtureId" value="{{fixtureId}}">
                     <p class="small fw-semibold" id="sheetSummary" role="status" hidden></p>
                     <div class="table-responsive">
@@ -77,6 +89,7 @@
                         <a class="btn btn-link" href="/career">Back to the hub</a>
                     </div>
                 </form>
+                {{/conceded}}
             </div>
         </section>
     </div>

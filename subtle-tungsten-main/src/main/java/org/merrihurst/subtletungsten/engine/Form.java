@@ -44,13 +44,27 @@ public final class Form {
      * @return the same team, in the same order, with each player's form for a match
      */
     public static Team drawOnto(Team team, RandomGenerator random) {
-        return team.withEach(player -> player.withForm(Math.clamp(player.form() + draw(random), -LIMIT, LIMIT)));
+        Team formed = team.withEach(player -> player.withForm(Math.clamp(player.form() + draw(random), -LIMIT, LIMIT)));
+        drawForThoseMissing(team, random);
+        return formed;
     }
 
     /**
      * @return the same team, in the same order, with each player's form drawn for a match
      */
     public static Team drawFor(Team team, RandomGenerator random) {
-        return team.withEach(player -> player.withForm(draw(random)));
+        Team formed = team.withEach(player -> player.withForm(draw(random)));
+        drawForThoseMissing(team, random);
+        return formed;
+    }
+
+    /**
+     * Draws for the players a short side is without too, so that whatever is drawn after the sides' form, such as a
+     * fixture's weather and pitch, is the same however many of them play.
+     */
+    private static void drawForThoseMissing(Team team, RandomGenerator random) {
+        for (int i = team.players().size(); i < Team.FULL; i++) {
+            draw(random);
+        }
     }
 }

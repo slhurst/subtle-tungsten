@@ -49,23 +49,26 @@ class SquadPickCandidacyTest {
     }
 
     @Test
-    void aPlayerAtWorkCanBePickedOnlyIfTheClubHasToCallOnThem() {
+    void aPlayerAtWorkOrInjuredCantBePicked() {
         LeaguePlayer player = Worlds.founded().market().players().getFirst();
         Selection side = new Selection(List.of(player.id()), List.of(player.id()), player.id());
         Candidate atWork = new Candidate(player, new PlayerCondition(0, 0, 0, 0, 0), false);
-        SquadPickController.Candidacy spared = SquadPickController.candidacy(atWork, side, null, 1, CricketLine.NONE,
+        SquadPickController.Candidacy busy = SquadPickController.candidacy(atWork, side, null, 1, CricketLine.NONE,
                 FOUR_DAY);
-        assertFalse(spared.pickable());
-        assertEquals("At work", spared.why());
-        assertNull(spared.warning());
-        SquadPickController.Candidacy needed = SquadPickController.candidacy(atWork, true, false, side, null, 1,
-                CricketLine.NONE, FOUR_DAY);
-        assertTrue(needed.pickable());
-        assertEquals("At work, but asked to take the time off", needed.warning());
-
+        assertFalse(busy.pickable());
+        assertEquals("At work", busy.why());
+        assertNull(busy.warning());
         Candidate hurt = new Candidate(player, new PlayerCondition(0, 0, 0, 100, 0), true);
-        assertEquals("Injured, but you're short of players", SquadPickController.candidacy(hurt, true, false, side, null, 1,
-                CricketLine.NONE, FOUR_DAY).warning());
+        assertFalse(SquadPickController.candidacy(hurt, side, null, 1, CricketLine.NONE, FOUR_DAY).pickable());
+    }
+
+    @Test
+    void aShortSideIsToldWhatItGoesWithout() {
+        assertNull(SquadPickController.shortHanded(11));
+        assertEquals("Only 9 of your players can play, so you're 2 short: with 8 wickets to lose, 7 fielders besides"
+                + " the bowler and keeper, and fewer bowlers to turn to.", SquadPickController.shortHanded(9));
+        assertEquals("As things stand only 7 of your players can play, and a side needs 8.",
+                SquadPickController.shortHanded(7));
     }
 
     @Test
@@ -78,7 +81,7 @@ class SquadPickCandidacyTest {
                 FOUR_DAY);
         assertFalse(usual.canKeep());
         assertNull(usual.standInKeeping());
-        SquadPickController.Candidacy standIn = SquadPickController.candidacy(candidate, false, true, side, null, 1,
+        SquadPickController.Candidacy standIn = SquadPickController.candidacy(candidate, true, 11, side, null, 1,
                 CricketLine.NONE, FOUR_DAY);
         assertTrue(standIn.canKeep());
         assertFalse(standIn.keeper(), "nobody has been chosen");

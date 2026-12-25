@@ -223,7 +223,7 @@ public final class SquadDesk {
         List<String> changes = new ArrayList<>();
         Optional<Selection> adapted = fromLast(last, computer, roster, fixture, career.sport(), changes);
         Optional<String> refused = adapted.isEmpty() ? Optional.of("too many of your last side can't play")
-                : problem(standingIn(adapted.get(), computer), roster, fixture, career);
+                : problem(withSomebodyIn(adapted.get(), computer), roster, fixture, career);
         if (refused.isPresent()) {
             return new TeamSheet(computer, false, desk.startFrom(), true, List.of(),
                     "Your last side in this format can't play (" + refused.get() + "), so this is the selectors'.");
@@ -234,7 +234,8 @@ public final class SquadDesk {
     /**
      * The side last picked in the fixture's format, with each who can't play now (injured, unable to get away, or
      * gone) replaced in their place by the best the selectors would pick of those who can, and the specialist by the
-     * selectors' specialist. It's only a starting point, which the user may change, so it isn't otherwise checked.
+     * selectors' specialist. When the selectors can't fill a side it's as short as theirs, and when they can, one that
+     * was short is made up. It's only a starting point, which the user may change, so it isn't otherwise checked.
      *
      * @param changes what is changed, in words, added to
      * @return the side, or empty if there aren't enough to make the side up
@@ -245,7 +246,7 @@ public final class SquadDesk {
         Map<Integer, Candidate> byId = roster.stream().collect(Collectors.toMap(c -> c.player().id(), c -> c));
         IntPredicate ready = id -> {
             Candidate candidate = byId.get(id);
-            return candidate != null && (ready(candidate, day) || computer.xi().contains(id));
+            return candidate != null && ready(candidate, day);
         };
         // Those who may come in, best first as the selectors have them: their side, then the rest of their squad
         List<Integer> bench = Stream.concat(computer.xi().stream(), computer.squad().stream()).distinct()
@@ -269,10 +270,23 @@ public final class SquadDesk {
                 }
             }
             if (in == null) {
-                return Optional.empty();
+                if (xi.size() <= computer.xi().size()) {
+                    return Optional.empty();
+                }
+                xi.remove(i--);
+                changes.add(absence(byId.get(out), day) + ", and there's nobody to come in");
+                continue;
             }
             xi.set(i, in);
             changes.add(absence(byId.get(out), day) + ": " + byId.get(in).player().name() + " comes in");
+        }
+        while (xi.size() < computer.xi().size()) {
+            Integer in = next(bench, xi);
+            if (in == null) {
+                return Optional.empty();
+            }
+            xi.add(in);
+            changes.add(byId.get(in).player().name() + " makes up the side");
         }
         Integer captain = last.captainId() != null && xi.contains(last.captainId()) ? last.captainId() : null;
         // The last side's reserves who can still travel, made up to the squad's minimum from the selectors' squad
@@ -289,57 +303,27 @@ public final class SquadDesk {
     }
 
     /**
-     * The selectors' side as the user is shown it. The selectors send for a specialist who's hurt or can't get the time
-     * off sooner than do without, but the user has to manage with those who are ready: so when the specialist is the
-     * only one of the side who isn't, the next best of the others takes their place, and nobody is named to stand in, as
-     * that's for the user to choose. Only a club with too few ready to make a side at all has anyone else called on.
+     * The selectors' side as the user is shown it. When none of the club's specialists can play the selectors would have
+     * somebody stand in, but for the user's side that's the user's to choose, so nobody is named.
      *
      * @param roster the fixture's candidates, as {@link #candidates} finds them
-     * @return the side, whose specialist is {@code null} if the user must choose somebody to stand in
+     * @return the side, whose specialist is {@code null} if the user must choose somebody to stand in. It's short, or
+     * too short to play ({@link LineUp#fewest}), when no more can play
      */
     public static Selection selectorsSide(Career career, Fixture fixture, List<Candidate> roster) {
-        int day = career.sport().structure().startDay(fixture);
         LineUp lineUp = career.sport().lineUp().forSeason(career);
         Selection side = lineUp.select(roster, fixture);
-        Map<Integer, Candidate> ready = roster.stream().filter(c -> ready(c, day))
-                .collect(Collectors.toMap(c -> c.player().id(), c -> c));
-        List<Integer> missing = side.xi().stream().filter(id -> !ready.containsKey(id)).toList();
-        if (side.specialistId() == null || !missing.equals(List.of(side.specialistId()))) {
-            return side;
-        }
-        // The rest of their squad, best first, and then anybody it had no room for
-        List<Integer> bench = Stream.concat(side.squad().stream(), roster.stream().map(c -> c.player().id())).distinct()
-                .filter(id -> ready.containsKey(id) && !side.xi().contains(id)).toList();
-        for (int in : bench) {
-            List<Integer> xi = side.xi().stream().map(id -> id.equals(side.specialistId()) ? in : id).toList();
-            if (lineUp.refusal(new Selection(xi, xi, in), ready).isEmpty()) {
-                List<Integer> squad = Stream.concat(xi.stream(), side.squad().stream()
-                        .filter(id -> !xi.contains(id) && !id.equals(side.specialistId()))).toList();
-                return new Selection(squad, xi, null);
-            }
-        }
-        return side;
-    }
-
-    /**
-     * Those a club can't make a side without though they're hurt or can't get the time off, as it has too few who are
-     * ready. The user may pick them too, or they'd be left with no side they could play.
-     *
-     * @param side the selectors' side, as {@link #selectorsSide} has it
-     * @return their ids, which are none for a club that can make a side of those ready to play
-     */
-    public static Set<Integer> calledOn(Career career, Fixture fixture, List<Candidate> roster, Selection side) {
-        int day = career.sport().structure().startDay(fixture);
-        return roster.stream().filter(c -> !ready(c, day) && side.xi().contains(c.player().id()))
-                .map(c -> c.player().id()).collect(Collectors.toSet());
+        boolean standIn = roster.stream().anyMatch(c -> Integer.valueOf(c.player().id()).equals(side.specialistId())
+                && lineUp.standsIn(c));
+        return standIn ? new Selection(side.squad(), side.xi(), null, side.captainId()) : side;
     }
 
     /**
      * @return a last side as it's judged when the user has still to choose who stands in for the specialist: with
-     * somebody in the place, as whoever they choose will do. Otherwise the side itself
+     * somebody in the place, as anybody in the side may do it. Otherwise the side itself
      */
-    private static Selection standingIn(Selection last, Selection computer) {
-        return last.specialistId() == null && computer.specialistId() == null
+    private static Selection withSomebodyIn(Selection last, Selection computer) {
+        return last.specialistId() == null && computer.specialistId() == null && !last.xi().isEmpty()
                 ? new Selection(last.squad(), last.xi(), last.xi().getFirst(), last.captainId()) : last;
     }
 
@@ -382,7 +366,7 @@ public final class SquadDesk {
 
     /**
      * The user's pick for a fixture, if there is one and it can still be played: everyone in it is on the roster, fit and
-     * free that day or {@linkplain #calledOn called on} all the same, and the sport would field it (cricket's overseas limit, say). A change since it was picked (a
+     * free that day, and the sport would field it (cricket's overseas limit, say). A change since it was picked (a
      * signing, an injury) can spoil it, in which case the computer picks, rather than the match failing.
      */
     public static Optional<Selection> chosen(Career career, Fixture fixture, List<Candidate> roster) {
@@ -408,19 +392,22 @@ public final class SquadDesk {
         LineUp lineUp = sport.lineUp().forSeason(career);
         int day = sport.structure().startDay(fixture);
         Map<Integer, Candidate> byId = roster.stream().collect(Collectors.toMap(c -> c.player().id(), c -> c));
-        if (selection.xi().size() != lineUp.size() || new HashSet<>(selection.xi()).size() != lineUp.size()) {
-            return Optional.of(lineUp.wrongSize());
+        int picked = selection.xi().size();
+        if (picked != lineUp.size() || new HashSet<>(selection.xi()).size() != picked) {
+            // Only a side of fewer is worth asking the selectors about, as most are full. It must be as many as can play
+            int most = lineUp.select(roster, fixture).xi().size();
+            if (most < lineUp.fewest()) {
+                return Optional.of("Only " + most + " of your players can play, and a side needs " + lineUp.fewest());
+            }
+            if (picked != most || new HashSet<>(selection.xi()).size() != picked) {
+                return Optional.of(most == lineUp.size() ? lineUp.wrongSize()
+                        : "You can only field " + most + " players, so pick " + most + " different ones");
+            }
         }
-        // Only worked out for a side with somebody who isn't ready, as most have nobody
-        Set<Integer> calledOn = selection.xi().stream().map(byId::get).allMatch(c -> c == null || ready(c, day))
-                ? Set.of() : calledOn(career, fixture, roster, selectorsSide(career, fixture, roster));
         for (int id : selection.xi()) {
             Candidate candidate = byId.get(id);
             if (candidate == null) {
                 return Optional.of("A player picked has left the club");
-            }
-            if (calledOn.contains(id)) {
-                continue;
             }
             String name = candidate.player().name();
             if (!candidate.condition().restedTo(day).fitOn(day)) {
@@ -430,10 +417,9 @@ public final class SquadDesk {
                 return Optional.of(name + " can't get the time off work");
             }
         }
-        Map<Integer, Candidate> playable = byId.values().stream()
-                .filter(c -> ready(c, day) || calledOn.contains(c.player().id()))
+        Map<Integer, Candidate> ready = byId.values().stream().filter(c -> ready(c, day))
                 .collect(Collectors.toMap(c -> c.player().id(), c -> c));
-        Optional<String> refused = lineUp.refusal(selection, playable);
+        Optional<String> refused = lineUp.refusal(selection, ready);
         if (refused.isPresent()) {
             return refused;
         }
@@ -500,7 +486,7 @@ public final class SquadDesk {
             // A side without its specialist is refused below in the sport's own words
             selection = new Selection(chosen, xi, xi.contains(keeper) ? keeper : null, named);
         } catch (IllegalArgumentException e) {
-            // The captain isn't in the XI, which the selection says
+            // The specialist or captain isn't in the XI, which the selection says
             throw new IllegalArgumentException(e.getMessage(), e);
         }
         problem(selection, roster, fixture, career).ifPresent(why -> {

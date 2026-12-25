@@ -156,7 +156,8 @@ class SquadDeskTest {
         Selection side = DESK.sheet(hurt, fixture).side();
         assertNull(side.specialistId(), "nobody is named for them");
         assertEquals(11, Set.copyOf(side.xi()).size());
-        assertEquals(Set.of(), SquadDesk.calledOn(hurt, fixture, without, side), "everyone in it is ready");
+        assertTrue(without.stream().filter(c -> side.xi().contains(c.player().id()))
+                .allMatch(c -> c.available() && c.condition().fitOn(1)), "everyone in it is ready");
         assertEquals("An XI needs a wicketkeeper", assertThrows(IllegalArgumentException.class,
                 () -> DESK.pick(hurt, fixture.id(), side.xi(), Set.of(), 0)).getMessage(), "so they have to choose");
 
@@ -186,24 +187,63 @@ class SquadDeskTest {
         assertFalse(before.wicketkeeper(), "they're no keeper to the career");
     }
 
-    @Test
-    void aClubShortOfPlayersCallsOnThoseAtWork() {
-        List<Candidate> all = DESK.candidates(career, fixture);
-        // Ten who are free, and everyone else at work
-        List<Integer> free = DESK.suggest(career, fixture).xi().subList(0, 10);
-        List<Candidate> roster = all.stream().map(c -> new Candidate(c.player(), c.condition(),
+    /**
+     * @return the club's candidates with only so many of the selectors' side free, its keeper among them
+     */
+    private List<Candidate> onlyFree(int count) {
+        Selection full = DESK.suggest(career, fixture);
+        List<Integer> free = java.util.stream.Stream.concat(java.util.stream.Stream.of(full.specialistId()),
+                full.xi().stream()).distinct().limit(count).toList();
+        return DESK.candidates(career, fixture).stream().map(c -> new Candidate(c.player(), c.condition(),
                 free.contains(c.player().id()))).toList();
-        Selection side = SquadDesk.selectorsSide(career, fixture, roster);
-        assertFalse(SquadDesk.calledOn(career, fixture, roster, side).isEmpty());
-        assertTrue(SquadDesk.chosen(withPick(side), fixture, roster).isPresent(), "the side shown can be played");
+    }
 
-        // Anybody at work whom the side can be made without can't be picked
-        int batter = free.stream().filter(id -> !id.equals(DESK.suggest(career, fixture).specialistId())).findFirst()
-                .orElseThrow();
-        List<Candidate> busy = all.stream()
-                .map(c -> c.player().id() == batter ? new Candidate(c.player(), c.condition(), false) : c).toList();
-        assertTrue(DESK.lapsed(withPick(DESK.suggest(career, fixture)), fixture, busy).orElseThrow()
+    @Test
+    void aClubShortOfPlayersPlaysWithThoseItHas() {
+        List<Candidate> roster = onlyFree(9);
+        Selection side = SquadDesk.selectorsSide(career, fixture, roster);
+        assertEquals(9, side.xi().size());
+        assertTrue(SquadDesk.chosen(withPick(side), fixture, roster).isPresent());
+
+        // Everyone who can play must, and nobody who can't may
+        Integer keeper = side.specialistId();
+        List<Integer> eight = side.xi().stream().filter(id -> !id.equals(side.xi().stream()
+                .filter(other -> !other.equals(keeper)).findFirst().orElseThrow())).toList();
+        assertEquals("You can only field 9 players, so pick 9 different ones",
+                DESK.lapsed(withPick(new Selection(eight, eight, keeper)), fixture, roster).orElseThrow());
+        assertTrue(DESK.lapsed(withPick(DESK.suggest(career, fixture)), fixture, roster).orElseThrow()
                 .contains("can't get the time off work"));
+    }
+
+    @Test
+    void aSideOfFewerThanEightCantBePicked() {
+        List<Candidate> roster = onlyFree(7);
+        Selection side = SquadDesk.selectorsSide(career, fixture, roster);
+        assertEquals(7, side.xi().size());
+        assertEquals("Only 7 of your players can play, and a side needs 8",
+                DESK.lapsed(withPick(side), fixture, roster).orElseThrow());
+    }
+
+    @Test
+    void theLastSideShrinksAndGrowsWithWhoCanPlay() {
+        List<Candidate> nine = onlyFree(9);
+        Selection full = DESK.suggest(career, fixture);
+        Selection few = SquadDesk.selectorsSide(career, fixture, nine);
+        Career fromFull = fromLastSide(full);
+        SquadDesk.TeamSheet shrunk = DESK.sheet(fromFull, fixture, nine);
+        assertNull(shrunk.note());
+        assertEquals(Set.copyOf(few.xi()), Set.copyOf(shrunk.side().xi()));
+        assertEquals(2, shrunk.changes().stream().filter(c -> c.contains("nobody to come in")).count());
+
+        SquadDesk.TeamSheet grown = DESK.sheet(fromLastSide(few), fixture, DESK.candidates(career, fixture));
+        assertNull(grown.note());
+        assertEquals(11, Set.copyOf(grown.side().xi()).size());
+        assertEquals(2, grown.changes().stream().filter(c -> c.endsWith("makes up the side")).count());
+    }
+
+    private Career fromLastSide(Selection last) {
+        Desk desk = withPick(last).squads().desk().afterPlaying(List.of(fixture)).withStartFrom(Desk.Start.LAST_SIDE);
+        return career.withSquads(career.squads().withDesk(desk));
     }
 
     @Test
