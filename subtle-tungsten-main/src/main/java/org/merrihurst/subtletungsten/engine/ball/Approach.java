@@ -36,10 +36,11 @@ record Approach(double wicketFactor, double scoringFactor, double boundaryFactor
      */
     static final int MOST_POWER_POINTS = 40;
 
-    // The field in each phase of a limited-overs innings (see inPhase): 15% fewer wickets in the powerplay, all of them
-    // catches, with 5% more balls scored off and 30% more of those in boundaries; in the middle overs 2% fewer scored
-    // off and 10% fewer boundaries; and in the death overs 65% more wickets, all catches too. They were tuned so each
-    // format's averages stay in range (see CalibrationReport).
+    // The field in each phase of a limited-overs innings (see inPhase). The wicket factor only ever adds or takes away
+    // catches, so the other dismissals are as likely in every phase: the powerplay takes away catches worth 15% of all
+    // wickets, with 5% more balls scored off and 30% more of those in boundaries; the middle overs have 2% fewer
+    // scored off and 10% fewer boundaries; and the death overs add catches worth 65% of all wickets. They were tuned
+    // so each format's averages stay in range (see CalibrationReport).
     // The powerplay once had 10% more wickets and the death overs no more than the middle. A T20 then lost a wicket
     // every 11 balls of its powerplay and every 18 at the death, the reverse of the real game, so its cheapest runs
     // came last: a side that won a chase early never batted through them, and runs per wicket batting second were
