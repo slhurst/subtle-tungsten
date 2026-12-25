@@ -433,7 +433,7 @@ class FixtureResultOfMatchTest {
         assertEquals("Kent 7", side.team().wicketkeeper().name());
         assertThrows(IllegalArgumentException.class, () -> new FixtureSide(1, "Kent", side.xi(), 100));
         assertThrows(IllegalArgumentException.class,
-                () -> new FixtureSide(1, "Kent", side.xi().subList(0, 10), null));
+                () -> new FixtureSide(1, "Kent", side.xi().subList(0, 7), null));
     }
 
     @Test

@@ -155,12 +155,12 @@ public final class RandomMatch {
         Team side = innings.getBowlingTeam();
         List<Player> eligible = side.players().stream()
                 .filter(p -> !p.equals(previous) && !p.equals(side.wicketkeeper())
-                        && !innings.hasBowledOutAllowance(p) && !innings.getUnfit().contains(p))
+                        && !innings.hasBowledOutAllowance(p) && !innings.isTooHurtToBowl(p))
                 .toList();
         Player bowler = any(eligible);
         if (random.nextInt(20) == 0) {
             innings.setField(new FieldSetting(FieldPreset.STANDARD.field(innings.phase(),
-                    bowler.bowlingAttributes().style()), FieldPreset.STANDARD, false));
+                    bowler.bowlingAttributes().style()).thinnedTo(side.fielders()), FieldPreset.STANDARD, false));
         }
         if (random.nextInt(50) == 0 && innings.getField().isPresent()) {
             innings.keepField(bowler, innings.getField().get());
@@ -198,8 +198,10 @@ public final class RandomMatch {
         MatchType type = any(List.of(MatchType.TEST, MatchType.FOUR_DAY, MatchType.FIFTY_OVER,
                 MatchType.TWENTY_OVER, MatchType.T10, MatchType.HUNDRED,
                 MatchType.limitedOvers(random.nextInt(MatchType.FEWEST_SET_OVERS, MatchType.MOST_SET_OVERS + 1))));
-        Team home = team("H", 1);
-        Team away = team("A", 2);
+        // Some sides are short of players, drawn apart so that every seed's match is otherwise as it was
+        SplittableRandom sizes = new SplittableRandom(seed ^ 0x5110127L);
+        Team home = team("H", 1, size(sizes));
+        Team away = team("A", 2, size(sizes));
         Reserves reserves = new Reserves(Map.of(home.id(), reserves("HR"), away.id(), reserves("AR")));
         List<Stoppage> stoppages = new ArrayList<>();
         if (random.nextInt(3) == 0) {
@@ -220,8 +222,12 @@ public final class RandomMatch {
                 PitchSurface.NEUTRAL, MatchFitness.NONE, MatchGround.NEUTRAL, Category.MEN, reserves);
     }
 
-    private static Team team(String name, long id) {
-        List<Player> players = IntStream.rangeClosed(1, 11)
+    private static int size(SplittableRandom sizes) {
+        return sizes.nextInt(4) == 0 ? sizes.nextInt(Team.FEWEST, Team.FULL) : Team.FULL;
+    }
+
+    private static Team team(String name, long id, int size) {
+        List<Player> players = IntStream.rangeClosed(1, size)
                 .mapToObj(i -> Players.named(name + i).keeper(i == 7).build())
                 .toList();
         return new Team(players, name, id, players.get(6));

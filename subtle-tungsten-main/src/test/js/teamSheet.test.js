@@ -18,9 +18,16 @@ function side() {
 describe("the team sheet's summary", () => {
     test("a full side with a keeper and a captain has nothing to fix", () => {
         const summary = plain(sheet.summariseSheet(side(), 2));
-        assert.deepEqual(summary, { batters: 11, duplicates: [], keeper: "P1", captain: "P2", overseas: 0,
+        assert.deepEqual(summary, { size: 11, batters: 11, duplicates: [], keeper: "P1", captain: "P2", overseas: 0,
             problems: [] });
         assert.equal(sheet.describeSheet(summary, 2), "XI: 11 of 11 · Keeper: P1 · Captain: P2 · Overseas: 0 of 2.");
+    });
+
+    test("a club short of players fills as many places as it has players", () => {
+        const summary = plain(sheet.summariseSheet(side().slice(0, 9), 2, 9));
+        assert.deepEqual(summary.problems, []);
+        assert.match(sheet.describeSheet(summary, 2), /^XI: 9 of 9 /);
+        assert.deepEqual(plain(sheet.summariseSheet(side(), 2, 9)).problems.length > 0, true);
     });
 
     test("two at one place are both marked, and the side is a batter short", () => {

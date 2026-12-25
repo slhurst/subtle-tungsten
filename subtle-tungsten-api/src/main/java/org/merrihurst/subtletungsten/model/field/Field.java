@@ -1,25 +1,66 @@
 package org.merrihurst.subtletungsten.model.field;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Predicate;
 
 /**
- * Where the nine fielders other than the bowler and keeper stand. Two fields with the same positions are equal, in
- * whatever order they were given, because who stands where isn't part of the field. A field may break the fielding
- * restrictions, which depend on the format and phase; {@link FieldRestrictions#check} says whether it does.
+ * Where the fielders other than the bowler and keeper stand: nine of them, or fewer for a side short of players. Two
+ * fields with the same positions are equal, in whatever order they were given, because who stands where isn't part of
+ * the field. A field may break the fielding restrictions, which depend on the format and phase; {@link
+ * FieldRestrictions#check} says whether it does.
  *
- * @param positions nine different positions, kept in the order {@link Position} declares them
+ * @param positions from {@link #FEWEST} to {@link #SIZE} different positions, kept in the order {@link Position}
+ *                  declares them
  */
 public record Field(List<Position> positions) {
 
-    /** How many fielders a field places. */
+    /** How many fielders a full side's field places. */
     public static final int SIZE = 9;
+
+    /** How many the smallest side that may play ({@code Team.FEWEST}) places, being all but its bowler and keeper. */
+    public static final int FEWEST = 6;
+
+    /**
+     * Who a captain short of fielders does without, the first of them first: the catchers beyond the first slip, then
+     * those who double up in the ring or the deep with somebody nearby, and last those no field is without. So a short
+     * side gives up catches before it leaves a side of the ground open, but it soon has to do that too.
+     */
+    private static final List<Position> SPARED = List.of(
+            // The catchers beyond the first slip
+            Position.FOURTH_SLIP, Position.THIRD_SLIP, Position.LEG_SLIP, Position.LEG_GULLY, Position.SILLY_MID_ON,
+            Position.SILLY_MID_OFF, Position.SILLY_POINT, Position.SHORT_LEG, Position.GULLY, Position.SECOND_SLIP,
+            // Those with somebody nearby
+            Position.COVER_POINT, Position.EXTRA_COVER, Position.SHORT_THIRD_MAN, Position.SQUARE_LEG,
+            Position.SHORT_FINE_LEG, Position.DEEP_POINT, Position.DEEP_THIRD_MAN, Position.COW_CORNER,
+            Position.LONG_OFF, Position.POINT, Position.DEEP_SQUARE_LEG,
+            // Those a field is seldom without
+            Position.FIRST_SLIP, Position.MID_ON, Position.LONG_LEG, Position.DEEP_COVER, Position.LONG_ON,
+            Position.MIDWICKET, Position.MID_OFF, Position.DEEP_MIDWICKET, Position.COVER);
+
+    /** Each position's place in {@link #SPARED}, worked out once, as a short side's captain asks before every over. */
+    private static final Map<Position, Integer> KEPT = new EnumMap<>(Position.class);
+
+    static {
+        for (Position position : Position.values()) {
+            int place = SPARED.indexOf(position);
+            if (place < 0) {
+                throw new IllegalStateException("Nothing says how readily a short side spares " + position);
+            }
+            KEPT.put(position, place);
+        }
+    }
 
     public Field {
         positions = positions.stream().sorted().toList();
-        if (positions.size() != SIZE || positions.stream().distinct().count() != SIZE) {
-            throw new IllegalArgumentException("A field needs " + SIZE + " different positions: " + positions);
+        if (positions.size() < FEWEST || positions.size() > SIZE
+                || positions.stream().distinct().count() != positions.size()) {
+            throw new IllegalArgumentException("A field needs " + FEWEST + " to " + SIZE + " different positions: "
+                    + positions);
         }
     }
 
@@ -71,6 +112,22 @@ public record Field(List<Position> positions) {
             }
         }
         return count;
+    }
+
+    /**
+     * The field as a side with only so many fielders sets it, leaving out whom it can best do without. Taking fielders
+     * away never breaks a restriction, as each is a limit on how many stand somewhere.
+     *
+     * @param fielders how many the side has to place
+     * @return this field if it has no more than that
+     */
+    public Field thinnedTo(int fielders) {
+        if (positions.size() <= fielders) {
+            return this;
+        }
+        List<Position> kept = new ArrayList<>(positions);
+        kept.sort(Comparator.comparing(KEPT::get).reversed());
+        return new Field(kept.subList(0, fielders));
     }
 
     /**

@@ -244,7 +244,7 @@ final class Scoring {
                 innings.isDeclared(), batters, bowlers, partnerships.stands().stream()
                 .map(s -> new InningsScore.Partnership(s.wicket(), s.runs(), idOf(s.first(), players),
                         s.first().name(), idOf(s.second(), players), s.second().name(), s.unbroken()))
-                .toList(), dismissals);
+                .toList(), dismissals, innings.isAllOut());
     }
 
     private static int idOf(Player player, Map<String, LeaguePlayer> players) {

@@ -272,7 +272,8 @@ public final class BasedOnPreviousSpellBowlerChooser {
         // If nobody is rested, whoever is expected to bowl best, tiredness and all, comes on. Late in a
         // limited-overs innings everyone fresh may have bowled out, so fall back to whoever is left, even if they've
         // just come off. As the list is best first, that brings on part-timers in order of rating. Someone is always
-        // left: ten non-keepers allowed a fifth of the overs each could bowl twice as many as there are
+        // left: even the seven non-keepers of the shortest side, allowed a fifth of the overs each, could bowl more
+        // than there are, though it may take one who's hurt
         Player bestNotJustOff = null;
         for (Player player : available) {
             if (player.equals(lastBowlerThisEnd) || player.equals(lastButOneBowlerThisEnd)) {

@@ -19,6 +19,7 @@ import org.merrihurst.subtletungsten.model.players.Players;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -45,6 +46,46 @@ class SquadPickCandidacyTest {
         assertTrue(candidacy.styleInFull().startsWith(Cricketer.player(player).battingAttributes().hand().description() + ", "),
                 candidacy.styleInFull());
         assertTrue(candidacy.style().matches("[LR]HB, [A-Z]{1,3}"), candidacy.style());
+    }
+
+    @Test
+    void aPlayerAtWorkOrInjuredCantBePicked() {
+        LeaguePlayer player = Worlds.founded().market().players().getFirst();
+        Selection side = new Selection(List.of(player.id()), List.of(player.id()), player.id());
+        Candidate atWork = new Candidate(player, new PlayerCondition(0, 0, 0, 0, 0), false);
+        SquadPickController.Candidacy busy = SquadPickController.candidacy(atWork, side, null, 1, CricketLine.NONE,
+                FOUR_DAY);
+        assertFalse(busy.pickable());
+        assertEquals("At work", busy.why());
+        assertNull(busy.warning());
+        Candidate hurt = new Candidate(player, new PlayerCondition(0, 0, 0, 100, 0), true);
+        assertFalse(SquadPickController.candidacy(hurt, side, null, 1, CricketLine.NONE, FOUR_DAY).pickable());
+    }
+
+    @Test
+    void aShortSideIsToldWhatItGoesWithout() {
+        assertNull(SquadPickController.shortHanded(11));
+        assertEquals("Only 9 of your players can play, so you're 2 short: with 8 wickets to lose, 7 fielders besides"
+                + " the bowler and keeper, and fewer bowlers to turn to.", SquadPickController.shortHanded(9));
+        assertEquals("As things stand only 7 of your players can play, and a side needs 8.",
+                SquadPickController.shortHanded(7));
+    }
+
+    @Test
+    void anybodyMayKeepWhenNoKeeperCan() {
+        LeaguePlayer player = Worlds.founded().market().players().stream()
+                .filter(p -> !Cricketer.player(p).wicketkeeper()).findFirst().orElseThrow();
+        Selection side = new Selection(List.of(player.id()), List.of(player.id()), null);
+        Candidate candidate = new Candidate(player, new PlayerCondition(0, 0, 0, 0, 0), true);
+        SquadPickController.Candidacy usual = SquadPickController.candidacy(candidate, side, null, 1, CricketLine.NONE,
+                FOUR_DAY);
+        assertFalse(usual.canKeep());
+        assertNull(usual.standInKeeping());
+        SquadPickController.Candidacy standIn = SquadPickController.candidacy(candidate, true, 11, side, null, 1,
+                CricketLine.NONE, FOUR_DAY);
+        assertTrue(standIn.canKeep());
+        assertFalse(standIn.keeper(), "nobody has been chosen");
+        assertEquals(Cricketer.player(player).fielding().standInKeeping(), standIn.standInKeeping());
     }
 
     @Test

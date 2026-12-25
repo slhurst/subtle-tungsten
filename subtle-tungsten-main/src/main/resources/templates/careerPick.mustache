@@ -38,12 +38,25 @@
                     <ul class="mb-0">{{#changes}}<li>{{.}}</li>{{/changes}}</ul>
                 </div>
                 {{/anyChanges}}
-                {{#warnings}}<p class="alert alert-warning py-2 small" id="sideWarnings">In this side but worn or at risk: {{warnings}}.</p>{{/warnings}}
+                {{^conceded}}{{#standIn}}<p class="alert alert-warning py-2 small" id="standInKeeper">None of your wicketkeepers can play, so choose somebody to stand in under Keeps. The number there is how well they'd keep: the lower it is, the more byes they let through and the more catches and stumpings they miss. Whoever keeps can't bowl.</p>{{/standIn}}{{/conceded}}
+                {{^conceded}}{{#shortHanded}}<p class="alert alert-warning py-2 small" id="shortHanded">{{shortHanded}}</p>{{/shortHanded}}{{/conceded}}
+                {{#warnings}}<p class="alert alert-warning py-2 small" id="sideWarnings">In this side all the same: {{warnings}}.</p>{{/warnings}}
                 {{! The rules of picking, for whoever hasn't picked a side before }}
                 <details class="st-more mb-2" id="pickRules"><summary>How picking works</summary>
-                <p class="small mt-1 mb-0">Choose eleven, in batting order, with a wicketkeeper, a captain and any reserves. A captain's management lifts the rest of the side, their tactics decide how often they make the right call, and how they handle pressure decides whether the job lifts their own game or weighs it down. No more than {{maxOverseas}} overseas players may play. Only players who are fit and free can be picked. {{#formatBowlingHeading}}For a {{format}} match look to {{#formatBattingHeading}}{{formatBattingHeading}} batting, {{/formatBattingHeading}}{{formatBowlingHeading}} bowling and each player's {{format}} figures.{{/formatBowlingHeading}}</p>
+                <p class="small mt-1 mb-0">Choose eleven, or everyone who can play if that's fewer, in batting order, with a wicketkeeper, a captain and any reserves. A captain's management lifts the rest of the side, their tactics decide how often they make the right call, and how they handle pressure decides whether the job lifts their own game or weighs it down. No more than {{maxOverseas}} overseas players may play. Only players who are fit and free can be picked, and a club with fewer than eight of them has to concede. {{#formatBowlingHeading}}For a {{format}} match look to {{#formatBattingHeading}}{{formatBattingHeading}} batting, {{/formatBattingHeading}}{{formatBowlingHeading}} bowling and each player's {{format}} figures.{{/formatBowlingHeading}}</p>
                 </details>
-                <form action="/career/squad/pick" method="post" id="pickForm" data-max-overseas="{{maxOverseas}}">
+                {{#conceded}}
+                <div class="alert alert-danger" id="conceded">
+                    <p class="mb-2">{{conceded}}</p>
+                    <form action="/career/squad/pick" method="post">
+                        <input type="hidden" name="fixtureId" value="{{fixtureId}}">
+                        <button type="submit" name="action" value="concede" class="btn btn-primary" id="concede" data-busy="Carrying on…">Carry on without playing</button>
+                        <a class="btn btn-link" href="/career">Back to the hub</a>
+                    </form>
+                </div>
+                {{/conceded}}
+                {{^conceded}}
+                <form action="/career/squad/pick" method="post" id="pickForm" data-max-overseas="{{maxOverseas}}" data-size="{{size}}">
                     <input type="hidden" name="fixtureId" value="{{fixtureId}}">
                     <p class="small fw-semibold" id="sheetSummary" role="status" hidden></p>
                     <div class="table-responsive">
@@ -57,7 +70,7 @@
                             <tr data-player="{{id}}" data-name="{{name}}" data-overseas="{{overseas}}"{{^pickable}} class="text-body-secondary"{{/pickable}}>
                                 <td class="st-wrap"><span class="text-nowrap">{{name}}{{#overseas}} <span class="badge text-bg-secondary" title="Overseas">O</span>{{/overseas}}{{#warning}} <span class="badge text-bg-warning" title="{{warning}}">!</span>{{/warning}}</span> <abbr class="small text-body-secondary" title="{{styleInFull}}">{{style}}</abbr></td>
                                 <td class="text-nowrap">{{#pickable}}<select class="form-select form-select-sm st-place" name="slot_{{id}}" aria-label="Place for {{name}}">{{#slots}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/slots}}</select>{{/pickable}}{{^pickable}}{{why}}{{/pickable}}</td>
-                                <td class="text-center st-mark">{{#canKeep}}{{#pickable}}<input class="form-check-input" type="radio" name="keeper" value="{{id}}"{{#keeper}} checked{{/keeper}} aria-label="{{name}} keeps wicket">{{/pickable}}{{/canKeep}}</td>
+                                <td class="text-center st-mark">{{#canKeep}}{{#pickable}}<input class="form-check-input" type="radio" name="keeper" value="{{id}}"{{#keeper}} checked{{/keeper}} aria-label="{{name}} keeps wicket">{{#standInKeeping}} <span class="small text-body-secondary" title="How well they'd keep wicket, standing in">{{standInKeeping}}</span>{{/standInKeeping}}{{/pickable}}{{/canKeep}}</td>
                                 <td class="text-end st-mark st-captain"><span class="small text-body-secondary" title="{{captaincyInFull}}">{{captaincy}}</span> {{#pickable}}<input class="form-check-input" type="radio" name="captain" value="{{id}}"{{#captain}} checked{{/captain}} aria-label="{{name}} captains">{{/pickable}}{{^pickable}}<span class="st-no-mark"></span>{{/pickable}}</td>
                                 <td>{{role}}{{#prefers}} <span class="small text-body-secondary" title="{{prefersInFull}}">· {{prefers}}</span>{{/prefers}}</td><td class="text-end">{{age}}</td><td class="text-end">{{ability}}</td><td class="text-end">{{batting}}</td>{{#formatBattingHeading}}<td class="text-end">{{formatBatting}}</td>{{/formatBattingHeading}}<td class="text-end">{{bowling}}</td><td class="text-end">{{formatBowling}}</td><td class="text-end">{{form}}</td><td data-v="{{tiredness}}">{{tiredness}}</td><td data-v="{{risk}}">{{risk}}</td>
                                 <td class="text-end">{{appearances}}</td><td class="text-end text-nowrap">{{runs}}</td><td class="text-end text-nowrap">{{wickets}}</td>
@@ -76,6 +89,7 @@
                         <a class="btn btn-link" href="/career">Back to the hub</a>
                     </div>
                 </form>
+                {{/conceded}}
             </div>
         </section>
     </div>

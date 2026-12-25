@@ -154,7 +154,7 @@ public final class RivalryHeat {
         int winner = result.classification().winner().getAsInt();
         InningsScore last = card.innings().getLast();
         if (last.clubId() == winner) {
-            return last.wickets() >= 10 - CLOSE_WICKETS;
+            return last.allOut() || last.wickets() >= 10 - CLOSE_WICKETS;
         }
         int margin = Math.abs(card.home().runs() - card.away().runs());
         return margin <= (CricketFormats.FOUR_DAY.equals(fixture.format()) ? CLOSE_FOUR_DAY_RUNS : CLOSE_RUNS);

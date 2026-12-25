@@ -1003,7 +1003,7 @@ public class Innings {
     public Field fieldFor(PartOver current) {
         BowlingStyle style = current.bowler().bowlingAttributes().style();
         return fieldAt(ballsBowled(current)).map(FieldSetting::field)
-                .orElseGet(() -> FieldPreset.STANDARD.field(phase(), style));
+                .orElseGet(() -> FieldPreset.STANDARD.field(phase(), style).thinnedTo(bowlingTeam.fielders()));
     }
 
     public ImmutableList<FieldChange> getFieldChanges() {
@@ -1156,6 +1156,19 @@ public class Innings {
      */
     public Set<Player> getUnfit() {
         return Set.copyOf(unfit);
+    }
+
+    /**
+     * A bowler who is hurt bowls no more, unless nobody who is fit may bowl the next over, as the match couldn't go on
+     * otherwise. It takes a short side to come to that: a full one has bowlers to spare.
+     *
+     * @return whether the player is hurt and there's somebody fit to bowl instead
+     */
+    public boolean isTooHurtToBowl(Player bowler) {
+        Player last = overs.isEmpty() ? null : overs.getLast().bowler();
+        return unfit.contains(bowler) && bowlingTeam.players().stream()
+                .anyMatch(player -> !unfit.contains(player) && !player.equals(last)
+                        && !player.equals(bowlingTeam.wicketkeeper()) && !hasBowledOutAllowance(player));
     }
 
     /**

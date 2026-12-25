@@ -4,8 +4,9 @@
 
 // Each row as the sheet has it: the player's name, the place chosen for them ("" for none, "R" for a reserve, or a
 // batting place), whether they're overseas, and whether they're chosen to keep wicket or to captain
-function summariseSheet(rows, maxOverseas) {
-    var XI = 11;
+// size is how many the side has: eleven, or as many as can play
+function summariseSheet(rows, maxOverseas, size) {
+    var XI = size || 11;
     var inSide = rows.filter(function (row) {
         return /^\d+$/.test(row.place);
     });
@@ -44,6 +45,7 @@ function summariseSheet(rows, maxOverseas) {
         problems.push(overseas + " overseas players, more than " + maxOverseas);
     }
     return {
+        size: XI,
         batters: inSide.length,
         duplicates: duplicates,
         keeper: keeper && inSide.indexOf(keeper) >= 0 ? keeper.name : null,
@@ -55,7 +57,7 @@ function summariseSheet(rows, maxOverseas) {
 
 // The summary in words
 function describeSheet(summary, maxOverseas) {
-    var said = "XI: " + summary.batters + " of 11 · Keeper: " + (summary.keeper || "none")
+    var said = "XI: " + summary.batters + " of " + summary.size + " · Keeper: " + (summary.keeper || "none")
         + " · Captain: " + (summary.captain || "the selectors' choice") + " · Overseas: " + summary.overseas
         + " of " + maxOverseas;
     return summary.problems.length ? said + ". To fix: " + summary.problems.join("; ") + "." : said + ".";
@@ -64,6 +66,7 @@ function describeSheet(summary, maxOverseas) {
 function watchTeamSheet(form) {
     var summaryLine = document.getElementById("sheetSummary");
     var maxOverseas = Number(form.getAttribute("data-max-overseas"));
+    var size = Number(form.getAttribute("data-size"));
 
     function rows() {
         return Array.prototype.map.call(form.querySelectorAll("tr[data-player]"), function (tr) {
@@ -84,7 +87,7 @@ function watchTeamSheet(form) {
 
     function update() {
         var all = rows();
-        var summary = summariseSheet(all, maxOverseas);
+        var summary = summariseSheet(all, maxOverseas, size);
         all.forEach(function (row) {
             if (row.select) {
                 row.select.classList.toggle("is-invalid", summary.duplicates.indexOf(Number(row.place)) >= 0);

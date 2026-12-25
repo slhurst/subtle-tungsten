@@ -41,7 +41,8 @@ final class FieldViews {
         return innings.fieldAt(ball).orElseGet(() -> {
             InningsPhase phase = InningsPhase.of(innings.getMatchType(), innings.getMaxOvers(), over);
             BowlingStyle style = bowler.bowlingAttributes().style();
-            return new FieldSetting(FieldPreset.STANDARD.field(phase, style), FieldPreset.STANDARD);
+            return new FieldSetting(FieldPreset.STANDARD.field(phase, style)
+                    .thinnedTo(innings.getBowlingTeam().fielders()), FieldPreset.STANDARD);
         });
     }
 
@@ -53,7 +54,8 @@ final class FieldViews {
         Optional<FieldSetting> set = innings.getPartOver() == null
                 ? UserCaptain.fieldToStartAnOver(innings, bowler) : innings.getField();
         return set.orElseGet(() -> new FieldSetting(
-                FieldPreset.STANDARD.field(innings.phase(), bowler.bowlingAttributes().style()), FieldPreset.STANDARD));
+                FieldPreset.STANDARD.field(innings.phase(), bowler.bowlingAttributes().style())
+                        .thinnedTo(innings.getBowlingTeam().fielders()), FieldPreset.STANDARD));
     }
 
     /**

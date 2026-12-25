@@ -2,7 +2,8 @@
 
 ## Overview
 
-The bowling side sets a field: nine fielders (the bowler and keeper are fixed) on named positions. The user can pick a
+The bowling side sets a field: nine fielders (the bowler and keeper are fixed) on named positions, or as few as six for
+a side short of players. The user can pick a
 preset with one click, as they set batting aggression, or move single fielders on a picture of the ground. The
 computer's captain chooses fields from the situation. The field changes the odds of each ball, who takes a catch, and
 where the ball goes on the page, and the commentary names the fielder's position.
@@ -37,7 +38,9 @@ are, not a fault in the odds.
   mid-on, midwicket, square leg, fine leg (short and long), third man (short and deep), deep point, deep cover, long
   off, long on, deep midwicket, deep square leg, cow corner. Each knows which of `ShotDirection`'s zones it covers.
   A position also has a label for the page and the commentary ("second slip", "deep square leg").
-- `Field(List<Position>)`: nine positions, no two the same. `Field.mirrored()` isn't needed, as positions are already
+- `Field(List<Position>)`: nine positions, no two the same, or as few as six for a side of eight. `Field.thinnedTo` is any
+  field as a short side sets it: extra catchers go first, then those who double up. It's still judged against the full
+  standard field, so the gaps cost the side runs and catches. `Field.mirrored()` isn't needed, as positions are already
   relative to the batter.
 - `FieldPreset`: a named `Field` with a short description, as `InningsPhase` has. Presets (pace / spin variants where
   it matters):

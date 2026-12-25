@@ -81,7 +81,7 @@ final class BowlerOptions {
     }
 
     private static String unavailable(Innings innings, Player bowler, Player lastBowler) {
-        if (innings.getUnfit().contains(bowler)) {
+        if (innings.isTooHurtToBowl(bowler)) {
             return "Injured";
         }
         if (innings.isBarred(bowler)) {

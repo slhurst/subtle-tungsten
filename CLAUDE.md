@@ -150,6 +150,10 @@ ball calculator profiles.
   (`recordToasts.js`); the hub shows the club's broken records once (`BrokenRecords`, `recordsBroken.js`). The best few of each season,
   side, fixture and competition are kept as they're played in `league.cricket.records.Bests` (another slot), and a
   season's are copied into its review as it ends. `docs/record-books.md` has the design.
+- Nobody injured or at work is ever picked. A club with fewer than eleven who can play fields eight to ten (`Team.FEWEST`),
+  so ask a side's size (`Innings.getWicketsToLose`, `Team.fielders`) and never assume eleven, and one with fewer concedes
+  (`league.cricket.ConcededMatch`, docked by `WeeklyConcededMatches`), whose result has no innings or performances.
+  `docs/league.md` ("Short of players") has the design.
 - `docs/league.md` plans an alternate-history county pyramid: divisions, promotion and relegation, an open cup,
   finances, transfers and a manager's career. Its shared records are in `career.model`. The clubs are static data
   (`clubs.sql`, `ClubRepository`, which the career sees only as a `career.world.ClubDirectory`), whose ids must never change, and `career.world` generates a career's players and

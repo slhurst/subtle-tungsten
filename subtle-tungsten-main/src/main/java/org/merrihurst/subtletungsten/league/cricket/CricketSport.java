@@ -47,7 +47,8 @@ public class CricketSport {
             List.of(Groundstaff.EXTENSION, RecordBook.EXTENSION, Matchups.EXTENSION, Feats.EXTENSION,
                     Bests.EXTENSION, Splits.EXTENSION, Rulebook.EXTENSION, SecondElevens.EXTENSION,
                     DayNightRounds.EXTENSION),
-            List.of(new WeeklyPitches(), new WeeklyOverRates(), new ResultsNews(), new SecondElevenWeek()),
+            List.of(new WeeklyPitches(), new WeeklyOverRates(), new WeeklyConcededMatches(), new ResultsNews(),
+                    new SecondElevenWeek()),
             CricketHonours.INSTANCE,
             List.of(Chronicle.INSTANCE, Groundskeepers.INSTANCE, RuleMaking.INSTANCE, DayNightRounds.HOOKS));
 

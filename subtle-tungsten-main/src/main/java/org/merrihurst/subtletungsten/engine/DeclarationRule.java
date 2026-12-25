@@ -197,13 +197,15 @@ public final class DeclarationRule {
         int elapsedBefore = match.oversElapsed();
         int oversLeftBefore = match.maxOversForNextInnings();
         double scheduled = elapsedBefore + oversLeftBefore;
+        // Those a short side is without are as good as out, so that its last pair is known for one
+        int missing = Team.FULL - battingTeam.players().size();
         RunsSoFar scored = new RunsSoFar();
         return overs -> {
             int runs = openingPenalties + scored.in(overs);
             // The captain knows the time the weather has cost so far, but not what's to come
             int elapsed = Stoppage.elapsedAfter(match.weather().stoppages(), elapsedBefore, overs.size());
             return shouldDeclare(match.type(), new Situation(inningsOfMatch, runs, leadBefore + runs,
-                    oversLeftBefore - (elapsed - elapsedBefore), elapsed / scheduled, scored.wickets,
+                    oversLeftBefore - (elapsed - elapsedBefore), elapsed / scheduled, scored.wickets + missing,
                     UnderLights.eveningToBowlIn(match, elapsed)));
         };
     }

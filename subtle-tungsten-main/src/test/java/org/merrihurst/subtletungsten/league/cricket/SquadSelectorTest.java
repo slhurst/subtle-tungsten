@@ -19,12 +19,12 @@ import org.merrihurst.subtletungsten.model.players.Team;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
+import java.util.Set;
 import java.util.function.Predicate;
 import java.util.function.UnaryOperator;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class SquadSelectorTest {
@@ -143,23 +143,31 @@ class SquadSelectorTest {
     }
 
     @Test
-    void callsOnPartTimersBeforeTheInjuredWhenShort() {
+    void playsShortRatherThanCallOnTheInjuredOrThoseAtWork() {
         // Only players 1 to 8 are ready; 9 to 13 can't make it and the rest are hurt
         List<Candidate> roster = change(p -> p.id() > 8, c -> c.player().id() <= 13
                 ? new Candidate(c.player(), c.condition(), false)
                 : new Candidate(c.player(), c.condition().injuredFor(c.player().id()), true));
         Selection selection = select(roster);
-        assertEquals(11, selection.xi().size());
-        assertTrue(selection.xi().stream().allMatch(id -> id <= 13), selection.toString());
-        assertEquals(Squad.MIN_PLAYERS, selection.squad().size());
+        assertEquals(Set.of(1, 2, 3, 4, 5, 6, 7, 8), Set.copyOf(selection.xi()));
+        assertEquals(selection.xi(), selection.squad(), "nobody else can travel either");
     }
 
     @Test
-    void needsAKeeperAndElevenWhoCanPlay() {
+    void somebodyWhoCanBatStandsInWhenNoKeeperCanPlay() {
         List<Candidate> noKeeper = SquadFixtures.roster().stream().skip(2).toList();
-        assertThrows(IllegalStateException.class, () -> select(noKeeper));
-        List<Candidate> tooFew = SquadFixtures.roster().subList(0, 10);
-        assertThrows(IllegalStateException.class, () -> select(tooFew));
+        Selection selection = select(noKeeper);
+        assertEquals(11, selection.xi().size());
+        Candidate standIn = noKeeper.stream().filter(c -> c.player().id() == selection.specialistId()).findFirst()
+                .orElseThrow();
+        assertTrue(CricketLineUp.INSTANCE.standsIn(standIn));
+        assertFalse(PlayerType.of(Cricketer.player(standIn.player())).bowls(), "whoever keeps can't bowl");
+    }
+
+    @Test
+    void aClubWithNobodyWhoCanPlayPicksNobody() {
+        assertEquals(List.of(), select(List.of()).xi());
+        assertEquals(7, select(SquadFixtures.roster().subList(0, 7)).xi().size());
     }
 
     @Test

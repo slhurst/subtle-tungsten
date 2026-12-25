@@ -67,6 +67,10 @@ public final class DressingRooms {
         Integer clubCaptain = career.squads().desk().clubCaptain();
         boolean appointed = clubCaptain != null && squad.stream().anyMatch(m -> m.id() == clubCaptain.intValue());
         for (Fixture fixture : mine.stream().sorted(Comparator.comparingInt(career.sport().structure()::startDay)).toList()) {
+            // Nobody was left out of an event that wasn't played, as when a side is conceded to
+            if (results.get(fixture.id()).performances().isEmpty()) {
+                continue;
+            }
             Set<Integer> played = results.get(fixture.id()).performances().stream()
                     .filter(p -> p.clubId() == me).map(PlayerPerformance::playerId).collect(Collectors.toSet());
             int day = career.sport().structure().startDay(fixture);

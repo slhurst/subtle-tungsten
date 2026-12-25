@@ -52,6 +52,34 @@ class FieldPresetTest {
     }
 
     @Test
+    void aShortSideCanSetAnyPresetWithTheFieldersItHas() {
+        for (MatchType type : MatchType.values()) {
+            for (InningsPhase phase : phases(type)) {
+                for (BowlingStyle style : BowlingStyle.values()) {
+                    for (FieldPreset preset : FieldPreset.suiting(type, phase, style)) {
+                        Field full = preset.field(phase, style);
+                        assertSame(full, full.thinnedTo(Field.SIZE));
+                        for (int fielders = Field.FEWEST; fielders < Field.SIZE; fielders++) {
+                            Field thin = full.thinnedTo(fielders);
+                            assertEquals(fielders, thin.positions().size());
+                            assertTrue(full.positions().containsAll(thin.positions()));
+                            assertEquals(Optional.empty(), FieldRestrictions.check(thin, type, phase));
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    void aShortSideGivesUpItsExtraCatchersFirst() {
+        Field attacking = FieldPreset.ATTACKING.field(InningsPhase.NONE, BowlingStyle.FAST);
+        Field thin = attacking.thinnedTo(Field.FEWEST);
+        assertTrue(thin.positions().contains(Position.FIRST_SLIP));
+        assertFalse(thin.positions().contains(Position.THIRD_SLIP));
+    }
+
+    @Test
     void offersPaceAndSpinTheirOwnPresets() {
         assertEquals(List.of(FieldPreset.ATTACKING, FieldPreset.STANDARD, FieldPreset.DEFENSIVE,
                         FieldPreset.SHORT_BALL_TRAP, FieldPreset.SAVE_THE_SINGLE),

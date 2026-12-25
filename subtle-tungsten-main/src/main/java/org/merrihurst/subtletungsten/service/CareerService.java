@@ -262,6 +262,15 @@ public class CareerService {
     }
 
     /**
+     * @return whether the user's fixture this week can't be played, as either side has too few players, so that the team
+     * sheet, which says so, is the way on rather than its match
+     */
+    public boolean conceded(UUID clientId, long fixtureId) {
+        return career(clientId).filter(c -> c.own().stream().noneMatch(o -> o.fixtureId() == fixtureId))
+                .map(c -> own.conceded(c, engine.requireOwn(c, fixtureId)).isPresent()).orElse(false);
+    }
+
+    /**
      * @return what identifies the match of a fixture of this career, so that asking again finds it, but another career
      * of the same seed never does
      */

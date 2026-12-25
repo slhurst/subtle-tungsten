@@ -100,6 +100,20 @@ class TeamSheetTest {
     }
 
     @Test
+    void theLastSideStillStandsWhenSomebodyMustStandInForItsKeeper() {
+        Selection suggested = DESK.suggest(career, fixture);
+        Career played = lastSide(career, suggested.xi().reversed());
+        List<Candidate> roster = DESK.candidates(played, fixture).stream().map(c -> Cricketer.player(c.player())
+                .wicketkeeper() ? new Candidate(c.player(), c.condition(), false) : c).toList();
+        SquadDesk.TeamSheet sheet = DESK.sheet(played, fixture, roster);
+        assertNull(sheet.note());
+        assertNull(sheet.side().specialistId(), "the user chooses who stands in");
+        assertFalse(sheet.side().xi().contains(suggested.specialistId()));
+        long kept = sheet.side().xi().stream().filter(suggested.xi()::contains).count();
+        assertTrue(kept >= 9, "the rest of the last side plays: " + kept);
+    }
+
+    @Test
     void aPlayerWhoHasLeftIsReplacedToo() {
         Selection suggested = DESK.suggest(career, fixture);
         List<Integer> xi = new java.util.ArrayList<>(suggested.xi());
