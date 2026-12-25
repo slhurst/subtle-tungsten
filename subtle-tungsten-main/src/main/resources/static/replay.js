@@ -211,6 +211,8 @@ function describeOutcome(ball) {
             return count(runs, "bye");
         case "lb":
             return count(runs, "leg bye");
+        case "p":
+            return count(runs, "penalty run");
         default:
             return runs === 0 ? "no run" : runs === 4 ? "FOUR" : runs === 6 ? "SIX" : count(runs, "run");
     }

@@ -12,44 +12,43 @@
         <section class="card">
             <div class="card-body p-4">
                 <h1 class="h4 mb-3">{{club}}'s squad</h1>
-                <dl class="row mb-3">
-                    <dt class="col-6 col-sm-3">Players</dt><dd class="col-6 col-sm-9">{{size}}</dd>
-                    <dt class="col-6 col-sm-3">Full-time</dt><dd class="col-6 col-sm-9">{{fullTime}}</dd>
-                    <dt class="col-6 col-sm-3">Academy</dt><dd class="col-6 col-sm-9"><a href="/career/academy" id="academyLink">{{academy}} youngsters</a></dd>
-                    <dt class="col-6 col-sm-3">Wage bill</dt><dd class="col-6 col-sm-9">{{wageBill}} a year, against a budget of {{wageBudget}}{{#overBudget}} <span class="text-danger">(over)</span>{{/overBudget}}</dd>
-                    {{#nextFixture}}<dt class="col-6 col-sm-3">Next</dt><dd class="col-6 col-sm-9">Week {{nextWeek}}: {{nextFixture}}. <a href="/career/squad/pick?fixtureId={{nextFixtureId}}" id="pickSide">Pick your side</a></dd>{{/nextFixture}}
-                </dl>
-                <form action="/career/squad/captain" method="post" class="border rounded p-3 mb-3" id="clubCaptainForm">
-                    <h2 class="h6" id="clubCaptainTitle">Club captain</h2>
-                    <p class="small mb-2" id="clubCaptainNote">{{#clubCaptain}}{{clubCaptain}} is club captain, and captains every match they play. When they don't, the match's own captain leads.{{/clubCaptain}}{{^clubCaptain}}There's no club captain: the captain is chosen for each match, by the selectors or on the team sheet.{{/clubCaptain}} Taking the captaincy from a player who has it unsettles them.</p>
+                {{! Only a player who can't be picked has a status worth showing (injured, at work), so it's a mark by their name
+                    rather than a column of "Fit". The squad in a line, rather than a list of facts above the table they're about }}
+                <p class="mb-2" id="squadFacts">{{size}} players, {{fullTime}} full-time · <a href="/career/academy" id="academyLink">{{academy}} youngsters</a> in the academy · <a href="/career/seconds" id="secondsLink">2nd XI</a> · Wage bill {{wageBill}} a year, of a {{wageBudget}} budget{{#overBudget}} <span class="text-danger">(over)</span>{{/overBudget}}</p>
+                {{#nextFixture}}<p class="mb-3"><span class="text-body-secondary">Next:</span> week {{nextWeek}}, {{nextFixture}}. <a href="/career/squad/pick?fixtureId={{nextFixtureId}}" id="pickSide">Pick your side</a></p>{{/nextFixture}}
+                <form action="/career/squad/captain" method="post" class="mb-3" id="clubCaptainForm">
                     <div class="d-flex gap-2 flex-wrap align-items-center">
-                        <select class="form-select form-select-sm w-auto" name="id" aria-labelledby="clubCaptainTitle" id="clubCaptainChoice">
+                        <label class="fw-semibold" for="clubCaptainChoice" id="clubCaptainTitle">Club captain</label>
+                        <select class="form-select form-select-sm w-auto" name="id" aria-describedby="clubCaptainNote" id="clubCaptainChoice">
                             <option value=""{{^clubCaptain}} selected{{/clubCaptain}}>No club captain</option>
                             {{#captains}}<option value="{{id}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/captains}}
                         </select>
                         <button type="submit" class="btn btn-sm btn-outline-primary" id="appointCaptain">Appoint</button>
                     </div>
-                    <p class="small text-body-secondary mt-2 mb-0">Each player's management/tactics.</p>
+                    <details class="st-more mt-1">
+                        <summary>How the captaincy works</summary>
+                        <p class="small mt-1 mb-0" id="clubCaptainNote">{{#clubCaptain}}{{clubCaptain}} is club captain, and captains every match they play. When they don't, the match's own captain leads.{{/clubCaptain}}{{^clubCaptain}}There's no club captain: the captain is chosen for each match, by the selectors or on the team sheet.{{/clubCaptain}} Taking the captaincy from a player who has it unsettles them. The figures beside each name are their management/tactics.</p>
+                    </details>
                 </form>
                 <div class="table-responsive">
-                    <table class="table table-sm align-middle" id="squad">
+                    <table class="table table-sm align-middle st-rows" id="squad">
                         <caption class="small">{{ordered}}. The column headings change the order.</caption>
                         <thead>
-                        <tr><th><a href="/career/squad?sort=NAME">Player</a></th><th>Role</th><th class="text-end"><a href="/career/squad?sort=AGE" title="Youngest first">Age</a></th><th class="text-end"><a href="/career/squad?sort=ABILITY" title="Best first">Ability</a></th>{{#ratingColumns}}<th class="text-end"><a href="/career/squad?sort={{key}}" title="{{title}}, best first">{{heading}}</a></th>{{/ratingColumns}}<th class="text-end"><a href="/career/squad?sort=FORM" title="Best form first">Form</a></th><th>Confidence</th><th>Morale</th><th>Tiredness</th><th>Injury risk</th><th>Status</th><th><a href="/career/squad?sort=CONTRACT" title="Soonest ending first">Contract</a></th><th class="text-end"><abbr title="Matches">M</abbr></th>{{#briefColumns}}<th class="text-end">{{#abbreviated}}<abbr title="{{title}}">{{heading}}</abbr>{{/abbreviated}}{{^abbreviated}}{{heading}}{{/abbreviated}}</th>{{/briefColumns}}</tr>
+                        <tr><th><a href="/career/squad?sort=NAME">Player</a></th><th>Role</th><th>Style</th><th class="text-end"><a href="/career/squad?sort=AGE" title="Youngest first">Age</a></th><th class="text-end"><a href="/career/squad?sort=ABILITY" title="Best first">Ability</a></th>{{#ratingColumns}}<th class="text-end"><a href="/career/squad?sort={{key}}" title="{{title}}, best first">{{heading}}</a></th>{{/ratingColumns}}<th class="text-end"><a href="/career/squad?sort=FORM" title="Best form first">Form</a></th><th>Confidence</th><th>Morale</th><th>Tiredness</th><th title="Injury risk">Risk</th><th><a href="/career/squad?sort=CONTRACT" title="The season it ends with, and the wage a year. Soonest ending first">Contract</a></th><th class="text-end"><abbr title="Matches">M</abbr></th>{{#briefColumns}}<th class="text-end">{{#abbreviated}}<abbr title="{{title}}">{{heading}}</abbr>{{/abbreviated}}{{^abbreviated}}{{heading}}{{/abbreviated}}</th>{{/briefColumns}}</tr>
                         </thead>
                         <tbody>
                         {{#players}}
                         <tr{{#unavailable}} class="text-body-secondary"{{/unavailable}}>
-                            <td class="text-nowrap"><a href="/career/squad/player?id={{id}}">{{name}}</a>{{#overseas}} <span class="badge text-bg-secondary" title="Overseas"><span aria-hidden="true">O</span><span class="visually-hidden">Overseas</span></span>{{/overseas}}{{#borrowed}} <span class="badge text-bg-info">Loan</span>{{/borrowed}}</td>
-                            <td>{{role}}</td><td class="text-end">{{age}}</td><td class="text-end">{{ability}}</td>{{#ratings}}<td class="text-end">{{value}}</td>{{/ratings}}<td class="text-end">{{form}}</td><td>{{confidence}}</td><td>{{morale}}</td><td>{{tiredness}}</td><td>{{risk}}</td><td>{{status}}</td>
-                            <td>{{contract}}{{#expiring}} <span class="badge text-bg-warning">Expires</span>{{/expiring}}</td>
+                            <td class="text-nowrap"><a href="/career/squad/player?id={{id}}">{{name}}</a>{{#overseas}} <span class="badge text-bg-secondary" title="Overseas"><span aria-hidden="true">O</span><span class="visually-hidden">Overseas</span></span>{{/overseas}}{{#borrowed}} <span class="badge text-bg-info">Loan</span>{{/borrowed}}{{#unavailable}} <span class="badge text-bg-light border">{{status}}</span>{{/unavailable}}</td>
+                            <td>{{role}}</td><td class="text-nowrap">{{#style}}<abbr title="{{full}}">{{brief}}</abbr>{{/style}}</td><td class="text-end">{{age}}</td><td class="text-end">{{ability}}</td>{{#ratings}}<td class="text-end">{{value}}</td>{{/ratings}}<td class="text-end">{{form}}</td><td data-v="{{confidence}}">{{confidence}}</td><td data-v="{{morale}}">{{morale}}</td><td data-v="{{tiredness}}">{{tiredness}}</td><td data-v="{{risk}}">{{risk}}</td>
+                            <td{{#expiring}} class="st-expiring" title="Ends with the season"{{/expiring}}>{{contract}}{{^fullTime}} <abbr title="Part-time">PT</abbr>{{/fullTime}}{{#expiring}}<span class="visually-hidden"> (ends with the season)</span>{{/expiring}}</td>
                             <td class="text-end">{{matches}}</td>{{#brief}}<td class="text-end">{{text}}</td>{{/brief}}
                         </tr>
                         {{/players}}
                         </tbody>
                     </table>
                 </div>
-                <p class="small text-body-secondary mt-2 mb-0" id="squadKey"><span class="badge text-bg-secondary">O</span> an overseas player, of whom a side may field only so many. <span class="badge text-bg-info">Loan</span> on loan from another club. <span class="badge text-bg-warning">Expires</span> a contract that ends with the season.</p>
+                <p class="small text-body-secondary mt-2 mb-0" id="squadKey"><span class="badge text-bg-secondary">O</span> an overseas player, of whom a side may field only so many. <span class="badge text-bg-info">Loan</span> on loan from another club. <abbr title="Part-time">PT</abbr> a part-time contract. <span class="st-expiring">In amber</span>, a contract that ends with the season. A player's style is spelt out when you point at it.</p>
                 {{#anyLentOut}}
                 <h2 class="h6 mt-3">Out on loan</h2>
                 <ul class="list-unstyled mb-0">

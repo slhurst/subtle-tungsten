@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.web.controller;
 
+import org.merrihurst.subtletungsten.league.cricket.DayNightRounds;
 import org.merrihurst.subtletungsten.league.cricket.Press;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -12,6 +13,7 @@ import org.merrihurst.subtletungsten.service.CareerService;
 import org.merrihurst.career.Clubs;
 import org.merrihurst.career.Decision;
 import org.merrihurst.subtletungsten.league.cricket.SeasonMoments;
+import org.merrihurst.subtletungsten.league.cricket.records.BrokenRecords;
 import org.merrihurst.career.SquadDesk;
 import org.merrihurst.career.Tables;
 import org.merrihurst.career.WomensSeason;
@@ -44,6 +46,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.UUID;
+import java.util.function.LongPredicate;
 import java.util.stream.Collectors;
 
 /**
@@ -78,9 +81,12 @@ public class CareerHubController {
      *
      * @param week   when it's played
      * @param detail where, against whom and how they stand
+     * @param picked whether the user has confirmed a side for it, without which it can't be played or simulated
+     * @param dayNight what the user should know of a day-night match, or {@code null} for any other
      */
     public record OwnFixtureView(long id, String description, String format, boolean reserveDay, int week,
-                                 HubDashboard.FixtureDetail detail) {
+                                 HubDashboard.FixtureDetail detail, boolean picked,
+                                 String dayNight) {
     }
 
     /**
@@ -115,7 +121,8 @@ public class CareerHubController {
     /**
      * A match the user has started for one of their fixtures, which the world waits on until it's finished.
      */
-    record Awaiting(boolean awaiting, long awaitingMatchId, String awaitingDescription, long awaitingFixtureId)
+    record Awaiting(boolean awaiting, long awaitingMatchId, String awaitingDescription, long awaitingFixtureId,
+                    boolean superOver)
             implements PageModel.Part {
     }
 
@@ -136,6 +143,23 @@ public class CareerHubController {
     }
 
     /**
+     * A record broken, for the hub's dialog.
+     *
+     * @param stamp when it was broken ({@link BrokenRecords.Broken#stamp}), by which the page remembers having shown it
+     */
+    record RecordView(String text, int stamp, int season, int week) {
+    }
+
+    /**
+     * The records of the user's club and its competitions broken lately, which {@code recordsBroken.js} shows in a
+     * dialog once each.
+     *
+     * @param recordsKey what the page remembers the latest it has shown by, which no other career shares
+     */
+    record RecordsBroken(List<RecordView> brokenRecords, String recordsKey, boolean anyRecords) implements PageModel.Part {
+    }
+
+    /**
      * One of the user's club's results.
      *
      * @param verdict how it went for the user's club, in a word
@@ -146,16 +170,37 @@ public class CareerHubController {
 
     /**
      * How the user's club's latest matches went, which the hub shows until the next is played, so that one simulated
-     * or played isn't passed over without the user being told.
+     * or played isn't passed over without the user being told. Straight after Continue it shows every result of the
+     * weeks Continue played through, since it may have played several.
      *
-     * @param latestResults those of the latest week the club played in, never empty
-     * @param latestWeek    that week
+     * @param latestResults those of the weeks shown, never empty
+     * @param latestWeek    the latest week the club played in
+     * @param latestWeeks   the weeks shown, in words
      * @param latestHeading what the section is called, as there may be one result or more
      * @param anyResults    always true, for the template to show the section by. The list can't be the section, as the
      *                      heading and week would then be repeated for each result
      */
-    record LatestResults(List<ResultView> latestResults, int latestWeek, String latestHeading, boolean anyResults)
-            implements PageModel.Part {
+    record LatestResults(List<ResultView> latestResults, int latestWeek, String latestWeeks, String latestHeading,
+                         boolean anyResults) implements PageModel.Part {
+    }
+
+    /**
+     * Where the career was when Continue was pressed, which the hub is told so that it can show all that Continue
+     * played since.
+     */
+    record Since(int season, int week) {
+
+        /**
+         * @param from {@code season-week}, as Continue adds it to the hub's address, or {@code null}
+         * @return where it was, or {@code null} if it isn't one
+         */
+        static Since parse(String from) {
+            if (from == null || !from.matches("\\d{1,4}-\\d{1,2}")) {
+                return null;
+            }
+            String[] at = from.split("-");
+            return new Since(Integer.parseInt(at[0]), Integer.parseInt(at[1]));
+        }
     }
 
     /**
@@ -173,8 +218,8 @@ public class CareerHubController {
     record HubPage(CareerPages.Menu menu, String manager, String when, List<HubDashboard.NewsWeek> newsWeeks,
                 String saveWarning, boolean employed, ClubStanding standing, ClubPages.Business business, Jobs jobs,
                 OwnFixtureView ownFixture, Awaiting awaiting, MoneyAlerts.Section moneyAlerts,
-                Celebrations celebrate, LatestResults latest, boolean othersPending, HubDashboard.Glance glance,
-                String playedOn, boolean firstSteps, Press.Preview preview) {
+                Celebrations celebrate, LatestResults latest, HubDashboard.Glance glance,
+                String playedOn, boolean firstSteps, Press.Preview preview, RecordsBroken broken) {
     }
 
     @GetMapping("/career")
@@ -186,32 +231,42 @@ public class CareerHubController {
         }
         Career visited = visit.career().get();
         Optional<Decision> pending = careers.pending(visit.clientId());
-        // Asking what's pending may have started playing the other fixtures, or sent a washed-out cup tie to its
-        // reserve day
-        boolean othersPending = careers.othersPending(visit.clientId());
+        // Asking what's pending may have sent a washed-out cup tie to its reserve day
         Career whole = careers.career(visit.clientId()).orElse(visited);
         // The user's side's cricket is seen as its game has it; the club's money is the whole career's
         Career career = WomensSeason.forUser(whole);
         Clubs names = new Clubs(clubs, career);
         OptionalInt club = career.userClub();
+        Since since = Since.parse(from);
         return PageModel.view("careerHub", new HubPage(CareerPages.menu(CareerPages.Page.HUB, career),
                 career.userName(),
                 CareerPages.when(career),
-                HubDashboard.news(career.news().stream().limit(NEWS_SHOWN).toList(),
+                HubDashboard.news(career.news().stream().limit(newsShown(career, since)).toList(),
                         club.isPresent() ? names.club(club.getAsInt()).name() : null,
                         NameLinks.of(career, names, "hub")),
                 careers.unsaved(visit.clientId()) ? UNSAVED : null, club.isPresent(),
                 club.isPresent() ? standing(career, names, club.getAsInt()) : null,
                 club.isPresent() ? ClubPages.business(career, names) : null,
                 club.isPresent() ? null : jobs(career, names),
-                pending.map(decision -> ownFixture(decision, names, career)).orElse(null),
-                pending.map(decision -> awaiting(decision, names)).orElse(null),
+                pending.map(decision -> ownFixture(decision, names, career, squad)).orElse(null),
+                pending.map(decision -> awaiting(decision, names, id -> careers.superOverAwaited(visit.clientId(), id))).orElse(null),
                 MoneyAlerts.section(whole), celebrations(whole),
-                club.isPresent() ? latest(career, names, club.getAsInt()) : null, othersPending,
+                club.isPresent() ? latest(career, names, club.getAsInt(), since) : null,
                 club.isPresent() ? HubDashboard.glance(career, names, club.getAsInt(), squad.squad(career)) : null,
-                club.isPresent() ? playedOn(career, club.getAsInt(), from) : null,
+                club.isPresent() && since != null
+                        ? HubDashboard.playedOn(career, club.getAsInt(), since.season(), since.week()) : null,
                 club.isPresent() && firstSteps(career),
-                club.isPresent() ? Press.preview(career, names, club.getAsInt()).orElse(null) : null));
+                club.isPresent() ? Press.preview(career, names, club.getAsInt()).orElse(null) : null,
+                broken(career, names)));
+    }
+
+    /**
+     * @return the records broken lately, or {@code null} if there are none
+     */
+    static RecordsBroken broken(Career career, Clubs names) {
+        List<RecordView> views = BrokenRecords.of(career, names).stream()
+                .map(b -> new RecordView(b.text(), b.stamp(), b.season(), b.week())).toList();
+        return views.isEmpty() ? null : new RecordsBroken(views, "recordsSeen:" + career.id(), true);
     }
 
     /**
@@ -222,20 +277,31 @@ public class CareerHubController {
     }
 
     /**
-     * @param from where Continue was pressed, as {@code season-week}, which Continue adds to the hub's address
+     * @return how many of the latest news items to show: the usual few, or all that Continue brought if it played
+     * through more weeks than they cover
      */
-    private static String playedOn(Career career, int club, String from) {
-        if (from == null || !from.matches("\\d{1,4}-\\d{1,2}")) {
-            return null;
+    static long newsShown(Career career, Since since) {
+        if (since == null) {
+            return NEWS_SHOWN;
         }
-        String[] at = from.split("-");
-        return HubDashboard.playedOn(career, club, Integer.parseInt(at[0]), Integer.parseInt(at[1]));
+        long brought = career.news().stream().takeWhile(n -> n.season() > since.season()
+                || n.season() == since.season() && n.week() >= since.week()).count();
+        return Math.max(NEWS_SHOWN, brought);
     }
 
     /**
      * @return the club's results in the latest week it has any, or {@code null} if it has none this season
      */
     static LatestResults latest(Career career, Clubs names, int club) {
+        return latest(career, names, club, null);
+    }
+
+    /**
+     * @param since where Continue was pressed, or {@code null}
+     * @return the club's results in the weeks Continue played this season, or else in the latest week it has any, or
+     * {@code null} if it has none this season
+     */
+    static LatestResults latest(Career career, Clubs names, int club, Since since) {
         Map<Long, Fixture> fixtures = career.competition().fixtures().stream()
                 .filter(f -> f.involves(club)).collect(Collectors.toMap(Fixture::id, f -> f, (a, _) -> a));
         List<Map.Entry<Fixture, FixtureResult>> played = career.competition().results().stream()
@@ -245,11 +311,14 @@ public class CareerHubController {
         if (week.isEmpty()) {
             return null;
         }
-        List<ResultView> results = played.stream().filter(p -> p.getKey().week() == week.getAsInt())
-                .sorted(Comparator.comparingInt((Map.Entry<Fixture, FixtureResult> p) -> SeasonDays.start(p.getKey()))
-                        .thenComparingLong(p -> p.getKey().id()))
+        int last = week.getAsInt();
+        int first = since != null && since.season() == career.season() ? Math.clamp(since.week(), 1, last) : last;
+        List<ResultView> results = played.stream()
+                .filter(p -> p.getKey().week() >= first && p.getKey().week() <= last)
+                .sorted(Comparator.comparingInt((Map.Entry<Fixture, FixtureResult> p) -> p.getKey().week())
+                        .thenComparingInt(p -> SeasonDays.start(p.getKey())).thenComparingLong(p -> p.getKey().id()))
                 .map(p -> result(p.getKey(), p.getValue(), names, club)).toList();
-        return new LatestResults(results, week.getAsInt(),
+        return new LatestResults(results, last, first == last ? "week " + last : "weeks " + first + " to " + last,
                 results.size() == 1 ? "Your latest result" : "Your latest results", true);
     }
 
@@ -326,7 +395,7 @@ public class CareerHubController {
                 career.competition().divisions().get(vacancy.clubId()).label(), vacancy.userApplied());
     }
 
-    private static OwnFixtureView ownFixture(Decision decision, Clubs names, Career career) {
+    private static OwnFixtureView ownFixture(Decision decision, Clubs names, Career career, SquadDesk squad) {
         if (decision instanceof Decision.OwnFixture own) {
             Fixture fixture = own.fixture();
             // One already decided on is only asked about again for its reserve day
@@ -334,15 +403,19 @@ public class CareerHubController {
             return new OwnFixtureView(fixture.id(), names.describe(fixture),
                     fixture.format().name().replace('_', ' ').toLowerCase(), reserveDay, fixture.week(),
                     career.userClub().isPresent() && fixture.involves(career.userClub().getAsInt())
-                            ? HubDashboard.detail(career, names, fixture, career.userClub().getAsInt()) : null);
+                            ? HubDashboard.detail(career, names, fixture, career.userClub().getAsInt()) : null,
+                    !needsSide(career, squad, fixture.id()), DayNightRounds.note(career, fixture));
         }
         return null;
     }
 
-    private static Awaiting awaiting(Decision decision, Clubs names) {
+    /**
+     * @param superOver tells whether a match is tied and only its super over is awaited
+     */
+    private static Awaiting awaiting(Decision decision, Clubs names, LongPredicate superOver) {
         if (decision instanceof Decision.AwaitingMatch awaiting) {
             return new Awaiting(true, awaiting.matchId(), names.describe(awaiting.fixture()),
-                    awaiting.fixture().id());
+                    awaiting.fixture().id(), superOver.test(awaiting.matchId()));
         }
         return null;
     }
@@ -365,7 +438,7 @@ public class CareerHubController {
     /**
      * @return the destination, telling the hub where the career was, if it's where the browser is going
      */
-    private static String since(String destination, String from) {
+    static String since(String destination, String from) {
         return destination.equals("redirect:/career") && from != null ? destination + "?from=" + from : destination;
     }
 
@@ -376,7 +449,13 @@ public class CareerHubController {
     public ModelAndView play(@RequestParam("fixtureId") long fixtureId, HttpServletRequest request,
                              HttpServletResponse response) {
         UUID clientId = clientSession.clientId(request, response);
+        if (needsSide(clientId, fixtureId)) {
+            return new ModelAndView(teamSheet(fixtureId));
+        }
         try {
+            if (careers.conceded(clientId, fixtureId)) {
+                return new ModelAndView(teamSheet(fixtureId));
+            }
             long matchId = careers.playOwn(clientId, fixtureId);
             return new ModelAndView("redirect:/match?matchId=" + matchId);
         } catch (IllegalStateException | IllegalArgumentException e) {
@@ -404,12 +483,45 @@ public class CareerHubController {
     public ModelAndView simulate(@RequestParam("fixtureId") long fixtureId, HttpServletRequest request,
                                  HttpServletResponse response) {
         UUID clientId = clientSession.clientId(request, response);
+        if (needsSide(clientId, fixtureId)) {
+            return new ModelAndView(teamSheet(fixtureId));
+        }
         String from = careers.career(clientId).map(c -> c.season() + "-" + c.week()).orElse(null);
         try {
             // The week is played at once, so the browser goes where Continue would, where the hub has the result
             return new ModelAndView(since(CareerArrivals.destination(careers.simulateOwn(clientId, fixtureId)), from));
         } catch (IllegalStateException | IllegalArgumentException e) {
             throw Refusals.conflict(e);
+        }
+    }
+
+    /**
+     * @return where the browser goes to pick the side for a fixture
+     */
+    static String teamSheet(long fixtureId) {
+        return "redirect:/career/squad/pick?fixtureId=" + fixtureId;
+    }
+
+    private boolean needsSide(UUID clientId, long fixtureId) {
+        return careers.career(clientId).map(WomensSeason::forUser).map(c -> needsSide(c, squad, fixtureId))
+                .orElse(false);
+    }
+
+    /**
+     * Every match of the user's is played with a side they have confirmed on its team sheet. One already started,
+     * simulated or waiting for its reserve day has had its side, and anything that isn't the user's fixture is left
+     * for playing or simulating it to refuse.
+     *
+     * @return whether the user must confirm a side for the fixture before it's played or simulated
+     */
+    static boolean needsSide(Career career, SquadDesk squad, long fixtureId) {
+        if (career.userClub().isEmpty() || career.own().stream().anyMatch(o -> o.fixtureId() == fixtureId)) {
+            return false;
+        }
+        try {
+            return squad.picked(career, squad.upcoming(career, fixtureId)).isEmpty();
+        } catch (IllegalArgumentException e) {
+            return false;
         }
     }
 

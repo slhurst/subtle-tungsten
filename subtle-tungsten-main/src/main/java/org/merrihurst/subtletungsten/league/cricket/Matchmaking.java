@@ -105,10 +105,20 @@ public final class Matchmaking {
      * would have.
      *
      * @param userAtHome whether the user's side is the one at home, which a match lists first
-     * @param picks      both sides as the user's fixture keeps them, home side first
      */
-    public record Made(Picked home, Picked away, Team homeTeam, Team awayTeam, boolean userAtHome,
-                       List<OwnFixture.Pick> picks) {
+    public record Made(Picked home, Picked away, Team homeTeam, Team awayTeam, boolean userAtHome) {
+
+        /**
+         * @return both sides as the user's fixture keeps them, home side first
+         */
+        public List<OwnFixture.Pick> picks() {
+            return List.of(pick(homeTeam, home), pick(awayTeam, away));
+        }
+
+        private static OwnFixture.Pick pick(Team team, Picked picked) {
+            return new OwnFixture.Pick(Math.toIntExact(team.id()), picked.selection().xi(),
+                    picked.selection().specialistId());
+        }
 
         /**
          * @param seed the fixture's seed, which draws the match's own form as a simulation would
@@ -131,9 +141,7 @@ public final class Matchmaking {
         Picked away = pick(awayId, fixture, conditions);
         Team homeTeam = CricketLineUp.team(home.selection(), home.roster(), clubs.club(homeId).name(), homeId, form);
         Team awayTeam = CricketLineUp.team(away.selection(), away.roster(), clubs.club(awayId).name(), awayId, form);
-        return new Made(home, away, homeTeam, awayTeam, homeId == user, List.of(
-                new OwnFixture.Pick(homeId, home.selection().xi(), home.selection().specialistId()),
-                new OwnFixture.Pick(awayId, away.selection().xi(), away.selection().specialistId())));
+        return new Made(home, away, homeTeam, awayTeam, homeId == user);
     }
 
     /**
@@ -147,7 +155,8 @@ public final class Matchmaking {
         FixtureSide away = side(clubs, own.pickOf(Sides.away(fixture)), everyone);
         Pitches.Order pitch = Pitches.of(career, clubs, fixture);
         return pitch.onto(FixtureSetup.of(fixture, home, away, pitch.leaning(),
-                FixtureSimulator.seedFor(career.seed(), fixture.id()))).withGround(Venues.venue(clubs, fixture));
+                FixtureSimulator.seedFor(career.seed(), fixture.id()))).withGround(Venues.venue(clubs, fixture))
+                .withDayNight(DayNightRounds.isDayNight(career, fixture));
     }
 
     private static FixtureSide side(Clubs clubs, OwnFixture.Pick pick, Map<Integer, LeaguePlayer> everyone) {
@@ -200,7 +209,8 @@ public final class Matchmaking {
         return pitch.onto(FixtureSetup.of(fixture, homeSide, awaySide, pitch.leaning(),
                         FixtureSimulator.seedFor(career.seed(), fixture.id())))
                 .withTiredness(tiredness).withInjuries(Injuries.ON).withGround(Venues.venue(clubs, fixture))
-                .withNerves(nerves(fixture, homeSide, awaySide)).withConfidence(confidence).withHistory(history);
+                .withNerves(nerves(fixture, homeSide, awaySide)).withConfidence(confidence).withHistory(history)
+                .withDayNight(DayNightRounds.isDayNight(career, fixture));
     }
 
     /**

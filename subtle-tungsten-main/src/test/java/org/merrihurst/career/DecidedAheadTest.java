@@ -29,8 +29,7 @@ class DecidedAheadTest {
     }
 
     private static Career decidedAhead(Career career) {
-        return Worlds.QUICK.wantsDecidingAhead(career)
-                ? Worlds.QUICK.withDecided(career, career, Worlds.QUICK.decideAhead(career, () -> false)) : career;
+        return Worlds.QUICK.decidedAhead(career);
     }
 
     private static Map<Long, Fixture> fixtures(Career career) {
@@ -146,5 +145,24 @@ class DecidedAheadTest {
         Set<Long> ahead = waiting.decided().stream().map(d -> d.result().fixtureId()).collect(Collectors.toSet());
         assertTrue(resigned.competition().results().stream().noneMatch(r -> ahead.contains(r.fixtureId())));
         assertTrue(resigned.women().competition().results().stream().noneMatch(r -> ahead.contains(r.fixtureId())));
+    }
+
+    @Test
+    void whatWasDecidedIsDroppedWhenTheCareerHasMovedOn() {
+        Career snapshot = Worlds.QUICK.advance(Worlds.founded(), UserEvents.NONE).career();
+        List<DecidedFixture> decided = Worlds.QUICK.decideAhead(snapshot);
+        assertFalse(decided.isEmpty());
+
+        Career nextWeek = snapshot.at(snapshot.season(), snapshot.week() + 1);
+        assertSame(nextWeek, Worlds.QUICK.withDecided(nextWeek, snapshot, decided));
+        Career nextSeason = snapshot.at(snapshot.season() + 1, snapshot.week());
+        assertSame(nextSeason, Worlds.QUICK.withDecided(nextSeason, snapshot, decided));
+        Career resigned = Worlds.QUICK.resign(snapshot);
+        assertSame(resigned, Worlds.QUICK.withDecided(resigned, snapshot, decided));
+        Career replaced = snapshot.withId(java.util.UUID.randomUUID());
+        assertSame(replaced, Worlds.QUICK.withDecided(replaced, snapshot, decided));
+        Career already = Worlds.QUICK.decidedAhead(snapshot);
+        assertSame(already, Worlds.QUICK.withDecided(already, snapshot, decided));
+        assertSame(already, Worlds.QUICK.decidedAhead(already), "nothing is decided twice");
     }
 }

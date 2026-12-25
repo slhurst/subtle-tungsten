@@ -12,9 +12,9 @@ import java.util.Objects;
  * One club's XI for a fixture.
  *
  * @param name           the club's name, as the result's summary and the match call it
- * @param xi             the eleven, in batting order. Any form they carry from earlier matches is on
+ * @param xi             the eleven, or as many as the club could find ({@link Team#FEWEST} at least), in batting order. Any form they carry from earlier matches is on
  *                       {@link LeaguePlayer#player()}, and the match's own draw is added to it
- * @param wicketkeeperId which of them keeps wicket, or {@code null} for the first in the order who can
+ * @param wicketkeeperId which of them keeps wicket, who stands in if none of them is a keeper, or {@code null} for the first in the order who can
  * @param reserves       the rest of the match squad, who can replace a concussed batter, in the order the selectors
  *                       would turn to them
  * @param captainId      which of them captains, or {@code null} for whoever would best captain them (see
@@ -52,12 +52,15 @@ public record FixtureSide(int clubId, String name, List<LeaguePlayer> xi, Intege
         Objects.requireNonNull(captaincy, "captaincy");
         xi = List.copyOf(xi);
         reserves = List.copyOf(reserves);
-        if (xi.size() != 11) {
-            throw new IllegalArgumentException(name + " need 11 players, not " + xi.size());
+        if (xi.size() < Team.FEWEST || xi.size() > Team.FULL) {
+            throw new IllegalArgumentException(name + " need " + Team.FEWEST + " to " + Team.FULL + " players, not "
+                    + xi.size());
         }
         if (wicketkeeperId != null) {
             int id = wicketkeeperId;
-            if (xi.stream().noneMatch(p -> p.id() == id && Cricketer.player(p).wicketkeeper())) {
+            // Somebody may only stand in as keeper for a side that has none
+            boolean needsStandIn = xi.stream().noneMatch(p -> Cricketer.player(p).wicketkeeper());
+            if (xi.stream().noneMatch(p -> p.id() == id && (needsStandIn || Cricketer.player(p).wicketkeeper()))) {
                 throw new IllegalArgumentException("Player " + id + " can't keep wicket for " + name);
             }
         }
@@ -87,7 +90,9 @@ public record FixtureSide(int clubId, String name, List<LeaguePlayer> xi, Intege
      * @return the XI as the match engine sees it, with the club's id as the team's, and its captain
      */
     Team team() {
-        List<Player> players = xi.stream().map(Cricketer::player).toList();
+        // Only the match's copy of somebody standing in has the gloves: they're no keeper to the career
+        List<Player> players = xi.stream().map(p -> wicketkeeperId != null && p.id() == wicketkeeperId
+                ? Cricketer.player(p).withTheGloves() : Cricketer.player(p)).toList();
         Team team;
         if (wicketkeeperId == null) {
             team = new Team(players, name, clubId);

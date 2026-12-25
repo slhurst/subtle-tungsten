@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.engine.moment;
 
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Brand;
+import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Floodlights;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Kit;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Light;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.MomentGround;
@@ -12,6 +13,7 @@ import org.merrihurst.subtletungsten.model.Stoppage;
 import org.merrihurst.subtletungsten.model.Weather;
 import org.merrihurst.subtletungsten.model.ground.Boundary;
 
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -23,12 +25,24 @@ import java.util.Objects;
  *                   left out, because they change as the match goes on (see {@link #setting})
  * @param player     the colours of the user's side, or {@code null} if it has none, as outside a career
  * @param opposition the other side's, likewise
- * @param dayNight   whether it's played into the evening under the ground's floodlights
+ * @param dayNight   whether it's a limited-overs match in the evening under the ground's floodlights. A day-night
+ *                   multi-day match needn't be said to be one here, as the match says it is, and what time it is
  * @param stakes     what rides on it, which lifts the weight of its moments
- * @param records    the records that can be broken in it, which only a career has
+ * @param records    the game's records that can be broken in it, which only a career has, and whose breaking is a
+ *                   moment
+ * @param reaches    every reach of records that can be broken in it, the widest first, which the page is told of
+ *                   in words as each is broken ({@link RecordBreaks}): the game's, the competition's and each club's
  */
 public record Occasion(MomentGround ground, Colours player, Colours opposition, boolean dayNight, Stakes stakes,
-                       RecordBars records) {
+                       RecordBars records, List<RecordReach> reaches) {
+
+    /**
+     * An occasion whose records are only the game's, and aren't told of in words.
+     */
+    public Occasion(MomentGround ground, Colours player, Colours opposition, boolean dayNight, Stakes stakes,
+                    RecordBars records) {
+        this(ground, player, opposition, dayNight, stakes, records, List.of());
+    }
 
     /**
      * An occasion with no records to break.
@@ -43,6 +57,9 @@ public record Occasion(MomentGround ground, Colours player, Colours opposition, 
 
     /** What cricketers wear in a multi-day match, whoever they play for. */
     static final String WHITES = "#f3efe2";
+
+    /** The colour of a day-night match's ball. */
+    static final String PINK = "#ff4f93";
 
     /** How far apart two colours' red, green and blue must be, in all, before two shirts can be told apart. */
     private static final int CLASH = 120;
@@ -72,6 +89,7 @@ public record Occasion(MomentGround ground, Colours player, Colours opposition, 
         Objects.requireNonNull(ground, "ground");
         Objects.requireNonNull(stakes, "stakes");
         Objects.requireNonNull(records, "records");
+        reaches = reaches == null ? List.of() : List.copyOf(reaches);
     }
 
     /**
@@ -86,6 +104,13 @@ public record Occasion(MomentGround ground, Colours player, Colours opposition, 
         return rope == PLAIN.ground().boundaryM() && boundary.circular() ? PLAIN
                 : new Occasion(new MomentGround(rope).shaped(MomentGround.shapeOf(boundary)), null, null, false,
                 Stakes.NONE);
+    }
+
+    /**
+     * @return the occasion of a super over that settles this match. It counts towards no records
+     */
+    public Occasion ofSuperOver() {
+        return new Occasion(ground, player, opposition, dayNight, stakes);
     }
 
     /**
@@ -118,17 +143,33 @@ public record Occasion(MomentGround ground, Colours player, Colours opposition, 
         // The side that isn't the user's changes when the two would look alike. In a career that's not always the
         // visitors, but which of them it is doesn't matter so long as it's always the same one
         Kit theirs = kit(opposition, player, match.type(), true);
-        MomentGround now = new MomentGround(boundaryM(), ground.stands(), ground.floodlights(), ground.crowd(),
+        MomentGround now = new MomentGround(boundaryM(), ground.stands(), floodlights(match), ground.crowd(),
                 sky(match), light(match), ground.boards(), ground.boundary());
-        return new MomentSetting(now, playerBatting ? mine : theirs, playerBatting ? theirs : mine);
+        return new MomentSetting(now, playerBatting ? mine : theirs, playerBatting ? theirs : mine,
+                match.dayNight() ? PINK : null);
+    }
+
+    private Floodlights floodlights(Match match) {
+        if (!match.dayNight()) {
+            return ground.floodlights();
+        }
+        // A ground with none of its own has some brought in
+        return match.weatherNow().light().underLights() ? Floodlights.ON : Floodlights.OFF;
     }
 
     private Light light(Match match) {
+        if (match.dayNight()) {
+            return switch (match.weatherNow().light()) {
+                case TWILIGHT -> Light.EVENING;
+                case FLOODLIT -> Light.NIGHT;
+                case AFTERNOON, ORDINARY -> Light.DAY;
+            };
+        }
         if (!dayNight) {
             return Light.DAY;
         }
         // The side batting second bats in the dark, as it's the one that bowls with a wet ball (Match.weatherNow)
-        return match.inningses().size() > 1 ? Light.NIGHT : Light.EVENING;
+        return match.isSuperOver() || match.inningses().size() > 1 ? Light.NIGHT : Light.EVENING;
     }
 
     private static Sky sky(Match match) {

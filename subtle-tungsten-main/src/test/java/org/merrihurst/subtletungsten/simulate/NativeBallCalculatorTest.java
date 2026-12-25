@@ -4,11 +4,13 @@ import org.junit.jupiter.api.Test;
 import org.merrihurst.career.model.Category;
 import org.merrihurst.subtletungsten.engine.ball.AttributeBasedBallCalculator;
 import org.merrihurst.subtletungsten.engine.ball.BallCalculator;
+import org.merrihurst.subtletungsten.engine.ball.BallWear;
 import org.merrihurst.subtletungsten.engine.ball.BatterState;
 import org.merrihurst.subtletungsten.engine.ball.Confidence;
 import org.merrihurst.subtletungsten.engine.ball.Delivery;
 import org.merrihurst.subtletungsten.engine.ball.Farming;
 import org.merrihurst.subtletungsten.engine.ball.KeeperStance;
+import org.merrihurst.subtletungsten.engine.ball.Landing;
 import org.merrihurst.subtletungsten.engine.ball.Leadership;
 import org.merrihurst.subtletungsten.engine.ball.NativeBallCalculator;
 import org.merrihurst.subtletungsten.engine.ball.Pressure;
@@ -16,8 +18,17 @@ import org.merrihurst.subtletungsten.engine.ball.SetUp;
 import org.merrihurst.subtletungsten.model.InningsPhase;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.PitchAttributes;
+import org.merrihurst.subtletungsten.model.PlayingLight;
 import org.merrihurst.subtletungsten.model.Weather;
+import org.merrihurst.subtletungsten.model.Wind;
 import org.merrihurst.subtletungsten.model.field.FieldReading;
+import org.merrihurst.subtletungsten.model.field.ShotKind;
+import org.merrihurst.subtletungsten.model.field.Zone;
+import org.merrihurst.subtletungsten.model.pitch.Angle;
+import org.merrihurst.subtletungsten.model.pitch.Bounce;
+import org.merrihurst.subtletungsten.model.pitch.PitchSpot;
+import org.merrihurst.subtletungsten.model.pitch.Trajectory;
+import org.merrihurst.subtletungsten.model.pitch.Variation;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
@@ -78,8 +89,9 @@ class NativeBallCalculatorTest {
     }
 
     /**
-     * What an innings of the simulator's never has: weather, captains, confidence, nerves, and every reading of the
-     * field, state of a batter and stance of a keeper, in whatever combination comes up.
+     * What an innings of the simulator's never has: weather, wind, floodlights, captains, confidence, nerves, and every
+     * reading of the field, state of a batter, stance of a keeper, kind of ball and kind of shot, in whatever
+     * combination comes up.
      */
     @Test
     void deliveriesOfEveryKindAreDecidedAsTheJavaCalculatorDecidesThem() {
@@ -114,7 +126,9 @@ class NativeBallCalculatorTest {
                 .withKeeping(random.nextInt(101))
                 .withPressure(new Pressure(random.nextInt(12), random.nextInt(80),
                         random.nextBoolean() ? 0 : random.nextDouble() * 0.2, random.nextInt(4)))
-                .withWeather(new Weather(any(Weather.Sky.values(), random), random.nextInt(4) == 0))
+                .withWeather(new Weather(any(Weather.Sky.values(), random), random.nextInt(4) == 0,
+                        any(PlayingLight.values(), random),
+                        random.nextBoolean() ? Wind.CALM : new Wind(random.nextDouble() * 40, random.nextInt(360))))
                 .withPhase(any(InningsPhase.values(), random))
                 .withReading(any(FieldReading.values(), random))
                 .withCategory(any(Category.values(), random))
@@ -135,6 +149,23 @@ class NativeBallCalculatorTest {
         if (random.nextInt(3) == 0) {
             delivery = delivery.withLeadership(new Leadership(random.nextDouble() * 6 - 3,
                     random.nextDouble() * 6 - 3));
+        }
+        if (random.nextBoolean()) {
+            delivery = delivery.withWear(BallWear.of(delivery.matchType(), delivery.ballAge()));
+        }
+        if (random.nextInt(3) == 0) {
+            delivery = delivery.withRoleFit(random.nextDouble() * 6 - 5);
+        }
+        if (random.nextBoolean()) {
+            Variation.Kind kind = any(Variation.Kind.values(), random);
+            Trajectory trajectory = new Trajectory(Angle.OVER_THE_WICKET, new PitchSpot(0, 6),
+                    new PitchSpot(random.nextDouble() * 120 - 60, random.nextDouble() * 12),
+                    random.nextDouble() * 40 - 20, random.nextDouble() * 40 - 20, any(Bounce.values(), random),
+                    new Variation(kind, kind != Variation.Kind.STOCK && random.nextBoolean()));
+            delivery = delivery.withLanding(new Landing.Pitched(trajectory, delivery.pitch()),
+                    any(Zone.values(), random));
+            // Only a ball that lands somewhere is ever played an unorthodox shot
+            delivery = delivery.withShot(any(ShotKind.values(), random));
         }
         return delivery;
     }

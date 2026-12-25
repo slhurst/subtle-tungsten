@@ -1,18 +1,28 @@
 package org.merrihurst.subtletungsten.persistence;
 
+import org.merrihurst.subtletungsten.league.cricket.rules.Rule;
+import org.merrihurst.subtletungsten.league.cricket.rules.RuleChange;
+import org.merrihurst.subtletungsten.league.cricket.rules.Rulebook;
 import org.merrihurst.subtletungsten.league.cricket.CricketFigures;
+import org.merrihurst.subtletungsten.model.pitch.PitchType;
 import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
+import org.merrihurst.career.model.Category;
 import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.league.cricket.ScoreSummary;
+import org.merrihurst.subtletungsten.league.cricket.records.Bests;
 import org.merrihurst.subtletungsten.league.cricket.records.Feats;
 import org.merrihurst.career.squad.DressingRoom;
 import org.merrihurst.career.squad.PlayerCondition;
 import org.merrihurst.career.versus.Outcome;
 import org.merrihurst.subtletungsten.model.Dismissals;
+import org.merrihurst.subtletungsten.model.players.BattingPreference;
 import org.merrihurst.subtletungsten.league.cricket.records.Achievement;
 import org.merrihurst.subtletungsten.league.cricket.records.Feat;
 import org.merrihurst.subtletungsten.league.cricket.records.Matchups;
+import org.merrihurst.subtletungsten.league.cricket.records.Splits;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.merrihurst.career.Career;
 import org.merrihurst.subtletungsten.league.cricket.CricketSport;
 import org.merrihurst.career.Worlds;
@@ -37,6 +47,7 @@ import tools.jackson.databind.node.ObjectNode;
 
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -90,6 +101,32 @@ class CareerMapperTest {
         assertTrue(json.contains("\"athlete\":{\"name\":\"" + first.name() + "\""), "no wrapper is written");
         LeaguePlayer read = CareerMapper.decode(CareerMapper.encode(career)).market().players().getFirst();
         assertEquals(Cricketer.player(first), Cricketer.player(read));
+    }
+
+    @Test
+    void wherePlayersPreferToBatReadsBackAsItWas() {
+        Career career = Worlds.founded();
+        Map<Integer, BattingPreference> before = preferences(career);
+        assertTrue(before.values().stream().anyMatch(p -> !p.none()), "a founded world's batters mind where they bat");
+        assertEquals(before, preferences(CareerMapper.decode(CareerMapper.encode(career))));
+    }
+
+    /**
+     * A career saved before preferences reads back with nobody minding where they bat, as nobody then did.
+     */
+    @Test
+    void aCareerSavedBeforePreferencesReadsBackWithNone() throws Exception {
+        StoredSnapshot snapshot = CareerMapper.encode(Worlds.founded());
+        String json = json(snapshot).replaceAll(",\"preference\":\\{[^}]*}", "");
+        assertFalse(json.contains("\"preference\""));
+        StoredSnapshot older = new StoredSnapshot(snapshot.season(), snapshot.week(), snapshot.seasonStart(),
+                snapshot.formatVersion(), gzip(json));
+        preferences(CareerMapper.decode(older)).values().forEach(p -> assertSame(BattingPreference.NONE, p));
+    }
+
+    private static Map<Integer, BattingPreference> preferences(Career career) {
+        return career.market().players().stream()
+                .collect(Collectors.toMap(LeaguePlayer::id, p -> Cricketer.player(p).preference()));
     }
 
     @Test
@@ -160,7 +197,7 @@ class CareerMapperTest {
     @Test
     void aDressingRoomIsSaved() {
         DressingRoom room = new DressingRoom(Map.of(7, new DressingRoom.Mood(-0.7, true,
-                DressingRoom.Grievance.UNDERPAID)), 3);
+                DressingRoom.Grievance.UNDERPAID)), 3, Map.of(7, new DressingRoom.Signing(2027, 62_500)));
         Career career = Worlds.founded();
         Career read = CareerMapper.decode(CareerMapper.encode(
                 career.withSquads(career.squads().withDressingRoom(room))));
@@ -195,6 +232,17 @@ class CareerMapperTest {
     }
 
     @Test
+    void theHistoryOfAFixtureKeepsNoInningsForTheSplits() {
+        CricketFigures figures = new CricketFigures(1, 1, 50, 40, 50, 0, 0, 0, 0, 1, 0, null,
+                List.of(new CricketFigures.Knock(1, 3, 50, 40, true)), List.of(), PitchType.ROAD);
+        FixtureResult result = new FixtureResult(9, Outcome.HOME_WIN.between(1, 2),
+                List.of(new PlayerPerformance(1, 2, figures)), "Kent won by 50 runs", 1,
+                new ScoreSummary(new SideScore(200, 4, 120), new SideScore(150, 10, 120)));
+        assertEquals(new CricketFigures(1, 1, 50, 40, 50, 0, 0, 0, 0, 1, 0),
+                CareerMapper.decode(CareerMapper.encode(2027, 3, result)).performances().getFirst().figures());
+    }
+
+    @Test
     void aFixturesInningsReadBackWithIt() {
         InningsScore innings = new InningsScore(18, 245, 6, 300, true,
                 List.of(new InningsScore.Batting(1, "A Batter", 102, 150, true)),
@@ -202,6 +250,18 @@ class CareerMapperTest {
         FixtureResult result = new FixtureResult(9, Outcome.DRAW.between(1, 2), List.of(), "Match drawn", 4,
                 new ScoreSummary(new SideScore(245, 6, 300), SideScore.NONE, List.of(innings), 3, 0));
         assertEquals(result, CareerMapper.decode(CareerMapper.encode(2027, 3, result)));
+    }
+
+    @Test
+    void aConcededFixtureAndAShortSidesInningsReadBackAsTheyWere() {
+        FixtureResult conceded = new FixtureResult(9, Outcome.AWAY_WIN.between(1, 2), List.of(), "Kent conceded", 0,
+                new ScoreSummary(SideScore.NONE, SideScore.NONE, List.of(), 0, 0, List.of(1)));
+        assertEquals(conceded, CareerMapper.decode(CareerMapper.encode(2027, 3, conceded)));
+        InningsScore allOutForSeven = new InningsScore(1, 90, 7, 100, false, List.of(), List.of(), List.of(),
+                List.of(), true);
+        FixtureResult played = new FixtureResult(9, Outcome.AWAY_WIN.between(1, 2), List.of(), "Essex won", 1,
+                new ScoreSummary(new SideScore(90, 7, 100), SideScore.NONE, List.of(allOutForSeven)));
+        assertEquals(played, CareerMapper.decode(CareerMapper.encode(2027, 3, played)));
     }
 
     @Test
@@ -278,12 +338,58 @@ class CareerMapperTest {
     }
 
     @Test
+    void theLeaguesRulebookReadsBack() {
+        Rulebook book = Rulebook.EMPTY.with(new RuleChange(2028, Rule.OVERSEAS, 2, 3));
+        Career career = Worlds.founded().withExtension(Rulebook.EXTENSION, book);
+
+        assertEquals(book, CareerMapper.decode(CareerMapper.encode(career)).extension(Rulebook.EXTENSION));
+    }
+
+    @Test
     void theFeatsReadBack() {
         List<Feat> feats = List.of(new Feat(Achievement.FOLLOW_ON, 2027, 4, 3, 5));
         Career career = Worlds.founded().withExtension(Feats.EXTENSION, new Feats(feats));
         StoredSnapshot saved = CareerMapper.encode(career);
 
         assertEquals(feats, CareerMapper.decode(saved).extension(Feats.EXTENSION).earned());
+    }
+
+    @Test
+    void theBestsReadBackAsTheyWere() throws Exception {
+        Bests bests = new Bests(List.of(new Bests.Board(Bests.Key.fixture(3, 5, Category.WOMEN, CricketFormats.T20,
+                Bests.Kind.PARTNERSHIP), List.of(new Bests.Performance(120, 1, 4, List.of(7, 8), 3, 5, 2027, 6))),
+                new Bests.Board(Bests.Key.competition(Bests.CUP, Category.MEN, CricketFormats.ONE_DAY,
+                        Bests.Kind.TOTAL), List.of(new Bests.Performance(300, 6, 0, List.of(), 3, 5, 2027, 7)))));
+        Career career = Worlds.founded().withExtension(Bests.EXTENSION, bests);
+
+        StoredSnapshot saved = CareerMapper.encode(career);
+
+        assertTrue(json(saved).contains("[\"FIXTURE\",\"WOMEN\",\"T20\",\"PARTNERSHIP\",3,5,\"\","
+                + "[120,1,4,3,5,2027,6,[7,8]]]"), json(saved));
+        assertEquals(bests, CareerMapper.decode(saved).extension(Bests.EXTENSION));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"[120,1,4,3,5,2027,6]", "[120,1,4,3,5,2027,6,7]", "5"})
+    void aMisshapenListOfBestsIsRefused(String performance) throws Exception {
+        assertRefused("[\"CLUB\",\"MEN\",\"T20\",\"SCORE\",3,0,\"\"," + performance + "]");
+    }
+
+    @Test
+    void aListOfBestsOfAnUnknownKindIsRefused() throws Exception {
+        assertRefused("[\"CLUB\",\"MEN\",\"T20\",\"SIXES\",3,0,\"\"]");
+        assertRefused("[\"CLUB\",\"MEN\"]");
+    }
+
+    private static void assertRefused(String board) throws Exception {
+        Bests bests = new Bests(List.of(new Bests.Board(Bests.Key.club(3, Category.MEN, CricketFormats.T20,
+                Bests.Kind.SCORE), List.of(new Bests.Performance(120, 1, 0, List.of(7), 3, 5, 2027, 6)))));
+        StoredSnapshot snapshot = CareerMapper.encode(Worlds.founded().withExtension(Bests.EXTENSION, bests));
+        String json = json(snapshot).replace("[\"CLUB\",\"MEN\",\"T20\",\"SCORE\",3,0,\"\","
+                + "[120,1,0,3,5,2027,6,[7]]]", board);
+        StoredSnapshot misshapen = new StoredSnapshot(snapshot.season(), snapshot.week(), snapshot.seasonStart(),
+                snapshot.formatVersion(), gzip(json));
+        assertThrows(CareerStoreException.class, () -> CareerMapper.decode(misshapen));
     }
 
     @Test
@@ -295,6 +401,41 @@ class CareerMapperTest {
 
         assertTrue(json(saved).contains("\"matchups\":{\"byBatter\":{\"3\":{\"7\":[4,2]}}}"));
         assertEquals(matchups, CareerMapper.decode(saved).extension(Matchups.EXTENSION));
+    }
+
+    @Test
+    void thePlayersSplitsReadBackAsTheyWere() throws Exception {
+        Splits splits = new Splits(Map.of(3, List.of(
+                new Splits.Line(CricketFormats.T20, Splits.Kind.POSITION, 2, 5, 4, 160, 120, 61, 0, 0, 0),
+                new Splits.Line(CricketFormats.FOUR_DAY, Splits.Kind.PITCH, 3, 2, 2, 40, 90, 31, 300, 140, 6))));
+        Career career = Worlds.founded().withExtension(Splits.EXTENSION, splits);
+
+        StoredSnapshot saved = CareerMapper.encode(career);
+
+        assertTrue(json(saved).contains("\"splits\":{\"byPlayer\":{\"3\":[[\"T20\",\"POSITION\",2,5,4,160,120,61,0,0,0],"
+                + "[\"FOUR_DAY\",\"PITCH\",3,2,2,40,90,31,300,140,6]]}}"), json(saved));
+        assertEquals(splits, CareerMapper.decode(saved).extension(Splits.EXTENSION));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"[\"T20\",\"POSITION\",2,5,4]", "[\"T20\",\"SIXES\",2,5,4,160,120,61,0,0,0]",
+            "[\"T10\",\"POSITION\",2,5,4,160,120,61,0,0,0]", "[\"T20\",\"POSITION\",\"x\",5,4,160,120,61,0,0,0]",
+            "[\"T20\",\"PITCH\",9,5,4,160,120,61,0,0,0]"})
+    void aMisshapenLineOfSplitsIsRefused(String line) throws Exception {
+        Splits splits = new Splits(Map.of(3, List.of(
+                new Splits.Line(CricketFormats.T20, Splits.Kind.POSITION, 2, 5, 4, 160, 120, 61, 0, 0, 0))));
+        StoredSnapshot snapshot = CareerMapper.encode(Worlds.founded().withExtension(Splits.EXTENSION, splits));
+        String json = json(snapshot).replace("[\"T20\",\"POSITION\",2,5,4,160,120,61,0,0,0]", line);
+        StoredSnapshot misshapen = new StoredSnapshot(snapshot.season(), snapshot.week(), snapshot.seasonStart(),
+                snapshot.formatVersion(), gzip(json));
+        assertThrows(CareerStoreException.class, () -> CareerMapper.decode(misshapen));
+    }
+
+    @Test
+    void aSaveFromBeforeSplitsReadsWithNone() throws Exception {
+        StoredSnapshot snapshot = CareerMapper.encode(Worlds.founded());
+        assertFalse(json(snapshot).contains("\"splits\""));
+        assertEquals(Splits.EMPTY, CareerMapper.decode(snapshot).extension(Splits.EXTENSION));
     }
 
     @Test
@@ -310,7 +451,7 @@ class CareerMapperTest {
         Career career = Worlds.founded();
         StoredSnapshot saved = CareerMapper.encode(career);
 
-        assertTrue(json(saved).contains("\"extensions\":{\"groundstaff\":{\"people\":["), "saved by its key");
+        assertTrue(json(saved).contains("\"groundstaff\":{\"people\":["), "saved by its key");
         assertEquals(career.extension(Groundstaff.EXTENSION),
                 CareerMapper.decode(saved).extension(Groundstaff.EXTENSION));
     }
@@ -327,8 +468,8 @@ class CareerMapperTest {
     @Test
     void aFeatureSavedInAShapeItCantHaveIsRefused() throws Exception {
         String json = json(CareerMapper.encode(Worlds.founded()));
-        String damaged = json.replace("\"extensions\":{\"groundstaff\":{\"people\":[",
-                "\"extensions\":{\"groundstaff\":{\"people\":7,\"was\":[");
+        String damaged = json.replace("\"groundstaff\":{\"people\":[",
+                "\"groundstaff\":{\"people\":7,\"was\":[");
         assertNotEquals(json, damaged);
         assertThrows(CareerStoreException.class, () -> CareerMapper.decode(new StoredSnapshot(2027, 0, true,
                 CareerMapper.FORMAT_VERSION, gzip(damaged))));

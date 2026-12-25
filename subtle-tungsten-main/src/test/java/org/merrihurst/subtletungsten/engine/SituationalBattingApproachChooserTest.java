@@ -6,7 +6,10 @@ import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.players.Teams;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.merrihurst.subtletungsten.model.MatchType.*;
 import static org.merrihurst.subtletungsten.model.players.BattingAggression.*;
 import static org.merrihurst.subtletungsten.model.scorekeeping.InningsFixtures.innings;
@@ -81,6 +84,15 @@ class SituationalBattingApproachChooserTest {
     }
 
     @Test
+    void aSuperOverHasNoTailToProtect() {
+        Innings first = new Innings(bowling, batting, _ -> false, SUPER_OVER).limitedTo(3, List.of());
+        assertEquals(ATTACK, chooser.choose(first));
+        Innings easy = new Innings(bowling, batting, _ -> false, SUPER_OVER).limitedTo(3, List.of());
+        easy.setRunsToWin(2);
+        assertEquals(NEUTRAL, chooser.choose(easy), "two to win, two wickets to lose");
+    }
+
+    @Test
     void testSidesPlayNormallyUnlessChasing() {
         assertEquals(NEUTRAL, chooser.choose(at(TEST, 300, 2, 150)));
         assertEquals(NEUTRAL, chooser.choose(at(TEST, 200, 9, 80)), "the last pair");
@@ -95,9 +107,42 @@ class SituationalBattingApproachChooserTest {
 
     @Test
     void testSidesBatOutForADraw() {
-        assertEquals(DEFEND, chooser.choose(chasing(TEST, 400, 90, 100, 2, 30)), "5 an over needed");
+        assertEquals(DEFEND, chooser.choose(chasing(TEST, 500, 90, 100, 2, 30)), "6.7 an over needed");
         assertEquals(DEFEND, chooser.choose(chasing(TEST, 250, 70, 100, 6, 30)), "too few wickets to go for 3.75");
         assertEquals(DEFEND, chooser.choose(chasing(TEST, 270, 90, 120, 8, 40)), "the tail needing 3 an over");
+    }
+
+    @Test
+    void aFourDaySideWithWicketsInHandGoesForAGettableTarget() {
+        assertEquals(ATTACK, chooser.choose(chasing(FOUR_DAY, 230, 78, 98, 1, 48)), "98/1 needing 132 off 30");
+        assertEquals(ATTACK, chooser.choose(chasing(FOUR_DAY, 230, 75, 98, 1, 48)), "98/1 needing 132 off 27");
+        assertEquals(ATTACK, chooser.choose(chasing(FOUR_DAY, 230, 75, 98, 2, 48)), "8 wickets in hand");
+    }
+
+    @Test
+    void aFourDaySideBlocksForTheDrawWithTooFewWicketsOrTooFewOvers() {
+        assertEquals(DEFEND, chooser.choose(chasing(FOUR_DAY, 230, 75, 98, 5, 48)), "only 5 wickets to go for 4.9");
+        assertEquals(DEFEND, chooser.choose(chasing(FOUR_DAY, 230, 75, 98, 6, 48)), "only 4 wickets to go for 4.9");
+        assertEquals(DEFEND, chooser.choose(chasing(FOUR_DAY, 230, 68, 98, 1, 48)), "6.6 an over is too many");
+        assertEquals(DEFEND, chooser.choose(chasing(FOUR_DAY, 300, 78, 98, 0, 48)), "6.7 an over, even with 10");
+    }
+
+    @Test
+    void eightWicketsInHandGoForUpToTwiceTheNormalRate() {
+        assertEquals(ATTACK, chooser.choose(chasing(FOUR_DAY, 277, 78, 98, 2, 48)), "179 off 30");
+        assertEquals(DEFEND, chooser.choose(chasing(FOUR_DAY, 279, 78, 98, 2, 48)), "181 off 30");
+    }
+
+    @Test
+    void aChaseReachesFurtherWithEachWicketInHand() {
+        assertEquals(SituationalBattingApproachChooser.OUT_OF_REACH, SituationalBattingApproachChooser.reach(3));
+        assertEquals(SituationalBattingApproachChooser.OUT_OF_REACH,
+                SituationalBattingApproachChooser.reach(SituationalBattingApproachChooser.WICKETS_TO_CHASE));
+        assertTrue(SituationalBattingApproachChooser.reach(6) > SituationalBattingApproachChooser.reach(5));
+        assertTrue(SituationalBattingApproachChooser.reach(7) > SituationalBattingApproachChooser.reach(6));
+        assertEquals(SituationalBattingApproachChooser.FULL_REACH,
+                SituationalBattingApproachChooser.reach(SituationalBattingApproachChooser.WICKETS_FOR_FULL_REACH));
+        assertEquals(SituationalBattingApproachChooser.FULL_REACH, SituationalBattingApproachChooser.reach(10));
     }
 
     @Test

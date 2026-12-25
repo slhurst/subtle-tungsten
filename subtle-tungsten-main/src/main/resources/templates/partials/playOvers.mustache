@@ -12,12 +12,16 @@
         <option value="expensive">until an expensive over</option>
     </select>
     <button id="playOvers" type="button" class="btn btn-sm btn-outline-primary px-3" aria-keyshortcuts="P" aria-describedby="playHint" disabled>Start</button>
-    <div class="form-check small mb-0">
-        <input id="playCaptain" class="form-check-input" type="checkbox" checked disabled>
-        <label for="playCaptain" class="form-check-label">Captain decides wickets and reviews</label>
-    </div>
+    {{! What auto-play leaves to the captain, and what it then does in words, are there when asked for: the card is
+        the bowler, the button and this row }}
+    <details class="st-more" id="playOptions">
+        <summary>Options</summary>
+        <div class="form-check small mb-0 mt-1">
+            <input id="playCaptain" class="form-check-input" type="checkbox" checked disabled>
+            <label for="playCaptain" class="form-check-label">Captain decides wickets and reviews</label>
+        </div>
+        {{! playOvers.js rewrites it to suit the choices above }}
+        <div id="playHint" class="small text-body-secondary mt-1">{{#playerBatting}}Your captain sends in batters and decides reviews. Plays on through breaks.{{/playerBatting}}{{^playerBatting}}Your captain decides reviews. Plays on through breaks. Your captain picks bowlers after the first over.{{/playerBatting}}</div>
+    </details>
 </div>
-{{! Left out on a narrow screen, where the card is stuck to the bottom and has to stay short. playOvers.js rewrites it
-    to suit the choices above. }}
-<div id="playHint" class="small text-body-secondary mt-1 d-none d-lg-block">{{#playerBatting}}Your captain sends in batters and decides reviews. Plays on through breaks.{{/playerBatting}}{{^playerBatting}}Your captain decides reviews. Plays on through breaks. Your captain picks bowlers after the first over.{{/playerBatting}}</div>
 <div id="playStatus" class="small fw-semibold mt-2 hidden"></div>

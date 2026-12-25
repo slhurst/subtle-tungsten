@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.engine.moment;
 import com.google.common.collect.ImmutableList;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.career.model.Category;
+import org.merrihurst.subtletungsten.match.HighlightChoice;
 import org.merrihurst.subtletungsten.model.Appeal;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Extra;
@@ -28,6 +29,11 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class MomentRuleTest {
+
+    @Test
+    void onlyTheBiggestMomentsOfAReelStartAtAFiveWicketHaul() {
+        assertEquals(MomentRule.FIVE_WICKETS, HighlightChoice.Size.BIGGEST.weight());
+    }
 
     private final Team batting = Teams.numbered("Batting", 1, "Bat");
     private final Team bowling = Teams.numbered("Bowling", 2, "Bowl");

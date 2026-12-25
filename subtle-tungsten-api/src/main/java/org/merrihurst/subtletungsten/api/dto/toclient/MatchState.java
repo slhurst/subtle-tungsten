@@ -113,11 +113,28 @@ public record MatchState(long matchId, String error, boolean inningsComplete,
      * @param landing    where it pitched, or {@code null} if that wasn't modelled
      * @param field      the field it was bowled to, or {@code null} if that isn't known
      * @param moment     what makes it worth more than a line of commentary, or {@code null} if nothing does
+     * @param records    the records of a career that it broke, each in a sentence, e.g. {@code "J Smith goes past
+     *                   Kent's highest T20 score"}, or {@code null} if it broke none
      */
     public record Ball(int over, int ball, String bowler, String batter, String symbol, boolean wicket,
                        String dismissed, String dismissal, String fielder, int runs, int wickets, String overs,
                        AtCrease striker, AtCrease nonStriker, Shot shot, CommentaryLine commentary,
-                       Landing landing, FieldView field, Moment moment) {
+                       Landing landing, FieldView field, Moment moment, List<String> records) {
+
+        public Ball {
+            records = records == null || records.isEmpty() ? null : List.copyOf(records);
+        }
+
+        /**
+         * A delivery that broke no record.
+         */
+        public Ball(int over, int ball, String bowler, String batter, String symbol, boolean wicket,
+                    String dismissed, String dismissal, String fielder, int runs, int wickets, String overs,
+                    AtCrease striker, AtCrease nonStriker, Shot shot, CommentaryLine commentary,
+                    Landing landing, FieldView field, Moment moment) {
+            this(over, ball, bowler, batter, symbol, wicket, dismissed, dismissal, fielder, runs, wickets, overs,
+                    striker, nonStriker, shot, commentary, landing, field, moment, null);
+        }
 
         /**
          * A delivery that isn't a moment.
@@ -142,22 +159,27 @@ public record MatchState(long matchId, String error, boolean inningsComplete,
 
         public Ball withCommentary(CommentaryLine line) {
             return new Ball(over, ball, bowler, batter, symbol, wicket, dismissed, dismissal, fielder, runs, wickets,
-                    overs, striker, nonStriker, shot, line, landing, field, moment);
+                    overs, striker, nonStriker, shot, line, landing, field, moment, records);
         }
 
         public Ball withLanding(Landing landing) {
             return new Ball(over, ball, bowler, batter, symbol, wicket, dismissed, dismissal, fielder, runs, wickets,
-                    overs, striker, nonStriker, shot, commentary, landing, field, moment);
+                    overs, striker, nonStriker, shot, commentary, landing, field, moment, records);
         }
 
         public Ball withField(FieldView field) {
             return new Ball(over, ball, bowler, batter, symbol, wicket, dismissed, dismissal, fielder, runs, wickets,
-                    overs, striker, nonStriker, shot, commentary, landing, field, moment);
+                    overs, striker, nonStriker, shot, commentary, landing, field, moment, records);
         }
 
         public Ball withMoment(Moment moment) {
             return new Ball(over, ball, bowler, batter, symbol, wicket, dismissed, dismissal, fielder, runs, wickets,
-                    overs, striker, nonStriker, shot, commentary, landing, field, moment);
+                    overs, striker, nonStriker, shot, commentary, landing, field, moment, records);
+        }
+
+        public Ball withRecords(List<String> records) {
+            return new Ball(over, ball, bowler, batter, symbol, wicket, dismissed, dismissal, fielder, runs, wickets,
+                    overs, striker, nonStriker, shot, commentary, landing, field, moment, records);
         }
     }
 
@@ -222,8 +244,10 @@ public record MatchState(long matchId, String error, boolean inningsComplete,
      * @param bounce      how it bounced
      * @param length      the length it pitched on, in words, which depends on the bowler's pace, for the pitch map to
      *                    say what its picture shows
+     * @param variation   what kind of ball it was, e.g. {@code "googly"}, or {@code null} for the bowler's stock ball
      */
-    public record Landing(End end, double fromStumpsM, double lineCm, Bounce bounce, String length) {
+    public record Landing(End end, double fromStumpsM, double lineCm, Bounce bounce, String length,
+                          String variation) {
     }
 
     /**
@@ -238,8 +262,16 @@ public record MatchState(long matchId, String error, boolean inningsComplete,
      * @param region  the part of the field it went to, e.g. {@code "cover"}, which allows for the striker's hand
      * @param position the name of the field {@code Position} whose fielder it went to, e.g. {@code "SECOND_SLIP"}, or
      *                {@code null} if it went to none of them
+     * @param played  the unorthodox shot it was played with, e.g. {@code "reverse sweep"}, or {@code null} for any other
      */
-    public record Shot(int bearing, int reach, boolean aerial, String region, String position) {
+    public record Shot(int bearing, int reach, boolean aerial, String region, String position, String played) {
+
+        /**
+         * An orthodox shot.
+         */
+        public Shot(int bearing, int reach, boolean aerial, String region, String position) {
+            this(bearing, reach, aerial, region, position, null);
+        }
 
         /**
          * A shot that went to nobody in the field.
@@ -256,8 +288,22 @@ public record MatchState(long matchId, String error, boolean inningsComplete,
      * @param label   what to call it, e.g. {@code "Attacking"} or {@code "Custom (from Attacking)"}
      * @param reading what the batter facing makes of it, e.g. {@code "JE Root is working the singles against the
      *                spread field"}, or {@code null} if nothing, or if it's the field a ball was bowled to
+     * @param wind    the wind over it, or {@code null} in a calm
      */
-    public record FieldView(String preset, String label, List<Fielder> fielders, String reading) {
+    public record FieldView(String preset, String label, List<Fielder> fielders, String reading, WindArrow wind) {
+
+        public FieldView withWind(WindArrow wind) {
+            return new FieldView(preset, label, fielders, reading, wind);
+        }
+    }
+
+    /**
+     * The wind for an over, for an arrow on the picture of the ground.
+     *
+     * @param bearing the way it blows, as a {@link Shot}'s bearing is
+     * @param mph     how strong it is, in whole miles an hour
+     */
+    public record WindArrow(int bearing, int mph) {
     }
 
     /**

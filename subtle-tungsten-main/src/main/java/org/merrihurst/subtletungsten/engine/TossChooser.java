@@ -31,7 +31,7 @@ public final class TossChooser {
     /**
      * The pitch wears through a match, so batting last is the hardest, and the side batting first gets the best of
      * it. That holds in a T20 too: real captains like to chase in one, but between equal sides without dew the side
-     * chasing won only 47% of decided matches in this engine ({@code DewTossCalibrationTest}), so the computer bats.
+     * chasing wins only 48% of decided matches in this engine ({@code DewTossCalibrationTest}), so the computer bats.
      * An overcast first day is worth bowling in.
      * <p>
      * A green seamer is worth bowling on while it's fresh, whatever the format, and dew will make the ball hard to grip
@@ -48,5 +48,15 @@ public final class TossChooser {
             return false;
         }
         return true;
+    }
+
+    /**
+     * As {@link #batsFirst(MatchType, PitchType, MatchWeather)}, for a match that may be a day-night one. In one of
+     * those a cloudy first day isn't worth bowling in: the seamers' best hours are the evenings, which come to both
+     * sides, and the side batting first won 54% of decided matches even under cloud
+     * ({@code DayNightCalibrationTest}). A green seamer is still worth bowling on while it's fresh.
+     */
+    public static boolean batsFirst(MatchType type, PitchType pitch, MatchWeather weather, boolean dayNight) {
+        return dayNight ? pitch != PitchType.GREEN_SEAMER : batsFirst(type, pitch, weather);
     }
 }

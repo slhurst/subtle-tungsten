@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.engine.mind;
 
 import com.google.common.collect.ImmutableList;
+import org.merrihurst.subtletungsten.engine.FollowOnRule;
 import org.merrihurst.subtletungsten.engine.MatchStage;
 import org.merrihurst.subtletungsten.engine.NewBallRule;
 import org.merrihurst.subtletungsten.engine.Workload;
@@ -8,6 +9,7 @@ import org.merrihurst.subtletungsten.model.Appeal;
 import org.merrihurst.subtletungsten.model.InningsPhase;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.pitch.Roller;
 import org.merrihurst.subtletungsten.model.field.FieldPreset;
 import org.merrihurst.subtletungsten.model.field.FieldRestrictions;
 import org.merrihurst.subtletungsten.model.field.FieldSetting;
@@ -33,6 +35,9 @@ import java.util.function.Function;
  *     <li>{@link #review} asks the user whenever the side has a review left, so the over stops with
  *     {@code OverOutcome.NeedsReview}. With none left it declines there and then.</li>
  *     <li>{@link #declare(Match, Team)} never declares: the user declares when they choose.</li>
+ *     <li>{@link #forfeits} never forfeits an innings, which the user does when they choose.</li>
+ *     <li>{@link #takeNewBall} keeps the old ball until the user takes a new one, which the innings keeps.</li>
+ *     <li>{@link #chooseRoller} is advice, and what happens if the user plays on without choosing one.</li>
  * </ul>
  * The user's other decisions come with their requests rather than from a captain, so the rest only advise or follow
  * the rules the engine applies to both sides. Auto-mode has a {@link RulebookCaptain} make the decision play is
@@ -53,8 +58,8 @@ public final class UserCaptain implements Captain {
     }
 
     /**
-     * @param adviser whose choice of bowler and of whether to bat first is offered to the user as a suggestion, and
-     *                who decides the new ball, as the user doesn't
+     * @param adviser whose choice of bowler, of whether to bat first and of whether to enforce the follow-on is offered
+     *                to the user as a suggestion, and who works out the ball in use from the user's new-ball calls
      */
     public UserCaptain(Captain adviser) {
         this.adviser = Objects.requireNonNull(adviser, "adviser");
@@ -110,11 +115,12 @@ public final class UserCaptain implements Captain {
         InningsPhase phase = innings.phase();
         BowlingStyle style = bowler.bowlingAttributes().style();
         FieldPreset preset = set.preset();
+        int fielders = innings.getBowlingTeam().fielders();
         if (!set.adjusted() && preset.suits(type, phase, style)) {
-            return new FieldSetting(preset.field(phase, style), preset);
+            return new FieldSetting(preset.field(phase, style).thinnedTo(fielders), preset);
         }
         if (FieldRestrictions.check(set.field(), type, phase).isPresent()) {
-            return new FieldSetting(FieldPreset.STANDARD.field(phase, style), FieldPreset.STANDARD);
+            return new FieldSetting(FieldPreset.STANDARD.field(phase, style).thinnedTo(fielders), FieldPreset.STANDARD);
         }
         return set;
     }
@@ -154,11 +160,25 @@ public final class UserCaptain implements Captain {
     }
 
     /**
-     * The new ball is taken by the same rule whichever side is bowling, as the user isn't asked, so their captain's
-     * tactics count, as the adviser's own would.
+     * The user chooses for themselves whether to enforce the follow-on, so this is only advice.
+     */
+    @Override
+    public FollowOnRule.Judgement followOn(Match match) {
+        return adviser.followOn(match);
+    }
+
+    /**
+     * The user takes their side's new balls themselves, between overs, and the innings keeps their calls (see
+     * {@link Innings#getNewBallCalls()}), which the adviser goes by. An innings saved before the user made their own
+     * has them made by the adviser's rule, as they always were, so there their captain's tactics count.
      */
     @Override
     public NewBallRule.BallInUse takeNewBall(Innings innings) {
         return adviser.takeNewBall(innings);
+    }
+
+    @Override
+    public Roller chooseRoller(Match match) {
+        return adviser.chooseRoller(match);
     }
 }

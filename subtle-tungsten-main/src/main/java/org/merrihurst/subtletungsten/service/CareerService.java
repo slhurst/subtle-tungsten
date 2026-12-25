@@ -15,6 +15,7 @@ import org.merrihurst.subtletungsten.league.cricket.OwnMatches;
 import org.merrihurst.subtletungsten.match.MatchService;
 import org.merrihurst.subtletungsten.match.MatchSetup;
 import org.merrihurst.subtletungsten.model.Match;
+import org.merrihurst.subtletungsten.model.TieBreak;
 import org.merrihurst.subtletungsten.repository.CareerRepository.Change;
 import org.merrihurst.subtletungsten.repository.CareerRepository;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -63,18 +64,16 @@ public class CareerService {
     private final CareerEngine engine;
     private final MatchService matches;
     private final MatchSetup setup;
-    private final DecidingAhead ahead;
     private final OwnMatches own;
 
     @Autowired
     public CareerService(CareerRepository careers, CareerEngine engine, MatchService matches, MatchSetup setup,
-                         DecidingAhead ahead, OwnMatches own) {
-        this(careers, engine, matches, setup, ahead, own, MAX_FOUNDING);
+                         OwnMatches own) {
+        this(careers, engine, matches, setup, own, MAX_FOUNDING);
     }
 
     CareerService(CareerRepository careers, CareerEngine engine, MatchService matches, MatchSetup setup,
-                  DecidingAhead ahead, OwnMatches own, int maxFounding) {
-        this.ahead = ahead;
+                  OwnMatches own, int maxFounding) {
         this.own = own;
         this.founding = new Semaphore(maxFounding);
         this.careers = careers;
@@ -117,7 +116,6 @@ public class CareerService {
         if (!careers.start(clientId, founded.withDifficulty(difficulty).withId(UUID.randomUUID()), replace)) {
             throw new CareerExists();
         }
-        ahead.cancel(clientId);
     }
 
     /**
@@ -143,8 +141,9 @@ public class CareerService {
      * @return whether the match is one the client's career is playing for them, which its pages lead back to
      */
     public boolean playsInCareer(UUID clientId, long matchId) {
+        long settled = settledBy(clientId, matchId);
         return career(clientId).stream().flatMap(c -> c.own().stream())
-                .anyMatch(o -> !o.isSimulated() && o.matchId() == matchId);
+                .anyMatch(o -> !o.isSimulated() && o.matchId() == settled);
     }
 
     /**
@@ -152,11 +151,19 @@ public class CareerService {
      * can decide a title, promotion or relegation. Empty if it isn't one of the career's matches being played
      */
     public Optional<String> matchContext(UUID clientId, long matchId) {
+        long settled = settledBy(clientId, matchId);
         return career(clientId).flatMap(career -> career.own().stream()
-                .filter(o -> !o.isSimulated() && o.matchId() == matchId).findFirst()
+                .filter(o -> !o.isSimulated() && o.matchId() == settled).findFirst()
                 .flatMap(own -> career.competition().fixtures().stream()
                         .filter(f -> f.id() == own.fixtureId()).findFirst())
                 .map(fixture -> context(career, fixture)));
+    }
+
+    /**
+     * @return the match a super over settles, which is the one the career knows, or the match itself if it isn't one
+     */
+    private long settledBy(UUID clientId, long matchId) {
+        return match(clientId, matchId).filter(Match::isSuperOver).map(m -> m.superOver().matchId()).orElse(matchId);
     }
 
     static String context(Career career, Fixture fixture) {
@@ -169,32 +176,30 @@ public class CareerService {
         return fixture.division().label() + riding;
     }
 
-    /**
-     * @return whether other clubs' results for the client's week are still being played, so that a page may be missing
-     * some. Ask before reading the career, so that results arriving in between aren't missed without saying so
-     */
-    public boolean othersPending(UUID clientId) {
-        return ahead.running(clientId);
-    }
-
     public boolean unsaved(UUID clientId) {
         return careers.unsaved(clientId);
     }
 
     /**
-     * Moves the world on until the next thing the user must decide, or has arrived at.
+     * Moves the world on until the next thing the user must decide, or has arrived at, playing every week in between.
      *
      * @throws IllegalStateException if the client has no career
      */
     public Decision continueCareer(UUID clientId) {
-        ahead.await(clientId);
-        Decision decision = careers.update(clientId, current -> {
+        return careers.update(clientId, current -> {
             Career career = current.orElseThrow(() -> new IllegalStateException("There's no career"));
-            Advance advance = engine.advance(career, seen(clientId));
-            return new Change<>(advance.career(), advance.played(), advance.decision());
+            return advance(clientId, career);
         });
-        ahead.submit(clientId);
-        return decision;
+    }
+
+    /**
+     * Advances the career, and if it stops at one of the user's fixtures plays the rest of that week too, so that every
+     * page shows the week's other results at once rather than waiting for the week to end. It's what ending the week
+     * would play anyway, so it costs the user no more time, and nothing is left running once the call returns.
+     */
+    private Change<Decision> advance(UUID clientId, Career career) {
+        Advance advance = engine.advance(career, seen(clientId));
+        return new Change<>(engine.decidedAhead(advance.career()), advance.played(), advance.decision());
     }
 
     /**
@@ -211,8 +216,6 @@ public class CareerService {
             // A washout is saved as soon as it's seen, so that picking the side shows the reserve day's weather
             return career == current.get() ? Change.unchanged(pending) : Change.of(career, pending);
         });
-        // Also picks up a job lost to a restart or an eviction
-        ahead.submit(clientId);
         return decision;
     }
 
@@ -247,10 +250,24 @@ public class CareerService {
             // Before anyone can toss for it: the client isn't told of the match until this call, under the career's
             // lock, returns
             setup.setDifficulty(clientId, match.id(), identified.difficulty());
+            if (prepared.dayNight()) {
+                setup.makeDayNight(clientId, match.id());
+            }
+            if (prepared.fixture().isCup()) {
+                setup.setTieBreak(clientId, match.id(), TieBreak.Rule.MUST_BE_SETTLED);
+            }
             return Change.of(engine.linked(identified, prepared.link(), match.id()), match.id());
         });
-        ahead.submit(clientId);
         return started;
+    }
+
+    /**
+     * @return whether the user's fixture this week can't be played, as either side has too few players, so that the team
+     * sheet, which says so, is the way on rather than its match
+     */
+    public boolean conceded(UUID clientId, long fixtureId) {
+        return career(clientId).filter(c -> c.own().stream().noneMatch(o -> o.fixtureId() == fixtureId))
+                .map(c -> own.conceded(c, engine.requireOwn(c, fixtureId)).isPresent()).orElse(false);
     }
 
     /**
@@ -264,23 +281,36 @@ public class CareerService {
     }
 
     /**
-     * Has one of the user's fixtures this week played for them, instead of playing it, and plays the week at once if
-     * nothing else of the user's holds it up, so that the hub can tell them how it went rather than leave the result
-     * for a later Continue to pass over.
+     * Has one of the user's fixtures this week played for them, instead of playing it, and carries on as Continue does,
+     * so that the hub shows how it went beside whatever comes next, with no step between. A match that is tied and only
+     * waits for its super over keeps its score, and just the super over is played for them.
      *
-     * @return why the world stopped: one of the user's fixtures if another this week needs them, otherwise what the
-     * week brought, which is {@link Decision.OwnWeekPlayed} if it brought nothing else to tell
+     * @return why the world stopped: one of the user's fixtures if another this week needs them, otherwise the next
+     * thing Continue would stop at
      */
     public Decision simulateOwn(UUID clientId, long fixtureId) {
-        ahead.await(clientId);
-        Decision decision = careers.update(clientId, current -> {
+        return careers.update(clientId, current -> {
             Career career = current.orElseThrow(() -> new IllegalStateException("There's no career"));
-            // Advancing stops by itself once the user's week is played, with OwnWeekPlayed if nothing else came up
-            Advance advance = engine.advance(engine.simulateOwn(career, fixtureId), seen(clientId));
-            return new Change<>(advance.career(), advance.played(), advance.decision());
+            Optional<OwnFixture> tied = career.own().stream()
+                    .filter(o -> o.fixtureId() == fixtureId && superOverAwaited(clientId, o)).findFirst();
+            if (tied.isPresent()) {
+                setup.playSuperOversOut(clientId, tied.get().matchId());
+                return advance(clientId, career);
+            }
+            return advance(clientId, engine.simulateOwn(career, fixtureId));
         });
-        ahead.submit(clientId);
-        return decision;
+    }
+
+    /**
+     * @return whether one of the career's matches is tied and waits for its super over
+     */
+    public boolean superOverAwaited(UUID clientId, long matchId) {
+        return match(clientId, matchId).filter(Match::isComplete)
+                .map(match -> matches.superOvers(clientId, matchId).awaited()).orElse(false);
+    }
+
+    private boolean superOverAwaited(UUID clientId, OwnFixture own) {
+        return !own.isSimulated() && !own.awaitsReserveDay() && superOverAwaited(clientId, own.matchId());
     }
 
     public void apply(UUID clientId, int clubId) {
@@ -289,12 +319,10 @@ public class CareerService {
 
     public void accept(UUID clientId, int clubId) {
         change(clientId, career -> engine.accept(career, clubId));
-        ahead.cancel(clientId);
     }
 
     public void resign(UUID clientId) {
         change(clientId, engine::resign);
-        ahead.cancel(clientId);
     }
 
     /**
@@ -313,7 +341,7 @@ public class CareerService {
     }
 
     private UserEvents seen(UUID clientId) {
-        return own.seen(matchId -> match(clientId, matchId));
+        return own.seen(matchId -> match(clientId, matchId), match -> matches.superOvers(clientId, match.id()));
     }
 
     private Optional<Match> match(UUID clientId, long matchId) {

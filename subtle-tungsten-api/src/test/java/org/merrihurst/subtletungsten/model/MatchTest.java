@@ -442,8 +442,8 @@ class MatchTest {
         MatchType t20 = MatchType.TWENTY_OVER;
         Match match = match(t20, innings(a, b, t20, 90, 10).overs(12), innings(b, a, t20, 91, 2).overs(15));
         assertTrue(match.isComplete());
-        // 27 overs of 40 is 0.675 of the way, which a one-day pitch takes as 0.5525 (see PitchAttributes.ONE_DAY_WEAR)
-        assertEquals(new PitchAttributes(42, 38, 42), match.pitch());
+        // 27 overs of 40 is 0.675 of the way, which a one-day pitch takes as 0.535 (see PitchAttributes.ONE_DAY_WEAR)
+        assertEquals(new PitchAttributes(43, 37, 41), match.pitch());
     }
 
     @Test
@@ -609,7 +609,7 @@ class MatchTest {
         MatchType t = MatchType.TEST;
         Match atThreshold = match(t, innings(a, b, t, 400, 10), innings(b, a, t, 200, 10));
         assertTrue(atThreshold.isFollowOnAvailable());
-        assertNull(atThreshold.nextBattingTeam(), "the user's side chooses whether to enforce it");
+        assertNull(atThreshold.nextBattingTeam(), "the captain chooses whether to enforce it");
         assertEquals("A lead B by 200", atThreshold.situation());
 
         Match below = match(t, innings(a, b, t, 399, 10), innings(b, a, t, 200, 10));
@@ -648,9 +648,9 @@ class MatchTest {
     }
 
     @Test
-    void theComputerAlwaysEnforcesTheFollowOn() {
+    void whetherToEnforceTheFollowOnIsForTheCaptainWhicheverSideIsAhead() {
         MatchType t = MatchType.TEST;
-        assertEquals(a, match(t, innings(b, a, t, 400, 10), innings(a, b, t, 200, 10)).nextBattingTeam());
+        assertNull(match(t, innings(b, a, t, 400, 10), innings(a, b, t, 200, 10)).nextBattingTeam());
     }
 
     @Test

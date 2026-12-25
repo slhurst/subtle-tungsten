@@ -263,9 +263,10 @@ The script is what the Java and the JavaScript agree on, so its shape is fixed h
   `squad1` to `squad11`, of whom `squad1` is the captain, wearing the cast's `batting` kit. Which way a figure faces
   and how its legs go are the page's to work out from how it's moving.
 - **`cues`** is a list of `Cue(t, kind, actor, detail)`, in order. `actor` and `detail` are `null` unless the kind
-  has them: `BAT` has the stroke as its detail (`FORWARD`, `BACK`, `DRIVE`, `CUT`, `PULL`, `SWEEP`, `LOFT`, `LEAVE`,
-  `MISS`) and is when the ball passes the bat, which for a ball that bowls the batter is in front of the crease, before
-  `STUMPS`; `CATCH` and `DROP` have the catcher as their actor (for a missed stumping, `keeper`), `FINGER` has the
+  has them: `BAT` has the stroke as its detail (`FORWARD`, `BACK`, `DRIVE`, `CUT`, `PULL`, `SWEEP`, `LOFT`, `RAMP`,
+  `REVERSE_SWEEP`, `SWITCH_HIT`, `LEAVE`, `MISS`) and is when the ball passes the bat, which for a ball that bowls the
+  batter is in front of the crease, before `STUMPS`; `CATCH` and `DROP` have the catcher as their actor (for a missed
+  stumping, `keeper`), `FINGER` has the
   umpire, and `THROW`, the moment a fielder who has gathered the ball lets it go, has the thrower. `STUMPS` has no
   actor when the ball breaks the wicket by itself (bowled, or a direct hit), and otherwise whoever broke it: `keeper`
   or `bowler` with the ball in hand (a stumping, or a run out from a throw they took), or `striker` (hit wicket).
@@ -324,15 +325,22 @@ The script is what the Java and the JavaScript agree on, so its shape is fixed h
   `SIDE_ON` is square of whichever end the wicket was broken at. After a `CATCH` the ball is
   drawn in the catcher's hand, and a catch far from where the catcher stands is dived for. At `ROPE` the umpire
   signals six if the ball is in the air and four if it isn't. A `SIDE_ON` shot of a ball that goes on behind the
-  wicket is filmed from in front of square, looking back at the catchers, and `STUMP` is low and close to the
-  striker's stumps. In a script with a `VERDICT`, the `CELEBRATE` is the fielding side's if the verdict is `OUT` and
+  wicket is filmed from in front of square, looking back at the catchers. For a catch or a drop there it looks
+  between the striker and the catcher, turning a little with the ball, and goes further back until both fit, so that
+  a catch at gully or a fourth slip isn't out of the side of the picture. The keeper watches a ball go past to the
+  slips over their shoulder, turning their feet only a little, their shoulders more and their head the rest, as
+  other fielders turn to face it. `STUMP` is low and close to the striker's stumps. In a script with a `VERDICT`, the
+  `CELEBRATE` is the fielding side's if the verdict is `OUT` and
   the striker's if not, whatever was given on the field; the umpire's finger comes down at the `REVIEW`; and at the
   `VERDICT` the umpire gives the batter out, crosses their arms to take back an out, or sweeps their hands for a not
   out that stands, and the verdict is put up over the picture. A `TRACKING` shot hides the figures and the ground
   and draws the pitch with the strip between the wickets picked out, the real path in red and the projected one in
   blue, marks where the ball pitched, struck and reached the stumps, and a panel of the three judgements (red where
-  the batter is still out, green where saved, amber for umpire's call), each appearing as the ball gets there. The
-  panel and the verdict are HTML over the canvas, hidden from screen readers as the canvas is.
+  the batter is still out, green where saved, amber for umpire's call), each appearing as the ball gets there. Its
+  camera comes down from high behind the bowler to just above the stumps' height, nearly in line with them, as the
+  ball reaches the striker. From there a ball higher than the stumps where it reaches them, or outside their line, looks it: from
+  higher up, a ball passing over the top with the pad struck in front of the stumps looked as if it would hit them.
+  The panel and the verdict are HTML over the canvas, hidden from screen readers as the canvas is.
 - **Where.** In the ground picture's panel, which it covers while it plays, with a button to make it full-window
   (Escape leaves it). Where the picture is hidden, as it starts on a narrow screen, it opens over the scoreboard
   instead. `moments.js` (`createMoments`) puts it there, and fetches the stage on the first moment.
@@ -366,7 +374,8 @@ The script is what the Java and the JavaScript agree on, so its shape is fixed h
 ### Dressed by the League
 
 For a league fixture the ground is the home club's: its boundary size, each stand at its capacity and place, a stand
-under construction shown closed, floodlights if built and lit for a day-night T20, and the crowd filled to the
+under construction shown closed, floodlights if built and lit for a day-night T20 (or, from twilight, for a day-night multi-day match,
+whose ball is pink: `docs/day-night.md`), and the crowd filled to the
 fixture's attendance in a mix of both clubs' colours. The weather sets the sky and light. A match outside a career
 plays at a plain ground with a modest crowd. A cup final is at the cup's headquarters, with the crowd split evenly.
 
@@ -425,20 +434,31 @@ script on the hub page when the news arrives.
 A played match's end page (`endMatch.mustache`) offers its moments again, in order, as a reel. A fixture the user
 has simulated keeps only a summary, so it has none (see the open questions).
 
-- **Which.** The user chooses (`HighlightChoice`): how big (the innings page's settings but `OFF`, starting at their
-  own if the browser remembers one), what kind (everything; wickets and chances; fours and sixes; milestones and the
-  result, each judged by the ball as well as its moment's kind, so a winning six is a boundary too), and which
-  innings (every one, or one). `Highlights.reel` takes the moments of the kind and innings chosen that are heavy
-  enough. A reel is asked for, so `OFF` is taken as the default. If fewer than three pass, the reel is the heaviest
-  three of the kind and innings chosen instead (of those some setting would show), and it's never more than the
-  heaviest twelve, the earlier of two that weigh the same. They're shown in the order they happened. The default
-  is every kind in every innings at `BIG_MOMENTS`.
+- **Which.** The user chooses (`HighlightChoice`): how big (`Size`: the innings page's settings but `OFF`, under
+  their names so the reel starts at the user's own if the browser remembers one, and "only the biggest", at 85, a
+  five-wicket haul's weight, which only a reel has, since play mustn't pass a hundred by), what kind (everything;
+  wickets and chances; fours and sixes; milestones and the result; turning points and the result, each judged by the
+  ball as well as its moment's kind, so a winning six is a boundary too), which innings (every one, or one), whose
+  (everyone's, or one player's: a ball is theirs if they faced it, bowled it, fielded in its dismissal or were out
+  off it, a run-out non-striker included) and how many (`Length`: up to 6, 12 or 30). The players offered are those
+  who had a part in some moment a reel could show, grouped by side in the side's order, with a substitute fielder
+  under the side they fielded for (`Highlights.offer`, which works out the default reel with them so the end page
+  reads the match's moments once). `Highlights.reel` takes the moments of the kind, innings and player chosen that
+  are heavy enough. A reel is asked for, so `OFF` is taken as the default. If fewer than three pass, the reel is the
+  heaviest three of the kind, innings and player chosen instead (of those some setting would show), and it's never
+  more than the heaviest the length allows, the earlier of two that weigh the same. They're shown in the order they
+  happened. The default is every kind in every innings, everyone's, up to twelve, at `BIG_MOMENTS`. A ball is
+  given only its most telling kind, so a wicket that also swung the match is a wicket, not a turning point.
+- **Naming an innings.** An innings is named as a scorecard names it, by the batting side's own innings
+  (`Highlights.sideInnings`): the third innings of a Test is "Yorkshire, 2nd innings" if it's Yorkshire's second,
+  and with a follow-on the side following on bats its 2nd innings in the match's 3rd. In a match of one innings a
+  side the side's name says which it was, so it's "Kent" alone, and a `Highlight`'s `inningsName` is empty.
 - **The same moment.** Nothing is kept: a highlight is described by the code that described its over as it was
   bowled (`InningsView.overBalls`, with `InningsView.moments`), so its kind, weight and script are what the innings
   page was sent. Only the match's last ball is its `RESULT`.
 - **Two requests.** A script is 3 to 12 KB, so a list of highlights comes without them. The end page is rendered
   with the reel at the default setting, as a list in words, which is all there is without scripts or WebGL.
-  `GET /match/highlights?matchId=&moments=&kinds=&innings=` gives the reel for a choice as `{ highlights: [Highlight], stage }`
+  `GET /match/highlights?matchId=&moments=&kinds=&innings=&player=&length=` gives the reel for a choice as `{ highlights: [Highlight], stage }`
   (the page asks when a reel is first played, when the user chooses again, or at once if the browser has remembered
   another setting; anything the server can't read is the default), and `GET /match/highlight?matchId=&innings=&over=&delivery=`
   gives one `Highlight` with its script, by its ball's address (each counting from 1, `delivery` among the over's
@@ -453,8 +473,8 @@ has simulated keeps only a summary, so it has none (see the open questions).
   ground still has the match's rope), but with nothing riding on it, so its weights are unlifted. After the season, or
   at a neutral ground, it's at a plain ground.
 - **`Highlight`** is `(innings, over, delivery, inningsName, battingTeam, ball, bowler, batter, outcome, score, title,
-  scripted, moment)`: `ball` is e.g. `"17.3"`, `outcome` is worded as the innings page words a ball, `score` is the
-  innings' after it, `title` is the kind in words, and `moment` is the ball's `Moment` (with its
+  scripted, moment)`: `ball` is e.g. `"17.3"`, `outcome` is worded as the innings page words a ball, `inningsName` is the
+  batting side's innings (above), `score` is the innings' after it, `title` is the kind in words, and `moment` is the ball's `Moment` (with its
   scoreline), whose script is `null` in a list.
 - **Playing.** `highlights.js` plays on the innings page's stage through `moments.js` (`explicit`, `host`, `show`
   and `card`), in a screen in the panel or the full window: a card with the kind, the moment's place in the reel

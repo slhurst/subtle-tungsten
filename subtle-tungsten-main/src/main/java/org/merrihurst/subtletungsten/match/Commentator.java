@@ -8,16 +8,20 @@ import org.merrihurst.subtletungsten.engine.BallChanges;
 import org.merrihurst.subtletungsten.engine.FieldPlacement;
 import org.merrihurst.subtletungsten.engine.OverRate;
 import org.merrihurst.subtletungsten.engine.ball.GroundEffect;
+import org.merrihurst.subtletungsten.engine.ball.WindOdds;
 import org.merrihurst.subtletungsten.engine.ball.Pressure;
+import org.merrihurst.subtletungsten.engine.ball.RollerCondition;
 import org.merrihurst.subtletungsten.model.Appeal;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Extra;
 import org.merrihurst.subtletungsten.model.Fumble;
 import org.merrihurst.subtletungsten.model.FreeHit;
 import org.merrihurst.subtletungsten.model.InningsPhase;
+import org.merrihurst.subtletungsten.model.RareCall;
 import org.merrihurst.subtletungsten.model.RetiredHurt;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.Wind;
 import org.merrihurst.subtletungsten.model.MissedChance;
 import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.field.Depth;
@@ -25,12 +29,14 @@ import org.merrihurst.subtletungsten.model.field.FieldPreset;
 import org.merrihurst.subtletungsten.model.field.FieldRestrictions;
 import org.merrihurst.subtletungsten.model.field.FieldSetting;
 import org.merrihurst.subtletungsten.model.field.Position;
+import org.merrihurst.subtletungsten.model.field.ShotKind;
 import org.merrihurst.subtletungsten.model.ground.Boundary;
 import org.merrihurst.subtletungsten.model.pitch.Bounce;
 import org.merrihurst.subtletungsten.model.pitch.End;
 import org.merrihurst.subtletungsten.model.pitch.Footmarks;
 import org.merrihurst.subtletungsten.model.pitch.Length;
 import org.merrihurst.subtletungsten.model.pitch.Trajectory;
+import org.merrihurst.subtletungsten.model.pitch.Variation;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
@@ -109,6 +115,21 @@ final class Commentator {
             "the chance goes begging");
     private static final List<String> OTHER_OUT = List.of("a rare way to go", "you don't see that often");
 
+    /** How to say which unorthodox shot the batter played, before what came of it. */
+    private static final List<String> UNORTHODOX = List.of("out comes the %s, ", "looking for the %s, ",
+            "goes for the %s, ");
+    // What came of one, where the words for an orthodox shot wouldn't suit it
+    private static final List<String> UNORTHODOX_DOT = List.of("it doesn't come off", "no contact to speak of",
+            "nothing for the cheek of it");
+    private static final List<String> UNORTHODOX_DOT_TO = List.of("straight to %s", "but %s was waiting for it",
+            "no way past %s");
+    private static final List<String> UNORTHODOX_FOUR = List.of("cheeky, and it works", "how do you set a field for that?",
+            "the bowler can only smile", "right out of the box of tricks");
+    private static final List<String> UNORTHODOX_SIX = List.of("outrageous", "the bowler can't believe it",
+            "what audacity");
+    private static final List<String> UNORTHODOX_BOWLED = List.of("the stumps were left wide open",
+            "too clever by half", "nothing behind the bat but timber");
+
     /**
      * How far a spinner's ball has to turn out of the rough to have spat out of it.
      */
@@ -146,6 +167,12 @@ final class Commentator {
     private int bowled;
     /** The ground with the over being described bowled towards its end, for where a six cleared the rope. */
     private GroundEffect ground;
+
+    /** How far the wind has to carry a hit, or hold it up, for the commentary to mention it. */
+    private static final double WIND_NOTED_M = 4;
+
+    /** The wind the over being described was bowled in. */
+    private Wind wind = Wind.CALM;
 
     private Commentator(Match match, Function<BallResult, Trajectory> trajectories) {
         this.trajectories = trajectories;
@@ -255,6 +282,7 @@ final class Commentator {
                       BallChanges.Change ballChange, List<CommentaryLine> lines, boolean brokeDown) {
         // Overs alternate ends, as the engine bowls them
         ground = GroundEffect.of(match.ground()).bowledTowards(End.of(number - 1).opposite());
+        wind = match.windFor(inningsNumber - 1, number - 1);
         int legalBalls = 0;
         int conceded = 0;
         boolean wicket = false;
@@ -275,12 +303,21 @@ final class Commentator {
             boolean freeHit = FreeHit.isNext(matchType, balls.subList(0, i));
             String text = shortName(bowler) + " to " + shortName(ball.batter()) + ", "
                     + (freeHit ? "free hit, " : "") + pitched(ball, bowler, number)
+                    + unorthodox(ball, wording(number, i + 1))
                     + (ball.appeal() == null ? outcome(ball, bowler, wording(number, i + 1), shot)
                     : appealed(ball, bowler, wording(number, i + 1), shot)) + struck(ball) + pressure(ball);
             text = recalled(text, memory.remember(ball, bowler, i == 0));
             List<Callout> callouts = callouts(ball, bowler);
             if (fieldChange != null) {
                 callouts.addFirst(new Callout(Kind.FIELD, fieldChange));
+            }
+            String rolled = i == 0 ? rolledBefore(number) : null;
+            if (rolled != null) {
+                callouts.addFirst(new Callout(Kind.ROLLER, rolled));
+            }
+            String followOn = number == 1 && i == 0 ? followOn() : null;
+            if (followOn != null) {
+                callouts.addFirst(new Callout(Kind.FOLLOW_ON, followOn));
             }
             if (i == 0 && fellBehind(number)) {
                 int outside = FieldRestrictions.maxOutsideCircle(matchType,
@@ -323,6 +360,24 @@ final class Commentator {
     }
 
     /**
+     * Says at the start of the third innings what came of a follow-on that could have been enforced, as the scorecard
+     * shows it by who bats.
+     *
+     * @return the callout, or {@code null} if this isn't the innings or the follow-on was never on
+     */
+    private String followOn() {
+        if (inningsNumber != 3 || !match.beforeLatestInnings().isFollowOnAvailable()) {
+            return null;
+        }
+        Innings first = match.inningses().getFirst();
+        int lead = first.getRuns() - match.inningses().get(1).getRuns();
+        String ahead = first.getBattingTeam().name();
+        return first.getBattingTeam().equals(innings.getBattingTeam())
+                ? ahead + " bat again rather than enforce the follow-on, leading by " + lead
+                : innings.getBattingTeam().name() + " follow on, " + lead + " behind";
+    }
+
+    /**
      * @param over which over of the innings, counting from 1
      * @return whether the fielding side fell behind the over rate before it, having kept up until the over before
      */
@@ -331,6 +386,18 @@ final class Commentator {
         int maxOvers = innings.getMaxOvers();
         return over >= 2 && OverRate.behind(matchType, maxOvers, overs.subList(0, over - 1))
                 && !OverRate.behind(matchType, maxOvers, overs.subList(0, over - 2));
+    }
+
+    /**
+     * @param over which over of the innings, counting from 1
+     * @return what to say of the roller used just before it, or {@code null} if none was
+     */
+    private String rolledBefore(int over) {
+        return innings.getRollings().stream().filter(r -> r.over() == over - 1).findFirst()
+                .map(r -> RollerCondition.used(r.roller(), innings.getBattingTeam().name(),
+                        over == 1 ? "the innings" : "the day's play", match.surface().visible(),
+                        match.progressAfter(r.elapsed())))
+                .orElse(null);
     }
 
     /**
@@ -371,19 +438,20 @@ final class Commentator {
 
     /**
      * @param over which over of the innings it was bowled in, counting from 1
-     * @return how the ball pitched and bounced, ready to go before what came of it, or nothing if there's nothing to
-     * remark on: no trajectory, or a good length that bounced true
+     * @return what kind of ball it was and how it pitched and bounced, ready to go before what came of it, or nothing if
+     * there's nothing to remark on: no trajectory, or a stock ball on a good length that bounced true
      */
     private String pitched(BallResult ball, Player bowler, int over) {
         Trajectory trajectory = trajectories.apply(ball);
         if (trajectory == null) {
             return "";
         }
+        String called = varied(ball, trajectory.variation());
         Length length = Length.of(trajectory.landed(), bowler.bowlingAttributes().speedInMph());
         // A wide is called for passing out of reach, so how it came off the pitch is beside the point. Only a bouncer
         // over the batter's head says why it was one
         if (ball.extra() == Extra.WIDE) {
-            return length == Length.SHORT ? "pitched short, " : "";
+            return called + (length == Length.SHORT ? "pitched short, " : "");
         }
         String where = switch (length) {
             case FULL_TOSS -> "a full toss";
@@ -396,7 +464,23 @@ final class Commentator {
         // A full toss never touches the pitch, so has no bounce to speak of
         String how = length == Length.FULL_TOSS ? "" : offThePitch(trajectory, bowler, length, over);
         String both = where.isEmpty() || how.isEmpty() ? where + how : where + " and " + how;
-        return both.isEmpty() ? "" : both + ", ";
+        return called + (both.isEmpty() ? "" : both + ", ");
+    }
+
+    /**
+     * Whether the batter picked it is only said when it shows: a miss, a block or a wicket off one they didn't, or a
+     * boundary off one they did.
+     */
+    private static String varied(BallResult ball, Variation variation) {
+        if (variation.kind() == Variation.Kind.STOCK) {
+            return "";
+        }
+        // Runs run short on purpose don't count, so they'd pass for a block
+        String read = ball.extra() != null || ball.wicketType() == WicketType.RUN_OUT
+                || ball.rareCall() == RareCall.DELIBERATE_SHORT_RUN ? ""
+                : !variation.picked() && ball.batterRuns() == 0 ? " and not picked"
+                : variation.picked() && ball.batterRuns() >= 4 ? ", picked early" : "";
+        return variation.kind().called() + read + ", ";
     }
 
     private String offThePitch(Trajectory trajectory, Player bowler, Length length, int over) {
@@ -470,6 +554,9 @@ final class Commentator {
         if (ball.appeal() != null && ball.appeal().status() == Appeal.Status.OVERTURNED) {
             callouts.add(new Callout(Kind.REVIEW, "Overturned on review! " + batter.name()
                     + (ball.wicket() ? " has to go" : " survives on " + score)));
+        }
+        if (ball.rareCall() != null) {
+            callouts.add(new Callout(Kind.UMPIRE, umpired(ball)));
         }
         if (ball.missed() != null) {
             String what = ball.missed().type() == WicketType.STUMPED ? "Missed stumping! " : "Dropped! ";
@@ -559,14 +646,20 @@ final class Commentator {
         if (ball.fumble() != null) {
             return fumbled(ball);
         }
+        if (ball.rareCall() != null) {
+            return called(ball);
+        }
         Extra extra = ball.extra();
         if (extra == null) {
             return switch (ball.runs()) {
-                case 0 -> "no run, " + toFielder(shot, DOT_TO, DOT, wording);
+                case 0 -> "no run, " + (isOrthodox(ball) ? toFielder(shot, DOT_TO, DOT, wording)
+                        : toFielder(shot, UNORTHODOX_DOT_TO, UNORTHODOX_DOT, wording));
                 case 1 -> "1 run, " + toFielder(shot, SINGLE_TO, SINGLE, wording);
                 case 2 -> "2 runs, " + pick(TWO, wording);
-                case 4 -> "FOUR" + through(shot) + ", " + pick(FOUR, wording);
-                case 6 -> "SIX" + over(shot) + rope(shot) + ", " + pick(SIX, wording);
+                case 4 -> "FOUR" + through(shot) + ", "
+                        + pick(isOrthodox(ball) ? FOUR : UNORTHODOX_FOUR, wording);
+                case 6 -> "SIX" + over(shot) + rope(shot) + carried(shot) + ", "
+                        + pick(isOrthodox(ball) ? SIX : UNORTHODOX_SIX, wording);
                 default -> ball.runs() + " runs, " + pick(SEVERAL, wording);
             };
         }
@@ -575,7 +668,7 @@ final class Commentator {
             case NO_BALL -> "no-ball" + switch (ball.batterRuns()) {
                 case 0 -> "";
                 case 4 -> " hit for FOUR" + through(shot);
-                case 6 -> " hit for SIX" + over(shot) + rope(shot);
+                case 6 -> " hit for SIX" + over(shot) + rope(shot) + carried(shot);
                 default -> ", " + count(ball.runs(), "run");
             } + ", " + pick(NO_BALL, wording);
             case BYE -> count(ball.runs(), "bye") + ", " + pick(BYE, wording);
@@ -598,6 +691,34 @@ final class Commentator {
             case OVERTHROW -> runs + (fumble.toTheRope()
                     ? fielder + " shies at the stumps, misses, and it runs away for four overthrows"
                     : fielder + " shies at the stumps and misses, and they take an overthrow");
+        };
+    }
+
+    /**
+     * @return what led the umpires to call a short run or a penalty, whose runs {@link #umpired} then says
+     */
+    private String called(BallResult ball) {
+        String batter = shortName(ball.batter());
+        return switch (ball.rareCall()) {
+            case SHORT_RUN -> count(ball.runs(), "run") + ", they run " + ball.runsRun()
+                    + " but one of them is short, a bat not quite grounded on the turn";
+            case HELMET_STRUCK -> (isOrthodox(ball) ? "" : "it ") + "beats everyone, and hits the helmet on the ground behind the keeper";
+            case FIELDER_ON_PITCH -> "no run, but a fielder has run on the pitch again after a warning";
+            case DELIBERATE_SHORT_RUN -> "no run, they come back for another, but the umpires say " + batter
+                    + " ran short on purpose, so none of it counts";
+            case BATTER_ON_PITCH -> "no run, but " + batter + " has run down the pitch again after a warning";
+        };
+    }
+
+    /**
+     * @return the umpires' signal, for a ball they called something rare on
+     */
+    private String umpired(BallResult ball) {
+        return switch (ball.rareCall()) {
+            case SHORT_RUN -> "Short run signalled: " + ball.runs() + " scored, not " + ball.runsRun();
+            case HELMET_STRUCK, FIELDER_ON_PITCH -> "Five penalty runs to " + innings.getBattingTeam().name();
+            case DELIBERATE_SHORT_RUN, BATTER_ON_PITCH -> "Five penalty runs to " + innings.getBowlingTeam().name()
+                    + ", to start their innings with";
         };
     }
 
@@ -625,14 +746,40 @@ final class Commentator {
         if (shot == null || boundary.circular()) {
             return "";
         }
-        // A shot's bearing is clockwise from straight as seen from behind the batter, whatever their hand, so it's the
-        // angle a right-hander's shot that way would have: a left-hander's off-side six has already been turned round
-        int offSide = shot.bearing() > 180 ? shot.bearing() - 360 : shot.bearing();
-        double rope = boundary.distanceTowards(ground.bearing(offSide, BattingHand.RIGHT));
+        double rope = boundary.distanceTowards(ground.bearing(offSide(shot), BattingHand.RIGHT));
         if (rope <= boundary.meanM() - ROPE_NOTED_M) {
             return ", clearing the short boundary";
         }
         return rope >= boundary.meanM() + ROPE_NOTED_M ? ", all of " + Math.round(rope) + " m" : "";
+    }
+
+    /**
+     * @return a word on the wind that helped a six over the rope, or that it was hit into, with a comma before it, or
+     * nothing if the wind made little difference to it
+     */
+    private String carried(MatchState.Shot shot) {
+        double carry = carryM(shot);
+        return carry >= WIND_NOTED_M ? ", with the wind behind it" : carry <= -WIND_NOTED_M ? ", into the wind" : "";
+    }
+
+    /**
+     * @return a word on the wind that held a hit up for the fielder in the deep who caught it, or nothing
+     */
+    private String heldUp(MatchState.Shot shot) {
+        return shot != null && shot.position() != null && Position.valueOf(shot.position()).depth() == Depth.DEEP
+                && carryM(shot) <= -WIND_NOTED_M ? ", held up in the wind" : "";
+    }
+
+    private double carryM(MatchState.Shot shot) {
+        return shot == null ? 0 : WindOdds.carryM(wind, ground, offSide(shot), BattingHand.RIGHT);
+    }
+
+    /**
+     * A shot's bearing is clockwise from straight as seen from behind the batter, whatever their hand, so it's the angle
+     * a right-hander's shot that way would have: a left-hander's off-side six has already been turned round.
+     */
+    private static int offSide(MatchState.Shot shot) {
+        return shot.bearing() > 180 ? shot.bearing() - 360 : shot.bearing();
     }
 
     private static String over(MatchState.Shot shot) {
@@ -640,6 +787,21 @@ final class Commentator {
             return "";
         }
         return shot.region().equals("straight") ? " straight down the ground" : " over " + shot.region();
+    }
+
+    /**
+     * @return the unorthodox shot played, ready to go before what came of it, or nothing for an orthodox one
+     */
+    private static String unorthodox(BallResult ball, int wording) {
+        return isOrthodox(ball) ? ""
+                : String.format(pick(UNORTHODOX, wording), ball.shot().kind().label(ball.shot().angle() < 0));
+    }
+
+    /**
+     * @return whether the ball was played with an orthodox shot, as every ball saved before the others were played was
+     */
+    private static boolean isOrthodox(BallResult ball) {
+        return ball.shot() == null || ball.shot().kind() == ShotKind.ORTHODOX;
     }
 
     /**
@@ -657,10 +819,10 @@ final class Commentator {
         String by = fielder == null ? "" : " by " + (innings.getBowlingTeam().players().contains(fielder) ? ""
                 : "the substitute ") + shortName(fielder);
         return switch (ball.wicketType()) {
-            case BOWLED -> "bowled, " + pick(BOWLED, wording);
+            case BOWLED -> "bowled, " + pick(isOrthodox(ball) ? BOWLED : UNORTHODOX_BOWLED, wording);
             case LBW -> "lbw, " + pick(LBW, wording);
             case CAUGHT -> (bowler.equals(fielder) ? "caught and bowled"
-                    : (edged(shot) ? "edged and caught" : "caught") + by + at(shot)) + ", " + pick(CAUGHT, wording);
+                    : (edged(shot) ? "edged and caught" : "caught") + by + at(shot) + heldUp(shot)) + ", " + pick(CAUGHT, wording);
             case STUMPED -> "stumped" + by + ", " + pick(STUMPED, wording);
             // The batter out may be the non-striker, so they're named
             case RUN_OUT -> shortName(ball.dismissed()) + " run out" + by + at(shot) + ", " + pick(RUN_OUT, wording);

@@ -14,7 +14,9 @@ import java.util.concurrent.ExecutionException;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 import static org.mockito.Mockito.mock;
 
@@ -100,6 +102,28 @@ class NativeEngineTest {
         assertEquals(ours.seedForMax(), theirs.seedForMax());
         assertEquals(ours.seedForMin(), theirs.seedForMin());
         assertEquals(ours.report().format(), theirs.report().format());
+    }
+
+    @Test
+    void onlyAFullSideThatNobodyCaptainsIsThePortsToPlay() {
+        Team side = InningsSimulatorDeterminismTest.ENGLAND;
+
+        assertTrue(NativeEngine.plays(side));
+        assertFalse(NativeEngine.plays(side.captainedBy(side.players().getFirst())));
+        assertFalse(NativeEngine.plays(new Team(side.players().subList(0, 10), side.name(), side.id())));
+    }
+
+    @Test
+    void inningsInTheWindAreStillThisEngines() throws ExecutionException, InterruptedException {
+        assumeTrue(Files.isExecutable(PROGRAM), "The native engine hasn't been built");
+        TeamRepository teams = mock(TeamRepository.class);
+        Team bowling = InningsSimulatorDeterminismTest.SOUTH_AFRICA;
+        Team batting = InningsSimulatorDeterminismTest.ENGLAND;
+
+        assertArrayEquals(new InningsSimulator(teams).inTheWind()
+                        .massAnalysis(20, MatchType.TWENTY_OVER, bowling, batting).runs(),
+                new InningsSimulator(teams, PROGRAM.toString()).inTheWind()
+                        .massAnalysis(20, MatchType.TWENTY_OVER, bowling, batting).runs());
     }
 
     @Test

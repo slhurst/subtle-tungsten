@@ -156,9 +156,9 @@ public record MomentScript(int seed, int durationMs, End end, MomentGround groun
 
     public enum Light {
         DAY,
-        /** The first innings of a day-night match, as the sun goes down. */
+        /** The first innings of a limited-overs match in the evening, or a day-night one's twilight. */
         EVENING,
-        /** Its second innings, in the dark under the lights. */
+        /** In the dark under the lights: the evening's second innings, or the end of a day-night match's day. */
         NIGHT
     }
 
@@ -276,8 +276,9 @@ public record MomentScript(int seed, int durationMs, End end, MomentGround groun
      * @param ground   the ground in full
      * @param batting  what the batting side wears, or {@code null} for the page's own colours
      * @param fielding what the fielding side wears, likewise
+     * @param ball     the colour of the ball, a CSS hex colour, or {@code null} for the page's own
      */
-    public record MomentSetting(MomentGround ground, Kit batting, Kit fielding) {
+    public record MomentSetting(MomentGround ground, Kit batting, Kit fielding, String ball) {
     }
 
     public enum Pace {
@@ -354,7 +355,13 @@ public record MomentScript(int seed, int durationMs, End end, MomentGround groun
 
     /** What the batter did with the bat, for a {@link CueKind#BAT}. */
     public enum Stroke {
-        FORWARD, BACK, DRIVE, CUT, PULL, SWEEP, LOFT, LEAVE, MISS
+        FORWARD, BACK, DRIVE, CUT, PULL, SWEEP, LOFT, LEAVE, MISS,
+        /** Helped up over the keeper's shoulder, to either side: a scoop to leg is a ramp too. */
+        RAMP,
+        /** Swept to the off side with the bat turned over, the batter's hands staying as they were. */
+        REVERSE_SWEEP,
+        /** Swept to the off side by a batter who has turned round to bat with the other hand. */
+        SWITCH_HIT
     }
 
     /**

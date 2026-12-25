@@ -5,7 +5,7 @@
 //! changed together: `st_delivery_fields` says how many this side expects, and the Java checks it when it loads the
 //! library. A panic never crosses: it comes back as `FAILED`.
 
-use crate::ball::{calculate_full, Ball, BatterState, Farming, FullDelivery, KeeperStance, Pressure, WideCall};
+use crate::ball::{calculate_full, Ball, BatterState, Farming, FullDelivery, KeeperStance, Pressure, Unorthodox, WideCall};
 use crate::java_random::L32X64MixRandom;
 use crate::model::*;
 use std::panic::{catch_unwind, AssertUnwindSafe};
@@ -15,7 +15,7 @@ use std::sync::Mutex;
 const FAILED: i64 = -1;
 
 /// How many doubles a delivery is.
-const DELIVERY_FIELDS: usize = 71;
+const DELIVERY_FIELDS: usize = 92;
 
 /// A ball calculator and the generator it draws from, which is Java's default one, so a seed gives the balls it
 /// gives the Java calculator. The app's calculator is shared by every request, hence the lock.
@@ -56,6 +56,19 @@ impl Fields<'_> {
     fn hand(&mut self) -> Hand {
         self.one_of(&[Hand::Right, Hand::Left])
     }
+
+    /// Whether the shot is an unorthodox one, then its odds, which are there to be read whichever it is.
+    fn unorthodox(&mut self) -> Option<Unorthodox> {
+        let played = self.flag();
+        let shot = Unorthodox {
+            scoring: self.doubles(),
+            wickets: self.double(),
+            bowled: self.double(),
+            lbw: self.double(),
+            stumped: self.double(),
+        };
+        played.then_some(shot)
+    }
 }
 
 fn delivery(fields: &[f64]) -> FullDelivery {
@@ -93,6 +106,11 @@ fn delivery(fields: &[f64]) -> FullDelivery {
         movement: f.int(),
         stamina: f.int(),
         death: f.int(),
+        swing: f.int(),
+        seam: f.int(),
+        bounce: f.int(),
+        flight: f.int(),
+        composure: f.int(),
     };
     let delivery = FullDelivery {
         tempo,
@@ -134,6 +152,11 @@ fn delivery(fields: &[f64]) -> FullDelivery {
         ground: f.doubles(),
         caught_in_the_deep: f.double(),
         keeper_stance: f.one_of(&[KeeperStance::Usual, KeeperStance::Up, KeeperStance::Back]),
+        conditions_ratings: f.doubles(),
+        wear_boundary_factor: f.double(),
+        role_fit: f.double(),
+        variation: f.doubles(),
+        unorthodox: f.unorthodox(),
     };
     assert_eq!(f.next, DELIVERY_FIELDS, "a delivery's fields were all read");
     delivery
@@ -205,7 +228,7 @@ mod tests {
         put(&[0.0, 0.0, 1.0, 3.0]);
         // The batter and their form, the bowler and theirs, and the partner
         put(&[70.0, 70.0, 70.0, 70.0, 70.0, 0.0, 70.0, 70.0, 70.0, 70.0, 0.0]);
-        put(&[70.0, 0.0, 1.0, 82.0, 70.0, 70.0, 70.0, 70.0, 0.0]);
+        put(&[70.0, 0.0, 1.0, 82.0, 70.0, 70.0, 70.0, 70.0, 70.0, 70.0, 70.0, 70.0, 70.0, 0.0]);
         put(&[70.0, 70.0]);
         // A midway pitch, a new batter and no pressure or nerves
         put(&[40.0, 45.0, 35.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]);
@@ -215,6 +238,8 @@ mod tests {
         put(&[0.0, 0.0, 0.0, 1.0, 0.0, 1.0, 1.0, 1.0, 0.0, 0.0, 0.0]);
         // The reading, no free hit, no confidence or captains, the standard field at the reference ground
         put(&[1.0, 1.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.0, 0.0]);
+        // No wind, wear or pink ball, a batter who doesn't mind where they bat, a stock ball and an orthodox shot
+        put(&[0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]);
         assert_eq!(next, DELIVERY_FIELDS);
         fields
     }

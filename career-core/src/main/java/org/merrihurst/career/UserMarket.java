@@ -129,13 +129,24 @@ public final class UserMarket {
      *                 for any
      * @param maxWage  the most a year wanted to be paid in wages, by what the player {@linkplain #demand asks} of
      *                 the user's club, or 0 for any
+     * @param traits   the kind wanted of each of the sport's {@linkplain StatBook#traits() traits} that has one, by
+     *                 the trait's key: how a cricketer bowls, say. A search saved before there were traits has none
      */
     public record Search(String name, String role, int maxAge, boolean freeOnly, Map<String, Integer> minimums,
-                         String order, Scouting.Interest interest, long maxWage) {
+                         String order, Scouting.Interest interest, long maxWage, Map<String, String> traits) {
 
         public Search {
             order = order == null ? "ABILITY" : order;
             minimums = minimums == null ? Map.of() : Map.copyOf(minimums);
+            traits = traits == null ? Map.of() : Map.copyOf(traits);
+        }
+
+        /**
+         * A search that asks nothing of the sport's traits.
+         */
+        public Search(String name, String role, int maxAge, boolean freeOnly, Map<String, Integer> minimums,
+                      String order, Scouting.Interest interest, long maxWage) {
+            this(name, role, maxAge, freeOnly, minimums, order, interest, maxWage, Map.of());
         }
 
         /**
@@ -160,6 +171,13 @@ public final class UserMarket {
             return minimums.getOrDefault(key, 0);
         }
 
+        /**
+         * @return the kind wanted of the trait, by its key, or {@code null} for any
+         */
+        public String kind(String trait) {
+            return traits.get(trait);
+        }
+
         boolean wants(LeaguePlayer player, StatBook book) {
             for (StatBook.Rating rating : book.searched()) {
                 int least = minimum(rating.key());
@@ -168,6 +186,14 @@ public final class UserMarket {
                 }
                 OptionalInt figure = book.scout(player, rating);
                 if (figure.isEmpty() || figure.getAsInt() < least) {
+                    return false;
+                }
+            }
+            // A trait the sport no longer has, or a kind it no longer offers, kept in an old saved search, asks
+            // nothing, as an old order falls back
+            for (StatBook.Trait trait : book.traits()) {
+                String kind = kind(trait.key());
+                if (kind != null && trait.has(kind) && !book.is(player, trait, kind)) {
                     return false;
                 }
             }
@@ -713,7 +739,7 @@ public final class UserMarket {
      * Makes the deals the career's: the market as it now is, the fees in the books and the news.
      */
     private Outcome done(Career career, MarketBook book, List<Deal> deals) {
-        Career moved = career.withMarket(book.state())
+        Career moved = DressingRooms.signed(career, book, deals).withMarket(book.state())
                 .withMoney(Treasury.postDeals(career.money(), deals, career.season(), career.week()));
         List<NewsItem> news = Transfers.news(moved, deals, career.week());
         String message = news.isEmpty() ? "Done" : news.getFirst().text();

@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.web.controller;
 import org.merrihurst.career.SquadDesk;
 import org.merrihurst.subtletungsten.model.Dismissals;
 import org.merrihurst.subtletungsten.model.HeadToHead;
+import org.merrihurst.subtletungsten.model.pitch.Variation;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.FieldingAttributes;
@@ -13,6 +14,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
@@ -27,10 +29,17 @@ import java.util.stream.Stream;
  *                   brought nothing either way, as nobody does outside a career
  * @param history    in words, whom of the players in the match they've got out before and who has got them out
  * @param captain    whether they captain the side, whose management and tactics are then shown: nobody else's count
+ * @param spinner    whether they bowl spin, whose flight and variation are then shown, and a seamer's swing, seam and
+ *                   bounce otherwise, as only those mean anything for each (see {@code BowlingDetail})
+ * @param alsoBowls  the variations they bowl beside their stock ball, e.g. {@code "googly, top-spinner"}, or
+ *                   {@code null} if they've none
+ * @param nerve      their composure as a bowler
  */
 record PlayerCard(String name, String team, boolean keeper, String hand, int batting, int seam, int spin,
                   int attacking, int defending, int running, int power, int shortBall, int composure,
                   String bowlingType, int bowling, int speed, int accuracy, int movement, int stamina, int death,
+                  boolean spinner, int swing, int seamMovement, int bounce, int flight, int variation, String alsoBowls,
+                  int nerve,
                   int fielding, int keeping, int quickness, int closeCatching, int throwing, String form,
                   String confidence, boolean captain, int management, int tactics, List<String> history) {
 
@@ -58,7 +67,10 @@ record PlayerCard(String name, String team, boolean keeper, String hand, int bat
                 bat.hand().description(), bat.overallRating(), bat.seamAbility(), bat.spinAbility(),
                 bat.aggressiveAbility(), bat.defensiveAbility(), bat.runningAbility(), bat.powerAbility(),
                 bat.shortBallAbility(), bat.composure(), bowl.bowlingType(), bowl.overallRating(),
-                bowl.speedInMph(), bowl.accuracy(), bowl.movement(), bowl.stamina(), bowl.death(), field.fielding(),
+                bowl.speedInMph(), bowl.accuracy(), bowl.movement(), bowl.stamina(), bowl.death(),
+                bowl.style().isSpin(), bowl.swing(), bowl.seam(), bowl.bounce(), bowl.flight(), bowl.variation(),
+                alsoBowls(bowl),
+                bowl.composure(), field.fielding(),
                 field.keeping(), field.speed(), field.closeCatching(), field.throwing(),
                 String.format(Locale.ROOT, "%+d", player.form()),
                 brought == null ? null : SquadDesk.confidence(brought).toLowerCase(Locale.ROOT),
@@ -72,6 +84,12 @@ record PlayerCard(String name, String team, boolean keeper, String hand, int bat
      */
     static List<PlayerCard> of(Team team, Map<String, Double> confidence, HeadToHead history) {
         return team.players().stream().map(p -> of(p, team, confidence, history)).toList();
+    }
+
+    private static String alsoBowls(BowlingAttributes bowling) {
+        List<Variation.Kind> repertoire = Variation.repertoire(bowling);
+        return repertoire.isEmpty() ? null
+                : repertoire.stream().map(Variation.Kind::description).collect(Collectors.joining(", "));
     }
 
     private static List<String> lines(String name, HeadToHead history) {

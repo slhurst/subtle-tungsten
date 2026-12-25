@@ -1,9 +1,11 @@
 package org.merrihurst.subtletungsten.league.cricket;
 
+import org.merrihurst.career.Career;
 import org.merrihurst.career.competition.PointsRule;
 import org.merrihurst.career.model.Classification;
 import org.merrihurst.career.model.CompetitionFormat;
 import org.merrihurst.career.model.Fixture;
+import org.merrihurst.subtletungsten.league.cricket.rules.SeasonRules;
 
 import java.util.Objects;
 
@@ -27,6 +29,14 @@ public record PointsSystem(FormatPoints fourDay, FormatPoints oneDay, FormatPoin
         Objects.requireNonNull(fourDay, "fourDay");
         Objects.requireNonNull(oneDay, "oneDay");
         Objects.requireNonNull(t20, "t20");
+    }
+
+    /**
+     * These points, with a draw worth what the League's rules for the career's season say.
+     */
+    @Override
+    public PointsRule forSeason(Career career) {
+        return SeasonRules.of(career).points(this);
     }
 
     public FormatPoints of(CompetitionFormat format) {

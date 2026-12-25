@@ -79,6 +79,7 @@ final class RolloverWinter {
         List<LeaguePlayer> gone = new ArrayList<>();
         Set<Integer> retired = new HashSet<>();
         List<String> faded = new ArrayList<>();
+        PlayingTimeNews playingTime = new PlayingTimeNews();
         OptionalInt user = career.userClub();
         // The women's are counted in their own winter
         Set<Integer> women = career.women().players().map(LeaguePlayer::id).collect(Collectors.toSet());
@@ -99,8 +100,8 @@ final class RolloverWinter {
             boolean yours = contract != null && user.isPresent() && contract.clubId() == user.getAsInt();
             Coaching coached = contract == null ? Coaching.STANDARD
                     : coaching.getOrDefault(contract.clubId(), Coaching.STANDARD);
-            LeaguePlayer older = model.winter(player,
-                    new PlayerModel.Season(appearances, captained, facilities, fullTime, coached), random);
+            PlayerModel.Season season = new PlayerModel.Season(appearances, captained, facilities, fullTime, coached);
+            LeaguePlayer older = model.winter(player, season, random);
             // Contracts haven't run out yet, so this is whether they had a club when the season ended
             int seasonsUnsigned = contract != null ? 0
                     : career.squads().unsigned().getOrDefault(player.id(), 0) + 1;
@@ -116,6 +117,9 @@ final class RolloverWinter {
                 if (seasonsUnsigned > 0) {
                     unsigned.put(player.id(), seasonsUnsigned);
                 }
+                if (yours) {
+                    playingTime.note(model, player, older, season);
+                }
                 int was = PlayerValuation.ability(player);
                 int is = PlayerValuation.ability(older);
                 if (yours && model.pastPeak(older) && was - is >= NOTICEABLE_DECLINE) {
@@ -128,6 +132,7 @@ final class RolloverWinter {
             news.add(new NewsItem(career.season(), 24, "Age caught up with some of your players over the winter: "
                     + String.join(", ", faded)));
         }
+        news.addAll(playingTime.items(career.season(), 24));
         MarketState market = career.market();
         MarketState moved = new MarketState(market.season(), kept, market.clubs(),
                 market.contracts().stream().filter(c -> !retired.contains(c.playerId())).toList(),

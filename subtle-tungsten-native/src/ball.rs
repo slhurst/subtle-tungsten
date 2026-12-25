@@ -71,9 +71,10 @@ impl Approach {
 
     fn in_phase(phase: Phase) -> Approach {
         match phase {
-            Phase::Powerplay => Approach::of(1.1, 1.05, 1.3),
+            Phase::Powerplay => Approach::of(0.85, 1.05, 1.3),
             Phase::MiddleOvers => Approach::of(1.0, 0.98, 0.9),
-            Phase::DeathOvers | Phase::None => Approach::NEUTRAL,
+            Phase::DeathOvers => Approach::of(1.65, 1.0, 1.0),
+            Phase::None => Approach::NEUTRAL,
         }
     }
 
@@ -350,7 +351,7 @@ const TWENTY20_EXTRAS: (f64, f64, f64, f64) = (0.035, 0.005, 0.002, 0.012);
 
 static TEST: BallOdds = odds(57.0, (4.0, 118, 2, 32, 34, 54), (0.855, 1.05), LONG_EXTRAS, (8, 60), None);
 static FIFTY_OVER: BallOdds = odds(34.0, (2.0, 150, 5, 30, 33, 55), (0.77, 1.05), ONE_DAY_EXTRAS, (4, 36), None);
-static TWENTY_OVER: BallOdds = odds(17.0, (2.0, 80, 8, 25, 27, 38), (0.66, 1.11), TWENTY20_EXTRAS, (3, 18), None);
+static TWENTY_OVER: BallOdds = odds(18.0, (2.0, 80, 8, 25, 27, 38), (0.66, 1.11), TWENTY20_EXTRAS, (3, 18), None);
 static WOMEN_FOUR_DAY: BallOdds =
     odds(54.0, (4.2, 236, 2, 64, 68, 108), (0.855, 1.05), LONG_EXTRAS, (8, 60), Some([1.3, 1.2, 0.5, 1.0]));
 static WOMEN_FIFTY_OVER: BallOdds =
@@ -507,7 +508,47 @@ pub struct OverConditions<'a> {
 /// `movementFactor`.
 #[inline]
 pub fn movement_factor(bowling: &Bowling) -> f64 {
-    clamp(1.0 + (bowling.movement - bowling.overall) as f64 / 50.0, 0.0, 2.0)
+    craft_factor(bowling.movement, bowling)
+}
+
+#[inline]
+fn craft_factor(movement: i32, bowling: &Bowling) -> f64 {
+    clamp(1.0 + (movement - bowling.overall) as f64 / 50.0, 0.0, 2.0)
+}
+
+/// `BowlerCraft.swingFactor`.
+#[inline]
+pub fn swing_factor(bowling: &Bowling) -> f64 {
+    craft_factor(bowling.swing, bowling)
+}
+
+/// `BowlerCraft.seamFactor`.
+#[inline]
+fn seam_factor(bowling: &Bowling) -> f64 {
+    craft_factor(bowling.seam, bowling)
+}
+
+/// `BowlerCraft.bounceEdge`.
+#[inline]
+fn bounce_edge(bowling: &Bowling, category: Category) -> f64 {
+    let gap = bowling.bounce - bowling.overall;
+    if gap == 0 {
+        0.0
+    } else {
+        gap as f64 * 0.25 * short_ball_threat(bowling, category)
+    }
+}
+
+/// `BowlerCraft.flightEdge`.
+#[inline]
+fn flight_edge(bowling: &Bowling) -> f64 {
+    (bowling.flight - bowling.overall) as f64 * 0.5
+}
+
+/// `BowlerCraft.squeeze`: how many times their usual pressure the bowler's dot balls build.
+#[inline]
+fn squeeze(bowling: &Bowling) -> f64 {
+    clamp(1.0 + (bowling.composure - bowling.overall) as f64 / 20.0, 0.0, 2.0)
 }
 
 /// `ballAgeRating`.
@@ -534,7 +575,7 @@ pub fn weather_rating(bowling: &Bowling, weather: Weather) -> f64 {
         Sky::Cloudy => 0.0,
         Sky::Overcast => 6.0,
     };
-    sky * movement_factor(bowling) + if weather.dew { -4.0 } else { 0.0 }
+    sky * swing_factor(bowling) + if weather.dew { -4.0 } else { 0.0 }
 }
 
 /// `shortBallEdge`.
@@ -543,8 +584,13 @@ pub fn short_ball_edge(batting: &Batting, bowling: &Bowling, category: Category)
     if bowling.style.is_spin() {
         return 0.0;
     }
-    let threat = clamp((bowling.speed_as_mens(category) - 75) as f64 / (90 - 75) as f64, 0.0, 1.0);
-    (batting.short_ball - batting.overall) as f64 * 0.5 * threat
+    (batting.short_ball - batting.overall) as f64 * 0.5 * short_ball_threat(bowling, category)
+}
+
+/// `shortBallThreat`.
+#[inline]
+fn short_ball_threat(bowling: &Bowling, category: Category) -> f64 {
+    clamp((bowling.speed_as_mens(category) - 75) as f64 / (90 - 75) as f64, 0.0, 1.0)
 }
 
 #[inline]
@@ -553,15 +599,15 @@ fn bowling_rating(bowling: &Bowling, pitch: &Pitch, hand: Hand, ball_age: i32, c
     let rating = bowling.overall as f64
         + (bowling.speed - bowling.style.typical_speed(category)) as f64 * 0.5
         + (pitch.uneven_bounce - Pitch::MIDWAY.uneven_bounce) as f64 * if spin { 0.2 } else { 0.8 };
-    let movement = movement_factor(bowling);
     if spin {
+        let movement = movement_factor(bowling);
         return rating
             + movement * (pitch.spin - Pitch::MIDWAY.spin) as f64 * 0.4
             + movement * if bowling.turns_away_from(hand) { 5.0 } else { 0.0 };
     }
     rating
-        + movement * (pitch.seam_movement - Pitch::MIDWAY.seam_movement) as f64 * 0.4
-        + movement * ball_age_rating(bowling.style, ball_age)
+        + seam_factor(bowling) * (pitch.seam_movement - Pitch::MIDWAY.seam_movement) as f64 * 0.4
+        + swing_factor(bowling) * ball_age_rating(bowling.style, ball_age)
 }
 
 /// `Temperament.calm`.
@@ -608,6 +654,8 @@ pub struct Matchup {
     survival_skill: f64,
     scoring_skill: f64,
     calm: f64,
+    /// How much of their usual pressure the bowler's dot balls build.
+    squeeze: f64,
     told: Approach,
     /// Whether a collapse unsettles the batter, which it only does one whose abilities are rated.
     collapses: bool,
@@ -656,7 +704,9 @@ impl<'a> OverOdds<'a> {
     }
 
     /// What's the same for every ball `batter` faces in the over while `non_striker` is at the other end.
-    pub fn matchup(&self, batter: &Player, batter_form: i32, non_striker: &Player) -> Matchup {
+    ///
+    /// `role_fit` is the rating points the batter is up or down for where they bat in the order (`PlayerMind.roleFit`).
+    pub fn matchup(&self, batter: &Player, batter_form: i32, role_fit: f64, non_striker: &Player) -> Matchup {
         let c = &self.conditions;
         let batting = &batter.batting;
         let bowling = &c.bowler.bowling;
@@ -674,14 +724,20 @@ impl<'a> OverOdds<'a> {
 
         let short_ball = short_ball_edge(batting, bowling, c.category);
         let form = batter_form as f64;
-        let survival_edge = (against_style + approach) / 2.0 + form - bowling_rating
+        let flight = flight_edge(bowling);
+        let survival_edge = (against_style + approach) / 2.0 + form + role_fit
+            - bowling_rating
             - (bowling.movement - bowling.overall) as f64 * 0.5
             - NEUTRAL_EDGE
-            + short_ball;
-        let scoring_edge = (against_style + batting.aggressive as f64) / 2.0 + form - bowling_rating
+            + short_ball
+            - bounce_edge(bowling, c.category)
+            - flight;
+        let scoring_edge = (against_style + batting.aggressive as f64) / 2.0 + form + role_fit
+            - bowling_rating
             - (bowling.accuracy - bowling.overall) as f64 * 0.5
             - NEUTRAL_EDGE
-            + short_ball;
+            + short_ball
+            + flight * 0.5;
 
         let told = Approach::told(c.aggression, batting);
         let power = Approach::power(batting);
@@ -694,6 +750,7 @@ impl<'a> OverOdds<'a> {
             survival_skill: clamp(1.0 - survival_edge / 100.0, 0.4, 2.0),
             scoring_skill: clamp(1.0 + scoring_edge / 200.0, 0.7, 1.3),
             calm: calm(batting),
+            squeeze: squeeze(bowling),
             told,
             collapses: batting.rated(),
             power_scoring: power.scoring,
@@ -731,7 +788,7 @@ impl<'a> OverOdds<'a> {
         // PressureOdds.underPressure
         let pressing = (pressure.dot_balls - odds.usual_dot_balls).clamp(0, 5);
         let relief = 0.1 * (pressure.partnership_balls as f64 / odds.settled_balls as f64).min(1.0);
-        wicket *= 1.06 * (1.0 + 0.04 * pressing as f64 * m.calm) * (1.0 - relief);
+        wicket *= 1.06 * (1.0 + 0.04 * pressing as f64 * m.calm * m.squeeze) * (1.0 - relief);
 
         // PressureOdds.inACollapse
         let beyond_first = (pressure.quick_wickets - 1).min(2);
@@ -890,6 +947,29 @@ pub struct FullDelivery {
     /// `FieldOdds.caughtInTheDeep`, which only counts away from the reference ground.
     pub caught_in_the_deep: f64,
     pub keeper_stance: KeeperStance,
+    /// The rating points the bowler is up or down for the wind (`Breeze.rating`), for a spinner's grip on the ball
+    /// (`BallWear.spinRating`, scaled by their movement) and for a pink ball (`PinkBall.rating`), in the order the
+    /// Java adds them.
+    pub conditions_ratings: [f64; 3],
+    /// `BallWear.boundaryFactor`.
+    pub wear_boundary_factor: f64,
+    /// `Delivery.roleFit`.
+    pub role_fit: f64,
+    /// `VariationOdds`: what the kind of ball it is adds to the survival and scoring edges.
+    pub variation: [f64; 2],
+    /// What the batter's shot does to the odds, unless it's an orthodox one.
+    pub unorthodox: Option<Unorthodox>,
+}
+
+/// `UnorthodoxOdds`.
+#[derive(Clone, Copy, Debug)]
+pub struct Unorthodox {
+    /// The wicket, scoring, boundary and six factors, of which the wicket's is never used.
+    pub scoring: [f64; 4],
+    pub wickets: f64,
+    pub bowled: f64,
+    pub lbw: f64,
+    pub stumped: f64,
 }
 
 /// `AttributeBasedBallCalculator.calculateBall`, in full and as the Java writes it, for a ball of the app's: one
@@ -906,22 +986,27 @@ pub fn calculate_full<R: JavaRandom>(d: &FullDelivery, random: &mut R) -> Ball {
         + d.bowler_form as f64
         - d.fatigue
         + death;
-    let mut batter_lift = 0.0;
-    if d.leadership != [0.0, 0.0] {
-        bowling_rating += d.leadership[1];
-        batter_lift = d.leadership[0];
+    // Each is 0 where the Java adds nothing, and adding that changes no sum
+    for rating in d.conditions_ratings {
+        bowling_rating += rating;
     }
+    bowling_rating += d.leadership[1];
+    let batter_lift = d.leadership[0] + d.role_fit;
     let against_style = if spin { batting.spin } else { batting.seam } as f64;
     let approach = batting.defensive as f64 + (batting.aggressive - batting.defensive) as f64 * shot_making(d.tempo);
     let short_ball = short_ball_edge(batting, bowling, d.category);
     let form = d.batter_form as f64;
+    let flight = flight_edge(bowling);
     let survival_edge = (against_style + approach) / 2.0 + form + batter_lift
         - bowling_rating
         - (bowling.movement - bowling.overall) as f64 * 0.5
         - NEUTRAL_EDGE
         + short_ball
         + d.landing_survival_edge
-        + d.set_up_survival_edge;
+        + d.set_up_survival_edge
+        - bounce_edge(bowling, d.category)
+        - flight;
+    let survival_edge = survival_edge + d.variation[0];
     let accuracy_edge = if d.pitched { 0.0 } else { (bowling.accuracy - bowling.overall) as f64 * 0.5 };
     let scoring_edge = (against_style + batting.aggressive as f64) / 2.0 + form + batter_lift
         - bowling_rating
@@ -929,7 +1014,9 @@ pub fn calculate_full<R: JavaRandom>(d: &FullDelivery, random: &mut R) -> Ball {
         - NEUTRAL_EDGE
         + short_ball
         + d.landing_scoring_edge
-        + d.set_up_scoring_edge;
+        + d.set_up_scoring_edge
+        + flight * 0.5;
+    let scoring_edge = scoring_edge + d.variation[1];
     let survival_skill = clamp(1.0 - survival_edge / 100.0, 0.4, 2.0);
     let scoring_skill = clamp(1.0 + scoring_edge / 200.0, 0.7, 1.3);
 
@@ -957,7 +1044,7 @@ pub fn calculate_full<R: JavaRandom>(d: &FullDelivery, random: &mut R) -> Ball {
     // PressureOdds.underPressure and inACollapse
     let pressing = (d.pressure.dot_balls - odds.usual_dot_balls).clamp(0, 5);
     let relief = 0.1 * (d.pressure.partnership_balls as f64 / odds.settled_balls as f64).min(1.0);
-    let mut pressure_factor = 1.06 * (1.0 + 0.04 * pressing as f64 * calm) * (1.0 - relief);
+    let mut pressure_factor = 1.06 * (1.0 + 0.04 * pressing as f64 * calm * squeeze(bowling)) * (1.0 - relief);
     if d.nerves > 0.0 {
         pressure_factor *= 1.0 + d.nerves * calm;
     }
@@ -978,11 +1065,12 @@ pub fn calculate_full<R: JavaRandom>(d: &FullDelivery, random: &mut R) -> Ball {
     let field = Approach { wicket: d.field[0], scoring: d.field[1], boundary: d.field[2], six: d.field[3] };
     let ground = Approach { wicket: 1.0, scoring: 1.0, boundary: d.ground[0], six: d.ground[1] };
     let deep_catch_factor = d.ground[2];
-    let scoring = chosen
+    let mut scoring = chosen
         .with_field(field)
         .with_field(Approach::power(batting))
         .with_field(Approach::of(1.0, 1.0, d.landing_boundary_factor))
-        .with_field(ground);
+        .with_field(ground)
+        .with_field(Approach::of(1.0, 1.0, d.wear_boundary_factor));
 
     let gap = (batting.running - batting.overall + d.partner_running - d.partner_overall) as f64 / 2.0;
     let running = clamp(1.0 + (gap - d.arm) / 50.0, 0.25, 2.0);
@@ -992,8 +1080,14 @@ pub fn calculate_full<R: JavaRandom>(d: &FullDelivery, random: &mut R) -> Ball {
     if let Some(shift) = &odds.dismissal_shift {
         mix = mix.shifted(shift);
     }
-    let mix = mix.landed(d.bowled_factor, d.lbw_factor, d.stumped_factor);
-    let survival_wicket = chosen.wicket * mix.wickets_with_run_outs(run_out_risk);
+    let mut mix = mix.landed(d.bowled_factor, d.lbw_factor, d.stumped_factor);
+    let mut survival_wicket = chosen.wicket * mix.wickets_with_run_outs(run_out_risk);
+    if let Some(shot) = &d.unorthodox {
+        mix = mix.landed(shot.bowled, shot.lbw, shot.stumped);
+        survival_wicket *= shot.wickets;
+        let [wicket, scored, boundary, six] = shot.scoring;
+        scoring = scoring.with_field(Approach { wicket, scoring: scored, boundary, six });
+    }
     // The ground's catches in the deep come and go as the field's catches do
     let ground_wickets = if deep_catch_factor == 1.0 {
         1.0

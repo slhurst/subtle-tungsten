@@ -6,8 +6,11 @@ import org.merrihurst.subtletungsten.model.Extra;
 import org.merrihurst.subtletungsten.model.InningsPhase;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.PitchAttributes;
+import org.merrihurst.subtletungsten.model.PlayingLight;
 import org.merrihurst.subtletungsten.model.Weather;
 import org.merrihurst.subtletungsten.model.WicketType;
+import org.merrihurst.subtletungsten.model.field.ShotKind;
+import org.merrihurst.subtletungsten.model.Wind;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
@@ -42,6 +45,8 @@ import static org.merrihurst.subtletungsten.engine.ball.BallOdds.NEUTRAL_EDGE;
  *     more so than a spinner</li>
  *     <li>a seamer is harder to face with a new ball and easier with a soft one, and a fast or fast-medium one is
  *     harder again with an old ball that reverse swings (see {@link #ballAgeRating})</li>
+ *     <li>in a multi-day match, a new ball races off the bat and a soft one doesn't, and a spinner is easier to face
+ *     with a new ball, which they can't grip, and harder with an old one (see {@link BallWear})</li>
  *     <li>a spinner is harder to face when they turn the ball away from the bat (see
  *     {@link BowlingAttributes#turnsAwayFrom})</li>
  *     <li>a seamer is harder to face under cloud cover, when the ball swings, and a little easier under clear skies,
@@ -60,6 +65,8 @@ import static org.merrihurst.subtletungsten.engine.ball.BallOdds.NEUTRAL_EDGE;
  *     ability (see {@link Approach})</li>
  *     <li>a batter still getting set, just back from a break, tiring late in a long innings or nearing a hundred is
  *     more likely to get out (see {@link Temperament#whenFaced(Approach, BatterState)})</li>
+ *     <li>a day-night match's pink ball helps the seamers more under the lights, and reverses and turns less (see
+ *     {@link PinkBall})</li>
  *     <li>each player's {@link Player#form() form} for the match adds to all their batting abilities, or to their
  *     bowling rating</li>
  *     <li>a run of dot balls makes a wicket a little more likely, and a settled partnership a little less (see
@@ -70,6 +77,8 @@ import static org.merrihurst.subtletungsten.engine.ball.BallOdds.NEUTRAL_EDGE;
  *     {@link Confidence#apply})</li>
  *     <li>a captain's management lifts or lowers the rest of their side, and the captain plays above or below
  *     themselves by how well they carry the job, as rating points added like form (see {@link Leadership})</li>
+ *     <li>a batter who minds where they bat plays a little above themselves in their place in the order and below
+ *     out of it, as rating points added like form (see {@link Delivery#roleFit()})</li>
  *     <li>a set batter farming the strike from a tailender turns down singles early in the over and looks for one
  *     at its end (see {@link Farming})</li>
  *     <li>in a limited-overs innings, the powerplay's field gives more boundaries and more catches, and the middle
@@ -78,6 +87,9 @@ import static org.merrihurst.subtletungsten.engine.ball.BallOdds.NEUTRAL_EDGE;
  *     where a ball of this line and length is hit (see {@link FieldOdds})</li>
  *     <li>a short boundary gives more 4s and many more 6s, and fewer catches in the deep, and a long one the reverse
  *     (see {@link GroundOdds})</li>
+ *     <li>a wind carries balls hit with it over the rope and holds up those hit into it (see {@link WindOdds}), and
+ *     is worth a little to a seamer with it behind them or blowing the way they swing the ball, and to a spinner
+ *     bowling into it (see {@link Breeze})</li>
  *     <li>a few deliveries are extras, fast bowlers' a little more often, and byes more often past a poor keeper (see
  *     {@link ExtraOdds#extra})</li>
  *     <li>how a wicket falls depends on the format and the ball as well as the bowler, the batter's approach and the
@@ -86,14 +98,19 @@ import static org.merrihurst.subtletungsten.engine.ball.BallOdds.NEUTRAL_EDGE;
  *     line, movement and bounce shift the edges and how a wicket falls, and it's a wide only if it passed the batter
  *     beyond the format's wide line (see {@link LandingEffect}); one from wide of the crease, or across the batter
  *     rather than in at them, traps them LBW more or less often</li>
+ *     <li>a ramp, reverse sweep or switch hit goes where the batter means it to, whatever the ball's line and length,
+ *     scores off fewer balls and is riskier, more so for a batter not good at it (see {@link UnorthodoxOdds})</li>
  *     <li>a ball the bowler's earlier ones set up, such as the one that comes back after two that swing away, is
  *     harder to survive for a batter who doesn't read it, and easier to score off for one who does (see
  *     {@link SetUp})</li>
+ *     <li>a variation, such as a googly or a slower ball, is harder to survive and to score off for a batter who
+ *     doesn't pick it, and easier for one who does (see {@link VariationOdds})</li>
  * </ul>
  * A player with no form, whose specific abilities and traits all equal their overall rating (as do a bowler's
  * accuracy and movement), bowling at their style's typical
  * speed with a {@link Landing#NEUTRAL neutral} landing on a {@link PitchAttributes#MIDWAY} pitch in
- * {@link Weather#NEUTRAL} weather with a ball {@link #NEW_BALL_OVERS} overs old to an average keeper, outside any
+ * {@link Weather#NEUTRAL} weather with a ball {@link #NEW_BALL_OVERS} overs old whose wear does nothing more
+ * ({@link BallWear#NEUTRAL}) to an average keeper, outside any
  * {@link InningsPhase phase} (so in a Test, or when no phase is given) to the standard field at the
  * {@link GroundEffect#NEUTRAL reference ground}, gets the same odds as
  * from {@link ProbabilityBasedBallCalculator}, unless they're a spinner turning the ball away from the batter. The
@@ -314,6 +331,22 @@ public class AttributeBasedBallCalculator implements BallCalculator {
         double bowlingRating = bowlingRating(bowling, pitch, batting.hand(), ballAge, category)
                 + weatherRating(bowling, delivery.weather()) + bowler.form() - delivery.fatigue()
                 + deathRating(bowling, delivery.phase());
+        // Nor does a calm, which every match was played in then
+        Wind wind = delivery.weather().wind();
+        if (!wind.calm()) {
+            bowlingRating += Breeze.of(wind, delivery.ground().towards()).rating(bowling, ballAge,
+                    delivery.weather().light());
+        }
+        // The wear adds nothing as the engine was calibrated, so it's left out of the sums rather than adding 0
+        BallWear wear = delivery.wear();
+        if (!wear.none() && bowling.style().isSpin()) {
+            bowlingRating += movementFactor(bowling) * wear.spinRating();
+        }
+        // Nor is anything added for a match that isn't a day-night one
+        PlayingLight light = delivery.weather().light();
+        if (light.pinkBall()) {
+            bowlingRating += PinkBall.rating(bowling, ballAge, light);
+        }
         // Captains lift or lower their players as form does, but only where there are any, so that a match without
         // them adds nothing to the sums
         Leadership leadership = delivery.leadership();
@@ -321,6 +354,10 @@ public class AttributeBasedBallCalculator implements BallCalculator {
         if (!leadership.none()) {
             bowlingRating += leadership.bowler();
             batterLift = leadership.batter();
+        }
+        // So does batting in or out of their place in the order, but only for a batter who minds where they bat
+        if (delivery.roleFit() != 0) {
+            batterLift += delivery.roleFit();
         }
         double againstStyle = bowling.style().isSpin() ? batting.spinAbility() : batting.seamAbility();
         double approach = batting.defensiveAbility()
@@ -332,12 +369,20 @@ public class AttributeBasedBallCalculator implements BallCalculator {
         // alike, so it adds to both edges in full.
         // A bowler's movement takes wickets and their accuracy stops runs, so each counts on its own side
         double shortBall = shortBallEdge(batting, bowling, category);
+        // A seamer's bounce and a spinner's flight are only gaps, and add nothing to either edge when there are none
+        double flight = BowlerCraft.flightEdge(bowling);
         double survivalEdge = (againstStyle + approach) / 2 + batter.form() + batterLift - bowlingRating
                 - (bowling.movement() - bowling.overallRating()) * MOVEMENT_WEIGHT - NEUTRAL_EDGE + shortBall
-                + landing.survivalEdge() + delivery.setUp().survivalEdge();
+                + landing.survivalEdge() + delivery.setUp().survivalEdge()
+                - BowlerCraft.bounceEdge(bowling, category) - flight;
         double scoringEdge = (againstStyle + batting.aggressiveAbility()) / 2 + batter.form() + batterLift
                 - bowlingRating - accuracyEdge(bowling, delivery.landing()) - NEUTRAL_EDGE + shortBall
-                + landing.scoringEdge() + delivery.setUp().scoringEdge();
+                + landing.scoringEdge() + delivery.setUp().scoringEdge() + flight * BowlerCraft.FLIGHT_SCORING_SHARE;
+
+        // Only a ball that isn't the bowler's stock ball changes either edge
+        VariationOdds variation = VariationOdds.of(delivery);
+        survivalEdge += variation.survival();
+        scoringEdge += variation.scoring();
 
         double calm = Temperament.calm(batting);
         Approach told = Approach.of(aggression, batting).times(Approach.of(delivery.reading(), batting));
@@ -346,13 +391,17 @@ public class AttributeBasedBallCalculator implements BallCalculator {
         }
         // Each of these only multiplies the factors, so the order they're applied in makes no difference
         Approach settled = odds.temperament().whenFaced(told, delivery.batterState(), calm);
-        Approach pressed = odds.pressureOdds().underPressure(settled, delivery.pressure(), calm);
+        Approach pressed = odds.pressureOdds().underPressure(settled, delivery.pressure(), calm,
+                BowlerCraft.squeeze(bowling));
         Approach collapsing = PressureOdds.inACollapse(pressed, delivery.pressure(), batting);
         Approach chosen = delivery.confidence().apply(collapsing, delivery.batterState());
         Approach field = FieldOdds.of(delivery);
         GroundOdds ground = GroundOdds.of(delivery);
         Approach scoring = chosen.withField(field).withField(Approach.power(batting))
                 .withField(new Approach(1, 1, landing.boundaryFactor())).withField(ground.scoring());
+        if (!wear.none()) {
+            scoring = scoring.withField(new Approach(1, 1, wear.boundaryFactor()));
+        }
         // Without a non-striker to go by, the striker is taken to have a partner who runs just as they do
         BattingAttributes partner = delivery.nonStriker() == null ? batting : delivery.nonStriker().battingAttributes();
         double running = Running.running(batting, partner, delivery.arm());
@@ -361,6 +410,12 @@ public class AttributeBasedBallCalculator implements BallCalculator {
                 DismissalMix.of(bowling.style(), aggression, pitch, matchType, ballAge, delivery.keeperStance())));
         // A poorly running pair gets out more often, and a good one less, by as much as their run outs change
         Approach survival = chosen.withWickets(mix.wicketsWithRunOuts(runOutRisk));
+        if (delivery.shot() != ShotKind.ORTHODOX) {
+            UnorthodoxOdds unorthodox = UnorthodoxOdds.of(delivery);
+            mix = unorthodox.applyTo(mix);
+            survival = survival.withWickets(unorthodox.wickets());
+            scoring = scoring.withField(unorthodox.scoring());
+        }
         // The ground's catches in the deep come and go as the field's catches do, so it's applied with the field's
         double catches = field.wicketFactor() * groundWickets(ground, mix, delivery);
 
@@ -476,13 +531,15 @@ public class AttributeBasedBallCalculator implements BallCalculator {
                 * (bowling.style().isSpin() ? SPIN_RATING_PER_BOUNCE_POINT : RATING_PER_BOUNCE_POINT);
         // Each term is scaled on its own, rather than their sum, so that with a factor of 1 they're added in the same
         // order as before movement counted, and the floating-point sums, and so seeded simulations, don't change
-        double movement = movementFactor(bowling);
         if (bowling.style().isSpin()) {
+            double movement = movementFactor(bowling);
             return rating + movement * (pitch.spin() - PitchAttributes.MIDWAY.spin()) * RATING_PER_SPIN_POINT
                     + movement * (bowling.turnsAwayFrom(hand) ? RATING_FOR_TURNING_AWAY : 0);
         }
-        return rating + movement * (pitch.seamMovement() - PitchAttributes.MIDWAY.seamMovement()) * RATING_PER_SEAM_POINT
-                + movement * ballAgeRating(bowling.style(), ballAge);
+        // A seamer's movement is their seam off the pitch and their swing with the new ball, which are each their
+        // movement unless they have detail of their own
+        return rating + BowlerCraft.seamFactor(bowling) * (pitch.seamMovement() - PitchAttributes.MIDWAY.seamMovement())
+                * RATING_PER_SEAM_POINT + BowlerCraft.swingFactor(bowling) * ballAgeRating(bowling.style(), ballAge);
     }
 
     /**
@@ -506,10 +563,11 @@ public class AttributeBasedBallCalculator implements BallCalculator {
 
     /**
      * Like {@link #weatherRating(BowlingStyle, Weather)}, but the sky's effect on a seamer's swing is scaled by how much
-     * they move the ball (see {@link #movementFactor}). Dew takes away everyone's grip alike.
+     * they swing the ball (see {@link BowlerCraft#swingFactor}, which is {@link #movementFactor} for a bowler with no
+     * detail of their own). Dew takes away everyone's grip alike.
      */
     public static double weatherRating(BowlingAttributes bowling, Weather weather) {
-        return weatherRating(bowling.style(), weather, movementFactor(bowling));
+        return weatherRating(bowling.style(), weather, BowlerCraft.swingFactor(bowling));
     }
 
     private static double weatherRating(BowlingStyle style, Weather weather, double movement) {
@@ -536,7 +594,17 @@ public class AttributeBasedBallCalculator implements BallCalculator {
         if (style != BowlingStyle.FAST && style != BowlingStyle.FAST_MEDIUM) {
             return newBall - soft;
         }
-        return newBall - soft + REVERSE_SWING_RATING
+        return newBall - soft + reverseSwingRating(style, ballAge);
+    }
+
+    /**
+     * @return the part of {@link #ballAgeRating} that's reverse swing, which only the quicker bowlers find
+     */
+    static double reverseSwingRating(BowlingStyle style, int ballAge) {
+        if (style != BowlingStyle.FAST && style != BowlingStyle.FAST_MEDIUM) {
+            return 0;
+        }
+        return REVERSE_SWING_RATING
                 * Math.clamp((ballAge - REVERSE_SWING_FROM) / (double) REVERSE_SWING_BUILDS_OVER, 0, 1);
     }
 }

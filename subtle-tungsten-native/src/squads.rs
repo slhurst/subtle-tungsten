@@ -12,6 +12,7 @@ fn player(name: &str, batting: i32, hand: Hand, bowling: i32, style: Style) -> P
         bowling: Bowling::flat(bowling, Right, style),
         keeper: false,
         fielding: Fielding::AVERAGE,
+        preference: None,
     }
 }
 

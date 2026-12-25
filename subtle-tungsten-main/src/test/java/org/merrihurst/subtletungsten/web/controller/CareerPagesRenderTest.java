@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.web.controller;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
+import org.merrihurst.subtletungsten.web.TeamSheets;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 
@@ -80,12 +81,14 @@ class CareerPagesRenderTest {
         get("/");
         post("/career/new", "name=Sam&club=" + club() + "&seed=42");
         String hub = post("/career/continue", "");
-        Pattern fixtureId = Pattern.compile("name=\"fixtureId\" value=\"(\\d+)\"");
+        Pattern fixtureId = TeamSheets.FIXTURE;
         assertTrue(fixtureId.matcher(hub).find(), hub);
         // The club may have more than one fixture in the week, each of which holds it up until it's decided
         Matcher own = fixtureId.matcher(hub);
         for (int fixtures = 0; fixtures < 4 && own.find(); fixtures++) {
-            hub = post("/career/simulate", "fixtureId=" + own.group(1));
+            String id = own.group(1);
+            hub = post("/career/squad/pick", TeamSheets.form(get("/career/squad/pick?fixtureId=" + id), id,
+                    "simulate"));
             own = fixtureId.matcher(hub);
         }
         assertTrue(hub.contains("id=\"latestResults\""), hub);
@@ -142,6 +145,7 @@ class CareerPagesRenderTest {
         String page = get("/career/tables");
         assertTrue(page.contains("id=\"positionChart\""), page);
         assertTrue(page.contains("<title>Week 1: "), page);
+        assertTrue(page.contains("id=\"rules\""), "the League's rules are shown");
     }
 
     @Test

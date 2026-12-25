@@ -4,6 +4,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.merrihurst.career.Career;
 import org.merrihurst.career.CareerEngine;
+import org.merrihurst.career.model.Contract;
 import org.merrihurst.career.sport.Glossary;
 import org.merrihurst.subtletungsten.service.CareerService;
 import org.merrihurst.subtletungsten.web.ClientSession;
@@ -44,7 +45,7 @@ final class CareerPages {
      */
     enum Page {
         HUB(Group.CLUB, "/career", "Hub"), SQUAD(Group.CLUB, "/career/squad", "Squad"),
-        ACADEMY(Group.CLUB, "/career/academy", "Academy"),
+        ACADEMY(Group.CLUB, "/career/academy", "Academy"), SECOND_XI(Group.CLUB, "/career/seconds", "2nd XI"),
         MARKET(Group.CLUB, "/career/market", "Market"), BOARD(Group.CLUB, "/career/board", "Board"),
         FIXTURES(Group.COMPETITION, "/career/fixtures", "Fixtures"),
         TABLES(Group.COMPETITION, "/career/tables", "Tables"), CUP(Group.COMPETITION, "/career/cup", "Cup"),
@@ -96,18 +97,15 @@ final class CareerPages {
     /**
      * A page for the career's own pages: the client, their career and the model's menu.
      *
-     * @param othersPending whether results were still being played before the career was read. A page that may start
-     *                      them being played after that, as the hub does, asks again
-     * @param career        empty if the client has none, in which case the page redirects to {@link #START}
+     * @param career empty if the client has none, in which case the page redirects to {@link #START}
      */
-    record Visit(UUID clientId, boolean othersPending, Optional<Career> career) {
+    record Visit(UUID clientId, Optional<Career> career) {
     }
 
     static Visit visit(ClientSession session, CareerService careers, HttpServletRequest request,
                        HttpServletResponse response) {
         UUID clientId = session.clientId(request, response);
-        boolean othersPending = careers.othersPending(clientId);
-        return new Visit(clientId, othersPending, careers.career(clientId));
+        return new Visit(clientId, careers.career(clientId));
     }
 
     static Menu menu(Page shown, Career career) {
@@ -158,5 +156,14 @@ final class CareerPages {
 
     static String pounds(long amount) {
         return (amount < 0 ? "-" : "") + "£" + String.format(java.util.Locale.UK, "%,d", Math.abs(amount));
+    }
+
+    /**
+     * @return the season a contract ends with and its wage a year, as a wide table of players shows it; whether it's
+     * part-time is a mark beside it, since most are full-time and the words would push the table's last columns off a
+     * narrower page
+     */
+    static String contract(Contract contract) {
+        return contract.expirySeason() + ", " + pounds(contract.annualWage());
     }
 }

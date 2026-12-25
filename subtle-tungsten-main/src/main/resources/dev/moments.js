@@ -46,7 +46,8 @@ const DIRECTED = {
     stumped: "Stumped", missedStumping: "Missed stumping", runOut: "Run out", runOutDirect: "Run out, direct hit",
     runOutSecond: "Run out going for two", dropped: "Dropped", droppedSlip: "Dropped at slip",
     hitWicket: "Hit wicket", fifty: "Fifty", hundred: "Hundred with a four", fiveFor: "Five wickets",
-    winningRuns: "Winning runs", finalWicket: "Final wicket", seasonLeague: "Season: the title",
+    winningRuns: "Winning runs", finalWicket: "Final wicket", ramp: "Ramp for four",
+    reverseSweep: "Reverse sweep for four", switchHit: "Switch hit for six", seasonLeague: "Season: the title",
     seasonCup: "Season: the cup", seasonPromotion: "Season: promotion"
 };
 // The director's scripts of a season's moments, by what the server calls each. They come with a ground of their own,
@@ -586,6 +587,10 @@ function start(stage, fetched) {
     const options = function () {
         // A fetched script is dressed by the chosen ground too, as a match's script is by its setting
         const dressing = fetched || query.has("setting") ? { setting: setting() } : {};
+        if (query.get("ball") === "pink") {
+            // As a day-night match's setting has it (Occasion.PINK)
+            dressing.setting = Object.assign({}, dressing.setting, { ball: "#ff4f93" });
+        }
         if (query.has("from")) {
             return Object.assign(dressing, { camera: { from: numbers(query.get("from"), [6, 2, 0]),
                 at: numbers(query.get("at"), [0, 1, 9]), fov: number(query.get("fov"), 30) } });

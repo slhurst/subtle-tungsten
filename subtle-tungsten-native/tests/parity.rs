@@ -22,12 +22,12 @@ fn plays_the_java_determinism_tests_innings() {
     assert_eq!((test.max_runs, test.max_overs, test.min_runs, test.min_overs), (535, 169, 110, 39));
 
     let fifty = summary(MatchType::FIFTY_OVER);
-    assert_eq!((fifty.average_runs, fifty.average_overs), (308.6, 48.42));
-    assert_eq!((fifty.max_runs, fifty.max_overs, fifty.min_runs, fifty.min_overs), (393, 50, 96, 25));
+    assert_eq!((fifty.average_runs, fifty.average_overs), (307.86, 48.14));
+    assert_eq!((fifty.max_runs, fifty.max_overs, fifty.min_runs, fifty.min_overs), (383, 50, 96, 25));
 
     let twenty = summary(MatchType::TWENTY_OVER);
-    assert_eq!((twenty.average_runs, twenty.average_overs), (165.07, 19.54));
-    assert_eq!((twenty.max_runs, twenty.max_overs, twenty.min_runs, twenty.min_overs), (223, 20, 59, 12));
+    assert_eq!((twenty.average_runs, twenty.average_overs), (168.98, 19.59));
+    assert_eq!((twenty.max_runs, twenty.max_overs, twenty.min_runs, twenty.min_overs), (236, 20, 85, 13));
 }
 
 #[test]

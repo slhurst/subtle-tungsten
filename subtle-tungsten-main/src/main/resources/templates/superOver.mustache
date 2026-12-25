@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>{{heading}} · Subtle Tungsten</title>
+    {{> partials/head}}
+    <link href="/between.css" rel="stylesheet">
+</head>
+<body>
+{{> partials/header}}
+<main class="container st-container">
+    {{> partials/saveWarning}}
+    <h1 class="h3 mb-3">{{heading}}</h1>
+    <div class="card mb-4">
+        <div class="card-body p-4">
+            <p id="battingFirst" class="lead">{{#battingFirst}}{{playerTeam}} bat first, then {{oppositionTeam}} chase.{{/battingFirst}}{{^battingFirst}}{{oppositionTeam}} bat first, then {{playerTeam}} chase.{{/battingFirst}}</p>
+            <p class="text-body-secondary">Six balls a side, and the innings ends at the second wicket. You choose your bowler when it's your turn to bowl.{{#ruledOut}} {{ruledOut}}{{/ruledOut}}</p>
+            {{#error}}<div id="superOverError" class="alert alert-danger" role="alert">{{error}}.</div>{{/error}}
+            <form action="/superOver/start" method="post">
+                <input type="hidden" name="matchId" value="{{matchId}}">
+                <h2 class="h5">Your three batters</h2>
+                <div class="row g-3 mb-4">
+                    {{#places}}
+                    <div class="col-md-4">
+                        <label class="form-label" for="{{field}}">{{label}}</label>
+                        <select id="{{field}}" name="batters" class="form-select">
+                            {{#choices}}<option value="{{name}}"{{#chosen}} selected{{/chosen}}>{{name}} ({{rating}})</option>{{/choices}}
+                        </select>
+                    </div>
+                    {{/places}}
+                </div>
+                <button type="submit" id="startSuperOver" class="btn btn-primary btn-lg px-4">Start the super over</button>
+            </form>
+            <form action="/superOver/simulate" method="post" class="mt-2">
+                <input type="hidden" name="matchId" value="{{matchId}}">
+                <button type="submit" id="simulateSuperOver" class="btn btn-outline-secondary" data-busy="Simulating…">Simulate it</button>
+            </form>
+        </div>
+    </div>
+    <section class="card mb-4">
+        <h2 class="card-header bg-transparent py-3 h6 mb-0">{{oppositionTeam}} will send in</h2>
+        <ol class="card-body xi-list small mb-0">
+            {{#oppositionThree}}<li>{{name}} ({{rating}})</li>{{/oppositionThree}}
+        </ol>
+    </section>
+</main>
+</body>
+</html>

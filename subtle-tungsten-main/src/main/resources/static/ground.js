@@ -81,6 +81,17 @@ function showField(field, wentTo) {
     drawFielders(group, field.fielders);
     $(group).children('[data-position="' + wentTo + '"]').addClass("fielder-active");
     $("#fieldCaption").text("Field: " + field.label);
+    showWind(field.wind);
+}
+
+// Points the arrow in the corner of the picture the way the wind blows for the field's over. It comes with the field as
+// the wind blows the other way across the picture from the other end. There's none in a calm
+function showWind(wind) {
+    $("#groundWind").toggleClass("hidden", !wind);
+    if (wind) {
+        $("#groundWindArrow").attr("transform", "rotate(" + wind.bearing + ")");
+        $("#groundWindMph").text(wind.mph + " mph");
+    }
 }
 
 // Shows the balls of one over bowled so far, the last of them picked out
@@ -98,7 +109,7 @@ function drawGround(balls) {
     var last = balls[balls.length - 1];
     showField(last.field, last.shot && last.shot.position);
     document.getElementById("groundCaption").textContent = (last.over - 1) + "." + last.ball + " " + last.batter + ": "
-            + describeOutcome(last) + (last.shot ? " (" + last.shot.region + ")" : "");
+            + describeOutcome(last) + (last.shot ? " (" + (last.shot.played ? last.shot.played + ", " : "") + last.shot.region + ")" : "");
 }
 
 // Shows or hides the picture, leaving the line in words under it either way

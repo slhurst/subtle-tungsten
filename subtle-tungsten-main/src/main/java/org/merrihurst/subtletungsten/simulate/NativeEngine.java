@@ -10,6 +10,7 @@ import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.MissedChance;
 import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
+import org.merrihurst.subtletungsten.model.players.BattingPreference;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.FieldingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
@@ -53,6 +54,14 @@ final class NativeEngine {
             throw new IllegalArgumentException("The native engine isn't a program that can be run: " + program);
         }
         this.program = program;
+    }
+
+    /**
+     * @return whether the port can play with this side: a full one that nobody captains, as every side outside a
+     * career is
+     */
+    static boolean plays(Team side) {
+        return side.players().size() == Team.FULL && side.captain() == null;
     }
 
     /**
@@ -202,6 +211,7 @@ final class NativeEngine {
             BattingAttributes batting = player.battingAttributes();
             BowlingAttributes bowling = player.bowlingAttributes();
             FieldingAttributes fielding = player.fielding();
+            BattingPreference preference = player.preference();
             List<Object> fields = List.of(player.name(), player.equals(team.wicketkeeper()) ? 1 : 0,
                     batting.overallRating(), batting.seamAbility(), batting.spinAbility(),
                     batting.aggressiveAbility(), batting.defensiveAbility(), batting.hand(),
@@ -209,8 +219,10 @@ final class NativeEngine {
                     batting.composure(),
                     bowling.overallRating(), bowling.arm(), bowling.style(), bowling.speedInMph(),
                     bowling.accuracy(), bowling.movement(), bowling.stamina(), bowling.death(),
+                    bowling.swing(), bowling.seam(), bowling.bounce(), bowling.flight(), bowling.composure(),
                     fielding.fielding(), fielding.keeping(), fielding.speed(), fielding.closeCatching(),
-                    fielding.throwing());
+                    fielding.throwing(),
+                    preference.none() ? NOTHING : preference.role(), preference.strength());
             lines.append(String.join("\t", fields.stream().map(String::valueOf).toList())).append('\n');
         }
         return lines.toString();

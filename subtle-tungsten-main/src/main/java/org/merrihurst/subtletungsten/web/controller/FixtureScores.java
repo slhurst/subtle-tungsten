@@ -18,8 +18,6 @@ import java.util.stream.Collectors;
  */
 final class FixtureScores {
 
-    private static final int ALL_OUT = 10;
-
     private FixtureScores() {
     }
 
@@ -27,6 +25,9 @@ final class FixtureScores {
      * @return the home side's score, then the away side's, e.g. {@code 245 & 180/6 v 310 & 116}
      */
     static String of(Fixture fixture, FixtureResult result) {
+        if (!ScoreSummary.of(result).conceded().isEmpty()) {
+            return "conceded";
+        }
         return side(fixture, result, Sides.home(fixture), ScoreSummary.of(result).home()) + " v "
                 + side(fixture, result, Sides.away(fixture), ScoreSummary.of(result).away());
     }
@@ -49,8 +50,11 @@ final class FixtureScores {
      * @param withOvers whether to say how many overs it lasted, which matters when there's a limit to them
      */
     static String innings(InningsScore innings, boolean withOvers) {
-        // Ten wickets end an innings, so there's no need to say so
-        String score = innings.wickets() == ALL_OUT ? Integer.toString(innings.runs())
+        if (innings.declared() && innings.balls() == 0) {
+            return "forfeited";
+        }
+        // All out, a side has no wickets left to say it lost
+        String score = innings.allOut() ? Integer.toString(innings.runs())
                 : innings.runs() + "/" + innings.wickets();
         if (innings.declared()) {
             score += " dec";

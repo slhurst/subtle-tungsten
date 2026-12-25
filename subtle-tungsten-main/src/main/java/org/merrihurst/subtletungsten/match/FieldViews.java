@@ -4,17 +4,22 @@ import org.merrihurst.subtletungsten.api.dto.toclient.MatchState;
 import org.merrihurst.subtletungsten.engine.FieldPlacement;
 import org.merrihurst.subtletungsten.engine.FieldReader;
 import org.merrihurst.subtletungsten.engine.Strokeplay;
+import org.merrihurst.subtletungsten.engine.UnorthodoxThreat;
+import org.merrihurst.subtletungsten.engine.ball.WindCondition;
 import org.merrihurst.subtletungsten.engine.mind.UserCaptain;
 import org.merrihurst.subtletungsten.model.InningsPhase;
+import org.merrihurst.subtletungsten.model.Wind;
 import org.merrihurst.subtletungsten.model.field.Field;
 import org.merrihurst.subtletungsten.model.field.FieldPreset;
 import org.merrihurst.subtletungsten.model.field.FieldReading;
 import org.merrihurst.subtletungsten.model.field.FieldSetting;
 import org.merrihurst.subtletungsten.model.field.Position;
+import org.merrihurst.subtletungsten.model.pitch.End;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
 import org.merrihurst.subtletungsten.model.players.BowlingStyle;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
+import org.merrihurst.subtletungsten.model.scorekeeping.PartOver;
 
 import java.util.Optional;
 
@@ -36,7 +41,8 @@ final class FieldViews {
         return innings.fieldAt(ball).orElseGet(() -> {
             InningsPhase phase = InningsPhase.of(innings.getMatchType(), innings.getMaxOvers(), over);
             BowlingStyle style = bowler.bowlingAttributes().style();
-            return new FieldSetting(FieldPreset.STANDARD.field(phase, style), FieldPreset.STANDARD);
+            return new FieldSetting(FieldPreset.STANDARD.field(phase, style)
+                    .thinnedTo(innings.getBowlingTeam().fielders()), FieldPreset.STANDARD);
         });
     }
 
@@ -48,7 +54,8 @@ final class FieldViews {
         Optional<FieldSetting> set = innings.getPartOver() == null
                 ? UserCaptain.fieldToStartAnOver(innings, bowler) : innings.getField();
         return set.orElseGet(() -> new FieldSetting(
-                FieldPreset.STANDARD.field(innings.phase(), bowler.bowlingAttributes().style()), FieldPreset.STANDARD));
+                FieldPreset.STANDARD.field(innings.phase(), bowler.bowlingAttributes().style())
+                        .thinnedTo(innings.getBowlingTeam().fielders()), FieldPreset.STANDARD));
     }
 
     /**
@@ -71,13 +78,24 @@ final class FieldViews {
                     Player player = placement.players().get(position);
                     return new MatchState.Fielder(position.name(), position.label(),
                             player == null ? null : player.name(), bearing(position.angle(), hand), reach(position));
-                }).toList(), reading);
+                }).toList(), reading, null);
+    }
+
+    /**
+     * @param wind    the wind the over is bowled in
+     * @param towards the end it's bowled towards
+     * @return the wind as the page draws it, or {@code null} in a calm
+     */
+    static MatchState.WindArrow wind(Wind wind, End towards) {
+        return wind.calm() ? null
+                : new MatchState.WindArrow(WindCondition.bearing(wind, towards), (int) Math.round(wind.mph()));
     }
 
     /**
      * @param striker who faces the next ball, or {@code null} if a new batter is still to come in
      * @return what the striker makes of the field they'll face next, as their mind decides it in the engine (see
-     * {@link FieldReader}), or {@code null} if nothing
+     * {@link FieldReader}), or failing that the unorthodox shot they've been playing to this bowler's kind (see
+     * {@link UnorthodoxThreat}), or {@code null} if nothing
      */
     static String reading(Innings innings, FieldSetting setting, Player bowler, Player striker) {
         if (striker == null) {
@@ -87,7 +105,13 @@ final class FieldViews {
         FieldReading reading = FieldReader.read(setting.field(), standard, innings.getMatchType(),
                 innings.getAggression(striker), innings.ballsFaced(striker, innings.getPartOver()),
                 striker.battingAttributes(), bowler.bowlingAttributes().speedInMph());
-        return reading == FieldReading.NONE ? null : striker.name() + " is " + reading.description();
+        if (reading != FieldReading.NONE) {
+            return striker.name() + " is " + reading.description();
+        }
+        PartOver current = innings.getPartOver() != null ? innings.getPartOver()
+                : PartOver.start(bowler, striker, innings.nextNonStriker());
+        return UnorthodoxThreat.of(innings, current, striker)
+                .map(threat -> striker.name() + " is " + threat.description()).orElse(null);
     }
 
     /**

@@ -3,7 +3,9 @@ package org.merrihurst.subtletungsten.engine.ball;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Extra;
 import org.merrihurst.subtletungsten.model.PitchAttributes;
+import org.merrihurst.subtletungsten.model.PlayingLight;
 import org.merrihurst.subtletungsten.model.WicketType;
+import org.merrihurst.subtletungsten.model.field.ShotKind;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
@@ -33,9 +35,11 @@ import java.util.concurrent.ThreadLocalRandom;
  * ({@code subtle-tungsten-native}), loaded as a library. The app uses it in place of that calculator when
  * {@code subtletungsten.native-library} is the library's path, whichever profile is active.
  * <p>
- * The port has the calculator's sums and tables but not this engine's models of the pitch, the field and the ground,
- * so what those make of a delivery ({@link LandingEffect}, {@link FieldOdds}, {@link GroundOdds}) is worked out here
- * and passed across with the rest of it. It draws from a copy of Java's default generator, so with a seed it decides
+ * The port has the calculator's sums and tables but not this engine's models of the pitch, the field, the ground, the
+ * wind, the ball's wear, the light, a bowler's variations and a batter's unorthodox shots, so what those make of a
+ * delivery ({@link LandingEffect}, {@link FieldOdds}, {@link GroundOdds}, {@link Breeze}, {@link BallWear},
+ * {@link PinkBall}, {@link VariationOdds}, {@link UnorthodoxOdds}) is worked out here and passed across with the rest
+ * of it. It draws from a copy of Java's default generator, so with a seed it decides
  * every ball as the Java calculator with that seed does, which {@code NativeBallCalculatorTest} checks.
  * <p>
  * Only the calculator the app is given is replaced: the simulators that make calculators of their own (the win
@@ -47,7 +51,7 @@ import java.util.concurrent.ThreadLocalRandom;
 public final class NativeBallCalculator implements BallCalculator {
 
     /** How many doubles a delivery crosses as, which the library must agree with. */
-    private static final int FIELDS = 71;
+    private static final int FIELDS = 92;
     private static final long FAILED = -1;
     private static final WicketType[] WICKETS = {WicketType.BOWLED, WicketType.CAUGHT, WicketType.LBW,
             WicketType.RUN_OUT, WicketType.STUMPED, WicketType.RETIRED_OUT, WicketType.HIT_THE_BALL_TWICE,
@@ -248,6 +252,11 @@ public final class NativeBallCalculator implements BallCalculator {
             put(bowling.movement());
             put(bowling.stamina());
             put(bowling.death());
+            put(bowling.swing());
+            put(bowling.seam());
+            put(bowling.bounce());
+            put(bowling.flight());
+            put(bowling.composure());
             put(delivery.bowler().form());
 
             // Without a non-striker to go by, the striker is taken to have a partner who runs just as they do
@@ -319,6 +328,26 @@ public final class NativeBallCalculator implements BallCalculator {
                 case UP -> 1;
                 case BACK -> 2;
             });
+
+            // Each comes to nothing in a match without it, and adding nothing leaves the sums as they were
+            PlayingLight light = delivery.weather().light();
+            put(Breeze.of(delivery.weather().wind(), delivery.ground().towards()).rating(bowling, delivery.ballAge(),
+                    light));
+            put(bowling.style().isSpin()
+                    ? AttributeBasedBallCalculator.movementFactor(bowling) * delivery.wear().spinRating() : 0);
+            put(PinkBall.rating(bowling, delivery.ballAge(), light));
+            put(delivery.wear().boundaryFactor());
+            put(delivery.roleFit());
+            VariationOdds variation = VariationOdds.of(delivery);
+            put(variation.survival());
+            put(variation.scoring());
+            UnorthodoxOdds unorthodox = UnorthodoxOdds.of(delivery);
+            put(delivery.shot() != ShotKind.ORTHODOX);
+            put(unorthodox.scoring(), true);
+            put(unorthodox.wickets());
+            put(unorthodox.bowled());
+            put(unorthodox.lbw());
+            put(unorthodox.stumped());
             return next;
         }
     }

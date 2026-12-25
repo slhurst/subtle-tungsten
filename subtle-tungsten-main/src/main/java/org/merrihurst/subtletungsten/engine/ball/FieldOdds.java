@@ -5,6 +5,7 @@ import org.merrihurst.subtletungsten.model.field.Depth;
 import org.merrihurst.subtletungsten.model.field.Field;
 import org.merrihurst.subtletungsten.model.field.FieldPreset;
 import org.merrihurst.subtletungsten.model.field.Position;
+import org.merrihurst.subtletungsten.model.field.ShotKind;
 import org.merrihurst.subtletungsten.model.field.Zone;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingStyle;
@@ -111,7 +112,8 @@ final class FieldOdds {
      * and aim. With no field set, the standard field's fielders count
      */
     static double caughtInTheDeep(Delivery delivery) {
-        return caughtInTheDeep(fieldOf(delivery), weights(delivery), delivery.towards());
+        return caughtInTheDeep(fieldOf(delivery), delivery.shot() == ShotKind.ORTHODOX ? weights(delivery)
+                : UnorthodoxOdds.mishits(delivery.shot()), delivery.towards());
     }
 
     /**

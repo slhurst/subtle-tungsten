@@ -2,11 +2,13 @@ package org.merrihurst.subtletungsten.engine.mind;
 
 import com.google.common.collect.ImmutableList;
 import org.merrihurst.career.model.Difficulty;
+import org.merrihurst.subtletungsten.model.pitch.Roller;
 import org.merrihurst.subtletungsten.model.players.CaptaincyAttributes;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.engine.BasedOnPreviousSpellBowlerChooser;
 import org.merrihurst.subtletungsten.engine.BattingOrderCaptain;
 import org.merrihurst.subtletungsten.engine.DeclarationRule;
+import org.merrihurst.subtletungsten.engine.FollowOnRule;
 import org.merrihurst.subtletungsten.engine.MatchStage;
 import org.merrihurst.subtletungsten.engine.NewBallRule;
 import org.merrihurst.subtletungsten.engine.ReviewRule;
@@ -25,6 +27,7 @@ import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 import org.merrihurst.subtletungsten.model.scorekeeping.PartOver;
 
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
 
@@ -461,6 +464,41 @@ class RulebookCaptainTest {
     }
 
     @Test
+    void aPoorTacticianSometimesSendsForTheWrongRoller() {
+        Team poor = captained("Bat", 1, 0, 50);
+        RulebookCaptain captain = new RulebookCaptain();
+        int light = 0;
+        for (int runs = 200; runs < 260; runs++) {
+            Match match = new Match(1, ImmutableList.of(
+                    innings(bowling, poor, MatchType.TEST).overs(150).runs(runs).wickets(10).build(),
+                    innings(poor, bowling, MatchType.TEST).overs(30).runs(runs / 2).wickets(3).inProgress().build()
+                            .offerRollers()), poor, bowling, MatchType.TEST);
+            assertTrue(match.isRollerOnOffer());
+            Roller chosen = captain.chooseRoller(match);
+            assertEquals(chosen, captain.chooseRoller(match), "asked again");
+            assertEquals(Roller.HEAVY, captain.at(Difficulty.HARD).chooseRoller(match));
+            light += chosen == Roller.LIGHT ? 1 : 0;
+        }
+        assertTrue(light > 0 && light < 40, "misjudged " + light);
+    }
+
+    @Test
+    void aRollerIsChosenOnceWhenOneIsOnOffer() {
+        Match match = new Match(1, ImmutableList.of(
+                innings(bowling, batting, MatchType.TEST).overs(150).runs(200).wickets(10).build(),
+                innings(batting, bowling, MatchType.TEST).overs(30).runs(80).inProgress().build().offerRollers()),
+                batting, bowling, MatchType.TEST);
+        Innings latest = match.getLatestInnings();
+        latest.roll(Roller.NONE, match.oversElapsed());
+        new RulebookCaptain().rollIfDue(match);
+        assertEquals(Optional.of(Roller.NONE), latest.getRollerForNextOver(), "the user's own choice stands");
+
+        latest.addOver(latest.getOvers().getFirst());
+        new RulebookCaptain().rollIfDue(match);
+        assertEquals(1, latest.getRollings().size(), "play has begun");
+    }
+
+    @Test
     void aPoorTacticianSometimesMisjudgesTheNewBallButNeverKeepsOnePastTheOldest() {
         Team poor = captained("Bowl", 2, 0, 50);
         RulebookCaptain captain = new RulebookCaptain();
@@ -567,5 +605,44 @@ class RulebookCaptainTest {
         assertEquals(new RulebookCaptain().judgingTheNewBall(chasing),
                 new RulebookCaptain().judgingTheNewBall(shortened));
         assertTrue(Captaincy.critical(MatchType.TEST, chasing.getOvers(), 150, 8, 300, 0));
+    }
+
+    /**
+     * @return a Test in which {@code side} batted first and leads by enough to make the other follow on
+     */
+    private Match followOnAvailable(Team side, int lead, int secondRuns) {
+        return new Match(1, ImmutableList.of(
+                innings(side, bowling, MatchType.TEST).runs(secondRuns + lead).wickets(10).overs(130).build(),
+                innings(bowling, side, MatchType.TEST).runs(secondRuns).wickets(10).overs(60).build()), side, bowling,
+                MatchType.TEST);
+    }
+
+    @Test
+    void aSideWithNoCaptainDecidesOnTheFollowOnAsTheRuleDoes() {
+        for (int lead = 200; lead < 500; lead += 7) {
+            Match match = followOnAvailable(batting, lead, 150);
+            assertEquals(FollowOnRule.judge(match), new RulebookCaptain().followOn(match), "a lead of " + lead);
+        }
+    }
+
+    @Test
+    void aPoorTacticianSometimesMisjudgesTheFollowOnAndAHardOneNeverDoes() {
+        Team poor = captained("Bat", 1, 0, 50);
+        Captain easy = new RulebookCaptain().at(Difficulty.EASY);
+        Captain hard = new RulebookCaptain().at(Difficulty.HARD);
+        int missed = 0;
+        int missedOnEasy = 0;
+        for (int runs = 10; runs < 310; runs++) {
+            Match match = followOnAvailable(poor, 200 + runs % 100, runs);
+            FollowOnRule.Judgement right = FollowOnRule.judge(match);
+            FollowOnRule.Judgement made = new RulebookCaptain().followOn(match);
+            assertEquals(made, new RulebookCaptain().followOn(match), "asked again");
+            assertTrue(made.equals(right) || made.equals(right.missed()));
+            missed += made.equals(right) ? 0 : 1;
+            missedOnEasy += easy.followOn(match).equals(right) ? 0 : 1;
+            assertEquals(right, hard.followOn(match));
+        }
+        assertTrue(missed > 30 && missed < 120, missed + " of 300");
+        assertTrue(missedOnEasy > missed, missedOnEasy + " on easy, " + missed + " ordinarily");
     }
 }

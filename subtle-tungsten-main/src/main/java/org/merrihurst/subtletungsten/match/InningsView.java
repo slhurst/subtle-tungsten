@@ -12,6 +12,8 @@ import org.merrihurst.subtletungsten.api.dto.toclient.PlayControls;
 import org.merrihurst.subtletungsten.api.dto.toclient.ReviewState;
 import org.merrihurst.subtletungsten.engine.FieldPlacement;
 import org.merrihurst.subtletungsten.engine.MatchStage;
+import org.merrihurst.subtletungsten.engine.NewBallRule;
+import org.merrihurst.subtletungsten.engine.ball.RollerCondition;
 import org.merrihurst.subtletungsten.engine.mind.Captain;
 import org.merrihurst.subtletungsten.engine.moment.Moment;
 import org.merrihurst.subtletungsten.engine.moment.MomentBall;
@@ -19,6 +21,7 @@ import org.merrihurst.subtletungsten.engine.moment.MomentDirector;
 import org.merrihurst.subtletungsten.engine.moment.MomentRule;
 import org.merrihurst.subtletungsten.engine.moment.MomentThreshold;
 import org.merrihurst.subtletungsten.engine.moment.Occasion;
+import org.merrihurst.subtletungsten.engine.moment.RecordBreaks;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.BreakInPlay;
 import org.merrihurst.subtletungsten.model.HeadToHead;
@@ -28,12 +31,16 @@ import org.merrihurst.subtletungsten.model.field.FieldSetting;
 import org.merrihurst.subtletungsten.model.ground.Boundary;
 import org.merrihurst.subtletungsten.model.pitch.End;
 import org.merrihurst.subtletungsten.model.pitch.Length;
+import org.merrihurst.subtletungsten.model.pitch.PitchSurface;
+import org.merrihurst.subtletungsten.model.pitch.Roller;
 import org.merrihurst.subtletungsten.model.pitch.Trajectory;
+import org.merrihurst.subtletungsten.model.pitch.Variation;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
+import org.merrihurst.subtletungsten.model.scorekeeping.InningsStatus;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 import org.merrihurst.subtletungsten.model.scorekeeping.PartOver;
 import org.merrihurst.subtletungsten.model.scorekeeping.Scorecard;
@@ -41,6 +48,7 @@ import org.merrihurst.subtletungsten.model.scorekeeping.Scorecard;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -92,7 +100,8 @@ import java.util.stream.Stream;
  * @param history        who has got whom out before the match, likewise
  */
 public record InningsView(long matchId, String battingTeam, String bowlingTeam, int runs, int wickets, int oversBowled,
-                          boolean canDeclare, String summary, String requiredRunRate, MatchType format, boolean multiDay, int day,
+                          boolean canDeclare, String summary, String requiredRunRate, MatchType format,
+                          boolean multiDay, boolean dayNight, int day,
                           String nextBreak,
                           boolean playerBatting, Batter striker, Batter nonStriker,
                           Player nextBowler, Player defaultBowler, Scorecard scorecard,
@@ -206,9 +215,14 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
 
         List<CommentaryLine> commentary = Commentator.commentary(match);
 
+        // The wind blows the other way across the picture from the other end, so it goes with the over
+        MatchState.WindArrow wind = FieldViews.wind(match.weatherNow().wind(),
+                End.of(innings.getOvers().size()).opposite());
+
         return new InningsView(match.id(), innings.getBattingTeam().name(), bowlingTeam.name(), innings.getRuns(),
                 innings.getWickets(), innings.getOvers().size(), innings.canDeclare(), match.situation(),
-                match.requiredRunRate(), match.type(), match.type().isMultiDay(), match.day(), match.nextBreakSummary(),
+                match.requiredRunRate(), match.type(), match.type().isMultiDay(), match.dayNight(), match.day(),
+                match.nextBreakSummary(),
                 playerBatting, batter(innings, innings.nextStriker()),
                 batter(innings, innings.nextNonStriker()), nextBowler, defaultBowler, scorecard,
                 thisOver,
@@ -219,14 +233,55 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
                 new PlayControls(options, suggestedBowler == null ? null : suggestedBowler.name(),
                         Milestones.reached(innings),
                         PlayAlerts.bowlingChange(innings, playerBatting ? nextBowler : suggestedBowler),
-                        PlayAlerts.expensiveOver(innings)),
+                        PlayAlerts.expensiveOver(innings), playerBatting ? null : newBall(innings, bowlingCaptain),
+                        playerBatting ? roller(match, captain) : null),
                 position(match), null, Reviews.of(innings, balls, overBowler),
-                PitchMaps.of(match), playerBatting ? null : FieldOptions.of(innings),
-                nextField(innings, playerBatting,
+                PitchMaps.of(match), playerBatting ? null : FieldOptions.of(innings, wind),
+                nextField(innings, wind, playerBatting,
                         Stream.of(partOver == null ? null : partOver.bowler(), nextBowler, defaultBowler,
                                 suggestedBowler, overBowler).filter(Objects::nonNull).findFirst().orElse(null)),
                 occasion.setting(match), innings.getBattingTeam(), bowlingTeam, replacement,
                 match.fitness().confidence(), match.fitness().history());
+    }
+
+    /**
+     * @param captain the captain of the user's side, which is bowling
+     * @return the new ball the user's side may take before the next over, if one is due and it makes its own calls,
+     * with the computer's captain's advice; otherwise {@code null}. A side whose innings was saved before it made its
+     * own calls leaves them to the engine's rule, as it always did
+     */
+    static PlayControls.NewBall newBall(Innings innings, Captain captain) {
+        if (innings.getNewBallCalls() == null || innings.getPartOver() != null
+                || innings.getStatus() == InningsStatus.COMPLETE || !innings.getMatchType().isMultiDay()) {
+            return null;
+        }
+        NewBallRule.BallInUse ball = captain.takeNewBall(innings);
+        if (ball.age() < MatchType.OVERS_PER_TEST_BALL) {
+            return null;
+        }
+        boolean advised = NewBallRule.advises(innings, ball);
+        String advice = advised ? "Your captain would take it now."
+                : NewBallRule.waitsForLights(innings) ? "Your captain would wait for the lights to come on."
+                : "Your captain would keep the old one while it's working.";
+        return new PlayControls.NewBall(ball.age(), advice, advised);
+    }
+
+    /**
+     * @param captain the computer's captain, who advises the user's side, which is batting
+     * @return the rollers the user's side may use before the next over, or {@code null} if it can't use one then
+     */
+    static PlayControls.RollerOffer roller(Match match, Captain captain) {
+        if (!match.isRollerOnOffer()) {
+            return null;
+        }
+        Roller advised = captain.chooseRoller(match);
+        Roller chosen = match.getLatestInnings().getRollerForNextOver().orElse(advised);
+        PitchSurface seen = match.surface().visible();
+        return new PlayControls.RollerOffer(Stream.of(Roller.values())
+                .map(roller -> new PlayControls.RollerOption(roller, roller.label(),
+                        RollerCondition.expected(roller, seen, match.progress()), roller == chosen))
+                .toList(), advised == Roller.NONE ? "Your captain would leave the pitch as it is."
+                : "Your captain would use the " + advised.label().toLowerCase(Locale.ROOT) + ".");
     }
 
     private static MatchState.Candidate candidate(Player player) {
@@ -238,7 +293,7 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
      */
     InningsView withBalls(List<MatchState.Ball> replaced) {
         return new InningsView(matchId, battingTeam, bowlingTeam, runs, wickets, oversBowled, canDeclare, summary,
-                requiredRunRate, format, multiDay, day, nextBreak, playerBatting, striker, nonStriker, nextBowler,
+                requiredRunRate, format, multiDay, dayNight, day, nextBreak, playerBatting, striker, nonStriker, nextBowler,
                 defaultBowler, scorecard, thisOver, replaced, batterChoices, wicket, declareWarning, breakInPlay,
                 commentary, insight, controls, position, saveWarning, reviews, pitch, fieldControls, field, setting,
                 battingXi, bowlingXi, replacement, confidence, history);
@@ -246,17 +301,19 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
 
     InningsView withSaveWarning(String warning) {
         return new InningsView(matchId, battingTeam, bowlingTeam, runs, wickets, oversBowled, canDeclare, summary,
-                requiredRunRate, format, multiDay, day, nextBreak, playerBatting, striker, nonStriker, nextBowler,
+                requiredRunRate, format, multiDay, dayNight, day, nextBreak, playerBatting, striker, nonStriker, nextBowler,
                 defaultBowler, scorecard, thisOver, balls, batterChoices, wicket, declareWarning, breakInPlay, commentary,
                 insight, controls, position, warning, reviews, pitch, fieldControls, field, setting,
                 battingXi, bowlingXi, replacement, confidence, history);
     }
 
     /**
+     * @param wind   the wind it will be bowled in, or {@code null} in a calm
      * @param bowler who is bowling or expected to, or {@code null} if nobody can be said to
      * @return the field as it stands for the next ball, or {@code null} without a bowler to set it for
      */
-    private static MatchState.FieldView nextField(Innings innings, boolean playerBatting, Player bowler) {
+    private static MatchState.FieldView nextField(Innings innings, MatchState.WindArrow wind, boolean playerBatting,
+                                                  Player bowler) {
         if (bowler == null) {
             return null;
         }
@@ -265,7 +322,7 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
                 ? FieldViews.setting(innings, innings.ballsBowled(innings.getPartOver()), innings.getOvers().size(),
                 bowler)
                 : FieldViews.next(innings, bowler);
-        return view(innings, setting, bowler);
+        return view(innings, setting, bowler).withWind(wind);
     }
 
     static MatchState.FieldView view(Innings innings, FieldSetting setting, Player bowler) {
@@ -358,13 +415,16 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
         Boundary boundary = occasion.boundary();
         int overNumber = earlier.size() + 1;
         End towards = End.of(earlier.size()).opposite();
+        MatchState.WindArrow wind = FieldViews.wind(match.windFor(inningsNumber - 1, overIndex), towards);
         Player keeper = innings.getBowlingTeam().wicketkeeper();
-        Tally tally = new Tally();
+        Tally tally = new Tally(innings);
         earlier.forEach(o -> o.ballResults().forEach(tally::add));
         List<MatchState.Ball> replay = new ArrayList<>();
         int bowledBefore = earlier.stream().mapToInt(o -> o.ballResults().size()).sum();
         int legalBalls = 0;
         Scorelines scorelines = Scorelines.of(match, inningsNumber);
+        List<List<String>> records = occasion.reaches().isEmpty() ? List.of()
+                : RecordBreaks.of(match, innings, occasion.reaches()).get(overIndex);
         for (int i = 0; i < balls.size(); i++) {
             BallResult ball = balls.get(i);
             int number = legalBalls + 1;
@@ -411,7 +471,9 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
                                     : told.withChance(chances.moved(match, inningsNumber - 1, position)))
                             .orElse(null))
                     .withField(FieldViews.view(setting, placement,
-                            ball.batter().battingAttributes().hand())));
+                            ball.batter().battingAttributes().hand()).withWind(wind))
+                    // A wicket that may yet be taken back on review would give the verdict away
+                    .withRecords(records.isEmpty() || ball.awaitingReview() ? null : records.get(i)));
         }
         return List.copyOf(replay);
     }
@@ -434,7 +496,9 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
     private static MatchState.Landing landing(End towards, Trajectory trajectory, Player bowler) {
         return trajectory == null ? null : new MatchState.Landing(towards, trajectory.landed().fromStumpsM(),
                 trajectory.landed().lineCm(), trajectory.bounce(),
-                lengthInWords(Length.of(trajectory.landed(), bowler.bowlingAttributes().speedInMph())));
+                lengthInWords(Length.of(trajectory.landed(), bowler.bowlingAttributes().speedInMph())),
+                trajectory.variation().kind() == Variation.Kind.STOCK ? null
+                        : trajectory.variation().kind().description());
     }
 
     /**
@@ -486,6 +550,10 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
         private int legalBalls;
         private final Map<Player, Integer> scores = new HashMap<>();
         private final Map<Player, Integer> faced = new HashMap<>();
+
+        Tally(Innings innings) {
+            runs = innings.getOpeningPenalties();
+        }
 
         void add(BallResult ball) {
             runs += ball.runs();
@@ -556,7 +624,8 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
 
     /**
      * @return e.g. {@code .} for a dot ball, {@code 4}, {@code W}, or for an extra the runs and its kind, e.g.
-     * {@code 1wd} or {@code 5nb}, as the runs alone would hide that the ball was bowled again or not off the bat
+     * {@code 1wd} or {@code 5nb}, or {@code 5p} for penalty runs, as the runs alone would hide that the ball was bowled
+     * again or not off the bat
      */
     static String symbol(BallResult ball) {
         if (ball.wicket()) {
@@ -565,6 +634,9 @@ public record InningsView(long matchId, String battingTeam, String bowlingTeam, 
         }
         if (ball.extra() != null) {
             return ball.runs() + ball.extra().symbol();
+        }
+        if (ball.penaltyRuns() > 0) {
+            return ball.runs() + "p";
         }
         return ball.runs() == 0 ? "." : Integer.toString(ball.runs());
     }

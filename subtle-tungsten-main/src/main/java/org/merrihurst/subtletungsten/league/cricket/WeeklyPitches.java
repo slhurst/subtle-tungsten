@@ -11,6 +11,7 @@ import org.merrihurst.career.versus.Sides;
 import org.merrihurst.subtletungsten.league.cricket.FixtureSimulator;
 import org.merrihurst.subtletungsten.league.cricket.groundspeople.Groundstaff;
 import org.merrihurst.subtletungsten.league.cricket.groundspeople.PitchInspector;
+import org.merrihurst.subtletungsten.league.cricket.rules.SeasonRules;
 import org.merrihurst.subtletungsten.model.pitch.Groundsperson;
 import org.merrihurst.subtletungsten.model.pitch.PitchType;
 
@@ -51,7 +52,7 @@ public final class WeeklyPitches implements WeeklyStep {
             staff = staff.withPerson(recorded(staff.person(order.groundsperson().id()).orElseThrow(), order,
                     prepared));
             Optional<PointsDeduction> deduction = PitchInspector.inspect(fixture, result, prepared,
-                    offences(deductions, week.season(), Sides.home(fixture)));
+                    offences(deductions, week.season(), Sides.home(fixture)), SeasonRules.of(career));
             if (deduction.isPresent()) {
                 deductions.add(new SeasonDeduction(week.season(), deduction.get()));
                 week.news().add(new NewsItem(week.season(), week.week(), "The pitch inspector has docked "

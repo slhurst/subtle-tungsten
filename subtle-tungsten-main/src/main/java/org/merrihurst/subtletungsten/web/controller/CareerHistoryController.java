@@ -18,11 +18,14 @@ import org.merrihurst.career.history.History;
 import org.merrihurst.career.honours.Honour;
 import org.merrihurst.career.honours.Titles;
 import org.merrihurst.career.model.Category;
+import org.merrihurst.career.model.CompetitionFormat;
 import org.merrihurst.career.model.Division;
 import org.merrihurst.career.model.Ground;
 import org.merrihurst.career.world.ClubIds;
+import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.league.cricket.SeasonReview;
 import org.merrihurst.subtletungsten.league.cricket.SeasonWriteUp;
+import org.merrihurst.subtletungsten.league.cricket.records.Bests;
 import org.merrihurst.subtletungsten.model.ground.CricketGround;
 import org.merrihurst.subtletungsten.repository.ClubRepository;
 import org.merrihurst.subtletungsten.service.CareerService;
@@ -174,7 +177,8 @@ public class CareerHistoryController {
     record ReviewPage(CareerPages.Menu menu, int year, boolean latest, int previous, int next, String cupWinner,
                       List<TableView> tables, List<MoveView> moves, List<AwardView> awards,
                       List<LeadersView> leaders, List<DivisionAwardsView> divisionAwards,
-                      List<RetirementView> retirements, String yours, String prizes, List<String> writeUp) {
+                      List<RetirementView> retirements, String yours, String prizes, List<String> writeUp,
+                      List<BestsViews.Group> seasonBests, List<BestsViews.Group> clubBests) {
     }
 
     @GetMapping("/career/review")
@@ -217,7 +221,62 @@ public class CareerHistoryController {
                 career.management().seasons().stream().filter(s -> s.season() == year).findFirst()
                         .map(s -> yours(s, names)).orElse(null), prizes(career, year),
                 SeasonWriteUp.of(honour, career.management().seasons().stream().filter(s -> s.season() == year)
-                        .findFirst(), names)));
+                        .findFirst(), names),
+                review == null ? List.of() : seasonBests(review, names, mine),
+                review == null ? List.of() : clubBests(review, names, mine)));
+    }
+
+    /**
+     * @return the men's game's bests of the season, a group for each format that had any
+     */
+    static List<BestsViews.Group> seasonBests(SeasonReview review, Clubs names, OptionalInt mine) {
+        List<BestsViews.Group> groups = new ArrayList<>();
+        for (CompetitionFormat format : CricketFormats.ALL) {
+            List<BestsViews.Board> boards = boards(review, format, 0, names, mine);
+            if (!boards.isEmpty()) {
+                groups.add(new BestsViews.Group(SquadController.format(format), boards));
+            }
+        }
+        return groups;
+    }
+
+    /**
+     * @return the user's side's bests of the season, a group for each format that had any
+     */
+    static List<BestsViews.Group> clubBests(SeasonReview review, Clubs names, OptionalInt mine) {
+        List<BestsViews.Group> groups = new ArrayList<>();
+        int club = review.bests().stream().mapToInt(SeasonReview.BestList::clubId).filter(c -> c != 0)
+                .findFirst().orElse(0);
+        if (club == 0) {
+            return groups;
+        }
+        for (CompetitionFormat format : CricketFormats.ALL) {
+            List<BestsViews.Board> boards = boards(review, format, club, names, mine);
+            if (!boards.isEmpty()) {
+                groups.add(new BestsViews.Group(names.club(club).name() + ", " + SquadController.format(format),
+                        boards));
+            }
+        }
+        return groups;
+    }
+
+    private static List<BestsViews.Board> boards(SeasonReview review, CompetitionFormat format, int club,
+                                                 Clubs names, OptionalInt mine) {
+        List<BestsViews.Board> boards = new ArrayList<>();
+        for (Bests.Kind kind : SeasonReview.SEASON_BESTS) {
+            SeasonReview.BestList list = review.best(kind, format, club);
+            if (list == null) {
+                continue;
+            }
+            List<BestsViews.Row> rows = new ArrayList<>();
+            for (SeasonReview.Best b : list.top()) {
+                rows.add(BestsViews.row(rows.size() + 1, new BestsViews.Shown(kind, b.value(), b.against(),
+                        b.wicket(), b.who(), b.clubId(), b.opponentId(), "week " + b.week(), club != 0), names,
+                        mine));
+            }
+            boards.add(new BestsViews.Board(BestsViews.heading(kind), rows));
+        }
+        return boards;
     }
 
     record WinnerView(String title, String player, String club, boolean mine, String figure) {

@@ -168,6 +168,32 @@ class UserMarketTest {
     }
 
     @Test
+    void aSearchFindsPlayersByTheSportsTraits() {
+        List<UserMarket.Listing> spinners = MARKET.search(career, new UserMarket.Search(null, null, 0, false,
+                Map.of(), null, null, 0, Map.of("BOWLS", "SPIN")), 1_000);
+        assertFalse(spinners.isEmpty());
+        assertTrue(spinners.stream().allMatch(l -> Cricketer.player(l.player()).bowlingAttributes().style().isSpin()));
+        assertTrue(spinners.stream().map(l -> Role.of(Cricketer.player(l.player())))
+                .noneMatch(r -> r == Role.BATTER || r == Role.KEEPER), "a batter who'd rarely bowl isn't a spinner");
+        List<UserMarket.Listing> leftHanded = MARKET.search(career, new UserMarket.Search(null, null, 0, false,
+                Map.of(), null, null, 0, Map.of("BOWLS", "SPIN", "BATS", "LEFT")), 1_000);
+        assertTrue(leftHanded.size() < spinners.size() && spinners.containsAll(leftHanded),
+                "a search asking two traits finds those of both");
+        assertEquals(MARKET.search(career, new UserMarket.Search(null, null, 0, false), 1_000).size(),
+                MARKET.search(career, new UserMarket.Search(null, null, 0, false, Map.of(), null, null, 0,
+                        Map.of("NO_SUCH_TRAIT", "ANY")), 1_000).size(),
+                "a trait the sport no longer has, kept in an old saved search, asks nothing");
+        assertEquals(spinners.size(), MARKET.search(career, new UserMarket.Search(null, null, 0, false, Map.of(),
+                        null, null, 0, Map.of("BOWLS", "SPIN", "BATS", "NO_SUCH_KIND")), 1_000).size(),
+                "nor does a kind the trait no longer offers");
+        List<UserMarket.Listing> attacking = MARKET.search(career, new UserMarket.Search(null, null, 0, false,
+                Map.of(), null, null, 0, Map.of("BATTING", "ATTACKING")), 1_000);
+        assertFalse(attacking.isEmpty());
+        assertTrue(attacking.stream().map(l -> Cricketer.player(l.player()).battingAttributes())
+                .allMatch(b -> b.aggressiveAbility() - b.defensiveAbility() >= 5));
+    }
+
+    @Test
     void aSearchFindsPlayersByHowInterestedTheScoutsThinkThemInJoining() {
         List<UserMarket.Listing> keen = MARKET.search(career, new UserMarket.Search(null, null, 0, false,
                 minimums(0, 0, 0),
@@ -198,6 +224,8 @@ class UserMarketTest {
         assertEquals(KENT, contractOf(bought, wanted.player().id()).clubId());
         assertEquals(terms.annualWage(), contractOf(bought, wanted.player().id()).annualWage());
         assertTrue(bought.news().getFirst().text().contains("has joined you"), bought.news().getFirst().text());
+        assertEquals(java.util.Set.of(wanted.player().id()), bought.squads().dressingRoom().signings().keySet(),
+                "the dressing room remembers the wage they agreed to");
         long before = career.money().finances().get(KENT).balance();
         assertEquals(before - wanted.asking(), bought.money().finances().get(KENT).balance());
         assertTrue(bought.money().finances().get(KENT).ledger().entries().stream()
@@ -257,6 +285,8 @@ class UserMarketTest {
         assertTrue(signed.done(), signed.message());
         assertEquals(KENT, contractOf(signed.career(), free.player().id()).clubId());
         assertTrue(signed.career().news().getFirst().text().contains("free agent"));
+        assertEquals(midweek.season(), signed.career().squads().dressingRoom().signings()
+                .get(free.player().id()).season(), "the dressing room remembers the wage they agreed to");
     }
 
     @Test

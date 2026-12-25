@@ -5,6 +5,9 @@ import org.merrihurst.career.Decision;
 import org.merrihurst.career.NewsItem;
 import org.merrihurst.career.Purpose;
 import org.merrihurst.career.Streams;
+import org.merrihurst.career.board.Board;
+import org.merrihurst.career.board.JobMarket;
+import org.merrihurst.career.board.SeasonTargets;
 import org.merrihurst.career.commerce.Commerce.Declined;
 import org.merrihurst.career.commerce.Commerce.OpenOffer;
 import org.merrihurst.career.finance.BankLoan;
@@ -49,6 +52,12 @@ public final class UserFinance {
      */
     public static final int LOAN_NOTICE_WEEKS = 4;
 
+    /**
+     * How the news of a sponsor's deal the club's own staff settled begins, which the hub knows such news by so that
+     * a week of many deals is one line of it.
+     */
+    public static final String STAFF_AGREED = "Your commercial staff agreed";
+
     private UserFinance() {
     }
 
@@ -78,13 +87,14 @@ public final class UserFinance {
                 bySlot.computeIfAbsent(o.slot(), _ -> new ArrayList<>()).add(o.offer()));
         for (List<SponsorOffer> offers : bySlot.values()) {
             SponsorOffer best = ComputerClubPolicy.bestOffer(offers).orElseThrow();
-            current = sign(current, user.getAsInt(), best, "Your commercial staff agreed");
+            current = sign(current, user.getAsInt(), best, STAFF_AGREED);
         }
         return current;
     }
 
     /**
-     * Adds a deal for the club and removes any other offers for its slot.
+     * Adds a deal for the club, raises its board's wage budget by what the deal brings, and removes any other offers
+     * for its slot.
      */
     public static Career sign(Career career, int clubId, SponsorOffer offer, String lead) {
         Map<Integer, List<Sponsorship>> all = new HashMap<>(career.money().sponsorships());
@@ -94,7 +104,13 @@ public final class UserFinance {
         Commerce commerce = career.money().commerce();
         List<OpenOffer> rest = commerce.offers().stream()
                 .filter(o -> !(o.clubId() == clubId && o.slot().equals(offer.slot()))).toList();
+        // The board set its budget before the user's offers came in, unlike a computer club's, so it's told of the deal.
+        // A slot is only offered while no deal for it pays this season, so the board can't have counted this one
+        long fee = deals.getLast().annualFee();
+        List<SeasonTargets> targets = career.management().targets().stream()
+                .map(t -> t.clubId() == clubId ? Board.withIncome(t, fee) : t).toList();
         return career.withMoney(career.money().withSponsorships(all).withCommerce(commerce.withOffers(rest)))
+                .withManagement(JobMarket.withTargets(career.management(), targets))
                 .withNews(List.of(new NewsItem(career.season(), career.week(), lead + " a "
                         + offer.seasons() + "-season deal with " + offer.sponsor() + ", "
                         + SponsorProfile.of(offer.sponsor()).kind() + ", for the "

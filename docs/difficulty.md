@@ -7,8 +7,8 @@ played: it draws the same numbers and makes the same choices.
 ## The computer's captain
 
 A captain already misses calls (`docs/captaincy.md`), and difficulty reuses them: the bowler, how the batters
-play, the field, the toss, reviews, declarations and the new ball. `RulebookCaptain.at` (or `judging`, a difficulty
-for each side) gives the captain.
+play, the field, the toss, reviews, declarations, the new ball, the follow-on and the
+roller. `RulebookCaptain.at` (or `judging`, a difficulty for each side) gives the captain.
 
 - **Easy:** as well as anything they'd miss anyway, each call is missed 40% of the time
   (`Captaincy.EASY_LAPSES`). The draw is seeded from the situation, like a captain's own, so asking twice gives the
@@ -28,6 +28,9 @@ Prices, budgets and who is willing to sign don't change.
   about their captaincy by up to 16 either way on its whole score (`docs/captaincy.md`, "The market").
 - **Hard:** a club also weighs youth (a quarter of what's left to reach a player's potential, at 25 or under) and
   marks down players of 33 and over. Captaincy holds no promise of what's to come, so it judges that as it is.
+- At every difficulty a club goes by the potential the pages show, which is an estimate (`docs/league.md`,
+  "Development"): none sees the hidden ceiling a player really grows towards, so a shrewd club is as often wrong
+  about a youngster as the user's own scouts.
 
 ## Where it's kept
 

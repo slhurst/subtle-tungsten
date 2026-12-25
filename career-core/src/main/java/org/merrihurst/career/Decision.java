@@ -15,6 +15,15 @@ public sealed interface Decision {
     boolean blocking();
 
     /**
+     * Whether Continue stops to tell the user of it. One that doesn't is in the news, and on the hub at the next stop,
+     * as it needs nothing of the user before then: Continue goes on to the next match, deadline or season's end rather
+     * than stopping each week for news.
+     */
+    default boolean stops() {
+        return true;
+    }
+
+    /**
      * One of the user's own fixtures is next, and they must say whether to play it or have it simulated.
      */
     record OwnFixture(Fixture fixture) implements Decision {
@@ -104,6 +113,11 @@ public sealed interface Decision {
         public boolean blocking() {
             return false;
         }
+
+        @Override
+        public boolean stops() {
+            return false;
+        }
     }
 
     /**
@@ -112,6 +126,11 @@ public sealed interface Decision {
     record BuildingFinished(int clubId, String what) implements Decision {
         @Override
         public boolean blocking() {
+            return false;
+        }
+
+        @Override
+        public boolean stops() {
             return false;
         }
     }
@@ -126,16 +145,20 @@ public sealed interface Decision {
         public boolean blocking() {
             return false;
         }
+
+        @Override
+        public boolean stops() {
+            return false;
+        }
     }
 
     /**
-     * The user's club has played this week, so Continue stops for the hub to show how before it goes on to the next
-     * match.
+     * The season's last week has been played, so Continue stops for the hub to show how it ended, the last results and
+     * the final tables, before it goes on to the season's review and the next pre-season.
      *
-     * @param season the season of the week played
-     * @param week   the week played
+     * @param season the season played
      */
-    record OwnWeekPlayed(int season, int week) implements Decision {
+    record SeasonPlayed(int season) implements Decision {
         @Override
         public boolean blocking() {
             return false;

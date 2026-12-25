@@ -12,9 +12,13 @@ import org.merrihurst.career.event.PlayedFixture;
 import org.merrihurst.career.market.MarketBook;
 import org.merrihurst.career.model.Fixture;
 import org.merrihurst.career.model.LeaguePlayer;
+import org.merrihurst.career.squad.PlayerCondition;
+import org.merrihurst.career.versus.Sides;
 import org.merrihurst.career.world.ClubDirectory;
 import org.merrihurst.subtletungsten.engine.Groundkeeping;
+import org.merrihurst.subtletungsten.engine.TimeOfYear;
 import org.merrihurst.subtletungsten.model.Match;
+import org.merrihurst.subtletungsten.model.SuperOvers;
 import org.merrihurst.subtletungsten.model.MatchFitness;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.MatchWeather;
@@ -30,6 +34,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Function;
 import java.util.function.LongFunction;
 import java.util.random.RandomGenerator;
 
@@ -54,21 +59,33 @@ public final class OwnMatches {
 
     /**
      * @param matches finds a match the user is playing by its id
-     * @return the user's matches as the career sees them: a fixture's is over once its match is complete
+     * @return the user's matches as the career sees them, as {@link #seen(LongFunction, Function)} has them, none of
+     * which has had a super over
      */
     public UserEvents seen(LongFunction<Optional<Match>> matches) {
+        return seen(matches, match -> new SuperOvers(match, List.of()));
+    }
+
+    /**
+     * @param matches    finds a match the user is playing by its id
+     * @param superOvers finds the super overs of one that's over
+     * @return the user's matches as the career sees them: a fixture's is over once its match is complete, and if that
+     * was tied and the user is to play super overs, once they've been played
+     */
+    public UserEvents seen(LongFunction<Optional<Match>> matches, Function<Match, SuperOvers> superOvers) {
         return (career, fixture, own) -> matches.apply(own.matchId()).filter(Match::isComplete)
-                .map(match -> new UserEvents.Ended() {
+                .map(superOvers).filter(settled -> !settled.awaited())
+                .map(settled -> new UserEvents.Ended() {
                     @Override
                     public boolean washedOut() {
-                        return match.result().noResult();
+                        return settled.match().result().noResult();
                     }
 
                     @Override
                     public PlayedFixture played() {
                         FixtureSetup setup = setup(career, fixture, own);
-                        return own.washedOutDays() == null ? simulator.playedOf(setup, match)
-                                : simulator.playedOnReserveDay(setup, match, own.washedOutDays(), own.injured());
+                        return own.washedOutDays() == null ? simulator.playedOf(setup, settled)
+                                : simulator.playedOnReserveDay(setup, settled, own.washedOutDays(), own.injured());
                     }
                 });
     }
@@ -84,21 +101,23 @@ public final class OwnMatches {
      * @param fitness    the players' carried tiredness and chances of injury, as a simulation would have them
      * @param ground     where it's played
      * @param reserves   who each side can bring on for a concussed batter
+     * @param dayNight   whether it's a day-night match
      */
     public record OwnMatch(Fixture fixture, Team playerTeam, Team opposition, MatchType type, MatchWeather weather,
                            PitchSurface surface, Toss.Coin coin, OwnFixture link, MatchFitness fitness,
-                           MatchGround ground, Reserves reserves) {
+                           MatchGround ground, Reserves reserves, boolean dayNight) {
     }
 
     /**
-     * The weather and pitch a fixture starts in.
+     * The weather and pitch a fixture starts in, and whether it's a day-night match.
      */
-    public record Conditions(MatchType type, MatchWeather weather, PitchSurface surface) {
+    public record Conditions(MatchType type, MatchWeather weather, PitchSurface surface, boolean dayNight) {
     }
 
     /**
      * @return the weather and pitch the fixture will start in, whether the user plays it or it's simulated: they come
-     * from the fixture's seed alone, so they're known before the sides are picked and don't depend on who's picked
+     * from the fixture's seed and week alone, so they're known before the sides are picked and don't depend on who's
+     * picked
      */
     public Conditions conditionsOf(Career whole, Fixture fixture) {
         Career career = WomensSeason.forUser(whole);
@@ -106,23 +125,46 @@ public final class OwnMatches {
         MatchType type = FixtureSetup.matchType(fixture.format());
         Clubs clubs = new Clubs(repository, career);
         Groundkeeping keeping = Venues.groundkeeping(clubs, fixture);
+        TimeOfYear time = TimeOfYear.ofWeek(fixture.week());
         MatchWeather weather = engine.isReserveDay(career, fixture.id())
-                ? simulator.reserveDayWeatherOf(type, keeping, seed) : simulator.weatherOf(type, keeping, seed);
+                ? simulator.reserveDayWeatherOf(type, keeping, time, seed)
+                : simulator.weatherOf(type, keeping, time, seed);
         return new Conditions(type, weather,
-                Pitches.of(career, clubs, fixture).surface(seed));
+                Pitches.of(career, clubs, fixture).surface(seed), DayNightRounds.isDayNight(career, fixture));
+    }
+
+    /**
+     * @return the concession of the user's fixture this week, if either side has too few players to play it. It's never
+     * made a match, and having it simulated records it
+     */
+    public Optional<ConcededMatch> conceded(Career whole, Fixture fixture) {
+        Career career = WomensSeason.forUser(whole);
+        Matchmaking matchmaking = matchmaking(career);
+        Map<Integer, PlayerCondition> conditions = career.squads().conditions();
+        return ConcededMatch.of(fixture, matchmaking.pick(Sides.home(fixture), fixture, conditions),
+                matchmaking.pick(Sides.away(fixture), fixture, conditions));
+    }
+
+    private Matchmaking matchmaking(Career career) {
+        return new Matchmaking(career, new Clubs(repository, career),
+                MarketBook.open(career.market(), career.sport().squads(), career.week()), engine.choicesFor(career));
     }
 
     /**
      * Picks the sides for the user's fixture, so that it can be played as a {@link Match}. Nothing is changed until
      * {@link CareerEngine#linked} says what match was made.
+     *
+     * @throws IllegalStateException if a side has too few players to play it (see {@link #conceded})
      */
     public OwnMatch prepare(Career whole, long fixtureId) {
         Fixture fixture = engine.requireOwn(whole, fixtureId);
         Career career = WomensSeason.forUser(whole);
         int mine = career.userClub().orElseThrow();
         Clubs clubs = new Clubs(repository, career);
-        MarketBook book = MarketBook.open(career.market(), career.sport().squads(), career.week());
-        Matchmaking matchmaking = new Matchmaking(career, clubs, book, engine.choicesFor(career));
+        if (conceded(whole, fixture).isPresent()) {
+            throw new IllegalStateException("This match can't be played, as a side has too few players");
+        }
+        Matchmaking matchmaking = matchmaking(career);
         RandomGenerator form = Streams.of(career.seed(), Purpose.FORM, career.season(), career.week(),
                 Math.toIntExact(fixture.id()));
         // The carried form is drawn as in Matchmaking, then the match's own, away side first, as in a simulation: so
@@ -138,7 +180,8 @@ public final class OwnMatches {
         return new OwnMatch(fixture, teams.get(0), teams.get(1), type,
                 conditions.weather(), conditions.surface(),
                 reserveDay ? FixtureSimulator.reserveDayCoinOf(seed) : FixtureSimulator.coinOf(seed), link,
-                FixtureSimulator.fitnessOf(setup), Venues.venue(clubs, fixture), FixtureSimulator.reservesOf(setup));
+                FixtureSimulator.fitnessOf(setup), Venues.venue(clubs, fixture), FixtureSimulator.reservesOf(setup),
+                setup.dayNight());
     }
 
     /**

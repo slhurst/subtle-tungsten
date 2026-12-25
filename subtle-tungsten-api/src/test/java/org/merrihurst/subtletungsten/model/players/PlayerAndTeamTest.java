@@ -47,6 +47,17 @@ class PlayerAndTeamTest {
     }
 
     @Test
+    void aStandInKeepsHalfAsWellAsTheyCatchClose() {
+        Player batter = player("JE Root", 95, false).withFielding(new FieldingAttributes(60, 0, 70, 80, 50)).withForm(3);
+        Player standIn = batter.withTheGloves();
+        assertTrue(standIn.wicketkeeper());
+        assertEquals(new FieldingAttributes(60, 40, 70, 80, 50), standIn.fielding());
+        assertEquals(3, standIn.form());
+        Player keeper = player("JM Bairstow", 80, true);
+        assertSame(keeper, keeper.withTheGloves(), "a keeper keeps as well as ever");
+    }
+
+    @Test
     void fieldingRatingsAreOutOf100() {
         assertThrows(IllegalArgumentException.class, () -> new FieldingAttributes(101, 50));
         assertThrows(IllegalArgumentException.class, () -> new FieldingAttributes(-1, 50));
@@ -179,9 +190,10 @@ class PlayerAndTeamTest {
     }
 
     @Test
-    void teamsNeedElevenPlayers() {
-        List<Player> ten = players(false).subList(0, 10);
-        assertThrows(IllegalArgumentException.class, () -> new Team(ten, "short", 1));
+    void teamsNeedEightToElevenPlayers() {
+        assertEquals(6, new Team(players(false).subList(0, 8), "short", 1).fielders());
+        List<Player> seven = players(false).subList(0, 7);
+        assertThrows(IllegalArgumentException.class, () -> new Team(seven, "too short", 1));
         List<Player> twelve = new ArrayList<>(players(false));
         twelve.add(player("P12", 50, false));
         assertThrows(IllegalArgumentException.class, () -> new Team(twelve, "long", 1));

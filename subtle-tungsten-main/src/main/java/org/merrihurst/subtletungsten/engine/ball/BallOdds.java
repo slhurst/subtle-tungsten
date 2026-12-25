@@ -34,10 +34,12 @@ record BallOdds(int ballsPerWicket, RunOdds runOdds, Temperament temperament, Ex
     // overs the best two used to bowl, the old one gave well over 300 an innings, with too many of them in boundaries.
     private static final BallOdds FIFTY_OVER = new BallOdds(34, new RunOdds(2, 150, 5, 30, 33, 55), new Temperament(0.77, 1.05),
             new ExtraOdds(0.025, 0.004, 0.002, 0.012), new PressureOdds(4, 36));
-    // P(wicket) 1/17; P(runs) 1/2, of which P(6) 8/80, P(4) 17/80, P(3) 2/80, P(2) 11/80, P(1) 42/80
+    // P(wicket) 1/18; P(runs) 1/2, of which P(6) 8/80, P(4) 17/80, P(3) 2/80, P(2) 11/80, P(1) 42/80
     // The wicket odds were 1/16 before the powerplay counted. Openers attacking it, and the catches its field brings,
-    // took a wicket every 16 balls or so, too few for a T20, so the base odds were lengthened to make up for them.
-    private static final BallOdds TWENTY_OVER = new BallOdds(17, new RunOdds(2, 80, 8, 25, 27, 38), new Temperament(0.66, 1.11),
+    // took a wicket every 16 balls or so, too few for a T20, so the base odds were lengthened to 1/17 to make up for
+    // them. They're 1/18 now, as the rated squads were back to a wicket every 16.5 to 17 balls, bowlers' variations
+    // having taken a third of a ball off with every ball landed.
+    private static final BallOdds TWENTY_OVER = new BallOdds(18, new RunOdds(2, 80, 8, 25, 27, 38), new Temperament(0.66, 1.11),
             new ExtraOdds(0.035, 0.005, 0.002, 0.012), new PressureOdds(3, 18));
 
     // Women's cricket, tuned to the figures in docs/womens-cricket.md ("Reference figures"), which come from Cricsheet's

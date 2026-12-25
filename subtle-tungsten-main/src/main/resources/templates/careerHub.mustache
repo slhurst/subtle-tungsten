@@ -11,21 +11,22 @@
     <script src="/moments.js"></script>
     <script src="/seasonMoments.js"></script>
     {{/celebrating}}
+    {{#anyRecords}}<link href="/controls.css" rel="stylesheet">{{/anyRecords}}
 </head>
 <body>
 {{> partials/header}}
 <main class="container st-container st-career">
     {{> partials/careerNav}}
-    {{> partials/othersPending}}
     {{> partials/saveWarning}}
     <div class="vstack gap-4">
-        {{#anyMoneyAlerts}}{{#moneyAlerts}}<div class="alert {{#serious}}alert-danger{{/serious}}{{^serious}}alert-info{{/serious}} mb-0{{#dismissible}} alert-dismissible{{/dismissible}}" role="alert"{{#dismissible}} data-dismiss-key="{{dismissKey}}" data-dismiss-items="{{dismissItems}}"{{/dismissible}}><a href="{{href}}" class="alert-link">{{text}}</a>{{#dismissible}}<button type="button" class="btn-close" aria-label="Dismiss" hidden></button>{{/dismissible}}</div>{{/moneyAlerts}}{{/anyMoneyAlerts}}
+        {{! The hub's alerts, kept on one line with their list so that with none it's empty }}
+        <div class="st-alerts">{{#anyMoneyAlerts}}{{#moneyAlerts}}<div class="alert {{#serious}}alert-danger{{/serious}}{{^serious}}alert-light border{{/serious}} mb-0{{#dismissible}} alert-dismissible{{/dismissible}}" role="alert"{{#dismissible}} data-dismiss-key="{{dismissKey}}" data-dismiss-items="{{dismissItems}}"{{/dismissible}}><a href="{{href}}" class="alert-link">{{text}}</a>{{#dismissible}}<button type="button" class="btn-close" aria-label="Dismiss" hidden></button>{{/dismissible}}</div>{{/moneyAlerts}}{{/anyMoneyAlerts}}
         {{#firstSteps}}
         {{! For a first-time player, dismissed as the money alerts are }}
-        <div class="alert alert-info alert-dismissible mb-0" role="note" id="firstSteps" data-dismiss-key="st-first-steps" data-dismiss-items="seen">
-            <h2 class="h6 alert-heading">How the career works</h2>
+        <div class="alert alert-light border alert-dismissible mb-0" role="note" id="firstSteps" data-dismiss-key="st-first-steps" data-dismiss-items="seen">
+            <h2 class="h6 alert-heading mb-1">How the career works</h2>
             <p class="mb-1">Each week you play your club's fixtures, or have them simulated, and the rest of the League plays
-                theirs. Continue moves the world on to the next thing that needs you.</p>
+                theirs. Continue plays on through the weeks to the next thing that needs you.</p>
             <p class="mb-1">Before the first match: <a class="alert-link" href="/career/squad">look over your squad</a>,
                 <a class="alert-link" href="/career/market">sign a player or two</a> if the wage budget allows, and
                 <a class="alert-link" href="/career/tickets">set your ticket prices</a>.</p>
@@ -33,7 +34,7 @@
                 bank must stay clear of administration.</p>
             <button type="button" class="btn-close" aria-label="Dismiss" hidden></button>
         </div>
-        {{/firstSteps}}
+        {{/firstSteps}}</div>
         {{! Straight after the alerts, so that one already dismissed is hidden before the rest of the page is shown }}
         <script src="/dismissAlerts.js"></script>
         <div>
@@ -66,10 +67,11 @@
         {{/celebrating}}
 
         {{#anyResults}}
-        {{! The club's latest results stay here until it plays again, so a simulated match isn't passed over }}
+        {{! The club's latest results stay here until it plays again, so a simulated match isn't passed over, and after
+            Continue every result of the weeks it played through }}
         <section id="latestResults" class="card" aria-labelledby="latestTitle">
             <div class="card-body p-4">
-                <h2 id="latestTitle" class="h5">{{latestHeading}} <span class="small text-body-secondary">(week {{latestWeek}})</span></h2>
+                <h2 id="latestTitle" class="h5">{{latestHeading}} <span class="small text-body-secondary">({{latestWeeks}})</span></h2>
                 {{#latestResults}}
                 <p class="mb-2 latest-result"><span class="badge {{style}} me-1">{{verdict}}</span>
                     {{fixture}}: <strong>{{score}}</strong>. {{summary}}
@@ -86,9 +88,16 @@
                 {{#ownFixture}}
                 <p class="mb-1">Your fixture: <strong>{{description}}</strong> ({{format}}), week {{week}}.</p>
                 {{#detail}}<p class="mb-3 text-body-secondary" id="fixtureDetail">{{venue}}. {{#opponentHref}}<a href="{{opponentHref}}">{{opponent}}</a>{{/opponentHref}}{{^opponentHref}}{{opponent}}{{/opponentHref}}{{#opponentStanding}}: {{opponentStanding}}{{/opponentStanding}}.</p>{{/detail}}
+                {{#dayNight}}<p class="mb-3" id="dayNight">{{dayNight}}</p>{{/dayNight}}
                 {{#reserveDay}}<p class="mb-3" id="reserveDay">Rain washed out the first attempt, so it's played again on the reserve day.</p>{{/reserveDay}}
+                {{! Every match is played with a side the user has confirmed, so until they have the team sheet is the way on }}
+                {{^picked}}
+                <p class="mb-2" id="pickFirst">Choose your side for this match before it's played or simulated. The team sheet starts from the selectors' side or your last {{format}} side, as you prefer.</p>
+                <a class="btn btn-primary" id="pickSide" href="/career/squad/pick?fixtureId={{id}}">Pick your side</a>
+                {{/picked}}
+                {{#picked}}
+                <p class="mb-2" id="sidePicked">Your side is picked. <a href="/career/squad/pick?fixtureId={{id}}" id="pickSide">Change it</a></p>
                 <div class="d-flex gap-2 flex-wrap">
-                    <a class="btn btn-outline-primary" id="pickSide" href="/career/squad/pick?fixtureId={{id}}">Pick your side</a>
                     <form action="/career/play" method="post">
                         <input type="hidden" name="fixtureId" value="{{id}}">
                         <button type="submit" id="playFixture" class="btn btn-primary" data-busy="Setting up the match…">Play it</button>
@@ -98,14 +107,16 @@
                         <button type="submit" id="simulateFixture" class="btn btn-outline-primary" data-busy="Simulating…">Have it simulated</button>
                     </form>
                 </div>
+                {{/picked}}
                 {{/ownFixture}}
                 {{#awaiting}}
-                <p class="mb-3">You are playing <strong>{{awaitingDescription}}</strong>. The world waits for it to finish.</p>
+                {{#superOver}}<p class="mb-3"><strong>{{awaitingDescription}}</strong> finished level. The world waits for the super over.</p>{{/superOver}}
+                {{^superOver}}<p class="mb-3">You are playing <strong>{{awaitingDescription}}</strong>. The world waits for it to finish.</p>{{/superOver}}
                 <div class="d-flex gap-2 flex-wrap">
                     <a class="btn btn-primary" id="openFixtureMatch" href="/match?matchId={{awaitingMatchId}}">Back to the match</a>
                     <form action="/career/simulate" method="post">
                         <input type="hidden" name="fixtureId" value="{{awaitingFixtureId}}">
-                        <button type="submit" class="btn btn-outline-secondary" data-busy="Simulating…">Give it up and simulate it</button>
+                        <button type="submit" class="btn btn-outline-secondary" data-busy="Simulating…">{{#superOver}}Simulate the super over{{/superOver}}{{^superOver}}Give it up and simulate it{{/superOver}}</button>
                     </form>
                 </div>
                 {{/awaiting}}
@@ -113,7 +124,7 @@
                 <form action="/career/continue" method="post">
                     <button type="submit" id="continueCareer" class="btn btn-primary btn-lg" data-busy="Playing on…">Continue</button>
                 </form>
-                <p class="text-body-secondary small mt-2 mb-0">Carries on to your next fixture, the end of a transfer window, or the end of the season.</p>
+                <p class="text-body-secondary small mt-2 mb-0">Plays on through the weeks to your next fixture, the end of a transfer window, the end of the season or the next pre-season.</p>
                 {{/awaiting}}{{/ownFixture}}
             </div>
         </section>
@@ -226,5 +237,22 @@
         </div>
     </div>
 </main>
+{{#anyRecords}}
+{{! The records broken lately (docs/record-books.md, "Breaking a record"), which recordsBroken.js shows once each.
+    Without scripts it stays closed, and the records are in the news and on the records page }}
+<dialog id="recordsDialog" class="st-dialog" aria-labelledby="recordsTitle" data-key="{{recordsKey}}">
+    <div class="p-4">
+        <h2 id="recordsTitle" class="h4 mb-3">Records broken</h2>
+        <ul class="mb-3 ps-3">
+            {{#brokenRecords}}<li data-stamp="{{stamp}}">{{text}} <span class="text-body-secondary small">(week {{week}}, {{season}})</span></li>{{/brokenRecords}}
+        </ul>
+        <div class="d-flex justify-content-end gap-2">
+            <a class="btn btn-outline-secondary" href="/career/records">Record books</a>
+            <button id="recordsClose" type="button" class="btn btn-primary" autofocus>Close</button>
+        </div>
+    </div>
+</dialog>
+<script src="/recordsBroken.js"></script>
+{{/anyRecords}}
 </body>
 </html>

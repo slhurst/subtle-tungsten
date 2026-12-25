@@ -210,6 +210,17 @@ public final class BasedOnPreviousSpellBowlerChooser {
      */
     public Player choose(Team team, ImmutableList<Over> previousOvers, int maxOversPerBowler, MatchStage stage,
                          List<Player> batters, Set<Player> unfit) {
+        return choose(team, previousOvers, maxOversPerBowler, stage, batters, unfit, -1);
+    }
+
+    /**
+     * As {@link #choose(Team, ImmutableList, int, MatchStage, List, Set)}, for a captain who knows which ball the side
+     * will bowl with, as one who may keep the old ball beyond the rule's call, or whose user does, does.
+     *
+     * @param ballAge how many overs old the ball for the next over is, or -1 for the rule's call
+     */
+    public Player choose(Team team, ImmutableList<Over> previousOvers, int maxOversPerBowler, MatchStage stage,
+                         List<Player> batters, Set<Player> unfit, int ballAge) {
         int size = previousOvers.size();
         Player lastBowlerOtherEnd = size >= 1 ? previousOvers.get(size - 1).bowler() : null;
         Player lastBowlerThisEnd = size >= 2 ? previousOvers.get(size - 2).bowler() : null;
@@ -238,7 +249,7 @@ public final class BasedOnPreviousSpellBowlerChooser {
             }
         }
         if (eligible.isEmpty() && !unfit.isEmpty()) {
-            return choose(team, previousOvers, maxOversPerBowler, stage, batters);
+            return choose(team, previousOvers, maxOversPerBowler, stage, batters, Set.of(), ballAge);
         }
         if (lastBowlerThisEnd != null && eligible.contains(lastBowlerThisEnd)
                 && (tiredness.get(lastBowlerThisEnd).spell() < SHORT_SPELL
@@ -247,11 +258,11 @@ public final class BasedOnPreviousSpellBowlerChooser {
             return lastBowlerThisEnd;
         }
         // Only a new bowler is compared with the rest, so neither matchups nor strengths end a spell
-        int ballAge = (newBall == null ? NewBallRule.ballFor(stage.matchType(), previousOvers)
+        int age = ballAge >= 0 ? ballAge : (newBall == null ? NewBallRule.ballFor(stage.matchType(), previousOvers)
                 : newBall.ballFor(stage.matchType(), previousOvers)).age();
-        ToDoubleFunction<Player> conditions = BowlerStrengths.preference(stage, previousOvers, ballAge);
+        ToDoubleFunction<Player> conditions = BowlerStrengths.preference(stage, previousOvers, age);
         ToDoubleFunction<Player> strengths = p -> conditions.applyAsDouble(p)
-                + newBallPreference(p.bowlingAttributes(), stage, ballAge)
+                + newBallPreference(p.bowlingAttributes(), stage, age)
                 + deathPreference(p.bowlingAttributes(), stage, size)
                 + historyPreference(p, stage, batters);
         double rough = roughPreference(stage, End.of(size).opposite(), batters);
@@ -261,7 +272,8 @@ public final class BasedOnPreviousSpellBowlerChooser {
         // If nobody is rested, whoever is expected to bowl best, tiredness and all, comes on. Late in a
         // limited-overs innings everyone fresh may have bowled out, so fall back to whoever is left, even if they've
         // just come off. As the list is best first, that brings on part-timers in order of rating. Someone is always
-        // left: ten non-keepers allowed a fifth of the overs each could bowl twice as many as there are
+        // left: even the seven non-keepers of the shortest side, allowed a fifth of the overs each, could bowl more
+        // than there are, though it may take one who's hurt
         Player bestNotJustOff = null;
         for (Player player : available) {
             if (player.equals(lastBowlerThisEnd) || player.equals(lastButOneBowlerThisEnd)) {

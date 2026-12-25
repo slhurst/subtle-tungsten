@@ -25,7 +25,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
-import java.util.function.BooleanSupplier;
 import java.util.random.RandomGenerator;
 import java.util.stream.Collectors;
 
@@ -169,7 +168,7 @@ final class Weekly {
         // The user's own women's fixtures of the week are played now too
         career = career.withOwn(career.own().stream().filter(o -> !WomensSeason.isWomens(o.fixtureId())).toList());
         WeeklyStep.Week thisWeek = new WeeklyStep.Week(season, week, clubs, book, fixtures, full, news, arrivals,
-                start, setUp);
+                start, setUp, events);
         // The sport's own steps come first, so that what they take from the tables is in this week's news and money
         for (WeeklyStep step : career.sport().weeklySteps()) {
             career = step.apply(career, thisWeek);
@@ -193,12 +192,10 @@ final class Weekly {
      * but it's only looked at: {@link #play} does it again, and tells of it. It draws from the career's own generators,
      * so it comes out the same both times, and it costs little beside the events.
      *
-     * @param waiting   the ids of the fixtures whose results aren't known yet
-     * @param cancelled asked before each day's play whether to give up, as the simulator's parallel stream ignores
-     *                  interrupts
-     * @return the fixtures decided, in the order they're played, or none if cancelled
+     * @param waiting the ids of the fixtures whose results aren't known yet
+     * @return the fixtures decided, in the order they're played
      */
-    List<DecidedFixture> decideAhead(Career start, Set<Long> waiting, BooleanSupplier cancelled) {
+    List<DecidedFixture> decideAhead(Career start, Set<Long> waiting) {
         int week = start.week();
         Career career = WomensSeason.prepare(WeeklyMarket.business(start, week,
                 new Newcomers(start, repository, players), new ArrayList<>(), new ArrayList<>()), repository, players);
@@ -216,9 +213,6 @@ final class Weekly {
                 .filter(f -> f.week() == week).sorted(Comparator.comparingLong(Fixture::id))
                 .collect(Collectors.groupingBy(career.sport().structure()::startDay)));
         for (Map.Entry<Integer, List<Fixture>> day : days.entrySet()) {
-            if (cancelled.getAsBoolean()) {
-                return List.of();
-            }
             List<Fixture> todo = day.getValue().stream().filter(f -> !waiting.contains(f.id())
                     && f.entrants().stream().noneMatch(unsettled::contains)).toList();
             List<PlayedFixture> played = matchday.play(todo, conditions);
@@ -241,12 +235,7 @@ final class Weekly {
             }
         }
         // The women's players are none of the men's, so their week waits on none of the men's fixtures
-        List<DecidedFixture> women = WomensSeason.decideAhead(career, repository, events, choices, waiting,
-                cancelled);
-        if (cancelled.getAsBoolean()) {
-            return List.of();
-        }
-        decided.addAll(women);
+        decided.addAll(WomensSeason.decideAhead(career, repository, events, choices, waiting));
         return decided;
     }
 

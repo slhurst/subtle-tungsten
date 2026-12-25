@@ -7,6 +7,8 @@ import org.merrihurst.career.versus.Outcome;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.SuperOvers;
+import org.merrihurst.subtletungsten.model.TieBreak;
 import org.merrihurst.subtletungsten.model.Weather;
 import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.ground.MatchGround;
@@ -61,6 +63,40 @@ class FixtureResultOfMatchTest {
     private Innings innings(Team batting, MatchType type, int runs, int wickets, int overs) {
         return InningsFixtures.innings(batting, batting.equals(kent) ? essex : kent, type)
                 .runs(runs).wickets(wickets).overs(overs).build();
+    }
+
+    @Test
+    void eachInningsIsKeptWithWhereTheyBattedAndWhichInningsItWas() {
+        Match match = match(MatchType.FIFTY_OVER, innings(kent, MatchType.FIFTY_OVER, 200, 10, 40),
+                innings(essex, MatchType.FIFTY_OVER, 150, 3, 50));
+
+        FixtureResult result = simulator.resultOf(oneDay, match);
+
+        List<CricketFigures> home = result.performances().stream().limit(11).map(CricketFigures::of).toList();
+        List<CricketFigures> away = result.performances().stream().skip(11).map(CricketFigures::of).toList();
+        List<CricketFigures.Knock> kentKnocks = home.stream().flatMap(f -> f.knocks().stream()).toList();
+        // Each where they came in, one after another from the openers
+        assertEquals(java.util.stream.IntStream.rangeClosed(1, kentKnocks.size()).boxed().collect(Collectors.toSet()),
+                kentKnocks.stream().map(CricketFigures.Knock::position).collect(Collectors.toSet()));
+        assertTrue(kentKnocks.size() >= 10);
+        assertTrue(kentKnocks.stream().allMatch(k -> k.innings() == 1));
+        assertEquals(10, kentKnocks.stream().filter(CricketFigures.Knock::out).count());
+        assertTrue(away.stream().flatMap(f -> f.knocks().stream()).allMatch(k -> k.innings() == 2));
+        assertTrue(away.stream().flatMap(f -> f.spells().stream()).allMatch(s -> s.innings() == 1));
+        assertEquals(240, away.stream().flatMap(f -> f.spells().stream()).mapToInt(CricketFigures.Spell::balls).sum());
+        for (CricketFigures figures : home) {
+            assertEquals(figures.runs(), figures.knocks().stream().mapToInt(CricketFigures.Knock::runs).sum());
+            assertEquals(figures.ballsFaced(), figures.knocks().stream().mapToInt(CricketFigures.Knock::balls).sum());
+            assertEquals(figures.wickets(), figures.spells().stream().mapToInt(CricketFigures.Spell::wickets).sum());
+            assertEquals(figures.runsConceded(),
+                    figures.spells().stream().mapToInt(CricketFigures.Spell::runs).sum());
+            assertEquals(PitchType.BALANCED, figures.pitch());
+        }
+        FixtureResult kept = result.forHistory();
+        assertTrue(kept.performances().stream().map(CricketFigures::of)
+                .allMatch(f -> f.knocks().isEmpty() && f.spells().isEmpty() && f.pitch() == null));
+        assertEquals(result.performances().stream().map(CricketFigures::of).mapToInt(CricketFigures::runs).sum(),
+                kept.performances().stream().map(CricketFigures::of).mapToInt(CricketFigures::runs).sum());
     }
 
     @Test
@@ -268,6 +304,55 @@ class FixtureResultOfMatchTest {
         assertEquals(result, simulator.resultOf(cup, match));
     }
 
+    /**
+     * @return a super over of the tie with these runs for the side batting first, Essex, and Kent
+     */
+    private Match superOver(SuperOvers superOvers, int essexRuns, int kentRuns) {
+        Match superOver = superOvers.next(20 + superOvers.played().size());
+        Team first = superOver.nextBattingTeam();
+        Team second = superOver.opponentOf(first);
+        return superOver.withInnings(innings(first, MatchType.SUPER_OVER, first.equals(essex) ? essexRuns : kentRuns, 0, 1))
+                .withInnings(innings(second, MatchType.SUPER_OVER, second.equals(essex) ? essexRuns : kentRuns, 0, 1));
+    }
+
+    private Match tiedCupMatch() {
+        return match(MatchType.FIFTY_OVER, innings(kent, MatchType.FIFTY_OVER, 180, 4, 50),
+                innings(essex, MatchType.FIFTY_OVER, 180, 6, 50))
+                .withTieBreak(new TieBreak(TieBreak.Rule.MUST_BE_SETTLED, null));
+    }
+
+    @Test
+    void aSuperOverTheUserPlayedSettlesTheCupTieAndCountsForNothingElse() {
+        FixtureSetup cup = LeagueFixtures.setup(1, CricketFormats.ONE_DAY, PitchType.BALANCED, 1);
+        Match tied = tiedCupMatch();
+        for (boolean kentWin : new boolean[]{true, false}) {
+            Match played = superOver(new SuperOvers(tied, List.of()), 9, kentWin ? 10 : 8);
+
+            FixtureResult result = simulator.playedOf(cup, new SuperOvers(tied, List.of(played))).result();
+
+            assertEquals(kentWin ? Outcome.HOME_WIN : Outcome.AWAY_WIN, Outcome.of(cup.fixture(), result));
+            assertEquals("Match tied: " + (kentWin ? "Kent" : "Essex") + " won the super over", result.summary());
+            FixtureResult simulated = simulator.resultOf(cup, tied);
+            assertEquals(simulated.performances(), result.performances());
+            assertEquals(ScoreSummary.of(simulated), ScoreSummary.of(result));
+        }
+    }
+
+    @Test
+    void aCupTieWhoseSuperOversWereAllTiedGoesToABowlOut() {
+        FixtureSetup cup = LeagueFixtures.setup(1, CricketFormats.ONE_DAY, PitchType.BALANCED, 1);
+        SuperOvers superOvers = new SuperOvers(tiedCupMatch(), List.of());
+        for (int i = 0; i < SuperOvers.MOST; i++) {
+            List<Match> played = new ArrayList<>(superOvers.played());
+            played.add(superOver(superOvers, 7, 7));
+            superOvers = new SuperOvers(superOvers.match(), played);
+        }
+
+        String summary = simulator.playedOf(cup, superOvers).result().summary();
+
+        assertTrue(summary.matches("Match tied: (Kent|Essex) won the bowl-out \\d+-\\d+"), summary);
+    }
+
     @Test
     void aTiedLeagueMatchStaysTied() {
         Match match = match(MatchType.FIFTY_OVER, innings(kent, MatchType.FIFTY_OVER, 180, 4, 50),
@@ -348,7 +433,7 @@ class FixtureResultOfMatchTest {
         assertEquals("Kent 7", side.team().wicketkeeper().name());
         assertThrows(IllegalArgumentException.class, () -> new FixtureSide(1, "Kent", side.xi(), 100));
         assertThrows(IllegalArgumentException.class,
-                () -> new FixtureSide(1, "Kent", side.xi().subList(0, 10), null));
+                () -> new FixtureSide(1, "Kent", side.xi().subList(0, 7), null));
     }
 
     @Test

@@ -233,8 +233,8 @@ are kept, in the women's `Competition`.
   men's places, so the scheduler, tables, matchmaking, captains and simulator work on it as they are. Players'
   conditions and records are kept with the men's, by player id (`SeasonStats.of(career, category, wanted)` takes each
   game's alone).
-- `DecidingAhead` plays the women's fixtures with the men's, so the week's business for the women
-  (`WomensSeason.prepare`) comes before anyone plays.
+- Deciding the user's week ahead (`CareerEngine.decidedAhead`) plays the women's fixtures with the men's, so the
+  week's business for the women (`WomensSeason.prepare`) comes before anyone plays.
 - `WomensWinter` mirrors the men's rollover on the women's view, after the men's winter: the pyramid's women age and
   develop, coached by their club's coaches and some retire or drift away; women's sides of clubs with academies have
   their own (sharing the club's youth spending; a town club's side has none); contracts are renewed, and the sides

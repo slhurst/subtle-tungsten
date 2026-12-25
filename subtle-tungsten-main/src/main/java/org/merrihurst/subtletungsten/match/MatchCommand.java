@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.match;
 
 import org.merrihurst.subtletungsten.model.field.FieldPreset;
 import org.merrihurst.subtletungsten.model.field.Position;
+import org.merrihurst.subtletungsten.model.pitch.Roller;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
 
 import java.util.ArrayList;
@@ -87,6 +88,22 @@ public sealed interface MatchCommand {
      * Declares the user's innings closed.
      */
     record Declare() implements PlayOn {
+    }
+
+    /**
+     * Takes a new ball for the user's side, which is bowling, from the next over. It may be taken at any over once one
+     * is due, as the Laws allow.
+     */
+    record TakeNewBall() implements PlayOn {
+    }
+
+    /**
+     * Has the pitch rolled before the user's side, which is batting, starts its innings or a day's play. It may be
+     * changed until the next over is bowled.
+     *
+     * @param roller {@code null} if the page didn't say
+     */
+    record UseRoller(Roller roller) implements PlayOn {
     }
 
     /**

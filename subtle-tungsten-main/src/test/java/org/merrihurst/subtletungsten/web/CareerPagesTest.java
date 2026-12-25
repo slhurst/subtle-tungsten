@@ -44,6 +44,14 @@ class CareerPagesTest {
                 .POST(HttpRequest.BodyPublishers.ofString(form)));
     }
 
+    /**
+     * Confirms the side on the fixture's team sheet as it opens, with the button for the action.
+     */
+    private HttpResponse<String> confirm(String fixtureId, String action) throws IOException, InterruptedException {
+        return post("/career/squad/pick", TeamSheets.form(get("/career/squad/pick?fixtureId=" + fixtureId), fixtureId,
+                action));
+    }
+
     @Test
     void aCareerIsStartedLookedAtAndCarriedOn() throws Exception {
         String menu = get("/");
@@ -89,6 +97,9 @@ class CareerPagesTest {
         assertTrue(tables.contains("Scoring system") && tables.contains("Can't be drawn"), tables);
         assertTrue(get("/career/tables?division=NATIONAL_NORTH").contains("National"));
         assertEquals(400, send(request("/career/tables?division=NOPE")).statusCode());
+        assertTrue(tables.contains("id=\"formats\""), "a table for each format");
+        assertTrue(get("/career/tables?division=ONE&format=T20").contains("T20 matches only"));
+        assertEquals(400, send(request("/career/tables?division=ONE&format=NOPE")).statusCode());
         assertTrue(tables.contains("id=\"categories\"") && tables.contains("Women&#39;s")
                 || tables.contains("Women's"), "a tab for the women's tables");
         String womens = get("/career/tables?division=WOMEN_CHAMPIONSHIP");
@@ -104,6 +115,8 @@ class CareerPagesTest {
         assertTrue(tables.contains("<a href=\"/career/clubs/"), "the tables lead to the clubs' pages");
         assertTrue(get("/career/fixtures").contains("<a href=\"/career/clubs/"), "and the fixtures do");
         assertTrue(get("/career/fixtures?week=24").contains("Week 24"));
+        assertTrue(get("/career/fixtures?week=17").contains("Day-night, pink ball"), "the day-night round is marked");
+        assertFalse(get("/career/fixtures").contains("Day-night, pink ball"), "and no other week");
         assertTrue(get("/career/cup").contains("hasn't been drawn"));
         String womensCup = get("/career/cup?category=WOMEN");
         assertTrue(womensCup.contains("The Women&#39;s Cup") || womensCup.contains("The Women's Cup"), womensCup);
@@ -113,7 +126,7 @@ class CareerPagesTest {
         assertTrue(next.contains("Your fixture"), next);
         assertTrue(next.contains("id=\"fixtureDetail\"") && next.contains("id=\"hubTable\""),
                 "the hub says where the fixture is and shows the table around the club");
-        String id = next.replaceAll("(?s).*name=\"fixtureId\" value=\"(\\d+)\".*", "$1");
+        String id = TeamSheets.fixtureId(next);
         // Somebody else's fixture; which one is the user's depends on the world the seed makes
         String other = "1".equals(id) ? "2" : "1";
         assertEquals(404, send(request("/career/scorecard?fixtureId=" + id)).statusCode(), "it isn't played yet");
@@ -124,13 +137,12 @@ class CareerPagesTest {
         assertEquals(409, post("/career/job", "action=apply&clubId=999").statusCode());
 
         assertFalse(next.contains("id=\"latestResults\""), "nothing has been played yet");
-        String simulated = post("/career/simulate", "fixtureId=" + id).body();
+        String simulated = confirm(id, "simulate").body();
         assertTrue(simulated.contains("Continue") || simulated.contains("Your fixture"), simulated);
         // The club may have another fixture the same week, which holds the week up until it's decided too
         // Every fixtureId on the hub is the one fixture's, so it doesn't matter which the pattern finds
         for (int more = 0; !simulated.contains("id=\"latestResults\"") && more < 3; more++) {
-            String another = simulated.replaceAll("(?s).*name=\"fixtureId\" value=\"(\\d+)\".*", "$1");
-            simulated = post("/career/simulate", "fixtureId=" + another).body();
+            simulated = confirm(TeamSheets.fixtureId(simulated), "simulate").body();
         }
         // Then the week is played at once, and the hub says how the club's matches went
         assertTrue(simulated.contains("id=\"latestResults\"") && simulated.contains("(week 1)"), simulated);
@@ -139,7 +151,7 @@ class CareerPagesTest {
         String season = get("/career/fixtures?club=mine");
         assertTrue(season.contains("href=\"/career/scorecard?fixtureId=" + id + "\""),
                 "the club's season has the result and its scorecard");
-        assertTrue(season.contains("Week 2."), "and the fixtures still to come");
+        assertTrue(season.contains("Week 2, April."), "and the fixtures still to come");
         assertTrue(season.contains("href=\"/career/fixtures\" id=\"back\""), "with a way back");
         assertTrue(get("/career/fixtures").contains("href=\"/career/fixtures?club=mine\""), "and a way there");
         assertTrue(simulated.contains("href=\"/career/scorecard?fixtureId=" + id + "\""), "the hub leads to its scorecard");
@@ -179,10 +191,9 @@ class CareerPagesTest {
         post("/career/new", "name=Sam&club=18&seed=7");
         String next = post("/career/continue", "").body();
         assertFalse(next.contains("id=\"firstSteps\""), "once the season starts the help is gone");
-        String id = next.replaceAll("(?s).*name=\"fixtureId\" value=\"(\\d+)\".*", "$1");
-        HttpResponse<String> played = post("/career/play", "fixtureId=" + id);
+        HttpResponse<String> played = confirm(TeamSheets.fixtureId(next), "play");
         assertEquals(200, played.statusCode(), played.body());
-        assertTrue(played.body().contains("id=\"careerHub\" class=\"btn btn-sm theme-toggle main-menu ms-auto me-2\" href=\"/career\""),
+        assertTrue(played.body().contains("id=\"careerHub\" class=\"btn btn-sm theme-toggle main-menu me-2\" href=\"/career\""),
                 "the match's pages lead back to the career's hub");
         String hub = get("/career");
         assertTrue(hub.contains("Back to the match"), hub);
@@ -214,9 +225,8 @@ class CareerPagesTest {
         String week = "Season 2027, week ";
         String after = post("/career/afterMatch", "matchId=" + matchId).body();
         // The club's other fixture of the week, if it has one, holds the week up until it's simulated too
-        if (after.contains("id=\"simulateFixture\"")) {
-            String other = after.replaceAll("(?s).*name=\"fixtureId\" value=\"(\\d+)\".*", "$1");
-            after = post("/career/simulate", "fixtureId=" + other).body();
+        if (after.contains("id=\"pickFirst\"")) {
+            after = confirm(TeamSheets.fixtureId(after), "simulate").body();
         }
         assertTrue(after.contains("id=\"latestResults\""), after);
         String weekAfter = after.replaceAll("(?s).*" + week + "(\\d+).*", "$1");

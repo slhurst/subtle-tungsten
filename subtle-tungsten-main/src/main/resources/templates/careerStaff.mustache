@@ -16,11 +16,13 @@
                     against {{standardTotal}} for a club at this level. The board allows up to {{ceiling}}{{#headroom}}:
                     the usual, and what's left of its wage budget ({{headroom}}){{/headroom}}.</p>
                 {{#overCeiling}}<p class="text-danger" id="overCeiling">That's more than the board allows. You can cut a line, but not raise one.</p>{{/overCeiling}}
-                <p class="text-body-secondary small">The League pays every club its level's usual groundstaff spending as a grant, so only spending above it costs the club. A line keeps its share of the usual when the club goes up or down.</p>
+                <details class="st-more mb-3"><summary>How the staff budget works</summary>
+                <p class="text-body-secondary small mt-1 mb-0">The League pays every club its level's usual groundstaff spending as a grant, so only spending above it costs the club. A line keeps its share of the usual when the club goes up or down.</p>
+                </details>
                 <form action="/career/staff" method="post" class="vstack gap-3" id="staffForm">
                     {{#lines}}
-                    <div class="border rounded p-3">
-                        <div class="row g-2 align-items-end">
+                    <div class="st-line">
+                        <div class="row g-2 align-items-center">
                             <div class="col-md-4">
                                 <label for="{{field}}" class="form-label fw-semibold">{{label}} (usually {{standard}})</label>
                                 <input type="number" class="form-control" id="{{field}}" name="{{field}}" min="0" max="{{most}}" step="{{#fixed}}1{{/fixed}}{{^fixed}}1000{{/fixed}}" value="{{spending}}" required{{#fixed}} readonly{{/fixed}}>
@@ -42,21 +44,21 @@
         <section class="card" id="coaches">
             <div class="card-body p-4">
                 <h2 class="h5 mb-3">Coaches</h2>
-                <p class="text-body-secondary small">Each coach is judged against the usual for a club at this level. {{glossary.coaching}} Staff can be hired in any week; a coach turns down a wage below what their skill earns at your level, and the one replaced is paid {{severanceShare}}% of the wages still to come.</p>
+                <details class="st-more mb-3"><summary>How coaches work</summary>
+                <p class="text-body-secondary small mt-1 mb-0">Each coach is judged against the usual for a club at this level. {{glossary.coaching}} Staff can be hired in any week; a coach turns down a wage below what their skill earns at your level, and the one replaced is paid {{severanceShare}}% of the wages still to come.</p>
+                </details>
                 {{#embargoed}}<p class="text-danger">A club in administration can't take on staff.</p>{{/embargoed}}
                 {{#posts}}
                 <h3 class="h6 mt-4">{{label}} <span class="text-body-secondary fw-normal small">(usual skill {{usual}})</span></h3>
                 {{#coach}}
-                <dl class="row mb-2" id="coach-{{key}}">
-                    <dt class="col-6 col-sm-3">Name</dt><dd class="col-6 col-sm-9">{{name}}, {{age}}</dd>
-                    <dt class="col-6 col-sm-3">Skill</dt><dd class="col-6 col-sm-9">{{skill}}</dd>
-                    <dt class="col-6 col-sm-3">Wage</dt><dd class="col-6 col-sm-9">{{wage}} a year until {{until}}</dd>
-                    <dt class="col-6 col-sm-3">Does</dt><dd class="col-6 col-sm-9">{{effect}}</dd>
-                </dl>
-                <p class="text-body-secondary small">Hiring someone else lets {{name}} go with {{severance}} in severance.</p>
+                <p class="mb-1" id="coach-{{key}}"><strong>{{name}}</strong>, {{age}} · Skill {{skill}} · {{wage}} a year until {{until}}</p>
+                <p class="text-body-secondary small">{{effect}} Hiring someone else lets {{name}} go with {{severance}} in severance.</p>
                 {{/coach}}
                 {{^hasCoach}}<p class="text-body-secondary small">The club has no {{label}}.</p>{{/hasCoach}}
-                <div class="table-responsive"><table class="table table-sm align-middle" id="pool-{{key}}">
+                {{! The candidates are a long list that's wanted only when hiring, so it opens when asked for }}
+                <details class="st-more" id="hire-{{key}}">
+                <summary>Hire {{#hasCoach}}someone else{{/hasCoach}}{{^hasCoach}}one{{/hasCoach}}</summary>
+                <div class="table-responsive mt-2"><table class="table table-sm align-middle" id="pool-{{key}}">
                     <thead><tr><th>Name</th><th class="text-end">Age</th><th class="text-end">Skill</th><th>Would do</th><th class="text-end">Wants</th><th>&nbsp;</th></tr></thead>
                     <tbody>{{#candidates}}<tr>
                         <td>{{name}}</td><td class="text-end">{{age}}</td><td class="text-end">{{skill}}</td><td class="small">{{effect}}</td><td class="text-end">{{demand}}</td>
@@ -70,6 +72,7 @@
                         </form>{{/embargoed}}</td>
                     </tr>{{/candidates}}</tbody>
                 </table></div>
+                </details>
                 {{/posts}}
             </div>
         </section>

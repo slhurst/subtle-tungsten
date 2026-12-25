@@ -5,8 +5,10 @@ import org.merrihurst.career.model.Difficulty;
 import org.merrihurst.subtletungsten.model.Appeal;
 import org.merrihurst.subtletungsten.model.Extra;
 import org.merrihurst.subtletungsten.model.Fumble;
+import org.merrihurst.subtletungsten.model.RareCall;
 import org.merrihurst.subtletungsten.model.HeadToHead;
 import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.TieBreak;
 import org.merrihurst.subtletungsten.model.RetiredHurt;
 import org.merrihurst.subtletungsten.model.Stoppage;
 import org.merrihurst.subtletungsten.model.Toss;
@@ -14,12 +16,17 @@ import org.merrihurst.subtletungsten.model.Weather;
 import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.field.FieldPreset;
 import org.merrihurst.subtletungsten.model.field.Position;
+import org.merrihurst.subtletungsten.model.field.ShotKind;
 import org.merrihurst.subtletungsten.model.pitch.Angle;
 import org.merrihurst.subtletungsten.model.pitch.Bounce;
+import org.merrihurst.subtletungsten.model.pitch.Variation;
 import org.merrihurst.subtletungsten.model.pitch.End;
 import org.merrihurst.subtletungsten.model.pitch.PitchType;
+import org.merrihurst.subtletungsten.model.pitch.Roller;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
+import org.merrihurst.subtletungsten.model.players.BattingPreference;
+import org.merrihurst.subtletungsten.model.players.BattingRole;
 import org.merrihurst.subtletungsten.model.players.BowlingArm;
 import org.merrihurst.subtletungsten.model.players.BowlingStyle;
 import org.merrihurst.subtletungsten.model.scorekeeping.InningsStatus;
@@ -61,8 +68,10 @@ public record SavedMatch(long id, MatchType type, SavedToss toss, SavedTeam play
      */
     public record MatchRow(long id, MatchType type, SavedToss toss, SavedTeam playerTeam, SavedTeam opposingTeam,
                            SavedWeather weather, SavedPitch pitch, SavedFitness fitness, SavedGround ground,
-                           Category category, List<SavedReserves> reserves, Difficulty difficulty) {
+                           Category category, List<SavedReserves> reserves, Difficulty difficulty,
+                           SavedTieBreak tieBreak, boolean dayNight) {
         public MatchRow {
+            Objects.requireNonNull(tieBreak, "tieBreak");
             Objects.requireNonNull(difficulty, "difficulty");
             reserves = List.copyOf(Objects.requireNonNull(reserves, "reserves"));
             Objects.requireNonNull(category, "category");
@@ -87,12 +96,20 @@ public record SavedMatch(long id, MatchType type, SavedToss toss, SavedTeam play
 
     /**
      * @param skies a sky for each day, first day first; a match played in a day has one
+     * @param badLight how much bad light to expect, against the usual
+     * @param winds the wind on each day, or none for a match in a calm throughout
      */
-    public record SavedWeather(List<Weather.Sky> skies, boolean dew, List<SavedStoppage> stoppages) {
+    public record SavedWeather(List<Weather.Sky> skies, boolean dew, List<SavedStoppage> stoppages, double badLight,
+                               List<SavedWind> winds) {
         public SavedWeather {
             skies = List.copyOf(Objects.requireNonNull(skies, "skies"));
             stoppages = List.copyOf(Objects.requireNonNull(stoppages, "stoppages"));
+            winds = List.copyOf(Objects.requireNonNull(winds, "winds"));
         }
+    }
+
+    /** As {@code Wind}. */
+    public record SavedWind(double mph, int towards) {
     }
 
     public record SavedStoppage(Stoppage.Cause cause, int from, int overs) {
@@ -105,6 +122,41 @@ public record SavedMatch(long id, MatchType type, SavedToss toss, SavedTeam play
         public SavedPitch {
             Objects.requireNonNull(type, "type");
             features = List.copyOf(Objects.requireNonNull(features, "features"));
+        }
+    }
+
+    /**
+     * What the match has to do with super overs, as {@code TieBreak}.
+     *
+     * @param superOver what makes the match a super over, or {@code null} if it isn't one
+     */
+    public record SavedTieBreak(TieBreak.Rule rule, SavedSuperOver superOver) {
+        public SavedTieBreak {
+            Objects.requireNonNull(rule, "rule");
+        }
+    }
+
+    /**
+     * As {@code SuperOver}.
+     *
+     * @param matchId the id of the match it settles
+     */
+    public record SavedSuperOver(long matchId, int number, long battingFirstId, List<SavedSuperOverSide> sides) {
+        public SavedSuperOver {
+            sides = List.copyOf(Objects.requireNonNull(sides, "sides"));
+        }
+    }
+
+    /**
+     * As {@code SuperOver.Side}, with its players by name.
+     */
+    public record SavedSuperOverSide(long teamId, List<String> batters, List<String> cannotBat, List<String> hurt,
+                                     List<String> haveBowled) {
+        public SavedSuperOverSide {
+            batters = List.copyOf(Objects.requireNonNull(batters, "batters"));
+            cannotBat = List.copyOf(Objects.requireNonNull(cannotBat, "cannotBat"));
+            hurt = List.copyOf(Objects.requireNonNull(hurt, "hurt"));
+            haveBowled = List.copyOf(Objects.requireNonNull(haveBowled, "haveBowled"));
         }
     }
 
@@ -134,6 +186,15 @@ public record SavedMatch(long id, MatchType type, SavedToss toss, SavedTeam play
     }
 
     /**
+     * A choice of roller, as {@code Rolled}.
+     */
+    public record SavedRolling(int over, int elapsed, Roller roller) {
+        public SavedRolling {
+            Objects.requireNonNull(roller, "roller");
+        }
+    }
+
+    /**
      * An innings' row: everything but its overs. The part-over is here, not with the
      * overs, as it changes with every ball.
      *
@@ -143,12 +204,17 @@ public record SavedMatch(long id, MatchType type, SavedToss toss, SavedTeam play
      * @param fieldChanges the fields set, in the order of the balls they were set before
      * @param keptFields by bowler's name
      * @param unfit      the names of the bowlers who can't bowl in it, being hurt
+     * @param newBalls   the overs after which the side bowling took a new ball, if it made its own calls, as the
+     *                   user's side does; {@code null} if the engine's rule made them, as it did for every side in an
+     *                   innings saved before the user's made its own
+     * @param rollings   the batting side's choices of roller, in order; {@code null} if it wasn't asked for any, as in
+     *                   an innings saved before it was
      */
     public record InningsRow(long battingTeamId, long bowlingTeamId, SavedPartOver partOver, InningsStatus status,
                              boolean declared, Integer runsToWin, int maxOvers,
                              Map<String, BattingAggression> aggression,
                              List<SavedFieldChange> fieldChanges, Map<String, SavedField> keptFields,
-                             List<String> unfit) {
+                             List<String> unfit, List<Integer> newBalls, List<SavedRolling> rollings) {
         public InningsRow {
             unfit = List.copyOf(Objects.requireNonNull(unfit, "unfit"));
             Objects.requireNonNull(status, "status");
@@ -205,17 +271,34 @@ public record SavedMatch(long id, MatchType type, SavedToss toss, SavedTeam play
     }
 
     public record SavedPlayer(String name, SavedBatting batting, SavedBowling bowling, boolean wicketkeeper, int form,
-                              SavedFielding fielding, SavedCaptaincy captaincy) {
+                              SavedFielding fielding, SavedCaptaincy captaincy, SavedPreference preference) {
         public SavedPlayer {
             Objects.requireNonNull(name, "name");
             Objects.requireNonNull(batting, "batting");
             Objects.requireNonNull(bowling, "bowling");
             Objects.requireNonNull(fielding, "fielding");
             Objects.requireNonNull(captaincy, "captaincy");
+            Objects.requireNonNull(preference, "preference");
         }
     }
 
     public record SavedCaptaincy(int management, int tactics) {
+    }
+
+    /**
+     * Where a player likes to bat, as {@code BattingPreference}.
+     *
+     * @param role     the role they prefer, or {@code null} if they have no preference
+     * @param strength how much it matters, 0 if they have no preference
+     */
+    public record SavedPreference(BattingRole role, int strength) {
+        static SavedPreference of(BattingPreference preference) {
+            return new SavedPreference(preference.role(), preference.strength());
+        }
+
+        BattingPreference toPreference() {
+            return new BattingPreference(role, strength);
+        }
     }
 
     public record SavedBatting(int overallRating, int seamAbility, int spinAbility, int aggressiveAbility,
@@ -227,11 +310,18 @@ public record SavedMatch(long id, MatchType type, SavedToss toss, SavedTeam play
     }
 
     public record SavedBowling(int overallRating, BowlingArm arm, BowlingStyle style, int speedInMph, int accuracy,
-                               int movement, int stamina, int death) {
+                               int movement, int stamina, int death, SavedBowlingDetail detail) {
         public SavedBowling {
             Objects.requireNonNull(arm, "arm");
             Objects.requireNonNull(style, "style");
+            Objects.requireNonNull(detail, "detail");
         }
+    }
+
+    /**
+     * A bowler's finer detail, each a gap from the rating it's measured against (see {@code BowlingDetail}).
+     */
+    public record SavedBowlingDetail(int swing, int seam, int bounce, int flight, int variation, int composure) {
     }
 
     public record SavedFielding(int fielding, int keeping, int speed, int closeCatching, int throwing) {
@@ -243,12 +333,14 @@ public record SavedMatch(long id, MatchType type, SavedToss toss, SavedTeam play
      * @param aggression by batter's name; any batter not listed is neutral
      * @param fieldChanges the fields set, in the order of the balls they were set before
      * @param keptFields by bowler's name
+     * @param newBalls   as for {@link InningsRow}
+     * @param rollings   as for {@link InningsRow}
      */
     public record SavedInnings(long battingTeamId, long bowlingTeamId, List<SavedOver> overs, SavedPartOver partOver,
                                InningsStatus status, boolean declared, Integer runsToWin, int maxOvers,
                                Map<String, BattingAggression> aggression,
                              List<SavedFieldChange> fieldChanges, Map<String, SavedField> keptFields,
-                               List<String> unfit) {
+                               List<String> unfit, List<Integer> newBalls, List<SavedRolling> rollings) {
         public SavedInnings {
             unfit = List.copyOf(Objects.requireNonNull(unfit, "unfit"));
             Objects.requireNonNull(status, "status");
@@ -295,10 +387,12 @@ public record SavedMatch(long id, MatchType type, SavedToss toss, SavedTeam play
     /**
      * @param retired {@code null} unless the ball hurt the batter, who retired
      * @param fumble  {@code null} unless a fielder's error gave away some of its runs
+     * @param rareCall {@code null} unless the umpires called a short run or gave penalty runs
      */
     public record SavedBall(int runs, boolean wicket, String batter, WicketType wicketType, String fielder, Extra extra,
                             String nonStriker, boolean nonStrikerOut, SavedMissedChance missed, SavedAppeal appeal,
-                            SavedTrajectory trajectory, SavedShot shot, SavedRetired retired, SavedFumble fumble) {
+                            SavedTrajectory trajectory, SavedShot shot, SavedRetired retired, SavedFumble fumble,
+                            RareCall rareCall) {
     }
 
     public record SavedFumble(Fumble.Kind kind, String fielder, int runs) {
@@ -319,17 +413,27 @@ public record SavedMatch(long id, MatchType type, SavedToss toss, SavedTeam play
 
     /**
      * @param fielder the field position it went to, or {@code null} if none
+     * @param kind    the unorthodox shot it was, or {@code null} for any other
      */
-    public record SavedShot(int angle, int reach, boolean aerial, Position fielder) {
+    public record SavedShot(int angle, int reach, boolean aerial, Position fielder, ShotKind kind) {
     }
 
+    /**
+     * @param variation {@code null} for a stock ball
+     */
     public record SavedTrajectory(Angle angle, SavedSpot target, SavedSpot landed, double swingCm, double deviationCm,
-                                  Bounce bounce) {
+                                  Bounce bounce, SavedVariation variation) {
         public SavedTrajectory {
             Objects.requireNonNull(angle, "angle");
             Objects.requireNonNull(target, "target");
             Objects.requireNonNull(landed, "landed");
             Objects.requireNonNull(bounce, "bounce");
+        }
+    }
+
+    public record SavedVariation(Variation.Kind kind, boolean picked) {
+        public SavedVariation {
+            Objects.requireNonNull(kind, "kind");
         }
     }
 

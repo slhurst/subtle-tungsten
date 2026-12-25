@@ -6,6 +6,7 @@ import org.merrihurst.subtletungsten.api.dto.Position;
 import org.merrihurst.subtletungsten.api.dto.toclient.MatchState;
 import org.merrihurst.subtletungsten.engine.InningsCalculator;
 import org.merrihurst.subtletungsten.engine.MatchStage;
+import org.merrihurst.subtletungsten.engine.NewBallRule;
 import org.merrihurst.subtletungsten.engine.OverOutcome;
 import org.merrihurst.subtletungsten.engine.OverRate;
 import org.merrihurst.subtletungsten.engine.PitchInPlay;
@@ -17,10 +18,13 @@ import org.merrihurst.subtletungsten.engine.moment.Occasion;
 import org.merrihurst.subtletungsten.league.cricket.Injuries;
 import org.merrihurst.subtletungsten.model.InningsPhase;
 import org.merrihurst.subtletungsten.model.Match;
+import org.merrihurst.subtletungsten.model.SuperOvers;
+import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.field.Field;
 import org.merrihurst.subtletungsten.model.field.FieldPreset;
 import org.merrihurst.subtletungsten.model.field.FieldRestrictions;
 import org.merrihurst.subtletungsten.model.field.FieldSetting;
+import org.merrihurst.subtletungsten.model.pitch.Roller;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
 import org.merrihurst.subtletungsten.model.players.BowlingStyle;
 import org.merrihurst.subtletungsten.model.players.Player;
@@ -171,6 +175,18 @@ public class MatchService {
     }
 
     /**
+     * @param clientId the browser whose match it is
+     * @param matchId  a match, or one of its super overs
+     * @return the match with its super overs, if it has had any
+     * @throws RequestRefused if this client has no such match
+     */
+    public SuperOvers superOvers(UUID clientId, long matchId) {
+        Match match = match(clientId, matchId);
+        Match settled = match.isSuperOver() ? match(clientId, match.superOver().matchId()) : match;
+        return SuperOvers.of(settled, matches(clientId));
+    }
+
+    /**
      * For showing the innings page, so if there's an innings to show, a failed save of the match is retried.
      *
      * @return where the latest innings of the match has got to, or {@code null} if no innings is in progress
@@ -256,6 +272,18 @@ public class MatchService {
     }
 
     /**
+     * Makes the new-ball call the computer's captain advises for the user's side, if it's bowling and makes its own
+     * calls, as it does while the rest of the match is played out for it. The innings keeps the call, so the ball is
+     * the one the user's side bowled with whenever the innings is read again.
+     */
+    private void takeNewBallForTheUser(Match match, Innings innings) {
+        if (innings.getNewBallCalls() != null && !isPlayerBatting(match, innings) && !innings.getOvers().isEmpty()
+                && NewBallRule.advises(innings, captainOf(match, innings.getBowlingTeam()).takeNewBall(innings))) {
+            innings.takeNewBall();
+        }
+    }
+
+    /**
      * Never call it while holding a match's lock or an innings'.
      *
      * @return the occasion of the client's match, which is a plain one if there's no such match
@@ -332,6 +360,8 @@ public class MatchService {
             case MatchCommand.SetAggression(String batterName, BattingAggression aggression) ->
                     setAggression(match, innings, batterName, aggression);
             case MatchCommand.Declare _ -> declare(match, innings);
+            case MatchCommand.TakeNewBall _ -> takeNewBall(match, innings);
+            case MatchCommand.UseRoller(Roller roller) -> useRoller(match, innings, roller);
             case MatchCommand.OnTheField field -> onTheField(match, innings, field);
         };
     }
@@ -348,8 +378,11 @@ public class MatchService {
             return new Reply.Refused(bowlerName + " isn't in the " + innings.getBowlingTeam().name()
                     + " XI! Please choose someone else");
         }
-        if (innings.getUnfit().contains(bowler)) {
+        if (innings.isTooHurtToBowl(bowler)) {
             return new Reply.Refused(bowlerName + " is injured and can't bowl again in this match");
+        }
+        if (innings.isBarred(bowler)) {
+            return new Reply.Refused(bowlerName + " bowled an earlier super over, so can't bowl this one");
         }
         // The approach depends only on the innings, so if the over is refused, the next one gets the same
         computerCaptain(match, innings.getBattingTeam())
@@ -362,6 +395,8 @@ public class MatchService {
         if (!isPlayerBatting(match, innings)) {
             return new Reply.Refused("Your side is bowling! Please choose a bowler");
         }
+        // The user may play on without choosing a roller, which leaves it to their captain
+        captainOf(match, innings.getBattingTeam()).rollIfDue(match);
         MatchStage stage = MatchStage.of(match);
         Player bowler = computerCaptain(match, innings.getBowlingTeam()).chooseBowler(innings, stage);
         return bowled(match, innings, () -> calculator(match).calculateNextOver(innings, bowler, captains(match, innings),
@@ -435,6 +470,43 @@ public class MatchService {
         return outcome instanceof OverOutcome.Complete ? alreadyComplete(match) : reply(match, innings, outcome);
     }
 
+    private Reply takeNewBall(Match match, Innings innings) {
+        if (isPlayerBatting(match, innings)) {
+            return new Reply.Refused("Your side isn't bowling");
+        }
+        if (!match.type().isMultiDay()) {
+            return new Reply.Refused("Only a multi-day match has a new ball to take");
+        }
+        if (innings.getPartOver() != null) {
+            return new Reply.Refused("A new ball can only be taken between overs");
+        }
+        // An innings saved before the user's side made its own calls leaves them to the rule, as it always did
+        if (innings.getNewBallCalls() == null) {
+            return new Reply.Refused("Your captain is taking the new ball in this innings");
+        }
+        int age = captainOf(match, innings.getBowlingTeam()).takeNewBall(innings).age();
+        if (age < MatchType.OVERS_PER_TEST_BALL) {
+            return new Reply.Refused("A new ball isn't due until the old one has bowled "
+                    + MatchType.OVERS_PER_TEST_BALL + " overs");
+        }
+        innings.takeNewBall();
+        return inPlay(match);
+    }
+
+    private Reply useRoller(Match match, Innings innings, Roller roller) {
+        if (!isPlayerBatting(match, innings)) {
+            return new Reply.Refused("Your side isn't batting");
+        }
+        if (!match.isRollerOnOffer()) {
+            return new Reply.Refused("The pitch is only rolled before an innings or a day's play");
+        }
+        if (roller == null) {
+            return new Reply.Refused("Please choose a roller, or none");
+        }
+        innings.roll(roller, match.oversElapsed());
+        return inPlay(match);
+    }
+
     /**
      * Changes the field of the user's side, for the bowler of the over in progress, or else the one named.
      */
@@ -463,7 +535,8 @@ public class MatchService {
         }
         BowlingStyle style = bowler.bowlingAttributes().style();
         InningsPhase phase = innings.phase();
-        Field field = preset.field(phase, style);
+        int fielders = innings.getBowlingTeam().fielders();
+        Field field = preset.field(phase, style).thinnedTo(fielders);
         // The innings takes any field, so the rules are checked here
         Optional<String> broken = FieldRestrictions.check(field, innings.getMatchType(), phase);
         if (broken.isPresent()) {
@@ -482,9 +555,10 @@ public class MatchService {
     private Reply setCustomField(Match match, Innings innings, Player bowler,
                                  List<org.merrihurst.subtletungsten.model.field.Position> positions,
                                  FieldPreset adjustedFrom) {
-        if (positions.size() != Field.SIZE || positions.stream().anyMatch(Objects::isNull)
-                || positions.stream().distinct().count() != Field.SIZE) {
-            return new Reply.Refused("A field needs " + Field.SIZE + " fielders in different positions");
+        int fielders = innings.getBowlingTeam().fielders();
+        if (positions.size() != fielders || positions.stream().anyMatch(Objects::isNull)
+                || positions.stream().distinct().count() != fielders) {
+            return new Reply.Refused("A field needs " + fielders + " fielders in different positions");
         }
         Field field = new Field(positions);
         InningsPhase phase = innings.phase();
@@ -495,7 +569,7 @@ public class MatchService {
         }
         // Fielders put back where the preset has them leave it as it was, free to follow the phase and bowler
         boolean adjusted = adjustedFrom == null
-                || !adjustedFrom.field(phase, bowler.bowlingAttributes().style()).equals(field);
+                || !adjustedFrom.field(phase, bowler.bowlingAttributes().style()).thinnedTo(fielders).equals(field);
         return setFieldFor(match, innings, bowler, new FieldSetting(field, adjustedFrom, adjusted));
     }
 
@@ -687,6 +761,8 @@ public class MatchService {
             } else {
                 computerCaptain(match, innings.getBattingTeam())
                         .instructBatters(innings, match.leadOf(innings.getBattingTeam()));
+                takeNewBallForTheUser(match, innings);
+                captainOf(match, innings.getBattingTeam()).rollIfDue(match);
                 MatchStage stage = MatchStage.of(match);
                 Player bowler = computerCaptain(match, innings.getBowlingTeam()).chooseBowler(innings, stage);
                 outcome = bowl(match, innings, () -> calculator(match).calculateNextOver(innings, bowler, both,
@@ -738,7 +814,12 @@ public class MatchService {
                 innings.injure(bowler);
             }
         }
-        return afterTimeLost(match, innings, outcome);
+        OverOutcome after = afterTimeLost(match, innings, outcome);
+        // The computer's captain chooses as the day before ends, so the user sees the pitch they'll bowl on
+        if (!isPlayerBatting(match, innings)) {
+            captainOf(match, innings.getBattingTeam()).rollIfDue(match);
+        }
+        return after;
     }
 
     /**
@@ -789,6 +870,22 @@ public class MatchService {
 
     private static boolean isPlayerBatting(Match match, Innings innings) {
         return innings.getBattingTeam().equals(match.playerTeam());
+    }
+
+    /**
+     * Whether a side is to follow on, as the captain of the side ahead sees it. It's the same however often it's asked,
+     * so the page between innings can say what the computer has chosen before that innings starts.
+     *
+     * @return the choice there is now, or empty if the follow-on isn't available
+     */
+    public Optional<FollowOn> followOn(Match match) {
+        if (!match.isFollowOnAvailable()) {
+            return Optional.empty();
+        }
+        Innings second = match.getLatestInnings();
+        Team ahead = second.getBowlingTeam();
+        return Optional.of(new FollowOn(ahead, second.getBattingTeam(), ahead.equals(match.playerTeam()),
+                captainOf(match, ahead).followOn(match)));
     }
 
     /**

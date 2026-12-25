@@ -6,6 +6,8 @@ import org.merrihurst.career.store.CareerStore.CareerStoreException;
 import org.merrihurst.career.store.CareerStore.StoredResult;
 import org.merrihurst.subtletungsten.match.MatchService;
 import org.merrihurst.subtletungsten.model.Match;
+import org.merrihurst.subtletungsten.model.SuperOvers;
+import org.merrihurst.subtletungsten.model.TieBreak;
 import org.merrihurst.subtletungsten.persistence.CareerFile.FiledMatch;
 import org.merrihurst.subtletungsten.persistence.CareerFile;
 import org.merrihurst.subtletungsten.persistence.CareerFileKey;
@@ -25,6 +27,7 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.Semaphore;
 import java.util.function.Supplier;
+import java.util.stream.Stream;
 
 /**
  * Downloads a client's career as a file and takes one back, as whoever uploads it: the career, the history of its
@@ -63,13 +66,11 @@ public class CareerFiles {
     private final Semaphore working = new Semaphore(MAX_AT_ONCE);
     private final CareerRepository careers;
     private final MatchService matches;
-    private final DecidingAhead ahead;
     private final CareerFileKey key;
 
-    public CareerFiles(CareerRepository careers, MatchService matches, DecidingAhead ahead, CareerFileKey key) {
+    public CareerFiles(CareerRepository careers, MatchService matches, CareerFileKey key) {
         this.careers = careers;
         this.matches = matches;
-        this.ahead = ahead;
         this.key = key;
     }
 
@@ -89,12 +90,24 @@ public class CareerFiles {
             // Read under the career's lock, which is taken before any match's
             career.own().stream()
                     .filter(own -> !own.isSimulated() && !own.awaitsReserveDay())
-                    .forEach(own -> matches.export(clientId, own.matchId()).ifPresent(m -> filed.add(
+                    .flatMap(own -> withSuperOvers(clientId, own.matchId()))
+                    .forEach(id -> matches.export(clientId, id).ifPresent(m -> filed.add(
                             new FiledMatch(m.matchId(), m.formatVersion(), m.json(), m.inningses()))));
             return new CareerFile.Contents(CareerMapper.encode(career), filed, latest(results, MAX_HISTORY));
         }).map(contents -> new Download(contents.career().season(), contents.career().week(),
                 // Signed and compressed after the lock is released
                 CareerFile.write(contents, key.get()))));
+    }
+
+    /**
+     * @return the ids of the match and any super overs it has had, or none if the client has no such match
+     */
+    private Stream<Long> withSuperOvers(UUID clientId, long matchId) {
+        if (matches.matches(clientId).stream().noneMatch(m -> m.id() == matchId)) {
+            return Stream.empty();
+        }
+        return Stream.concat(Stream.of(matchId),
+                matches.superOvers(clientId, matchId).played().stream().map(Match::id));
     }
 
     /**
@@ -130,7 +143,6 @@ public class CareerFiles {
             if (!taken) {
                 throw new CareerService.CareerExists();
             }
-            ahead.cancel(clientId);
             return null;
         });
     }
@@ -198,7 +210,12 @@ public class CareerFiles {
             if (fixture.isSimulated() || fixture.awaitsReserveDay()) {
                 own.add(fixture);
             } else if (filed.containsKey(fixture.matchId())) {
-                own.add(fixture.inMatch(matches.restore(clientId, filed.get(fixture.matchId()))));
+                Match match = filed.get(fixture.matchId());
+                long id = matches.restore(clientId, match);
+                SuperOvers.of(match, filed.values()).played().forEach(superOver -> matches.restore(clientId,
+                        superOver.withTieBreak(new TieBreak(superOver.tieBreak().rule(),
+                                superOver.superOver().settling(id)))));
+                own.add(fixture.inMatch(id));
             } else if (fixture.result() != null) {
                 own.add(fixture.inMatch(LOST_MATCH));
             }

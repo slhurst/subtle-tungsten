@@ -3,17 +3,23 @@ package org.merrihurst.subtletungsten.league.cricket;
 import org.merrihurst.career.coaches.Coaching;
 import org.merrihurst.career.finance.BuildingProject;
 import org.merrihurst.career.model.LeaguePlayer;
+import org.merrihurst.career.squad.PlayerModel;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.CaptaincyAttributes;
 import org.merrihurst.subtletungsten.model.players.FieldingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
 
+import java.util.SplittableRandom;
 import java.util.random.RandomGenerator;
 
 /**
- * What a winter does to a player: they grow towards their potential, or away from it with age, and in the end retire.
- * A captain also grows into the job (see {@link #captaincy}).
+ * What a winter does to a player: they grow towards what they can become, or away from it with age, and in the end
+ * retire. A captain also grows into the job (see {@link #captaincy}).
+ * <p>
+ * A player's potential is what everyone sees, scouts and computer clubs alike, and it's an estimate: each player grows
+ * towards a ceiling of their own (see {@link #ceiling}), which is about their potential but hidden, so that some fall
+ * short of it, most come near it and a few go past it.
  */
 public final class Development {
     /** The share of the gap to their potential that a young, well coached regular closes in a winter. */
@@ -24,6 +30,75 @@ public final class Development {
 
     /** Appearances that count as a full season's cricket. */
     static final int FULL_SEASON = 24;
+
+    /** A player grows as the young do from playing up to this age, and as the grown do from {@link #GROWN_BY}. */
+    static final int YOUNG_UNTIL = 21;
+
+    /**
+     * The age by which playing does for a player what it does for the grown. Between this and {@link #YOUNG_UNTIL}
+     * how much more a season's cricket does for the young tapers year by year, so no birthday halves what a season
+     * of cricket is worth.
+     */
+    static final int GROWN_BY = 26;
+
+    /**
+     * What no cricket at all does for a young player's growth, against a full season's 1.2 and a regular's 1.3 with
+     * {@link #REGULAR_BONUS}: so a regular grows over three times as fast as one left out, and a half season's, which a
+     * year at an academy of the standard spending is worth, does what it did before playing time counted for more for
+     * the young.
+     */
+    static final double YOUNG_UNPLAYED = 0.4;
+
+    /**
+     * What a full season's cricket adds to a young player's growth, above {@link #YOUNG_UNPLAYED} and before
+     * {@link #REGULAR_BONUS}.
+     */
+    static final double YOUNG_PLAYED = 0.8;
+
+    /**
+     * The same for a grown player, who has less to learn from playing: from 0.6 to 1.0, as it was for everyone before
+     * playing time counted for more for the young.
+     */
+    static final double UNPLAYED = 0.6;
+
+    /** What a full season's cricket adds to a grown player's growth, above {@link #UNPLAYED}. */
+    static final double PLAYED = 0.4;
+
+    /**
+     * The appearances that make a player a regular: three quarters of a full season, so a regular is one the side
+     * picks whenever fit, and an injury or a rest or two doesn't cost them the name.
+     */
+    static final int REGULAR = FULL_SEASON * 3 / 4;
+
+    /**
+     * What being a regular adds to a young player's growth, above what their appearances bring: a youngster kept in
+     * the side learns from the run of games, not only from each, as one in and out of it doesn't. It tapers with
+     * youth as the rest does, and a grown regular gets none of it.
+     */
+    static final double REGULAR_BONUS = 0.1;
+
+    /**
+     * Fewer appearances than this are a season sat out, which the user is told slowed a young player (see
+     * {@link #playingTime}): a quarter of a full season.
+     */
+    static final int SAT_OUT = FULL_SEASON / 4;
+
+    /**
+     * The mean of the gap between a player's ceiling and their potential, in rating points. It's a little below
+     * nothing because growth is lopsided: a ceiling above a player's potential gives them more to grow into, but one
+     * below it takes nothing from a player already at it, so a gap with a mean of nothing would make the world
+     * stronger on the whole.
+     */
+    static final double PROMISE_MEAN = -1;
+
+    /** The standard deviation of the gap between a player's ceiling and their potential, in rating points. */
+    static final double PROMISE_SPREAD = 4;
+
+    /** The furthest a player's ceiling can be from their potential, either way. */
+    static final int PROMISE_LIMIT = 10;
+
+    /** Mixes a player's id into the seed of their ceiling, so it's unrelated to anything else of theirs. */
+    private static final long PROMISE_SALT = 0xD1B54A32D192ED03L;
 
     /** How much slower a semi-professional grows, training less. */
     static final double PART_TIME = 0.6;
@@ -114,7 +189,7 @@ public final class Development {
         Player before = Cricketer.player(player);
         PlayerType type = PlayerType.of(before);
         int age = player.age() + 1;
-        double coaching = (0.6 + 0.4 * Math.min(1, (double) appearances / FULL_SEASON))
+        double coaching = playing(age, appearances)
                 * facilities(facilities)
                 * (fullTime ? 1 : PART_TIME);
 
@@ -123,21 +198,20 @@ public final class Development {
         BattingAttributes batting = before.battingAttributes();
         BowlingAttributes bowling = before.bowlingAttributes();
         boolean bowler = type.bowls();
-        // Potential is for the main discipline; the other only creeps on
-        int battingPotential = bowler ? Math.min(player.potential(), batting.overallRating() + SECONDARY_ROOM)
-                : player.potential();
-        int bowlingPotential = bowler ? player.potential()
-                : Math.min(player.potential(), bowling.overallRating() + SECONDARY_ROOM);
+        int ceiling = ceiling(player);
+        // The ceiling is for the main discipline; the other only creeps on
+        int battingPotential = bowler ? Math.min(ceiling, batting.overallRating() + SECONDARY_ROOM) : ceiling;
+        int bowlingPotential = bowler ? ceiling : Math.min(ceiling, bowling.overallRating() + SECONDARY_ROOM);
         int battingChange = change(batting.overallRating(), battingPotential, age,
                 bat, coaching, coached.growth(CricketCoaches.BATTING), random);
         int bowlingChange = change(bowling.overallRating(), bowlingPotential, age, ball, coaching,
                 coached.growth(CricketCoaches.BOWLING), random);
         FieldingAttributes fielding = before.fielding();
         double head = coached.growth(CricketCoaches.HEAD);
-        int fieldingChange = change(fielding.fielding(), Math.max(player.potential(), fielding.fielding()), age,
+        int fieldingChange = change(fielding.fielding(), Math.max(ceiling, fielding.fielding()), age,
                 FIELDING_PEAK, 0.6, coaching / 2, head, random);
         int keepingChange = before.wicketkeeper() ? change(fielding.keeping(),
-                Math.max(player.potential(), fielding.keeping()), age, Ageing.KEEPER, coaching, head, random) : 0;
+                Math.max(ceiling, fielding.keeping()), age, Ageing.KEEPER, coaching, head, random) : 0;
 
         BattingAttributes battingAfter = new BattingAttributes(rating(batting.overallRating(), battingChange),
                 rating(batting.seamAbility(), battingChange), rating(batting.spinAbility(), battingChange),
@@ -152,7 +226,8 @@ public final class Development {
         BowlingAttributes bowlingAfter = new BowlingAttributes(rating(bowling.overallRating(), bowlingChange),
                 bowling.arm(), bowling.style(), speed, rating(bowling.accuracy(), bowlingChange),
                 rating(bowling.movement(), bowlingChange), rating(bowling.stamina(), bowlingChange),
-                rating(bowling.death(), bowlingChange));
+                rating(bowling.death(), bowlingChange), bowling.detail());
+        // A bowler's finer detail is held as gaps from their ratings, so it moves with them and needs no step here.
         // An arm, like speed, only goes with age
         FieldingAttributes fieldingAfter = new FieldingAttributes(rating(fielding.fielding(), fieldingChange),
                 rating(fielding.keeping(), keepingChange), rating(fielding.speed(), Math.min(0, fieldingChange)),
@@ -160,9 +235,74 @@ public final class Development {
         // Form is carried in PlayerCondition, so a player comes out of the winter with none. Captaincy isn't a physical
         // skill, so age doesn't move it, and only doing the job does
         Player after = new Player(before.name(), battingAfter, bowlingAfter, before.wicketkeeper(), 0,
-                fieldingAfter, captaincy(before.captaincy(), captained));
+                fieldingAfter, captaincy(before.captaincy(), captained), before.preference());
         return new LeaguePlayer(player.id(), new Cricketer(after), age, player.nationality(), player.overseas(), player.potential(),
                 player.category(), player.acclaim());
+    }
+
+    /**
+     * @param age         their age after the winter
+     * @param appearances the fixtures they played in the season just gone
+     * @return how much the season's cricket speeds their growth: a young player's more than a grown one's, since a
+     * youngster learns most from playing, so that one left out grows more slowly and a regular more quickly. The
+     * difference tapers from {@link #YOUNG_UNTIL} to {@link #GROWN_BY} (see {@link #youth}). A half season's is
+     * worth what it was before, to old and young alike
+     */
+    static double playing(int age, int appearances) {
+        double season = Math.min(1, (double) appearances / FULL_SEASON);
+        double youth = youth(age);
+        double unplayed = UNPLAYED + (YOUNG_UNPLAYED - UNPLAYED) * youth;
+        double played = PLAYED + (YOUNG_PLAYED - PLAYED) * youth;
+        double regular = appearances >= REGULAR ? REGULAR_BONUS * youth : 0;
+        return unplayed + played * season + regular;
+    }
+
+    /**
+     * @param age their age after the winter
+     * @return how young they are as far as learning from playing goes: 1 up to {@link #YOUNG_UNTIL}, nothing from
+     * {@link #GROWN_BY}, and an even step down each year between
+     */
+    static double youth(int age) {
+        return Math.clamp((double) (GROWN_BY - age) / (GROWN_BY - YOUNG_UNTIL), 0, 1);
+    }
+
+    /**
+     * What the user is told of a player's season of cricket, after the winter: only a youngster who's at least half
+     * as young as {@link #youth} goes is told of, as only to them does playing make a difference worth the news.
+     *
+     * @param age         their age after the winter
+     * @param appearances the fixtures they played in the season just gone
+     */
+    static PlayerModel.PlayingTime playingTime(int age, int appearances) {
+        // Half as young as youth goes is 23 or under, as docs/league.md says, while the taper runs from 21 to 26
+        if (youth(age) < 0.5) {
+            return PlayerModel.PlayingTime.UNREMARKABLE;
+        }
+        if (appearances >= REGULAR) {
+            return PlayerModel.PlayingTime.REGULAR;
+        }
+        return appearances < SAT_OUT ? PlayerModel.PlayingTime.SAT_OUT : PlayerModel.PlayingTime.UNREMARKABLE;
+    }
+
+    /**
+     * @return the rating the player's main discipline grows towards: their potential, give or take a gap of their own,
+     * which nobody sees. It's worked out from their id and name, by a generator of its own, so it's the same every winter,
+     * draws nothing from the career's, and needs nothing saved; the name sets one career's player apart from another's
+     * with the same id. Limited to 0 to 100, the range ratings are kept in. A ceiling below a player's rating only stops
+     * their growth: it never takes anything away, as only age does
+     */
+    static int ceiling(LeaguePlayer player) {
+        return Math.clamp(player.potential() + promise(player.id(), player.name()), 0, 100);
+    }
+
+    /**
+     * @return how far the ceiling of the player with this id and name is from their potential
+     */
+    static int promise(int id, String name) {
+        // The name's hash needn't be mixed any better: SplittableRandom mixes its seed itself
+        SplittableRandom random = new SplittableRandom(id * PROMISE_SALT ^ name.hashCode());
+        long gap = Math.round(PROMISE_MEAN + random.nextGaussian() * PROMISE_SPREAD);
+        return (int) Math.clamp(gap, -PROMISE_LIMIT, PROMISE_LIMIT);
     }
 
     /**
@@ -197,7 +337,8 @@ public final class Development {
     }
 
     /**
-     * @param growth how much the club's coach speeds growth towards potential: 1 for the usual coach
+     * @param potential what they grow towards: their ceiling (see {@link #ceiling})
+     * @param growth    how much the club's coach speeds growth towards it: 1 for the usual coach
      */
     private static int change(int rating, int potential, int age, int peak, double decline, double coaching,
                               double growth, RandomGenerator random) {
@@ -211,7 +352,7 @@ public final class Development {
         change += random.nextGaussian() * SPREAD * (age <= peak ? coaching : 1);
         // Round by chance, so that slow growth isn't rounded away every year
         int whole = (int) Math.floor(change + random.nextDouble());
-        // Luck never takes anyone past their potential
+        // Luck never takes anyone past their ceiling
         return Math.min(whole, Math.max(0, potential - rating));
     }
 

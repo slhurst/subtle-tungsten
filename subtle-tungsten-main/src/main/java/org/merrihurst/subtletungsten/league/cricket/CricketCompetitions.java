@@ -9,6 +9,7 @@ import java.util.function.IntFunction;
 import java.util.function.ToDoubleFunction;
 import java.util.random.RandomGenerator;
 
+import org.merrihurst.career.Career;
 import org.merrihurst.career.competition.CompetitionStructure;
 import org.merrihurst.career.competition.CupRoundDraw;
 import org.merrihurst.career.competition.LeagueTable;
@@ -23,6 +24,7 @@ import org.merrihurst.career.model.FixtureResult;
 import org.merrihurst.career.model.Ground;
 import org.merrihurst.career.model.Rivalry;
 import org.merrihurst.career.versus.Sides;
+import org.merrihurst.subtletungsten.league.cricket.rules.SeasonRules;
 
 /**
  * Cricket's competitions, made up from the versus layer's rules: each division plays home and away, the Challenge
@@ -32,7 +34,7 @@ import org.merrihurst.career.versus.Sides;
  */
 public final class CricketCompetitions implements CompetitionStructure {
 
-    public static final CricketCompetitions INSTANCE = new CricketCompetitions();
+    public static final CricketCompetitions INSTANCE = new CricketCompetitions(SeasonRules.STANDARD);
 
     /**
      * How many of the Women's Cup's first and second rounds go through: with the 20 regional sides joining the
@@ -47,7 +49,20 @@ public final class CricketCompetitions implements CompetitionStructure {
     private static final PromotionRelegation MENS_PROMOTION = new PromotionRelegation(GroundGrading.STANDARD);
     private static final PromotionRelegation WOMENS_PROMOTION = new PromotionRelegation(GroundGrading.WOMEN);
 
-    private CricketCompetitions() {
+    /** The League's rules for the season, of which only how many rounds of each format are played matter here. */
+    private final SeasonRules rules;
+
+    private CricketCompetitions(SeasonRules rules) {
+        this.rules = rules;
+    }
+
+    /**
+     * The competitions with as many rounds of each format as the League's rules for the career's season allow.
+     */
+    @Override
+    public CompetitionStructure forSeason(Career career) {
+        SeasonRules season = SeasonRules.of(career);
+        return season.sameRounds(rules) ? this : new CricketCompetitions(season);
     }
 
     @Override
@@ -117,7 +132,8 @@ public final class CricketCompetitions implements CompetitionStructure {
     public List<Fixture> schedule(Category category, int season, Map<Division, List<Integer>> members,
                                   List<Rivalry> rivalries, List<Fixture> carried, List<Fixture> alongside,
                                   long firstFixtureId, RandomGenerator random) {
-        List<Fixture> fixtures = SCHEDULER.schedule(season, members, rivalries, carried, firstFixtureId, random);
+        List<Fixture> fixtures = SCHEDULER.schedule(season, members, rivalries, carried, firstFixtureId, random,
+                rules::rounds);
         // The men's fixtures are made first, and a women's fixture gives way to them where the two share a ground
         return category == Category.WOMEN ? SharedGrounds.arranged(fixtures, alongside) : fixtures;
     }

@@ -1,0 +1,12 @@
+{{! The League's rules for the season and the changes it has made to them (docs/rule-changes.md), on the tables page. }}
+<details id="rules" class="st-more mb-1">
+    <summary>The League's rules</summary>
+    <ul class="small mt-3 mb-2">
+        {{#rules}}<li>{{.}}</li>{{/rules}}
+    </ul>
+    {{#ruleChanges}}{{#-first}}<p class="small fw-semibold mb-1">Changed by the League</p>
+    <ul class="small mb-0" id="ruleChanges">{{/-first}}
+        <li>{{season}}: {{change}}{{#current}} <span class="badge text-bg-info">This season</span>{{/current}}</li>
+    {{#-last}}</ul>{{/-last}}{{/ruleChanges}}
+    {{^ruleChanges}}<p class="small text-body-secondary mb-0">The League hasn't changed a rule yet. It may over a winter, in time for the next season.</p>{{/ruleChanges}}
+</details>

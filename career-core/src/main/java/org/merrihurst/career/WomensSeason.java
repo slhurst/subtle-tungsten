@@ -39,7 +39,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
-import java.util.function.BooleanSupplier;
 import java.util.random.RandomGenerator;
 import java.util.stream.Collectors;
 
@@ -149,7 +148,8 @@ public final class WomensSeason {
             }
         });
         // The men's fixtures are made first, and the women's fit around them
-        List<Fixture> fixtures = career.sport().structure().schedule(Category.WOMEN, career.season(), members,
+        List<Fixture> fixtures = career.sport().structure().forSeason(career)
+                .schedule(Category.WOMEN, career.season(), members,
                 new Clubs(repository, view(career)).rivalries(), competition.carried(),
                 career.competition().fixtures(), competition.nextFixtureId(),
                 Streams.of(career.seed(), Purpose.WOMEN, career.season(), SCHEDULE));
@@ -218,7 +218,7 @@ public final class WomensSeason {
         }
         Career played = recorded
                 .withSquads(career.squads().withConditions(conditions).withRecords(records)
-                        .withAccolades(accolades))
+                        .withAccolades(accolades).withDesk(career.squads().desk().afterPlaying(fixtures)))
                 .withWomen(new Women(competition, women.market(), women.outside()));
         return DressingRooms.afterFixtures(played, repository, events, fixtures, full, career.squads().desk().picks());
     }
@@ -229,13 +229,11 @@ public final class WomensSeason {
      * earlier in the week in a fixture that waits has its later ones wait too. The career must have been
      * {@link #prepare}d.
      *
-     * @param waiting   the ids of the fixtures whose results aren't known yet
-     * @param cancelled asked before each day's play whether to give up
-     * @return the fixtures decided, in the order they're played, or none if cancelled
+     * @param waiting the ids of the fixtures whose results aren't known yet
+     * @return the fixtures decided, in the order they're played
      */
     static List<DecidedFixture> decideAhead(Career career, ClubDirectory repository, EventPlayer events,
-                                            ClubChoicesFor choices, Set<Long> waiting,
-                                            BooleanSupplier cancelled) {
+                                            ClubChoicesFor choices, Set<Long> waiting) {
         List<Fixture> fixtures = fixtures(career);
         if (fixtures.isEmpty()) {
             return List.of();
@@ -245,9 +243,6 @@ public final class WomensSeason {
         Set<Integer> unsettled = new HashSet<>();
         List<DecidedFixture> decided = new ArrayList<>();
         for (List<Fixture> day : days(career, fixtures)) {
-            if (cancelled.getAsBoolean()) {
-                return List.of();
-            }
             List<Fixture> todo = day.stream().filter(f -> !waiting.contains(f.id())
                     && f.entrants().stream().noneMatch(unsettled::contains)).toList();
             Map<Long, PlayedFixture> played = playing.play(todo, conditions);
@@ -397,6 +392,8 @@ public final class WomensSeason {
         Career view = view(career);
         Clubs clubs = new Clubs(repository, view);
         Map<Division, LeagueTable> tables = Tables.all(view, Category.WOMEN);
+        // Found before the season's results go below
+        Map<Division, Map<CompetitionFormat, Integer>> formatWinners = Tables.formatWinners(view, tables.keySet());
         Map<Integer, Club> sides = new HashMap<>();
         Map<Integer, Ground> grounds = new HashMap<>();
         for (int side : women.divisions().keySet()) {
@@ -419,7 +416,7 @@ public final class WomensSeason {
                 .filter(d -> d.season() > career.season()).toList(), CupState.start(), followed,
                 competition.nextFixtureId(), honours, competition.rivalries());
         Career ended = WomensMoney.prizes(career.withWomen(new Women(next, women.market(), women.outside())), tables,
-                movement.moves());
+                formatWinners, movement.moves());
         return honoured(ended, champions.values(), competition.cup().winner());
     }
 

@@ -4,25 +4,28 @@
     <title>Innings end · Subtle Tungsten</title>
     {{> partials/head}}
     <link href="/between.css" rel="stylesheet">
+    {{#forfeit}}<link href="/controls.css" rel="stylesheet">{{/forfeit}}
     <script src="/webjars/jquery/jquery.min.js"></script>
     <script src="/redirect.js"></script>
     <script src="/newMatch.js"></script>
+    {{#forfeit}}<script src="/forfeit.js" defer></script>{{/forfeit}}
 </head>
 <body>
 {{> partials/header}}
 <main class="container st-container">
     {{> partials/elsewhere}}
     {{> partials/saveWarning}}
-    <h1 class="h3 mb-3">Innings end{{#interval}} · {{title}}{{/interval}}</h1>
+    <h1 class="h3 mb-3">{{#latest}}{{#forfeited}}Innings forfeited{{/forfeited}}{{^forfeited}}Innings end{{/forfeited}}{{/latest}}{{#interval}} · {{title}}{{/interval}}</h1>
     <div class="card text-center mb-4">
         <div class="card-body p-4">
             {{#latest}}
             <div class="small text-body-secondary">{{battingTeamName}}</div>
             <div class="headline-score">{{latestScore}}</div>
-            <div class="small text-body-secondary mb-3">{{overs}} overs, R.P.O. {{runsPerOver}}</div>
+            {{^forfeited}}<div class="small text-body-secondary mb-3">{{overs}} overs, R.P.O. {{runsPerOver}}</div>{{/forfeited}}
             {{/latest}}
             {{#breakDetail}}<p id="breakDetail" class="text-body-secondary">{{breakDetail}}</p>{{/breakDetail}}
-            <p class="lead mb-4">{{summary}}</p>
+            <p class="lead {{#followOnReason}}mb-2{{/followOnReason}}{{^followOnReason}}mb-4{{/followOnReason}}">{{summary}}</p>
+            {{#followOnReason}}<p id="followOnReason" class="text-body-secondary mb-4">{{followOnReason}}</p>{{/followOnReason}}
             {{#target}}
             <dl class="row g-2 mb-4 target">
                 <div class="col"><dt class="label">Target</dt><dd class="h3 mb-0">{{runs}}</dd></div>
@@ -30,6 +33,18 @@
                 <div class="col"><dt class="label">Required R.P.O.</dt><dd class="h3 mb-0">{{runRate}}</dd></div>
             </dl>
             {{/target}}
+            {{#roller}}
+            <fieldset class="roller-choice text-start mx-auto mb-4">
+                <legend class="label">{{#followOnChoice}}Roller if you bat again{{/followOnChoice}}{{^followOnChoice}}Roller before your innings{{/followOnChoice}}</legend>
+                {{#options}}
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="roller" id="roller{{roller}}" value="{{roller}}"{{#chosen}} checked{{/chosen}}>
+                    <label class="form-check-label" for="roller{{roller}}">{{label}} <span class="small text-body-secondary d-block">{{effect}}</span></label>
+                </div>
+                {{/options}}
+                <p class="form-text mb-0">{{advice}}</p>
+            </fieldset>
+            {{/roller}}
             {{#followOnChoice}}
             <button id="enforceFollowOn" type="button" class="btn btn-primary btn-lg px-4" onclick="startInnings({{matchId}}, {{playerTeamId}}, {{oppositionTeamId}})">Enforce the follow-on</button>
             <button id="batAgain" type="button" class="btn btn-outline-primary btn-lg px-4" onclick="startInnings({{matchId}}, {{oppositionTeamId}}, {{playerTeamId}})">Bat again</button>
@@ -37,11 +52,28 @@
             {{^followOnChoice}}
             <button id="startInningsButton" type="button" class="btn btn-primary btn-lg px-4" onclick="startInnings({{matchId}}, {{nextBowlingTeamId}}, {{nextBattingTeamId}})">{{#interval}}{{resumeLabel}}{{/interval}}{{^interval}}Start the next innings{{/interval}}</button>
             {{/followOnChoice}}
+            {{#forfeit}}
+            <div class="mt-3"><button id="forfeit" type="button" class="btn btn-link btn-sm text-body-secondary">Forfeit your next innings</button></div>
+            {{/forfeit}}
         </div>
     </div>
     {{> partials/topPerformers}}
     <h2 class="h5 mb-3">Scorecards</h2>
     {{> partials/inningsSummary}}
 </main>
+{{#forfeit}}
+<dialog id="forfeitDialog" class="st-dialog" aria-labelledby="forfeitTitle" aria-describedby="forfeitDetail">
+    <form id="forfeitForm" action="/forfeitInnings" method="post" class="p-4">
+        <input type="hidden" name="matchId" value="{{matchId}}">
+        <h2 id="forfeitTitle" class="h4">Forfeit your next innings?</h2>
+        <p id="forfeitDetail" class="mb-3">Your side won't bat in it at all, and you can't change your mind. {{consequence}}</p>
+        <div class="d-flex justify-content-end gap-2">
+            {{! Focused first, so that pressing Enter by mistake doesn't give the innings away }}
+            <button id="forfeitCancel" type="button" class="btn btn-outline-secondary" autofocus>Keep the innings</button>
+            <button id="forfeitConfirm" type="submit" class="btn btn-primary">Forfeit</button>
+        </div>
+    </form>
+</dialog>
+{{/forfeit}}
 </body>
 </html>

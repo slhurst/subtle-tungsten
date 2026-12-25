@@ -86,12 +86,14 @@ public final class TargetChooser {
      * their stock ball at the stumps.
      * <p>
      * A bowler who has set the batter up over the over's earlier balls bowls the ball they were setting them up for
-     * instead (see {@link SetUps}).
+     * instead (see {@link SetUps}). Otherwise they may bowl one of their variations where the stock ball would have
+     * gone (see {@link VariationChooser}).
      */
     public static BowlingPlan choose(BowlingSituation situation) {
         BowlingPlan stock = stock(situation);
         SetUp.Kind setUp = SetUps.next(situation);
-        return setUp == SetUp.Kind.NONE ? stock : SetUps.plan(setUp, stock, situation);
+        return setUp == SetUp.Kind.NONE ? stock.withVariation(VariationChooser.choose(situation, stock))
+                : SetUps.plan(setUp, stock, situation);
     }
 
     /**
@@ -142,7 +144,8 @@ public final class TargetChooser {
             length = Length.FULL;
             line = Line.STUMPS;
         } else if (situation.ballAge() < AttributeBasedBallCalculator.NEW_BALL_OVERS
-                && situation.weather().sky() == Weather.Sky.OVERCAST) {
+                && (situation.weather().sky() == Weather.Sky.OVERCAST
+                || situation.weather().light().underLights())) {
             length = Length.FULL;
         }
         // Only the line, so that whatever length the ball calls for, it's the stumps they go for
@@ -210,7 +213,7 @@ public final class TargetChooser {
         if (legSide >= LEG_SIDE_FIELD) {
             return Packed.LEG;
         }
-        return Field.SIZE - legSide >= OFF_SIDE_FIELD ? Packed.OFF : Packed.NEITHER;
+        return field.positions().size() - legSide >= OFF_SIDE_FIELD ? Packed.OFF : Packed.NEITHER;
     }
 
     /**

@@ -1,11 +1,16 @@
 package org.merrihurst.subtletungsten.league.cricket;
 
+import org.merrihurst.subtletungsten.model.Stoppage;
+import org.merrihurst.subtletungsten.model.MatchWeather;
+import org.merrihurst.subtletungsten.engine.TimeOfYear;
+import org.merrihurst.subtletungsten.engine.ForfeitureRule;
 import org.merrihurst.career.event.PlayedFixture;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.Slow;
 import org.merrihurst.subtletungsten.engine.Groundkeeping;
 import org.merrihurst.subtletungsten.engine.Knocks;
 import org.merrihurst.subtletungsten.engine.RainForecast;
+import org.merrihurst.subtletungsten.engine.mind.RulebookCaptain;
 import org.merrihurst.career.squad.Temperament;
 import org.merrihurst.career.versus.Outcome;
 import org.merrihurst.career.versus.Sides;
@@ -32,6 +37,7 @@ import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.OptionalLong;
@@ -39,6 +45,7 @@ import java.util.Set;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.LongStream;
+import java.util.random.RandomGenerator;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -545,7 +552,7 @@ class FixtureSimulatorTest {
                 .map(s -> LeagueFixtures.setup(s.match().id(), CricketFormats.ONE_DAY, PitchType.BALANCED, 1))
                 .map(setup -> Map.entry(setup, simulator.simulate(setup)))
                 .filter(e -> e.getValue().match().weather().equals(simulator.reserveDayWeatherOf(
-                        MatchType.FIFTY_OVER, e.getKey().groundkeeping(), e.getKey().seed()))
+                        MatchType.FIFTY_OVER, e.getKey().groundkeeping(), e.getKey().time(), e.getKey().seed()))
                         && e.getValue().match().inningses().stream().anyMatch(i -> !i.getOvers().isEmpty()))
                 .map(Map.Entry::getValue)
                 .findFirst()
@@ -575,7 +582,7 @@ class FixtureSimulatorTest {
         Match replayed = simulator.simulate(cup).match();
 
         assertEquals(replayed.weather(),
-                simulator.reserveDayWeatherOf(MatchType.FIFTY_OVER, cup.groundkeeping(), cup.seed()));
+                simulator.reserveDayWeatherOf(MatchType.FIFTY_OVER, cup.groundkeeping(), cup.time(), cup.seed()));
         if (replayed.toss() != null) {
             assertEquals(replayed.toss().landed(), FixtureSimulator.reserveDayCoinOf(cup.seed()));
         }
@@ -607,5 +614,59 @@ class FixtureSimulatorTest {
                 dismissals.size());
         result.performances().forEach(p -> assertEquals(CricketFigures.of(p).wickets(),
                 dismissals.stream().filter(d -> d.bowlerId() == p.playerId()).count()));
+    }
+
+    @Test
+    void theCaptainDecidesWhetherAFixturesFollowOnIsEnforced() {
+        Set<Boolean> decided = new HashSet<>();
+        for (long id = 0; id < 200 && decided.size() < 2; id++) {
+            FixtureSetup setup = LeagueFixtures.setup(id, CricketFormats.FOUR_DAY, PitchType.BALANCED, 0);
+            Match match = simulator.simulate(setup).match();
+            while (match.inningses().size() > 3) {
+                match = match.beforeLatestInnings();
+            }
+            if (match.inningses().size() < 3 || !match.beforeLatestInnings().isFollowOnAvailable()) {
+                continue;
+            }
+            boolean enforced = match.getLatestInnings().getBattingTeam()
+                    .equals(match.inningses().get(1).getBattingTeam());
+            assertEquals(new RulebookCaptain().followOn(match.beforeLatestInnings()
+                    .withFitness(FixtureSimulator.fitnessOf(setup))).enforce(), enforced, "fixture " + id);
+            decided.add(enforced);
+        }
+        assertEquals(Set.of(true, false), decided, "some are enforced and some aren't");
+    }
+
+    /**
+     * Forfeits take a match that has lost most of its time, which hardly any does, so this one's rain always comes.
+     */
+    @Test
+    void aSideForfeitsOnlyWhereItCouldNotEnforceTheFollowOn() {
+        FixtureSimulator soaked = new FixtureSimulator(new RainForecast() {
+            @Override
+            public MatchWeather addTo(MatchWeather weather, MatchType type, TimeOfYear time, RandomGenerator random) {
+                return weather.withStoppages(List.of(new Stoppage(Stoppage.Cause.RAIN, 110, 130)));
+            }
+        });
+        int forfeited = 0;
+        int followOns = 0;
+        for (long id = 0; id < 400 && (forfeited == 0 || followOns == 0); id++) {
+            Match match = soaked.simulate(LeagueFixtures.setup(id, CricketFormats.FOUR_DAY, PitchType.BALANCED, 0))
+                    .match();
+            for (; !match.inningses().isEmpty(); match = match.beforeLatestInnings()) {
+                Match before = match.beforeLatestInnings();
+                Innings innings = match.getLatestInnings();
+                if (innings.isForfeited()) {
+                    forfeited++;
+                    assertFalse(before.isFollowOnAvailable(), "fixture " + id);
+                    assertTrue(ForfeitureRule.shouldForfeit(before, innings.getBattingTeam()), "fixture " + id);
+                    assertEquals(before.leadOf(innings.getBattingTeam()), match.leadOf(innings.getBattingTeam()));
+                } else if (before.isFollowOnAvailable()) {
+                    followOns++;
+                }
+            }
+        }
+        assertTrue(forfeited > 0, "some side forfeited");
+        assertTrue(followOns > 0, "some side could have enforced the follow-on");
     }
 }

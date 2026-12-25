@@ -7,6 +7,7 @@ import org.merrihurst.career.model.Division;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.SplittableRandom;
 import java.util.TreeMap;
 import java.util.random.RandomGenerator;
@@ -79,6 +80,45 @@ public final class Board {
         }).toList();
     }
 
+    /**
+     * A budget the board raised last season stands as the least it allows this season, since the wages it agreed to
+     * are still being paid: the manager who asked for them shouldn't find the board marking them down for it. It
+     * keeps no more of it than it would grant now, the fresh budget and half the bank balance (as {@link WageRequest}
+     * does), so a club that has spent its savings or fallen into debt doesn't go on paying wages it can't afford.
+     * Only a manager's request raises a budget, so a computer club's is always worked out afresh.
+     *
+     * @param last      the club's targets for the season just ended, if its board set any
+     * @param balance   what the club has in the bank now
+     * @param embargoed whether the club is barred from spending
+     */
+    public static SeasonTargets keepingRaise(SeasonTargets fresh, Optional<SeasonTargets> last, long balance,
+                                             boolean embargoed) {
+        if (embargoed) {
+            return fresh;
+        }
+        long affordable = fresh.wageBudget() + Math.max(0, balance) / WageRequest.BALANCE_DIVISOR;
+        return last.filter(t -> t.raisedIn() > 0)
+                .map(t -> Math.min(t.wageBudget(), affordable))
+                .filter(kept -> kept > fresh.wageBudget())
+                .map(kept -> new SeasonTargets(fresh.clubId(), fresh.targetFinish(), fresh.cupRound(), kept))
+                .orElse(fresh);
+    }
+
+    /**
+     * The user's board doesn't cut the wage budget of a club whose books are forecast to be in credit when the coming
+     * winter is over: a manager who has kept the club solvent shouldn't find they may pay less than last season. Any
+     * credit at all is enough, so the budget only rises while the books stay in credit, however its income falls; it
+     * comes down once the forecast does, as the wages the user agrees to are theirs to keep within it.
+     *
+     * @param last   the club's targets for the season just ended, if its board set any
+     * @param spring the balance the club's books forecast after the winter, with its wages as they are
+     */
+    public static SeasonTargets notCut(SeasonTargets fresh, Optional<SeasonTargets> last, long spring) {
+        return last.filter(t -> spring > 0 && t.wageBudget() > fresh.wageBudget())
+                .map(t -> new SeasonTargets(fresh.clubId(), fresh.targetFinish(), fresh.cupRound(), t.wageBudget()))
+                .orElse(fresh);
+    }
+
     private static int cupTarget(Division division, int finish, int clubs) {
         int further = finish <= clubs / 3 ? 2 : finish <= clubs * 2 / 3 ? 1 : 0;
         return entryRound(division) + further;
@@ -107,7 +147,22 @@ public final class Board {
         // a bigger budget doesn't empty the market, and higher still lets the richest clubs take the titles and bid fees up.
         // Savings are spent slowly, but debts are paid off faster
         long fromBalance = club.balance() / (club.balance() < 0 ? 2 : 4);
-        return Math.max(floor, club.expectedIncome() * 3 / 4 + fromBalance);
+        return Math.max(floor, fromIncome(club.expectedIncome()) + fromBalance);
+    }
+
+    private static long fromIncome(long income) {
+        return income * 3 / 4;
+    }
+
+    /**
+     * A board told of income it didn't know of when it set its budget, such as a sponsor the user signs after the
+     * targets are set, allows the wages it would have for it.
+     *
+     * @param annual what the club will take in a year besides what the board reckoned on
+     */
+    public static SeasonTargets withIncome(SeasonTargets targets, long annual) {
+        return new SeasonTargets(targets.clubId(), targets.targetFinish(), targets.cupRound(),
+                targets.wageBudget() + fromIncome(annual), targets.raisedIn());
     }
 
     /**

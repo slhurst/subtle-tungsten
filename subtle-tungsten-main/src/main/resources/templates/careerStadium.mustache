@@ -32,20 +32,16 @@
             <div class="card-body p-4">
                 <h2 class="h5 mb-3">Head groundsperson</h2>
                 {{#head}}
-                <dl class="row mb-3" id="groundsperson">
-                    <dt class="col-6 col-sm-3">Name</dt><dd class="col-6 col-sm-9">{{name}}, {{age}}</dd>
-                    <dt class="col-6 col-sm-3">Skill</dt><dd class="col-6 col-sm-9">{{skill}}</dd>
-                    <dt class="col-6 col-sm-3">Specialism</dt><dd class="col-6 col-sm-9">{{specialism}}</dd>
-                    <dt class="col-6 col-sm-3">Wage</dt><dd class="col-6 col-sm-9">{{wage}} a year until {{until}}</dd>
-                    <dt class="col-6 col-sm-3">Record</dt><dd class="col-6 col-sm-9">{{record}}</dd>
-                </dl>
-                <p class="text-body-secondary small">Hiring someone else lets {{name}} go with {{severance}} in severance, {{severanceShare}}% of the wages still to come.</p>
+                <p class="mb-1" id="groundsperson"><strong>{{name}}</strong>, {{age}} · Skill {{skill}} · Specialism: {{specialism}} · {{wage}} a year until {{until}}</p>
+                <p class="text-body-secondary small">Record: {{record}}. Hiring someone else lets {{name}} go with {{severance}} in severance, {{severanceShare}}% of the wages still to come.</p>
                 {{/head}}
                 {{^hasHead}}<p class="text-body-secondary small">The club has no head groundsperson.</p>{{/hasHead}}
                 {{> partials/pitchRequests}}
-                <h3 class="h6 mt-3">Free to hire</h3>
                 {{#embargoed}}<p class="text-danger">A club in administration can't take on staff.</p>{{/embargoed}}
-                <p class="text-body-secondary small">Staff can be hired in any week. A groundsperson turns down a wage below what their skill earns at your level.</p>
+                {{! The candidates are a long list that's wanted only when hiring, so it opens when asked for }}
+                <details class="st-more mt-3" id="hireGroundsperson">
+                <summary>Hire someone else</summary>
+                <p class="text-body-secondary small mt-2">Staff can be hired in any week. A groundsperson turns down a wage below what their skill earns at your level.</p>
                 <div class="table-responsive"><table class="table table-sm align-middle" id="groundspeople">
                     <thead><tr><th>Name</th><th class="text-end">Age</th><th class="text-end">Skill</th><th>Specialism</th><th>Record</th><th class="text-end">Wants</th><th>&nbsp;</th></tr></thead>
                     <tbody>{{#groundspeople}}<tr>
@@ -60,6 +56,7 @@
                         </form>{{/embargoed}}</td>
                     </tr>{{/groundspeople}}</tbody>
                 </table></div>
+                </details>
             </div>
         </section>
 

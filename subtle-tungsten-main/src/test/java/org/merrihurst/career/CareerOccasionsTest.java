@@ -25,6 +25,12 @@ import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.MomentSetting
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.MomentStand;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.StandState;
 import org.merrihurst.subtletungsten.engine.moment.Occasion;
+import org.merrihurst.subtletungsten.engine.moment.RecordReach;
+import org.merrihurst.subtletungsten.league.cricket.records.Bests;
+import org.merrihurst.career.model.Category;
+import org.merrihurst.subtletungsten.engine.moment.RecordBars;
+import org.merrihurst.subtletungsten.model.SuperOver;
+import org.merrihurst.subtletungsten.model.TieBreak;
 import org.merrihurst.subtletungsten.engine.moment.Stakes;
 import org.merrihurst.subtletungsten.league.cricket.CareerOccasions;
 import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
@@ -44,6 +50,7 @@ import org.merrihurst.subtletungsten.repository.CareerRepository;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Set;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalLong;
@@ -121,6 +128,27 @@ class CareerOccasionsTest {
     /** How many the placed stand seats, from its length and rows. */
     private static double seats(MomentGround ground, MomentStand stand) {
         return Math.toRadians(stand.toDeg() - stand.fromDeg()) * (ground.boundaryM() + 6) * 2 * stand.rows();
+    }
+
+    @Test
+    void aSuperOverIsPlayedWhereItsMatchWasForTheSameStakesButNoRecords() {
+        Played played = playFirst(weekOne);
+        careers.start(client, played.career());
+        Match match = played.match();
+        SuperOver.Side mine = new SuperOver.Side(match.playerTeam().id(), List.of(), Set.of(), Set.of(), Set.of());
+        SuperOver.Side theirs = new SuperOver.Side(match.opposingTeam().id(), List.of(), Set.of(), Set.of(), Set.of());
+        Match superOver = match.withId(MATCH_ID + 1).withTieBreak(new TieBreak(TieBreak.Rule.STANDS,
+                new SuperOver(MATCH_ID, 1, match.playerTeam().id(), List.of(mine, theirs))));
+
+        Occasion whole = occasions.of(client, match);
+        Occasion occasion = occasions.of(client, superOver);
+
+        assertEquals(whole.ground(), occasion.ground());
+        assertEquals(whole.player(), occasion.player());
+        assertEquals(whole.stakes(), occasion.stakes());
+        assertTrue(whole.reaches().size() > 1);
+        assertEquals(RecordBars.NONE, occasion.records());
+        assertEquals(List.of(), occasion.reaches());
     }
 
     @Test
@@ -493,5 +521,35 @@ class CareerOccasionsTest {
         store.unreadable = true;
         Match match = playFirst(weekOne).match();
         assertEquals(Occasion.plain(match), occasions.of(client, match));
+    }
+
+    @Test
+    void theRecordsAMatchCanBreakAreTheGamesItsCompetitionsAndEachClubs() {
+        Played played = playFirst(weekOne);
+        Fixture fixture = played.fixture();
+        Clubs clubs = new Clubs(Worlds.CLUBS, played.career());
+        int home = Sides.home(fixture);
+        String competition = fixture.division() == null ? Bests.CUP : fixture.division().name();
+        Bests.Performance big = new Bests.Performance(400, 0, 0, List.of(1), home, Sides.away(fixture),
+                fixture.season(), 1);
+        Career career = played.career().withExtension(Bests.EXTENSION, new Bests(List.of(
+                new Bests.Board(Bests.Key.competition(competition, Category.MEN, fixture.format(), Bests.Kind.SCORE),
+                        List.of(big)),
+                new Bests.Board(Bests.Key.club(home, Category.MEN, fixture.format(), Bests.Kind.SCORE),
+                        List.of(big)))));
+
+        Occasion occasion = occasions.of(career, played.match()).orElseThrow();
+
+        List<RecordReach> reaches = occasion.reaches();
+        assertEquals(List.of("the game's", competition.equals(Bests.CUP) ? "the "
+                        + career.sport().structure().cupName(Category.MEN) + "'s" : fixture.division().inSentence() + "'s",
+                clubs.club(home).name() + "'s", clubs.club(Sides.away(fixture)).name() + "'s"),
+                reaches.stream().map(RecordReach::whose).toList());
+        assertEquals(occasion.records(), reaches.getFirst().bars());
+        assertEquals(List.of(400, 400, 0), reaches.stream().skip(1).map(r -> r.bars().score()).toList());
+        boolean userAtHome = played.match().playerTeam().name().equals(clubs.club(home).name());
+        assertEquals(userAtHome ? RecordReach.Side.PLAYER : RecordReach.Side.OPPOSITION, reaches.get(2).side());
+        assertEquals(userAtHome ? RecordReach.Side.OPPOSITION : RecordReach.Side.PLAYER, reaches.get(3).side());
+        assertTrue(reaches.getFirst().byWicket() && !reaches.get(1).byWicket());
     }
 }

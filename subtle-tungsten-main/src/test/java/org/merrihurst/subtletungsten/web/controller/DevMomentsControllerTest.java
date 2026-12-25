@@ -54,7 +54,7 @@ class DevMomentsControllerTest {
     @Test
     void theDirectorScriptsAMadeUpBallOfEachOfItsKinds() {
         DevMomentsController controller = new DevMomentsController();
-        assertEquals(13, DevMomentBalls.names().size());
+        assertEquals(16, DevMomentBalls.names().size());
         for (String kind : DevMomentBalls.names()) {
             for (String bowler : List.of("FAST", "medium", "spin", "wrist")) {
                 for (String side : List.of("right", "left")) {

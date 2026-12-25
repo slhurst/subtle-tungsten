@@ -180,4 +180,16 @@ class UserCaptainTest {
     void needsAnAdviser() {
         assertThrows(NullPointerException.class, () -> new UserCaptain(null));
     }
+
+    @Test
+    void advisesOnTheFollowOnAsItsAdviserWould() {
+        for (int runs : new int[]{400, 600}) {
+            Match match = new Match(1, ImmutableList.of(
+                    innings(batting, bowling, MatchType.TEST).runs(runs).wickets(10).build(),
+                    innings(bowling, batting, MatchType.TEST).runs(200).wickets(10).build()), batting, bowling,
+                    MatchType.TEST);
+
+            assertEquals(new RulebookCaptain().followOn(match), new UserCaptain().followOn(match), runs + " runs");
+        }
+    }
 }

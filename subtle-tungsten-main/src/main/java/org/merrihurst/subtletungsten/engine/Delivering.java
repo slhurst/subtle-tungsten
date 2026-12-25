@@ -1,18 +1,19 @@
 package org.merrihurst.subtletungsten.engine;
 
-import org.merrihurst.subtletungsten.engine.ball.AttributeBasedBallCalculator;
 import org.merrihurst.subtletungsten.engine.ball.SetUp;
+import org.merrihurst.subtletungsten.engine.ball.Swing;
 import org.merrihurst.subtletungsten.model.PitchAttributes;
+import org.merrihurst.subtletungsten.model.PlayingLight;
 import org.merrihurst.subtletungsten.model.Weather;
 import org.merrihurst.subtletungsten.model.pitch.Bounce;
 import org.merrihurst.subtletungsten.model.pitch.Length;
 import org.merrihurst.subtletungsten.model.pitch.Line;
 import org.merrihurst.subtletungsten.model.pitch.PitchSpot;
 import org.merrihurst.subtletungsten.model.pitch.Trajectory;
+import org.merrihurst.subtletungsten.model.pitch.Variation;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
 import org.merrihurst.subtletungsten.model.players.BowlingArm;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
-import org.merrihurst.subtletungsten.model.players.BowlingStyle;
 import org.merrihurst.subtletungsten.model.players.Player;
 
 import java.util.Objects;
@@ -38,6 +39,9 @@ public final class Delivering implements TrajectoryModel {
     /** How far a new ball swings in cloudy weather for a bowler with all the movement there is. */
     static final double SWING_CM = 20;
 
+    /** How many times as far a pink ball swings under the lights as by day. */
+    static final double LIGHTS_SWING = 1.4;
+
     /** The typical movement off the seam for a bowler of 100 movement on a pitch of 100 seam movement. */
     static final double SEAM_CM = 15;
 
@@ -53,8 +57,27 @@ public final class Delivering implements TrajectoryModel {
     /** How much more a bowler wide of the crease spreads their line, as the angle is harder to bowl at. */
     static final double WIDE_LINE_SPREAD = 1.1;
 
-    /** How much of their usual turn a spinner gets on the one that goes straight on (see {@link SetUps}). */
+    /**
+     * How much of their usual turn a spinner gets on the one that goes straight on, whether the balls before it set it
+     * up (see {@link SetUps}) or it's their arm ball or top-spinner.
+     */
     static final double STRAIGHT_ON_TURN = 0.2;
+
+    /** How far a googly turns the wrong way, as a share of how far the bowler's stock ball turns. */
+    static final double GOOGLY_TURN = -0.85;
+
+    /** How much of a seamer's usual swing the slower ball and the cutter get, as neither is held along the seam. */
+    static final double SLOWER_BALL_SWING = 0.4;
+    static final double CUTTER_SWING = 0.5;
+
+    /** How far off the pitch a slower ball seams, as a share of the bowler's stock ball. */
+    static final double SLOWER_BALL_SEAM = 0.6;
+
+    /**
+     * How far off the pitch a cutter moves, as a share of the typical movement of the bowler's stock ball. It nearly
+     * always goes the way it's cut, where the stock ball goes either way.
+     */
+    static final double CUTTER_SEAM = 1.5;
 
     private final Supplier<RandomGenerator> random;
 
@@ -111,6 +134,9 @@ public final class Delivering implements TrajectoryModel {
         BattingHand hand = situation.batter().battingAttributes().hand();
         double onTheDay = bowler.form() - situation.fatigue();
         double movement = Math.clamp(bowling.movement() + onTheDay, 0, 100) / 100;
+        // A seamer's swing and seam are each their movement unless they have detail of their own
+        double swing = Math.clamp(bowling.swing() + onTheDay, 0, 100) / 100;
+        double seam = Math.clamp(bowling.seam() + onTheDay, 0, 100) / 100;
 
         // Length and line are independent, so each is hit with the square root of the chance of hitting both
         double z = quantile(Math.sqrt(hitChance(bowling.accuracy() + onTheDay)));
@@ -129,8 +155,8 @@ public final class Delivering implements TrajectoryModel {
         double bounceDraw = random.nextDouble();
 
         // The one that swings the other way is held with the seam the other way, so the bowler expects that too
-        double expectedSwing = expectedSwing(situation, movement)
-                * (plan.setUp() == SetUp.Kind.THE_OTHER_WAY ? -1 : 1);
+        double expectedSwing = expectedSwing(situation, swing)
+                * (plan.setUp() == SetUp.Kind.THE_OTHER_WAY ? -1 : 1) * swingOf(plan.variation());
         double swingSpread = Math.min(Math.abs(expectedSwing) / 2, lineSpread / 2);
         double swingVariation = swingDraw * swingSpread;
         double lineMiss = lineDraw * Math.sqrt(lineSpread * lineSpread - swingSpread * swingSpread);
@@ -143,11 +169,12 @@ public final class Delivering implements TrajectoryModel {
             int away = hand == BattingHand.LEFT ? 1 : -1;
             int direction = bowling.turnsAwayFrom(hand) ? away : -away;
             // Some balls turn more than others, and a few hardly at all or even go the other way
-            double turn = plan.setUp() == SetUp.Kind.STRAIGHT_ON ? STRAIGHT_ON_TURN : 1;
+            double turn = plan.setUp() == SetUp.Kind.STRAIGHT_ON ? STRAIGHT_ON_TURN : turnOf(plan.variation());
             deviation = direction * TURN_CM * turn * movement * surface.spin() / 100 * (1 + deviationDraw / 2);
         } else {
-            // A seamer can't tell which way the ball will go off the seam
-            deviation = SEAM_CM * movement * surface.seamMovement() / 100 * deviationDraw;
+            // A seamer can't tell which way the ball will go off the seam, unless they cut it
+            deviation = SEAM_CM * seam * surface.seamMovement() / 100
+                    * seamOf(plan.variation(), bowling.arm(), deviationDraw);
         }
 
         double uneven = UNEVEN_CHANCE * surface.unevenBounce() / 100;
@@ -159,31 +186,59 @@ public final class Delivering implements TrajectoryModel {
         return new Trajectory(plan.angle(), target, landed, expectedSwing + swingVariation, deviation, bounce);
     }
 
+    private static double swingOf(Variation.Kind variation) {
+        return switch (variation) {
+            case SLOWER_BALL -> SLOWER_BALL_SWING;
+            case CUTTER -> CUTTER_SWING;
+            case STOCK, GOOGLY, TOP_SPINNER, ARM_BALL -> 1;
+        };
+    }
+
+    private static double turnOf(Variation.Kind variation) {
+        return switch (variation) {
+            case GOOGLY -> GOOGLY_TURN;
+            case TOP_SPINNER, ARM_BALL -> STRAIGHT_ON_TURN;
+            case STOCK, SLOWER_BALL, CUTTER -> 1;
+        };
+    }
+
+    /**
+     * @param draw how far a stock ball would have gone, and which way, as a share of its typical movement
+     * @return the same for this ball. An off-cutter goes the way a finger spinner with the same arm turns it, which for
+     * a right-armer is to their right
+     */
+    private static double seamOf(Variation.Kind variation, BowlingArm arm, double draw) {
+        return switch (variation) {
+            case SLOWER_BALL -> SLOWER_BALL_SEAM * draw;
+            case CUTTER -> CUTTER_SEAM * (arm == BowlingArm.RIGHT ? 1 : -1) * (1 + draw / 2);
+            case STOCK, GOOGLY, TOP_SPINNER, ARM_BALL -> draw;
+        };
+    }
+
     /**
      * Only seamers swing the ball: a new one, or for the quickest an old one that reverses and so goes the other way.
-     * Right-armers swing it towards their left, away from a right-hander, and left-armers towards their right.
+     * Which way it goes, and how much of it is left in the ball, is {@link Swing}'s, and a breeze across the pitch
+     * helps it along or holds it up.
      */
-    private static double expectedSwing(BowlingSituation situation, double movement) {
+    private static double expectedSwing(BowlingSituation situation, double swing) {
         BowlingAttributes bowling = situation.bowler().bowlingAttributes();
         if (bowling.style().isSpin()) {
             return 0;
         }
         int age = situation.ballAge();
-        boolean reverses = (bowling.style() == BowlingStyle.FAST || bowling.style() == BowlingStyle.FAST_MEDIUM)
-                && age > AttributeBasedBallCalculator.REVERSE_SWING_FROM;
-        // Conventional swing fades more slowly than the calculator's help from the new ball, as an old ball still
-        // moves a little
-        double fromBall = reverses ? 0.5
-                : Math.max(0, 1 - (double) age / (2 * AttributeBasedBallCalculator.NEW_BALL_OVERS));
+        PlayingLight light = situation.weather().light();
+        double fromBall = Swing.inTheBall(bowling, age, light);
         Weather weather = situation.weather();
         double fromSky = switch (weather.sky()) {
             case CLEAR -> 0.5;
             case CLOUDY -> 1;
             case OVERCAST -> 1.5;
         };
-        int direction = (bowling.arm() == BowlingArm.RIGHT ? -1 : 1) * (reverses ? -1 : 1);
+        int direction = Swing.direction(bowling, age, light);
         // A ball wet from the dew is hard to keep shiny on one side
-        return direction * SWING_CM * movement * fromBall * fromSky * (weather.dew() ? 0.5 : 1);
+        double fromLight = light.underLights() ? LIGHTS_SWING : 1;
+        return direction * SWING_CM * swing * fromBall * fromSky * (weather.dew() ? 0.5 : 1) * fromLight
+                * situation.breeze().swing(bowling, age, light);
     }
 
     /**

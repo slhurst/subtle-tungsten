@@ -44,7 +44,7 @@
         <section class="card">
             <div class="card-body p-4">
                 <h2 class="h5 mb-3">Past winners</h2>
-                {{#winners}}<p class="mb-1">{{season}}: {{club}}</p>{{/winners}}
+                <div class="st-cols">{{#winners}}<p class="mb-1"><span class="text-body-secondary">{{season}}</span> {{club}}</p>{{/winners}}</div>
             </div>
         </section>
         {{/anyWinners}}

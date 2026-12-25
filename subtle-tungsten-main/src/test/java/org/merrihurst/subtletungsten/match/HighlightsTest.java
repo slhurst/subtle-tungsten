@@ -98,8 +98,9 @@ class HighlightsTest extends MatchFixture {
         assertEquals(1, wicket.innings());
         assertEquals(3, wicket.over());
         assertEquals(3, wicket.delivery());
-        assertEquals("1st innings", wicket.inningsName());
+        assertEquals("", wicket.inningsName(), "a side of a T20 bats once, so its innings needs no number");
         assertEquals("You", wicket.battingTeam());
+        assertEquals("You 12/1", wicket.where());
         assertEquals("Wicket", wicket.title());
         assertEquals("12/1", wicket.score());
         assertEquals(wicket.ball() + " " + wicket.bowler() + " to You1", wicket.matchup());
@@ -140,6 +141,80 @@ class HighlightsTest extends MatchFixture {
         assertEquals(List.of(), highlights.reel(client, id,
                 new HighlightChoice(MomentThreshold.BIG_MOMENTS, HighlightChoice.Kinds.ALL, 3)),
                 "a match has no moments in an innings it didn't have");
+    }
+
+    @Test
+    void theReelHasOnlyThePlayerChosen() {
+        long id = quietMatch(MomentThreshold.OFF).id();
+        Highlight wicket = highlights.reel(client, id, MomentThreshold.EVERY_WICKET_AND_SIX).get(2);
+        HighlightChoice bowler = new HighlightChoice(HighlightChoice.Size.EVERY_WICKET_AND_SIX,
+                HighlightChoice.Kinds.ALL, null, wicket.bowler(), HighlightChoice.Length.STANDARD);
+        List<Highlight> theirs = highlights.reel(client, id, bowler);
+        assertTrue(theirs.contains(wicket));
+        assertTrue(theirs.stream().allMatch(h -> h.bowler().equals(wicket.bowler())
+                || h.batter().equals(wicket.bowler())), "what they bowled, and what they faced in their own innings");
+        assertEquals(List.of("1:0.1 SIX", "1:2.3 WICKET"), told(highlights.reel(client, id,
+                new HighlightChoice(HighlightChoice.Size.EVERY_WICKET_AND_SIX, HighlightChoice.Kinds.ALL, null,
+                        "You1", HighlightChoice.Length.STANDARD))), "who hit the first six and was bowled");
+        assertEquals(List.of(), highlights.reel(client, id, new HighlightChoice(HighlightChoice.Size.BIG_MOMENTS,
+                HighlightChoice.Kinds.ALL, null, "Nobody", null)));
+    }
+
+    @Test
+    void theEndPageIsOfferedThePlayersWithMoments() {
+        long id = quietMatch(MomentThreshold.OFF).id();
+        Highlights.Offer offer = highlights.offer(client, id);
+        assertEquals(highlights.reel(client, id, HighlightChoice.DEFAULT), offer.reel());
+        assertEquals(List.of("You", "Them"), offer.sides().stream().map(Highlights.Side::team).toList());
+        List<String> yours = offer.sides().getFirst().players();
+        assertTrue(yours.contains("You1") && yours.indexOf("You1") < yours.indexOf("You2"),
+                "listed in the side's order");
+        Highlight wicket = highlights.reel(client, id, MomentThreshold.EVERY_WICKET_AND_SIX).get(2);
+        assertTrue(offer.sides().getLast().players().contains(wicket.bowler()), "who bowled the wicket");
+        assertTrue(offer.sides().getLast().players().stream().noneMatch(p -> p.startsWith("You")));
+    }
+
+    @Test
+    void theReelIsAsLongAsChosen() {
+        long id = busyMatch();
+        assertEquals(6, highlights.reel(client, id, new HighlightChoice(HighlightChoice.Size.EVERY_WICKET_AND_SIX,
+                HighlightChoice.Kinds.ALL, null, null, HighlightChoice.Length.SHORT)).size());
+        List<Highlight> longer = highlights.reel(client, id, new HighlightChoice(HighlightChoice.Size.EVERY_WICKET_AND_SIX,
+                HighlightChoice.Kinds.ALL, null, null, HighlightChoice.Length.LONG));
+        assertEquals(HighlightChoice.Length.LONG.most(), longer.size());
+        List<Highlight> biggest = highlights.reel(client, id, new HighlightChoice(HighlightChoice.Size.BIGGEST,
+                HighlightChoice.Kinds.ALL, null, null, HighlightChoice.Length.LONG));
+        assertTrue(biggest.size() >= Highlights.FEWEST && biggest.size() < longer.size());
+        assertTrue(biggest.stream().allMatch(h -> h.moment().weight() >= 85), "hundreds and the result, not fifties");
+    }
+
+    @Test
+    void theTurningPointsAreTheBallsThatSwungItAndTheResult() {
+        long id = quietMatch(MomentThreshold.OFF).id();
+        assertEquals(List.of("2:3.3 RESULT"), told(highlights.reel(client, id,
+                new HighlightChoice(MomentThreshold.BIG_MOMENTS, HighlightChoice.Kinds.TURNING_POINTS, null))),
+                "nothing swung a match this one-sided but the end of it");
+    }
+
+    @Test
+    void anInningsIsNamedAsTheSidesOwn() {
+        // A Test in which each side hits its first ball of each innings for six, and then loses a wicket every ball
+        int[] bowled = {0};
+        ballCalculator = d -> bowled[0]++ % 11 == 0 ? new BallResult(6, false, d.batter(), null)
+                : new BallResult(0, true, d.batter(), WicketType.BOWLED);
+        long id = newMatch(MatchType.TEST);
+        MatchPlayer.playOut(service, setup, client, id, MomentThreshold.OFF);
+        var match = service.match(client, id);
+        assertEquals(4, match.inningses().size());
+        String first = match.inningses().getFirst().getBattingTeam().name();
+        String second = match.inningses().get(1).getBattingTeam().name();
+        assertEquals(List.of(first + ", 1st innings", second + ", 1st innings", first + ", 2nd innings",
+                        second + ", 2nd innings"),
+                List.of(0, 1, 2, 3).stream().map(i -> Highlights.sideInnings(match, i)).toList());
+        List<Highlight> third = highlights.reel(client, id, new HighlightChoice(MomentThreshold.EVERY_WICKET_AND_SIX,
+                HighlightChoice.Kinds.ALL, 3));
+        assertTrue(!third.isEmpty() && third.stream().allMatch(h -> h.inningsName().equals("2nd innings")
+                && h.battingTeam().equals(first)), "the match's 3rd innings is the side's 2nd");
     }
 
     @Test
@@ -236,6 +311,7 @@ class HighlightsTest extends MatchFixture {
         assertEquals("no-ball, 1 run", Highlights.outcome(ball("1nb", false)));
         assertEquals("1 bye", Highlights.outcome(ball("1b", false)));
         assertEquals("4 leg byes", Highlights.outcome(ball("4lb", false)));
+        assertEquals("5 penalty runs", Highlights.outcome(ball("5p", false)));
         assertEquals("WICKET! Batter run out", Highlights.outcome(ball("W", true)));
         assertEquals("1 run, then WICKET! Batter run out", Highlights.outcome(ball("1W", true)));
     }

@@ -14,21 +14,21 @@
                 <h1 class="h3 mb-1">Achievements</h1>
                 <p class="text-body-secondary" id="earned">{{earned}} of {{total}} earned</p>
                 <h2 class="h6">Seasons</h2>
-                <ul class="list-group mb-3" id="seasonAchievements">
+                <ul class="list-unstyled st-tiles mb-4" id="seasonAchievements">
                     {{#seasons}}
-                    <li class="list-group-item{{#earned}} list-group-item-success{{/earned}}">
+                    <li class="st-tile{{#earned}} st-earned{{/earned}}">
                         <div class="fw-semibold">{{title}}{{#earned}} <span class="badge text-bg-success">Earned</span>{{/earned}}</div>
-                        <div>{{description}}</div>
+                        <div class="small text-body-secondary">{{description}}</div>
                         {{#earned}}<div class="small">{{when}}</div>{{/earned}}
                     </li>
                     {{/seasons}}
                 </ul>
                 <h2 class="h6">Matches</h2>
-                <ul class="list-group" id="matchAchievements">
+                <ul class="list-unstyled st-tiles mb-0" id="matchAchievements">
                     {{#matches}}
-                    <li class="list-group-item{{#earned}} list-group-item-success{{/earned}}">
+                    <li class="st-tile{{#earned}} st-earned{{/earned}}">
                         <div class="fw-semibold">{{title}}{{#earned}} <span class="badge text-bg-success">Earned</span>{{/earned}}</div>
-                        <div>{{description}}</div>
+                        <div class="small text-body-secondary">{{description}}</div>
                         {{#earned}}<div class="small">{{when}}</div>{{/earned}}
                     </li>
                     {{/matches}}

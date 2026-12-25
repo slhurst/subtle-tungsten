@@ -31,11 +31,19 @@ import org.merrihurst.subtletungsten.model.PitchAttributes;
 import org.merrihurst.subtletungsten.model.Reserves;
 import org.merrihurst.subtletungsten.model.Weather;
 import org.merrihurst.subtletungsten.model.WicketType;
+import org.merrihurst.subtletungsten.model.pitch.Angle;
+import org.merrihurst.subtletungsten.model.pitch.Bounce;
+import org.merrihurst.subtletungsten.model.pitch.PitchSpot;
+import org.merrihurst.subtletungsten.model.pitch.Trajectory;
+import org.merrihurst.subtletungsten.model.pitch.Variation;
+import org.merrihurst.subtletungsten.model.players.BattingPreference;
+import org.merrihurst.subtletungsten.model.players.BattingRole;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.players.Teams;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.InningsStatus;
+import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 import org.merrihurst.subtletungsten.model.scorekeeping.PartOver;
 import org.merrihurst.subtletungsten.model.players.Players;
 
@@ -362,6 +370,7 @@ class MatchMindsTest {
                 assertEquals(read.mind(player).fatigue(), followed.mind(player).fatigue(), who);
                 assertEquals(read.mind(player).intent(), followed.mind(player).intent(), who);
                 assertEquals(read.mind(player).bowlingRatingLost(), followed.mind(player).bowlingRatingLost(), who);
+                assertEquals(read.mind(player).bowledLately(), followed.mind(player).bowledLately(), who);
             }
         }
     }
@@ -530,6 +539,30 @@ class MatchMindsTest {
     }
 
     @Test
+    void aBowlerRemembersWhatTheyBowledLatelyWhetherFollowedOrNot() {
+        Workload workload = new Workload(ImmutableMap.of(), 0, 30);
+        MatchMinds.Following following = new MatchMinds.Following();
+        Innings innings = new Innings(bowling, batting, _ -> false, MatchType.TEST);
+        Player bowler = bowling.players().getLast();
+        PitchSpot spot = new PitchSpot(5, 0);
+        BallResult arm = new BallResult(0, false, batter(1), null).withNonStriker(batter(2))
+                .withTrajectory(new Trajectory(Angle.OVER_THE_WICKET, spot, spot, 0, 0, Bounce.TRUE,
+                        new Variation(Variation.Kind.ARM_BALL, false)));
+        BallResult unmodelled = new BallResult(0, false, batter(1), null).withNonStriker(batter(2));
+        innings.addOver(new Over(bowler, ImmutableList.of(arm, unmodelled, arm, unmodelled, unmodelled, unmodelled),
+                batter(2), batter(1)));
+        assertFollows(following, innings, null, workload);
+        PartOver current = new PartOver(bowler, ImmutableList.of(arm), batter(1), batter(2));
+        assertFollows(following, innings, current, workload);
+
+        MatchMinds minds = MatchMinds.of(innings, current, workload, battingCaptain, bowlingCaptain);
+        assertEquals(3, minds.mind(bowler).bowledLately().count(Variation.Kind.ARM_BALL));
+        assertEquals(RecentBalls.NONE, minds.mind(bowling.players().getFirst()).bowledLately());
+        minds.mind(bowler).observeBowled(arm);
+        assertEquals(4, minds.mind(bowler).bowledLately().count(Variation.Kind.ARM_BALL));
+    }
+
+    @Test
     void bowlersFeelTheirWorkload() {
         Innings innings = innings(batting, bowling, MatchType.TEST).overs(12).inProgress().build();
         Workload workload = Workload.NONE;
@@ -694,6 +727,54 @@ class MatchMindsTest {
 
             assertEquals(TargetChooser.choose(situation.withHistory(new Dismissals(3, 3))), plan);
             assertNotEquals(usual, plan);
+        }
+    }
+
+    @Test
+    void aBatterIsJudgedByWhereTheyCameInWhetherFollowedOrNot() {
+        // Everyone would rather open, so only the openers are in their place
+        Team openers = Teams.numbered("Bat", 1, "Bat", (i, b) -> b.bowling(40 + i).keeper(i == 1)
+                .prefers(BattingRole.OPENER, BattingPreference.MOST));
+        // Each wicket bowls the striker, and the next in the order comes in, so the first five bat in order
+        Innings innings = innings(openers, bowling, MatchType.TEST).runs(10).wickets(3).overs(5).inProgress()
+                .build();
+        for (MatchMinds.Following following : java.util.Arrays.asList(null, new MatchMinds.Following())) {
+            MatchMinds minds = MatchMinds.of(innings, null, Workload.NONE, battingCaptain, bowlingCaptain,
+                    OptionalLong.empty(), Map.of(), Map.of(), following);
+            for (int i = 0; i < openers.players().size(); i++) {
+                Player player = openers.players().get(i);
+                // Those yet to come in are judged where the next in will bat, which is sixth
+                int position = Math.min(i + 1, 6);
+                assertEquals(player.preference().ratingPoints(position), minds.mind(player).roleFit(),
+                        player.name());
+            }
+            assertEquals(BattingPreference.IN_ROLE_POINTS, minds.mind(openers.players().getFirst()).roleFit());
+            // Nobody bowling minds where they bat, and their own preferences wouldn't count while they bowl
+            bowling.players().forEach(p -> assertEquals(0, minds.mind(p).roleFit()));
+        }
+    }
+
+    @Test
+    void followingAnInningsFindsEachBattersPlaceAsReadingItDoes() {
+        Team mixed = Teams.numbered("Bat", 1, "Bat", (i, b) -> b.bowling(40 + i).keeper(i == 1)
+                .prefers(BattingRole.values()[i % 4], 9 * i));
+        Innings played = innings(mixed, bowling, MatchType.TEST).runs(30).wickets(6).overs(12).inProgress()
+                .build();
+        // Played over by over, as a simulator follows it
+        Innings sofar = new Innings(bowling, mixed, _ -> false, MatchType.TEST);
+        MatchMinds.Following following = new MatchMinds.Following();
+        for (int overs = 0; overs <= played.getOvers().size(); overs++) {
+            if (overs > 0) {
+                sofar.addOver(played.getOvers().get(overs - 1));
+            }
+            MatchMinds read = MatchMinds.of(sofar, null, Workload.NONE, battingCaptain, bowlingCaptain,
+                    OptionalLong.empty(), Map.of(), Map.of(), null);
+            MatchMinds followed = MatchMinds.of(sofar, null, Workload.NONE, battingCaptain, bowlingCaptain,
+                    OptionalLong.empty(), Map.of(), Map.of(), following);
+            for (Player player : mixed.players()) {
+                assertEquals(read.mind(player).roleFit(), followed.mind(player).roleFit(),
+                        player.name() + " after " + overs + " overs");
+            }
         }
     }
 }

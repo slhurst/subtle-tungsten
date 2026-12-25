@@ -4,6 +4,7 @@ import org.merrihurst.career.board.Board;
 import org.merrihurst.career.board.ClubOutlook;
 import org.merrihurst.career.board.JobMarket;
 import org.merrihurst.career.board.SeasonTargets;
+import org.merrihurst.career.commerce.FinanceDesk;
 import org.merrihurst.career.finance.ClubFinances;
 import org.merrihurst.career.finance.Concessions;
 import org.merrihurst.career.finance.FinanceEngine;
@@ -22,6 +23,8 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.OptionalLong;
 import java.util.TreeMap;
 
 /**
@@ -36,8 +39,10 @@ final class PreSeasonTargets implements PreSeasonStep {
     }
 
     /**
-     * The boards' targets, from where each club's wage bill ranks, and the market's wage budgets they set. This runs
-     * after the sponsors are signed, because their fees are part of what a club expects to take in.
+     * The boards' targets, from where each club's wage bill ranks, and the market's wage budgets they set, none below a
+     * budget the board raised last season ({@link Board#keepingRaise}), nor the user's below last season's while their
+     * books are forecast to be in credit after the winter ({@link Board#notCut}). This runs after the sponsors are signed,
+     * because their fees are part of what a club expects to take in.
      */
     @Override
     public Career apply(Career career, List<NewsItem> news) {
@@ -65,7 +70,33 @@ final class PreSeasonTargets implements PreSeasonStep {
         outlooks.sort(java.util.Comparator.comparingInt(ClubOutlook::clubId));
         List<SeasonTargets> targets = new ArrayList<>(Board.setTargets(outlooks, career.sport().squads()));
         targets.addAll(womensTargets(career, repository));
-        return career.withManagement(JobMarket.withTargets(career.management(), targets));
+        OptionalLong spring = spring(career);
+        List<SeasonTargets> kept = targets.stream().map(fresh -> kept(career, fresh, spring)).toList();
+        return career.withManagement(JobMarket.withTargets(career.management(), kept));
+    }
+
+    /**
+     * @return the balance the user's books forecast after the winter, as the finances page shows it, if they run a club
+     */
+    private static OptionalLong spring(Career career) {
+        return career.userBusiness().isPresent()
+                ? OptionalLong.of(FinanceDesk.spring(career, career.userBusiness().getAsInt())) : OptionalLong.empty();
+    }
+
+    /**
+     * @return a side's targets with what its board keeps of last season's budget
+     */
+    private static SeasonTargets kept(Career career, SeasonTargets fresh, OptionalLong spring) {
+        // A town club's women's side has no books of its own until the women's money is kept, nor any raise
+        ClubFinances finances = career.money().finances().get(ClubIds.clubOf(fresh.clubId()));
+        if (finances == null) {
+            return fresh;
+        }
+        Optional<SeasonTargets> last = career.management().targetsFor(fresh.clubId());
+        SeasonTargets set = Board.keepingRaise(fresh, last, finances.balance(), finances.embargoed());
+        boolean users = spring.isPresent() && (career.userClubs().contains(fresh.clubId())
+                || career.userBusiness().getAsInt() == fresh.clubId());
+        return users ? Board.notCut(set, last, spring.getAsLong()) : set;
     }
 
     /**

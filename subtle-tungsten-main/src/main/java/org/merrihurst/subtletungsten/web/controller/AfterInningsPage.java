@@ -4,6 +4,7 @@ import org.merrihurst.subtletungsten.league.cricket.records.PlayerOfTheMatch;
 import org.merrihurst.subtletungsten.match.TopPerformers;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchResult;
+import org.merrihurst.subtletungsten.model.SuperOvers;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Scorecard;
 
@@ -52,6 +53,33 @@ final class AfterInningsPage {
     }
 
     /**
+     * The user's choice to forfeit their side's next innings.
+     *
+     * @param consequence what it leaves both sides to do, for the user to confirm
+     */
+    record Forfeit(String consequence) {
+    }
+
+    /**
+     * @return what forfeiting would do, or {@code null} if the user's side can't
+     */
+    static Forfeit forfeit(Match match) {
+        Team side = match.playerTeam();
+        if (!match.canForfeit(side)) {
+            return null;
+        }
+        String other = match.opposingTeam().name();
+        int lead = match.leadOf(side);
+        if (match.inningses().size() == 2) {
+            return new Forfeit(other + " will need " + (lead + 1) + " to win, with at most "
+                    + match.maxOversForNextInnings() + " overs left in the match.");
+        }
+        return new Forfeit(-lead >= match.type().getFollowOnLead()
+                ? other + " will lead by " + -lead + ", and can make your side follow on."
+                : other + " will bat again at once, leading by " + -lead + ".");
+    }
+
+    /**
      * The headline of the page at the end of a match: how it ended, each side's scores and the match's best players.
      *
      * @param won whether the user's side won, if the match was won or lost rather than drawn or tied
@@ -72,10 +100,29 @@ final class AfterInningsPage {
             // Level isn't enough: the chasing side has to pass the other's total
             int runs = match.runsFor(defending) - match.runsFor(chasing) + 1;
             int overs = match.maxOversForNextInnings();
-            target = new Target(runs, overs, Scorecard.formatRunsPerOver(runs,
+            target = new Target(runs, overs, Scorecard.formatRunsPerOver(
+                    Math.max(0, runs - match.penaltiesOwedTo(chasing)),
                     overs * match.type().ballsPerOver(), match.type().ballsPerOver()));
         }
-        return new Break(latest, score(latest), performers(List.of(latest)), target);
+        return new Break(latest, score(latest, match.getLatestInnings().getWicketsToLose()), performers(List.of(latest)), target);
+    }
+
+    /**
+     * As {@link #result(Match, MatchResult, List)}, for a match that may have been settled by super overs.
+     */
+    static Result result(Match match, MatchResult result, List<Scorecard> scorecards, SuperOvers superOvers) {
+        Result played = result(match, result, scorecards);
+        if (match.isSuperOver()) {
+            // Nobody's figures in it count, so nobody is the player of it
+            return new Result(played.headline(), played.detail(), played.won(), played.teamScores(), null,
+                    played.performers());
+        }
+        if (superOvers.winner().isEmpty()) {
+            return played;
+        }
+        boolean won = superOvers.winner().get().equals(match.playerTeam());
+        return new Result(superOvers.summary(), won ? "Congratulations, your side won." : "Your side was beaten.", won,
+                played.teamScores(), played.playerOfMatch(), played.performers());
     }
 
     /**
@@ -98,7 +145,7 @@ final class AfterInningsPage {
                     teamScores, PlayerOfTheMatch.of(match, result).orElse(null), performers(scorecards));
         }
         if (result.isTie()) {
-            return new Result("It's a tie!", "The scores finished level.", null, teamScores, PlayerOfTheMatch.of(match, result).orElse(null), performers(scorecards));
+            return new Result(match.isSuperOver() ? "Super over tied" : "It's a tie!", "The scores finished level.", null, teamScores, PlayerOfTheMatch.of(match, result).orElse(null), performers(scorecards));
         }
         boolean won = result.winner().equals(match.playerTeam());
         // Only a win is cheered: an exclamation over the other side's margin read as if the user had won
@@ -110,18 +157,21 @@ final class AfterInningsPage {
 
     private static TeamScore teamScore(Team team, MatchResult result, List<Scorecard> scorecards) {
         String scores = scorecards.stream().filter(c -> c.battingTeamName().equals(team.name()))
-                .map(AfterInningsPage::score)
+                .map(card -> score(card, team.players().size() - 1))
                 .collect(Collectors.joining(" & "));
         // A side can win by an innings having batted once, but it has always batted
         return new TeamScore(team.name(), scores, team.equals(result.winner()));
     }
 
     /**
+     * @param wicketsToLose how many the side had: ten, or fewer if it was short of players
      * @return an innings' score as cricket writes it, without the wickets if the side was all out
      */
-    private static String score(Scorecard card) {
-        // Ten wickets end an innings, so there's no need to say so
-        String score = card.wickets() == 10 ? Integer.toString(card.runs()) : card.runs() + "/" + card.wickets();
+    private static String score(Scorecard card, int wicketsToLose) {
+        if (card.forfeited()) {
+            return "forfeited";
+        }
+        String score = card.wickets() == wicketsToLose ? Integer.toString(card.runs()) : card.runs() + "/" + card.wickets();
         return card.declared() ? score + " dec" : score;
     }
 

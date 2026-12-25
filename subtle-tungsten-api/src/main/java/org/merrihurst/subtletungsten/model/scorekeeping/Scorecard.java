@@ -65,15 +65,22 @@ public record Scorecard(String battingTeamName, String bowlingTeamName, int runs
         public static final Extras NONE = new Extras(0, "");
 
         public static Extras of(int byes, int legByes, int wides, int noBalls) {
+            return of(byes, legByes, wides, noBalls, 0);
+        }
+
+        /**
+         * @param penalties penalty runs, those the innings opened with included
+         */
+        public static Extras of(int byes, int legByes, int wides, int noBalls, int penalties) {
             List<String> parts = new ArrayList<>();
-            int[] runs = {byes, legByes, wides, noBalls};
-            String[] symbols = {"b", "lb", "w", "nb"};
+            int[] runs = {byes, legByes, wides, noBalls, penalties};
+            String[] symbols = {"b", "lb", "w", "nb", "p"};
             for (int i = 0; i < runs.length; i++) {
                 if (runs[i] > 0) {
                     parts.add(symbols[i] + " " + runs[i]);
                 }
             }
-            return new Extras(byes + legByes + wides + noBalls, String.join(", ", parts));
+            return new Extras(byes + legByes + wides + noBalls + penalties, String.join(", ", parts));
         }
     }
 
@@ -188,6 +195,7 @@ public record Scorecard(String battingTeamName, String bowlingTeamName, int runs
         // Each concussion replacement, by whom they replaced, as the side's openers are as it stands now
         Map<String, String> replaced = new HashMap<>();
         int totalBalls = 0;
+        int penalties = innings.getOpeningPenalties();
         for (Over over : overs) {
             int[] figures = bowling.computeIfAbsent(over.bowler().name(), k -> new int[4]);
             int overRuns = 0;
@@ -219,6 +227,7 @@ public record Scorecard(String battingTeamName, String bowlingTeamName, int runs
                 if (ball.extra() != null) {
                     extras.merge(ball.extra(), ball.extraRuns(), Integer::sum);
                 }
+                penalties += ball.penaltyRuns();
                 overRuns += ball.bowlerRuns();
                 if (ball.wicket()) {
                     String how = dismissal(ball, over.bowler(), innings.getBowlingTeam());
@@ -231,7 +240,8 @@ public record Scorecard(String battingTeamName, String bowlingTeamName, int runs
                 }
             }
             figures[2] += overRuns;
-            // A part-over can't be a maiden, but byes and leg-byes don't spoil one, as they aren't charged to the bowler
+            // A part-over can't be a maiden, but byes, leg-byes and penalty runs don't spoil one, as they
+            // aren't charged to the bowler
             if (overRuns == 0 && over.legalBalls() == ballsPerOver) figures[1]++;
         }
 
@@ -269,7 +279,7 @@ public record Scorecard(String battingTeamName, String bowlingTeamName, int runs
             batters.add(new Batter(name, dismissals.getOrDefault(name, ""), b[0], b[1], b[2], b[3]));
         }
         List<String> didNotBat = new ArrayList<>();
-        for (Player p : innings.getBattingTeam().players()) {
+        for (Player p : innings.getBatters()) {
             if (!batting.containsKey(p.name())) {
                 didNotBat.add(p.name());
             }
@@ -283,8 +293,15 @@ public record Scorecard(String battingTeamName, String bowlingTeamName, int runs
                 innings.getRuns(), innings.getWickets(), formatOvers(totalBalls, ballsPerOver),
                 formatRunsPerOver(innings.getRuns(), totalBalls, ballsPerOver), batters, didNotBat,
                 Extras.of(extras.getOrDefault(Extra.BYE, 0), extras.getOrDefault(Extra.LEG_BYE, 0),
-                        extras.getOrDefault(Extra.WIDE, 0), extras.getOrDefault(Extra.NO_BALL, 0)),
+                        extras.getOrDefault(Extra.WIDE, 0), extras.getOrDefault(Extra.NO_BALL, 0), penalties),
                 bowlers, innings.isDeclared(), "");
+    }
+
+    /**
+     * @return whether the side gave the innings up without batting, which is a declaration before a ball was bowled
+     */
+    public boolean forfeited() {
+        return declared && batters.isEmpty();
     }
 
     /**

@@ -1,10 +1,13 @@
 package org.merrihurst.subtletungsten.engine;
 
 import com.google.common.collect.ImmutableMap;
+import org.merrihurst.subtletungsten.engine.ball.Breeze;
 import org.merrihurst.subtletungsten.model.Interval;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.MatchWeather;
 import org.merrihurst.subtletungsten.model.Stoppage;
+import org.merrihurst.subtletungsten.model.pitch.End;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.BowlingStyle;
 import org.merrihurst.subtletungsten.model.players.Player;
@@ -27,7 +30,8 @@ import java.util.stream.Stream;
  *     <li>the day's workload, which only builds, and which is halved overnight, so a bowler who bowled a lot
  *     yesterday starts today a little tired</li>
  * </ul>
- * Quicker bowlers put more effort into each over, so tire sooner. Breaks only fall in a match split into days, where
+ * Quicker bowlers put more effort into each over, so tire sooner, and a seamer running into the wind puts in more
+ * than one with it behind them (see {@link Breeze#effort}). Breaks only fall in a match split into days, where
  * time lost to the weather rests everyone too.
  * <p>
  * This is what a captain sees of their bowlers, not anything hidden: everyone can count the overs. It holds what the
@@ -38,9 +42,18 @@ import java.util.stream.Stream;
  * @param startElapsed    how many overs of the match's time had gone when the innings started
  * @param oversPerSession how many overs each session lasts, or 0 if there are no breaks
  * @param stoppages       when the weather stops a match split into days; empty otherwise
+ * @param weather         the match's, for the wind on each day
  */
 public record Workload(ImmutableMap<Player, Tiredness> carried, int startElapsed, int oversPerSession,
-                       List<Stoppage> stoppages) {
+                       List<Stoppage> stoppages, MatchWeather weather) {
+
+    /**
+     * A workload in an innings played in a calm.
+     */
+    public Workload(ImmutableMap<Player, Tiredness> carried, int startElapsed, int oversPerSession,
+                    List<Stoppage> stoppages) {
+        this(carried, startElapsed, oversPerSession, stoppages, MatchWeather.NEUTRAL);
+    }
 
     /**
      * A workload in an innings the weather never stops.
@@ -157,7 +170,7 @@ public record Workload(ImmutableMap<Player, Tiredness> carried, int startElapsed
         Innings latest = match.getLatestInnings();
         if (latest == null) {
             Workload fresh = freshAtStartOf(match.type());
-            return new Workload(ImmutableMap.copyOf(atStart), 0, fresh.oversPerSession());
+            return new Workload(ImmutableMap.copyOf(atStart), 0, fresh.oversPerSession(), List.of(), match.weather());
         }
         Team fielding = latest.getBowlingTeam();
         Map<Player, Tiredness> state = new HashMap<>();
@@ -171,10 +184,13 @@ public record Workload(ImmutableMap<Player, Tiredness> carried, int startElapsed
             elapsed = restUntil(state, elapsed, match.oversElapsedBefore(i), oversPerSession);
             Innings innings = match.inningses().get(i);
             boolean bowling = innings.getBowlingTeam().equals(fielding);
+            int bowled = 0;
             for (Over over : innings.getOvers()) {
+                Breeze breeze = breeze(match.weather(), oversPerSession, elapsed, bowled++);
                 int after = ++elapsed;
                 Player bowler = bowling ? over.bowler() : null;
-                state.replaceAll((p, t) -> after(t, p.equals(bowler) ? effort(p) : 0, after, oversPerSession));
+                state.replaceAll((p, t) -> after(t, p.equals(bowler) ? inTheBreeze(p, effort(p), breeze) : 0, after,
+                        oversPerSession));
                 elapsed = restUntil(state, elapsed, Stoppage.playResumes(stoppages, elapsed), oversPerSession);
             }
         }
@@ -182,7 +198,7 @@ public record Workload(ImmutableMap<Player, Tiredness> carried, int startElapsed
         restUntil(state, elapsed, start, oversPerSession);
         // Fresh bowlers are left out, so that a side that hasn't bowled carries nothing
         state.values().removeIf(Tiredness.FRESH::equals);
-        return new Workload(ImmutableMap.copyOf(state), start, oversPerSession, stoppages);
+        return new Workload(ImmutableMap.copyOf(state), start, oversPerSession, stoppages, match.weather());
     }
 
     private static int restUntil(Map<Player, Tiredness> state, int from, int to, int oversPerSession) {
@@ -234,6 +250,22 @@ public record Workload(ImmutableMap<Player, Tiredness> carried, int startElapsed
     }
 
     /**
+     * @param effort what an over takes out of the bowler in a calm
+     */
+    private static double inTheBreeze(Player bowler, double effort, Breeze breeze) {
+        return breeze.none() ? effort : effort * breeze.effort(bowler.bowlingAttributes().style());
+    }
+
+    /**
+     * @param elapsed how much of the match's time had gone when the over began, in overs, which says the day
+     * @param over    the over's place in its innings, counting from 0, which says the end
+     * @return the wind as its bowler felt it
+     */
+    private static Breeze breeze(MatchWeather weather, int oversPerSession, int elapsed, int over) {
+        return Breeze.of(weather.windAfter(elapsed, oversPerSession * sessionsPerDay()), End.of(over).opposite());
+    }
+
+    /**
      * @return how much faster than usual the bowler tires: 1 when their stamina equals their overall rating, which
      * multiplies exactly and so leaves their tiredness as it was, down to a half {@link #STAMINA_POINTS} above it and
      * up to one and a half as far below
@@ -243,15 +275,18 @@ public record Workload(ImmutableMap<Player, Tiredness> carried, int startElapsed
     }
 
     /**
-     * @param overs the innings' overs so far
+     * @param overs the innings' overs so far, all of them from its first, as an over's place says which end it was from
      * @return how tired the bowler is before the next over of the innings
      */
     public Tiredness tiredness(Player bowler, List<Over> overs) {
         Tiredness tiredness = carried.getOrDefault(bowler, Tiredness.FRESH);
         double effort = effort(bowler);
         int elapsed = startElapsed;
+        int bowled = 0;
         for (Over over : overs) {
-            tiredness = after(tiredness, over.bowler().equals(bowler) ? effort : 0, ++elapsed, oversPerSession);
+            Breeze breeze = breeze(weather, oversPerSession, elapsed, bowled++);
+            tiredness = after(tiredness, over.bowler().equals(bowler) ? inTheBreeze(bowler, effort, breeze) : 0, ++elapsed,
+                    oversPerSession);
             int resumes = Stoppage.playResumes(stoppages, elapsed);
             while (elapsed < resumes) {
                 tiredness = after(tiredness, 0, ++elapsed, oversPerSession);
@@ -314,13 +349,15 @@ public record Workload(ImmutableMap<Player, Tiredness> carried, int startElapsed
             }
             for (int n = counted; n < overs.size(); n++) {
                 Over over = overs.get(n);
+                Breeze breeze = breeze(workload.weather, workload.oversPerSession, elapsed, n);
                 int after = ++elapsed;
                 int resumes = Stoppage.playResumes(workload.stoppages, after);
                 Integer bowling = places == null ? null : places.get(over.bowler());
                 for (int i = 0; i < players.length; i++) {
                     boolean bowled = places == null ? over.bowler().equals(players[i])
                             : bowling != null && bowling == i;
-                    Tiredness now = after(tiredness[i], bowled ? effort[i] : 0, after, workload.oversPerSession);
+                    Tiredness now = after(tiredness[i], bowled ? inTheBreeze(players[i], effort[i], breeze) : 0, after,
+                            workload.oversPerSession);
                     for (int rested = after; rested < resumes; ) {
                         now = after(now, 0, ++rested, workload.oversPerSession);
                     }

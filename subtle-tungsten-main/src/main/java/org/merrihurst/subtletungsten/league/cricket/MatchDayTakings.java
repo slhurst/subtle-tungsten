@@ -24,6 +24,8 @@ import org.merrihurst.career.model.FixtureResult;
 import org.merrihurst.career.versus.Sides;
 import org.merrihurst.career.world.ClubDirectory;
 import org.merrihurst.career.world.ClubIds;
+import org.merrihurst.subtletungsten.engine.Groundkeeping;
+import org.merrihurst.subtletungsten.engine.TimeOfYear;
 import org.merrihurst.subtletungsten.league.cricket.SeasonDays;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.MatchWeather;
@@ -193,7 +195,7 @@ public final class MatchDayTakings implements IncomeSource {
                 .withRivalry(clubs.rivalry(home, away))
                 .withDay(day, holiday)
                 .withDayOfMatch(d)
-                .withFloodlights(lit && matchDays.evening())
+                .withFloodlights(lit && matchDays.evening() || DayNightRounds.isDayNight(career, fixture))
                 .withWeather(Sky.valueOf(forecast.skyOn(d + 1).name()), washedOut ? 0.9 : rainShare(forecast, type, d), washedOut);
         return fixture.isCup() ? matchDay.asCupTie(neutral) : matchDay;
     }
@@ -227,12 +229,15 @@ public final class MatchDayTakings implements IncomeSource {
         boolean neutral = fixture.neutralVenue();
         long price = ticketPrice(career, clubs, fixture);
         boolean fourDay = CricketFormats.FOUR_DAY.equals(fixture.format());
-        int daysHeld = fourDay ? Math.max(1, result.daysPlayed()) : 1;
+        // Nobody comes to a match conceded before it began, or travels to it
+        boolean conceded = !ScoreSummary.of(result).conceded().isEmpty();
+        int daysHeld = conceded ? 0 : fourDay ? Math.max(1, result.daysPlayed()) : 1;
         boolean washedOut = result.daysPlayed() == 0;
         int capacity = capacity(clubs, fixture);
         // The weather the fixture is played in, which the forecast the public went on
         MatchType type = FixtureSetup.matchType(fixture.format());
-        MatchWeather forecast = simulator.weatherOf(type, FixtureSimulator.seedFor(career.seed(), fixture.id()));
+        MatchWeather forecast = simulator.weatherOf(type, Groundkeeping.STANDARD,
+                TimeOfYear.ofWeek(fixture.week()), FixtureSimulator.seedFor(career.seed(), fixture.id()));
         long gate = 0;
         double fillTotal = 0;
         long crowdTotal = 0;
@@ -259,7 +264,7 @@ public final class MatchDayTakings implements IncomeSource {
                     (int) Math.round((double) crowdTotal / daysHeld), capacity,
                     dayCrowds.size() > 1 ? dayCrowds : List.of()));
         }
-        int travel = fourDay ? daysHeld : 1;
+        int travel = fourDay || conceded ? daysHeld : 1;
         takings.computeIfAbsent(away, _ -> new Takings()).addTravel(travel);
         if (neutral) {
             takings.computeIfAbsent(home, _ -> new Takings()).addTravel(travel);

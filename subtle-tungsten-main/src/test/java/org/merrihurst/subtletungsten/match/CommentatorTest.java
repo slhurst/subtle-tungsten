@@ -1,5 +1,9 @@
 package org.merrihurst.subtletungsten.match;
 
+import org.merrihurst.subtletungsten.model.field.ShotKind;
+import org.merrihurst.subtletungsten.model.MatchWeather;
+import org.merrihurst.subtletungsten.model.Wind;
+import org.merrihurst.subtletungsten.model.RareCall;
 import org.merrihurst.subtletungsten.model.field.Position;
 import org.merrihurst.subtletungsten.model.field.FieldSetting;
 import org.merrihurst.subtletungsten.model.field.FieldPreset;
@@ -29,6 +33,7 @@ import org.merrihurst.subtletungsten.model.pitch.Angle;
 import org.merrihurst.subtletungsten.model.pitch.Bounce;
 import org.merrihurst.subtletungsten.model.pitch.PitchSpot;
 import org.merrihurst.subtletungsten.model.pitch.Trajectory;
+import org.merrihurst.subtletungsten.model.pitch.Variation;
 import org.merrihurst.subtletungsten.model.players.BattingAttributes;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
 import org.merrihurst.subtletungsten.model.players.BowlingArm;
@@ -257,6 +262,46 @@ class CommentatorTest {
         PitchSpot spot = new PitchSpot(fromStumpsM, 0);
         Trajectory trajectory = new Trajectory(Angle.OVER_THE_WICKET, spot, spot, 0, 0, bounce);
         return Commentator.commentary(match(1, innings), _ -> trajectory).getFirst().text();
+    }
+
+    private String off(Variation variation, double fromStumpsM, BallResult ball) {
+        PitchSpot spot = new PitchSpot(fromStumpsM, 0);
+        Innings innings = innings();
+        innings.setPartOver(new PartOver(anderson, ImmutableList.of(ball), amla, cook));
+        return Commentator.commentary(match(1, innings), _ -> new Trajectory(Angle.OVER_THE_WICKET, spot, spot, 0, 0,
+                Bounce.TRUE, variation)).getFirst().text();
+    }
+
+    @Test
+    void aVariationIsNamedAndSoIsWhetherItWasPickedWhenItShows() {
+        String start = "Anderson to Amla, ";
+        Variation missed = new Variation(Variation.Kind.SLOWER_BALL, false);
+        Variation seen = new Variation(Variation.Kind.SLOWER_BALL, true);
+
+        assertTrue(off(missed, 7, runs(0)).startsWith(start + "a slower ball and not picked, no run"));
+        assertTrue(off(missed, 1, runs(0)).startsWith(start + "a slower ball and not picked, a yorker, no run"));
+        assertTrue(off(missed, 7, runs(1)).startsWith(start + "a slower ball, 1 run"));
+        assertTrue(off(seen, 7, runs(0)).startsWith(start + "a slower ball, no run"));
+        assertTrue(off(seen, 7, runs(6)).startsWith(start + "a slower ball, picked early, SIX"));
+        assertTrue(off(missed, 7, extra(Extra.WIDE, 1)).startsWith(start + "a slower ball, wide"));
+        assertTrue(off(new Variation(Variation.Kind.GOOGLY, true), 7, runs(1)).startsWith(start + "the googly, 1 run"));
+    }
+
+    @Test
+    void aRareCallOnAVariationDoesNotPassForHowItWasPlayed() {
+        String start = "Anderson to Amla, a slower ball";
+        Variation missed = new Variation(Variation.Kind.SLOWER_BALL, false);
+        Variation seen = new Variation(Variation.Kind.SLOWER_BALL, true);
+
+        String helmet = off(seen, 7, runs(0).withRareCall(RareCall.HELMET_STRUCK));
+        assertTrue(helmet.startsWith(start + ", "), helmet);
+        assertFalse(helmet.contains("picked early"), "the five are penalty runs, not a big hit: " + helmet);
+        String beaten = off(missed, 7, runs(0).withRareCall(RareCall.HELMET_STRUCK));
+        assertTrue(beaten.startsWith(start + " and not picked, "), beaten);
+        String ranShort = off(missed, 7, runs(0).withRareCall(RareCall.DELIBERATE_SHORT_RUN));
+        assertTrue(ranShort.startsWith(start + ", "), "they ran, so weren't beaten: " + ranShort);
+        String shortRun = off(missed, 7, runs(2).withRareCall(RareCall.SHORT_RUN));
+        assertTrue(shortRun.startsWith(start + ", 1 run"), shortRun);
     }
 
     @Test
@@ -650,5 +695,130 @@ class CommentatorTest {
                 lines.get(2).text());
         assertTrue(lines.get(3).text().endsWith(
                 "3 runs, de Kock shies at the stumps and misses, and they take an overthrow"), lines.get(3).text());
+    }
+
+    @Test
+    void aReverseSweepStraightToAFielderIsNotDefended() {
+        BallResult toPoint = runs(0).withShot(new Shot(85, 25, false, Position.POINT, ShotKind.REVERSE_SWEEP));
+        commentaryOn(toPoint, toPoint, toPoint, toPoint, toPoint).forEach(line -> {
+            assertTrue(line.text().contains("reverse sweep, no run, "), line.text());
+            assertTrue(line.text().contains("point"), line.text());
+            assertFalse(line.text().contains("defended") || line.text().contains("played to"), line.text());
+        });
+    }
+
+    @Test
+    void anUnorthodoxShotIsNamedBeforeWhatCameOfIt() {
+        List<CommentaryLine> lines = commentaryOn(
+                runs(4).withShot(new Shot(-140, 100, true, null, ShotKind.RAMP)),
+                runs(6).withShot(new Shot(80, 115, true, null, ShotKind.SWITCH_HIT)),
+                runs(0).withShot(Shot.NOWHERE.with(ShotKind.REVERSE_SWEEP)),
+                runs(4).withShot(new Shot(-140, 100, true, null)),
+                out(WicketType.BOWLED, null).withShot(Shot.NOWHERE.with(ShotKind.RAMP)));
+        String all = lines.stream().map(CommentaryLine::text).collect(Collectors.joining("\n"));
+        assertEquals(1, all.split("scoop", -1).length - 1, all);
+        assertEquals(1, all.split("switch hit", -1).length - 1, all);
+        assertEquals(1, all.split("reverse sweep", -1).length - 1, all);
+        assertEquals(1, all.split("the ramp,", -1).length - 1, all);
+        assertFalse(all.contains("defended"), all);
+    }
+
+    private String inWind(Wind wind, BallResult ball) {
+        Innings innings = innings();
+        innings.setPartOver(new PartOver(anderson, ImmutableList.of(ball), amla, cook));
+        return Commentator.commentary(new Match(1, ImmutableList.of(innings), england, africa, MatchType.TEST, null,
+                MatchWeather.NEUTRAL.withWinds(List.of(wind)))).getFirst().text();
+    }
+
+    @Test
+    void theWindIsMentionedWhenItMatters() {
+        // The first over is bowled towards end B, where a right-hander's leg side is towards bearing 90
+        BallResult six = new BallResult(6, false, amla, null).withNonStriker(cook).withShot(new Shot(-90, 100, true, null));
+        assertTrue(inWind(new Wind(16, 90), six).contains("SIX over square leg, with the wind behind it, "));
+        assertTrue(inWind(new Wind(16, 270), six).contains("SIX over square leg, into the wind, "));
+        assertFalse(inWind(new Wind(16, 0), six).contains("wind"), "across the shot");
+        assertFalse(inWind(new Wind(6, 90), six).contains("wind"), "too light to notice");
+
+        BallResult caught = out(WicketType.CAUGHT, rabada).withShot(new Shot(-90, 90, true, Position.DEEP_SQUARE_LEG));
+        assertTrue(inWind(new Wind(16, 270), caught).contains(", held up in the wind, "),
+                inWind(new Wind(16, 270), caught));
+        assertFalse(inWind(new Wind(16, 90), caught).contains("wind"));
+    }
+
+    @Test
+    void theUmpiresRareCallsAreExplained() {
+        assertCalled("Anderson to Amla, 1 run, they run 2 but one of them is short",
+                "Short run signalled: 1 scored, not 2", runs(2).withRareCall(RareCall.SHORT_RUN));
+        assertCalled("Anderson to Amla, beats everyone, and hits the helmet", "Five penalty runs to England",
+                runs(0).withRareCall(RareCall.HELMET_STRUCK));
+        assertCalled("Anderson to Amla, no run, but a fielder has run on the pitch", "Five penalty runs to England",
+                runs(0).withRareCall(RareCall.FIELDER_ON_PITCH));
+        assertCalled("Anderson to Amla, no run, they come back for another, but",
+                "Five penalty runs to Africa, to start their innings with",
+                runs(2).withRareCall(RareCall.DELIBERATE_SHORT_RUN));
+        assertCalled("Anderson to Amla, no run, but Amla has run down the pitch",
+                "Five penalty runs to Africa, to start their innings with",
+                runs(0).withRareCall(RareCall.BATTER_ON_PITCH));
+    }
+
+    private void assertCalled(String text, String callout, BallResult ball) {
+        CommentaryLine line = commentaryOn(ball).getFirst();
+        assertStarts(text, line);
+        assertEquals(List.of(callout), callouts(line, Kind.UMPIRE));
+    }
+
+    /**
+     * @return what's called out on the first ball of the third innings, {@code england} having batted first
+     */
+    private List<CommentaryLine.Callout> thirdInningsStarts(int englandRuns, Team batting) {
+        Team other = batting.equals(england) ? africa : england;
+        Player striker = batting.players().get(0);
+        Innings third = new Innings(other, batting, _ -> false, MatchType.TEST);
+        third.setPartOver(new PartOver(other.players().get(0), ImmutableList.of(
+                new BallResult(0, false, striker, null).withNonStriker(batting.players().get(1))), striker,
+                batting.players().get(1)));
+        Match match = new Match(1, ImmutableList.of(
+                InningsFixtures.innings(england, africa, MatchType.TEST).runs(englandRuns).wickets(10).build(),
+                InningsFixtures.innings(africa, england, MatchType.TEST).runs(200).wickets(10).build(), third),
+                england, africa, MatchType.TEST);
+        return Commentator.commentary(match).getFirst().callouts();
+    }
+
+    @Test
+    void theThirdInningsStartsWithWhatCameOfTheFollowOn() {
+        assertEquals(List.of(new CommentaryLine.Callout(CommentaryLine.Kind.FOLLOW_ON,
+                "England bat again rather than enforce the follow-on, leading by 220")), thirdInningsStarts(420, england));
+        assertEquals(List.of(new CommentaryLine.Callout(CommentaryLine.Kind.FOLLOW_ON,
+                "Africa follow on, 220 behind")), thirdInningsStarts(420, africa));
+        assertEquals(List.of(), thirdInningsStarts(399, england), "it was never on");
+    }
+
+    @Test
+    void anUnorthodoxShotAtAVariationSaysBoth() {
+        Variation missed = new Variation(Variation.Kind.GOOGLY, false);
+        Variation seen = new Variation(Variation.Kind.GOOGLY, true);
+        Shot past = Shot.NOWHERE.with(ShotKind.REVERSE_SWEEP);
+        Shot four = new Shot(140, 100, false, null, ShotKind.REVERSE_SWEEP);
+
+        assertMatches("Anderson to Amla, the googly and not picked, [a-z ]+ the reverse sweep, no run, .*",
+                off(missed, 7, runs(0).withShot(past)));
+        assertMatches("Anderson to Amla, the googly and not picked, [a-z ]+ the reverse sweep, OUT, bowled, .*",
+                off(missed, 7, out(WicketType.BOWLED, null).withShot(past)));
+        assertMatches("Anderson to Amla, the googly, picked early, [a-z ]+ the reverse sweep, FOUR .*",
+                off(seen, 7, runs(4).withShot(four)));
+    }
+
+    @Test
+    void aRareCallOnAnUnorthodoxShotSaysBoth() {
+        assertMatches("Anderson to Amla, [a-z ]+ the reverse sweep, it beats everyone, and hits the helmet .*",
+                commentaryOn(runs(0).withShot(Shot.NOWHERE.with(ShotKind.REVERSE_SWEEP))
+                        .withRareCall(RareCall.HELMET_STRUCK)).getFirst().text());
+        assertMatches("Anderson to Amla, [a-z ]+ the scoop, 1 run, they run 2 but one of them is short.*",
+                commentaryOn(runs(2).withShot(new Shot(-140, 70, true, null, ShotKind.RAMP))
+                        .withRareCall(RareCall.SHORT_RUN)).getFirst().text());
+    }
+
+    private static void assertMatches(String pattern, String text) {
+        assertTrue(text.matches(pattern), text);
     }
 }

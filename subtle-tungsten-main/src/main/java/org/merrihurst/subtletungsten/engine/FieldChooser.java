@@ -2,15 +2,18 @@ package org.merrihurst.subtletungsten.engine;
 
 import org.merrihurst.subtletungsten.engine.ball.AttributeBasedBallCalculator;
 import org.merrihurst.subtletungsten.engine.ball.GroundEffect;
+import org.merrihurst.subtletungsten.engine.ball.WindOdds;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.InningsPhase;
 import org.merrihurst.subtletungsten.model.MatchType;
+import org.merrihurst.subtletungsten.model.Wind;
 import org.merrihurst.subtletungsten.model.field.Depth;
 import org.merrihurst.subtletungsten.model.field.Field;
 import org.merrihurst.subtletungsten.model.field.FieldPreset;
 import org.merrihurst.subtletungsten.model.field.FieldRestrictions;
 import org.merrihurst.subtletungsten.model.field.FieldSetting;
 import org.merrihurst.subtletungsten.model.field.Position;
+import org.merrihurst.subtletungsten.model.field.Zone;
 import org.merrihurst.subtletungsten.model.pitch.End;
 import org.merrihurst.subtletungsten.model.pitch.WideLines;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
@@ -23,7 +26,11 @@ import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 import org.merrihurst.subtletungsten.model.scorekeeping.PartOver;
 
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.Comparator;
+import java.util.EnumMap;
+import java.util.Map;
+import java.util.Optional;
 
 /**
  * The rulebook for which field to set. It draws no random numbers and works only from what it's given, so it answers
@@ -50,7 +57,10 @@ public final class FieldChooser {
     /** A chase in a multi-day match with this few runs left makes every run count. */
     static final int RUNS_TO_DEFEND = 50;
 
-    /** Late in a multi-day match, a side still needing this many isn't going to get them, so only wickets matter. */
+    /**
+     * Late in a multi-day match, a side still needing this many isn't going to get them, so only wickets matter, unless
+     * its batters are still going for them.
+     */
     static final int OUT_OF_REACH = 150;
 
     /** How far through a multi-day match, from 0 to 1, a chase is late. */
@@ -58,6 +68,15 @@ public final class FieldChooser {
 
     /** How much shorter the rope must be on the other side before a deep fielder is moved across to it. */
     static final double SHORT_SIDE_MARGIN_M = 2;
+
+    /**
+     * As {@link #SHORT_SIDE_MARGIN_M}, on a day with a wind, whose carry counts as the rope being nearer or further. It
+     * takes more than a breath to move a fielder: about 6 mph straight across on a round ground.
+     */
+    static final double WINDY_MARGIN_M = 4;
+
+    /** Each deep position's {@link #mirror}, worked out once, as a captain asks for each before every over. */
+    private static final Map<Position, Position> MIRRORS = mirrors();
 
     private FieldChooser() {
     }
@@ -69,7 +88,8 @@ public final class FieldChooser {
      * own fields; a new batter is attacked, except in a T20; so is any batter facing a seamer with a new ball in a
      * multi-day match; a batter weak to the short ball gets a trap from a quick bowler; a batter who isn't yet set is
      * attacked by a spinner into the rough; a set batter is defended against. Failing all of those, or if the choice
-     * doesn't suit, the field is the standard one.
+     * doesn't suit, the field is the standard one. Whichever it is, a fielder may be moved to guard against a ramp or a
+     * reverse sweep a batter has been playing.
      * <p>
      * The traps and catchers come after the new batter and the new ball, and the rough is only attacked before the
      * batter is set, so that the computer's fields take wickets about as fast as standard fields do: each catcher is
@@ -80,18 +100,19 @@ public final class FieldChooser {
      * @param ballAge how many overs old the ball is
      */
     public static FieldSetting choose(Innings innings, PartOver current, MatchStage stage, int ballAge) {
-        return set(preference(innings, current, stage, ballAge), innings, current, stage);
+        return set(preference(innings, current, stage, ballAge), innings, current, stage, true);
     }
 
     /**
-     * @return the standard field, set as {@link #choose} would set it: what a captain who misses the call sets, as
-     * they don't see what the situation asks for
+     * @return the standard field, set as {@link #choose} would set it but guarding against nobody in particular: what a
+     * captain who misses the call sets, as they don't see what the situation asks for
      */
     public static FieldSetting standard(Innings innings, PartOver current, MatchStage stage) {
-        return set(FieldPreset.STANDARD, innings, current, stage);
+        return set(FieldPreset.STANDARD, innings, current, stage, false);
     }
 
-    private static FieldSetting set(FieldPreset preferred, Innings innings, PartOver current, MatchStage stage) {
+    private static FieldSetting set(FieldPreset preferred, Innings innings, PartOver current, MatchStage stage,
+                                    boolean guarding) {
         InningsPhase phase = innings.phase();
         BowlingAttributes bowling = current.bowler().bowlingAttributes();
         FieldPreset preset = preferred;
@@ -100,9 +121,35 @@ public final class FieldChooser {
         }
         // Overs alternate ends, and balls are hit from the end they're bowled towards
         GroundEffect ground = new GroundEffect(stage.boundary(), End.of(innings.getOvers().size()).opposite());
-        Field field = towardsTheShortSide(preset.field(phase, bowling.style()), ground,
-                current.striker().battingAttributes().hand(), innings.getMatchType(), phase);
+        // A side saving the single has everybody where they're wanted already
+        UnorthodoxThreat threat = guarding && preferred != FieldPreset.SAVE_THE_SINGLE ? threat(innings, current) : null;
+        Field field = preset.field(phase, bowling.style()).thinnedTo(innings.getBowlingTeam().fielders());
+        if (threat != null) {
+            field = threat.guard(field, innings.getMatchType(), phase);
+        }
+        field = towardsTheShortSide(field, ground, stage.weather().wind(),
+                current.striker().battingAttributes().hand(), innings.getMatchType(), phase,
+                threat == null ? null : threat.zone());
         return new FieldSetting(field, preset);
+    }
+
+    /**
+     * @return the place a batter at the crease has been sending unorthodox shots to in a limited-overs match, or
+     * {@code null} if neither has: the striker first, as they face the next ball. In a multi-day match the catchers are
+     * worth more than a fielder there
+     */
+    private static UnorthodoxThreat threat(Innings innings, PartOver current) {
+        if (innings.getMatchType().isMultiDay()) {
+            return null;
+        }
+        for (Player batter : Arrays.asList(current.striker(), current.nonStriker())) {
+            Optional<UnorthodoxThreat> threat = batter == null ? Optional.empty()
+                    : UnorthodoxThreat.of(innings, current, batter);
+            if (threat.isPresent()) {
+                return threat.get();
+            }
+        }
+        return null;
     }
 
     /**
@@ -115,21 +162,34 @@ public final class FieldChooser {
      */
     static Field towardsTheShortSide(Field field, GroundEffect ground, BattingHand hand, MatchType type,
                                      InningsPhase phase) {
-        if (ground.boundary().circular()) {
+        return towardsTheShortSide(field, ground, Wind.CALM, hand, type, phase, null);
+    }
+
+    /**
+     * As {@link #towardsTheShortSide(Field, GroundEffect, BattingHand, MatchType, InningsPhase)}, in a wind, which makes
+     * the side it blows towards the short one, as shots carry further that way (see {@link WindOdds#carryM}).
+     *
+     * @param guarded a zone whose deep fielder stays, as a batter has been sending unorthodox shots there, or
+     *                {@code null} if there's none
+     */
+    static Field towardsTheShortSide(Field field, GroundEffect ground, Wind wind, BattingHand hand, MatchType type,
+                                     InningsPhase phase, Zone guarded) {
+        if (ground.boundary().circular() && wind.calm()) {
             return field;
         }
         Position from = null;
         Position to = null;
-        double most = SHORT_SIDE_MARGIN_M;
+        double most = wind.calm() ? SHORT_SIDE_MARGIN_M : WINDY_MARGIN_M;
         for (Position deep : field.positions()) {
-            if (deep.depth() != Depth.DEEP) {
+            if (deep.depth() != Depth.DEEP || deep.zone() == guarded) {
                 continue;
             }
-            Position mirror = mirror(deep);
-            boolean covered = field.positions().stream()
-                    .anyMatch(p -> p.depth() == Depth.DEEP && p.zone() == mirror.zone());
-            double gain = distanceM(ground, deep, hand) - distanceM(ground, mirror, hand);
-            if (!covered && gain > most
+            Position mirror = MIRRORS.get(deep);
+            if (field.count(mirror.zone(), Depth.DEEP) > 0) {
+                continue;
+            }
+            double gain = distanceM(ground, wind, deep, hand) - distanceM(ground, wind, mirror, hand);
+            if (gain > most
                     && FieldRestrictions.check(field.move(deep, mirror), type, phase).isEmpty()) {
                 from = deep;
                 to = mirror;
@@ -137,6 +197,16 @@ public final class FieldChooser {
             }
         }
         return from == null ? field : field.move(from, to);
+    }
+
+    private static Map<Position, Position> mirrors() {
+        Map<Position, Position> mirrors = new EnumMap<>(Position.class);
+        for (Position position : Position.values()) {
+            if (position.depth() == Depth.DEEP) {
+                mirrors.put(position, mirror(position));
+            }
+        }
+        return Collections.unmodifiableMap(mirrors);
     }
 
     /**
@@ -149,8 +219,12 @@ public final class FieldChooser {
                 .orElseThrow();
     }
 
-    private static double distanceM(GroundEffect ground, Position position, BattingHand hand) {
-        return ground.boundary().distanceTowards(ground.bearing(position.angle(), hand));
+    /**
+     * @return how far a hit that way has to be to clear the rope, in the metres it would take in a calm
+     */
+    private static double distanceM(GroundEffect ground, Wind wind, Position position, BattingHand hand) {
+        return ground.boundary().distanceTowards(ground.bearing(position.angle(), hand))
+                - WindOdds.carryM(wind, ground, position.angle(), hand);
     }
 
     private static FieldPreset preference(Innings innings, PartOver current, MatchStage stage, int ballAge) {
@@ -179,7 +253,10 @@ public final class FieldChooser {
             return attack;
         }
         if (needed != null) {
-            if (multiDay && needed >= OUT_OF_REACH && stage.progress() >= LATE_IN_MATCH) {
+            // A side still going for the runs hasn't given up on them, however many it needs, so the field isn't
+            // given up on them either
+            if (multiDay && needed >= OUT_OF_REACH && stage.progress() >= LATE_IN_MATCH
+                    && innings.getAggression(striker) != BattingAggression.ATTACK) {
                 return attack;
             }
             if (multiDay && needed <= RUNS_TO_DEFEND) {
@@ -203,7 +280,8 @@ public final class FieldChooser {
             return innings.getMatchType().tempo() == MatchType.Tempo.TWENTY20 ? FieldPreset.STANDARD : attack;
         }
         if (multiDay && !spin && (ballAge < AttributeBasedBallCalculator.NEW_BALL_OVERS
-                || (stage.firstSession() && ballAge < MORNING_BALL_OVERS))) {
+                || ((stage.firstSession() || stage.weather().light().underLights())
+                && ballAge < MORNING_BALL_OVERS))) {
             return FieldPreset.ATTACKING;
         }
         if (!spin && bowling.speedAsMensInMph(stage.category()) >= TargetChooser.SHORT_BALL_MPH

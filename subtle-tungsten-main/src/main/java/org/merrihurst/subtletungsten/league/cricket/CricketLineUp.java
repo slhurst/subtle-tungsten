@@ -8,6 +8,7 @@ import org.merrihurst.career.model.LeaguePlayer;
 import org.merrihurst.career.squad.Candidate;
 import org.merrihurst.career.squad.LineUp;
 import org.merrihurst.career.squad.Selection;
+import org.merrihurst.subtletungsten.league.cricket.rules.SeasonRules;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Squad;
 import org.merrihurst.subtletungsten.model.players.Team;
@@ -23,7 +24,8 @@ import java.util.stream.Collectors;
 
 /**
  * Cricket's {@link LineUp}: the {@link SquadSelector}'s XI, and what a {@link Selection} becomes when the match
- * engine plays it. It holds nothing, so one serves every career.
+ * engine plays it. It holds only the season's limit of overseas players, so one serves every career whose season has
+ * the standard limit, and {@link #forSeason} gives the others theirs.
  */
 @Component
 public final class CricketLineUp implements LineUp {
@@ -31,14 +33,43 @@ public final class CricketLineUp implements LineUp {
     /** For tests and for callers outside Spring, which has its own; it holds nothing, so either serves. */
     public static final CricketLineUp INSTANCE = new CricketLineUp();
 
+    private final int maxOverseas;
+
+    public CricketLineUp() {
+        this(SquadSelector.MAX_OVERSEAS);
+    }
+
+    private CricketLineUp(int maxOverseas) {
+        this.maxOverseas = maxOverseas;
+    }
+
+    /**
+     * The line-up under the League's limit of overseas players for the career's season.
+     */
+    @Override
+    public LineUp forSeason(Career career) {
+        int limit = SeasonRules.of(career).maxOverseas();
+        return limit == maxOverseas ? this : new CricketLineUp(limit);
+    }
+
     @Override
     public Selection select(List<Candidate> roster, Fixture fixture) {
-        return SquadSelector.select(roster, fixture);
+        return SquadSelector.select(roster, fixture, maxOverseas);
     }
 
     @Override
     public int size() {
         return SquadSelector.XI;
+    }
+
+    @Override
+    public int fewest() {
+        return Team.FEWEST;
+    }
+
+    @Override
+    public boolean standsIn(Candidate specialist) {
+        return !Cricketer.player(specialist.player()).wicketkeeper();
     }
 
     @Override
@@ -66,22 +97,33 @@ public final class CricketLineUp implements LineUp {
     }
 
     /**
-     * Refuses an XI with more overseas players than the limit, or without a keeper who keeps wicket.
+     * Refuses an XI with more overseas players than the limit, or without a keeper. Somebody who doesn't keep wicket may
+     * only stand in as one when none of the club's keepers can play.
      */
     @Override
     public Optional<String> refusal(Selection selection, Map<Integer, Candidate> players) {
         if (selection.xi().stream().filter(id -> players.get(id).player().overseas()).count()
-                > SquadSelector.MAX_OVERSEAS) {
-            return Optional.of("An XI has at most " + SquadSelector.MAX_OVERSEAS + " overseas players");
+                > maxOverseas) {
+            return Optional.of("An XI has at most " + maxOverseas + " overseas players");
         }
         if (selection.specialistId() == null) {
             return Optional.of("An XI needs a wicketkeeper");
         }
         LeaguePlayer keeper = players.get(selection.specialistId()).player();
-        if (!Cricketer.player(keeper).wicketkeeper()) {
+        if (!Cricketer.player(keeper).wicketkeeper() && players.values().stream()
+                .anyMatch(c -> Cricketer.player(c.player()).wicketkeeper())) {
             return Optional.of(keeper.name() + " isn't a wicketkeeper");
         }
         return Optional.empty();
+    }
+
+    /**
+     * Whoever of the XI would best captain it ({@link Team#bestCaptain}).
+     */
+    @Override
+    public Integer selectorsCaptain(Selection selection, Map<Integer, Candidate> players) {
+        return captainIn(new Selection(selection.squad(), selection.xi(), selection.specialistId()),
+                List.copyOf(players.values()));
     }
 
     /**
@@ -117,11 +159,14 @@ public final class CricketLineUp implements LineUp {
                             RandomGenerator random) {
         Map<Integer, Candidate> candidates = byId(roster);
         List<Integer> xi = selection.xi();
-        List<Player> players = xi.stream().map(candidates::get)
-                .map(c -> Cricketer.player(c.player())
-                        .withForm(CricketConditioning.INSTANCE.matchForm(c.condition(), random)))
-                .toList();
         Integer keeper = Objects.requireNonNull(selection.specialistId(), "A cricket XI needs a wicketkeeper");
+        List<Player> players = xi.stream().map(candidates::get)
+                .map(c -> {
+                    Player formed = Cricketer.player(c.player())
+                            .withForm(CricketConditioning.INSTANCE.matchForm(c.condition(), random));
+                    return keeper == c.player().id() ? formed.withTheGloves() : formed;
+                })
+                .toList();
         Team team = new Team(players, name, id, players.get(xi.indexOf(keeper)));
         return team.captainedBy(selection.captainId() == null ? Team.bestCaptain(players)
                 : players.get(xi.indexOf(selection.captainId())));

@@ -168,6 +168,17 @@ Ties in the table are broken by:
 The weighting favours the four-day game but has to keep the short formats from being irrelevant. "Points balance"
 below explains how this is checked and tuned.
 
+### Each format's table
+
+Beside the division's table, the tables page shows each format's own (`Tables.of(career, division, format)`): the same
+clubs, points and tie-breaks, counting only that format's matches, with a points deduction left to the whole table.
+The division's standing stays the one combined table: a club is promoted, relegated or crowned on all three formats,
+as the points balance is tuned for, and a format's table decides nothing but its own small prize (see "Prize money").
+So a format's table marks no promotion or relegation places and has no week-by-week chart, and a club's form on it is
+its last results in the format. Lots in a format's table are drawn from a generator of the format's own, so the whole
+table's draw as they always did. A division played in a single format, as a race series' is, has no format tables
+(`Tables.formats`), since each would be the whole table again.
+
 ### The calendar
 
 The season runs for 24 weeks from April to September, and the week is its unit. Each week has slots:
@@ -191,7 +202,8 @@ A template (`league.cricket.CricketCalendar`), the same every year, fixes which 
 | Cup, first qualifying round to final | 3, 5, 7, 10, 12, 14, 16, 19, 24 |
 | Reserve | 11, 13, 15, 18 |
 
-Weeks 1, 5, 8 and 21 end in holiday weekends (Easter, May Day, Whitsun and August).
+Weeks 1, 5, 8 and 21 end in holiday weekends (Easter, May Day, Whitsun and August). Week 17's four-day matches are
+day-night ones at grounds with floodlights (`docs/day-night.md`).
 
 The round-robin for each format comes from the circle method. The rounds are shuffled with the schedule's generator,
 and home and away are balanced. The rounds with the most derbies are placed in holiday weeks where the format has one.
@@ -237,7 +249,7 @@ The Challenge Cup is a knockout of 50-over matches, open to every club.
 - The draw is open with no seeding, and the first club drawn is at home whatever its tier. So a village drawn first
   hosts a County Championship side.
 - A tie, or a match washed out on the day and the reserve day, is settled by a super over or, if even that's
-  impossible, a bowl-out.
+  impossible, a bowl-out. The user plays the super over of their own tie (`docs/super-overs.md`).
 - The gate is split 50/50 between the clubs, and prize money rises with each round. The final is played at a neutral
   headquarters ground.
 
@@ -272,7 +284,7 @@ players and the amateur clubs' squads. Each player has:
 
 - a name, an age and a nationality;
 - every attribute the `player` table has (batting, bowling, fielding and keeping);
-- a potential, the ceiling their abilities grow towards.
+- a potential, what their abilities are expected to grow towards. It's an estimate: see "Development".
 
 Strength falls by tier on average, but the spread is wide. A Division Three side has a player or two who would walk into
 a County Championship side, which is what the market feeds on.
@@ -285,7 +297,8 @@ names to avoid, so it never matches a famous real player.
 A club's roster holds 18 to 28 players. For each match the manager picks a 15–18 player `Squad` from it (the existing
 limit stays), and the XI from that.
 
-At most two overseas players play in an XI.
+At most two overseas players play in an XI, or three in a season the League has raised the limit for
+(`docs/rule-changes.md`).
 
 ### Carried between matches
 
@@ -318,7 +331,32 @@ Every winter each player's abilities move towards their potential, or away from 
 
 - A player's batting and bowling each decline at their own rate. When they retire follows their bowling if it trails
   their batting by no more than 10 points, so an all-rounder needs no rule of their own.
+- **Potential is an estimate.** Each player grows towards a ceiling of their own (`Development.ceiling`): their
+  potential plus a gap nobody sees, rounded from a normal spread of 4 points about -1 and kept within 10 either way.
+  So some fall short of their potential, most come near it, and a few go past it. The gap is worked out from the
+  player's id and name by a generator of its own, so it's the same every winter, draws nothing from the career's
+  generators and needs nothing saved. Its mean is -1, not 0, because growth is lopsided: a ceiling above
+  the potential gives a player more to grow into, while one below it takes nothing from a player already there.
+  Everyone else, the computer clubs' scouts (`MarketJudgement`), valuations, academies and the market's search, goes
+  by the potential the pages show, so nobody knows more than the user.
 - Matches played, the club's facilities, its coaches (see "Coaches") and professional status all speed up growth.
+  Playing counts for most while young (`Development.playing`): up to 21, from 0.4 times the usual for a season
+  without a game to 1.2 for a full season's 24, and a regular (18 appearances or more, three quarters of a season)
+  gets 0.1 more, so a young regular grows over three times as fast as one left out. From 26, from 0.6 to 1.0, with
+  nothing for being a regular. Between 21 and 26 the difference tapers a fifth a year (`Development.youth`), so no
+  birthday halves what a season is worth. Half a season's, which a year at an academy of the standard spending is
+  worth, grows anyone at 0.8, as it did before playing time counted for more for the young. Nothing new is drawn,
+  so the winter draws as it did.
+  The user is told after the winter which of their young players (23 or under after it, where `youth` is at least
+  half) came on for regular cricket, with their ability before and after, and which grew slowly for playing fewer
+  than 6 matches (`PlayerModel.playingTime`, worded by the core's `PlayingTimeNews`, one item each, men's and
+  women's alike). A sport that keeps the default says nothing.
+  Only first-team appearances count, as they're all `PlayerCondition` counts. 2nd XI matches are played
+  (`docs/second-eleven.md`), and `SecondElevens.appearances` counts a player's, but they don't count yet. They're
+  meant to count partly: their appearances added to the first team's at a weight of about a half before
+  `Development.playing` takes the share of a season, so a youngster in the seconds grows faster than one in neither
+  but slower than a first-team regular, and never earns the regular's bonus, which goes by first-team appearances
+  alone.
   The facilities do from 0.85 times the usual at the first standard to 1.15 at the fifth, the best ground grading asks
   for, and each standard beyond it half as much as the last, towards 1.225 (see "The stadium").
   Semi-professionals train less and grow more slowly.
@@ -370,6 +408,9 @@ A new career's academies are founded with it, as if they had been running for ye
 age from 16 to 19, those who have been there longer the further on. A career saved without academies has
 its founded in its next winter. Intakes draw from the youth generator as before, and growth from another of the same
 purpose, so neither touches anything else's draws.
+
+The academy's youngsters and the squad's players the first team doesn't pick play for the club's 2nd XI
+(`docs/second-eleven.md`).
 
 ### Coaches
 
@@ -471,8 +512,60 @@ The risk isn't hidden. The squad page shows each bowler's tiredness and an injur
 quick is a choice the user can see the price of.
 
 The computer picks a keeper, five bowlers with a spinner among them, then the best batters, marking down tired
-bowlers. Only if it can't otherwise field an XI does it call on part-timers who couldn't make it and then, in the last
-resort, injured players.
+bowlers. Nobody who is hurt or can't get away from work is ever picked. It picks for the format (`SquadSelector`): batters by their defence in a four-day match and
+their attack in a T20, bowlers by their stamina in a four-day match and their death bowling in the shorter ones.
+
+### Short of players
+
+A club that can't find eleven who are fit and free, whoever manages it, makes do (`SquadSelector`):
+
+- **No keeper.** Whoever would do it best stands in. The user has to choose who does for their own side. A stand-in keeps
+  half as well as they catch close to the bat (`FieldingAttributes.standInKeeping`), for the match alone
+  (`Player.withTheGloves`), and the engine makes them pay as it does any poor keeper: byes, dropped catches and missed
+  stumpings. They can't bowl either. While a keeper can play, only a keeper may be chosen.
+- **Eight to ten players** (`Team.FEWEST`) play as they are. The side is all out for one wicket fewer than it has
+  players, has fewer bowlers to share the overs and no reserves, and sets its fields without those it can best spare
+  (`Field.thinnedTo`, see `docs/field-settings.md`), so more shots find a gap and fewer edges a catcher. The form of those
+  missing is still drawn (`Form`), so the weather and pitch are the same however many play.
+- **Fewer than eight** concede the match before it begins (`ConcededMatch`): the other side wins, nobody's figures or
+  fitness change, nobody travels and there's no gate. A league match also costs the club half what a win is worth in the
+  format, rounded up (`WeeklyConcededMatches`): six points in a four-day match and three in a one-day match or T20. A
+  cup tie costs only the tie. If neither side can play, a league match is abandoned and both are docked, and the hosts
+  go through in the cup.
+
+It's rare for the computer's clubs. In a season played through from a new career (seed 42), no league side
+was short, 12 of the cup's 432 were, and nobody conceded. Somebody stood in as keeper for 25 of the cup's sides and
+about one in a hundred of the league's four-day and T20 sides. A user who runs a small squad risks more.
+
+### The user's team sheet
+
+Every match of the user's is played, or simulated, with a side they have confirmed on its team sheet (`careerPick`,
+`SquadPickController`, `SquadDesk.sheet`). Continue stops at the fixture (`Decision.OwnFixture`), and the hub offers only
+the team sheet until a side for it is saved; playing or simulating it from the hub without one goes to the sheet
+(`CareerHubController.needsSide`). A match already started, simulated or waiting for its reserve day has had its side.
+
+- **Where it starts.** The sheet opens with the side the user saved for the fixture, or else with the default they
+  prefer (`Desk.startFrom`, remembered from match to match): the selectors' side, or their last side in the
+  fixture's format (`Desk.lastSides`, kept by format when a fixture is played, `Desk.afterPlaying`). So a user can keep
+  a four-day XI, a one-day XI and a T20 XI, each with its own batting order, keeper and captain.
+- **Who can't play.** Starting from the last side, whoever of it is injured, can't get away from work or has left is
+  replaced in their place by the best of the selectors' side who isn't in it, and a keeper by the selectors' keeper;
+  the sheet lists the changes. A last side that still can't be fielded (too many gone, too many overseas players)
+  gives way to the selectors' side, saying why. Those in the side shown who are exhausted or at a high injury risk are
+  flagged rather than dropped, as resting them is the user's choice.
+- **A stand-in keeper.** When none of the user's keepers can play, the sheet leaves the gloves to nobody
+  (`SquadDesk.selectorsSide`) and won't be confirmed until the user gives them to somebody.
+- **Too few to play.** A side must have as many players as can play, up to eleven, so nobody plays short by choice. The
+  sheet says how short a side is. With fewer than eight, or against a side with fewer, it offers only to carry on
+  without playing (`OwnMatches.conceded`).
+- **The format's figures.** Beside the overall ratings the sheet shows what the format asks most of, as the selectors
+  weigh it (defence or attack, stamina or death bowling), and each player's figures in the format.
+- **Confirming.** The sheet's buttons save the side and play or simulate the match with it, or only save it (all a
+  later fixture's sheet offers). `teamSheet.js` says how the side stands as it's changed: how many bat, the keeper,
+  the captain and the overseas players, and what would stop it saving.
+- **The captain.** The sheet shows the selectors' captain chosen until the user chooses another, and confirming them
+  saves no captain (`LineUp.selectorsCaptain`), as before every match had a sheet: a captain left to the selectors
+  takes nothing from anyone in the dressing room.
 
 Injuries draw from their own generator. With injuries off (as the simulator's neutral mode has them), nothing is drawn.
 
@@ -592,6 +685,7 @@ A match's attendance is:
 - for a four-day match, thinning day by day from a fuller first day, and on a last day with no result to be had,
   thinner still, so each day has its own crowd (the fixtures page shows them all);
 - raised for a derby or a rival, and by the opponent's own pull;
+- raised under floodlights, by 15% for a limited-overs match and 35% for a day-night four-day one;
 - adjusted for the day of the week and the weather forecast;
 - adjusted for the ticket price for that format: each of those interested pays it with a probability that falls as it
   rises against what a club at its level usually charges (a day of four-day cricket usually costs three quarters of a
@@ -725,6 +819,18 @@ get a prize too, and so does each promoted club (`finance.PrizeMoney`):
 | Division Three | £4,000 | £50,000 | £30,000 |
 | National League | £1,000 | £20,000 | £15,000 |
 
+The club on top of each format's table in a division (see "Each format's table") gets a tenth of the champions'
+prize for it (`PrizeMoney.formatWinner`): £50,000 in the County Championship down to £2,000 in the National League. It's
+a reward for a side that is good at one game, and small beside the title and promotion so that it's never worth
+chasing at their cost. A club that tops two or three formats is paid for each, and the women's sides are paid for
+theirs as for their other prizes. It's found from the season's results before they're cleared
+(`Tables.formatWinners`), paid with the other prizes into the ledger as "Four-day table" and so on, and the news
+tells the user which their side topped. A club that hasn't a single match of the format with a result tops nothing.
+A sport whose divisions are played in one format pays no such prize, so the core names no format: it asks the
+fixtures which formats a division plays and labels each with its `CompetitionFormat.Traits.label`. The format winners
+aren't yet kept as honours or in the manager's CV; that would need them saved with the season's `Honour`, since the
+results go when it ends.
+
 The cup pays for each tie won (see "The open cup"). The tables and cup pages list the sums, the news says what the
 user's club has won, and the season review totals it.
 
@@ -733,7 +839,8 @@ user's club has won, and the season review totals it.
 A ground is a set of parts:
 
 - Stands, each with a capacity, a cost per seat and weeks to build.
-- Floodlights, which allow day-night T20s and bigger crowds, and are needed for ground grading from Division One up.
+- Floodlights, which allow evening T20s, a day-night Championship match in the season's day-night round
+  (`docs/day-night.md`) and bigger crowds at both, and are needed for ground grading from Division One up.
 - Hospitality boxes.
 - The pavilion, whose standard ground grading also checks. It can be raised beyond the fifth standard, the best any
   grading asks for: each standard beyond costs twice the last (£6m for the sixth, then £12m and so on), costs 5% of
@@ -868,7 +975,9 @@ Each pre-season the board sets:
 - a cup target;
 - a wage budget.
 
-The wage budget comes from the club's expected income and bank balance, with a floor. The gates and concessions in
+The wage budget comes from the club's expected income and bank balance, with a floor. A computer club's sponsors
+have signed by then, but the user's offers come in afterwards, so each deal the user signs adds to the budget what
+the board would have allowed for it (`Board.withIncome`). The gates and concessions in
 that income are what the club's following should bring to its home days (`finance.HomeTakings`), at its prices and
 capped by its ground, of which the board counts 60% to allow for weather and a poor run. A share of the
 seats would give a big ground a big budget whether or not anyone came.
@@ -876,7 +985,14 @@ seats would give a big ground a big budget whether or not anyone came.
 The manager can ask the board for more (`WageRequest`), once before the mid-season window and once after. A board that
 is at least fairly happy with them (40 or more) and isn't in debt raises the budget by 5%, 10% or 15% the more
 confident it is, though by no more than half the bank balance, and asks for a finish one place higher. The next
-pre-season's budget is worked out afresh. Computer boards don't raise theirs.
+pre-season's budget is worked out afresh, with two exceptions for the user's club:
+
+- A budget the board raised is kept (`Board.keepingRaise`), since the wages it agreed to are still being paid. It
+  keeps no more of it than it would grant now: the fresh budget plus half the bank balance, and nothing in debt.
+- While the club's books are forecast, as the finances page shows them, to be in credit when the coming winter is over,
+  the budget is no lower than last season's (`Board.notCut`).
+
+Computer boards don't raise theirs.
 
 Board confidence moves through the season with results against the target, the balance sheet and the crowds. It runs from
 0 to 100, starts at 60, and below 20 the manager is sacked, though not on results before eight league matches.
@@ -1287,7 +1403,9 @@ New Mustache pages:
 - jobs.
 
 "Continue" moves the world on to the next point the user has to decide something: their own fixture, a window
-closing, a sponsor's offer, the season's end, or a sacking.
+closing, a bid, contracts running out, the season's end, a new season, a job offer or a sacking. Weeks that bring only
+news (a sponsor's offer, building finished, a loan nearly paid) are played through, and the hub shows what they
+brought (`docs/background-weeks.md`).
 
 ## Known issues
 

@@ -15,11 +15,12 @@
             <div class="card-body p-4">
                 <h1 class="h4 mb-1">{{name}}</h1>
                 <p class="text-body-secondary">{{age}}, {{nationality}}{{#overseas}} (overseas){{/overseas}}{{#speciality}}, {{.}}{{/speciality}}</p>
-                <dl class="row mb-0">
+                <dl class="row mb-0 st-two">
                     <dt class="col-6 col-sm-3">Role</dt><dd class="col-6 col-sm-9">{{playingRole}}</dd>
                     <dt class="col-6 col-sm-3">Ability</dt><dd class="col-6 col-sm-9">{{ability}} ({{#summary}}{{^-first}}, {{/-first}}{{.}}{{/summary}})</dd>
-                    <dt class="col-6 col-sm-3">Potential</dt><dd class="col-6 col-sm-9">{{potential}}</dd>
+                    <dt class="col-6 col-sm-3">Potential</dt><dd class="col-6 col-sm-9">{{potential}} <span class="small text-body-secondary" title="Players grow towards it, but some fall short and a few go past it">(an estimate)</span></dd>
                     <dt class="col-6 col-sm-3">Career stage</dt><dd class="col-6 col-sm-9">{{stage}}</dd>
+                    {{#preference}}<dt class="col-6 col-sm-3">Place in the order</dt><dd class="col-6 col-sm-9" id="preference">{{preference}}</dd>{{/preference}}
                     {{#found}}
                     <dt class="col-6 col-sm-3">Captaincy</dt><dd class="col-6 col-sm-9" id="captaincy">{{captaincyInFull}}</dd>
                     <dt class="col-6 col-sm-3">Club</dt><dd class="col-6 col-sm-9">{{#freeAgent}}Free agent{{/freeAgent}}{{^freeAgent}}{{club}}{{/freeAgent}}</dd>
@@ -29,6 +30,7 @@
                     <dt class="col-6 col-sm-3">Interest</dt><dd class="col-6 col-sm-9" id="interest">{{interest}}, your scouts think</dd>
                     {{/found}}
                 </dl>
+                {{> partials/playerDetails}}
             </div>
         </section>
 

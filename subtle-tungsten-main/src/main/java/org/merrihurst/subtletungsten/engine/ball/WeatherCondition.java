@@ -39,7 +39,7 @@ public record WeatherCondition(String name, String detail) {
      * The weather for the whole match, for the toss, as captains look at the forecast before choosing to bat or bowl.
      *
      * @return e.g. {@code "Forecast: day 1 overcast, day 2 clear."} or {@code "Forecast: cloudy, with dew under the
-     * lights in the second innings."}
+     * lights in the second innings."}, followed by the wind, if there is any
      */
     public static String forecast(MatchWeather weather) {
         List<Weather.Sky> skies = weather.skies();
@@ -53,7 +53,8 @@ public record WeatherCondition(String name, String detail) {
             }
             sky = String.join(", ", days);
         }
-        return "Forecast: " + sky + (weather.dew() ? ", with dew under the lights in the second innings" : "") + ".";
+        return "Forecast: " + sky + (weather.dew() ? ", with dew under the lights in the second innings" : "") + "."
+                + WindCondition.forecast(weather);
     }
 
     /**

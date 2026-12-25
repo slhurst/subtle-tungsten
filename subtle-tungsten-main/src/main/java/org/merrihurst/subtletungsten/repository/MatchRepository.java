@@ -5,6 +5,7 @@ import com.google.common.collect.ImmutableList;
 import org.merrihurst.career.model.Category;
 import org.merrihurst.subtletungsten.match.MatchService;
 import org.merrihurst.subtletungsten.model.Match;
+import org.merrihurst.subtletungsten.model.SuperOvers;
 import org.merrihurst.subtletungsten.model.MatchFitness;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.MatchWeather;
@@ -314,6 +315,33 @@ public class MatchRepository {
             return created;
         });
         return clientMatches.matchesById.get(id);
+    }
+
+    /**
+     * Creates the next super over of a tied match, or finds the one that's under way, so that asking twice starts one.
+     *
+     * @throws MatchNotFoundException if there's no such match
+     * @throws IllegalStateException  if there's no super over to play in it
+     */
+    public Match createSuperOver(UUID clientId, long matchId) {
+        ClientMatches clientMatches = forClient(clientId);
+        // Not in the match's slot of the map, as this reads the client's other matches and adds one
+        synchronized (clientMatches) {
+            Match match = clientMatches.matchesById.get(matchId);
+            if (match == null) {
+                throw new MatchNotFoundException(matchId);
+            }
+            SuperOvers superOvers = SuperOvers.of(match, clientMatches.matchesById.values());
+            return superOvers.underWay().orElseGet(() -> {
+                if (!superOvers.due()) {
+                    throw new IllegalStateException("There's no super over to play in match " + matchId);
+                }
+                Match superOver = superOvers.next(clientMatches.idCreator.incrementAndGet());
+                clientMatches.matchesById.put(superOver.id(), superOver);
+                logger.info("Created super over {} of match {}", superOver.id(), matchId);
+                return superOver;
+            });
+        }
     }
 
     /**

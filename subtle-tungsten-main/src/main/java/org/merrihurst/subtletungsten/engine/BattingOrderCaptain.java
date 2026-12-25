@@ -17,7 +17,8 @@ import java.util.List;
  * Who the computer's captain sends in when a wicket falls. It's usually the next in the batting order, except that:
  * <ul>
  *     <li>close to stumps in a multi-day match, a lower-order batter who can defend goes in as nightwatchman, so a
- *     specialist needn't face the last few overs of the day;</li>
+ *     specialist needn't face the last few overs of the day, or a few more of them under the lights of a
+ *     day-night match (see {@link UnderLights});</li>
  *     <li>when runs are needed quickly (in the death overs, or chasing well above a normal rate), a power hitter from
  *     further down the order is promoted.</li>
  * </ul>
@@ -84,8 +85,9 @@ public final class BattingOrderCaptain {
         }
         int elapsed = workload.elapsedAfter(innings.getOvers().size());
         int leftToday = oversPerDay - elapsed % oversPerDay;
+        int watch = innings.getDayNight() == null ? NIGHTWATCH_OVERS : UnderLights.NIGHTWATCH_OVERS;
         boolean lastBallOfDay = leftToday == 1 && stopped.legalBalls() == type.ballsPerOver();
-        return elapsed / oversPerDay < type.getDays() - 1 && leftToday <= NIGHTWATCH_OVERS && !lastBallOfDay;
+        return elapsed / oversPerDay < type.getDays() - 1 && leftToday <= watch && !lastBallOfDay;
     }
 
     private static Player nightwatchman(Innings innings, PartOver stopped, List<Player> waiting) {
@@ -134,10 +136,9 @@ public final class BattingOrderCaptain {
         if (!type.isMultiDay()) {
             return true;
         }
-        long wicketsInHand = innings.getBattingTeam().players().size() - 1
+        long wicketsInHand = innings.getWicketsToLose()
                 - balls.stream().filter(BallResult::wicket).count();
-        return share <= SituationalBattingApproachChooser.OUT_OF_REACH
-                && wicketsInHand >= SituationalBattingApproachChooser.WICKETS_TO_CHASE;
+        return !SituationalBattingApproachChooser.isSavingTheMatch(share, wicketsInHand);
     }
 
     /**

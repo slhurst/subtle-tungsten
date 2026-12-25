@@ -327,6 +327,8 @@ class MotorsportSeasonsTest {
         assertEquals(List.of(String.valueOf(best.wins()), String.valueOf(best.points())),
                 SPORT.statBook().brief(best).stream().map(StatBook.Cell::text).toList());
         assertEquals(SPORT.statBook().figureColumns().size(), SPORT.statBook().figures(CareerLine.NONE).size());
+        // A driver has no finer ratings than their headline ones, so their page lists none beyond its summary
+        assertEquals(List.of(), SPORT.statBook().details(players.values().iterator().next()));
     }
 
     @Test

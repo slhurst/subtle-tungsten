@@ -9,7 +9,9 @@ import org.merrihurst.career.Worlds;
 import org.merrihurst.career.versus.Outcome;
 import org.merrihurst.career.versus.Sides;
 import org.merrihurst.career.model.CompetitionFormat;
+import org.merrihurst.career.model.Category;
 import org.merrihurst.career.model.Fixture;
+import org.merrihurst.subtletungsten.league.cricket.records.Bests;
 import org.merrihurst.career.model.FixtureResult;
 import org.merrihurst.subtletungsten.league.cricket.InningsScore;
 import org.merrihurst.career.versus.Outcome;
@@ -123,5 +125,58 @@ class CareerHubResultsTest {
                 held.userClub().orElseThrow());
         assertEquals(24, results.latestWeek());
         assertEquals("End of season " + held.season(), CareerPages.when(held));
+    }
+
+    @Test
+    void afterContinueEveryResultOfTheWeeksItPlayedIsShown() {
+        Fixture first = own.getFirst();
+        Fixture later = own.stream().filter(f -> f.week() > first.week()).findFirst().orElseThrow();
+        Career career = withResults(result(first, Outcome.DRAW), result(later, Outcome.TIE));
+        CareerHubController.LatestResults since = CareerHubController.latest(career, new Clubs(Worlds.CLUBS, career),
+                club, new CareerHubController.Since(career.season(), first.week()));
+        assertEquals(List.of(first.id(), later.id()),
+                since.latestResults().stream().map(CareerHubController.ResultView::id).toList());
+        assertEquals("weeks " + first.week() + " to " + later.week(), since.latestWeeks());
+        CareerHubController.LatestResults lastSeason = CareerHubController.latest(career,
+                new Clubs(Worlds.CLUBS, career), club, new CareerHubController.Since(career.season() - 1, 20));
+        assertEquals(1, lastSeason.latestResults().size(), "only this season's weeks are counted");
+        assertEquals("week " + later.week(), lastSeason.latestWeeks());
+    }
+
+    @Test
+    void whereContinueWasPressedIsReadFromTheAddress() {
+        assertEquals(new CareerHubController.Since(2027, 5), CareerHubController.Since.parse("2027-5"));
+        assertNull(CareerHubController.Since.parse(null));
+        assertNull(CareerHubController.Since.parse("week five"));
+    }
+
+    @Test
+    void allTheNewsContinueBroughtIsShown() {
+        List<org.merrihurst.career.NewsItem> news = java.util.stream.IntStream.range(0, 40)
+                .mapToObj(i -> new org.merrihurst.career.NewsItem(founded.season(), 1 + i / 4, "Item " + i)).toList();
+        Career career = founded.withNews(news);
+        assertEquals(CareerHubController.NEWS_SHOWN, CareerHubController.newsShown(career, null));
+        assertEquals(CareerHubController.NEWS_SHOWN, CareerHubController.newsShown(career,
+                new CareerHubController.Since(founded.season(), 10)));
+        assertEquals(24, CareerHubController.newsShown(career, new CareerHubController.Since(founded.season(), 5)));
+    }
+
+    @Test
+    void theHubOffersTheClubsBrokenRecordsToBeShownOnce() {
+        int other = own.getFirst().entrants().stream().filter(id -> id != club).findFirst().orElseThrow();
+        Bests.Key key = Bests.Key.club(club, Category.MEN, CricketFormats.T20, Bests.Kind.TOTAL);
+        Career broken = founded.withExtension(Bests.EXTENSION, new Bests(List.of(new Bests.Board(key, List.of(
+                new Bests.Performance(260, 4, 0, List.of(), club, other, founded.season(), 2),
+                new Bests.Performance(230, 6, 0, List.of(), club, other, founded.season(), 1))))));
+
+        CareerHubController.RecordsBroken records = CareerHubController.broken(broken,
+                new Clubs(Worlds.CLUBS, broken));
+
+        assertEquals("recordsSeen:" + founded.id(), records.recordsKey());
+        assertEquals(1, records.brokenRecords().size());
+        assertEquals(founded.season() * 100 + 2, records.brokenRecords().getFirst().stamp());
+        assertTrue(records.brokenRecords().getFirst().text().contains("260 for 4"));
+        assertNull(CareerHubController.broken(founded.withExtension(Bests.EXTENSION, Bests.EMPTY),
+                new Clubs(Worlds.CLUBS, founded)), "nothing to show");
     }
 }

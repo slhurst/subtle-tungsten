@@ -9,6 +9,7 @@ import org.merrihurst.career.UserMarket;
 import org.merrihurst.career.WomensSeason;
 import org.merrihurst.career.market.PersonalTerms;
 import org.merrihurst.career.market.PlayerLoan;
+import org.merrihurst.career.market.Verdict;
 import org.merrihurst.career.model.CompetitionFormat;
 import org.merrihurst.career.model.Division;
 import org.merrihurst.career.model.Fixture;
@@ -18,6 +19,7 @@ import org.merrihurst.career.squad.CareerRecord;
 import org.merrihurst.career.squad.DressingRoom;
 import org.merrihurst.career.world.ClubIds;
 import org.merrihurst.subtletungsten.league.cricket.CricketLine;
+import org.merrihurst.subtletungsten.league.cricket.seconds.SecondElevens;
 import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.repository.ClubRepository;
@@ -37,6 +39,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.TreeMap;
 import java.util.UUID;
 
 /**
@@ -69,9 +72,10 @@ public class SquadController {
     /**
      * A player of the squad, as a row.
      *
+     * @param style how they go about their game, in brief, or {@code null} if the sport doesn't say
      * @param brief their figures in brief, after the matches they've played, in the sport's columns
      */
-    public record PlayerRow(int id, String name, String role, int age, String nationality, boolean overseas, int ability,
+    public record PlayerRow(int id, String name, String role, StatBook.Style style, int age, String nationality, boolean overseas, int ability,
                             List<StatBook.Rated> ratings, String contract, boolean fullTime, boolean expiring, boolean borrowed, boolean lentOut,
                             String form, String confidence, String morale, String tiredness, String risk, String status,
                             boolean unavailable, String matches, List<StatBook.Cell> brief, int expires) {
@@ -239,9 +243,8 @@ public class SquadController {
                 .total());
         String status = !r.fit() ? "Injured, " + r.weeksOut() + (r.weeksOut() == 1 ? " week" : " weeks")
                 : !r.available() ? "At work" : "Fit";
-        String contract = (r.contract().fullTime() ? "Full-time" : "Part-time") + " to " + r.contract().expirySeason()
-                + ", " + CareerPages.pounds(r.contract().annualWage()) + " a year";
-        return new PlayerRow(p.id(), p.name(), r.role().label(), p.age(), p.nationality(),
+        String contract = CareerPages.contract(r.contract());
+        return new PlayerRow(p.id(), p.name(), r.role().label(), career.sport().statBook().style(p), p.age(), p.nationality(),
                 p.overseas(), r.ability(), career.sport().statBook().rate(p), contract, r.contract().fullTime(),
                 r.expiring(), r.borrowed(), lentOut,
                 String.format("%+d", r.form()), r.confidence(), morale(career, p.id()), r.tiredness(), r.risk().label(), status, !r.pickable(),
@@ -265,9 +268,15 @@ public class SquadController {
     public ModelAndView player(@RequestParam("id") int id,
                                @RequestParam(name = "notice", required = false) String notice,
                                @RequestParam(name = "from", required = false) String from,
+                               @RequestParam(name = "countered", defaultValue = "false") boolean countered,
+                               @RequestParam(name = "wage", required = false) Long wage,
+                               @RequestParam(name = "seasons", defaultValue = "1") int seasons,
+                               @RequestParam(name = "fullTime", defaultValue = "false") boolean fullTime,
                                HttpServletRequest request, HttpServletResponse response) {
+        // What the form holds after a refused offer: the player's counter, or else what was offered
+        PersonalTerms offered = wage == null ? null : new PersonalTerms(wage, seasons, fullTime);
         return playerPage(id, notice == null ? null : notice.substring(0, Math.min(notice.length(), LONGEST_NOTICE)),
-                from, request, response);
+                countered, offered, from, request, response);
     }
 
     /**
@@ -281,7 +290,7 @@ public class SquadController {
      *
      * @param loan where he's lent out to, if he is
      */
-    record Terms(long askedWage, int askedSeasons, boolean askedFullTime, boolean onLoan, Loan loan,
+    record Terms(long offerWage, int offerSeasons, boolean offerFullTime, boolean onLoan, Loan loan,
                  boolean lendable, String severance, boolean cannotAfford, List<ClubChoice> lendTo,
                  List<PlayerPages.WeekChoice> untilWeeks) implements PageModel.Part {
     }
@@ -290,18 +299,24 @@ public class SquadController {
      * A player in the user's squad.
      *
      * @param message what became of the user's last request, if it was refused
+     * @param countered whether the player came back with terms of his own, if there was a refusal
      * @param mine    whether he's under contract to the user's club, not just on loan to it
      * @param terms   what the user can do with him, if he's theirs
      * @param figureColumns the sport's columns of a line of figures, after the matches
+     * @param figures       the career's figures in each format
+     * @param competitions  the same broken down by competition, or empty where that would only repeat them
+     * @param secondEleven  their figures for second elevens, season by season, kept apart from the first team's
      */
     record PlayerPage(CareerPages.Menu menu, PlayerPages.Profile profile, PlayerRow player,
-                      List<StatBook.Column> figureColumns, List<Figures> figures,
-                      List<SeasonFigures> seasons, String message, boolean mine, Terms terms, BackLink back,
-                      PlayerPages.Rivals rivals, PlayerPages.Awards awards) {
+                      List<StatBook.Column> figureColumns, List<Figures> figures, List<Figures> competitions,
+                      List<SeasonFigures> seasons, List<SeasonFigures> secondEleven, String message, boolean countered,
+                      boolean mine,
+                      Terms terms, BackLink back, PlayerPages.Rivals rivals, PlayerPages.Awards awards,
+                      PlayerSplits.View splits) {
     }
 
-    private ModelAndView playerPage(int id, String message, String from, HttpServletRequest request,
-                                    HttpServletResponse response) {
+    private ModelAndView playerPage(int id, String message, boolean countered, PersonalTerms offered, String from,
+                                    HttpServletRequest request, HttpServletResponse response) {
         CareerPages.Visit visit = CareerPages.visit(clientSession, careers, request, response);
         Optional<ModelAndView> elsewhere = CareerPages.withClub(visit);
         if (elsewhere.isPresent()) {
@@ -319,18 +334,21 @@ public class SquadController {
                 PlayerPages.profile(career.sport().statBook(), found.player(), found.ability()),
                 row(career, found, mine && view.lentOut().stream().anyMatch(r -> r.player().id() == id)),
                 career.sport().statBook().figureColumns(), figures(career.sport().statBook(), record),
-                seasons(career.sport().statBook(), record, new Clubs(clubs, career)), message, mine,
-                mine ? terms(career, me, id) : null,
+                competitions(career.sport().statBook(), record),
+                seasons(career.sport().statBook(), record, new Clubs(clubs, career)),
+                seasons(career.sport().statBook(), SecondElevens.of(career).figuresOf(id), new Clubs(clubs, career)),
+                message, countered, mine,
+                mine ? terms(career, me, id, offered) : null,
                 BackLink.of(from, new BackLink("/career/squad", "The squad")), PlayerPages.rivals(career, id),
-                        PlayerPages.awards(career, id)));
+                PlayerPages.awards(career, id), PlayerSplits.of(career, id)));
     }
 
-    private Terms terms(Career career, int me, int id) {
-        PersonalTerms asked = market.demand(career, id);
+    private Terms terms(Career career, int me, int id, PersonalTerms offered) {
+        PersonalTerms start = offered != null ? offered : market.demand(career, id);
         Optional<PlayerLoan> loan = market.loans(career).stream().filter(l -> l.playerId() == id).findFirst();
         // Shown by the button, so the user knows the cost before they let him go
         long severance = market.severance(career, id);
-        return new Terms(asked.annualWage(), asked.seasons(), asked.fullTime(), loan.isPresent(),
+        return new Terms(start.annualWage(), start.seasons(), start.fullTime(), loan.isPresent(),
                 loan.map(l -> new Loan(new Clubs(clubs, career).club(l.borrowingClubId()).name(), l.untilWeek(), l.recallable()))
                         .orElse(null),
                 loan.isEmpty(), CareerPages.pounds(severance),
@@ -350,17 +368,43 @@ public class SquadController {
         return choices;
     }
 
+    /**
+     * @return the career's figures in each format played, in the formats' order: every season, club and competition
+     * added up, as a career's figures are given. Formats aren't added to one another, as an average of four-day and
+     * T20 innings together says nothing of either.
+     */
     static List<Figures> figures(StatBook book, CareerRecord record) {
-        List<Figures> lines = new ArrayList<>();
+        return formats(record).stream()
+                .map(format -> figures(book, format(format), CricketLine.of(record.in(format)))).toList();
+    }
+
+    /**
+     * @return the career's figures in each competition and format, every season added up, ordered by format and then
+     * division with the cup last; or none if each format was played in only one competition, when they'd be the
+     * format's figures again
+     */
+    static List<Figures> competitions(StatBook book, CareerRecord record) {
+        Map<CompetitionFormat, List<Division>> played = new TreeMap<>();
         for (CareerRecord.Entry entry : record.entries()) {
-            String label = (entry.division() == null ? "Challenge Cup" : entry.division().label()) + ", "
-                    + format(entry.format());
-            lines.add(figures(book, label, CricketLine.of(entry.line())));
+            List<Division> divisions = played.computeIfAbsent(entry.format(), _ -> new ArrayList<>());
+            if (!divisions.contains(entry.division())) {
+                divisions.add(entry.division());
+            }
         }
-        if (lines.size() > 1) {
-            lines.add(figures(book, "Career", CricketLine.of(record.total())));
+        if (played.values().stream().allMatch(divisions -> divisions.size() == 1)) {
+            return List.of();
         }
+        List<Figures> lines = new ArrayList<>();
+        played.forEach((format, divisions) -> divisions.stream()
+                .sorted(Comparator.nullsLast(Comparator.<Division>naturalOrder()))
+                .forEach(division -> lines.add(figures(book,
+                        (division == null ? "Challenge Cup" : division.label()) + ", " + format(format),
+                        CricketLine.of(division == null ? record.inCup(format) : record.in(division, format))))));
         return lines;
+    }
+
+    private static List<CompetitionFormat> formats(CareerRecord record) {
+        return record.entries().stream().map(CareerRecord.Entry::format).distinct().sorted().toList();
     }
 
     static List<SeasonFigures> seasons(StatBook book, CareerRecord record, Clubs names) {
@@ -389,8 +433,15 @@ public class SquadController {
                               @RequestParam(name = "fullTime", defaultValue = "false") boolean fullTime,
                               HttpServletRequest request, HttpServletResponse response) {
         UUID clientId = clientSession.clientId(request, response);
-        return outcome(id, call(() -> club.renew(clientId, id, new PersonalTerms(wage, seasons, fullTime))),
-                CareerNotices.Done.RENEWED.redirect("/career/squad", id, seasons));
+        PersonalTerms offer = new PersonalTerms(wage, seasons, fullTime);
+        UserMarket.Outcome outcome = call(() -> club.renew(clientId, id, offer));
+        if (outcome.done()) {
+            return new ModelAndView(CareerNotices.Done.RENEWED.redirect("/career/squad", id, seasons));
+        }
+        // A counter-offer goes into the form, so that accepting it is one click
+        PersonalTerms next = outcome.counterTerms() != null ? outcome.counterTerms() : offer;
+        return new ModelAndView(refusal(id, outcome) + "&countered=" + (outcome.verdict() == Verdict.COUNTER)
+                + "&wage=" + next.annualWage() + "&seasons=" + next.seasons() + "&fullTime=" + next.fullTime());
     }
 
     @PostMapping("/career/squad/release")
@@ -426,8 +477,12 @@ public class SquadController {
         if (outcome.done()) {
             return new ModelAndView(done);
         }
-        return new ModelAndView("redirect:/career/squad/player?id=" + id + "&notice="
-                + java.net.URLEncoder.encode(outcome.message(), java.nio.charset.StandardCharsets.UTF_8));
+        return new ModelAndView(refusal(id, outcome));
+    }
+
+    private static String refusal(int id, UserMarket.Outcome outcome) {
+        return "redirect:/career/squad/player?id=" + id + "&notice="
+                + java.net.URLEncoder.encode(outcome.message(), java.nio.charset.StandardCharsets.UTF_8);
     }
 
     /**

@@ -11,6 +11,11 @@ import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.WicketType;
+import org.merrihurst.subtletungsten.model.players.BattingAttributes;
+import org.merrihurst.subtletungsten.model.players.BowlingArm;
+import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
+import org.merrihurst.subtletungsten.model.players.BowlingDetail;
+import org.merrihurst.subtletungsten.model.players.BowlingStyle;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Players;
 import org.merrihurst.subtletungsten.model.players.Team;
@@ -156,6 +161,24 @@ class InningsPageTest {
         assertEquals("-2", card.form());
         assertEquals(player.bowlingAttributes().bowlingType(), card.bowlingType());
         assertFalse(card.keeper());
+    }
+
+    @Test
+    void aCardShowsTheDetailOfTheKindOfBowlerTheyAre() {
+        BowlingDetail detail = new BowlingDetail(6, -6, 4, 9, -3, 5);
+        PlayerCard seamer = PlayerCard.of(new Player("Seamer", new BattingAttributes(20),
+                new BowlingAttributes(70, BowlingArm.RIGHT, BowlingStyle.FAST, 88, 70, 60).withDetail(detail)), them);
+        assertFalse(seamer.spinner());
+        assertEquals(List.of(66, 54, 74, 75), List.of(seamer.swing(), seamer.seamMovement(), seamer.bounce(),
+                seamer.nerve()));
+        PlayerCard spinner = PlayerCard.of(new Player("Spinner", new BattingAttributes(20),
+                new BowlingAttributes(70, BowlingArm.LEFT, BowlingStyle.WRIST_SPIN, 50, 70, 60).withDetail(detail)),
+                them);
+        assertTrue(spinner.spinner());
+        assertEquals(List.of(79, 67, 75), List.of(spinner.flight(), spinner.variation(), spinner.nerve()));
+        assertEquals("slower ball, cutter", seamer.alsoBowls());
+        assertEquals("googly, top-spinner", spinner.alsoBowls());
+        assertNull(PlayerCard.of(Players.player("Part-timer"), them).alsoBowls());
     }
 
     @Test

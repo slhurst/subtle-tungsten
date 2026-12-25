@@ -8,6 +8,7 @@ import org.merrihurst.subtletungsten.engine.Delivering;
 import org.merrihurst.subtletungsten.engine.Fielding;
 import org.merrihurst.subtletungsten.engine.Form;
 import org.merrihurst.subtletungsten.engine.Fumbling;
+import org.merrihurst.subtletungsten.engine.Improvising;
 import org.merrihurst.subtletungsten.engine.InningsCalculator;
 import org.merrihurst.subtletungsten.engine.Knocks;
 import org.merrihurst.subtletungsten.engine.MatchStage;
@@ -16,6 +17,8 @@ import org.merrihurst.subtletungsten.engine.PitchInPlay;
 import org.merrihurst.subtletungsten.engine.PitchPreparation;
 import org.merrihurst.subtletungsten.engine.Strokeplay;
 import org.merrihurst.subtletungsten.engine.Umpiring;
+import org.merrihurst.subtletungsten.engine.Variations;
+import org.merrihurst.subtletungsten.engine.WindForecast;
 import org.merrihurst.subtletungsten.engine.Workload;
 import org.merrihurst.subtletungsten.engine.ball.AttributeBasedBallCalculator;
 import org.merrihurst.subtletungsten.engine.ball.BallCalculator;
@@ -73,6 +76,9 @@ public class InningsSimulator {
     /** Plays the neutral innings instead of this engine, or {@code null} for this engine to play them. */
     private final NativeEngine nativeEngine;
 
+    /** Whether each innings or match has a wind of its own, rather than a calm. */
+    private final boolean windy;
+
     public InningsSimulator(TeamRepository teamRepository) {
         this(teamRepository, "");
     }
@@ -80,14 +86,32 @@ public class InningsSimulator {
     /**
      * @param nativeEngine the path of the Rust port's {@code innings-sim} program, to have it play
      *                     {@link #massAnalysis}'s innings, which it plays ball for ball as this engine does and far
-     *                     faster; blank for this engine to play them. Innings in detail and whole matches are always
-     *                     this engine's, as the port doesn't play them
+     *                     faster; blank for this engine to play them. Innings in detail or in a wind, whole matches and
+     *                     sides the port doesn't know how to play (see {@link NativeEngine#plays}) are always this
+     *                     engine's
      */
     @Autowired
     public InningsSimulator(TeamRepository teamRepository,
                             @Value("${subtletungsten.native-engine:}") String nativeEngine) {
+        this(teamRepository, nativeEngine.isBlank() ? null : new NativeEngine(Path.of(nativeEngine)), false);
+    }
+
+    private InningsSimulator(TeamRepository teamRepository, NativeEngine nativeEngine, boolean windy) {
         this.teamRepository = teamRepository;
-        this.nativeEngine = nativeEngine.isBlank() ? null : new NativeEngine(Path.of(nativeEngine));
+        this.nativeEngine = nativeEngine;
+        this.windy = windy;
+    }
+
+    /**
+     * @return a simulator that draws a wind for each innings or match, as one played in the app has. The wind comes from
+     * the seed alone (see {@link WindForecast}), so the form, pitch and ground are those a seed has in a calm
+     */
+    public InningsSimulator inTheWind() {
+        return new InningsSimulator(teamRepository, nativeEngine, true);
+    }
+
+    private static MatchWeather weather(boolean windy, MatchType matchType, int seed) {
+        return windy ? MatchWeather.NEUTRAL.withWinds(WindForecast.forMatch(matchType, seed)) : MatchWeather.NEUTRAL;
     }
 
     /**
@@ -199,7 +223,8 @@ public class InningsSimulator {
         int minRuns = Integer.MAX_VALUE;
 
         List<SimulationResult> results = new ArrayList<>(bound);
-        if (pitches == null && nativeEngine != null) {
+        if (pitches == null && !windy && nativeEngine != null && NativeEngine.plays(bowlingTeam)
+                && NativeEngine.plays(battingTeam)) {
             // The neutral mode's pitch and ground are the same for every seed
             Boundary boundary = category == Category.WOMEN ? Boundary.REFERENCE.forWomen() : Boundary.REFERENCE;
             int seed = 1;
@@ -211,7 +236,7 @@ public class InningsSimulator {
             try (ExecutorService executorService = Executors.newFixedThreadPool(Runtime.getRuntime().availableProcessors())) {
                 for (int i = 0; i < bound; i++) {
                     futures.add(executorService.submit(new InningsCalculatorTask(i + 1, bowlingTeam, battingTeam, matchType,
-                            pitches, grounds, category)));
+                            pitches, grounds, category, windy)));
                 }
             }
             for (Future<SimulationResult> future : futures) {
@@ -243,11 +268,11 @@ public class InningsSimulator {
 
         System.out.println("\n===============     MAX    ==============");
         analyseInnings(calculateParticularSeed(bowlingTeam, battingTeam, seedForMax, matchType, pitches, grounds,
-                category, new AttributeBasedBallCalculator(seedForMax)).innings, battingTeam);
+                category, windy, new AttributeBasedBallCalculator(seedForMax)).innings, battingTeam);
 
         System.out.println("\n===============     MIN    ==============");
         analyseInnings(calculateParticularSeed(bowlingTeam, battingTeam, seedForMin, matchType, pitches, grounds,
-                category, new AttributeBasedBallCalculator(seedForMin)).innings, battingTeam);
+                category, windy, new AttributeBasedBallCalculator(seedForMin)).innings, battingTeam);
         return new InningsSimulatorResultWrapper(overs, runs, seedForMax, seedForMin,
                 CalibrationReport.of(completed, surfaces, boundaries, category));
     }
@@ -258,7 +283,7 @@ public class InningsSimulator {
      */
     static Innings neutralInnings(Team bowlingTeam, Team battingTeam, int seed, MatchType matchType,
                                   Category category) {
-        return calculateParticularSeed(bowlingTeam, battingTeam, seed, matchType, null, null, category,
+        return calculateParticularSeed(bowlingTeam, battingTeam, seed, matchType, null, null, category, false,
                 new AttributeBasedBallCalculator(seed)).innings;
     }
 
@@ -269,7 +294,7 @@ public class InningsSimulator {
     static Innings detailedInnings(Team bowlingTeam, Team battingTeam, int seed, MatchType matchType,
                                    Category category, BallCalculator ballCalculator) {
         return calculateParticularSeed(bowlingTeam, battingTeam, seed, matchType, PitchPreparation::draw,
-                InningsSimulator::ground, category, ballCalculator).innings;
+                InningsSimulator::ground, category, false, ballCalculator).innings;
     }
 
     /**
@@ -288,7 +313,7 @@ public class InningsSimulator {
                                                             MatchType matchType,
                                                             Function<RandomGenerator, PitchSurface> pitches,
                                                             Function<RandomGenerator, Boundary> grounds,
-                                                            Category category, BallCalculator ballCalculator) {
+                                                            Category category, boolean windy, BallCalculator ballCalculator) {
         Play play = prepare(bowlingXi, battingXi, seed, ballCalculator, pitches, grounds);
         // Brought in after the draw, so a women's innings draws what a men's would
         Boundary boundary = category == Category.WOMEN ? play.boundary().forWomen() : play.boundary();
@@ -296,8 +321,9 @@ public class InningsSimulator {
         Team battingTeam = play.battingTeam();
         OverCalculator overCalculator = play.overCalculator();
         PitchSurface surface = play.surface();
-        // Both sides are captained by the same rules
-        Captain captain = RulebookCaptain.followingTheInnings();
+        // Both sides are captained by the same rules, which in the neutral mode take the new ball as calibrated
+        Captain captain = pitches == null ? RulebookCaptain.followingTheInnings().asCalibrated()
+                : RulebookCaptain.followingTheInnings();
         InningsCalculator inningsCalculator = new InningsCalculator(overCalculator)
                 .at(new GroundEffect(boundary))
                 .playing(category);
@@ -309,7 +335,8 @@ public class InningsSimulator {
         Innings innings = new Innings(bowlingTeam, battingTeam, captain.declare(matchType), matchType);
         // Each innings is played as if it opened the match, from the start of the first day, so that a long one has
         // the breaks a real one would
-        MatchStage stage = MatchStage.NO_MATCH.withWorkload(Workload.freshAtStartOf(matchType))
+        Weather weather = Weather.NEUTRAL.withWind(weather(windy, matchType, seed).windOn(1));
+        MatchStage stage = MatchStage.NO_MATCH.withWorkload(Workload.freshAtStartOf(matchType)).withWeather(weather)
                 .withMatchType(matchType).withPitch(surface).withBoundary(boundary).withCategory(category);
         PitchAttributes whole = surface.type().at(PROGRESS, 1);
         do {
@@ -324,7 +351,7 @@ public class InningsSimulator {
             }
             Player bowler = captain.chooseBowler(innings, stage);
             captain.instructBatters(innings);
-            calculator.calculateNextOver(innings, bowler, captains, whole, stage.workload(), Weather.NEUTRAL);
+            calculator.calculateNextOver(innings, bowler, captains, whole, stage.workload(), weather);
         } while (innings.getStatus() != InningsStatus.COMPLETE);
         return new SimulationResult(seed, innings, surface, boundary);
     }
@@ -357,7 +384,7 @@ public class InningsSimulator {
                 Team battingFirst = seed % 2 != 0 ? otherSide : oneSide;
                 Team bowlingFirst = seed % 2 != 0 ? oneSide : otherSide;
                 futures.add(executorService.submit(() -> playMatch(bowlingFirst, battingFirst, seed, matchType,
-                        category)));
+                        category, weather(windy, matchType, seed))));
             }
         }
         List<List<Innings>> matches = new ArrayList<>(bound);
@@ -387,6 +414,11 @@ public class InningsSimulator {
     }
 
     static List<Innings> playMatch(Team bowlingXi, Team battingXi, int seed, MatchType matchType, Category category) {
+        return playMatch(bowlingXi, battingXi, seed, matchType, category, MatchWeather.NEUTRAL);
+    }
+
+    static List<Innings> playMatch(Team bowlingXi, Team battingXi, int seed, MatchType matchType, Category category,
+                                   MatchWeather weather) {
         // Each innings' bowling side is whichever side isn't batting, so the two must be told apart
         if (bowlingXi.equals(battingXi)) {
             throw new IllegalArgumentException("A side can't play itself: " + battingXi.name());
@@ -401,7 +433,7 @@ public class InningsSimulator {
         InningsCalculator inningsCalculator = new InningsCalculator(overCalculator);
         InningsCalculator.Captains captains = InningsCalculator.Captains.both(captain);
         Match match = new Match(seed, ImmutableList.of(), battingFirst, bowlingFirst, matchType, null,
-                MatchWeather.NEUTRAL, surface);
+                weather, surface);
         if (category == Category.WOMEN) {
             match = match.withCategory(category).withGround(MatchGround.NEUTRAL.forWomen());
         }
@@ -415,7 +447,8 @@ public class InningsSimulator {
             Team bowling = batting.equals(battingFirst) ? bowlingFirst : battingFirst;
             // The rule itself, not the captain's: a captain never declares for the match's player team, which is
             // the user's in the app
-            Innings innings = new Innings(bowling, batting, DeclarationRule.forNextInnings(match, batting), matchType);
+            Innings innings = new Innings(bowling, batting, DeclarationRule.forNextInnings(match, batting), matchType)
+                    .offerRollers();
             if (match.isFinalInningsNext()) {
                 innings.setRunsToWin(match.runsFor(bowling) - match.runsFor(batting) + 1);
             }
@@ -424,6 +457,7 @@ public class InningsSimulator {
             // It only depends on the inningses before this one, so it's the same for every over of it
             Workload workload = Workload.of(match);
             while (innings.getStatus() != InningsStatus.COMPLETE) {
+                captain.rollIfDue(match);
                 MatchStage stage = MatchStage.of(match, workload, wear);
                 Player bowler = captain.chooseBowler(innings, stage);
                 captain.instructBatters(innings, match.leadOf(batting));
@@ -455,8 +489,9 @@ public class InningsSimulator {
      * {@link #calculateParticularSeed} and {@link #playMatch} need them. Fielding and umpiring are split first, in that
      * order, so that fielding draws what it did before there were umpiring errors. In detail, the generator that lands
      * the balls, the one that draws the pitch, the one that places the shots and the one that draws the ground follow,
-     * in that order, so they move nothing else. Fumbles come from the seed alone (see {@link Fumbling#forMatch}), and
-     * nobody is hurt in the simulator, so its knocks, which are never drawn from, needn't be seeded.
+     * in that order, so they move nothing else. Fumbles, bowlers' variations and batters' unorthodox shots come from the
+     * seed alone (see {@link Fumbling#forMatch}), and nobody is hurt in the simulator, so its knocks, which are never
+     * drawn from, needn't be seeded.
      *
      * @param pitches draws the pitch if it's to be played in detail, or {@code null} not to model where balls land
      * @param grounds draws the boundary in detail, or {@code null} to play at the reference ground
@@ -478,7 +513,8 @@ public class InningsSimulator {
         Strokeplay strokeplay = Strokeplay.seeded(formRandom.split());
         Boundary boundary = grounds == null ? Boundary.REFERENCE : grounds.apply(formRandom.split());
         return new Play(bowlingTeam, battingTeam, new OverCalculator(ballCalculator, fielding, umpiring, delivering,
-                strokeplay, Knocks.unseeded(), Fumbling.forMatch(seed)), surface, boundary);
+                strokeplay, Knocks.unseeded(), Fumbling.forMatch(seed), Variations.forMatch(seed),
+                Improvising.forMatch(seed)), surface, boundary);
     }
 
     private record Play(Team bowlingTeam, Team battingTeam, OverCalculator overCalculator, PitchSurface surface,
@@ -537,13 +573,14 @@ public class InningsSimulator {
 
     private record InningsCalculatorTask(int seed, Team bowlingTeam, Team battingTeam,
                                          MatchType matchType, Function<RandomGenerator, PitchSurface> pitches,
-                                         Function<RandomGenerator, Boundary> grounds, Category category)
+                                         Function<RandomGenerator, Boundary> grounds, Category category,
+                                         boolean windy)
             implements Callable<SimulationResult> {
 
         @Override
         public SimulationResult call() {
             return calculateParticularSeed(bowlingTeam, battingTeam, seed, matchType, pitches, grounds, category,
-                    new AttributeBasedBallCalculator(seed));
+                    windy, new AttributeBasedBallCalculator(seed));
         }
     }
 

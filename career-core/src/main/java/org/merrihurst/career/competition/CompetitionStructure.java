@@ -10,6 +10,7 @@ import java.util.function.ToDoubleFunction;
 import java.util.random.RandomGenerator;
 import java.util.stream.IntStream;
 
+import org.merrihurst.career.Career;
 import org.merrihurst.career.finance.GroundRequirement;
 import org.merrihurst.career.model.Category;
 import org.merrihurst.career.model.Club;
@@ -105,6 +106,15 @@ public interface CompetitionStructure {
      */
     default int startDay(Fixture fixture) {
         return days(fixture).getFirst();
+    }
+
+    /**
+     * @return the structure as the career's season has it: itself, unless the sport's governing body changes how its
+     * competitions are made up between seasons, as cricket's may play fewer rounds of a format
+     * ({@code docs/rule-changes.md})
+     */
+    default CompetitionStructure forSeason(Career career) {
+        return this;
     }
 
     /**

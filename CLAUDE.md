@@ -22,34 +22,79 @@ ball calculator profiles.
   `Conditions.of` and change what they need with the `with` methods.
 - The pitch is a surface with places that play differently, and each ball a `Trajectory` that lands
   somewhere (`model.pitch`, `Delivery.landing`). `docs/pitch-model.md` has the design and what's still open.
+- In a multi-day match the batting captain chooses a roller before an innings or a day's play (`Captain.rollIfDue`, by
+  `engine.RollerChooser`), which whoever plays a match calls before each over. The choices are saved on the innings
+  (`Innings.getRollings`), and `model.pitch.RollerEffect` is what they do to the pitch, worked out from them alone. An
+  innings not started with `offerRollers` is never rolled, and plays exactly as before. `docs/roller.md` has the design.
 - A match format is data (`model.MatchType`, a record), not an enum: rules with tables go by its `tempo()`, and
   anything counting an over's balls asks `ballsPerOver()`, which is five in the hundred. `docs/match-formats.md`
   has the design.
+- A multi-day match may be a day-night one with a pink ball (`Match.dayNight`, a property of the match and not a format).
+  `model.DayNight` is its clock (the light reaches the engine as `Weather.light`), `engine.ball.PinkBall` what the ball
+  does and `engine.UnderLights` how captains play round it; none says anything of another match, which plays exactly as
+  before. A career's are `league.cricket.DayNightRounds` (a slot). `docs/day-night.md` has the design.
+- A tied match's super over is a `Match` of its own (`MatchType.SUPER_OVER`, which `MatchType.values()` leaves out,
+  and `Match.superOver()`), so nothing in it counts towards the match it settles. `model.SuperOvers` puts the two together, and `Match.battingSide` and
+  `Match.keepingToItsRules` hold it to three batters and a new bowler wherever an innings is started, restored or
+  copied. Ties the user didn't play are still settled by `league.cricket.TieBreaker`. `docs/super-overs.md` has the
+  design.
 - A bowling side's field is nine `model.field.Position`s, relative to the batter (`Field`, `FieldPreset`,
   `FieldRestrictions`). `model.field.Position` isn't `api.dto.Position`. `docs/field-settings.md` has the design.
 - `model.RainRule` revises a rain-hit limited-overs target, DLS-style, with constants fitted to this engine by
   `RainRuleCalibrationTest`, so a change to how the engine scores may need them refitted. `docs/rain.md` describes
   the rain and the targets.
+- A match's wind (`model.Wind`, one a day in `MatchWeather`, the current one on `Weather`) is drawn by
+  `engine.WindForecast`. `engine.ball.WindOdds` is what it does to hits, `engine.ball.Breeze` to bowlers, by end; every
+  effect but swirling catches is worth as much one way as it costs the other, so averages hold. A calm plays exactly as
+  before. `docs/wind.md` has the design.
 - `engine.mind` is where decisions live. A `Captain` makes a side's: who bowls, how to bat, who goes in next,
-  the field, reviews, declarations, the toss and the new ball. `RulebookCaptain` (the computer) asks the engine's rule classes
+  the field, reviews, declarations, the toss, the new ball, the follow-on and the roller. `RulebookCaptain` (the computer) asks
+  the engine's rule classes
   (`BasedOnPreviousSpellBowlerChooser`, `SituationalBattingApproachChooser`, `BattingOrderCaptain`, `ReviewRule`,
-  `DeclarationRule`, `TossChooser`, `NewBallRule`, `FieldChooser`). Where to aim is the bowler's own decision (`PlayerMind.plan`, by `TargetChooser`, which sets batters up with `SetUps`), whether the batter reads a set-up their own (`PlayerMind.readSetUp`, by `SetUpReader`), and how to play the field
+  `DeclarationRule`, `TossChooser`, `NewBallRule`, `FollowOnRule`, `FieldChooser`). Where to aim is the bowler's own decision (`PlayerMind.plan`, by `TargetChooser`, which sets batters up with `SetUps`), whether the batter reads a set-up their own (`PlayerMind.readSetUp`, by `SetUpReader`), and how to play the field
   the batter's (`PlayerMind.read`, by `FieldReader`, judged against the standard field so that it changes nothing).
+  The user takes their own side's new balls in a multi-day match, which the innings keeps (`Innings.getNewBallCalls`),
+  and `RulebookCaptain.takeNewBall` follows those calls where a side made them; a new ball's wear beyond the seamers'
+  help is `engine.ball.BallWear` (`docs/new-ball.md`).
+  Whether to enforce the follow-on is `Captain.followOn`, by `FollowOnRule`, never the `Match`'s, whose
+  `nextBattingTeam` is `null` while it's available: ask `MatchService.followOn` (`docs/follow-on.md`).
   `UserCaptain` answers `Decision.AskUser` for what the user
   decides (and leaves the field as the user set it), and takes a `RulebookCaptain`'s advice for the rest. A `PlayerMind` holds what one player perceives
   (intent, batter state, fatigue, pressure, and in a career the nerves and confidence they bring to the match);
   `SideMinds` is a side's minds and captain, `MatchMinds` both sides'.
   `docs/player-minds.md` has the plan and the features it enables.
+- A batter's mind may play a ramp, a reverse sweep or a switch hit (`model.field.ShotKind`, kept on `Shot.kind`):
+  `engine.UnorthodoxShots` has when, `Improvising` draws it from a generator of its own, `engine.ball.UnorthodoxOdds` is
+  all it does to the odds, and `UnorthodoxThreat` how `FieldChooser` guards against it. A ball that isn't landed is never
+  played one at. `docs/unorthodox-shots.md` has the design.
 - A player who captains (`Team.captain`, chosen by the user or `Team.bestCaptain`) brings their `CaptaincyAttributes`:
   `engine.mind.Captaincy` turns their management and composure into rating points for the side (`Delivery.leadership`)
   and their tactics into calls `RulebookCaptain` misses. A side with no captain, as every one outside a career, plays
   exactly as before. `docs/captaincy.md` has the design.
+- A career's batter may prefer a place in the order (`Player.preference`, a `BattingPreference` of a `BattingRole`
+  and a strength, derived by `league.cricket.BattingPreferences`): `MatchMinds` finds where each came in, and the
+  fit (`PlayerMind.roleFit`, `Delivery.roleFit`) is added to their ratings as form is. Everyone outside a career has
+  `BattingPreference.NONE`, which plays exactly as before. `docs/batting-roles.md` has the design.
+- A bowler's finer detail (`model.players.BowlingDetail`: a seamer's swing, seam and bounce, a spinner's flight and
+  variation, and anyone's composure) is held as gaps from the ratings each is measured against, which
+  `BowlingAttributes` reads only for the kind of bowler it belongs to; `engine.ball.BowlerCraft` is what each does.
+  A bowler with none, as every static side's and every one in a save from before, plays exactly as before.
+  `docs/player-attributes.md` has the design.
+- What kind of ball a bowler bowls (`model.pitch.Variation`, on the ball's `Trajectory`: a googly, an arm ball, a slower
+  ball) is part of their plan, by `VariationChooser`; `VariationReader` says how likely the batter is to pick it, and
+  `engine.ball.VariationOdds` is all it does to the odds beyond its movement. It must help neither side on average
+  (`VariationBalanceTest`). `docs/bowling-variations.md` has the design.
 - `career.model.Difficulty` (on `Match` and `Career`) makes the computer's captain miss more of those calls, or none, and
   computer clubs judge players worse or better (`MarketJudgement`). It never touches the odds, and `NORMAL` must play
   exactly as before. `docs/difficulty.md` has the design.
 - A career remembers who has got whom out in the user's side's matches (`league.cricket.records.Matchups`), which a match
   is given as `MatchFitness.history`: the bowler chooser (through `MatchStage`) and a bowler's mind go by it, and no
   ball's odds do. `docs/head-to-head.md` has the design.
+- `engine.RareLaws` calls short runs and penalty runs (`BallResult.rareCall`), and a side may forfeit an innings, which is a
+  declaration before a ball is bowled (`Innings.isForfeited`, `Match.canForfeit`, `ForfeitureRule`). A side given penalty
+  runs before it bats opens its innings with them, so a total added up from the balls starts at
+  `Innings.getOpeningPenalties`, and a new innings of a match needs `Innings.comingAfter`. `docs/rare-laws.md` has the
+  design.
 - `engine.moment` decides which balls are worth stopping for: `MomentRule` gives each ball of an innings a
   `Moment` (kind and weight) or none, from the scorecard alone, and `MomentThreshold` is the user's setting its
   weights are tuned against. `InningsView` puts it on each `MatchState.Ball`, and `atmosphere.js` takes the flourish
@@ -94,10 +139,21 @@ ball calculator profiles.
   dresses the ground as `CareerOccasions` does; `SeasonDirector` (`engine.moment`) scripts the club's side
   (`squad1` to `squad11`) and the trophy; `/career/moment` serves the script and `static/seasonMoments.js` plays
   it once, remembering in `localStorage` that it has.
+- A player's page adds their `CareerRecord` up by format, with each competition folded beneath, and shows their splits
+  (`league.cricket.records.Splits`, another slot): by batting position, innings of the match and pitch type, counted
+  from the `Knock`s and `Spell`s a fixture's `CricketFigures` carry until the week is played. `docs/player-splits.md`
+  has the design.
 - A career's record book is `league.cricket.records.RecordBook`, offered each day's full results by cricket's
   `CareerHooks` (`league.cricket.Chronicle`);
-  what a ball must pass to break a record reaches `MomentRule` as `Occasion.records`. `docs/record-books.md` has the
-  design.
+  what a ball must pass to break a record reaches `MomentRule` as `Occasion.records`, and every reach's records (the
+  game's, the competition's, each club's) reach `RecordBreaks` as `Occasion.reaches`, which words each ball's for a toast
+  (`recordToasts.js`); the hub shows the club's broken records once (`BrokenRecords`, `recordsBroken.js`). The best few of each season,
+  side, fixture and competition are kept as they're played in `league.cricket.records.Bests` (another slot), and a
+  season's are copied into its review as it ends. `docs/record-books.md` has the design.
+- Nobody injured or at work is ever picked. A club with fewer than eleven who can play fields eight to ten (`Team.FEWEST`),
+  so ask a side's size (`Innings.getWicketsToLose`, `Team.fielders`) and never assume eleven, and one with fewer concedes
+  (`league.cricket.ConcededMatch`, docked by `WeeklyConcededMatches`), whose result has no innings or performances.
+  `docs/league.md` ("Short of players") has the design.
 - `docs/league.md` plans an alternate-history county pyramid: divisions, promotion and relegation, an open cup,
   finances, transfers and a manager's career. Its shared records are in `career.model`. The clubs are static data
   (`clubs.sql`, `ClubRepository`, which the career sees only as a `career.world.ClubDirectory`), whose ids must never change, and `career.world` generates a career's players and
@@ -109,11 +165,27 @@ ball calculator profiles.
   and relegation, cup draw, shared grounds and rivalries are written for the county pyramid, so they're cricket's), which
   the core packages may use only as `CouplingTest` allows; and `career` joins them. A `Career` is an immutable
   aggregate (world, competition, money, squads, market, management), `CareerEngine.advance` moves it on a week at a
-  time (`Weekly`, `Rollover`) until a `Decision` needs the user, and `service.CareerService` (with `CareerFiles` and `DecidingAhead`, the app's and not the career's) is what the web pages
-  call. The user's side has a dressing room (`squad.DressingRoom`, `docs/dressing-room.md`): leaving players out,
+  time (`Weekly`, `Rollover`), playing through weeks that bring only news, until a `Decision` that `stops()` (the user's
+  fixture, a deadline, the season's end) needs the user, and `service.CareerService` (with `CareerFiles`, the app's and
+  not the career's) is what the web pages call. The user's side has a dressing room (`squad.DressingRoom`, `docs/dressing-room.md`): leaving players out,
   underpaying them or taking the captaincy away unsettles them, which `Matchmaking` turns into form for their side
-  only, so a content side and every computer side play as if there were none. The user's club's choices go through `choices.ClubChoices` (`UserClubChoices`, falling back to `ComputerChoices`), and `Career.userClubs()` is the set of clubs the computer's market and renewals
+  only, so a content side and every computer side play as if there were none. Every match of the user's is played with a side
+  they confirm on its team sheet, which starts from the selectors' side or their last side in the format
+  (`SquadDesk.sheet`, `Desk.lastSides`; `docs/league.md`, "The user's team sheet"). The user's club's choices go through `choices.ClubChoices` (`UserClubChoices`, falling back to `ComputerChoices`), and `Career.userClubs()` is the set of clubs the computer's market and renewals
   leave alone because the user does their own business. Careers are saved by `CareerRepository` and `SqliteCareerStore`.
+- A career fixture's week gives it a time of year (`engine.TimeOfYear`, `docs/time-of-year.md`), a table of each month's
+  chances that the weather and pitch draws are compared with; the draws themselves don't move, and the months average to
+  the usual chances, so a change to one month needs another to balance it. The selectors lean by it too. A match outside
+  a career has `UNKNOWN`, which must play exactly as before.
+- Every men's league club has a 2nd XI (`league.cricket.seconds`, `docs/second-eleven.md`): picked each week from the
+  squad's players the first team didn't use and the academy's youngsters, playing one-day matches in its first team's
+  division, by `SecondElevenWeek` (a weekly step that plays them with the week's own fixture player,
+  `WeeklyStep.Week.events`). Its fixtures, results and figures are a slot (`SecondElevens`), kept apart from the first
+  team's records, and a 2nd XI match changes nothing else, so the first teams play as they did without them.
+- The League changes a rule now and then over a winter (`league.cricket.rules`, `docs/rule-changes.md`): the overseas
+  limit, the pitch inspector's points, a draw's points or a format's rounds. Only the changes are kept (`Rulebook`, a
+  slot); a season's `SeasonRules` follow from them, and a seam whose answer they change has a `forSeason(Career)` (on
+  `LineUp`, `PointsRule` and `CompetitionStructure`) that the core calls and cricket's answers.
 - The press (`league.cricket.Press` and `league.cricket.SeasonWriteUp`, `docs/press.md`) previews the user's side's next fixture,
   reacts to its results in the news and reviews a finished season. It only words what the career already holds, draws
   nothing and saves nothing but the news.
@@ -184,7 +256,7 @@ ball calculator profiles.
   locally, try `-Dtest.forkCount=1` to see whether two forks are interfering.
 - **One test:** `./mvnw -pl subtle-tungsten-main -am test -Dtest=X -Dsurefire.failIfNoSpecifiedTests=false`.
 - **JavaScript tests:** `node --test 'subtle-tungsten-main/src/test/js/*.test.js'` tests `replay.js`,
-  `commentary.js`, `insight.js`, `winChance.js`, `playOvers.js`, `shortcuts.js` and `fieldEditor.js` with no
+  `commentary.js`, `insight.js`, `winChance.js`, `playOvers.js`, `shortcuts.js`, `fieldEditor.js` and `teamSheet.js` with no
   packages; CI runs it apart from Maven. `docs/js-tests.md` has how.
 - **Coverage gates:** JaCoCo fails `verify` below 90% lines or 85% branches per module. `career-core`'s is checked by
   `subtle-tungsten-main` with both modules' tests, so building the main module alone needs `-am`. Use `clean verify` for accurate
@@ -201,6 +273,8 @@ ball calculator profiles.
     generator in the simulator.
   - The weather (`WeatherForecast`) is drawn with the form, never from the ball calculator's stream. The simulator
     plays in `Weather.NEUTRAL`, which changes nothing.
+  - The wind (`WindForecast.forMatch`) is worked out from the match's seed alone, so it moves no other draw, and a calm
+    (`Wind.CALM`, as in `Weather.NEUTRAL`) draws nothing. `InningsSimulator.inTheWind` plays with it.
   - A career draws each fixture's injuries from a generator of its own (`Streams.of` with the fixture's id), so they
     don't depend on which other fixtures have been played.
   - Where a ball lands and what it does come from `Delivering`, which has its own generator too. Where the batter
@@ -222,6 +296,8 @@ ball calculator profiles.
     (`Fumbling.forMatch`), so the simulator and a career's fixture fumble alike. The neutral mode plays with the
     fielders, keeper and umpire as calibrated (`InTheField.AS_CALIBRATED`), which draws nothing more and changes no
     chance; a test's `OverCalculator` never fumbles unless it's given a `Fumbling`.
+  - Short runs and penalty runs come from `RareLaws`, seeded from the match's seed alone as `Fumbling` is. The batch
+    simulator has none in either mode.
   - Minds (`engine.mind`) never draw from the ball calculator's stream. A mind that needs chance gets its own
     generator, split from the form's like `Fielding`'s.
 - **Simulating fast.** The app works out the pitch's wear, the minds and the bowlers' tiredness from the whole match
@@ -244,10 +320,9 @@ ball calculator profiles.
   lock. Don't keep a `Career` beyond a request, as with matches below: after an eviction it's no longer the one being
   saved. A `Career` is immutable, so a change returns a new one. Nothing derived from it (minds included) is saved:
   rebuild it from the career. Founding a career is capped at `CareerService.MAX_FOUNDING` at once, and replacing one
-  needs the user's confirmation. `DecidingAhead` plays the other clubs' fixtures of the user's week in the background:
-  a job holds only an immutable snapshot, takes the career's lock only to apply its results
-  (`CareerEngine.withDecided` drops them if the career has moved on), and `CareerService` waits for it before taking
-  that lock to end the week, never while holding it. `docs/background-weeks.md` has the design.
+  needs the user's confirmation. When Continue stops at the user's fixture, `CareerService` plays the rest of that
+  week in the same call, under the career's lock (`CareerEngine.decidedAhead`), so nothing runs in the background
+  and every page shows all that has been played. `docs/background-weeks.md` has the design.
 - **Matches in memory.** `MatchRepository` loads a client's matches the first time it sees the client, and
   `IdleClientEvictor` drops them once the client has been idle for a while and `MatchSaver` has nothing left to write
   for it. Don't keep a `Match` or `Innings` beyond a request: after an eviction it's no longer the one being saved.

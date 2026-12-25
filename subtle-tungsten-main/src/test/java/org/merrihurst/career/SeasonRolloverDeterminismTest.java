@@ -50,5 +50,19 @@ class SeasonRolloverDeterminismTest {
     // Repinned when the owners stopped taking dividends, players and sellers began asking rich clubs more
     // (market.Wealth), sponsors and concessions paid less at the top and a pavilion could be raised beyond the graded
     // best (BuildingProject.BEST_FACILITIES)
-    private static final String PINNED_DIGEST = "1731 1573 283544494 210035100 40 16 4 {ONE=4, TWO=47, THREE=58, FOUR=15, NATIONAL_NORTH=45, NATIONAL_SOUTH=3}";
+    // Repinned when playing time began to count for more in a young player's growth (Development.playing) and each
+    // player to grow towards a hidden ceiling about their potential (Development.ceiling)
+    // Repinned when what playing is worth began to taper from 21 to 26, not stop at 23, and a young regular to get a
+    // little more for being one (Development.youth, Development.REGULAR_BONUS)
+    // Repinned when the club on top of each format's table began to be paid a prize for it (PrizeMoney.formatWinner),
+    // which leaves more in the bank and so more in the boards' wage budgets
+    // Repinned when the selectors began arranging the batting order by where batters prefer to bat
+    // (SquadSelector.inTheirPlaces), which moves who scores the quick fixtures' runs and so who is worth what
+    // Repinned when a fixture's month began to shape the weather its crowds go by, and the selectors to lean to seamers
+    // in spring and spinners late on (TimeOfYear)
+    // Repinned when the Championship was given a day-night round (DayNightRounds), whose crowds are bigger, which leaves
+    // more in the bank and so a little more in the boards' wage budgets
+    // Repinned when the selectors stopped calling on players who were at work or hurt (SquadSelector), which moves who plays
+    // in a few cup ties and so who is worth what
+    private static final String PINNED_DIGEST = "1731 1575 284819066 215452000 40 16 4 {ONE=4, TWO=47, THREE=58, FOUR=15, NATIONAL_NORTH=45, NATIONAL_SOUTH=3}";
 }

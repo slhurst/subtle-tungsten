@@ -84,9 +84,11 @@ public record MatchInsight(Partnership partnership, List<FallOfWicket> fallOfWic
      * @param phaseDetail   what the field in that phase does, or {@code null} in a Test
      * @param ground        the ground's name
      * @param groundDetail  its size and shape, and where the short boundary is for the batter facing
+     * @param wind          how strong the wind is, e.g. {@code "Fresh breeze"}, or {@code null} in a calm
+     * @param windDetail    which way it blows for the next over and what that does, or {@code null} in a calm
      */
     public record Conditions(String pitch, String pitchDetail, String ball, String ballDetail, String weather,
                              String weatherDetail, String phase, String phaseDetail, String ground,
-                             String groundDetail) {
+                             String groundDetail, String wind, String windDetail) {
     }
 }

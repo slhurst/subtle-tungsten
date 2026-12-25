@@ -6,7 +6,9 @@ import org.merrihurst.career.squad.CareerRecord;
 import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.league.cricket.CricketLine;
+import org.merrihurst.subtletungsten.league.cricket.records.Splits;
 import org.merrihurst.subtletungsten.model.Dismissals;
+import org.merrihurst.subtletungsten.model.pitch.PitchType;
 import tools.jackson.core.JsonGenerator;
 import tools.jackson.core.JsonParser;
 import tools.jackson.core.JsonToken;
@@ -26,6 +28,10 @@ import tools.jackson.databind.module.SimpleModule;
  * order) is the saved format, so a change to it, or a new component of the line, needs a new format version
  * ({@link CareerMapper#FORMAT_VERSION}). The line's last, the runs of the best figures, is written only where it's
  * known.
+ * <p>
+ * A line of a player's splits ({@link Splits.Line}) is written the same way, as
+ * {@code [format, kind, index, innings, dismissals, runs, balls, highScore, ballsBowled, runsConceded, wickets]}, as
+ * every player has a few dozen of them.
  */
 final class CompactRecords {
 
@@ -33,6 +39,8 @@ final class CompactRecords {
         return new SimpleModule("CompactRecords")
                 .addSerializer(CareerRecord.Entry.class, new EntryWriter())
                 .addDeserializer(CareerRecord.Entry.class, new EntryReader())
+                .addSerializer(Splits.Line.class, new SplitWriter())
+                .addDeserializer(Splits.Line.class, new SplitReader())
                 .addSerializer(Dismissals.class, new DismissalsWriter())
                 .addDeserializer(Dismissals.class, new DismissalsReader());
     }
@@ -56,6 +64,50 @@ final class CompactRecords {
         public Dismissals deserialize(JsonParser in, DeserializationContext context) {
             JsonNode pair = context.readTree(in);
             return new Dismissals(pair.get(0).asInt(), pair.get(1).asInt());
+        }
+    }
+
+    private static final class SplitWriter extends ValueSerializer<Splits.Line> {
+        @Override
+        public void serialize(Splits.Line line, JsonGenerator out, SerializationContext context) {
+            out.writeStartArray();
+            out.writeString(line.format().name());
+            out.writeString(line.kind().name());
+            for (int n : new int[]{line.index(), line.innings(), line.dismissals(), line.runs(), line.balls(),
+                    line.highScore(), line.ballsBowled(), line.runsConceded(), line.wickets()}) {
+                out.writeNumber(n);
+            }
+            out.writeEndArray();
+        }
+    }
+
+    private static final class SplitReader extends ValueDeserializer<Splits.Line> {
+        private static final int PARTS = 11;
+
+        @Override
+        public Splits.Line deserialize(JsonParser in, DeserializationContext context) {
+            JsonNode line = context.readTree(in);
+            if (!line.isArray() || line.size() != PARTS) {
+                return context.reportInputMismatch(this, "A line of a player's splits isn't an array of " + PARTS);
+            }
+            int[] n = new int[PARTS - 2];
+            for (int i = 0; i < n.length; i++) {
+                if (!line.get(i + 2).isInt()) {
+                    return context.reportInputMismatch(this, "A line of a player's splits has a figure that isn't one");
+                }
+                n[i] = line.get(i + 2).asInt();
+            }
+            // A save may have come from an upload, so a name that isn't known is refused as a misshapen save is
+            try {
+                Splits.Kind kind = Splits.Kind.valueOf(line.get(1).asString());
+                if (kind == Splits.Kind.PITCH && (n[0] < 0 || n[0] >= PitchType.values().length)) {
+                    return context.reportInputMismatch(this, "A line of a player's splits is of no pitch type");
+                }
+                return new Splits.Line(CricketFormats.named(line.get(0).asString()), kind,
+                        n[0], n[1], n[2], n[3], n[4], n[5], n[6], n[7], n[8]);
+            } catch (IllegalArgumentException e) {
+                return context.reportInputMismatch(this, "A line of a player's splits is of an unknown format or kind");
+            }
         }
     }
 

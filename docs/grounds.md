@@ -70,6 +70,8 @@ threes, and mis-hits that would have cleared the rope into catches. At 62 m ther
   the reference ground, as it does the field (`FieldOdds.relative`).
 - **Placing the shot.** A shot's reach is a share of the way to the rope, which the 3D measures to the real rope
   (`Outfield`), so a six on a short square boundary lands in the stand.
+- **The wind.** What it adds to or takes off a hit's carry counts as metres of rope for sixes and deep catches
+  (`wind.md`).
 - **The captain.** `FieldChooser` moves a deep fielder across to an uncovered short side
   (`towardsTheShortSide`), as a tie-break inside a preset.
 
@@ -95,7 +97,7 @@ threes, and mis-hits that would have cleared the rope into catches. At 62 m ther
   asks for nothing when nothing stands out.
 - **Preparing it.** `PitchPreparation.draw(leaning, request, groundsperson, keeping, random)` gives the type asked for
   with a chance that rises with the head groundsperson's skill, their specialism and the ground's leaning, and
-  otherwise the leaning or a drawn type.
+  otherwise the leaning or a drawn type. In a career the time of year moves those chances (`docs/time-of-year.md`).
 
 ### Pitch inspections
 
@@ -106,7 +108,7 @@ is the pitch inspection.
   four-day match won inside two days, or a limited-overs first innings bowled out cheaply (150 in one-day cricket, 100
   in a T20).
 - **The decision**, with no draw: 8 points off the home club in a four-day match and 2 in a limited-overs one, doubled
-  for a second offence in a season. It goes in the news and the table's deduction column.
+  for a second offence in a season, unless the League has changed it (`docs/rule-changes.md`). It goes in the news and the table's deduction column.
 - **The computer** asks for nothing extreme for the rest of a season in which it has been marked down.
 
 In eight weeks of real cricket the computer asked for a pitch at 45% of league fixtures, and the inspector marked six
@@ -150,7 +152,8 @@ people, covers and machinery, which decide how reliably the pitch behaves and ho
 
 A match outside a career can be played at any club's ground, chosen on the match form (`StandaloneGrounds`, `Venue`),
 or at the neutral ground, which is the default. The pitch is drawn from the ground's leaning; the neutral ground draws
-from no leaning. There's no home side. The 3D gets the ground's rope and stands, half full of a neutral crowd.
+from no leaning. There's no home side. The 3D gets the ground's rope and stands, half full of a neutral crowd. A day-night match
+(`docs/day-night.md`) can be at any of them, as a ground without floodlights has some brought in.
 
 ### The pages
 

@@ -45,7 +45,6 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.OptionalInt;
-import java.util.function.BooleanSupplier;
 import java.util.random.RandomGenerator;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -224,7 +223,9 @@ public final class CareerEngine {
     // Continue
 
     /**
-     * Moves the world on until the next thing the user must decide, or has arrived at.
+     * Moves the world on until the next thing the user must decide, or has arrived at: one of their fixtures, a deadline,
+     * the season's end or a new season. Weeks that bring only news are played through without stopping, each with all
+     * of its business, and what they brought is in the news.
      *
      * @param matches what the user has played of their own fixtures
      */
@@ -245,19 +246,17 @@ public final class CareerEngine {
             if (blocked.decision() != null) {
                 return new Advance(career, blocked.decision(), played);
             }
-            // Read after blocked, which has taken in the result of a match of the user's that's over
-            boolean ownWeek = !own(career).isEmpty();
-            int week = career.week();
             int season = career.season();
-            Ticked ticked = tick(career, ownWeek);
+            Ticked ticked = tick(career);
             career = ticked.career();
             played.addAll(ticked.played());
-            if (!ticked.arrivals().isEmpty()) {
-                return new Advance(career, first(ticked.arrivals()), played);
+            List<Decision> stopping = ticked.arrivals().stream().filter(Decision::stops).toList();
+            if (!stopping.isEmpty()) {
+                return new Advance(career, first(stopping), played);
             }
-            // The hub shows the user's results between one match and the next, rather than Continue passing them by
-            if (ownWeek) {
-                return new Advance(career, new Decision.OwnWeekPlayed(season, week), played);
+            // The hub shows how the season ended, rather than Continue passing on to the review at once
+            if (seasonPlayed(career)) {
+                return new Advance(career, new Decision.SeasonPlayed(season), played);
             }
         }
         return new Advance(career, new Decision.Paused(career.season(), career.week()), played);
@@ -312,21 +311,19 @@ public final class CareerEngine {
 
     /**
      * One week, with the user's own money business around it: offers they left alone lapse before it, and what it
-     * brought in or finished is told after.
-     *
-     * @param holdSeasonEnd whether a last week leaves the season to end at the next tick, so that the hub can show how
-     *                      the user's last matches went before Continue goes on to the season's review
+     * brought in or finished is told after. A season's last week leaves the season to end at the next tick, so that the
+     * hub can show how it ended before Continue goes on to the season's review.
      */
-    private Ticked tick(Career start, boolean holdSeasonEnd) {
+    private Ticked tick(Career start) {
         Career career = UserFinance.lapse(start);
-        Ticked ticked = week(career, holdSeasonEnd);
+        Ticked ticked = week(career);
         UserFinance.Result finance = UserFinance.afterTick(career, ticked.career());
         List<Decision> arrivals = new ArrayList<>(ticked.arrivals());
         arrivals.addAll(finance.arrivals());
         return new Ticked(finance.career(), ticked.played(), arrivals);
     }
 
-    private Ticked week(Career career, boolean holdSeasonEnd) {
+    private Ticked week(Career career) {
         ClubChoicesFor choices = choicesFor(career);
         Weekly weekly = new Weekly(repository, players, events, income, choices, observer);
         if (career.week() == 0) {
@@ -340,11 +337,7 @@ public final class CareerEngine {
         Weekly.Played week = weekly.play(career);
         List<Decision> arrivals = new ArrayList<>(week.arrivals());
         Career next = week.career();
-        if (seasonPlayed(next) && !holdSeasonEnd) {
-            Rollover.Rolled rolled = roll(next, weekly, choices);
-            arrivals.addAll(rolled.arrivals());
-            next = rolled.career();
-        } else if (!seasonPlayed(next)) {
+        if (!seasonPlayed(next)) {
             next = weekly.drawCup(next);
             if (next.week() == 13) {
                 arrivals.add(new Decision.WindowClosing(13));
@@ -469,17 +462,26 @@ public final class CareerEngine {
 
     /**
      * Plays as much of the week as doesn't wait on the user's fixtures, so that the other clubs' results are in the
-     * tables and on the fixtures page while the user plays theirs, rather than only once the week is over. It's the
-     * slow part of a week and changes nothing, so it can be done outside the career's lock, with {@link #withDecided}
-     * to take in what it comes to.
+     * tables and on the fixtures page while the user plays theirs, rather than only once the week is over. It's what
+     * the week would play anyway, so a call that stops at the user's fixture does it before it returns, and the week
+     * then ends with only the user's own fixtures left to play.
      *
-     * @param cancelled whether to give up, which leaves nothing decided
-     * @return the fixtures decided, or none if cancelled
+     * @return the career with the rest of the week played, or itself if it doesn't {@link #wantsDecidingAhead}
      */
-    public List<DecidedFixture> decideAhead(Career career, BooleanSupplier cancelled) {
+    public Career decidedAhead(Career career) {
+        return wantsDecidingAhead(career) ? withDecided(career, career, decideAhead(career)) : career;
+    }
+
+    /**
+     * Plays the rest of the week, as {@link #decidedAhead}, without taking its results in, which {@link #withDecided}
+     * does.
+     *
+     * @return the fixtures decided
+     */
+    public List<DecidedFixture> decideAhead(Career career) {
         Set<Long> waiting = own(career).stream().map(Fixture::id).collect(Collectors.toSet());
         return new Weekly(repository, players, events, income, choicesFor(career), observer)
-                .decideAhead(career, waiting, cancelled);
+                .decideAhead(career, waiting);
     }
 
     /**

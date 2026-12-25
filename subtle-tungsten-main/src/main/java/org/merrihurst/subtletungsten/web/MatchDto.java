@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.web;
 
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchResult;
+import org.merrihurst.subtletungsten.model.SuperOvers;
 import org.merrihurst.subtletungsten.model.Toss;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.InningsStatus;
@@ -64,10 +65,24 @@ public class MatchDto {
         return latestOver ? innings + " over" : innings;
     }
 
+    /**
+     * @return the match as its super overs have left it: in progress while there's one under way, or that must be
+     * played, and otherwise with how they settled it
+     */
+    public static MatchDto fromMatch(UUID clientId, SuperOvers superOvers) {
+        MatchDto dto = fromMatch(clientId, superOvers.match());
+        if (dto.complete && (superOvers.underWay().isPresent() || superOvers.awaited())) {
+            dto.complete = false;
+            dto.progress = "Match tied, super over to come";
+        }
+        dto.outcome = superOvers.summary();
+        return dto;
+    }
+
     public static MatchDto fromMatch(UUID clientId, Match match) {
         MatchDto dto = new MatchDto(clientId, match.id(), match.playerTeam().id(), match.opposingTeam().id(),
                 match.playerTeam().name(), match.opposingTeam().name(), match.inningses(), match.isComplete(),
-                match.type().getLabel(), match.toss());
+                match.formatLabel(), match.toss());
         MatchResult result = match.result();
         dto.outcome = result == null ? null : result.summary();
         return dto;

@@ -160,7 +160,7 @@ browser:
 
 | Parameter | Meaning |
 |---|---|
-| `moment` | `bowled`, `lbw`, `caughtSlip`, `caughtDeep`, `caughtBehind`, `four`, `six`, or a review: `reviewOut`, `reviewOverturned`, `reviewLeg`, `reviewOff`, `reviewMissing`, `reviewCall` or `reviewCatch`; or, from the director, `stumped`, `missedStumping`, `runOut`, `runOutDirect`, `runOutSecond`, `dropped`, `droppedSlip`, `hitWicket`, `fifty`, `hundred`, `fiveFor`, `winningRuns` or `finalWicket`; or a season's: `seasonLeague`, `seasonCup` or `seasonPromotion` |
+| `moment` | `bowled`, `lbw`, `caughtSlip`, `caughtDeep`, `caughtBehind`, `four`, `six`, or a review: `reviewOut`, `reviewOverturned`, `reviewLeg`, `reviewOff`, `reviewMissing`, `reviewCall` or `reviewCatch`; or, from the director, `stumped`, `missedStumping`, `runOut`, `runOutDirect`, `runOutSecond`, `dropped`, `droppedSlip`, `hitWicket`, `fifty`, `hundred`, `fiveFor`, `winningRuns`, `finalWicket`, `ramp`, `reverseSweep` or `switchHit`; or a season's: `seasonLeague`, `seasonCup` or `seasonPromotion` |
 | `seed=1988` | Another of the same season's moment; an even one is in the evening |
 | `hand=left`, `arm=left`, `bowler=spin`, `wrist` or `medium` | A left-handed striker, a left-arm bowler, and the bowler's pace (`wrist` differs from `spin` only in the director's scripts, which give the bowler an action of their own) |
 | `name=Jones` | Who bowls the director's ball, as each bowler's action is their own |
@@ -171,6 +171,7 @@ browser:
 | `from=3,1.1,8.2&at=0,0.8,8.9&fov=30` | Films everything from a camera placed anywhere, in metres |
 | `stroke=PULL` | Has the striker play that stroke, whatever the ball |
 | `reach=1.7` | Has the slip catch taken that far from the catcher, which makes it a dive |
+| `ball=pink` | A day-night match's pink ball |
 | `salute=1` | Has the striker raise the bat after a six, which is the easiest place to look at the bat |
 | `played=1` | Plays the moment through, then shows its last frame and how it ended |
 | `script=/some.json` | Plays a `MomentScript` fetched from there instead of a made-up one |
@@ -210,8 +211,10 @@ is tossed.
 
 The main menu's Career card starts a career in the League: choose a club, or start as an unknown manager with a
 National League club, and a seed (the same seed makes the same world). The hub shows where your club stands, the news
-and what the world is waiting for, with a press preview of your next fixture (see `docs/press.md`). Continue carries the world on to your next fixture, the end of the mid-season window
-or the end of the season. Your own fixture can be played as a real match, which Continue then waits for, or simulated.
+and what the world is waiting for, with a press preview of your next fixture (see `docs/press.md`). Continue plays on through the weeks to your next fixture, the end of the mid-season window,
+the end of the season or the next pre-season, and the hub then shows every result and all the news of the weeks it
+played. Your own fixture can be played as a real match, which Continue then waits for, or simulated, which goes
+straight on to the next stop with its result on the hub.
 A fixture you play has the form your players carry, the home ground's pitch, and the weather and coin that its
 simulation would have had.
 There are pages for the tables, the fixtures and results, and the Challenge Cup. A manager without a club can apply
@@ -242,10 +245,13 @@ The Squad page lists your players with their contracts, form, tiredness, injury-
 can get the day off, with each player's career figures, season by season, who has got them out and whom they've got out (see
 `docs/head-to-head.md`), their morale (leaving out, underpaying or de-captaining players unsettles them; see
 `docs/dressing-room.md`), and the means to renew, release (paying half the wages left on
-the contract in severance, shown before you confirm), lend and recall. Before a
-fixture, Pick your side lets you choose the XI in batting order, the wicketkeeper and the reserves from those fit and
-free (at most two overseas players), starting from the selectors' choice, and with the pitch report and forecast for the match; the side you pick is the one your match is
-played with, or simulated with. Either way it carries its tiredness from earlier matches into the match, and a
+the contract in severance, shown before you confirm), lend and recall. Before each
+match you confirm your side on its team sheet (short of eleven fit and free, you play with as few as eight, and with
+fewer you concede): the XI in batting order, the wicketkeeper, the captain and the reserves
+from those fit and free (at most two overseas players), starting from the selectors' side or your last side in the
+match's format, as you prefer, with whoever can't play replaced, the ratings and figures that matter in the format,
+and the pitch report and forecast for the match. The side you confirm is the one your match is played with, or
+simulated with. Either way it carries its tiredness from earlier matches into the match, and a
 bowler may be injured in it: they bat on if they can but bowl no more in the match, and are out for a spell after it.
 The Market page searches the players of the League and the free agents, takes your
 offers (a fee to their club, then terms to the player, each of which can be countered), arranges loans, and shows the
@@ -272,8 +278,8 @@ prices too. Sponsors shows your deals and the offers for each vacant slot, which
 off-season and whenever a slot falls vacant: accept one, ask for more (a sponsor may raise its fee, hold, or walk away),
 or turn down a slot's offers. Offers left alone are settled by the club's commercial staff when you carry on. Stadium
 lets you build or extend stands, floodlights, hospitality boxes and the pavilion, paid from cash or a bank loan, and
-shows what the next division up asks of a ground. Continue stops when offers come in, when building finishes and when
-a loan is nearly paid off, and the fixtures page shows the crowd at each home match.
+shows what the next division up asks of a ground. Offers coming in, building finishing and a loan nearly paid off are in the
+news and on the hub, without stopping Continue, and the fixtures page shows the crowd at each home match.
 
 ### The League
 
@@ -285,7 +291,7 @@ above stays where it is. The world has a history before you arrive, so the clubs
 bank balances that history gave them, and the biggest
 grounds already meet the grading of the division above. Everyone also plays the Challenge Cup. Clubs have finances (gate
 money, sponsors, wages, loans and building work), squads that tire, get injured, develop and retire, a transfer market
-with windows, and managers who are hired and sacked. Only Continue moves the world, a week at a time.
+with windows, and managers who are hired and sacked. Only Continue moves the world, a week at a time, as many weeks as it takes to reach the next thing for you.
 
 ### Ball-by-ball replay
 
@@ -424,12 +430,24 @@ says when the pressure starts to build.
 ### The ball
 
 Each innings starts with a new ball, which helps seamers for its first 15 overs. Over the next 10 it goes soft, which
-helps the batters. In a Test a second new ball is due after 80 overs. The fielding captain, which for now decides this
-for your side too, keeps the old one while it has taken a wicket in the last 6 overs, unless 7 wickets are down, and
-never beyond 100 overs. Once a Test ball is 40 overs old it starts to reverse swing for fast and fast-medium bowlers,
+helps the batters. Once a Test ball is 40 overs old it starts to reverse swing for fast and fast-medium bowlers,
 fully so by 60 overs. A 50-over innings uses a new ball from each end, so each is only 25 overs old by the end, and
-neither reverses.
+neither reverses. In a multi-day match a new ball also races off the bat, and spinners can't grip it, while an old
+one is slower off the bat and grips for the spinners (`BallWear`).
+
+In a multi-day match another new ball is due after 80 overs, and the fielding captain may take it then or at any over
+after. When your side is bowling, the bowling card offers it between overs, with your captain's advice. The
+computer's captain keeps the old one while it has taken a wicket in the last 6 overs, or while its spinners are on
+top, unless 7 wickets are down, and never beyond 100 overs. `docs/new-ball.md` has the design.
 `AttributeBasedBallCalculator` has the numbers; the other calculators ignore the ball.
+
+### The roller
+
+In a multi-day match the side about to bat chooses a heavy roller, a light one or none, before each innings but the
+first and before each day's play after the first. The heavy roller flattens the pitch for about the first 20 overs, but
+early in a match it brings up moisture for the seamers, and on a dry, cracked pitch it hastens the break-up. The light
+one does half as much of each. You're offered the choice between innings and before the day's first over, with your
+captain's advice, which is what's used if you simply play on. `docs/roller.md` has the design.
 
 ### Weather
 
@@ -446,18 +464,35 @@ innings page's conditions say what it's doing now.
 - **Dew.** Some limited-overs matches are played into the night: 40% of T20s and 30% of 50-over matches get dew under
   the lights, and a Test never does. It settles for the second innings, and the wet ball is hard to grip: spinners lose
   8 rating points and seamers 4, so a side chasing in the dew scores about 5% more.
+- **The wind.** About 70% of matches have one, shifting a little from day to day. Hits with it carry further and hits into
+  it are held up, it helps the ball swing one way and hinders the other, quicks like it behind them and spinners in
+  their face. An arrow on the picture of the ground shows which way it blows for each over
+  ([docs/wind.md](docs/wind.md)).
+- **The time of year.** In a career the chances above are a whole season's average. April is cloudier and wetter with
+  green pitches, July clear and dry with roads, and by September the squares are worn and turn, while the light goes
+  early (`docs/time-of-year.md`). The selectors lean to seamers in spring and spinners late on, and the team sheet
+  says what the month usually brings.
 
 The computer's captain bowls first on winning the toss when dew is forecast, on a green seamer, or on a balanced pitch
 under an overcast first day. Otherwise it bats, in a T20 too: it used to chase in every T20, as real captains like to,
-but the side chasing without dew won only 47% (below), so it no longer does. Bowling first in the dew doesn't make the toss decide the
+but the side chasing without dew wins only 48% (below), so it no longer does. Bowling first in the dew doesn't make the toss decide the
 match: between equal sides (`DewTossCalibrationTest`, 2,000 fixtures of each format), the side that won the toss and
-chased in the dew won 52% of the decided matches in both formats (of about 600 and 750, so within about 4 points),
-against 47% (T20) and 48% (50 overs) for the side chasing without dew. A super over to settle a cup tie comes after the
+chased in the dew won 54% of the decided 50-over matches and 56% of the T20s (of about 600 and 750, so within about 4
+points), against 49% (50 overs) and 48% (T20) for the side chasing without dew. A super over to settle a cup tie comes after the
 match, so it's played in any dew that was forecast for it (`Match.weatherAfterPlay`).
 
 Cloudy with no dew is the neutral weather, which plays exactly as matches did before the weather counted; matches saved
 before then load in it. The batch simulator plays every innings in it too, as it plays them on a midway pitch, so its
 results don't change. `AttributeBasedBallCalculator` has the numbers; the other calculators ignore the weather.
+
+### Day-night matches
+
+A Test or a four-day match can be a day-night one, ticked on the teams form. It starts in the afternoon, breaks for
+dinner and tea, and ends under floodlights with a pink ball, which swings and seams more from twilight on, most of all
+when it's new. It seldom reverses and gives spinners a little less. Bad light never stops play, though rain does. The
+computer's captain keeps a new ball for the lights, declares to bowl under them and sends in a nightwatchman earlier. In
+a career, one round of the County Championship a season is day-night at the grounds with floodlights, which draws bigger
+crowds. `docs/day-night.md` has the design.
 
 ### Rain and bad light
 
@@ -496,12 +531,14 @@ The umpire draws from a generator of their own, like fielding, and is perfect if
 A limited-overs innings has three phases (`InningsPhase`). The powerplay is the first 10 overs of a 50-over innings and
 the first 6 of a T20 (3 overs of a T10, the first 25 balls of the
 hundred; see [match formats](docs/match-formats.md) for those and for setting the overs), with only two fielders allowed outside the circle: 30% more of the scoring shots go for 4 or 6,
-a few more balls are scored off, and 10% more batters get out, all of the extra ones caught in the ring. In the middle
-overs the field spreads, so boundaries are harder to find and scoring slows a little. The death overs, the last fifth,
-keep the middle overs' field; the batters attack (see [Batting aggression](#batting-aggression)). A shortened innings
-has a powerplay in proportion. A Test has no phases. `Approach` has the numbers; only the attribute-based calculator
-uses them. To make up for the powerplay's extra wickets, a T20's base odds give a wicket 1 ball in 17 rather than 16,
-which the probability-based calculator shares.
+a few more balls are scored off, and 15% fewer batters get out, as a ball hit over the ring lands safe: the wickets
+lost are all catches. In the middle overs the field spreads, so boundaries are harder to find and scoring slows a
+little. The death overs, the last fifth, keep the middle overs' field; the batters attack (see
+[Batting aggression](#batting-aggression)), and 65% more of them get out, all of the extra ones caught, mostly on the
+rope. So wickets fall fastest at the death and runs come dearest there, as in the real game, and a side that wins a
+chase early has missed the costliest overs rather than the cheapest. A shortened innings has a powerplay in
+proportion. A Test has no phases. `Approach` has the numbers; only the attribute-based calculator uses them. A T20's
+base odds give a wicket 1 ball in 18, which the probability-based calculator shares.
 
 ### Handedness
 
@@ -539,6 +576,15 @@ partnership to tie down, its most accurate bowler. It credits a bowler who moves
 the pitch it expects can offer, and it picks to suit the weather: seamers under cloud, and away from the spinners in the
 dew. It doesn't take a bowler off mid-spell for any of this. A bowler whose accuracy and movement equal their overall
 rating is judged by them as before.
+
+### Variations
+
+A bowler picked to bowl also has more than one kind of ball: a wrist spinner the googly and the top-spinner, a finger
+spinner the arm ball, and a seamer the slower ball and the cutter. They decide when to bowl it, by the format, the phase
+and the batter, so slower balls come mostly at the death. A batter who doesn't pick it is likelier to be out and scores
+less; one who does is better off than against the stock ball. Better batters, set ones, and those who have seen a lot of
+it lately pick it more often. On average it helps neither side. The commentary names each one, and a player's card says
+which they bowl. `docs/bowling-variations.md` has the design.
 
 ### Batter traits
 
@@ -636,8 +682,8 @@ and the balance report's odds) played by the crate, build it and give its progra
 `subtletungsten.native-engine`, for example `--subtletungsten.native-engine=subtle-tungsten-native/target/release/innings-sim`
 or the `SUBTLETUNGSTEN_NATIVE_ENGINE` environment variable. `NativeEngine` runs the program, which prints every ball,
 and writes them into the same scorebooks the Java engine would have, so the reports are the same. Left blank, as it is
-by default, the Java engine plays them. Innings in detail, whole matches and the app's own matches are always the Java
-engine's.
+by default, the Java engine plays them. Innings in detail or in a wind, whole matches, sides that are captained or short
+of eleven, and the app's own matches are always the Java engine's.
 
 To have the app decide the balls of its matches with the crate, give the path of its library as
 `subtletungsten.native-library` (an absolute path, as `spring-boot:run` runs in the module's directory):
@@ -652,7 +698,8 @@ To have the app decide the balls of its matches with the crate, give the path of
 The app then logs "Balls are decided by the native library" as it starts, and `NativeBallCalculator` takes the place
 of whichever calculator the profile chose. It calls the library in the app's own process (`java.lang.foreign`), a ball
 at a time, and with the same seed decides every ball as `AttributeBasedBallCalculator` does. Where a ball lands, the
-field and the ground are still modelled in Java, which passes what they come to across with the delivery; and the
+field, the ground, the wind, the ball's wear, the light, bowlers' variations and unorthodox shots are still modelled in
+Java, which passes what they come to across with the delivery; and the
 simulators that make calculators of their own (the win chances, a career's other fixtures) still make the Java one.
 It's no faster: deciding a ball is a small part of playing one in the app.
 

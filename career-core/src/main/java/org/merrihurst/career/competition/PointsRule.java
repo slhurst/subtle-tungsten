@@ -1,5 +1,6 @@
 package org.merrihurst.career.competition;
 
+import org.merrihurst.career.Career;
 import org.merrihurst.career.model.Classification;
 import org.merrihurst.career.model.Fixture;
 import org.merrihurst.career.model.FixtureResult;
@@ -32,5 +33,13 @@ public interface PointsRule {
      */
     default int most(Fixture event) {
         throw new UnsupportedOperationException(getClass().getSimpleName() + " doesn't say the most an event pays");
+    }
+
+    /**
+     * @return the rule as the career's season has it: itself, unless the sport's governing body changes what a result
+     * is worth between seasons, as cricket's may the points for a draw ({@code docs/rule-changes.md})
+     */
+    default PointsRule forSeason(Career career) {
+        return this;
     }
 }

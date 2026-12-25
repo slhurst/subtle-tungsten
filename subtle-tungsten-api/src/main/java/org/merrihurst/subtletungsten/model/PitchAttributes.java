@@ -25,9 +25,10 @@ public record PitchAttributes(int seamMovement, int unevenBounce, int spin) {
      * How much of its wear a pitch shows in a match played in a single day, compared with one spread over days: its
      * attributes only go from this far short of {@link #MIDWAY}'s to as far past them, rather than from fresh to worn.
      * A one-day pitch barely wears, and when it wore fully the side batting second faced far more uneven bounce and
-     * spin than the side batting first.
+     * spin than the side batting first. At 0.3 it still cost that side about a twentieth of its runs per wicket,
+     * which left it short of the side batting first in the shortest formats.
      */
-    public static final double ONE_DAY_WEAR = 0.3;
+    public static final double ONE_DAY_WEAR = 0.2;
 
     /**
      * How much of a day's fall in seam movement comes back overnight, as moisture gets back into the pitch. Half

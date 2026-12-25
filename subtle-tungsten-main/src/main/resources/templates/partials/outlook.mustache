@@ -1,5 +1,7 @@
-{{! The ground, the pitch and the forecast a side is picked with, from an Outlook }}
+{{! The ground, the pitch and the forecast a side is picked with, from an Outlook, with what the time of year
+    usually brings in a career }}
 {{#outlook}}<dl class="row small mb-0" id="outlook">
+    {{#season}}<dt class="col-sm-2">Time of year</dt><dd class="col-sm-10" id="seasonReport">{{season}}</dd>{{/season}}
     {{#ground}}<dt class="col-sm-2">Ground</dt><dd class="col-sm-10" id="groundReport">{{ground}}</dd>{{/ground}}
     <dt class="col-sm-2">Pitch</dt><dd class="col-sm-10" id="pitchReport">{{pitch}}</dd>
     <dt class="col-sm-2">Weather</dt><dd class="col-sm-10 mb-0" id="weatherReport">{{weather}}</dd>

@@ -1,0 +1,5 @@
+<div class="col-md-6 col-xl-4">
+    <h4 class="small text-body-secondary mb-1">{{heading}}</h4>
+    {{^rows}}<p class="small mb-0">None yet.</p>{{/rows}}
+    {{#rows}}{{#-first}}<table class="table table-sm small mb-0"><tbody>{{/-first}}<tr{{#mine}} class="fw-semibold"{{/mine}}><td class="text-end text-nowrap">{{figure}}</td><td>{{who}}</td><td class="text-body-secondary">{{details}}</td></tr>{{#-last}}</tbody></table>{{/-last}}{{/rows}}
+</div>

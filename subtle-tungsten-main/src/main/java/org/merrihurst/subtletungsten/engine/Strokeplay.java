@@ -1,6 +1,8 @@
 package org.merrihurst.subtletungsten.engine;
 
+import org.merrihurst.subtletungsten.engine.ball.Delivery;
 import org.merrihurst.subtletungsten.engine.ball.ShotZones;
+import org.merrihurst.subtletungsten.engine.ball.WindOdds;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Extra;
 import org.merrihurst.subtletungsten.model.WicketType;
@@ -9,6 +11,7 @@ import org.merrihurst.subtletungsten.model.field.Field;
 import org.merrihurst.subtletungsten.model.field.FieldReading;
 import org.merrihurst.subtletungsten.model.field.Position;
 import org.merrihurst.subtletungsten.model.field.Shot;
+import org.merrihurst.subtletungsten.model.field.ShotKind;
 import org.merrihurst.subtletungsten.model.field.Zone;
 import org.merrihurst.subtletungsten.model.pitch.Trajectory;
 import org.merrihurst.subtletungsten.model.players.Player;
@@ -20,7 +23,6 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.SplittableRandom;
 import java.util.concurrent.ThreadLocalRandom;
-import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.random.RandomGenerator;
 
@@ -84,6 +86,17 @@ public final class Strokeplay {
     }
 
     /**
+     * As {@link #aim(Trajectory, Player, Player, Field, FieldReading)}, for a ball bowled in a wind, which a batter
+     * hitting in the air goes with (see {@link WindOdds#aimed}). A calm leaves the weights as they are, so the same
+     * numbers are drawn as before the wind counted.
+     */
+    Zone aim(Trajectory trajectory, Field field, Delivery delivery) {
+        int[] shots = ShotZones.shots(trajectory, delivery.batter().battingAttributes().hand(),
+                delivery.bowler().bowlingAttributes().speedInMph());
+        return aim(random.get(), WindOdds.aimed(gaps(shots, field, delivery.reading()), delivery));
+    }
+
+    /**
      * A batter working the singles looks for zones with nobody in the ring, and one hitting over the top for zones
      * with nobody on the rope. One hitting into the open side of a packed field looks for that side's zones. Either
      * hits {@link #GAP_PULL} times as often as usual into such a gap, which is what makes a gap worth leaving or
@@ -93,20 +106,22 @@ public final class Strokeplay {
      * @return the weights the batter aims by
      */
     static int[] gaps(int[] weights, Field field, FieldReading reading) {
-        Predicate<Zone> gap = switch (reading) {
-            case WORK_SINGLES -> zone -> isEmpty(field, zone, Depth.RING);
-            case TAKE_ON -> zone -> isEmpty(field, zone, Depth.DEEP);
-            // Straight is on neither side
-            case INTO_THE_OFF_SIDE -> zone -> zone.from() > 0;
-            case INTO_THE_LEG_SIDE -> zone -> zone.to() < 0;
-            case NONE, SOFT_HANDS, HOOK, DUCK -> null;
-        };
-        if (gap == null) {
-            return weights;
-        }
-        int[] aimed = weights.clone();
+        // Asked of each zone by name rather than through a predicate, as every ball is aimed. The weights are only
+        // copied once there's a gap to aim at, so a reading that looks for none gives back the very same ones
+        int[] aimed = weights;
         for (Zone zone : ZONES) {
-            if (gap.test(zone)) {
+            boolean gap = switch (reading) {
+                case WORK_SINGLES -> isEmpty(field, zone, Depth.RING);
+                case TAKE_ON -> isEmpty(field, zone, Depth.DEEP);
+                // Straight is on neither side
+                case INTO_THE_OFF_SIDE -> zone.from() > 0;
+                case INTO_THE_LEG_SIDE -> zone.to() < 0;
+                case NONE, SOFT_HANDS, HOOK, DUCK -> false;
+            };
+            if (gap) {
+                if (aimed == weights) {
+                    aimed = weights.clone();
+                }
                 aimed[zone.ordinal()] *= GAP_PULL;
             }
         }
@@ -121,7 +136,17 @@ public final class Strokeplay {
      * @return where the ball went, now that it's decided, which may be {@link Shot#NOWHERE}
      */
     Shot place(BallResult ball, Zone towards, FieldPlacement placement, Player bowler, Player keeper) {
-        return place(random.get(), ball, towards, placement, bowler, keeper);
+        return place(ball, towards, ShotKind.ORTHODOX, placement, bowler, keeper);
+    }
+
+    /**
+     * As {@link #place(BallResult, Zone, FieldPlacement, Player, Player)}, for a ball played with that shot, which its
+     * place says even if it went nowhere. A wide was never played at.
+     */
+    Shot place(BallResult ball, Zone towards, ShotKind kind, FieldPlacement placement, Player bowler,
+               Player keeper) {
+        Shot shot = place(random.get(), ball, towards, kind, placement, bowler, keeper);
+        return ball.extra() == Extra.WIDE ? shot : shot.with(kind);
     }
 
     /**
@@ -182,6 +207,11 @@ public final class Strokeplay {
      */
     public static Shot place(RandomGenerator random, BallResult ball, Zone towards, FieldPlacement placement,
                              Player bowler, Player keeper) {
+        return place(random, ball, towards, ShotKind.ORTHODOX, placement, bowler, keeper);
+    }
+
+    private static Shot place(RandomGenerator random, BallResult ball, Zone towards, ShotKind kind,
+                              FieldPlacement placement, Player bowler, Player keeper) {
         if (ball.wicket()) {
             return switch (ball.wicketType()) {
                 case CAUGHT -> caught(random, ball.fielder(), towards, placement, bowler, keeper);
@@ -218,11 +248,11 @@ public final class Strokeplay {
             int reach = ball.runs() >= 4 ? BOUNDARY : between(random, 20, 50);
             return new Shot(between(random, -160, -95), reach, false, null);
         }
-        return offTheBat(random, ball.batterRuns(), ball.extra() == Extra.NO_BALL, towards, placement);
+        return offTheBat(random, ball.batterRuns(), ball.extra() == Extra.NO_BALL, towards, kind, placement);
     }
 
     private static Shot offTheBat(RandomGenerator random, int runs, boolean noBall, Zone towards,
-                                  FieldPlacement placement) {
+                                  ShotKind kind, FieldPlacement placement) {
         // Half of the balls not scored off are left alone or missed
         if (runs == 0 && (noBall || random.nextBoolean())) {
             return Shot.NOWHERE;
@@ -244,7 +274,7 @@ public final class Strokeplay {
             }
         }
         if (runs == 4) {
-            return new Shot(pastTheRope(random, towards, placement), BOUNDARY, random.nextInt(6) == 0, null);
+            return new Shot(pastTheRope(random, towards, placement), BOUNDARY, random.nextInt(6) < loftedFours(kind), null);
         }
         int reach = switch (runs) {
             case 0 -> between(random, 8, 40);
@@ -253,6 +283,19 @@ public final class Strokeplay {
             default -> between(random, 72, 95);
         };
         return new Shot(angleIn(random, towards), reach, false, null);
+    }
+
+    /**
+     * @return how many in six of the fours hit with this shot go through the air for most of the way. A ramp is always
+     * helped up over somebody
+     */
+    private static int loftedFours(ShotKind kind) {
+        return switch (kind) {
+            case ORTHODOX -> 1;
+            case RAMP -> 6;
+            case REVERSE_SWEEP -> 2;
+            case SWITCH_HIT -> 3;
+        };
     }
 
     /**

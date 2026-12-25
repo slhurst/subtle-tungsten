@@ -26,6 +26,10 @@ public record HeadToHead(Map<String, Map<String, Dismissals>> byBatter) {
      * @return the batters the bowler has got out, by name
      */
     public Map<String, Dismissals> against(String bowler) {
+        if (byBatter.isEmpty()) {
+            // A match outside a career has no history, and a simulated one asks for every bowler before every over
+            return Map.of();
+        }
         return byBatter.entrySet().stream().filter(e -> e.getValue().containsKey(bowler))
                 .collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, e -> e.getValue().get(bowler)));
     }

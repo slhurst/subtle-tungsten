@@ -6,6 +6,8 @@
     --st-green-text: #1f5f3f;
     --st-green-rgb: 31, 95, 63;
     --st-page-bg: #f7f4ec;
+    /* Amber for words on a card, dark enough to read on white and light enough on the dark theme's cards */
+    --st-amber-text: #8a5a00;
     /* Bootstrap reads its primary colour, and its links' colour, from separate variables, some as a colour and some as
        the colour's channels, so each is set or something is left in Bootstrap's blue */
     --bs-primary: #1f5f3f;
@@ -25,6 +27,7 @@
     --st-green-text: #7cc49b;
     --st-green-rgb: 124, 196, 155;
     --st-page-bg: #141a17;
+    --st-amber-text: #ffda6a;
     --bs-body-bg: #141a17;
     --bs-tertiary-bg: #1c2420;
     --bs-primary-text-emphasis: #a3d8b9;
@@ -73,8 +76,18 @@ body {
 .st-number { width: 6rem; }
 .st-money { width: 9rem; }
 .st-seasons { width: 8.5rem; }
-.st-place { min-width: 7.5rem; }
+.st-place { min-width: 6.25rem; }
 .st-name { width: 14rem; }
+
+/* A team sheet's keeper and captain marks: a radio button sits on the middle of the row, as a tick does, rather than
+   Bootstrap's nudge down from the top, so the marks line up under their headings whichever is shown */
+.st-mark { width: 4.5rem; }
+.st-mark .form-check-input { margin-top: 0; vertical-align: middle; }
+
+/* The captain's mark follows the player's captaincy, and a player who can't be picked keeps the mark's room, so the
+   figures line up down the column whether or not there's a mark after them */
+.st-mark.st-captain { width: auto; }
+.st-no-mark { display: inline-block; width: 1em; }
 
 /* A career page's facts (a club's division, a ground's capacity) keep their labels close to them on the wide page:
    a quarter of it would leave a wide gap, so the label column stops at about its longest label, and the facts take
@@ -99,8 +112,8 @@ body {
     white-space: nowrap;
 }
 
-/* A right-aligned figure would run into the words of a left-aligned column after it (the market's bowling rating
-   and type, say), so that column keeps a wider gap */
+/* A right-aligned figure would run into the words of a left-aligned column after it (the squad's form and
+   confidence, say), so that column keeps a wider gap */
 .st-career .table td.text-end + td:not(.text-end),
 .st-career .table th.text-end + th:not(.text-end) {
     padding-left: .75rem;
@@ -125,6 +138,61 @@ body {
 
 .st-navbar {
     background: var(--st-green);
+    padding-top: .25rem;
+    padding-bottom: .25rem;
+}
+
+/* A career's groups of pages sit in the header beside the brand, so a career page has one row of tabs under it rather
+   than two rows of navigation. On any other page the list is empty, and only pushes the buttons to the right */
+.st-career-groups {
+    flex: 1 1 auto;
+    flex-wrap: nowrap;
+    gap: .125rem;
+    margin-left: .5rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.st-career-groups .nav-link {
+    padding: .35rem .75rem;
+    border-radius: var(--bs-border-radius);
+    color: rgba(255, 255, 255, .8);
+    white-space: nowrap;
+}
+
+.st-career-groups .nav-link:hover {
+    color: #fff;
+    background: rgba(255, 255, 255, .12);
+}
+
+.st-career-groups .nav-link.active {
+    color: #fff;
+    background: rgba(255, 255, 255, .2);
+    font-weight: 600;
+}
+
+/* The shown group's pages: plain words with a line under the one shown, over a hairline the width of the page */
+.st-career-tabs {
+    gap: 1.5rem;
+    border-bottom: 1px solid var(--bs-border-color);
+}
+
+.st-career-tabs .nav-link {
+    padding: .25rem 0 .6rem;
+    margin-bottom: -1px;
+    border-bottom: 2px solid transparent;
+    color: var(--bs-secondary-color);
+    white-space: nowrap;
+}
+
+.st-career-tabs .nav-link:hover {
+    color: var(--bs-body-color);
+}
+
+.st-career-tabs .nav-link.active {
+    color: var(--bs-body-color);
+    border-bottom-color: var(--st-green-text);
+    font-weight: 600;
 }
 
 .st-navbar .navbar-brand {
@@ -147,9 +215,156 @@ body {
     }
 }
 
+/* A card is a quiet panel: a hairline round it and no shadow, so a page of them reads as one sheet */
 .card {
-    border: 0;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, .08), 0 4px 12px rgba(0, 0, 0, .04);
+    border: 1px solid var(--bs-border-color-translucent);
+    box-shadow: none;
+}
+
+/* Links are underlined in running text, where the colour alone wouldn't mark them. In a table, a list of facts, a
+   heading or the navigation every link is plainly one, and a column of underlines is only noise, so there the line
+   comes with the pointer */
+.table a,
+dl a,
+h1 a, h2 a, h3 a,
+.nav a,
+.st-plain a,
+.st-back a {
+    text-decoration: none;
+}
+
+.table a:hover, .table a:focus-visible,
+dl a:hover, dl a:focus-visible,
+h1 a:hover, h2 a:hover, h3 a:hover,
+h1 a:focus-visible, h2 a:focus-visible, h3 a:focus-visible,
+.st-plain a:hover, .st-plain a:focus-visible,
+.st-back a:hover, .st-back a:focus-visible {
+    text-decoration: underline;
+}
+
+/* A table's headings are labels, smaller and quieter than the figures under them, and its rows are ruled lightly */
+.table {
+    --bs-table-border-color: var(--bs-border-color-translucent);
+}
+
+.table > thead th {
+    font-size: .8125rem;
+    font-weight: 600;
+    color: var(--bs-secondary-color);
+    border-bottom-color: var(--bs-border-color);
+}
+
+.table > thead th a {
+    color: inherit;
+}
+
+.table > thead th a:hover {
+    color: var(--bs-body-color);
+}
+
+.table > thead abbr[title] {
+    text-decoration: none;
+}
+
+/* A wide table of players (the squad, the market, a team sheet) keeps each row to one line and is set a little
+   smaller, so it can be read across and fits the page */
+.st-career .table.st-rows {
+    font-size: .9375rem;
+}
+
+.st-career .table.st-rows td {
+    white-space: nowrap;
+}
+
+/* On a laptop's narrower page those tables would push their last columns (a player's figures, a fee) out of sight
+   past the edge of the card, behind a scroll bar at the foot of a long table. So there they're set smaller and their
+   columns closer, and their card is trimmed of some of its padding */
+@media (max-width: 1399.98px) {
+    .st-career .table.st-rows {
+        font-size: .875rem;
+    }
+
+    .st-career .table.st-rows > :not(caption) > * > * {
+        padding-left: .1875rem;
+        padding-right: .1875rem;
+    }
+
+    /* Important, to win over the card's own padding class (p-4) */
+    .st-career .card-body:has(.table.st-rows) {
+        padding: 1rem !important;
+    }
+}
+
+/* A contract that ends with the season, marked by its weight as well as its colour */
+.st-expiring {
+    font-weight: 600;
+    color: var(--st-amber-text);
+}
+
+/* A list of facts: the label is quieter than the fact it names */
+dl.row > dt {
+    font-weight: 400;
+    color: var(--bs-secondary-color);
+}
+
+dl.row > dd {
+    margin-bottom: .25rem;
+}
+
+/* What's as usual in a column (a settled, fresh, fit player) recedes, so what isn't stands out without a colour of
+   its own */
+.st-usual,
+.st-rows td[data-v=Steady], .st-rows td[data-v=Settled], .st-rows td[data-v=Fresh], .st-rows td[data-v=Low] {
+    color: var(--bs-secondary-color);
+}
+
+/* The hub's alerts are a short list of slim lines rather than a stack of banners */
+.st-alerts {
+    display: flex;
+    flex-direction: column;
+    gap: .5rem;
+}
+
+/* With none to show, dismissed ones included, the list takes no room in the page's stack */
+.st-alerts:not(:has(> :not([hidden]))) {
+    display: none;
+}
+
+.st-alerts .alert {
+    --bs-alert-padding-y: .5rem;
+    --bs-alert-padding-x: .875rem;
+    margin-bottom: 0;
+    font-size: .9375rem;
+}
+
+.st-alerts .alert-dismissible {
+    padding-right: 2.5rem;
+}
+
+.st-alerts .alert-dismissible .btn-close {
+    padding: .7rem .875rem;
+    font-size: .75rem;
+}
+
+.st-alerts .alert-link {
+    font-weight: 500;
+    text-decoration: none;
+}
+
+.st-alerts .alert-link:hover,
+.st-alerts .alert-link:focus-visible {
+    text-decoration: underline;
+}
+
+/* An explanation that's there for whoever wants it, folded away under its question */
+details.st-more > summary {
+    cursor: pointer;
+    color: var(--bs-secondary-color);
+    font-size: .875rem;
+}
+
+details.st-more > summary:hover {
+    color: var(--bs-body-color);
 }
 
 .btn-primary {
@@ -342,7 +557,8 @@ body {
 .commentary-callout[data-kind=REVIEW],
 .commentary-callout[data-kind=FREE_HIT],
 .commentary-callout[data-kind=INJURY],
-.commentary-callout[data-kind=OVER_RATE] {
+.commentary-callout[data-kind=OVER_RATE],
+.commentary-callout[data-kind=UMPIRE] {
     border-left-color: var(--bs-warning);
 }
 
@@ -415,7 +631,7 @@ body {
 }
 
 /* A square that holds the widest of its three symbols, so the half-filled circle isn't cut off at the edge */
-.theme-toggle:not(.main-menu) {
+.theme-toggle.st-theme {
     flex: 0 0 auto;
     width: 2.25rem;
     height: 2.25rem;
@@ -451,7 +667,7 @@ body {
 }
 
 /* The toggle names itself after the one choice displayed */
-.theme-toggle:not(.main-menu) > span {
+.theme-toggle.st-theme > span {
     display: none;
 }
 
@@ -534,3 +750,143 @@ body {
 .st-chart .low, .st-chart .latest { fill: var(--st-green-text); stroke: var(--bs-body-bg); stroke-width: 2; }
 .st-chart .hit { fill: transparent; }
 .st-chart .hit:hover { fill: rgba(var(--st-green-rgb), .25); }
+
+/* A long list of facts about one thing (a player) runs in two columns of label and fact across the wide page, rather
+   than one tall column with most of the page empty beside it */
+@media (min-width: 992px) {
+    .st-career dl.row.st-two {
+        display: grid;
+        grid-template-columns: max-content 1fr max-content 1fr;
+        column-gap: 2rem;
+        margin-left: 0;
+        margin-right: 0;
+    }
+
+    .st-career dl.row.st-two > dt,
+    .st-career dl.row.st-two > dd {
+        width: auto;
+        max-width: none;
+        padding-left: 0;
+        padding-right: 0;
+    }
+}
+
+/* A career form's labels are quiet captions over their fields, and a tick box in a row of fields sits on the fields'
+   middle rather than their bottom edge */
+.st-career .form-label {
+    margin-bottom: .2rem;
+    font-size: .8125rem;
+    color: var(--bs-secondary-color);
+}
+
+.st-career form.align-items-end > * > .form-check,
+.st-career form.align-items-end > .form-check {
+    margin-bottom: .45rem;
+}
+
+/* A table takes the colour of whatever it's on (a card isn't the page's colour in the dark theme), and an
+   abbreviation in a cell, spelt out under the pointer, isn't underlined all down its column */
+.table {
+    --bs-table-bg: transparent;
+}
+
+.table td abbr[title] {
+    text-decoration: none;
+    cursor: help;
+}
+
+/* One of a form's several parts (a line of the staff budget), ruled off from the one above rather than boxed, as it's
+   already in a card */
+.st-line + .st-line {
+    padding-top: 1rem;
+    border-top: 1px solid var(--bs-border-color-translucent);
+}
+
+/* The match page's settings, between the action and the pictures: quiet until they're wanted */
+.match-settings .form-select {
+    color: var(--bs-secondary-color);
+    background-color: transparent;
+}
+
+/* A cell of small print, or one marked to (a name with the player's style after it, which drops under the name, or a
+   market's role and club), is what gives way when a row is too wide for the page */
+.st-career .table.st-rows td.st-wrap,
+.st-career .table.st-rows td.small {
+    white-space: normal;
+}
+
+/* The main menu: one card, a ruled row for each thing to do, its button at the row's end */
+.st-menu-row {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1.25rem 1.5rem;
+}
+
+.st-menu-row + .st-menu-row {
+    border-top: 1px solid var(--bs-border-color-translucent);
+}
+
+.st-menu-icon {
+    flex: 0 0 2.5rem;
+    font-size: 1.75rem;
+    line-height: 1;
+    text-align: center;
+}
+
+@media (max-width: 575.98px) {
+    .st-menu-row {
+        flex-wrap: wrap;
+    }
+}
+
+/* Short things that would each take a line of a wide page: a list in as many columns as fit, several small tables
+   side by side, tiles in a grid, and a cell's items one after another with dots between */
+.st-cols {
+    columns: 16rem;
+    column-gap: 2rem;
+}
+
+.st-cols > * {
+    break-inside: avoid;
+}
+
+.st-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+    gap: 1.5rem 2.5rem;
+}
+
+.st-tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+    gap: .75rem;
+}
+
+.st-tile {
+    padding: .625rem .875rem;
+    border: 1px solid var(--bs-border-color-translucent);
+    border-radius: var(--bs-border-radius);
+}
+
+.st-tile.st-earned {
+    border-color: var(--bs-success-border-subtle);
+    background: var(--bs-success-bg-subtle);
+}
+
+.st-flow > span + span::before {
+    content: " \00b7 ";
+    color: var(--bs-secondary-color);
+}
+
+/* A table's foldaway notes (its prizes, how it's scored) open from a line of words, not a button */
+details.st-more[open] > summary {
+    margin-bottom: .25rem;
+}
+
+/* A table as wide as its figures still gives each column of them some air, so they read as columns */
+.table.st-airy th,
+.table.st-airy td {
+    padding-left: .75rem;
+    padding-right: .75rem;
+}

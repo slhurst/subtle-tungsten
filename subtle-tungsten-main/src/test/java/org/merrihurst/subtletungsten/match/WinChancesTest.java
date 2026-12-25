@@ -22,6 +22,8 @@ import org.merrihurst.subtletungsten.league.cricket.FixtureSide;
 import org.merrihurst.subtletungsten.league.cricket.FixtureSimulator;
 import org.merrihurst.subtletungsten.league.cricket.PlayerRole;
 import org.merrihurst.subtletungsten.model.Match;
+import org.merrihurst.subtletungsten.model.MatchWeather;
+import org.merrihurst.subtletungsten.model.Wind;
 import org.merrihurst.subtletungsten.model.MatchResult;
 import org.merrihurst.subtletungsten.model.pitch.PitchType;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
@@ -158,13 +160,13 @@ class WinChancesTest {
     void aPositionIsStillKnownOnceMoreHasBeenBowled() {
         Match finished = match(CricketFormats.T20, 3);
         Innings chase = finished.inningses().get(1);
-        chances.warm(inProgress(finished, 1, 7)).join();
+        chances.warm(inProgress(finished, 1, 5)).join();
 
-        Match later = inProgress(finished, 1, 9);
+        Match later = inProgress(finished, 1, 7);
 
-        assertTrue(chances.known(later, 1, balls(chase, 7)));
-        assertTrue(chances.known(finished, 1, balls(chase, 7)));
-        assertFalse(chances.known(later, 1, balls(chase, 9)));
+        assertTrue(chances.known(later, 1, balls(chase, 5)));
+        assertTrue(chances.known(finished, 1, balls(chase, 5)));
+        assertFalse(chances.known(later, 1, balls(chase, 7)));
     }
 
     @Test
@@ -255,5 +257,19 @@ class WinChancesTest {
         int beyond = balls(match.inningses().getFirst()) + 1;
 
         assertThrows(IllegalArgumentException.class, () -> chances.at(match, 0, beyond));
+    }
+
+    @Test
+    void theChancesGiveNothingAwayAboutLaterDaysWinds() {
+        Match played = match(CricketFormats.FOUR_DAY, 3);
+        Wind today = new Wind(12, 40);
+        Chance blowingOn = chances.at(inWinds(played, today, today), 0, 60);
+        Chance changing = new WinChances(8).at(inWinds(played, today, new Wind(28, 220)), 0, 60);
+        assertEquals(blowingOn, changing);
+    }
+
+    private static Match inWinds(Match match, Wind first, Wind later) {
+        return new Match(match.id(), match.inningses(), match.playerTeam(), match.opposingTeam(), match.type(),
+                match.toss(), MatchWeather.NEUTRAL.withWinds(List.of(first, later)), match.surface());
     }
 }

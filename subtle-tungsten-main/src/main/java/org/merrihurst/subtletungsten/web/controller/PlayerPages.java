@@ -82,16 +82,20 @@ final class PlayerPages {
      *
      * @param speciality the place only some players fill that they do, in the sport's words, or {@code null}
      * @param summary    their ratings in the sport's words, as the page lists them after their ability
+     * @param preference where in the order they like to bat, in words, or {@code null} if they don't mind
+     * @param details    all their ratings, in groups, as the sport has them (see {@link StatBook#details})
      */
     record Profile(String name, String playingRole, int age, String nationality, boolean overseas, int ability,
-                   String speciality, List<String> summary, int potential, String stage) implements PageModel.Part {
+                   String speciality, List<String> summary, int potential, String stage, String preference,
+                   List<StatBook.Detail> details) implements PageModel.Part {
     }
 
     static Profile profile(StatBook book, LeaguePlayer league, int ability) {
         Player player = Cricketer.player(league);
         return new Profile(player.name(), Role.of(player).label(), league.age(), league.nationality(),
                 league.overseas(), ability, book.speciality(league),
-                book.summary(league), league.potential(), stage(league));
+                book.summary(league), league.potential(), stage(league),
+                player.preference().none() ? null : player.preference().inWords(), book.details(league));
     }
 
     /** How many of a player's head-to-heads of each kind a page lists. */

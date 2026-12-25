@@ -20,6 +20,9 @@ import java.util.function.Function;
  * take a scoring rate that side can't expect to reach in the time left, while leaving enough overs to bowl it out. The
  * rate falls as the pitch wears, because batting last on a worn pitch is harder. That holds after a follow-on too: the
  * side following on bats third, and only declares once it has got far enough ahead to set a target.
+ * <p>
+ * In a day-night match a side settles for less if that has the other face the new ball under the lights (see
+ * {@link UnderLights#eveningToBowlIn}).
  */
 public final class DeclarationRule {
 
@@ -62,6 +65,18 @@ public final class DeclarationRule {
         }
     }
 
+    /** The share of a big total that's enough with an evening under the lights to bowl in. */
+    static final double EVENING_TOTAL = 0.75;
+
+    /** The share of the usual lead a side batting second needs, or of the usual target it's safe to set, likewise. */
+    static final double EVENING_LEAD = 0.9;
+
+    /** With this many wickets down there are few runs left to give up for an evening's bowling. */
+    static final int LAST_PAIR = 9;
+
+    /** The least a last pair gives up its innings on for one. */
+    static final int LAST_PAIR_TOTAL = 250;
+
     private DeclarationRule() {
     }
 
@@ -73,8 +88,18 @@ public final class DeclarationRule {
      * @param lead           the runs the side is ahead in the match, counting this innings; negative if it's behind
      * @param oversLeft      the overs left in the match
      * @param progress       how far through its scheduled time the match is, from 0 at the start to 1 at the end
+     * @param wickets        the wickets the side has lost in this innings
+     * @param evening        how many overs declaring now would give the side to bowl under the lights today, or 0 if
+     *                       that isn't worth declaring for, as in any match but a day-night one
      */
-    public record Situation(int inningsOfMatch, int inningsRuns, int lead, int oversLeft, double progress) {
+    public record Situation(int inningsOfMatch, int inningsRuns, int lead, int oversLeft, double progress,
+                            int wickets, int evening) {
+        /**
+         * Where a match that has no evening to declare for stands.
+         */
+        public Situation(int inningsOfMatch, int inningsRuns, int lead, int oversLeft, double progress) {
+            this(inningsOfMatch, inningsRuns, lead, oversLeft, progress, 0, 0);
+        }
     }
 
     /**
@@ -89,17 +114,42 @@ public final class DeclarationRule {
      */
     public static boolean shouldDeclare(MatchType type, Situation situation) {
         Thresholds t = Thresholds.of(type);
-        return switch (situation.inningsOfMatch()) {
+        return situation.evening() > 0 && worthAnEvening(type, situation) || switch (situation.inningsOfMatch()) {
             case 1 -> situation.inningsRuns() >= bigTotal(t, situation.progress())
                     || (isShortOfTime(t, situation) && situation.inningsRuns() >= t.competitiveTotal());
             case 2 -> situation.lead() >= t.leadToDeclareSecond()
                     && (situation.inningsRuns() >= bigTotal(t, situation.progress()) || isShortOfTime(t, situation));
             case 3 -> situation.oversLeft() >= t.oversToBowlASideOut()
-                    && situation.lead() >= Math.min(t.safeTarget(),
-                    situation.oversLeft() * unchaseableRate(t, situation.progress()));
+                    && situation.lead() >= leadToDeclare(type, situation.oversLeft(), situation.progress());
             // The side batting last is chasing a target, so it can't declare
             default -> false;
         };
+    }
+
+    /**
+     * Whether the side has enough to stop at for the sake of an evening's bowling under the lights: most of what it
+     * would otherwise bat on to, or in its first innings a decent score and only its last pair in.
+     */
+    private static boolean worthAnEvening(MatchType type, Situation situation) {
+        Thresholds t = Thresholds.of(type);
+        double enough = EVENING_TOTAL * bigTotal(t, situation.progress());
+        boolean lastPair = situation.wickets() >= LAST_PAIR && situation.inningsRuns() >= LAST_PAIR_TOTAL;
+        return switch (situation.inningsOfMatch()) {
+            case 1 -> situation.inningsRuns() >= enough || lastPair;
+            case 2 -> situation.lead() >= t.leadToDeclareSecond() * EVENING_LEAD && situation.inningsRuns() >= enough
+                    || lastPair && situation.lead() >= 0;
+            case 3 -> situation.oversLeft() >= t.oversToBowlASideOut() && situation.lead() >= EVENING_LEAD
+                    * leadToDeclare(type, situation.oversLeft(), situation.progress());
+            default -> false;
+        };
+    }
+
+    /**
+     * @return the lead a side batting third declares on, with this many overs left and the match this far through
+     */
+    static double leadToDeclare(MatchType type, double oversLeft, double progress) {
+        Thresholds t = Thresholds.of(type);
+        return Math.min(t.safeTarget(), oversLeft * unchaseableRate(t, progress));
     }
 
     /**
@@ -143,16 +193,20 @@ public final class DeclarationRule {
         Team bowlingTeam = battingTeam.equals(match.playerTeam()) ? match.opposingTeam() : match.playerTeam();
         int inningsOfMatch = match.inningses().size() + 1;
         int leadBefore = match.runsFor(battingTeam) - match.runsFor(bowlingTeam);
+        int openingPenalties = match.penaltiesOwedTo(battingTeam);
         int elapsedBefore = match.oversElapsed();
         int oversLeftBefore = match.maxOversForNextInnings();
         double scheduled = elapsedBefore + oversLeftBefore;
+        // Those a short side is without are as good as out, so that its last pair is known for one
+        int missing = Team.FULL - battingTeam.players().size();
         RunsSoFar scored = new RunsSoFar();
         return overs -> {
-            int runs = scored.in(overs);
+            int runs = openingPenalties + scored.in(overs);
             // The captain knows the time the weather has cost so far, but not what's to come
             int elapsed = Stoppage.elapsedAfter(match.weather().stoppages(), elapsedBefore, overs.size());
             return shouldDeclare(match.type(), new Situation(inningsOfMatch, runs, leadBefore + runs,
-                    oversLeftBefore - (elapsed - elapsedBefore), elapsed / scheduled));
+                    oversLeftBefore - (elapsed - elapsedBefore), elapsed / scheduled, scored.wickets + missing,
+                    UnderLights.eveningToBowlIn(match, elapsed)));
         };
     }
 
@@ -174,7 +228,7 @@ public final class DeclarationRule {
     }
 
     /**
-     * The runs of the innings a rule is asked about, kept from one over to the next: the rule is asked after every
+     * The runs and wickets of the innings a rule is asked about, kept from one over to the next: the rule is asked after every
      * over, and adding up every ball of the innings each time made a long one cost the square of its length. A rule is
      * made for one innings, whose overs only ever have more added and never change once bowled, and shown anything
      * else this starts again. It isn't safe to share between threads, and an innings is only added to under its lock.
@@ -183,17 +237,20 @@ public final class DeclarationRule {
         private int counted;
         private Over lastCounted;
         private int runs;
+        private int wickets;
 
         int in(ImmutableList<Over> overs) {
             // The same overs with more added: the last one counted is still in its place
             if (overs.size() < counted || (counted > 0 && overs.get(counted - 1) != lastCounted)) {
                 counted = 0;
                 runs = 0;
+                wickets = 0;
             }
             while (counted < overs.size()) {
                 lastCounted = overs.get(counted++);
                 for (BallResult ball : lastCounted.ballResults()) {
                     runs += ball.runs();
+                    wickets += ball.wicket() ? 1 : 0;
                 }
             }
             return runs;

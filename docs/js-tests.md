@@ -24,6 +24,7 @@ CI runs them in their own job (`javascript` in `.github/workflows/maven.yml`); M
   holding up for a moment, and how a ball is described.
 - `commentary.js`: adding, rewording and trimming the feed, and what a screen reader is told.
 - `insight.js`: the partnership, conditions, last overs, fall of wickets, and the charts' series and axis steps.
+- `ground.js`: the arrow for the wind.
 - `winChance.js`: when the chances are asked for, the readout, legend, table and turning point, the plotted lines, and
   redrawing on a resize.
 - `playOvers.js`: the line under the controls, and when a run of overs plays on, stops or leaves a decision to the
@@ -31,6 +32,10 @@ CI runs them in their own job (`javascript` in `.github/workflows/maven.yml`); M
 - `shortcuts.js`: what each key presses, the keys left alone, and switching them off.
 - `fieldEditor.js`: moving fielders by clicking and from the lists, the restrictions' counts, zooming, resetting and
   applying.
+- `pitchMap.js`: the caption, which counts an over's lengths and variations.
+- `teamSheet.js`: the team sheet's summary of the side, and what would stop it being saved.
+- `recordToasts.js` and `recordsBroken.js` (`records.test.js`): which records the balls just shown broke, and which of
+  the hub's broken records haven't been seen.
 
 ## What isn't
 

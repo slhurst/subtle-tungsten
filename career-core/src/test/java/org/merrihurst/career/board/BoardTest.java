@@ -7,9 +7,11 @@ import org.merrihurst.career.motorsport.Careers;
 
 import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class BoardTest {
@@ -35,6 +37,44 @@ class BoardTest {
         assertEquals(8_500_000, poorest.wageBudget());
         assertEquals(7_350_000, unknownIncome.wageBudget());
         assertTrue(targets.stream().allMatch(t -> t.wageBudget() > 0));
+    }
+
+    @Test
+    void aRaisedBudgetIsTheLeastTheBoardAllowsNextSeason() {
+        SeasonTargets fresh = new SeasonTargets(1, 4, 5, 1_000_000);
+        SeasonTargets raised = new SeasonTargets(1, 2, 5, 1_300_000, 2);
+        SeasonTargets kept = Board.keepingRaise(fresh, Optional.of(raised), 5_000_000, false);
+        assertEquals(1_300_000, kept.wageBudget());
+        assertEquals(4, kept.targetFinish(), "the targets are this season's");
+        assertEquals(0, kept.raisedIn(), "and it can be asked again");
+        assertEquals(1_200_000, Board.keepingRaise(fresh, Optional.of(raised), 400_000, false).wageBudget(),
+                "no more than half the bank balance over the fresh budget");
+        assertSame(fresh, Board.keepingRaise(fresh, Optional.of(raised), -100, false), "nothing if it's in debt");
+        assertSame(fresh, Board.keepingRaise(fresh, Optional.of(raised), 5_000_000, true), "or embargoed");
+        assertSame(fresh, Board.keepingRaise(fresh, Optional.of(new SeasonTargets(1, 2, 5, 1_300_000)), 5_000_000,
+                false), "a budget that wasn't raised is worked out afresh");
+        assertSame(fresh, Board.keepingRaise(fresh, Optional.of(new SeasonTargets(1, 2, 5, 900_000, 1)), 5_000_000,
+                false));
+        assertSame(fresh, Board.keepingRaise(fresh, Optional.empty(), 5_000_000, false));
+    }
+
+    @Test
+    void theUsersBudgetIsntCutWhileTheirBooksAreForecastInCredit() {
+        SeasonTargets fresh = new SeasonTargets(1, 4, 5, 1_000_000);
+        SeasonTargets last = new SeasonTargets(1, 2, 5, 1_300_000);
+        SeasonTargets kept = Board.notCut(fresh, Optional.of(last), 1);
+        assertEquals(1_300_000, kept.wageBudget());
+        assertEquals(4, kept.targetFinish(), "the targets are this season's");
+        assertSame(fresh, Board.notCut(fresh, Optional.of(last), 0), "but it is when they're forecast to be broke");
+        assertSame(fresh, Board.notCut(fresh, Optional.of(new SeasonTargets(1, 2, 5, 900_000)), 1),
+                "and a bigger budget isn't held back");
+        assertSame(fresh, Board.notCut(fresh, Optional.empty(), 1));
+    }
+
+    @Test
+    void incomeTheBoardWasntToldOfRaisesTheBudgetByWhatItWouldHaveAllowed() {
+        SeasonTargets raised = Board.withIncome(new SeasonTargets(1, 4, 5, 1_000_000, 1), 400_000);
+        assertEquals(new SeasonTargets(1, 4, 5, 1_300_000, 1), raised);
     }
 
     @Test

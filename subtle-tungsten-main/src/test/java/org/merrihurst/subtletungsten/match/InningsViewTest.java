@@ -1,5 +1,9 @@
 package org.merrihurst.subtletungsten.match;
 
+import org.merrihurst.subtletungsten.model.field.Shot;
+import org.merrihurst.subtletungsten.model.field.ShotKind;
+import org.merrihurst.subtletungsten.model.pitch.End;
+import org.merrihurst.subtletungsten.model.Wind;
 import org.merrihurst.subtletungsten.model.players.BowlingStyle;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
 import org.merrihurst.subtletungsten.model.field.Position;
@@ -12,6 +16,11 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import com.google.common.collect.ImmutableList;
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.model.Appeal;
+import org.merrihurst.subtletungsten.engine.moment.Stakes;
+import org.merrihurst.subtletungsten.engine.moment.RecordReach;
+import org.merrihurst.subtletungsten.engine.moment.RecordBars;
+import org.merrihurst.subtletungsten.engine.moment.Occasion;
 import org.merrihurst.subtletungsten.api.dto.toclient.MatchState;
 import org.merrihurst.subtletungsten.api.dto.toclient.PlayControls;
 import org.merrihurst.subtletungsten.engine.InningsCalculator;
@@ -433,6 +442,38 @@ class InningsViewTest {
     }
 
     @Test
+    void eachReplayedBallSaysWhatRecordsItBroke() {
+        Innings innings = innings(you, them);
+        Player first = you.players().get(0);
+        Player second = you.players().get(1);
+        innings.setPartOver(new PartOver(them.players().get(10), ImmutableList.of(
+                ball(4, first).withNonStriker(second), ball(4, first).withNonStriker(second)), null, second));
+        RecordBars low = new RecordBars(5, 0, 0, List.of(), 0);
+        Occasion occasion = new Occasion(Occasion.PLAIN.ground(), null, null, false, Stakes.NONE, low,
+                List.of(new RecordReach("Kent's", "four-day", RecordReach.Side.PLAYER, false, low)));
+
+        List<MatchState.Ball> balls = InningsView.replayBalls(match(innings), occasion);
+
+        assertNull(balls.get(0).records());
+        assertEquals(List.of(first.name() + " goes past Kent's highest four-day score"), balls.get(1).records());
+        assertNull(InningsView.replayBalls(match(innings)).get(1).records(), "only a career has records to break");
+    }
+
+    @Test
+    void aBallWaitingOnAReviewTellsOfNoRecord() {
+        Innings innings = innings(you, them);
+        Player first = you.players().get(0);
+        Player second = you.players().get(1);
+        innings.setPartOver(new PartOver(them.players().get(10), ImmutableList.of(ball(6, first).withNonStriker(second)
+                .withAppeal(Appeal.pending(WicketType.CAUGHT, them.players().get(1), false, false, 10))), null, second));
+        RecordBars low = new RecordBars(5, 0, 0, List.of(), 0);
+        Occasion occasion = new Occasion(Occasion.PLAIN.ground(), null, null, false, Stakes.NONE, low,
+                List.of(new RecordReach("Kent's", "four-day", RecordReach.Side.PLAYER, false, low)));
+
+        assertNull(InningsView.replayBalls(match(innings), occasion).getFirst().records());
+    }
+
+    @Test
     void eachReplayedBallHasEveryKeyThePageReads() {
         JsonNode ball = JsonMapper.builder().build()
                 .valueToTree(InningsView.replayBalls(match(innings(you, them, 6, false))).getFirst());
@@ -531,5 +572,28 @@ class InningsViewTest {
                         page, preset + " " + instruction);
             }
         }
+    }
+
+    @Test
+    void theNextFieldSaysWhenTheStrikerHasBeenRamping() {
+        Innings innings = InningsFixtures.innings(you, them, MatchType.TWENTY_OVER).overs(10).inProgress().build();
+        Player bowler = innings.getBowlingTeam().players().getLast();
+        Player striker = innings.nextStriker();
+        BallResult ramped = new BallResult(4, false, striker, null)
+                .withShot(new Shot(-140, 100, true, null, ShotKind.RAMP));
+        innings.setPartOver(new PartOver(bowler, com.google.common.collect.ImmutableList.of(ramped), striker,
+                innings.nextNonStriker()));
+        FieldSetting standard = new FieldSetting(FieldPreset.STANDARD.field(innings.phase(),
+                bowler.bowlingAttributes().style()), FieldPreset.STANDARD);
+        assertEquals(striker.name() + " is looking for the scoop again, having found the rope with it",
+                FieldViews.reading(innings, standard, bowler, striker));
+    }
+
+    @Test
+    void theWindIsDrawnForTheEndEachOverIsBowledFrom() {
+        MatchState.WindArrow behind = FieldViews.wind(new Wind(14.4, 0), End.A);
+        assertEquals(new MatchState.WindArrow(180, 14), behind);
+        assertEquals(new MatchState.WindArrow(0, 14), FieldViews.wind(new Wind(14.4, 0), End.B));
+        assertNull(FieldViews.wind(Wind.CALM, End.A));
     }
 }

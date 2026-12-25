@@ -167,7 +167,7 @@ class PressTest {
         List<NewsItem> news = new ArrayList<>();
 
         new ResultsNews().apply(career, new WeeklyStep.Week(founded.season(), 3, new Clubs(repository, career), null,
-                List.of(), java.util.Map.of(), news, new ArrayList<>(), career, career));
+                List.of(), java.util.Map.of(), news, new ArrayList<>(), career, career, null));
 
         assertEquals(1, news.size(), news.toString());
         assertTrue(news.getFirst().text().matches(".*: A result\\. (The cup run goes on\\.|.* march on\\.)"),

@@ -7,6 +7,7 @@ import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.Stoppage;
 import org.merrihurst.subtletungsten.model.WicketType;
+import org.merrihurst.subtletungsten.model.pitch.PitchType;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
@@ -128,13 +129,14 @@ final class Scoring {
             return performances;
         }
         // The match is gone through once for both sides, where each side's count went through all of it
-        for (Innings innings : match.inningses()) {
-            count(innings, tallies);
-        }
+        countAll(match, tallies);
         Player homeCaptain = home.team().captain();
         Player awayCaptain = away.team().captain();
-        home.xi().forEach(p -> performances.add(performance(p, home.clubId(), homeCaptain, tallies.get(Cricketer.player(p)))));
-        away.xi().forEach(p -> performances.add(performance(p, away.clubId(), awayCaptain, tallies.get(Cricketer.player(p)))));
+        PitchType pitch = match.surface().type();
+        home.xi().forEach(p -> performances.add(performance(p, home.clubId(), homeCaptain,
+                tallies.get(Cricketer.player(p)), pitch)));
+        away.xi().forEach(p -> performances.add(performance(p, away.clubId(), awayCaptain,
+                tallies.get(Cricketer.player(p)), pitch)));
         return performances;
     }
 
@@ -144,11 +146,17 @@ final class Scoring {
     static List<PlayerPerformance> performances(Match match, FixtureSide side) {
         Map<Player, Tally> tallies = new HashMap<>();
         side.xi().forEach(p -> tallies.put(Cricketer.player(p), new Tally()));
-        for (Innings innings : match.inningses()) {
-            count(innings, tallies);
-        }
+        countAll(match, tallies);
         Player captain = side.team().captain();
-        return side.xi().stream().map(p -> performance(p, side.clubId(), captain, tallies.get(Cricketer.player(p)))).toList();
+        PitchType pitch = match.surface().type();
+        return side.xi().stream().map(p -> performance(p, side.clubId(), captain, tallies.get(Cricketer.player(p)),
+                pitch)).toList();
+    }
+
+    private static void countAll(Match match, Map<Player, Tally> tallies) {
+        for (int i = 0; i < match.inningses().size(); i++) {
+            count(match.inningses().get(i), i + 1, tallies);
+        }
     }
 
     /**
@@ -236,7 +244,7 @@ final class Scoring {
                 innings.isDeclared(), batters, bowlers, partnerships.stands().stream()
                 .map(s -> new InningsScore.Partnership(s.wicket(), s.runs(), idOf(s.first(), players),
                         s.first().name(), idOf(s.second(), players), s.second().name(), s.unbroken()))
-                .toList(), dismissals);
+                .toList(), dismissals, innings.isAllOut());
     }
 
     private static int idOf(Player player, Map<String, LeaguePlayer> players) {
@@ -246,10 +254,15 @@ final class Scoring {
 
     /**
      * Adds an innings to the tallies of whichever of its players have one.
+     *
+     * @param number which innings of the match it is, from 1
      */
-    private static void count(Innings innings, Map<Player, Tally> tallies) {
-        // Everyone who batted, with their runs
+    private static void count(Innings innings, int number, Map<Player, Tally> tallies) {
+        // Everyone who batted, with their runs, balls faced and where they came in; the striker of the first ball is
+        // found before its non-striker, so the openers are first and second
         Map<Player, int[]> scores = new HashMap<>();
+        // Each bowler's legal balls in the innings
+        Map<Player, Integer> bowled = new HashMap<>();
         Map<Player, Integer> wicketsTaken = new HashMap<>();
         Map<Player, Integer> conceded = new HashMap<>();
         Set<Player> dismissed = new HashSet<>();
@@ -264,19 +277,21 @@ final class Scoring {
             for (BallResult ball : over.ballResults()) {
                 if (score == null || ball.batter() != facing) {
                     facing = ball.batter();
-                    score = scores.computeIfAbsent(facing, _ -> new int[1]);
+                    score = scores.computeIfAbsent(facing, _ -> arrival(scores));
                     batter = tallies.get(facing);
                 }
                 score[0] += ball.batterRuns();
+                score[1] += ball.faced() ? 1 : 0;
                 if (ball.nonStriker() != null && ball.nonStriker() != backingUp) {
                     backingUp = ball.nonStriker();
-                    scores.computeIfAbsent(backingUp, _ -> new int[1]);
+                    scores.computeIfAbsent(backingUp, _ -> arrival(scores));
                 }
                 if (batter != null && ball.faced()) {
                     batter.ballsFaced++;
                 }
                 if (bowler != null) {
                     bowler.ballsBowled += ball.isLegal() ? 1 : 0;
+                    bowled.merge(over.bowler(), ball.isLegal() ? 1 : 0, Integer::sum);
                     bowler.runsConceded += ball.bowlerRuns();
                     concededInOver += ball.bowlerRuns();
                 }
@@ -284,7 +299,7 @@ final class Scoring {
                     continue;
                 }
                 dismissed.add(ball.dismissed());
-                scores.computeIfAbsent(ball.dismissed(), _ -> new int[1]);
+                scores.computeIfAbsent(ball.dismissed(), _ -> arrival(scores));
                 if (bowler != null && ball.wicketType() != null && ball.wicketType().bowlerCredit) {
                     wicketsTaken.merge(over.bowler(), 1, Integer::sum);
                 }
@@ -306,6 +321,8 @@ final class Scoring {
                 tally.dismissals += dismissed.contains(player) ? 1 : 0;
                 tally.runs += runs[0];
                 tally.highScore = Math.max(tally.highScore, runs[0]);
+                tally.knocks.add(new CricketFigures.Knock(number, runs[2], runs[0], runs[1],
+                        dismissed.contains(player)));
             }
         });
         wicketsTaken.forEach((player, wickets) -> {
@@ -317,18 +334,29 @@ final class Scoring {
                 tally.bestRuns = runs;
             }
         });
+        // Only bowlers with a tally are in the map, each of whom bowled a ball and so has what they conceded
+        bowled.forEach((player, balls) -> tallies.get(player).spells.add(new CricketFigures.Spell(number, balls,
+                conceded.getOrDefault(player, 0), wicketsTaken.getOrDefault(player, 0))));
+    }
+
+    /**
+     * @return a batter's runs, balls faced and place in the order, the next after those who have come in already
+     */
+    private static int[] arrival(Map<Player, int[]> scores) {
+        return new int[]{0, 0, scores.size() + 1};
     }
 
     /**
      * @param captain who captained the player's side as the match began, or {@code null} for nobody. A captain who
      *                hands over after a concussion still led the side, so it's their experience of the job
      */
-    private static PlayerPerformance performance(LeaguePlayer player, int clubId, Player captain, Tally t) {
+    private static PlayerPerformance performance(LeaguePlayer player, int clubId, Player captain, Tally t,
+                                                 PitchType pitch) {
         // Players are equal by name, which is unique across a fixture's two XIs (see innings)
         boolean captained = Cricketer.player(player).equals(captain);
         return new PlayerPerformance(player.id(), clubId, captained, new CricketFigures(t.innings, t.dismissals,
                 t.runs, t.ballsFaced, t.highScore, t.ballsBowled, t.runsConceded, t.wickets, t.bestWickets, t.catches,
-                t.stumpings, t.bestWickets == 0 ? null : t.bestRuns));
+                t.stumpings, t.bestWickets == 0 ? null : t.bestRuns, t.knocks, t.spells, pitch));
     }
 
     private static final class Tally {
@@ -344,5 +372,7 @@ final class Scoring {
         private int bestRuns;
         private int catches;
         private int stumpings;
+        private final List<CricketFigures.Knock> knocks = new ArrayList<>();
+        private final List<CricketFigures.Spell> spells = new ArrayList<>();
     }
 }

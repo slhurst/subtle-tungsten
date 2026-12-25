@@ -147,6 +147,25 @@ class MarketBookTest {
     }
 
     @Test
+    void aClubOverItsWageBudgetMayRenewForLessButNotForMore() {
+        MarketWorld world = world();
+        world.clubs.set(1, new MarketClub(2, CountyPyramid.FOUR, 0, 0, false));
+        // Paid well over the going rate, so that he'd take a cut
+        Contract dear = world.contracts.get(FIRST_AT_TWO - 1);
+        world.contracts.set(FIRST_AT_TWO - 1, new Contract(FIRST_AT_TWO, 2, dear.annualWage() * 3,
+                dear.expirySeason(), dear.fullTime()));
+        MarketBook book = world.open(0);
+        PersonalTerms asked = book.demand(FIRST_AT_TWO, 2);
+        long current = book.contract(FIRST_AT_TWO).orElseThrow().annualWage();
+        PersonalTerms more = new PersonalTerms(current * 2, asked.seasons(), asked.fullTime());
+        assertThrows(IllegalStateException.class, () -> book.renew(FIRST_AT_TWO, more));
+        long less = book.leastWage(FIRST_AT_TWO, 2, asked.seasons());
+        assertTrue(less < current);
+        book.renew(FIRST_AT_TWO, new PersonalTerms(less, asked.seasons(), asked.fullTime()));
+        assertEquals(less, book.contract(FIRST_AT_TWO).orElseThrow().annualWage());
+    }
+
+    @Test
     void aClubCannotReleaseBelowTheMinimumOrItsLastKeeper() {
         MarketBook book = world().open(0);
         book.release(3);

@@ -15,8 +15,21 @@
     <h3 class="h6">Bowling {{bowling}}</h3>
     <dl class="row small mb-3">
         <dt class="col-6">Type</dt><dd class="col-6 mb-1">{{bowlingType}}, {{speed}} mph</dd>
+        {{#alsoBowls}}<dt class="col-6">Also bowls</dt><dd class="col-6 mb-1">{{alsoBowls}}</dd>{{/alsoBowls}}
         <dt class="col-6">Accuracy</dt><dd class="col-6 mb-1">{{accuracy}}</dd>
+        {{! A spinner's movement is their turn; the rest of each kind's detail means nothing for the other kind }}
+        {{#spinner}}
+        <dt class="col-6">Turn</dt><dd class="col-6 mb-1">{{movement}}</dd>
+        <dt class="col-6">Flight</dt><dd class="col-6 mb-1">{{flight}}</dd>
+        <dt class="col-6">Variation</dt><dd class="col-6 mb-1">{{variation}}</dd>
+        {{/spinner}}
+        {{^spinner}}
         <dt class="col-6">Movement</dt><dd class="col-6 mb-1">{{movement}}</dd>
+        <dt class="col-6">Swing</dt><dd class="col-6 mb-1">{{swing}}</dd>
+        <dt class="col-6">Seam</dt><dd class="col-6 mb-1">{{seamMovement}}</dd>
+        <dt class="col-6">Bounce</dt><dd class="col-6 mb-1">{{bounce}}</dd>
+        {{/spinner}}
+        <dt class="col-6">Under pressure</dt><dd class="col-6 mb-1">{{nerve}}</dd>
         <dt class="col-6">Stamina</dt><dd class="col-6 mb-1">{{stamina}}</dd>
         <dt class="col-6">At the death</dt><dd class="col-6 mb-1">{{death}}</dd>
     </dl>

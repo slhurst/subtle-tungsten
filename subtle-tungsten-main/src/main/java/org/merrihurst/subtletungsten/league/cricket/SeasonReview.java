@@ -5,10 +5,13 @@ import org.merrihurst.career.competition.LeagueTable;
 import org.merrihurst.career.competition.Standing;
 import org.merrihurst.career.honours.Honour;
 import org.merrihurst.career.model.Category;
+import org.merrihurst.career.model.CompetitionFormat;
 import org.merrihurst.career.model.Division;
 import org.merrihurst.career.model.LeaguePlayer;
 import org.merrihurst.career.squad.CareerRecord;
 import org.merrihurst.career.world.ClubIds;
+import org.merrihurst.subtletungsten.league.cricket.records.Bests;
+import org.merrihurst.subtletungsten.league.cricket.records.Records;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -36,9 +39,11 @@ import java.util.function.ToIntFunction;
  *                distinguished of the rest; empty for a season reviewed before they were kept
  * @param divisionAwards each division's player, young player and team of the season, men's and women's; empty for a
  *                season reviewed before there were any
+ * @param bests   the men's game's best scores, figures and partnerships of the season in each format, then the user's
+ *                side's, if they had one; empty for a season reviewed before they were kept
  */
 public record SeasonReview(Map<Division, List<Row>> tables, List<Award> awards, List<Leaders> leaders,
-                           List<Retirement> retirements, List<DivisionAwards> divisionAwards)
+                           List<Retirement> retirements, List<DivisionAwards> divisionAwards, List<BestList> bests)
         implements Honour.Review {
 
     /**
@@ -63,6 +68,43 @@ public record SeasonReview(Map<Division, List<Row>> tables, List<Award> awards, 
         public DivisionAwards {
             team = team == null ? List.of() : List.copyOf(team);
         }
+    }
+
+    /**
+     * One of the season's best performances, kept with the names of whoever made it, as the review outlives them.
+     *
+     * @param who        the batter, bowler or the two batters of a partnership
+     * @param against    what goes with the value, as {@link Bests.Kind} says
+     * @param wicket     which wicket a partnership was for, otherwise 0
+     * @param clubId     the side it was done for
+     * @param opponentId the side it was done against
+     */
+    public record Best(String who, int value, int against, int wicket, int clubId, int opponentId, int week) {
+    }
+
+    /**
+     * One list of the season's bests, best first.
+     *
+     * @param clubId the side whose list it is, or 0 for the whole men's game's
+     */
+    public record BestList(Bests.Kind kind, CompetitionFormat format, int clubId, List<Best> top) {
+        public BestList {
+            top = top == null ? List.of() : List.copyOf(top);
+        }
+    }
+
+    /**
+     * The kinds of best a season's review keeps, in the order it shows them.
+     */
+    public static final List<Bests.Kind> SEASON_BESTS = List.of(Bests.Kind.SCORE, Bests.Kind.FIGURES,
+            Bests.Kind.PARTNERSHIP);
+
+    /**
+     * A review without its bests.
+     */
+    public SeasonReview(Map<Division, List<Row>> tables, List<Award> awards, List<Leaders> leaders,
+                        List<Retirement> retirements, List<DivisionAwards> divisionAwards) {
+        this(tables, awards, leaders, retirements, divisionAwards, List.of());
     }
 
     /**
@@ -164,14 +206,65 @@ public record SeasonReview(Map<Division, List<Row>> tables, List<Award> awards, 
         leaders = leaders == null ? List.of() : List.copyOf(leaders);
         retirements = retirements == null ? List.of() : List.copyOf(retirements);
         divisionAwards = divisionAwards == null ? List.of() : List.copyOf(divisionAwards);
+        bests = bests == null ? List.of() : List.copyOf(bests);
     }
 
     public SeasonReview withRetirements(List<Retirement> retired) {
-        return new SeasonReview(tables, awards, leaders, retired, divisionAwards);
+        return new SeasonReview(tables, awards, leaders, retired, divisionAwards, bests);
     }
 
     public SeasonReview withDivisionAwards(List<DivisionAwards> won) {
-        return new SeasonReview(tables, awards, leaders, retirements, won);
+        return new SeasonReview(tables, awards, leaders, retirements, won, bests);
+    }
+
+    public SeasonReview withBests(List<BestList> kept) {
+        return new SeasonReview(tables, awards, leaders, retirements, divisionAwards, kept);
+    }
+
+    /**
+     * @return the list of this kind and format, or {@code null} if the review kept none
+     * @param clubId the side's, or 0 for the whole game's
+     */
+    public BestList best(Bests.Kind kind, CompetitionFormat format, int clubId) {
+        return bests.stream().filter(b -> b.kind() == kind && b.format().equals(format) && b.clubId() == clubId)
+                .findFirst().orElse(null);
+    }
+
+    /**
+     * Takes the season's bests from the lists the career kept as it was played, naming whoever made them.
+     *
+     * @param ended the career as the season ended, before its lists of the season are let go
+     */
+    public static List<BestList> bests(Career ended) {
+        Bests kept = ended.extension(Bests.EXTENSION);
+        Map<Integer, String> names = Records.names(ended);
+        List<BestList> lists = new ArrayList<>();
+        OptionalInt side = ended.userClub();
+        // The women's season is gathered too, for the records page while it's played, but this review is the men's
+        for (CompetitionFormat format : CricketFormats.ALL) {
+            for (Bests.Kind kind : SEASON_BESTS) {
+                lists.add(named(kind, format, 0, kept.top(Bests.Key.season(Category.MEN, format, kind)), names));
+            }
+        }
+        if (side.isPresent()) {
+            int club = side.getAsInt();
+            for (CompetitionFormat format : CricketFormats.ALL) {
+                for (Bests.Kind kind : SEASON_BESTS) {
+                    lists.add(named(kind, format, club, kept.top(Bests.Key.seasonClub(club,
+                            ClubIds.categoryOf(club), format, kind)), names));
+                }
+            }
+        }
+        return lists.stream().filter(l -> !l.top().isEmpty()).toList();
+    }
+
+    private static BestList named(Bests.Kind kind, CompetitionFormat format, int club, List<Bests.Performance> top,
+                                  Map<Integer, String> names) {
+        return new BestList(kind, format, club, top.stream()
+                .map(p -> new Best(String.join(" and ", p.by().stream()
+                        .map(id -> names.getOrDefault(id, "A player of the past")).toList()),
+                        p.value(), p.against(), p.wicket(), p.clubId(), p.opponentId(), p.week()))
+                .toList());
     }
 
     /**

@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.engine;
 
 import com.google.common.collect.ImmutableList;
 import org.merrihurst.career.model.Category;
+import org.merrihurst.subtletungsten.engine.ball.BallWear;
 import org.merrihurst.subtletungsten.engine.ball.FieldEffect;
 import org.merrihurst.subtletungsten.engine.ball.GroundEffect;
 import org.merrihurst.subtletungsten.engine.mind.Captain;
@@ -230,10 +231,13 @@ public class InningsCalculator {
 
     /**
      * @return a calculator that plays as the engine was calibrated, without the laws and the fielding that came later:
-     * no free hits after a no-ball (see {@code FreeHit}), no ball ever changed (see {@link BallChanges}), no fielder
+     * no free hits after a no-ball (see {@code FreeHit}), no ball ever changed (see {@link BallChanges}), nothing of
+     * the ball's wear but its help to the seamers (see {@link BallWear}), no fielder
      * brought in for a slow over rate (see {@link OverRate}), and the fielders, keeper and umpire
      * {@linkplain InTheField#AS_CALIBRATED as they were}. It's for the
-     * simulator's neutral mode, whose seeded results are pinned. Without it, every law is played
+     * simulator's neutral mode, whose seeded results are pinned, whose captains take the new ball
+     * {@linkplain org.merrihurst.subtletungsten.engine.mind.RulebookCaptain#asCalibrated as calibrated} too. Without
+     * it, every law is played
      */
     public InningsCalculator asCalibrated() {
         return new InningsCalculator(overCalculator, landingOn, fieldsFor, homeTeamId, ground, nerves, confidence,
@@ -607,12 +611,15 @@ public class InningsCalculator {
         int ballAge = !everyLaw ? age : following != null
                 ? following.ballChanges().ageInPlay(innings.getMatchType(), innings.getOvers(), age)
                 : BallChanges.ageInPlay(innings.getMatchType(), innings.getOvers(), age);
+        // The engine was calibrated with nothing of the ball's wear but its help to the seamers
+        BallWear wear = everyLaw ? BallWear.of(innings.getMatchType(), ballAge) : BallWear.NEUTRAL;
         boolean behindTheRate = everyLaw && OverRate.behind(innings);
         // Breaks only come between overs, so the fielders are as tired for the whole of this one
         InTheField inTheField = !everyLaw ? InTheField.AS_CALIBRATED : InTheField.of(
                 innings.getOvers().size() - workload.oversBeforeLatestBreak(innings.getOvers().size()),
                 innings.getMatchType().isMultiDay() ? InTheField.SESSION_OVERS : innings.getMaxOvers(),
-                homeTeamId.isPresent() && innings.getBattingTeam().id() == homeTeamId.getAsLong());
+                homeTeamId.isPresent() && innings.getBattingTeam().id() == homeTeamId.getAsLong())
+                .withYetToBat(innings.areFieldersYetToBat());
         PartOver state = start;
         while (true) {
             PartOver current = state;
@@ -639,11 +646,8 @@ public class InningsCalculator {
                             Captaincy.juncture(innings, current)),
                     // Overs alternate ends, and balls land at the end they're bowled towards
                     landing, End.of(innings.getOvers().size()).opposite(),
-                    // Until a field is set, the side has the standard one for the phase and bowler
-                    innings.fieldAt(innings.ballsBowled(current))
-                            .map(set -> FieldEffect.of(set.field()))
-                            .orElse(FieldEffect.STANDARD), ground.judgedAs(category), category, everyLaw, knockRisk,
-                    inTheField));
+                    fieldOf(innings, current), ground.judgedAs(category), category, everyLaw, knockRisk,
+                    inTheField, wear));
             switch (result) {
                 case OverCalculator.Result.Finished(Over over) -> {
                     innings.addOver(over);
@@ -669,6 +673,18 @@ public class InningsCalculator {
                 }
             }
         }
+    }
+
+    /**
+     * @return the field the next ball is bowled to. Until one is set, a side has the standard one for the phase and
+     * bowler, which changes nothing, unless it's short of the fielders for it
+     */
+    private static FieldEffect fieldOf(Innings innings, PartOver current) {
+        if (innings.getBowlingTeam().fielders() < Field.SIZE) {
+            return FieldEffect.of(innings.fieldFor(current));
+        }
+        return innings.fieldAt(innings.ballsBowled(current)).map(set -> FieldEffect.of(set.field()))
+                .orElse(FieldEffect.STANDARD);
     }
 
     /**

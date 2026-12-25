@@ -6,7 +6,7 @@
 //! ball in use), this carries it from over to over, which gives the same numbers.
 
 use crate::ball::{
-    ball_age_rating, clamp, farming, movement_factor, short_ball_edge, weather_rating, Ball, BallOdds, BatterState,
+    ball_age_rating, clamp, farming, movement_factor, short_ball_edge, swing_factor, weather_rating, Ball, BallOdds, BatterState,
     Matchup, OverConditions, OverOdds, Pressure, NEW_BALL_OVERS,
 };
 use crate::java_random::{JavaRandom, L32X64MixRandom, SplittableRandom};
@@ -254,6 +254,10 @@ struct Play<'a> {
     declared: bool,
     states: [BatterState; TEAM_SIZE],
     scores: [BatterScore; TEAM_SIZE],
+    /// Where each batter came in, from 1 for the first opener, and 0 for one who hasn't.
+    came_in: [i32; TEAM_SIZE],
+    /// How many have come in.
+    in_so_far: i32,
     pressure: Pressure,
     tiredness: [Tiredness; TEAM_SIZE],
     overs_by: [i32; TEAM_SIZE],
@@ -293,6 +297,9 @@ impl<'a> Play<'a> {
         let mut scores = [BatterScore::default(); TEAM_SIZE];
         scores[0].batted = true;
         scores[1].batted = true;
+        let mut came_in = [0; TEAM_SIZE];
+        came_in[0] = 1;
+        came_in[1] = 2;
         Play {
             seed,
             mt,
@@ -319,6 +326,8 @@ impl<'a> Play<'a> {
             declared: false,
             states: [BatterState::default(); TEAM_SIZE],
             scores,
+            came_in,
+            in_so_far: 2,
             pressure: Pressure::default(),
             tiredness: [Tiredness::default(); TEAM_SIZE],
             overs_by: [0; TEAM_SIZE],
@@ -469,8 +478,9 @@ impl<'a> Play<'a> {
         let mut preference = weather_rating(bowling, Weather::NEUTRAL) + extra_movement * PITCH_PREFERENCE;
         if !bowling.style.is_spin() {
             let newness = clamp(1.0 - ball_age as f64 / NEW_BALL_OVERS as f64, 0.0, 1.0);
-            preference += extra_movement * ball_age_rating(bowling.style, ball_age)
-                + newness * (bowling.movement - bowling.overall) as f64 * 0.5;
+            let extra_swing = swing_factor(bowling) - 1.0;
+            preference += extra_swing * ball_age_rating(bowling.style, ball_age)
+                + newness * (bowling.swing - bowling.overall) as f64 * 0.5;
         }
         if build_pressure {
             preference += (bowling.accuracy - bowling.overall) as f64 * 0.5;
@@ -546,7 +556,7 @@ impl<'a> Play<'a> {
                 continue;
             }
             // The first of those level, as Stream.max keeps it
-            if best.map_or(true, |b| defence > self.batting[b].batting.defensive) {
+            if best.is_none_or(|b| defence > self.batting[b].batting.defensive) {
                 best = Some(p);
             }
         }
@@ -561,7 +571,7 @@ impl<'a> Play<'a> {
             if batting.power > batting.overall
                 && batting.power >= next_in.power + 5
                 && batting.overall >= next_in.overall - 20
-                && best.map_or(true, |b| batting.power > self.batting[b].batting.power)
+                && best.is_none_or(|b| batting.power > self.batting[b].batting.power)
             {
                 best = Some(p);
             }
@@ -710,6 +720,13 @@ impl<'a> Play<'a> {
                 arm: self.arm(bowler),
             },
         );
+        // The Java's minds are settled before the over, so whoever comes in during it is judged as the next in was
+        // then, even the second of two
+        let next_in = self.in_so_far + 1;
+        let role_fits: [f64; TEAM_SIZE] = std::array::from_fn(|p| {
+            let position = if self.came_in[p] == 0 { next_in } else { self.came_in[p] };
+            batting[p].preference.map_or(0.0, |preference| preference.rating_points(position))
+        });
         // Each batter's match-up with the bowler, kept while their partner is the same
         let mut matchups: [Option<(usize, Matchup)>; TEAM_SIZE] = std::array::from_fn(|_| None);
 
@@ -726,8 +743,10 @@ impl<'a> Play<'a> {
             let batter = &batting[striker];
             let partner = &batting[non_striker];
             if !matches!(&matchups[striker], Some((with, _)) if *with == non_striker) {
-                matchups[striker] =
-                    Some((non_striker, over_odds.matchup(batter, self.batting_form[striker], partner)));
+                matchups[striker] = Some((
+                    non_striker,
+                    over_odds.matchup(batter, self.batting_form[striker], role_fits[striker], partner),
+                ));
             }
             let matchup = &matchups[striker].as_ref().expect("just worked out").1;
             let farming = farming(&batter.batting, state.balls_faced, &partner.batting, legal_balls);
@@ -813,6 +832,8 @@ impl<'a> Play<'a> {
                 };
                 if let Some(incoming) = incoming {
                     self.scores[incoming].batted = true;
+                    self.in_so_far += 1;
+                    self.came_in[incoming] = self.in_so_far;
                 }
                 if self.striker == Some(out) {
                     self.striker = incoming;

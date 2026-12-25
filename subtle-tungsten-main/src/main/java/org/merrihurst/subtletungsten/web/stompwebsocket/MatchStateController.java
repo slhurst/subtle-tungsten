@@ -10,6 +10,7 @@ import org.merrihurst.subtletungsten.api.dto.toserver.NextBatter;
 import org.merrihurst.subtletungsten.api.dto.toserver.NextOver;
 import org.merrihurst.subtletungsten.api.dto.toserver.Replacement;
 import org.merrihurst.subtletungsten.api.dto.toserver.ReviewDecision;
+import org.merrihurst.subtletungsten.api.dto.toserver.RollerChoice;
 import org.merrihurst.subtletungsten.engine.moment.MomentThreshold;
 import org.merrihurst.subtletungsten.match.MatchCommand;
 import org.merrihurst.subtletungsten.match.MatchService;
@@ -129,6 +130,24 @@ public class MatchStateController {
     public MatchState keepField(@Payload FieldKeeping request, SimpMessageHeaderAccessor headers) {
         return handle(headers, request.matchId, request.position,
                 new MatchCommand.KeepField(request.bowlerName, request.keep));
+    }
+
+    /**
+     * Takes a new ball for the user's side, from the next over.
+     */
+    @MessageMapping("/newBall")
+    @SendToUser(destinations = "/queue/state", broadcast = false)
+    public MatchState newBall(@Payload MatchAction action, SimpMessageHeaderAccessor headers) {
+        return handle(headers, action, new MatchCommand.TakeNewBall());
+    }
+
+    /**
+     * Has the pitch rolled before the user's side starts its innings or a day's play.
+     */
+    @MessageMapping("/roller")
+    @SendToUser(destinations = "/queue/state", broadcast = false)
+    public MatchState roller(@Payload RollerChoice request, SimpMessageHeaderAccessor headers) {
+        return handle(headers, request.matchId, request.position, new MatchCommand.UseRoller(request.roller));
     }
 
     /**

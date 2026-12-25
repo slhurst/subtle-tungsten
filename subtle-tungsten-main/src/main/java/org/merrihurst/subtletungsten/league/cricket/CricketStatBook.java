@@ -7,11 +7,18 @@ import org.merrihurst.career.model.PlayerPerformance;
 import org.merrihurst.career.sport.StatBook;
 import org.merrihurst.career.squad.CareerLine;
 import org.merrihurst.subtletungsten.league.cricket.records.PlayerOfTheMatch;
+import org.merrihurst.subtletungsten.model.players.BattingAttributes;
+import org.merrihurst.subtletungsten.model.players.BattingHand;
+import org.merrihurst.subtletungsten.model.players.BowlingArm;
+import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
+import org.merrihurst.subtletungsten.model.players.BowlingStyle;
+import org.merrihurst.subtletungsten.model.players.FieldingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.OptionalInt;
 
@@ -44,9 +51,39 @@ public final class CricketStatBook implements StatBook {
 
     private static final List<Part> PARTS = Arrays.stream(Role.values()).map(Role::part).toList();
 
+    /** How a player bats and bowls isn't a column here: a market's row shows it as their {@link #style}, in brief. */
     private static final List<Column> COLUMNS = List.of(new Column("Bat", "BATTING", "Batting", true),
-            new Column("Bowl", "BOWLING", "Bowling", true), new Column("Bowls", null, null, false),
-            new Column("Keep", "KEEPING", "Wicketkeeping", true));
+            new Column("Bowl", "BOWLING", "Bowling", true), new Column("Keep", "KEEPING", "Wicketkeeping", true));
+
+    /**
+     * How a player bowls: the market finds a bowler of a kind of pace or spin, or a left-armer of either. Only a player
+     * whose role has them bowl (a bowler or an all-rounder) is found, since a batter who'd rarely be given an over is
+     * no answer to a search for a left-arm seamer.
+     */
+    static final Trait BOWLS = new Trait("BOWLS", "Bowls", List.of(new Kind("PACE", "Pace"),
+            new Kind("FAST", "Fast or fast-medium"), new Kind("MEDIUM", "Medium-fast or medium"),
+            new Kind("LEFT_ARM_PACE", "Left-arm pace"), new Kind("SPIN", "Spin"), new Kind("FINGER_SPIN", "Finger spin"),
+            new Kind("WRIST_SPIN", "Wrist spin"), new Kind("LEFT_ARM_SPIN", "Left-arm spin")));
+
+    /** The hand a player bats with. */
+    static final Trait BATS = new Trait("BATS", "Bats", List.of(new Kind("LEFT", "Left-handed"),
+            new Kind("RIGHT", "Right-handed")));
+
+    /**
+     * Whether a batter's game is to attack or to defend, by which of the two they're better at: an attacking batter
+     * for the short formats' hitting, a defensive one for a four-day innings, as the selectors weigh them.
+     */
+    static final Trait BATTING_GAME = new Trait("BATTING", "Batting", List.of(new Kind("ATTACKING", "Attacking"),
+            new Kind("DEFENSIVE", "Defensive")));
+
+    /**
+     * How much better a batter must be at attacking than at defending, or the other way round, to be thought of as
+     * either: a specialist's two abilities each stray a few points from their overall batting, so a smaller gap would
+     * call nearly every batter one or the other, and a player who isn't picked to bat has none at all.
+     */
+    static final int BATTING_GAME_GAP = 5;
+
+    private static final List<Trait> TRAITS = List.of(BOWLS, BATS, BATTING_GAME);
 
     private static final List<Column> BRIEF = List.of(new Column("Runs", null, null, true),
             new Column("Wkts", null, "Wickets", true));
@@ -86,6 +123,31 @@ public final class CricketStatBook implements StatBook {
     }
 
     /**
+     * @return the hand they bat with and how they bowl, as a scorecard's notes write them: "RHB RFM", "LHB SLA". A
+     * left-arm wrist spinner is "LWS", the name the game now gives what was called the chinaman
+     */
+    @Override
+    public Style style(LeaguePlayer player) {
+        Player cricketer = Cricketer.player(player);
+        BattingHand hand = cricketer.battingAttributes().hand();
+        BowlingAttributes bowling = cricketer.bowlingAttributes();
+        return new Style((hand == BattingHand.LEFT ? "LHB" : "RHB") + " " + bowling(bowling.arm(), bowling.style()),
+                hand.description() + " batter, " + bowling.bowlingType().toLowerCase(Locale.ROOT));
+    }
+
+    private static String bowling(BowlingArm arm, BowlingStyle style) {
+        String side = arm == BowlingArm.LEFT ? "L" : "R";
+        return switch (style) {
+            case FAST -> side + "F";
+            case FAST_MEDIUM -> side + "FM";
+            case MEDIUM_FAST -> side + "MF";
+            case MEDIUM -> side + "M";
+            case FINGER_SPIN -> arm == BowlingArm.LEFT ? "SLA" : "OB";
+            case WRIST_SPIN -> arm == BowlingArm.LEFT ? "LWS" : "LB";
+        };
+    }
+
+    /**
      * @return their batting and bowling, how they bowl, and a wicketkeeper's keeping, since everyone has a keeping
      * rating but only a keeper's means anything to a club
      */
@@ -99,6 +161,51 @@ public final class CricketStatBook implements StatBook {
             said.add("keeping " + cricketer.fielding().keeping());
         }
         return List.copyOf(said);
+    }
+
+    /**
+     * @return their batting, bowling and fielding in full. A bowler's detail is their kind's (see
+     * {@code BowlingDetail}): a spinner's turn, flight and variation, or a seamer's movement, swing, seam and bounce.
+     * Only a wicketkeeper's keeping is listed, as nobody else's means anything
+     */
+    @Override
+    public List<Detail> details(LeaguePlayer player) {
+        Player p = Cricketer.player(player);
+        BattingAttributes bat = p.battingAttributes();
+        BowlingAttributes bowl = p.bowlingAttributes();
+        FieldingAttributes field = p.fielding();
+        List<Rated> bowling = new ArrayList<>(List.of(rated("Accuracy", bowl.accuracy())));
+        if (bowl.style().isSpin()) {
+            bowling.addAll(List.of(rated("Turn", bowl.movement()), rated("Flight", bowl.flight()),
+                    rated("Variation", bowl.variation())));
+        } else {
+            bowling.addAll(List.of(rated("Movement", bowl.movement()), rated("Swing", bowl.swing()),
+                    rated("Seam", bowl.seam()), rated("Bounce", bowl.bounce())));
+        }
+        bowling.addAll(List.of(rated("Under pressure", bowl.composure()), new Rated(STAMINA, bowl.stamina()),
+                new Rated(DEATH, bowl.death())));
+        List<Rated> fielding = new ArrayList<>(List.of(rated("Catching", field.fielding()),
+                new Rated(CLOSE_CATCHING, field.closeCatching())));
+        if (p.wicketkeeper()) {
+            fielding.add(new Rated(KEEPING, field.keeping()));
+        }
+        fielding.addAll(List.of(rated("Speed", field.speed()), new Rated(THROWING, field.throwing())));
+        return List.of(
+                new Detail("Batting", List.of(rated("Against seam", bat.seamAbility()),
+                        rated("Against spin", bat.spinAbility()), rated("Attacking", bat.aggressiveAbility()),
+                        rated("Defending", bat.defensiveAbility()), rated("Running", bat.runningAbility()),
+                        rated("Power", bat.powerAbility()), rated("Against the short ball", bat.shortBallAbility()),
+                        new Rated(COMPOSURE, bat.composure()))),
+                new Detail("Bowling", bowling),
+                new Detail("Fielding", fielding));
+    }
+
+    /**
+     * @return a rating only a player's page lists, which nothing orders by, so its key is never asked for
+     */
+    private static Rated rated(String title, int value) {
+        return new Rated(new Rating(title.toUpperCase(Locale.ROOT).replace(' ', '_'), title, title,
+                title.toLowerCase(Locale.ROOT)), value);
     }
 
     @Override
@@ -139,8 +246,55 @@ public final class CricketStatBook implements StatBook {
         OptionalInt keeping = scout(player, KEEPING);
         return List.of(new Cell(String.valueOf(p.battingAttributes().overallRating()), true),
                 new Cell(String.valueOf(p.bowlingAttributes().overallRating()), true),
-                new Cell(p.bowlingAttributes().bowlingType(), false),
                 new Cell(keeping.isPresent() ? String.valueOf(keeping.getAsInt()) : "", true));
+    }
+
+    @Override
+    public List<Trait> traits() {
+        return TRAITS;
+    }
+
+    @Override
+    public boolean is(LeaguePlayer player, Trait trait, String kind) {
+        Player p = Cricketer.player(player);
+        return switch (trait.key()) {
+            case "BOWLS" -> bowls(p) && bowlsAs(p.bowlingAttributes(), kind);
+            case "BATS" -> p.battingAttributes().hand().name().equals(kind);
+            case "BATTING" -> {
+                int lead = p.battingAttributes().aggressiveAbility() - p.battingAttributes().defensiveAbility();
+                yield switch (kind) {
+                    case "ATTACKING" -> lead >= BATTING_GAME_GAP;
+                    case "DEFENSIVE" -> -lead >= BATTING_GAME_GAP;
+                    default -> false;
+                };
+            }
+            default -> false;
+        };
+    }
+
+    /**
+     * @return whether a bowler is of the kind; a kind the trait doesn't have, which a search is checked for as it's
+     * asked, finds nobody
+     */
+    private static boolean bowlsAs(BowlingAttributes bowling, String kind) {
+        BowlingStyle style = bowling.style();
+        boolean leftArm = bowling.arm() == BowlingArm.LEFT;
+        return switch (kind) {
+            case "PACE" -> !style.isSpin();
+            case "FAST" -> style == BowlingStyle.FAST || style == BowlingStyle.FAST_MEDIUM;
+            case "MEDIUM" -> style == BowlingStyle.MEDIUM_FAST || style == BowlingStyle.MEDIUM;
+            case "LEFT_ARM_PACE" -> leftArm && !style.isSpin();
+            case "SPIN" -> style.isSpin();
+            case "FINGER_SPIN" -> style == BowlingStyle.FINGER_SPIN;
+            case "WRIST_SPIN" -> style == BowlingStyle.WRIST_SPIN;
+            case "LEFT_ARM_SPIN" -> leftArm && style.isSpin();
+            default -> false;
+        };
+    }
+
+    private static boolean bowls(Player player) {
+        Role role = Role.of(player);
+        return role != Role.BATTER && role != Role.KEEPER;
     }
 
     @Override

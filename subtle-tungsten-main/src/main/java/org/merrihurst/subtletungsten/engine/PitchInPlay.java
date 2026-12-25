@@ -9,6 +9,7 @@ import org.merrihurst.subtletungsten.model.pitch.PitchArea;
 import org.merrihurst.subtletungsten.model.pitch.PitchFeature;
 import org.merrihurst.subtletungsten.model.pitch.PitchSpot;
 import org.merrihurst.subtletungsten.model.pitch.PitchSurface;
+import org.merrihurst.subtletungsten.model.pitch.RollerEffect;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -22,9 +23,10 @@ import java.util.Objects;
  * @param learnt   the low patches and high spots bowlers have found out about, so can aim at
  * @param progress how far through the match it is, from 0 to 1
  * @param days     as for {@link PitchSurface#at(End, PitchSpot, double, int)}
+ * @param rolled   what the rollers used on it are doing to it
  */
 public record PitchInPlay(PitchSurface surface, Footmarks footmarks, double progress, int days,
-                          List<PitchFeature> learnt) {
+                          List<PitchFeature> learnt, RollerEffect rolled) {
 
     /** How far through a match its cracks have opened enough for a bowler to aim at them. */
     static final double CRACKS_OPEN = 0.25;
@@ -33,6 +35,15 @@ public record PitchInPlay(PitchSurface surface, Footmarks footmarks, double prog
         Objects.requireNonNull(surface, "surface");
         Objects.requireNonNull(footmarks, "footmarks");
         learnt = List.copyOf(learnt);
+        Objects.requireNonNull(rolled, "rolled");
+    }
+
+    /**
+     * A pitch no roller has been used on.
+     */
+    public PitchInPlay(PitchSurface surface, Footmarks footmarks, double progress, int days,
+                       List<PitchFeature> learnt) {
+        this(surface, footmarks, progress, days, learnt, RollerEffect.NONE);
     }
 
     /**
@@ -40,7 +51,7 @@ public record PitchInPlay(PitchSurface surface, Footmarks footmarks, double prog
      */
     public static PitchInPlay of(Match match) {
         return new PitchInPlay(match.surface(), match.footmarks(), match.progress(), match.pitchDays(),
-                match.learntPatches());
+                match.learntPatches(), match.rolled());
     }
 
     /**
@@ -51,7 +62,7 @@ public record PitchInPlay(PitchSurface surface, Footmarks footmarks, double prog
      */
     public static PitchInPlay of(Match match, MatchStage stage) {
         return new PitchInPlay(match.surface(), stage.footmarks(), match.progress(), match.pitchDays(),
-                stage.patches());
+                stage.patches(), match.rolled());
     }
 
     /**
@@ -61,15 +72,24 @@ public record PitchInPlay(PitchSurface surface, Footmarks footmarks, double prog
     public PitchInPlay knowingEveryPatch() {
         return new PitchInPlay(surface, footmarks, progress, days, surface.features().stream()
                 .filter(feature -> !(feature instanceof PitchFeature.Crack))
-                .toList());
+                .toList(), rolled);
+    }
+
+    /**
+     * @return how the pitch as a whole is playing, which is the match's own {@link Match#pitch()} when this was made
+     * {@linkplain #of(Match) of it}, with its stage or without: asked here by a simulator, it saves working out the match's progress and its
+     * rollers a second time for every over
+     */
+    public PitchAttributes overall() {
+        return rolled.apply(surface.type().at(progress, days));
     }
 
     /**
      * @param end the end the spot is at, which is the one the ball is bowled towards
-     * @return how the pitch plays there, with any features and rough
+     * @return how the pitch plays there, with any features and rough, as the roller has left them
      */
     public PitchAttributes at(End end, PitchSpot spot) {
-        return footmarks.apply(surface.at(end, spot, progress, days), end, spot, progress);
+        return rolled.apply(footmarks.apply(surface.at(end, spot, progress, days), end, spot, progress));
     }
 
     /**

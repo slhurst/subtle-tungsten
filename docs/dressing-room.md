@@ -23,7 +23,23 @@ A mood runs from -1 to 1, starting at 0 (content).
 Being underpaid outweighs playing, on purpose: left as it is, such a player asks to leave within a few months.
 Team-mates out on loan count as peers, as the club pays them.
 
-A captain left to the selectors takes nothing from anyone. Losing it is felt hard, on purpose: enough on its own to
+### Just signed
+
+A player who has just agreed a wage, joining the user's club (a transfer or a free signing) or renewing with it,
+doesn't resent it for the season the contract starts in (`DressingRoom.signed`, `DressingRooms.signed`): the next
+season, if it's signed after the season's last week. They resent it after all if their peers' middle wage rises more
+than a quarter beyond the larger of what it was when they signed and the one at which they'd have begun to resent
+their own (`DressingRoom.Signing.tolerates`). That's what happens when a team-mate of their standing is signed on much
+more, or when they come on so far that their peers are better paid ones. A player signed with too few peers to
+compare with bears as much once they arrive.
+
+The grace is kept through the winter, as a renewal at the season's end is for the next season, and the first week of
+a season after it forgets it. It's forgotten too when the player leaves. Signing doesn't undo a resentment already
+felt, which fades as any mood does. A youth contract isn't a signing, as the young don't compare their pay. Only the
+user's own business signs anyone for the user's club, so only `UserMarket` records it.
+
+A captain left to the selectors takes nothing from anyone, and confirming the selectors' captain on the team sheet,
+as it opens, leaves it to them. Losing it is felt hard, on purpose: enough on its own to
 make a player unhappy though not to ask to leave, and giving it back doesn't undo it. Those injured, at work or out on
 loan don't mind missing a match.
 
@@ -44,7 +60,8 @@ The squad page and a player's page show each one's morale, with the last cause o
 
 ## Older careers
 
-A career saved before there was a dressing room reads as one in which everyone is content.
+A career saved before there was a dressing room reads as one in which everyone is content, and one saved before
+signings were remembered as one in which nobody has lately signed.
 
 ## Choices and what's left open
 

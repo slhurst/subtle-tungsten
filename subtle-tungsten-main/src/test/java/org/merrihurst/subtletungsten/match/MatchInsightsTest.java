@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.match;
 
+import org.merrihurst.subtletungsten.model.Wind;
 import org.merrihurst.subtletungsten.model.Stoppage;
 import com.google.common.collect.ImmutableList;
 import org.junit.jupiter.api.Test;
@@ -218,5 +219,19 @@ class MatchInsightsTest {
         Match test = new Match(1, ImmutableList.of(innings(MatchType.TEST)), you, them, MatchType.TEST, null, delayed);
         assertTrue(insights(test).conditions().weatherDetail()
                 .endsWith("Stoppages for the weather have cost 8 overs so far."));
+    }
+
+    @Test
+    void theWindIsToldForTheEndTheNextOverIsFrom() {
+        MatchType t = MatchType.TWENTY_OVER;
+        MatchWeather windy = MatchWeather.NEUTRAL.withWinds(List.of(new Wind(15, 0)));
+        Innings innings = innings(t);
+        Match match = new Match(1, ImmutableList.of(innings), you, them, t, null, windy);
+        assertEquals("Fresh breeze", insights(match).conditions().wind());
+        assertTrue(insights(match).conditions().windDetail().contains("into the bowler's face"));
+        innings.addOver(dots(bowler, opener, partner));
+        assertTrue(insights(match).conditions().windDetail().contains("from behind the bowler"));
+        assertNull(insights(match(t, innings(t))).conditions().wind(), "nothing is said of a calm");
+        assertNull(insights(match(t, innings(t))).conditions().windDetail());
     }
 }

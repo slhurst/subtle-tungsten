@@ -8,6 +8,7 @@ import org.merrihurst.subtletungsten.engine.Fielding;
 import org.merrihurst.subtletungsten.engine.Form;
 import org.merrihurst.subtletungsten.engine.Fumbling;
 import org.merrihurst.subtletungsten.engine.Groundkeeping;
+import org.merrihurst.subtletungsten.engine.Improvising;
 import org.merrihurst.subtletungsten.engine.InningsCalculator;
 import org.merrihurst.subtletungsten.engine.Knocks;
 import org.merrihurst.subtletungsten.engine.MatchStage;
@@ -15,10 +16,14 @@ import org.merrihurst.subtletungsten.engine.OverCalculator;
 import org.merrihurst.subtletungsten.engine.OverRate;
 import org.merrihurst.subtletungsten.engine.PitchInPlay;
 import org.merrihurst.subtletungsten.engine.PitchPreparation;
+import org.merrihurst.subtletungsten.engine.RareLaws;
 import org.merrihurst.subtletungsten.engine.RainForecast;
 import org.merrihurst.subtletungsten.engine.Strokeplay;
+import org.merrihurst.subtletungsten.engine.TimeOfYear;
 import org.merrihurst.subtletungsten.engine.Umpiring;
+import org.merrihurst.subtletungsten.engine.Variations;
 import org.merrihurst.subtletungsten.engine.WeatherForecast;
+import org.merrihurst.subtletungsten.engine.WindForecast;
 import org.merrihurst.subtletungsten.engine.Workload;
 import org.merrihurst.subtletungsten.engine.ball.AttributeBasedBallCalculator;
 import org.merrihurst.subtletungsten.engine.mind.MatchMinds;
@@ -26,6 +31,7 @@ import org.merrihurst.subtletungsten.engine.mind.RulebookCaptain;
 import org.merrihurst.career.versus.Outcome;
 import org.merrihurst.career.world.ClubIds;
 import org.merrihurst.subtletungsten.model.Match;
+import org.merrihurst.subtletungsten.model.SuperOvers;
 import org.merrihurst.subtletungsten.model.MatchFitness;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.MatchWeather;
@@ -130,28 +136,29 @@ public class FixtureSimulator implements FixturePlayer {
      * tie)
      */
     public MatchWeather weatherOf(MatchType type, int seed) {
-        return weatherOf(type, Groundkeeping.STANDARD, seed);
+        return weatherOf(type, Groundkeeping.STANDARD, TimeOfYear.UNKNOWN, seed);
     }
 
     /**
-     * @return the weather of a fixture of this format and seed at a ground kept this well, as {@link #play} has it
+     * @return the weather of a fixture of this format and seed at a ground kept this well, at this time of year, as
+     * {@link #play} has it
      */
-    public MatchWeather weatherOf(MatchType type, Groundkeeping keeping, int seed) {
-        return draw(type, keeping, Splits.of(seed).weather());
+    public MatchWeather weatherOf(MatchType type, Groundkeeping keeping, TimeOfYear time, int seed) {
+        return draw(type, keeping, time, Splits.of(seed).weather()).withWinds(WindForecast.forMatch(type, seed));
     }
 
-    private MatchWeather draw(MatchType type, Groundkeeping keeping, SplittableRandom random) {
-        MatchWeather delayed = rainForecast.addTo(WeatherForecast.draw(type, random), type, random);
+    private MatchWeather draw(MatchType type, Groundkeeping keeping, TimeOfYear time, SplittableRandom random) {
+        MatchWeather delayed = rainForecast.addTo(WeatherForecast.draw(type, time, random), type, time, random);
         return keeping.weather(rainForecast.addInPlay(delayed, type, random));
     }
 
     /**
      * @return the weather of a cup tie's reserve day, as {@link #play} draws it when the first day is washed out
      */
-    public MatchWeather reserveDayWeatherOf(MatchType type, Groundkeeping keeping, int seed) {
+    public MatchWeather reserveDayWeatherOf(MatchType type, Groundkeeping keeping, TimeOfYear time, int seed) {
         SplittableRandom weather = Splits.of(seed).weather();
-        draw(type, keeping, weather);
-        return draw(type, keeping, weather);
+        draw(type, keeping, time, weather);
+        return draw(type, keeping, time, weather).withWinds(WindForecast.forAttempt(type, seed, 1));
     }
 
     /**
@@ -182,17 +189,17 @@ public class FixtureSimulator implements FixturePlayer {
      * {@link #play} draws it
      */
     public static PitchSurface surfaceOf(PitchType leaning, Groundkeeping keeping, int seed) {
-        return PitchPreparation.draw(leaning, keeping, Splits.of(seed).ground());
+        return surfaceOf(leaning, keeping, PitchRequest.AS_IT_COMES, null, TimeOfYear.UNKNOWN, seed);
     }
 
     /**
-     * @return the pitch a groundsperson prepares at a ground of this leaning when asked for one, as {@link #play}
-     * draws it
+     * @return the pitch a groundsperson prepares at a ground of this leaning when asked for one at this time of year,
+     * as {@link #play} draws it
      * @param groundsperson who prepares it, or {@code null} for no one
      */
     public static PitchSurface surfaceOf(PitchType leaning, Groundkeeping keeping, PitchRequest request,
-                                         Groundsperson groundsperson, int seed) {
-        return PitchPreparation.draw(leaning, request, groundsperson, keeping, Splits.of(seed).ground());
+                                         Groundsperson groundsperson, TimeOfYear time, int seed) {
+        return PitchPreparation.draw(leaning, request, groundsperson, keeping, time, Splits.of(seed).ground());
     }
 
     /**
@@ -267,7 +274,16 @@ public class FixtureSimulator implements FixturePlayer {
      * As {@link #resultOf}, with who the match injured, as {@link #play} gives them.
      */
     public PlayedFixture playedOf(FixtureSetup setup, Match match) {
-        return played(setup, match, true, 0, Set.of());
+        return playedOf(setup, new SuperOvers(match, List.of()));
+    }
+
+    /**
+     * As {@link #playedOf(FixtureSetup, Match)}, for a match whose super overs the user may have played. The side that
+     * won them has won the tie; if every one was tied it goes to a bowl-out; and if there were none, it's settled as
+     * any other match's is. Nothing in them counts towards the fixture's figures.
+     */
+    public PlayedFixture playedOf(FixtureSetup setup, SuperOvers superOvers) {
+        return played(setup, superOvers, true, 0, Set.of());
     }
 
     /**
@@ -278,21 +294,34 @@ public class FixtureSimulator implements FixturePlayer {
      * @param hurtBefore the ids of the players it injured
      */
     public PlayedFixture playedOnReserveDay(FixtureSetup setup, Match match, int daysBefore, Set<Integer> hurtBefore) {
-        boolean superOverPlayable = !match.isComplete() || !match.result().noResult()
-                || new SplittableRandom(setup.seed()).nextDouble() < SUPER_OVER_AFTER_A_WASHOUT;
-        return played(setup, match, superOverPlayable, daysBefore, hurtBefore);
+        return playedOnReserveDay(setup, new SuperOvers(match, List.of()), daysBefore, hurtBefore);
     }
 
-    private PlayedFixture played(FixtureSetup setup, Match match, boolean superOverPlayable, int daysBefore,
-                                 Set<Integer> hurtBefore) {
+    /**
+     * As {@link #playedOnReserveDay(FixtureSetup, Match, int, Set)}, for a match whose super overs the user may have
+     * played.
+     */
+    public PlayedFixture playedOnReserveDay(FixtureSetup setup, SuperOvers superOvers, int daysBefore,
+                                            Set<Integer> hurtBefore) {
+        Match match = superOvers.match();
+        boolean superOverPlayable = !match.isComplete() || !match.result().noResult()
+                || new SplittableRandom(setup.seed()).nextDouble() < SUPER_OVER_AFTER_A_WASHOUT;
+        return played(setup, superOvers, superOverPlayable, daysBefore, hurtBefore);
+    }
+
+    private PlayedFixture played(FixtureSetup setup, SuperOvers superOvers, boolean superOverPlayable,
+                                 int daysBefore, Set<Integer> hurtBefore) {
+        Match match = superOvers.match();
         if (!match.isComplete()) {
             throw new IllegalArgumentException("The match isn't over yet");
         }
         Team home = teamOf(match, setup.home());
         Team away = teamOf(match, setup.away());
         Verdict verdict = Verdict.of(match, home);
-        if (setup.fixture().isCup()) {
-            verdict = settleCupTie(setup, match, home, away, verdict, superOverPlayable,
+        if (setup.fixture().isCup() && superOvers.winner().isPresent()) {
+            verdict = settled(verdict, home, new TieBreaker.Won(superOvers.winner().get(), "won the super over"));
+        } else if (setup.fixture().isCup()) {
+            verdict = settleCupTie(setup, match, home, away, verdict, superOverPlayable && !superOvers.allTied(),
                     new TieBreaker(new SplittableRandom(setup.seed()), match.injured(),
                             match.weatherAfterPlay()));
         }
@@ -393,6 +422,10 @@ public class FixtureSimulator implements FixturePlayer {
         // The side that batted second in the match bats first in a super over
         Team first = match.inningses().size() > 1 ? match.inningses().get(1).getBattingTeam() : away;
         TieBreaker.Won won = tieBreaker.settle(first, first.equals(home) ? away : home, superOverPlayable);
+        return settled(verdict, home, won);
+    }
+
+    private static Verdict settled(Verdict verdict, Team home, TieBreaker.Won won) {
         String level = switch (verdict.outcome()) {
             case TIE -> SETTLED_AFTERWARDS + "tied";
             case DRAW -> SETTLED_AFTERWARDS + "drawn";
@@ -471,6 +504,8 @@ public class FixtureSimulator implements FixturePlayer {
         private final Map<String, Double> nerves;
         /** By player name, how sure of themselves each player is who brings any confidence from the matches before. */
         private final Map<String, Double> confidence;
+        /** How many times the fixture has been started: a cup tie washed out is played again. */
+        private int attempt;
 
         private Game(FixtureSetup setup) {
             this.setup = Objects.requireNonNull(setup, "setup");
@@ -498,11 +533,12 @@ public class FixtureSimulator implements FixturePlayer {
             Fumbling fumbling = Fumbling.forMatch(setup.seed());
             this.inningsCalculator = new InningsCalculator(new OverCalculator(
                     new AttributeBasedBallCalculator(setup.seed()),
-                    fielding, umpiring, delivering, strokeplay, knocks, fumbling));
+                    fielding, umpiring, delivering, strokeplay, knocks, fumbling, Variations.forMatch(setup.seed()),
+                    Improvising.forMatch(setup.seed()), RareLaws.forMatch(setup.seed())));
             this.knockRisk = setup.injuries().knockRisk();
             this.surface = setup.influences().pitch()
                     ? PitchPreparation.draw(setup.pitchLeaning(), setup.pitchRequest(), setup.groundsperson(),
-                            setup.groundkeeping(), groundRandom)
+                            setup.groundkeeping(), setup.time(), groundRandom)
                     : PitchPreparation.draw(pitchRandom);
             for (LeaguePlayer player : Stream.concat(setup.home().xi().stream(), setup.away().xi().stream()).toList()) {
                 Double carried = setup.tiredness().get(player.id());
@@ -521,12 +557,14 @@ public class FixtureSimulator implements FixturePlayer {
          */
         private Match play() {
             boolean weatherCounts = setup.influences().weather();
-            MatchWeather weather = weatherCounts ? draw(type, setup.groundkeeping(), weatherRandom)
-                    : MatchWeather.NEUTRAL;
+            // The wind comes from the seed alone, so that it moves nothing drawn from the generators above
+            MatchWeather weather = weatherCounts ? draw(type, setup.groundkeeping(), setup.time(), weatherRandom)
+                    .withWinds(WindForecast.forAttempt(type, setup.seed(), attempt++)) : MatchWeather.NEUTRAL;
             // Whose game it is follows from whose sides play it
             Match match = new Match(setup.fixture().id(), ImmutableList.of(), home, away, type, null, weather, surface)
                     .withGround(setup.ground())
                     .withReserves(reservesOf(setup))
+                    .withDayNight(setup.dayNight())
                     .withCategory(ClubIds.categoryOf(setup.fixture().entrants().getFirst()));
             Team battingFirst = home;
             if (setup.influences().toss()) {
@@ -555,14 +593,14 @@ public class FixtureSimulator implements FixturePlayer {
         private Innings nextInnings(Match match, Team battingFirst) {
             Innings latest = match.getLatestInnings();
             Team batting = latest == null ? battingFirst
-                    : setup.influences().followOn() && match.isFollowOnAvailable() ? latest.getBattingTeam()
+                    : setup.influences().followOn() && enforcesFollowOn(match) ? latest.getBattingTeam()
                     : latest.getBowlingTeam();
             // As the sides now stand, with anyone concussed earlier in the match replaced
             batting = match.asItStands(batting);
             Team bowling = match.asItStands(other(batting));
             // The computer's captain declares for either side, as neither is the user's here
             Innings innings = new Innings(bowling, batting, captain.declare(match, batting), type)
-                    .withSubstitutes(match.reservesLeft(bowling));
+                    .withSubstitutes(match.reservesLeft(bowling)).offerRollers().comingAfter(match);
             // Anyone hurt earlier in the match is fielded for, as the app has it. The bowlers are chosen from this
             // simulator's own list of the unfit, which has them already
             match.injured().stream().filter(bowling.players()::contains).forEach(innings::injure);
@@ -571,7 +609,16 @@ public class FixtureSimulator implements FixturePlayer {
                         : match.target());
             }
             innings.setMaxOvers(match.maxOversForNextInnings());
+            if (captain.forfeits(match, batting)) {
+                innings.forfeit();
+            }
             return innings;
+        }
+
+        private boolean enforcesFollowOn(Match match) {
+            // The tiredness the players brought is kept apart from the match here, but the captain weighs it, as they
+            // do in the same fixture played by the user
+            return match.isFollowOnAvailable() && captain.followOn(match.withFitness(fitnessOf(setup))).enforce();
         }
 
         private void bowlOver(Match match, Innings innings, PitchWear.Tracker wear) {
@@ -579,15 +626,19 @@ public class FixtureSimulator implements FixturePlayer {
                 workload = tiredness.isEmpty() ? Workload.of(match) : Workload.of(match, tiredness);
                 workloadOf = match;
             }
+            captain.rollIfDue(match);
             MatchStage stage = MatchStage.of(match, workload, wear).withHistory(setup.history());
             Team bowling = innings.getBowlingTeam();
             Player bowler = unfit.isEmpty() || bowling.players().stream().noneMatch(unfit::contains)
                     ? captain.chooseBowler(innings, stage)
                     : bowlerChooser.choose(bowling, innings.getOvers(), innings.getMaxOversPerBowler(), stage,
-                    innings.battersAtTheCrease(), unfit);
+                    innings.battersAtTheCrease(), unfit,
+                    // The rule's own call, which knows nothing of a day-night match's evenings, unless it's one
+                    match.dayNight() ? captain.takeNewBall(innings).age() : -1);
             captain.instructBatters(innings, match.leadOf(innings.getBattingTeam()));
             int before = innings.getOvers().size();
-            inningsCalculator.on(PitchInPlay.of(match, stage))
+            PitchInPlay pitch = PitchInPlay.of(match, stage);
+            inningsCalculator.on(pitch)
                     .settingFields(stage)
                     .at(match.ground())
                     .feeling(nerves)
@@ -597,7 +648,7 @@ public class FixtureSimulator implements FixturePlayer {
                     .playing(match.category())
                     .knocking(knockRisk)
                     .replacingFrom(match.reservesLeft())
-                    .calculateNextOver(innings, bowler, InningsCalculator.Captains.both(captain), match.pitch(),
+                    .calculateNextOver(innings, bowler, InningsCalculator.Captains.both(captain), pitch.overall(),
                             stage.workload(), match.weatherNow());
             // Otherwise the match would never end
             if (innings.getOvers().size() == before) {

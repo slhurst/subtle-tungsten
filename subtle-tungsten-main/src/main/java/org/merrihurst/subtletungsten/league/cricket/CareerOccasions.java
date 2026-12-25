@@ -8,6 +8,7 @@ import org.merrihurst.career.finance.BuildingWork;
 import org.merrihurst.career.finance.SlotType;
 import org.merrihurst.career.finance.SponsorProfile;
 import org.merrihurst.career.finance.Stadium;
+import org.merrihurst.career.model.Category;
 import org.merrihurst.career.model.Club;
 import org.merrihurst.career.model.Fixture;
 import org.merrihurst.career.model.FixtureResult;
@@ -23,8 +24,11 @@ import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Floodlights;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.MomentGround;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.StandState;
 import org.merrihurst.subtletungsten.engine.moment.Occasion;
+import org.merrihurst.subtletungsten.engine.moment.RecordBars;
+import org.merrihurst.subtletungsten.engine.moment.RecordReach;
 import org.merrihurst.subtletungsten.engine.moment.Stakes;
 import org.merrihurst.subtletungsten.engine.moment.Stands;
+import org.merrihurst.subtletungsten.league.cricket.records.Bests;
 import org.merrihurst.subtletungsten.league.cricket.records.RecordBook;
 import org.merrihurst.subtletungsten.match.Occasions;
 import org.merrihurst.subtletungsten.match.StandaloneGrounds;
@@ -81,6 +85,13 @@ public class CareerOccasions implements Occasions {
      */
     @Override
     public Occasion of(UUID clientId, Match match) {
+        if (match.isSuperOver()) {
+            return dressed(clientId, match).ofSuperOver();
+        }
+        return dressed(clientId, match);
+    }
+
+    private Occasion dressed(UUID clientId, Match match) {
         Optional<Career> career;
         try {
             career = careers.get(clientId);
@@ -102,11 +113,13 @@ public class CareerOccasions implements Occasions {
     }
 
     /**
-     * @return the occasion of the match if it's one of the career's fixtures being played, otherwise empty
+     * @return the occasion of the match if it's one of the career's fixtures being played, or a super over of one's,
+     * otherwise empty
      */
     public Optional<Occasion> of(Career career, Match match) {
+        long matchId = match.isSuperOver() ? match.superOver().matchId() : match.id();
         return career.own().stream()
-                .filter(own -> !own.isSimulated() && own.matchId() == match.id())
+                .filter(own -> !own.isSimulated() && own.matchId() == matchId)
                 .findFirst()
                 .flatMap(own -> career.competition().fixtures().stream()
                         .filter(fixture -> fixture.id() == own.fixtureId()).findFirst())
@@ -194,9 +207,35 @@ public class CareerOccasions implements Occasions {
                 shirtSponsor(career, home, t20));
         Occasion.Colours awayColours = new Occasion.Colours(awayClub.colour(), awayClub.trim(),
                 shirtSponsor(career, away, t20));
+        RecordBars game = career.extension(RecordBook.EXTENSION).bars(ClubIds.categoryOf(home), fixture.format());
         return new Occasion(dressed, playerAtHome ? homeColours : awayColours,
-                playerAtHome ? awayColours : homeColours, dayNight, stakes,
-                career.extension(RecordBook.EXTENSION).bars(ClubIds.categoryOf(home), fixture.format()));
+                playerAtHome ? awayColours : homeColours, dayNight, stakes, game,
+                reaches(career, names, fixture, game, playerAtHome));
+    }
+
+    /**
+     * @return the records the fixture can break, the widest first: the game's, its competition's and each club's
+     */
+    static List<RecordReach> reaches(Career career, Clubs names, Fixture fixture, RecordBars game,
+                                     boolean playerAtHome) {
+        int home = Sides.home(fixture);
+        int away = Sides.away(fixture);
+        Category category = ClubIds.categoryOf(home);
+        String words = (category == Category.WOMEN ? "women's " : "")
+                + CricketFormats.pick(fixture.format(), "four-day", "one-day", "T20");
+        Bests bests = career.extension(Bests.EXTENSION);
+        String competition = fixture.division() == null ? Bests.CUP : fixture.division().name();
+        String competitionName = fixture.division() == null
+                ? "the " + career.sport().structure().cupName(category) : fixture.division().inSentence();
+        return List.of(new RecordReach("the game's", words, RecordReach.Side.EITHER, true, game),
+                new RecordReach(competitionName + "'s", words, RecordReach.Side.EITHER, false,
+                        bests.bars(Bests.Reach.COMPETITION, 0, competition, category, fixture.format())),
+                new RecordReach(names.club(home).name() + "'s", words,
+                        playerAtHome ? RecordReach.Side.PLAYER : RecordReach.Side.OPPOSITION, false,
+                        bests.bars(Bests.Reach.CLUB, home, "", category, fixture.format())),
+                new RecordReach(names.club(away).name() + "'s", words,
+                        playerAtHome ? RecordReach.Side.OPPOSITION : RecordReach.Side.PLAYER, false,
+                        bests.bars(Bests.Reach.CLUB, away, "", category, fixture.format())));
     }
 
     /**

@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.service;
 
 import org.merrihurst.career.Career;
+import org.merrihurst.career.Desk;
 import org.merrihurst.career.DressingRooms;
 import org.merrihurst.career.SavedFilter;
 import org.merrihurst.career.SquadDesk;
@@ -57,12 +58,11 @@ public class ClubService {
         change(clientId, career -> squad.appoint(career, playerId));
     }
 
-    public void useSuggestion(UUID clientId, long fixtureId) {
-        change(clientId, career -> squad.useSuggestion(career, fixtureId));
-    }
-
-    public void clearPick(UUID clientId, long fixtureId) {
-        change(clientId, career -> squad.clearPick(career, fixtureId));
+    /**
+     * Starts the fixture's team sheet again from the side the user chooses, which later sheets start from too.
+     */
+    public void startFrom(UUID clientId, long fixtureId, Desk.Start start) {
+        change(clientId, career -> squad.startFrom(career, fixtureId, start));
     }
 
     // The board

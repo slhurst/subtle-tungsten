@@ -95,7 +95,6 @@ final class MoneyAlerts {
                     "/career/finances", true));
         }
         ClubPages.contractAlert(WomensSeason.forUser(career)).ifPresent(alerts::add);
-        ClubPages.windowAlert(career).ifPresent(alerts::add);
         return alerts;
     }
 }

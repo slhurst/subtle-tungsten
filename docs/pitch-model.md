@@ -25,13 +25,16 @@ of each one-day one), every figure is on target:
 | Test spin wickets by innings (%)   | 14, 20, 28, 33 | |
 | Test spin wickets over the match   | 23%    | 20-35% |
 | Test stumpings in innings 4        | 2.7%   | |
-| 50-over innings 2 runs/wkt vs 1st  | 0.89   | 0.88-1.08 |
-| 50-over spin wickets               | 26%    | 20-35% |
-| T20 innings 2 runs/wkt vs 1st      | 0.89   | 0.88-1.08 |
-| T20 spin wickets                   | 21%    | 20-35% |
+| 50-over innings 2 runs/wkt vs 1st  | 0.98   | 0.88-1.08 |
+| 50-over spin wickets               | 27%    | 20-35% |
+| T20 innings 2 runs/wkt vs 1st      | 0.92   | 0.88-1.08 |
+| T20 spin wickets                   | 23%    | 20-35% |
 
-The second innings of a one-day match is near the bottom of its range, and so is a Test's. Real chases are too, as a
-chase that is lost tends to collapse, so the range may want lowering rather than the chase easing further.
+The one-day rows are the weekly balance report's (`docs/balance-report.md`, 1000 matches of each), from after the
+field's catches were moved from the powerplay to the death overs and a one-day pitch's wear was cut. Before that the
+second innings of a one-day match sat at the bottom of its range or under it (0.84 in a T20), and no way of chasing
+lifted it without losing matches: the death overs were where runs came cheapest, so a side that won early had missed
+them, and a first innings never did. A Test's second innings is still near the bottom of its range.
 
 What holds the figures there:
 
@@ -42,8 +45,9 @@ What holds the figures there:
   limited amount** (`Footmarks.MAX_EXTRA_SPIN`, 40) but bounces unevenly (`MAX_EXTRA_BOUNCE`, 55), which keeps a
   four-day match's fourth innings in range. The captain's swing from seam to spin over a match matches it
   (`BasedOnPreviousSpellBowlerChooser.PREFERENCE_PER_PROGRESS`).
-- **A one-day pitch barely wears** (`PitchAttributes.ONE_DAY_WEAR`): it goes only 30% of the way from midway towards
-  fresh or worn, so the side batting second in a T20 doesn't face a fully worn pitch.
+- **A one-day pitch barely wears** (`PitchAttributes.ONE_DAY_WEAR`): it goes only 20% of the way from midway towards
+  fresh or worn, so the side batting second in a T20 doesn't face a fully worn pitch. At 30% that side still made
+  about a twentieth fewer runs a wicket for the wear alone.
 - **Spinners leave rough near the wide line alone** (`TargetChooser.worthAimingAt`, given the format's `WideLines`
   through `BowlingSituation.wideLines`). Aiming at rough just inside the line gives away nearly six extras an over in
   a T20's second innings. The wide lines are set so that wides come at about the rate drawn without landings.
@@ -87,7 +91,8 @@ preference per progress together set spin's share by innings.
   depend on pace: a spinner's good length is fuller, and they move evenly between 50 and 85 mph.
 - `End` (`A`, `B`): over *n* of an innings is bowled from `End.of(n)`, so ends needn't be saved. Every innings is
   taken to start from `A`, so in a multi-day match the wear on each end carries across innings by that rule. If a
-  captain later chooses the end to start from, the choice must be saved so footmarks can still be rebuilt.
+  captain later chooses the end to start from, the choice must be saved so footmarks can still be rebuilt. The wind
+  (`wind.md`) makes an end suit a bowler, but captains answer it by which over they bring the bowler on for.
 - `Angle`: over or round the wicket, close to the stumps or wide of the crease. The width is two more constants
   rather than a component of its own, so saved balls keep it without a new format.
 - `Bounce`: `KEPT_LOW`, `TRUE`, `STEEP`.
@@ -123,10 +128,10 @@ preference per progress together set spin's share by innings.
   line. The spread is such that the chance of landing a good-length ball in its length and line is `P_HIT` of the
   bowler's accuracy that day (accuracy plus form, less fatigue): 0.35 + 0.5 × accuracy / 100, so 60% for 50 and 80% for
   90. The spread in length is the same whatever the target.
-  Swing moves the line before it lands (movement, ball age, sky). The bowler allows for the swing they expect, so only
-  its variation, which is part of the spread, takes the ball off its line. Deviation off the pitch is drawn from the
-  surface where it lands (seam or spin, scaled by the bowler's movement; a crack spreads it widely); bounce comes from
-  the spot's bounce bias and unevenness. Wide of the crease spreads the line a little more.
+  Swing moves the line before it lands (a seamer's swing, ball age, sky). The bowler allows for the swing they expect,
+  so only its variation, which is part of the spread, takes the ball off its line. Deviation off the pitch is drawn
+  from the surface where it lands (seam or spin, scaled by a seamer's seam or a spinner's movement, see
+  `player-attributes.md`; a crack spreads it widely); bounce comes from the spot's bounce bias and unevenness. Wide of the crease spreads the line a little more.
 - **Turning a landing into odds** (`LandingEffect`, used by `AttributeBasedBallCalculator`): the surface where it
   landed replaces the pitch as a whole in the bowler's rating; length and line add to the edges (full and straight
   threatens the stumps; short or wide is easier to leave and to score off; full tosses and long hops go for boundaries);
@@ -160,6 +165,11 @@ yards, the features, and where the over's balls landed. The conditions panel des
 commentary uses the trajectory ("pitched short", "kept low", "spat out of the rough"), and the zone a shot is aimed at
 is weighted by line, length and hand (see `shot-direction.md`).
 
+### The roller
+
+In a multi-day match the batting side's captain may have the pitch rolled before an innings or a day's play, which
+changes how all of it plays for a while. `roller.md` has the design.
+
 ## Towards a physical simulation
 
 The trajectory is qualitative: a landing spot drawn around the target, and swing, deviation and bounce drawn from the
@@ -183,4 +193,4 @@ instead, and the design keeps the way open to it:
 ## Open questions
 
 1. Should the user be able to set a bowling plan, through `UserCaptain`? Not for now: bowlers decide, and the user sees
-   the result.
+   the result. What kind of ball to bowl is part of the plan too (`docs/bowling-variations.md`).

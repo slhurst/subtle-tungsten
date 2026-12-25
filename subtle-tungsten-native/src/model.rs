@@ -246,7 +246,7 @@ impl Batting {
     }
 }
 
-/// `BowlingAttributes`.
+/// `BowlingAttributes`, with the finer detail (`BowlingDetail`) as the ratings it comes to.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Bowling {
     pub overall: i32,
@@ -257,6 +257,15 @@ pub struct Bowling {
     pub movement: i32,
     pub stamina: i32,
     pub death: i32,
+    /// A seamer's, or a spinner's movement.
+    pub swing: i32,
+    /// A seamer's, or a spinner's movement.
+    pub seam: i32,
+    /// A seamer's, or a spinner's overall rating.
+    pub bounce: i32,
+    /// A spinner's, or a seamer's overall rating.
+    pub flight: i32,
+    pub composure: i32,
 }
 
 impl Bowling {
@@ -271,6 +280,11 @@ impl Bowling {
             movement: overall,
             stamina: overall,
             death: overall,
+            swing: overall,
+            seam: overall,
+            bounce: overall,
+            flight: overall,
+            composure: overall,
         }
     }
 
@@ -311,6 +325,34 @@ impl Fielding {
     };
 }
 
+/// Where a batter likes to bat (`BattingPreference`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Preference {
+    /// The role's place in `BattingRole`, from the openers to the lower order.
+    pub role: i32,
+    /// From 1 to 100.
+    pub strength: i32,
+}
+
+impl Preference {
+    /// The rating points the batter is up or down at `position` in the order, counting from 1.
+    pub fn rating_points(&self, position: i32) -> f64 {
+        let there = match position {
+            ..=2 => 0,
+            3..=4 => 1,
+            5..=7 => 2,
+            _ => 3,
+        };
+        let steps = (self.role - there).abs();
+        let share = self.strength as f64 / 100.0;
+        if steps == 0 {
+            1.0 * share
+        } else {
+            -1.5 * steps as f64 * share
+        }
+    }
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct Player {
     pub name: String,
@@ -318,6 +360,7 @@ pub struct Player {
     pub bowling: Bowling,
     pub keeper: bool,
     pub fielding: Fielding,
+    pub preference: Option<Preference>,
 }
 
 pub const TEAM_SIZE: usize = 11;
@@ -339,8 +382,9 @@ impl Team {
     }
 
     /// Reads a side from lines of tab-separated fields, a player a line in batting order:
-    /// `name, keeper (0/1), batting ×10, bowling ×8, fielding ×5`, each group in the order of the Java record's
-    /// components. Blank lines and lines starting with `#` are skipped.
+    /// `name, keeper (0/1), batting ×10, bowling ×13, fielding ×5, role, strength`, each group in the order of
+    /// the Java record's components, with a bowler's detail as the ratings it comes to, and a role of `-` for a batter
+    /// who doesn't mind where they bat. Blank lines and lines starting with `#` are skipped.
     pub fn parse(name: &str, text: &str) -> Result<Team, String> {
         let mut players = Vec::new();
         for line in text.lines() {
@@ -359,8 +403,8 @@ impl Team {
 
 fn parse_player(line: &str) -> Result<Player, String> {
     let fields: Vec<&str> = line.split('\t').collect();
-    if fields.len() != 25 {
-        return Err(format!("A player has 25 fields, not {}: {line}", fields.len()));
+    if fields.len() != 32 {
+        return Err(format!("A player has 32 fields, not {}: {line}", fields.len()));
     }
     let int = |i: usize| fields[i].parse::<i32>().map_err(|_| format!("Not a number: {} in {line}", fields[i]));
     let hand = |i: usize| match fields[i] {
@@ -392,13 +436,28 @@ fn parse_player(line: &str) -> Result<Player, String> {
             movement: int(17)?,
             stamina: int(18)?,
             death: int(19)?,
+            swing: int(20)?,
+            seam: int(21)?,
+            bounce: int(22)?,
+            flight: int(23)?,
+            composure: int(24)?,
         },
         fielding: Fielding {
-            fielding: int(20)?,
-            keeping: int(21)?,
-            speed: int(22)?,
-            close_catching: int(23)?,
-            throwing: int(24)?,
+            fielding: int(25)?,
+            keeping: int(26)?,
+            speed: int(27)?,
+            close_catching: int(28)?,
+            throwing: int(29)?,
+        },
+        preference: match fields[30] {
+            "-" => None,
+            name => Some(Preference {
+                role: ["OPENER", "TOP_ORDER", "MIDDLE_ORDER", "LOWER_ORDER"]
+                    .iter()
+                    .position(|role| *role == name)
+                    .ok_or_else(|| format!("Not a role: {name}"))? as i32,
+                strength: int(31)?,
+            }),
         },
     })
 }

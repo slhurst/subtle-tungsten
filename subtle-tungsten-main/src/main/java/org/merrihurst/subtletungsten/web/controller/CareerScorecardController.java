@@ -121,7 +121,8 @@ public class CareerScorecardController {
                 ClubPages.href(names, Sides.home(fixture), from), names.club(Sides.away(fixture)).name(),
                 ClubPages.href(names, Sides.away(fixture), from), competition, fixture.week(), FixtureScores.of(fixture, result), result.summary(),
                 playerOfMatch(fixture, result, names, players, playerNames), cards, noFigures,
-                cards.isEmpty() && result.classification().status() != Classification.Status.NOT_STARTED);
+                cards.isEmpty() && ScoreSummary.of(result).conceded().isEmpty()
+                        && result.classification().status() != Classification.Status.NOT_STARTED);
     }
 
     /**

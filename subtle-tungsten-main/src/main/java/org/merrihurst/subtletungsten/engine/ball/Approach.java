@@ -36,10 +36,19 @@ record Approach(double wicketFactor, double scoringFactor, double boundaryFactor
      */
     static final int MOST_POWER_POINTS = 40;
 
-    // The field in each phase of a limited-overs innings (see inPhase): 10% more wickets in the powerplay, all of them
-    // catches, with 5% more balls scored off and 30% more of those in boundaries; in the middle overs 2% fewer scored
-    // off and 10% fewer boundaries. They were tuned so each format's averages stay in range (see CalibrationReport).
-    private static final Approach POWERPLAY = new Approach(1.1, 1.05, 1.3);
+    // The field in each phase of a limited-overs innings (see inPhase). The wicket factor only ever adds or takes away
+    // catches, so the other dismissals are as likely in every phase: the powerplay takes away catches worth 15% of all
+    // wickets, with 5% more balls scored off and 30% more of those in boundaries; the middle overs have 2% fewer
+    // scored off and 10% fewer boundaries; and the death overs add catches worth 65% of all wickets. They were tuned
+    // so each format's averages stay in range (see CalibrationReport).
+    //
+    // The powerplay once had 10% more wickets and the death overs no more than the middle. A T20 then lost a wicket
+    // every 11 balls of its powerplay and every 18 at the death, the reverse of the real game, so its cheapest runs
+    // came last: a side that won a chase early never batted through them, and runs per wicket batting second were
+    // well under batting first's. It also gave the opening seamers so many of the wickets that spinners took under a
+    // fifth of a T20's.
+    private static final Approach POWERPLAY = new Approach(0.85, 1.05, 1.3);
+    private static final Approach DEATH_OVERS = new Approach(1.65, 1, 1);
     private static final Approach MIDDLE_OVERS = new Approach(1.0, 0.98, 0.9);
 
     /**
@@ -151,17 +160,19 @@ record Approach(double wicketFactor, double scoringFactor, double boundaryFactor
 
     /**
      * How the field in each phase of a limited-overs innings scales the odds, on top of the batter's approach. With
-     * only two fielders out in the powerplay, more shots reach the boundary, and more are caught by those crowding the
-     * bat. In the middle overs the field spreads out, so boundaries are harder to find and batters settle for singles.
-     * The death overs keep the middle overs' field, but the batters attack (see
-     * {@code SituationalBattingApproachChooser}), so the boundary share there is left as it is. Over a whole innings
-     * the phases about cancel out, so averages stay close to where they were before phases counted.
+     * only two fielders out in the powerplay, more shots reach the boundary, and fewer are caught, as a ball hit over
+     * the ring lands safe. In the middle overs the field spreads out, so boundaries are harder to find and batters
+     * settle for singles. The death overs keep the middle overs' field, but the batters attack (see
+     * {@code SituationalBattingApproachChooser}), so the boundary share there is left as it is, and more of what they
+     * hit in the air goes to the fielders on the rope. Over a whole innings the phases about cancel out, so averages
+     * stay close to where they were before phases counted.
      */
     static Approach inPhase(InningsPhase phase) {
         return switch (phase) {
             case POWERPLAY -> POWERPLAY;
             case MIDDLE_OVERS -> MIDDLE_OVERS;
-            case DEATH_OVERS, NONE -> Approach.NEUTRAL;
+            case DEATH_OVERS -> DEATH_OVERS;
+            case NONE -> Approach.NEUTRAL;
         };
     }
 

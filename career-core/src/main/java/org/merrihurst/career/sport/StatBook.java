@@ -99,6 +99,27 @@ public interface StatBook {
     String speciality(LeaguePlayer player);
 
     /**
+     * How a player goes about their game, short enough for a squad's table, with the words it stands for to explain
+     * it: cricket's batting hand and bowling, such as "RHB RFM" for a right-handed batter who bowls right-arm
+     * fast-medium.
+     *
+     * @param brief what the table shows
+     * @param full  what it stands for, in words
+     */
+    record Style(String brief, String full) {
+        public Style {
+            Objects.requireNonNull(brief, "brief");
+            Objects.requireNonNull(full, "full");
+        }
+    }
+
+    /**
+     * @return how the player goes about their game, or {@code null} if the sport tells its players apart by nothing
+     * but their ratings
+     */
+    Style style(LeaguePlayer player);
+
+    /**
      * A part a player plays in a side, worked out from their ratings, as the pages show it and the market searches by
      * it: cricket's keepers, batters, all-rounders and bowlers, or a motorsport's one kind of driver.
      *
@@ -130,11 +151,91 @@ public interface StatBook {
     }
 
     /**
+     * A way of telling players apart beyond their part, which a market can be searched by: how a cricketer bowls, or
+     * which hand they bat with. A player may be of several of its kinds, or none, as a left-arm seamer is both of pace
+     * and of left-arm pace, and a batter who doesn't bowl is still of some kind of bowler.
+     *
+     * @param key   what a search names it by, which a saved search keeps
+     * @param label what a page calls it
+     * @param kinds the kinds a search can ask for, in the order it offers them
+     */
+    record Trait(String key, String label, List<Kind> kinds) {
+        public Trait {
+            Objects.requireNonNull(key, "key");
+            Objects.requireNonNull(label, "label");
+            kinds = List.copyOf(kinds);
+        }
+
+        /**
+         * @return whether the trait has a kind with the key
+         */
+        public boolean has(String kind) {
+            return kinds.stream().anyMatch(k -> k.key().equals(kind));
+        }
+    }
+
+    /**
+     * One of a {@link Trait}'s kinds.
+     *
+     * @param key   what a search names it by, which a saved search keeps
+     * @param label what a page calls it
+     */
+    record Kind(String key, String label) {
+        public Kind {
+            Objects.requireNonNull(key, "key");
+            Objects.requireNonNull(label, "label");
+        }
+    }
+
+    /**
+     * @return the traits a market can be searched by, in the order its search offers them; none unless the sport has
+     * some
+     */
+    default List<Trait> traits() {
+        return List.of();
+    }
+
+    /**
+     * @return the trait with the key, if the sport has one
+     */
+    default Optional<Trait> trait(String key) {
+        return traits().stream().filter(t -> t.key().equals(key)).findFirst();
+    }
+
+    /**
+     * @return whether the player is of the kind, by its key, of the trait, one of {@link #traits()}
+     */
+    default boolean is(LeaguePlayer player, Trait trait, String kind) {
+        return false;
+    }
+
+    /**
      * @return what a page says of the player's ratings after their ability, each a few words: their figure in each of
      * {@link #ratings()}, with whatever else the sport says of their game among them, such as "batting 61",
      * "bowling 40", "medium pace", "keeping 70"
      */
     List<String> summary(LeaguePlayer player);
+
+    /**
+     * A group of a player's ratings under a heading, as a player's page lists them in full.
+     *
+     * @param heading what they are of, such as "Batting"
+     * @param ratings the player's figure in each, in the order the page lists them
+     */
+    record Detail(String heading, List<Rated> ratings) {
+        public Detail {
+            Objects.requireNonNull(heading, "heading");
+            ratings = List.copyOf(ratings);
+        }
+    }
+
+    /**
+     * @return every rating of the player's that their page lists, beyond {@link #summary}, in groups. None unless the
+     * sport has finer ratings than its headline ones to show
+     */
+    default List<Detail> details(LeaguePlayer player) {
+        return List.of();
+    }
 
     /**
      * @return the ratings a market searches by, each with the lowest figure the user may ask for, and which it can

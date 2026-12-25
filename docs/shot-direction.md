@@ -3,7 +3,8 @@
 The engine decides where the batter hits each ball that lands, before the ball is decided, and keeps it.
 
 1. **Aim.** `OverCalculator` asks `Strokeplay.aim` for a `Zone`, drawn from `ShotZones.shots` (line, length, hand,
-   speed), after the ball is landed. It goes on the `Delivery` as `towards`.
+   speed), after the ball is landed. It goes on the `Delivery` as `towards`. A batter who plays a ramp, a reverse sweep
+   or a switch hit aims it themselves instead (`unorthodox-shots.md`).
 2. **Odds.** `FieldOdds` judges the ring and deep fielders on that zone alone: a shot aimed at long on's zone is less
    likely to go for four, one aimed at an empty zone more. The close catchers are judged on every zone, as edges go
    where they go. The standard field is judged on every zone, so averaged over where shots are aimed the factors are
@@ -17,6 +18,9 @@ The engine decides where the batter hits each ball that lands, before the ball i
    one that wasn't modelled. It's saved with the ball.
 5. **The page.** `ShotDirection` shows the saved shot. A ball without one (not landed, or from an older save) has one
    made up, by drawing a zone from the delivery's numbers and placing it with the same `Strokeplay.place`.
+
+The wind shifts step 1's weights a little downwind for a batter hitting in the air, and changes the odds in step 2 and
+the catches in step 3 by how far a hit that way carries (`wind.md`).
 
 ## Randomness
 

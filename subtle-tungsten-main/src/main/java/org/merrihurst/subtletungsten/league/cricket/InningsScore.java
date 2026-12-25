@@ -15,16 +15,31 @@ import java.util.List;
  *                     full result, and none for a fixture saved before they were
  * @param dismissals   every wicket the bowler was credited with, for the head-to-head record; kept only until the week
  *                     is played
+ * @param allOut      whether it ended with nobody left to bat, which for a side short of players is before ten wickets
+ *                    have fallen
  */
 public record InningsScore(int clubId, int runs, int wickets, int balls, boolean declared, List<Batting> batters,
-                           List<Bowling> bowlers, List<Partnership> partnerships, List<Dismissal> dismissals) {
+                           List<Bowling> bowlers, List<Partnership> partnerships, List<Dismissal> dismissals,
+                           boolean allOut) {
+
+    private static final int FULL_SIDES_WICKETS = 10;
 
     public InningsScore {
+        // An innings saved before this was kept was always a full side's
+        allOut = allOut || wickets == FULL_SIDES_WICKETS;
         // An older save, or a snapshot's copy, may have no figures
         batters = batters == null ? List.of() : List.copyOf(batters);
         bowlers = bowlers == null ? List.of() : List.copyOf(bowlers);
         partnerships = partnerships == null ? List.of() : List.copyOf(partnerships);
         dismissals = dismissals == null ? List.of() : List.copyOf(dismissals);
+    }
+
+    /**
+     * A full side's innings, which is all out when ten wickets have fallen.
+     */
+    public InningsScore(int clubId, int runs, int wickets, int balls, boolean declared, List<Batting> batters,
+                        List<Bowling> bowlers, List<Partnership> partnerships, List<Dismissal> dismissals) {
+        this(clubId, runs, wickets, balls, declared, batters, bowlers, partnerships, dismissals, false);
     }
 
     /**
@@ -80,13 +95,15 @@ public record InningsScore(int clubId, int runs, int wickets, int balls, boolean
      * @return the innings without what's only for the records to see when the week is played
      */
     public InningsScore forHistory() {
-        return new InningsScore(clubId, runs, wickets, balls, declared, batters, bowlers, List.of(), List.of());
+        return new InningsScore(clubId, runs, wickets, balls, declared, batters, bowlers, List.of(), List.of(),
+                allOut);
     }
 
     /**
      * @return the innings without its batting and bowling
      */
     public InningsScore totalOnly() {
-        return new InningsScore(clubId, runs, wickets, balls, declared, List.of(), List.of(), List.of(), List.of());
+        return new InningsScore(clubId, runs, wickets, balls, declared, List.of(), List.of(), List.of(), List.of(),
+                allOut);
     }
 }

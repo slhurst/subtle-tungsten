@@ -6,8 +6,13 @@
             {{#lead}}<span class="small text-body-secondary">{{lead}}</span>{{/lead}}
         </span>
         <span class="text-end">
+            {{#forfeited}}
+            <span class="innings-score">forfeited</span>
+            {{/forfeited}}
+            {{^forfeited}}
             <span class="innings-score">{{runs}}/{{wickets}}{{#declared}} dec{{/declared}}</span>
             <span class="text-body-secondary ms-1">({{overs}} ov, R.P.O. {{runsPerOver}})</span>
+            {{/forfeited}}
         </span>
     </summary>
     <div class="table-responsive">

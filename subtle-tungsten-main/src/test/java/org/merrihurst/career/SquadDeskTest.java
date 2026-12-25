@@ -142,6 +142,129 @@ class SquadDeskTest {
         assertFalse(fallback.xi().contains(hurt));
     }
 
+    /**
+     * As in a week when a small club's only keepers are both at their day jobs, whose side couldn't be saved.
+     */
+    @Test
+    void theUserChoosesWhoStandsInWhenNoKeeperCanPlay() {
+        List<Candidate> roster = DESK.candidates(career, fixture);
+        Selection suggested = DESK.suggest(career, fixture);
+        int batter = suggested.xi().stream().filter(id -> !id.equals(suggested.specialistId())).findFirst().orElseThrow();
+        Career hurt = withKeepersHurt();
+        List<Candidate> without = DESK.candidates(hurt, fixture);
+
+        Selection side = DESK.sheet(hurt, fixture).side();
+        assertNull(side.specialistId(), "nobody is named for them");
+        assertEquals(11, Set.copyOf(side.xi()).size());
+        assertTrue(without.stream().filter(c -> side.xi().contains(c.player().id()))
+                .allMatch(c -> c.available() && c.condition().fitOn(1)), "everyone in it is ready");
+        assertEquals("An XI needs a wicketkeeper", assertThrows(IllegalArgumentException.class,
+                () -> DESK.pick(hurt, fixture.id(), side.xi(), Set.of(), 0)).getMessage(), "so they have to choose");
+
+        int standIn = side.xi().getFirst();
+        Career picked = DESK.pick(hurt, fixture.id(), side.xi(), Set.of(), standIn);
+        assertEquals(standIn, DESK.picked(picked, fixture).orElseThrow().specialistId());
+
+        // Nobody stands in for a keeper who can play
+        assertNotNull(SquadDesk.selectorsSide(career, fixture, roster).specialistId());
+        assertTrue(assertThrows(IllegalArgumentException.class,
+                () -> DESK.pick(career, fixture.id(), suggested.xi(), Set.of(), batter)).getMessage()
+                .contains("isn't a wicketkeeper"));
+    }
+
+    @Test
+    void aStandInKeepsForTheMatchAlone() {
+        Career hurt = withKeepersHurt();
+        List<Candidate> roster = DESK.candidates(hurt, fixture);
+        Selection side = DESK.sheet(hurt, fixture).side();
+        int id = side.xi().getFirst();
+        Player before = Cricketer.player(roster.stream().filter(c -> c.player().id() == id).findFirst().orElseThrow()
+                .player());
+        Team team = CricketLineUp.team(new Selection(side.squad(), side.xi(), id), roster, "Us", 1,
+                new java.util.SplittableRandom(1));
+        assertEquals(before, team.wicketkeeper());
+        assertEquals(before.fielding().closeCatching() / 2, team.wicketkeeper().fielding().keeping());
+        assertFalse(before.wicketkeeper(), "they're no keeper to the career");
+    }
+
+    /**
+     * @return the club's candidates with only so many of the selectors' side free, its keeper among them
+     */
+    private List<Candidate> onlyFree(int count) {
+        Selection full = DESK.suggest(career, fixture);
+        List<Integer> free = java.util.stream.Stream.concat(java.util.stream.Stream.of(full.specialistId()),
+                full.xi().stream()).distinct().limit(count).toList();
+        return DESK.candidates(career, fixture).stream().map(c -> new Candidate(c.player(), c.condition(),
+                free.contains(c.player().id()))).toList();
+    }
+
+    @Test
+    void aClubShortOfPlayersPlaysWithThoseItHas() {
+        List<Candidate> roster = onlyFree(9);
+        Selection side = SquadDesk.selectorsSide(career, fixture, roster);
+        assertEquals(9, side.xi().size());
+        assertTrue(SquadDesk.chosen(withPick(side), fixture, roster).isPresent());
+
+        // Everyone who can play must, and nobody who can't may
+        Integer keeper = side.specialistId();
+        List<Integer> eight = side.xi().stream().filter(id -> !id.equals(side.xi().stream()
+                .filter(other -> !other.equals(keeper)).findFirst().orElseThrow())).toList();
+        assertEquals("You can only field 9 players, so pick 9 different ones",
+                DESK.lapsed(withPick(new Selection(eight, eight, keeper)), fixture, roster).orElseThrow());
+        assertTrue(DESK.lapsed(withPick(DESK.suggest(career, fixture)), fixture, roster).orElseThrow()
+                .contains("can't get the time off work"));
+    }
+
+    @Test
+    void aSideOfFewerThanEightCantBePicked() {
+        List<Candidate> roster = onlyFree(7);
+        Selection side = SquadDesk.selectorsSide(career, fixture, roster);
+        assertEquals(7, side.xi().size());
+        assertEquals("Only 7 of your players can play, and a side needs 8",
+                DESK.lapsed(withPick(side), fixture, roster).orElseThrow());
+    }
+
+    @Test
+    void theLastSideShrinksAndGrowsWithWhoCanPlay() {
+        List<Candidate> nine = onlyFree(9);
+        Selection full = DESK.suggest(career, fixture);
+        Selection few = SquadDesk.selectorsSide(career, fixture, nine);
+        Career fromFull = fromLastSide(full);
+        SquadDesk.TeamSheet shrunk = DESK.sheet(fromFull, fixture, nine);
+        assertNull(shrunk.note());
+        assertEquals(Set.copyOf(few.xi()), Set.copyOf(shrunk.side().xi()));
+        assertEquals(2, shrunk.changes().stream().filter(c -> c.contains("nobody to come in")).count());
+
+        SquadDesk.TeamSheet grown = DESK.sheet(fromLastSide(few), fixture, DESK.candidates(career, fixture));
+        assertNull(grown.note());
+        assertEquals(11, Set.copyOf(grown.side().xi()).size());
+        assertEquals(2, grown.changes().stream().filter(c -> c.endsWith("makes up the side")).count());
+    }
+
+    private Career fromLastSide(Selection last) {
+        Desk desk = withPick(last).squads().desk().afterPlaying(List.of(fixture)).withStartFrom(Desk.Start.LAST_SIDE);
+        return career.withSquads(career.squads().withDesk(desk));
+    }
+
+    @Test
+    void aSideWithNoKeeperIsRefusedInWordsTheUserKnows() {
+        List<Integer> xi = DESK.suggest(career, fixture).xi();
+        IllegalArgumentException refused = assertThrows(IllegalArgumentException.class,
+                () -> DESK.pick(career, fixture.id(), xi, Set.of(), 0));
+        assertEquals("An XI needs a wicketkeeper", refused.getMessage());
+    }
+
+    private Career withKeepersHurt() {
+        Map<Integer, PlayerCondition> conditions = new java.util.HashMap<>(career.squads().conditions());
+        DESK.candidates(career, fixture).stream().filter(c -> Cricketer.player(c.player()).wicketkeeper())
+                .forEach(c -> conditions.put(c.player().id(), new PlayerCondition(0, 0, 0, 100, 0)));
+        return career.withSquads(career.squads().withConditions(conditions));
+    }
+
+    private Career withPick(Selection side) {
+        return career.withSquads(career.squads().withDesk(career.squads().desk().withPick(fixture.id(), side)));
+    }
+
     @Test
     void theOverseasLimitHolds() {
         List<Candidate> roster = DESK.candidates(career, fixture);
