@@ -26,6 +26,24 @@ public enum Length {
     /** The speed at which the fast bowler's lengths apply, and anything quicker. */
     static final int PACE_MPH = 85;
 
+    /**
+     * Each speed's pace, from a spinner's to a fast bowler's, and where each length ends at it, in the order the
+     * lengths are declared. They're worked out once, as the length of a ball is asked for a dozen times a ball, and
+     * there are only as many speeds as there are miles an hour between the two.
+     */
+    private static final double[] PACES = new double[PACE_MPH - SPIN_MPH + 1];
+    private static final double[][] UP_TO_M = new double[PACES.length][];
+
+    static {
+        for (int i = 0; i < PACES.length; i++) {
+            PACES[i] = i / (double) (PACE_MPH - SPIN_MPH);
+            UP_TO_M[i] = new double[LENGTHS.length];
+            for (Length length : LENGTHS) {
+                UP_TO_M[i][length.ordinal()] = length.upToM(PACES[i]);
+            }
+        }
+    }
+
     /** Where this length ends and the next begins, in metres from the stumps, for a spinner and for a fast bowler. */
     private final double spinUpToM;
     private final double paceUpToM;
@@ -40,11 +58,11 @@ public enum Length {
      * evenly from one to the other. A ball exactly on the boundary between two lengths counts as the fuller one.
      */
     public static Length of(PitchSpot spot, int speedInMph) {
-        // How far the speed is from a spinner's to a fast bowler's is the same for every length, so it's worked out once
-        double pace = pace(speedInMph);
-        for (Length length : LENGTHS) {
-            if (length != SHORT && spot.fromStumpsM() <= length.upToM(pace)) {
-                return length;
+        double[] upToM = UP_TO_M[paceIndex(speedInMph)];
+        double fromStumpsM = spot.fromStumpsM();
+        for (int i = 0; i < upToM.length; i++) {
+            if (fromStumpsM <= upToM[i]) {
+                return LENGTHS[i];
             }
         }
         return SHORT;
@@ -87,7 +105,15 @@ public enum Length {
      * @return how far a speed is from a spinner's, 0, to a fast bowler's, 1
      */
     private static double pace(int speedInMph) {
-        return Math.clamp((speedInMph - SPIN_MPH) / (double) (PACE_MPH - SPIN_MPH), 0, 1);
+        return PACES[paceIndex(speedInMph)];
+    }
+
+    /**
+     * @return where a speed's pace and lengths are kept: every speed up to a spinner's shares the first place, and
+     * every one from a fast bowler's the last
+     */
+    private static int paceIndex(int speedInMph) {
+        return Math.clamp(speedInMph, SPIN_MPH, PACE_MPH) - SPIN_MPH;
     }
 
     private double upToM(double pace) {
