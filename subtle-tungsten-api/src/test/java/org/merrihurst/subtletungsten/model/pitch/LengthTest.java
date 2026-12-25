@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.model.pitch;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class LengthTest {
 
@@ -49,6 +50,27 @@ class LengthTest {
             for (int speed : new int[]{50, 70, 90}) {
                 assertEquals(length, length(length.middleM(speed), speed));
             }
+        }
+    }
+
+    @Test
+    void everySpeedsLengthsAreWhereTheSpinnersAndTheFastBowlersPutThem() {
+        // Where each length but the last ends, for a spinner and for a fast bowler, fullest first
+        double[][] ends = {{0, 0}, {1, 2}, {3, 6}, {5, 8}, {6.5, 10}};
+        Length[] lengths = Length.values();
+        for (int speed = 0; speed <= 120; speed++) {
+            double pace = Math.clamp((speed - 50) / 35.0, 0, 1);
+            for (int i = 0; i < ends.length; i++) {
+                double end = ends[i][0] + (ends[i][1] - ends[i][0]) * pace;
+
+                assertEquals(end, lengths[i].upToM(speed), "where " + lengths[i] + " ends at " + speed + " mph");
+                assertEquals(lengths[i], length(end, speed), "the end of " + lengths[i] + " at " + speed + " mph");
+                // A yorker is no length at all for a spinner's full toss to end at, so the next along may be two on
+                Length next = length(Math.nextUp(end), speed);
+                assertTrue(next.ordinal() > i, "just past " + lengths[i] + " at " + speed + " mph was " + next);
+            }
+            assertEquals(Length.FULL_TOSS, length(-1, speed));
+            assertEquals(Length.SHORT, length(15, speed));
         }
     }
 }
