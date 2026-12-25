@@ -56,9 +56,15 @@ public record Field(List<Position> positions) {
     }
 
     public Field {
-        positions = positions.stream().sorted().toList();
-        if (positions.size() < FEWEST || positions.size() > SIZE
-                || positions.stream().distinct().count() != positions.size()) {
+        // Not streams, as a captain who moves a fielder makes a field before every over
+        Position[] sorted = positions.toArray(new Position[0]);
+        Arrays.sort(sorted);
+        positions = List.of(sorted);
+        boolean different = true;
+        for (int i = 1; i < sorted.length; i++) {
+            different &= sorted[i] != sorted[i - 1];
+        }
+        if (sorted.length < FEWEST || sorted.length > SIZE || !different) {
             throw new IllegalArgumentException("A field needs " + FEWEST + " to " + SIZE + " different positions: "
                     + positions);
         }
@@ -138,6 +144,12 @@ public record Field(List<Position> positions) {
         if (!has(from)) {
             throw new IllegalArgumentException("Nobody is at " + from.label());
         }
-        return new Field(positions.stream().map(position -> position == from ? to : position).toList());
+        Position[] moved = positions.toArray(new Position[0]);
+        for (int i = 0; i < moved.length; i++) {
+            if (moved[i] == from) {
+                moved[i] = to;
+            }
+        }
+        return new Field(Arrays.asList(moved));
     }
 }
