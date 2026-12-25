@@ -41,6 +41,7 @@ record Approach(double wicketFactor, double scoringFactor, double boundaryFactor
     // wickets, with 5% more balls scored off and 30% more of those in boundaries; the middle overs have 2% fewer
     // scored off and 10% fewer boundaries; and the death overs add catches worth 65% of all wickets. They were tuned
     // so each format's averages stay in range (see CalibrationReport).
+    //
     // The powerplay once had 10% more wickets and the death overs no more than the middle. A T20 then lost a wicket
     // every 11 balls of its powerplay and every 18 at the death, the reverse of the real game, so its cheapest runs
     // came last: a side that won a chase early never batted through them, and runs per wicket batting second were
