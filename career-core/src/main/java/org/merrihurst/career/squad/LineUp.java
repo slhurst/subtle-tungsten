@@ -45,7 +45,8 @@ public interface LineUp {
     }
 
     /**
-     * @param players the club's candidates, by player id, each of the selection's among them
+     * @param players those of the club's candidates who can play, by player id, each of the selection's among them, so
+     *                that a sport can let somebody stand in for a specialist the club is without
      * @return why the sport wouldn't field a side the user picked, such as cricket's XI without a keeper, if it
      * wouldn't; the career has already checked that each is fit and free
      */

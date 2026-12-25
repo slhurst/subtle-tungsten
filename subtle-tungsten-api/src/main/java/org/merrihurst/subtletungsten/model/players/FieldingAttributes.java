@@ -55,6 +55,24 @@ public record FieldingAttributes(int fielding, int keeping, int speed, int close
         this(fielding, keeping, AVERAGE_RATING);
     }
 
+    /**
+     * Safe hands close to the bat are the nearest thing to keeping, but standing back for the quicks and up for the
+     * spinners all day is another job, so somebody who doesn't do it is about half as good at it as they are there.
+     *
+     * @return how well the player would keep wicket, if they aren't a keeper but had to stand in as one. Their own
+     * {@link #keeping} doesn't say, as nobody rates it
+     */
+    public int standInKeeping() {
+        return closeCatching / 2;
+    }
+
+    /**
+     * @return the same fielder, standing in as wicketkeeper
+     */
+    FieldingAttributes standingInAsKeeper() {
+        return new FieldingAttributes(fielding, standInKeeping(), speed, closeCatching, throwing);
+    }
+
     private static boolean outOfRange(int rating) {
         return rating < 0 || rating > 100;
     }

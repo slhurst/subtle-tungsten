@@ -47,6 +47,17 @@ class PlayerAndTeamTest {
     }
 
     @Test
+    void aStandInKeepsHalfAsWellAsTheyCatchClose() {
+        Player batter = player("JE Root", 95, false).withFielding(new FieldingAttributes(60, 0, 70, 80, 50)).withForm(3);
+        Player standIn = batter.withTheGloves();
+        assertTrue(standIn.wicketkeeper());
+        assertEquals(new FieldingAttributes(60, 40, 70, 80, 50), standIn.fielding());
+        assertEquals(3, standIn.form());
+        Player keeper = player("JM Bairstow", 80, true);
+        assertSame(keeper, keeper.withTheGloves(), "a keeper keeps as well as ever");
+    }
+
+    @Test
     void fieldingRatingsAreOutOf100() {
         assertThrows(IllegalArgumentException.class, () -> new FieldingAttributes(101, 50));
         assertThrows(IllegalArgumentException.class, () -> new FieldingAttributes(-1, 50));

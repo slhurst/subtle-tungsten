@@ -21,6 +21,7 @@ import java.util.Random;
 import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -60,6 +61,28 @@ class CricketLineUpTest {
         assertTrue(CricketLineUp.INSTANCE.refusal(noKeeper, byId(roster)).orElseThrow().contains("isn't a wicketkeeper"));
         Selection none = new Selection(selection.squad(), selection.xi(), null);
         assertEquals(Optional.of("An XI needs a wicketkeeper"), CricketLineUp.INSTANCE.refusal(none, byId(roster)));
+    }
+
+    @Test
+    void anybodyMayStandInWhenNoneOfThoseWhoCanPlayKeepsWicket() {
+        List<Candidate> roster = SquadFixtures.roster().stream()
+                .filter(c -> !Cricketer.player(c.player()).wicketkeeper()).toList();
+        List<Integer> xi = roster.stream().filter(c -> !c.player().overseas()).limit(11).map(c -> c.player().id())
+                .toList();
+        assertEquals(Optional.empty(),
+                CricketLineUp.INSTANCE.refusal(new Selection(xi, xi, xi.getFirst()), byId(roster)));
+    }
+
+    @Test
+    void aSimulatedMatchGivesAStandInTheGlovesToo() {
+        List<LeaguePlayer> xi = SquadFixtures.roster().stream().map(Candidate::player)
+                .filter(p -> !Cricketer.player(p).wicketkeeper()).limit(11).toList();
+        int id = xi.get(3).id();
+        FixtureSide side = new FixtureSide(1, "Us", xi, id);
+        assertEquals(Cricketer.player(xi.get(3)), side.team().wicketkeeper());
+        assertEquals(Cricketer.player(xi.get(3)).fielding().standInKeeping(),
+                side.team().wicketkeeper().fielding().keeping());
+        assertFalse(Cricketer.player(side.xi().get(3)).wicketkeeper(), "they're no keeper to the career");
     }
 
     @Test

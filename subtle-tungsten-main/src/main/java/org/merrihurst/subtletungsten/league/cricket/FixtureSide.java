@@ -57,7 +57,7 @@ public record FixtureSide(int clubId, String name, List<LeaguePlayer> xi, Intege
         }
         if (wicketkeeperId != null) {
             int id = wicketkeeperId;
-            if (xi.stream().noneMatch(p -> p.id() == id && Cricketer.player(p).wicketkeeper())) {
+            if (xi.stream().noneMatch(p -> p.id() == id)) {
                 throw new IllegalArgumentException("Player " + id + " can't keep wicket for " + name);
             }
         }
@@ -87,7 +87,9 @@ public record FixtureSide(int clubId, String name, List<LeaguePlayer> xi, Intege
      * @return the XI as the match engine sees it, with the club's id as the team's, and its captain
      */
     Team team() {
-        List<Player> players = xi.stream().map(Cricketer::player).toList();
+        // Only the match's copy of somebody standing in has the gloves: they're no keeper to the career
+        List<Player> players = xi.stream().map(p -> wicketkeeperId != null && p.id() == wicketkeeperId
+                ? Cricketer.player(p).withTheGloves() : Cricketer.player(p)).toList();
         Team team;
         if (wicketkeeperId == null) {
             team = new Team(players, name, clubId);

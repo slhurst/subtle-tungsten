@@ -117,13 +117,15 @@ public class SquadPickController {
      * @param prefers       the part of the order they prefer to bat in, such as "opener", or {@code null} if they
      *                      don't mind where they bat
      * @param prefersInFull the same in words, with how much it matters to them
+     * @param standInKeeping how well they'd keep wicket if they stood in, or {@code null} if they're a keeper or the club
+     *                      needs nobody to
      */
     public record Candidacy(int id, String name, String role, String style, String styleInFull, int age, boolean overseas, int ability,
                             int batting, int bowling, String form, String risk, String tiredness, int appearances,
                             String runs, String wickets, boolean pickable, String why, boolean canKeep,
                             boolean keeper, String place, List<Slot> slots, boolean captain, String captaincy,
                             String captaincyInFull, Integer formatBatting, int formatBowling, String warning,
-                            String prefers, String prefersInFull) {
+                            String prefers, String prefersInFull, Integer standInKeeping) {
     }
 
     /**
@@ -193,7 +195,7 @@ public class SquadPickController {
                     boolean lastSideKnown, List<String> changes, boolean anyChanges, String note, String lapsed, boolean playable,
                     int maxOverseas, Outlook outlook, String message, String derby, String clubCaptain,
                     String formatBattingHeading, String formatBattingTitle, String formatBowlingHeading,
-                    String formatBowlingTitle, String warnings) {
+                    String formatBowlingTitle, String warnings, boolean standIn) {
     }
 
     /**
@@ -256,8 +258,11 @@ public class SquadPickController {
         Map<Integer, CareerRecord> records = career.squads().records();
         Integer captainId = CricketLineUp.captainIn(shown, roster);
         FormatRatings ratings = FormatRatings.of(fixture.format());
+        Selection selectors = SquadDesk.selectorsSide(career, fixture, roster);
+        Set<Integer> calledOn = SquadDesk.calledOn(career, fixture, roster, selectors);
+        boolean standIn = selectors.specialistId() == null;
         List<Candidacy> candidates = roster.stream()
-                .map(c -> candidacy(c, shown, captainId, day, CricketLine.of(records.getOrDefault(c.player().id(),
+                .map(c -> candidacy(c, calledOn.contains(c.player().id()), standIn, shown, captainId, day, CricketLine.of(records.getOrDefault(c.player().id(),
                         CareerRecord.NONE).in(fixture.format())), ratings))
                 .sorted(Comparator.comparingInt((Candidacy c) -> position(shown, c.id()))
                         .thenComparing(Comparator.comparing(Candidacy::pickable).reversed())
@@ -276,7 +281,7 @@ public class SquadPickController {
                 message, derby(career, new Clubs(clubs, career), fixture, roster),
                 clubCaptain.map(p -> clubCaptainNote(p, shown)).orElse(null), ratings.batting(),
                 ratings.battingTitle(), ratings.bowling(), ratings.bowlingTitle(),
-                risky.isEmpty() ? null : String.join(", ", risky)));
+                risky.isEmpty() ? null : String.join(", ", risky), standIn));
     }
 
     /**
@@ -299,9 +304,22 @@ public class SquadPickController {
      */
     static Candidacy candidacy(Candidate c, Selection shown, Integer captainId, int day, CricketLine figures,
                                FormatRatings ratings) {
+        return candidacy(c, false, false, shown, captainId, day, figures, ratings);
+    }
+
+    /**
+     * As {@link #candidacy(Candidate, Selection, Integer, int, CricketLine, FormatRatings)}, for a player who may be
+     * needed.
+     *
+     * @param calledOn whether the club has to call on them though they're hurt or at work, so that they can be picked
+     *                 (see {@link SquadDesk#calledOn})
+     * @param standIn  whether none of the club's keepers can play, so that anybody may stand in
+     */
+    static Candidacy candidacy(Candidate c, boolean calledOn, boolean standIn, Selection shown, Integer captainId, int day,
+                               CricketLine figures, FormatRatings ratings) {
         PlayerCondition condition = c.condition().restedTo(day);
         boolean fit = condition.fitOn(day);
-        boolean pickable = fit && c.available();
+        boolean pickable = fit && c.available() || calledOn;
         String why = !fit ? "Injured, out " + condition.weeksOut(day) + " more weeks" : !c.available() ? "At work" : "";
         int id = c.player().id();
         int at = shown.xi().indexOf(id);
@@ -317,11 +335,12 @@ public class SquadPickController {
             slots.add(new Slot(String.valueOf(i), "Bats " + i + (preferred ? " (preferred)" : ""),
                     chosen.equals(String.valueOf(i))));
         }
-        boolean canKeep = player.wicketkeeper();
+        boolean canKeep = player.wicketkeeper() || standIn;
         InjuryRisk risk = CricketConditioning.INSTANCE.risk(c.player(), condition.load());
         String tiredness = SquadDesk.tiredness(condition.load());
         // Those the side shown would play though they're worn out or likely to break down, which the user should know
-        String warning = at < 0 || !pickable ? null : SquadDesk.EXHAUSTED.equals(tiredness) ? tiredness
+        String warning = at < 0 || !pickable ? null : !fit ? "Injured, but you're short of players"
+                : !c.available() ? "At work, but asked to take the time off" : SquadDesk.EXHAUSTED.equals(tiredness) ? tiredness
                 : risk.compareTo(InjuryRisk.HIGH) >= 0 ? risk.label() + " injury risk" : null;
         return new Candidacy(id, player.name(), Role.of(player).label(), style(player), styleInFull(player),
                 c.player().age(),
@@ -333,7 +352,8 @@ public class SquadPickController {
                 player.captaincy().management() + "/" + player.captaincy().tactics(), captaincyInFull(player),
                 ratings.batting(player), ratings.bowling(player), warning,
                 preference.none() ? null : preference.role().label().toLowerCase(Locale.ROOT),
-                preference.none() ? null : preference.inWords());
+                preference.none() ? null : preference.inWords(),
+                standIn && !player.wicketkeeper() ? player.fielding().standInKeeping() : null);
     }
 
     /**

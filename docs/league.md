@@ -532,6 +532,14 @@ the team sheet until a side for it is saved; playing or simulating it from the h
   the sheet lists the changes. A last side that still can't be fielded (too many gone, too many overseas players)
   gives way to the selectors' side, saying why. Those in the side shown who are exhausted or at a high injury risk are
   flagged rather than dropped, as resting them is the user's choice.
+- **A stand-in keeper.** The computer's selectors send for a keeper who's at work, or play one who's hurt, sooner than
+  do without. The user has to manage: when none of their keepers can play, the sheet fills the place with the next
+  best player (`SquadDesk.selectorsSide`), leaves the gloves to nobody and won't be confirmed until the user gives them
+  to somebody. While a keeper can play, only a keeper may be chosen. A stand-in keeps half as well as they catch close to
+  the bat (`FieldingAttributes.standInKeeping`), for the match alone (`Player.withTheGloves`), and the engine makes them
+  pay as it does any poor keeper: byes, dropped catches and missed stumpings. They can't bowl either.
+- **Too few to play.** Only a club without eleven who are ready may pick those at work or hurt whom the selectors call on
+  (`SquadDesk.calledOn`), flagged on the sheet. Otherwise the user would have no side they could play.
 - **The format's figures.** Beside the overall ratings the sheet shows what the format asks most of, as the selectors
   weigh it (defence or attack, stamina or death bowling), and each player's figures in the format.
 - **Confirming.** The sheet's buttons save the side and play or simulate the match with it, or only save it (all a

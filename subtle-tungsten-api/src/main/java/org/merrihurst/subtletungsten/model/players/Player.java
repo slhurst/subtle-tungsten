@@ -73,6 +73,18 @@ public record Player(String name, BattingAttributes battingAttributes, BowlingAt
     }
 
     /**
+     * The player as they are for a match in which they keep wicket, whether or not it's their job. Somebody standing in
+     * keeps only as well as {@link FieldingAttributes#standInKeeping} says, and the engine makes them pay for it as it
+     * would any poor keeper: in byes, dropped catches and missed stumpings.
+     *
+     * @return the same player if they're a wicketkeeper, or else a copy who can keep
+     */
+    public Player withTheGloves() {
+        return wicketkeeper ? this : new Player(name, battingAttributes, bowlingAttributes, true, form,
+                fielding.standingInAsKeeper(), captaincy, preference);
+    }
+
+    /**
      * @return the same player, captaining as given
      */
     public Player withCaptaincy(CaptaincyAttributes captaincy) {

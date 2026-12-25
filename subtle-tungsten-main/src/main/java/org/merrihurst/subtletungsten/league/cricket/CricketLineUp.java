@@ -87,7 +87,8 @@ public final class CricketLineUp implements LineUp {
     }
 
     /**
-     * Refuses an XI with more overseas players than the limit, or without a keeper who keeps wicket.
+     * Refuses an XI with more overseas players than the limit, or without a keeper. Somebody who doesn't keep wicket may
+     * only stand in as one when none of the club's keepers can play.
      */
     @Override
     public Optional<String> refusal(Selection selection, Map<Integer, Candidate> players) {
@@ -99,7 +100,8 @@ public final class CricketLineUp implements LineUp {
             return Optional.of("An XI needs a wicketkeeper");
         }
         LeaguePlayer keeper = players.get(selection.specialistId()).player();
-        if (!Cricketer.player(keeper).wicketkeeper()) {
+        if (!Cricketer.player(keeper).wicketkeeper() && players.values().stream()
+                .anyMatch(c -> Cricketer.player(c.player()).wicketkeeper())) {
             return Optional.of(keeper.name() + " isn't a wicketkeeper");
         }
         return Optional.empty();
@@ -147,11 +149,14 @@ public final class CricketLineUp implements LineUp {
                             RandomGenerator random) {
         Map<Integer, Candidate> candidates = byId(roster);
         List<Integer> xi = selection.xi();
-        List<Player> players = xi.stream().map(candidates::get)
-                .map(c -> Cricketer.player(c.player())
-                        .withForm(CricketConditioning.INSTANCE.matchForm(c.condition(), random)))
-                .toList();
         Integer keeper = Objects.requireNonNull(selection.specialistId(), "A cricket XI needs a wicketkeeper");
+        List<Player> players = xi.stream().map(candidates::get)
+                .map(c -> {
+                    Player formed = Cricketer.player(c.player())
+                            .withForm(CricketConditioning.INSTANCE.matchForm(c.condition(), random));
+                    return keeper == c.player().id() ? formed.withTheGloves() : formed;
+                })
+                .toList();
         Team team = new Team(players, name, id, players.get(xi.indexOf(keeper)));
         return team.captainedBy(selection.captainId() == null ? Team.bestCaptain(players)
                 : players.get(xi.indexOf(selection.captainId())));
