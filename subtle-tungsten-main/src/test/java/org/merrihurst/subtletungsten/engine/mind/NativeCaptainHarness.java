@@ -39,6 +39,8 @@ import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.MatchWeather;
 import org.merrihurst.subtletungsten.model.Stoppage;
 import org.merrihurst.subtletungsten.model.WicketType;
+import org.merrihurst.subtletungsten.model.field.FieldSetting;
+import org.merrihurst.subtletungsten.model.field.ShotKind;
 import org.merrihurst.subtletungsten.model.ground.Boundary;
 import org.merrihurst.subtletungsten.model.ground.MatchGround;
 import org.merrihurst.subtletungsten.model.pitch.End;
@@ -79,6 +81,8 @@ import java.util.stream.Stream;
  * Rust port's tests to be checked against ({@code tests/full_captain.rs}). Run it with the directory to write to, and
  * how many fixtures of each format to play if it's for more than the goldens hold. A fixture is played again here from
  * its overs, and each question asked of the classes that read the whole match, which the port's followers must equal.
+ * <p>
+ * The lines of a log are described in {@code tests/full_captain.rs}, and a change to either's belongs in both.
  */
 public final class NativeCaptainHarness {
 
@@ -106,7 +110,7 @@ public final class NativeCaptainHarness {
         int fixtures = args.length > 1 ? Integer.parseInt(args[1]) : 0;
         for (CompetitionFormat format : CricketFormats.ALL) {
             boolean multiDay = format.equals(CricketFormats.FOUR_DAY);
-            int count = fixtures > 0 ? fixtures : multiDay ? 10 : 9;
+            int count = fixtures > 0 ? fixtures : 9;
             int files = multiDay ? 2 : 1;
             for (int file = 0; file < files; file++) {
                 NativeCaptainHarness harness = new NativeCaptainHarness();
@@ -345,9 +349,14 @@ public final class NativeCaptainHarness {
                 + ":" + bits(r.centre().lineCm()) + ":" + bits(r.depth())).collect(Collectors.joining())).append('\n');
     }
 
+    /** The stage without what the balls' landings, which aren't in the log, have shown of the pitch. */
+    private MatchStage stage(Match match, Workload workload) {
+        return MatchStage.of(match, workload).withFootmarks(footmarks).withPatches(List.of());
+    }
+
     /** Everything asked before an over: the workload, the captain's choices and the minds. */
     private void before(Match match, Innings innings, Workload workload) {
-        MatchStage stage = MatchStage.of(match, workload).withFootmarks(footmarks);
+        MatchStage stage = stage(match, workload);
         int bowled = innings.getOvers().size();
         Hash tired = new Hash();
         for (Player bowler : innings.getBowlingTeam().players()) {
@@ -371,7 +380,9 @@ public final class NativeCaptainHarness {
                 .append(minds(match, innings, null, workload)).append(' ')
                 .append(juncture(Captaincy.juncture(innings, null))).append(' ')
                 .append(match.type().isMultiDay() ? "" + captain.chooseRoller(match).ordinal() : "-").append(' ')
-                .append(NativeRules.evening(match, match.oversElapsed())).append('\n');
+                .append(NativeRules.evening(match, match.oversElapsed())).append(' ')
+                .append(field(innings, PartOver.start(innings.getBowlingTeam().players().getLast(),
+                        innings.nextStriker(), innings.nextNonStriker()), stage)).append('\n');
     }
 
     /** Everything asked with an over stopped: once part way through it, and after each wicket. */
@@ -390,6 +401,10 @@ public final class NativeCaptainHarness {
             Player partner = latest.nonStriker() == null || latest.nonStriker().equals(out) ? null : latest.nonStriker();
             PartOver stopped = new PartOver(over.bowler(), ImmutableList.copyOf(balls.subList(0, stop)), striker,
                     partner);
+            // As InningsCalculator does once a replacement comes on, or the side wouldn't have them
+            boolean replaced = stopped.balls().stream()
+                    .anyMatch(b -> b.retired() != null && b.retired().replacement() != null);
+            innings.setPartOver(replaced ? stopped : null);
             boolean waiting = out != null && !innings.yetToBat(stopped).isEmpty();
             Captaincy.Juncture juncture = Captaincy.juncture(innings, stopped);
             int doubt = 40 + made.nextInt(60);
@@ -400,8 +415,22 @@ public final class NativeCaptainHarness {
                     .append(waiting ? id(made(captain.nextBatter(innings, stopped, workload))) : "-").append(' ')
                     .append(doubt).append('/').append(left).append('/').append(bit(lastWicket)).append(' ')
                     .append(review(innings.getBattingTeam(), doubt, left, lastWicket, juncture))
-                    .append(review(innings.getBowlingTeam(), doubt, left, lastWicket, juncture)).append('\n');
+                    .append(review(innings.getBowlingTeam(), doubt, left, lastWicket, juncture)).append(' ')
+                    .append(striker == null || partner == null ? "-"
+                            : field(innings, stopped, stage(match, workload)))
+                    .append('\n');
+            innings.setPartOver(null);
         }
+    }
+
+    /** The field the captain sets for an over with a batter at both ends, as none is set until there is. */
+    private String field(Innings innings, PartOver current, MatchStage stage) {
+        captain.setField(innings, current, stage);
+        FieldSetting setting = innings.getField().orElseThrow();
+        Hash hash = new Hash();
+        setting.field().positions().forEach(p -> hash.add(p.ordinal()));
+        return hash.add(setting.preset() == null ? -1 : setting.preset().ordinal())
+                .add(setting.adjusted() ? 1 : 0).toString();
     }
 
     private String review(Team side, int doubt, int left, boolean lastWicket, Captaincy.Juncture juncture) {
@@ -537,6 +566,11 @@ public final class NativeCaptainHarness {
         }
         if (ball.trajectory() != null && ball.trajectory().variation().kind() != Variation.Kind.STOCK) {
             text.append(",v").append(ball.trajectory().variation().kind().ordinal());
+        }
+        // An orthodox shot shapes no captain's or mind's choice
+        if (ball.shot() != null && ball.shot().kind() != ShotKind.ORTHODOX) {
+            text.append(",s").append(ball.shot().kind().ordinal()).append(':').append(ball.shot().angle())
+                    .append(':').append(ball.shot().reach());
         }
         if (ball.retired() != null) {
             text.append(",h").append(ball.retired().injury().ordinal()).append(':')
