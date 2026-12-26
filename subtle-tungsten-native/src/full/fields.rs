@@ -221,7 +221,7 @@ impl Field {
     pub fn of(positions: &[Position]) -> Field {
         let mut positions = positions.to_vec();
         positions.sort_unstable();
-        debug_assert!((Self::FEWEST..=Self::SIZE).contains(&positions.len()));
+        assert!((Self::FEWEST..=Self::SIZE).contains(&positions.len()), "a field of six to nine");
         debug_assert!(positions.windows(2).all(|pair| pair[0] != pair[1]));
         Field { positions }
     }
@@ -280,7 +280,7 @@ impl Field {
         Field { positions }
     }
 
-    /// The positions as a set of bits, which says as much as the field does.
+    /// The positions as a set of bits, which says as much as the field does, its positions being different and sorted.
     fn bits(&self) -> u32 {
         self.positions.iter().fold(0, |bits, position| bits | position.bit())
     }
@@ -288,6 +288,10 @@ impl Field {
 
 const PHASES: [Phase; 4] = [Phase::Powerplay, Phase::MiddleOvers, Phase::DeathOvers, Phase::None];
 const PRESETS: usize = 9;
+/// How many sizes of side there are, from six fielders to nine.
+const SIZES: usize = Field::SIZE - Field::FEWEST + 1;
+/// How many fields a preset has: one for each phase, for pace and for spin.
+const FIELDS_PER_PRESET: usize = PHASES.len() * 2;
 
 /// Every preset's field for each phase, for pace and then spin, as no preset tells one pace bowler from another.
 static PLACED: LazyLock<[[[Field; 2]; 4]; PRESETS]> = LazyLock::new(|| {
@@ -296,7 +300,7 @@ static PLACED: LazyLock<[[[Field; 2]; 4]; PRESETS]> = LazyLock::new(|| {
 });
 
 /// The bits of every version of each preset's field, thinned to each size from six fielders to nine.
-static VERSIONS: LazyLock<[[[u32; 8]; 4]; PRESETS]> = LazyLock::new(|| {
+static VERSIONS: LazyLock<[[[u32; FIELDS_PER_PRESET]; SIZES]; PRESETS]> = LazyLock::new(|| {
     std::array::from_fn(|preset| {
         std::array::from_fn(|size| {
             std::array::from_fn(|version| {
