@@ -6,7 +6,7 @@
 
 use super::bowling::{Breeze, TargetChooser, WideLines};
 use super::captain::NewBallFollowing;
-use super::delivery::pink_ball_light_rating;
+use super::delivery::{compensated_sum, pink_ball_light_rating};
 use super::matches::Match;
 use super::minds;
 use super::types::*;
@@ -25,26 +25,6 @@ const OVERNIGHT_CARRY: f64 = 0.6;
 const FRESH: f64 = 1.8;
 const RATING_PER_TIREDNESS: f64 = 6.0;
 const STAMINA_POINTS: f64 = 32.0;
-
-/// The sums of a Java `DoubleStream`, which are compensated, and so differ in the last place from adding up.
-#[derive(Clone, Copy, Default)]
-pub(crate) struct StreamSum {
-    sum: f64,
-    compensation: f64,
-}
-
-impl StreamSum {
-    pub(crate) fn of(values: impl IntoIterator<Item = f64>) -> f64 {
-        let mut total = StreamSum::default();
-        for value in values {
-            let tmp = value - total.compensation;
-            let velvel = total.sum + tmp;
-            total.compensation = (velvel - total.sum) - tmp;
-            total.sum = velvel;
-        }
-        total.sum - total.compensation
-    }
-}
 
 /// `Workload.Tiredness`.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -540,7 +520,7 @@ fn expected_rating(cast: &Cast, bowling: &Bowling, stage: &MatchStage, batters: 
     let rating = bowling.overall as f64;
     let batting = |&p: &PlayerId| -> &Batting { &cast[p].ratings.batting };
     let spin = bowling.style.is_spin();
-    let style = StreamSum::of(batters.iter().map(batting).map(|b| {
+    let style = compensated_sum(batters.iter().map(batting).map(|b| {
         let against = if spin { b.spin } else { b.seam };
         (b.overall - against).max(0) as f64 / 2.0 * SHARE_OF_THE_OVER
     }));
@@ -551,7 +531,7 @@ fn expected_rating(cast: &Cast, bowling: &Bowling, stage: &MatchStage, batters: 
             + turned_away_from as f64 * TURNING_AWAY_PREFERENCE / 2.0
             + style;
     }
-    let short_ball = StreamSum::of(batters.iter().map(batting).map(|b| {
+    let short_ball = compensated_sum(batters.iter().map(batting).map(|b| {
         let threat = -ball::short_ball_edge(b, bowling, stage.category);
         // Math.max gives 0 and not -0, though neither changes the sum
         if threat > 0.0 { threat * SHARE_OF_THE_OVER } else { 0.0 }

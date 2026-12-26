@@ -123,7 +123,9 @@ public final class NativeRules {
             StringBuilder ages = new StringBuilder();
             int down = 0;
             for (int over = 0; over < 125; over++) {
-                boolean wicket = down < 6 + i % 3 && over > latest - 30 && random.nextInt(5) == 0;
+                // Half of them take one every five overs, which keeps the old ball until it can't be kept any longer
+                boolean wicket = down < 6 + i % 3 && (i % 2 == 0 ? over >= 72 && over % 5 == i / 2 % 5
+                        : over > latest - 30 && random.nextInt(5) == 0);
                 boolean runOut = wicket && random.nextInt(8) == 0;
                 down += wicket ? 1 : 0;
                 overs.add(new Over(batter, ImmutableList.of(new BallResult(0, wicket, batter,

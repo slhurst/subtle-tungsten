@@ -113,14 +113,20 @@ public final class NativeCaptainHarness {
                 for (int i = file; i < count; i += files) {
                     harness.fixture(format, i);
                 }
-                if (multiDay && file == 0 && count <= 28) {
-                    // One whose side ahead would forfeit, if it rained for long enough
-                    harness.fixture(format, 28);
-                }
                 Files.writeString(directory.resolve("captain_" + format.name().toLowerCase()
                         + (files > 1 ? "_" + (file + 1) : "") + ".txt"), harness.log);
             }
         }
+        // Fixtures of a longer run in which rules came up that seldom do: a forfeiture if it rains, spinners holding an
+        // end with a new ball due, a new ball kept for the lights, a chase given up, and a hitter nearly sent in
+        NativeCaptainHarness rare = new NativeCaptainHarness();
+        for (int i : new int[]{28, 76, 55, 65}) {
+            rare.fixture(CricketFormats.FOUR_DAY, i);
+        }
+        Files.writeString(directory.resolve("captain_four_day_rare.txt"), rare.log);
+        rare = new NativeCaptainHarness();
+        rare.fixture(CricketFormats.T20, 17);
+        Files.writeString(directory.resolve("captain_t20_rare.txt"), rare.log);
         Files.writeString(directory.resolve("captain_rules.txt"), NativeRules.madeUp());
     }
 
@@ -195,18 +201,19 @@ public final class NativeCaptainHarness {
     /** How each side's first three would start a super over, setting a target and then chasing some. */
     private void superOver(Match match) {
         Workload workload = Workload.freshAtStartOf(MatchType.SUPER_OVER);
-        for (Team side : List.of(match.playerTeam(), match.opposingTeam())) {
-            List<Player> three = side.players().subList(0, 3);
-            Team batting = new Team(three, side.name(), side.id(), null);
-            Team bowling = match.opponentOf(side);
+        for (Team batting : List.of(match.playerTeam(), match.opposingTeam())) {
+            List<Player> three = batting.players().subList(0, 3);
+            Team bowling = match.opponentOf(batting);
             PartOver stopped = new PartOver(bowling.players().getLast(), ImmutableList.of(
-                    new BallResult(1, false, three.get(0), null, null, null, three.get(1))), three.get(1), three.get(0));
+                    new BallResult(1, false, three.get(0), null, null, null, three.get(1), false, null)),
+                    three.get(1), three.get(0));
             for (int target : new int[]{0, 5, 12, 25}) {
-                Innings innings = new Innings(bowling, batting, _ -> false, MatchType.SUPER_OVER);
+                Innings innings = new Innings(bowling, batting, _ -> false, MatchType.SUPER_OVER)
+                        .limitedTo(3, Set.of());
                 if (target > 0) {
                     innings.setRunsToWin(target);
                 }
-                log.append("X ").append(side.id()).append(' ').append(target).append(' ')
+                log.append("X ").append(batting.id()).append(' ').append(target).append(' ')
                         .append(new SituationalBattingApproachChooser().choose(innings, 0).ordinal()).append(' ')
                         .append(minds(match, innings, null, workload)).append(' ')
                         .append(minds(match, innings, stopped, workload)).append('\n');

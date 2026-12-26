@@ -1,13 +1,17 @@
 //! `RulebookCaptain` and its rules: `TossChooser`, `DeclarationRule`, `FollowOnRule`, `ForfeitureRule`, `NewBallRule`,
 //! `RollerChooser`, `ReviewRule`, `SituationalBattingApproachChooser`, `BattingOrderCaptain`, `ConcussionReplacement`
 //! and `UnderLights`.
+//!
+//! What the user alone does is left out, as are the reasons the rules give. The field a captain sets isn't here yet, as
+//! it goes by `fields`' `FieldChooser`, which goes by this module's `workload::MatchStage`.
 
 use super::climate::RainForecast;
+use super::delivery::compensated_sum;
 use super::matches::{DayNight, Match};
 use super::minds::{self, Call, Juncture, Led};
 use super::scorebook::Innings;
 use super::types::*;
-use super::workload::{BowlerChooser, MatchStage, StreamSum, Workload, SESSIONS_PER_DAY};
+use super::workload::{BowlerChooser, MatchStage, Workload, SESSIONS_PER_DAY};
 use crate::ball::clamp;
 use crate::model::{Sky, OVERS_PER_TEST_BALL};
 
@@ -684,7 +688,7 @@ pub fn follow_on_situation(cast: &Cast, m: &Match, second: &Innings) -> FollowOn
     let tiredness = if attack.is_empty() {
         0.0
     } else {
-        StreamSum::of(attack.iter().map(|p| workload.carried[p.0 as usize].total())) / attack.len() as f64
+        compensated_sum(attack.iter().map(|p| workload.carried[p.0 as usize].total())) / attack.len() as f64
     };
     let mut batters: Vec<i32> = behind.players.iter().map(|&p| cast[p].ratings.batting.overall).collect();
     batters.sort_unstable_by_key(|&rating| std::cmp::Reverse(rating));
@@ -730,12 +734,13 @@ pub fn enforces_follow_on(match_type: &MatchType, s: &FollowOnSituation) -> bool
         PitchType::Dustbowl => -0.3,
         PitchType::Road => 0.4,
     };
-    StreamSum::of([
+    let points = [
         ((s.lead - comfortable_lead) as f64 / 80.0).max(-1.0),
         clamp(0.7 - s.tiredness, -1.0, 1.0),
         pitch,
         clamp((s.edge - 5.0) / 20.0, -0.3, 0.3),
-    ]) >= 0.0
+    ];
+    compensated_sum(points.into_iter()) >= 0.0
 }
 
 // ---- SituationalBattingApproachChooser ----

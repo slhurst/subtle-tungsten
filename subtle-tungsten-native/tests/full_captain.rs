@@ -50,6 +50,7 @@ fn four_day_fixtures_are_captained_as_the_java_captains_them() {
     let mut seen = Seen::default();
     replay("captain_four_day_1.txt", &mut seen);
     replay("captain_four_day_2.txt", &mut seen);
+    replay("captain_four_day_rare.txt", &mut seen);
     assert!(seen.innings > 0 && seen.forfeited > 0, "{seen:?}");
     assert!(seen.declared > 0 && seen.new_balls > 0 && seen.follow_ons > 0 && seen.rolled > 0, "{seen:?}");
     assert!(seen.ball_changes > 0 && seen.next_batters > 0 && seen.critical > 0, "{seen:?}");
@@ -60,6 +61,7 @@ fn limited_overs_fixtures_are_captained_as_the_java_captains_them() {
     let mut seen = Seen::default();
     replay("captain_one_day.txt", &mut seen);
     replay("captain_t20.txt", &mut seen);
+    replay("captain_t20_rare.txt", &mut seen);
     assert!(seen.super_overs > 0 && seen.innings > 0 && seen.next_batters > 0 && seen.critical > 0, "{seen:?}");
 }
 
@@ -224,11 +226,15 @@ fn replay_match(lines: &mut Lines, which: &str, seen: &mut Seen) {
             "X" => {
                 let side = if w[0].parse() == Ok(game.home.id) { &game.home } else { &game.away };
                 let three = &side.players[..3];
-                let batting = Team { players: three.to_vec(), keeper: None, captain: None, ..side.clone() };
-                let bowling = game.opponent_of(side).clone();
+                let bowling = game.opponent_of(side);
                 let last = bowling.players[bowling.players.len() - 1];
-                let mut innings = Innings::new(bowling, batting, MatchType::SUPER_OVER);
-                innings.set_runs_to_win(Some(num(w[1])).filter(|&target| target > 0));
+                let target = Some(num(w[1])).filter(|&target| target > 0);
+                let mut innings = Innings::new(bowling.clone(), side.clone(), MatchType::SUPER_OVER);
+                innings.set_runs_to_win(target);
+                // The scorebook has no limit on who bats, so the three who may are the side for the wickets in hand
+                let batting = Team { players: three.to_vec(), ..side.clone() };
+                let mut limited = Innings::new(bowling.clone(), batting, MatchType::SUPER_OVER);
+                limited.set_runs_to_win(target);
                 let mut single = BallResult::new(1, false, three[0], None, None, None);
                 single.non_striker = Some(three[1]);
                 let stopped = PartOver {
@@ -249,7 +255,7 @@ fn replay_match(lines: &mut Lines, which: &str, seen: &mut Seen) {
                     let minds = minds_of(&mut following, &cast, &game, &innings, current, &fresh);
                     hash_minds(&minds, &cast, &innings)
                 });
-                assert_eq!(captain::choose_approach(&innings, 0) as i32, num(w[2]), "approach of {}", at());
+                assert_eq!(captain::choose_approach(&limited, 0) as i32, num(w[2]), "approach of {}", at());
                 assert_eq!(hashes.join(" "), w[3..].join(" "), "minds of {}", at());
                 seen.super_overs += 1;
             }
