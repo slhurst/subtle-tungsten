@@ -384,6 +384,13 @@ public class Innings {
     }
 
     /**
+     * @return the side batting as it went in, before any concussion replacement
+     */
+    public Team getStartingTeam() {
+        return startingTeam;
+    }
+
+    /**
      * @return the side batting as it stands, with any concussion replacement made, even in an over stopped part way
      */
     public Team getBattingTeam() {

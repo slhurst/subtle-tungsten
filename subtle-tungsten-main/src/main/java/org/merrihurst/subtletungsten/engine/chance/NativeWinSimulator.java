@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.engine.chance;
 
 import org.merrihurst.career.model.Category;
+import org.merrihurst.subtletungsten.engine.NativeEnums;
 import org.merrihurst.subtletungsten.engine.NativeLibrary;
 import org.merrihurst.subtletungsten.engine.RainForecast;
 import org.merrihurst.subtletungsten.engine.Workload;
@@ -49,8 +50,11 @@ import java.util.Map;
  * match's own pitch, weather, ground and captains, its balls landing somewhere, and factors that make up the difference
  * on average. So its chances are near the Java's (within about three points) rather than equal to them.
  * <p>
- * The app's win chances come from it when {@code subtletungsten.native-library} is the library's path, apart from those
- * of the positions it has no rules for, which are still the Java's. {@code NativeWinChanceComparison} sets the two
+ * The positions that has no rules for are played out by the port's whole engine instead ({@code full/chances.rs}), ball
+ * for ball as {@link WinSimulator} plays them, so as many runs give the very same chances ({@code NativePositions}
+ * compares them). It takes longer, which is why it doesn't play them all.
+ * <p>
+ * The app's win chances come from it when {@code subtletungsten.native-library} is the library's path. {@code NativeWinChanceComparison} sets the two
  * against each other.
  */
 @Component
@@ -65,6 +69,11 @@ public final class NativeWinSimulator {
      * same.
      */
     static final int RUNS_FOR_EACH = 5;
+    /**
+     * As {@link #RUNS_FOR_EACH}, of the matches the port's whole engine plays, which takes from two to three times less
+     * time over one than the Java. So a chart takes no longer than the Java's, and has less luck in it.
+     */
+    static final int EXACT_RUNS_FOR_EACH = 2;
 
     private static final Logger LOG = LoggerFactory.getLogger(NativeWinSimulator.class);
     private static final int NOBODY = -1;
@@ -78,6 +87,7 @@ public final class NativeWinSimulator {
     private static final int BALLS_TO_LEARN_A_PATCH = 2;
 
     private final MethodHandle chances;
+    private final MethodHandle exactChances;
     private final int positionFields;
 
     /**
@@ -101,6 +111,10 @@ public final class NativeWinSimulator {
         chances = port.function("st_chances", FunctionDescriptor.of(ValueLayout.JAVA_LONG,
                 ValueLayout.ADDRESS, ValueLayout.JAVA_LONG, ValueLayout.ADDRESS, ValueLayout.JAVA_LONG,
                 ValueLayout.JAVA_LONG, ValueLayout.JAVA_LONG, ValueLayout.ADDRESS));
+        exactChances = port.function("st_exact_chances", FunctionDescriptor.of(ValueLayout.JAVA_LONG,
+                ValueLayout.ADDRESS, ValueLayout.JAVA_LONG, ValueLayout.ADDRESS, ValueLayout.JAVA_LONG,
+                ValueLayout.JAVA_LONG, ValueLayout.JAVA_LONG, ValueLayout.ADDRESS));
+        NativeEnums.check(port);
         try {
             positionFields = Math.toIntExact((long) port.function("st_position_fields",
                     FunctionDescriptor.of(ValueLayout.JAVA_LONG)).invokeExact());
@@ -112,7 +126,7 @@ public final class NativeWinSimulator {
     }
 
     /**
-     * @return whether the port can play a match on from where it stands. It can't when the match has something it has no
+     * @return whether the port's approximate playout can play a match on from where it stands. It can't when the match has something it has no
      * rules for: floodlights, a super over, somebody hurt, a side short of players, a review to be decided, or a second
      * innings that rain in the first has left a different length. Nor does it play the women's game, as its factors
      * have only been measured against the men's.
@@ -135,9 +149,10 @@ public final class NativeWinSimulator {
     }
 
     /**
-     * As {@link WinSimulator#chance}, which it leaves the positions the port can't play to.
+     * As {@link WinSimulator#chance}, which it leaves only what the port can't be given, or fails to play, to.
      *
-     * @param runs how many times the Java would play it out, which the port does {@value #RUNS_FOR_EACH} times over
+     * @param runs how many times the Java would play it out, which the port does {@value #RUNS_FOR_EACH} times over, or
+     *             {@value #EXACT_RUNS_FOR_EACH} with its whole engine
      */
     public Chance chance(Match match, int innings, int balls, int runs) {
         Match from = WinSimulator.at(match, innings, balls);
@@ -147,10 +162,18 @@ public final class NativeWinSimulator {
             boolean lost = match.opposingTeam().equals(result.winner());
             return new Chance(won ? 1 : 0, won || lost ? 0 : 1, lost ? 1 : 0);
         }
+        int threads = Math.max(1, Runtime.getRuntime().availableProcessors() - 1);
         if (plays(from)) {
             try {
-                return playOut(from, runs * RUNS_FOR_EACH,
-                        Math.max(1, Runtime.getRuntime().availableProcessors() - 1), null).chance();
+                return playOut(from, runs * RUNS_FOR_EACH, threads, null).chance();
+            } catch (RuntimeException e) {
+                LOG.warn("The native playout couldn't find the chances in match {}, so the whole engine will", match.id(),
+                        e);
+            }
+        }
+        if (NativePosition.crosses(from)) {
+            try {
+                return playOutExactly(from, runs * EXACT_RUNS_FOR_EACH, threads).chance();
             } catch (RuntimeException e) {
                 LOG.warn("The native engine couldn't find the chances in match {}, so the Java one will", match.id(), e);
             }
@@ -182,11 +205,38 @@ public final class NativeWinSimulator {
                     : arena.allocateFrom(ValueLayout.JAVA_DOUBLE, factors);
             long failed = (long) chances.invokeExact(fields, (long) count, tuned, from.id(), (long) runs,
                     (long) threads, tally);
-            if (failed != 0) {
-                throw new IllegalStateException("The native engine couldn't play match " + from.id() + " out");
-            }
-            long[] found = tally.toArray(ValueLayout.JAVA_LONG);
-            return new Tally(found[0], found[1], found[2], found[3], found[4], found[5]);
+            return tally(from, failed, tally);
+        } catch (RuntimeException | Error e) {
+            throw e;
+        } catch (Throwable e) {
+            throw new IllegalStateException("The native engine couldn't be called", e);
+        }
+    }
+
+    private static Tally tally(Match from, long failed, MemorySegment tally) {
+        if (failed != 0) {
+            throw new IllegalStateException("The native engine couldn't play match " + from.id() + " out");
+        }
+        long[] found = tally.toArray(ValueLayout.JAVA_LONG);
+        return new Tally(found[0], found[1], found[2], found[3], found[4], found[5]);
+    }
+
+    /**
+     * Has the port's whole engine play a match out, drawing what {@link WinSimulator} draws, so that as many runs give
+     * the very chances it gives.
+     *
+     * @param from a match that {@linkplain NativePosition#crosses crosses}, which isn't over
+     */
+    Tally playOutExactly(Match from, int runs, int threads) {
+        NativePosition position = NativePosition.of(from);
+        double[] players = position.players();
+        long[] row = position.row();
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment tally = arena.allocate(ValueLayout.JAVA_LONG, TALLY);
+            long failed = (long) exactChances.invokeExact(arena.allocateFrom(ValueLayout.JAVA_DOUBLE, players),
+                    (long) players.length, arena.allocateFrom(ValueLayout.JAVA_LONG, row), (long) row.length,
+                    (long) runs, (long) threads, tally);
+            return tally(from, failed, tally);
         } catch (RuntimeException | Error e) {
             throw e;
         } catch (Throwable e) {

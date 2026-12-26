@@ -42,17 +42,28 @@ pub struct Position {
     pub super_over: Option<[SuperOverSide; 2]>,
 }
 
-/// How many of the runs the home side won, how many nobody did and how many it lost.
+/// How many of the runs the home side won, how many nobody did and how many it lost, and the cricket in the finished
+/// matches, which tells two engines apart far sooner than their results do.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Tally {
     pub won: i64,
     pub level: i64,
     pub lost: i64,
+    pub runs: i64,
+    pub wickets: i64,
+    pub balls: i64,
 }
 
 impl Tally {
     fn and(self, other: Tally) -> Tally {
-        Tally { won: self.won + other.won, level: self.level + other.level, lost: self.lost + other.lost }
+        Tally {
+            won: self.won + other.won,
+            level: self.level + other.level,
+            lost: self.lost + other.lost,
+            runs: self.runs + other.runs,
+            wickets: self.wickets + other.wickets,
+            balls: self.balls + other.balls,
+        }
     }
 }
 
@@ -129,11 +140,17 @@ impl<'a> Start<'a> {
             run.bowl_over(workload, declaring);
         }
         let winner = run.game.result(&self.position.cast).and_then(|result| result.winner);
-        match winner {
+        let mut tally = match winner {
             None => Tally { level: 1, ..Tally::default() },
             Some(winner) if winner == run.game.home => Tally { won: 1, ..Tally::default() },
             Some(_) => Tally { lost: 1, ..Tally::default() },
+        };
+        for innings in &run.game.inningses {
+            tally.runs += innings.get_runs() as i64;
+            tally.wickets += innings.get_wickets() as i64;
+            tally.balls += innings.overs.iter().map(|over| over.balls.len() as i64).sum::<i64>();
         }
+        tally
     }
 }
 

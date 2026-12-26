@@ -715,9 +715,12 @@ them are the same. A fixture it can't play is played by the Java engine, with a 
 times it with `-Dsubtletungsten.native-library=` and the library's path, and its checksums are the Java engine's.
 
 The win chances are: `NativeWinSimulator` plays each position out five times as often as the Java would, in about a
-quarter of the time, and its chances are within about three points of the Java's. It leaves to the Java engine the
-positions it has no rules for: women's and day-night matches, super overs, sides with somebody hurt or missing, a review
-waiting to be decided, and a limited-overs first innings after which rain has left the second a different length.
+quarter of the time, and its chances are within about three points of the Java's. The positions that playout has no
+rules for are played out by the crate's whole engine (`src/full/chances.rs`), twice as often as the Java would: women's
+and day-night matches, matches of a set number of overs, super overs, sides with somebody hurt or missing, a review
+waiting to be decided, and a limited-overs first innings after which rain has left the second a different length. It
+draws what `WinSimulator` draws, so as many runs give exactly the Java's chances (`NativePositions`, in the main
+module's tests, compares and times them). Only a match with two players of one name is left to the Java engine.
 
 The crate's tests check it against innings the Java engine wrote to `tests/golden`, and `NativeEngineGoldensTest`
 fails when the Java engine no longer plays them (`NativeEngineTest` checks every ball of the scorebooks,

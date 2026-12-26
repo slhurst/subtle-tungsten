@@ -284,6 +284,9 @@ const VARIATIONS: [VariationKind; 6] = [
     VariationKind::Cutter,
 ];
 
+/// What stands for a match of a set number of overs, which follows, where a format's place would be.
+const SET_OVERS: u64 = 7;
+
 /// Reads a position as `NativePosition` writes one. It panics if the numbers aren't one.
 fn position(players: &[f64], row: &[i64]) -> Standing {
     let mut f = Fields { fields: players, next: 0 };
@@ -294,8 +297,11 @@ fn position(players: &[f64], row: &[i64]) -> Standing {
 
     let mut row = Unpack { row, next: 0, current: 0, left: 0, players: everybody };
     let id = row.long();
-    let formats: Vec<MatchType> = MatchType::ALL.into_iter().chain([MatchType::SUPER_OVER]).collect();
-    let match_type = one_of(&formats, row.take(3));
+    let match_type = match row.take(3) {
+        SET_OVERS => MatchType::limited_overs(row.int()),
+        6 => MatchType::SUPER_OVER,
+        place => one_of(&MatchType::ALL, place),
+    };
     let category = one_of(&[Category::Men, Category::Women], row.take(1));
     let day_night = row.flag();
     let radii_m = std::array::from_fn(|_| row.double());
@@ -328,10 +334,11 @@ fn position(players: &[f64], row: &[i64]) -> Standing {
 }
 
 /// Plays a match out `runs` times from where it stands, as `WinSimulator` would draw them, and puts in `tally` how many
-/// the home side (the Java's player team) won, how many nobody did and how many it lost.
+/// the home side (the Java's player team) won, how many nobody did, how many it lost, and the runs,
+/// wickets and balls of the finished matches.
 ///
 /// # Safety
-/// `players` must point at `player_fields` doubles, `row` at `length` longs and `tally` at room for 3.
+/// `players` must point at `player_fields` doubles, `row` at `length` longs and `tally` at room for 6.
 #[no_mangle]
 pub unsafe extern "C" fn st_exact_chances(
     players: *const f64,
@@ -347,10 +354,10 @@ pub unsafe extern "C" fn st_exact_chances(
     }
     let players = std::slice::from_raw_parts(players, player_fields);
     let row = std::slice::from_raw_parts(row, length);
-    let tally = std::slice::from_raw_parts_mut(tally, 3);
+    let tally = std::slice::from_raw_parts_mut(tally, 6);
     catch_unwind(AssertUnwindSafe(|| {
         let found = chances(&position(players, row), runs, threads);
-        tally.copy_from_slice(&[found.won, found.level, found.lost]);
+        tally.copy_from_slice(&[found.won, found.level, found.lost, found.runs, found.wickets, found.balls]);
         0
     }))
     .unwrap_or(FAILED)

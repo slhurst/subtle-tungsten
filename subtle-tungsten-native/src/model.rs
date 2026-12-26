@@ -29,6 +29,9 @@ pub struct MatchType {
 /// The overs a Test ball lasts before another may be taken.
 pub const OVERS_PER_TEST_BALL: i32 = 80;
 
+/// The longest match of a set number of overs that's played as a T20.
+const LONGEST_TWENTY20: i32 = 25;
+
 const fn multi_day(name: &'static str, days: i32, overs_per_day: i32, follow_on_lead: i32) -> MatchType {
     MatchType {
         name,
@@ -79,6 +82,20 @@ impl MatchType {
     pub const ALL: [MatchType; 6] =
         [Self::TEST, Self::FOUR_DAY, Self::FIFTY_OVER, Self::TWENTY_OVER, Self::T10, Self::HUNDRED];
 
+    /// `limitedOvers`: an innings a side of any number of overs from 5 to 50, by the format it's nearest to.
+    pub fn limited_overs(overs: i32) -> MatchType {
+        assert!((5..=50).contains(&overs), "a match of {overs} overs");
+        if overs == Self::TWENTY_OVER.max_overs {
+            return Self::TWENTY_OVER;
+        }
+        if overs == Self::FIFTY_OVER.max_overs {
+            return Self::FIFTY_OVER;
+        }
+        let like = if overs <= LONGEST_TWENTY20 { Self::TWENTY_OVER } else { Self::FIFTY_OVER };
+        let powerplay = overs * like.powerplay_overs / like.max_overs;
+        limited("OVERS", like.tempo, overs, 6, powerplay, like.fewest_overs.min(overs))
+    }
+
     pub fn named(name: &str) -> Option<MatchType> {
         Self::ALL.into_iter().find(|t| t.name.eq_ignore_ascii_case(name))
     }
@@ -116,6 +133,8 @@ impl MatchType {
     pub fn reviews_per_innings(&self) -> i32 {
         if self.is_multi_day() {
             3
+        } else if *self == Self::SUPER_OVER {
+            1
         } else {
             2
         }

@@ -60,7 +60,7 @@ import java.util.stream.Stream;
  * it with the library, the first seed and how many to play, for more than the tests do, or with the library, {@code golden}
  * and a directory to write the port's goldens ({@code tests/golden/full}), which are this engine's own matches.
  */
-final class NativeFixtures {
+public final class NativeFixtures {
 
     private static final PlayerRole[] SQUAD = {PlayerRole.BATTER, PlayerRole.BATTER, PlayerRole.BATTER,
             PlayerRole.BATTER, PlayerRole.WICKETKEEPER, PlayerRole.ALL_ROUNDER, PlayerRole.SPINNER,
@@ -114,7 +114,7 @@ final class NativeFixtures {
         }
     }
 
-    static FixtureSetup setup(int seed) {
+    public static FixtureSetup setup(int seed) {
         SplittableRandom random = new SplittableRandom(seed * 7919L);
         PlayerGenerator players = new PlayerGenerator(CricketAthletes.INSTANCE);
         CompetitionFormat format = CricketFormats.ALL.get(seed % CricketFormats.ALL.size());

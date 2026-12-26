@@ -1,16 +1,15 @@
 package org.merrihurst.subtletungsten.league.cricket;
 
 import com.google.common.collect.ImmutableList;
-import org.merrihurst.career.model.Difficulty;
 import org.merrihurst.career.world.ClubIds;
+import org.merrihurst.subtletungsten.engine.NativeCast;
+import org.merrihurst.subtletungsten.engine.NativeEnums;
 import org.merrihurst.subtletungsten.engine.NativeLibrary;
-import org.merrihurst.subtletungsten.engine.TimeOfYear;
 import org.merrihurst.subtletungsten.engine.ball.NativeRow;
 import org.merrihurst.subtletungsten.model.Appeal;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Extra;
 import org.merrihurst.subtletungsten.model.Fumble;
-import org.merrihurst.subtletungsten.model.HeadToHead;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchFitness;
 import org.merrihurst.subtletungsten.model.MatchType;
@@ -44,8 +43,6 @@ import org.merrihurst.subtletungsten.model.pitch.Roller;
 import org.merrihurst.subtletungsten.model.pitch.Trajectory;
 import org.merrihurst.subtletungsten.model.pitch.Variation;
 import org.merrihurst.subtletungsten.model.players.BattingAggression;
-import org.merrihurst.subtletungsten.model.players.BattingPreference;
-import org.merrihurst.subtletungsten.model.players.FieldingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
@@ -63,10 +60,8 @@ import java.lang.foreign.FunctionDescriptor;
 import java.lang.foreign.MemorySegment;
 import java.lang.foreign.ValueLayout;
 import java.lang.invoke.MethodHandle;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -113,27 +108,11 @@ public final class NativeFixtureSimulator {
     private static final Fumble.Kind[] FUMBLES = Fumble.Kind.values();
     private static final RareCall[] RARE_CALLS = RareCall.values();
 
-    /** Every enum that crosses by its ordinal, by what the port calls it. */
-    private static final Map<String, Enum<?>[]> ENUMS = Map.ofEntries(Map.entry("PitchType", PITCH_TYPES),
-            Map.entry("TimeOfYear", TimeOfYear.values()), Map.entry("Difficulty", Difficulty.values()),
-            Map.entry("Sky", SKIES), Map.entry("Cause", CAUSES), Map.entry("End", ENDS),
-            Map.entry("InningsStatus", STATUSES), Map.entry("BattingAggression", AGGRESSIONS),
-            Map.entry("Roller", ROLLERS), Map.entry("Position", POSITIONS), Map.entry("FieldPreset", PRESETS),
-            Map.entry("WicketType", WICKETS), Map.entry("Extra", EXTRAS), Map.entry("Appeal.Status", APPEALS),
-            Map.entry("Angle", ANGLES), Map.entry("Bounce", BOUNCES), Map.entry("Variation.Kind", VARIATIONS),
-            Map.entry("ShotKind", SHOTS), Map.entry("Injury", INJURIES), Map.entry("Fumble.Kind", FUMBLES),
-            Map.entry("RareCall", RARE_CALLS));
-
     private static final Logger LOG = LoggerFactory.getLogger(NativeFixtureSimulator.class);
     private static final long FAILED = -1;
     private static final int NONE = -1;
-    /**
-     * At least how many numbers a setup is without its players, a player without their name, and a bowler's record
-     * against a batter.
-     */
+    /** At least how many numbers a setup is without its players and their history. */
     private static final int SETUP_FIELDS = 64;
-    private static final int PLAYER_FIELDS = 48;
-    private static final int HISTORY_FIELDS = 4;
 
     private final MethodHandle start;
     private final MethodHandle play;
@@ -152,42 +131,7 @@ public final class NativeFixtureSimulator {
         play = port.function("st_fixture_play",
                 FunctionDescriptor.of(ValueLayout.JAVA_LONG, ValueLayout.ADDRESS, ValueLayout.ADDRESS));
         free = port.function("st_fixture_free", FunctionDescriptor.ofVoid(ValueLayout.ADDRESS));
-        checkEnums(enumsOf(port));
-    }
-
-    private static String enumsOf(NativeLibrary port) {
-        MethodHandle enums = port.function("st_fixture_enums",
-                FunctionDescriptor.of(ValueLayout.ADDRESS, ValueLayout.ADDRESS));
-        try (Arena arena = Arena.ofConfined()) {
-            MemorySegment length = arena.allocate(ValueLayout.JAVA_LONG);
-            MemorySegment text = (MemorySegment) enums.invokeExact(length);
-            if (MemorySegment.NULL.equals(text)) {
-                throw new IllegalStateException("The native library doesn't know its own enums");
-            }
-            return new String(text.reinterpret(length.get(ValueLayout.JAVA_LONG, 0)).toArray(ValueLayout.JAVA_BYTE),
-                    StandardCharsets.UTF_8);
-        } catch (RuntimeException | Error e) {
-            throw e;
-        } catch (Throwable e) {
-            throw new IllegalStateException("The native library couldn't be called", e);
-        }
-    }
-
-    /**
-     * Checks that an ordinal means the same on both sides, as a value added to an enum, or moved in it, would otherwise
-     * be read as another.
-     *
-     * @param port a line for each enum the port has, its name and then its values' in order
-     */
-    static void checkEnums(String port) {
-        Map<String, List<String>> theirs = port.lines().map(line -> List.of(line.split(" ")))
-                .collect(Collectors.toMap(List::getFirst, words -> words.subList(1, words.size())));
-        Map<String, List<String>> ours = new HashMap<>();
-        ENUMS.forEach((name, values) -> ours.put(name, Arrays.stream(values).map(Enum::name).toList()));
-        if (!theirs.equals(ours)) {
-            throw new IllegalStateException("The native library's enums are " + theirs + " and this engine's " + ours
-                    + ": build it again from this branch");
-        }
+        NativeEnums.check(port);
     }
 
     /**
@@ -312,13 +256,10 @@ public final class NativeFixtureSimulator {
         }
 
         /**
-         * @return at least as many numbers as the setup takes, counting a name's as its UTF-16 units, which is how it's
-         * written
+         * @return at least as many numbers as the setup takes
          */
         private int mostFields() {
-            long names = cast.stream().mapToLong(player -> player.name().length()).sum();
-            long history = setup.history().byBatter().values().stream().mapToLong(Map::size).sum();
-            return Math.toIntExact(SETUP_FIELDS + (long) PLAYER_FIELDS * cast.size() + names + HISTORY_FIELDS * history);
+            return SETUP_FIELDS + NativeCast.mostFields(cast, setup.history());
         }
 
         private void write(NativeRow row, List<List<Player>> reserves) {
@@ -357,9 +298,9 @@ public final class NativeFixtureSimulator {
                     .flatMap(List::stream)
                     .forEach(player -> overRisk.putIfAbsent(player.name(), setup.injuries().overRisk(player)));
             for (Player player : cast) {
-                write(row, carrying.getOrDefault(player, player), overRisk.get(player.name()), fitness);
+                NativeCast.write(row, carrying.getOrDefault(player, player), overRisk.get(player.name()), fitness);
             }
-            write(row, setup.history());
+            NativeCast.write(row, cast, setup.history());
         }
 
         private void write(NativeRow row, FixtureSide side, Team team, List<Player> reserves) {
@@ -369,58 +310,6 @@ public final class NativeFixtureSimulator {
             row.put(team.players().indexOf(team.captain()));
             row.put(team.players().size());
             row.put(reserves.size());
-        }
-
-        private void write(NativeRow row, Player player, double overRisk, MatchFitness fitness) {
-            String name = player.name();
-            row.put(player.battingAttributes());
-            row.put(player.bowlingAttributes());
-            row.put(player.bowlingAttributes().variation());
-            FieldingAttributes fielding = player.fielding();
-            row.put(fielding.fielding());
-            row.put(fielding.keeping());
-            row.put(fielding.speed());
-            row.put(fielding.closeCatching());
-            row.put(fielding.throwing());
-            row.put(player.form());
-            row.put(player.wicketkeeper());
-            BattingPreference preference = player.preference();
-            row.put(preference.none() ? NONE : switch (preference.role()) {
-                case OPENER -> 0;
-                case TOP_ORDER -> 1;
-                case MIDDLE_ORDER -> 2;
-                case LOWER_ORDER -> 3;
-            });
-            row.put(preference.strength());
-            row.put(player.captaincy().management());
-            row.put(player.captaincy().tactics());
-            row.put(fitness.carried().getOrDefault(name, 0.0));
-            row.put(overRisk);
-            row.put(fitness.nerves().getOrDefault(name, 0.0));
-            row.put(fitness.confidence().getOrDefault(name, 0.0));
-            row.put(name.length());
-            name.chars().forEach(row::put);
-        }
-
-        /**
-         * Who of those here has got whom of them out. Nobody else's record is asked for.
-         */
-        private void write(NativeRow row, HeadToHead history) {
-            Map<String, Integer> places = new HashMap<>();
-            cast.forEach(player -> places.put(player.name(), places.size()));
-            List<Runnable> known = new ArrayList<>();
-            history.byBatter().forEach((batter, bowlers) -> bowlers.forEach((bowler, dismissals) -> {
-                if (places.containsKey(batter) && places.containsKey(bowler)) {
-                    known.add(() -> {
-                        row.put(places.get(batter));
-                        row.put(places.get(bowler));
-                        row.put(dismissals.times());
-                        row.put(dismissals.atStumps());
-                    });
-                }
-            }));
-            row.put(known.size());
-            known.forEach(Runnable::run);
         }
     }
 
