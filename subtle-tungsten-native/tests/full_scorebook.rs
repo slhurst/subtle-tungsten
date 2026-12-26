@@ -52,7 +52,7 @@ fn limited_overs_fixtures_are_scored_as_the_java_scores_them() {
 
 /// `Math.expm1` isn't Rust's to the last place, so the resources it gives are compared to within a rounding of one.
 #[test]
-fn rain_and_light_follow_the_java_tables() {
+fn rain_light_and_slow_sides_follow_the_java_tables() {
     let close = |actual: f64, expected: &str| {
         let expected = f64::from_bits(u64::from_str_radix(expected, 16).unwrap());
         assert!((actual - expected).abs() <= 1e-12 * expected.abs(), "{actual} isn't {expected}");
@@ -94,11 +94,15 @@ fn rain_and_light_follow_the_java_tables() {
                 assert_eq!(DayNight::light_at(number(1), number(2)) as i32, number(3), "{line}");
                 assert_eq!(DayNight::overs_left_under_lights(number(1), number(2)), number(4), "{line}");
             }
+            "in" => {
+                let positions = words[1].split(',').map(|p| Position::ALL[num(p) as usize]).collect::<Vec<_>>();
+                assert_eq!(places(&OverRate::brought_in(&Field::of(&positions))), words[2], "{line}");
+            }
             other => panic!("{other}"),
         }
         lines += 1;
     }
-    assert!(lines > 700);
+    assert!(lines > 1000);
 }
 
 #[test]
@@ -167,13 +171,12 @@ fn replay_match(lines: &mut Lines, which: &str) {
             "F" => {
                 let mut part = PartOver::start(player(words[0]).unwrap(), None, None);
                 part.balls = parse_balls(&words[4..]);
-                let positions = words[1].split(',').map(|p| POSITIONS[num(p) as usize]).collect();
-                let preset = (words[2] != "-").then(|| PRESETS[num(words[2]) as usize]);
+                let positions = words[1].split(',').map(|p| Position::ALL[num(p) as usize]).collect();
+                let preset = (words[2] != "-").then(|| FieldPreset::ALL[num(words[2]) as usize]);
                 let setting = FieldSetting { field: Field { positions }, preset, adjusted: words[3] == "1" };
                 latest(&mut game).set_field(setting.clone(), Some(&part));
                 let innings = game.get_latest_innings().unwrap();
-                let set = innings.field_for(&part, &cast, |_, _, _| panic!("a field is set"));
-                assert_eq!(*set, setting.field, "{}", at());
+                assert_eq!(*innings.field_for(&part, &cast), setting.field, "{}", at());
             }
             "O" => {
                 balls = parse_balls(&words[3..]);
@@ -287,6 +290,8 @@ fn describe_innings(innings: &Innings, cast: &Cast) -> Vec<(&'static str, String
     let faced: Vec<String> = batting.players.iter().map(|p| innings.balls_faced(*p, part).to_string()).collect();
     let bowled_out: Vec<PlayerId> =
         innings.bowling_team.players.iter().copied().filter(|p| innings.has_bowled_out_allowance(*p)).collect();
+    // Whoever bats last bowls it, as only a bowler's style makes a difference
+    let opening = PartOver::start(innings.bowling_team.players[innings.bowling_team.players.len() - 1], None, None);
     let status = match innings.status {
         InningsStatus::New => 0,
         InningsStatus::InProgress => 1,
@@ -341,6 +346,7 @@ fn describe_innings(innings: &Innings, cast: &Cast) -> Vec<(&'static str, String
         ("rollings", innings.get_rollings().len().to_string()),
         ("penalties", format!("{}{}", innings.opening_penalties, b(innings.fielders_yet_to_bat))),
         ("fields", format!("{}/{}/{}", innings.field_changes.len(), place(innings.get_field()), place(field_at_half))),
+        ("standing", places(&innings.field_for(&opening, cast))),
         ("behind", b(OverRate::behind(innings, cast)).to_string()),
         ("short", OverRate::overs_short(&innings.overs, cast).to_string()),
         (
@@ -445,6 +451,10 @@ fn tallies(balls: &[BallResult]) -> String {
         or(free),
         or(out)
     )
+}
+
+fn places(field: &Field) -> String {
+    field.positions.iter().map(|p| (*p as i32).to_string()).collect::<Vec<_>>().join(",")
 }
 
 fn weather(weather: Weather) -> String {
@@ -655,48 +665,3 @@ fn parse_match(lines: &mut Lines) -> (Match, Cast) {
     };
     (game.with_day_night(number(9) == 1), cast)
 }
-
-const POSITIONS: [Position; 30] = [
-    Position::FirstSlip,
-    Position::SecondSlip,
-    Position::ThirdSlip,
-    Position::FourthSlip,
-    Position::Gully,
-    Position::LegSlip,
-    Position::LegGully,
-    Position::ShortLeg,
-    Position::SillyPoint,
-    Position::SillyMidOff,
-    Position::SillyMidOn,
-    Position::Point,
-    Position::CoverPoint,
-    Position::Cover,
-    Position::ExtraCover,
-    Position::MidOff,
-    Position::MidOn,
-    Position::Midwicket,
-    Position::SquareLeg,
-    Position::ShortFineLeg,
-    Position::ShortThirdMan,
-    Position::LongLeg,
-    Position::DeepThirdMan,
-    Position::DeepPoint,
-    Position::DeepCover,
-    Position::LongOff,
-    Position::LongOn,
-    Position::CowCorner,
-    Position::DeepMidwicket,
-    Position::DeepSquareLeg,
-];
-
-const PRESETS: [FieldPreset; 9] = [
-    FieldPreset::Attacking,
-    FieldPreset::Standard,
-    FieldPreset::Defensive,
-    FieldPreset::ShortBallTrap,
-    FieldPreset::SpinAttacking,
-    FieldPreset::SpinDefensive,
-    FieldPreset::Powerplay,
-    FieldPreset::Death,
-    FieldPreset::SaveTheSingle,
-];

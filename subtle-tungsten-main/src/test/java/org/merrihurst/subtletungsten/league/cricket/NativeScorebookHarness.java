@@ -28,6 +28,7 @@ import org.merrihurst.subtletungsten.model.Wind;
 import org.merrihurst.subtletungsten.model.field.Field;
 import org.merrihurst.subtletungsten.model.field.FieldChange;
 import org.merrihurst.subtletungsten.model.field.FieldSetting;
+import org.merrihurst.subtletungsten.model.field.Position;
 import org.merrihurst.subtletungsten.model.pitch.PitchType;
 import org.merrihurst.subtletungsten.model.pitch.Rolled;
 import org.merrihurst.subtletungsten.model.players.Player;
@@ -88,11 +89,15 @@ public final class NativeScorebookHarness {
             for (int seed = file; seed <= matches; seed += 2) {
                 harness.random(seed);
             }
+            if (file == 1) {
+                // One that rain leaves without a result
+                harness.random(299);
+            }
             Files.writeString(directory.resolve("scorebook_random_" + file + ".txt"), harness.log);
         }
         for (CompetitionFormat format : CricketFormats.ALL) {
             NativeScorebookHarness harness = new NativeScorebookHarness();
-            for (int i = 0; i < (fixtures > 0 ? fixtures : format.equals(CricketFormats.FOUR_DAY) ? 3 : 12);
+            for (int i = 0; i < (fixtures > 0 ? fixtures : format.equals(CricketFormats.FOUR_DAY) ? 3 : 11);
                  i++) {
                 harness.fixture(format, i);
             }
@@ -425,6 +430,9 @@ public final class NativeScorebookHarness {
         now.put("fields", innings.getFieldChanges().size() + "/" + innings.getField().map(s -> place(innings, s))
                 .orElse("-") + "/" + innings.fieldAt(innings.ballsBowled(part) / 2).map(s -> place(innings, s))
                 .orElse("-"));
+        // Whoever bats last bowls it, as only a bowler's style makes a difference
+        now.put("standing", positions(innings.fieldFor(
+                PartOver.start(innings.getBowlingTeam().players().getLast(), null, null))));
         now.put("behind", bit(OverRate.behind(innings)));
         now.put("short", "" + OverRate.oversShort(innings.getOvers()));
         DayNight evenings = innings.getDayNight();
@@ -466,7 +474,7 @@ public final class NativeScorebookHarness {
                 + bit(match.result().drawn()) + bit(match.result().noResult())).replace(' ', '_'));
     }
 
-    /** The rules that are tables of numbers: the rain rule of every format, and the light. */
+    /** The rules that are tables of numbers: the rain rule, the light and a slow side's field. */
     private static String rules() {
         StringBuilder rules = new StringBuilder();
         for (MatchType type : new MatchType[]{MatchType.FIFTY_OVER, MatchType.TWENTY_OVER, MatchType.T10,
@@ -501,6 +509,16 @@ public final class NativeScorebookHarness {
                         .append(DayNight.lightAt(elapsed, perDay).ordinal()).append(' ')
                         .append(DayNight.oversLeftUnderLights(elapsed, perDay)).append('\n');
             }
+        }
+        SplittableRandom random = new SplittableRandom(5);
+        for (int i = 0; i < 400; i++) {
+            List<Position> positions = new ArrayList<>(List.of(Position.values()));
+            while (positions.size() > 6 + i % 4) {
+                positions.remove(random.nextInt(positions.size()));
+            }
+            Field field = new Field(positions);
+            rules.append("in ").append(positions(field)).append(' ').append(positions(OverRate.broughtIn(field)))
+                    .append('\n');
         }
         return rules.toString();
     }

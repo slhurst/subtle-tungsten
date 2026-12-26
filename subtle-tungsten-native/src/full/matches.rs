@@ -6,6 +6,7 @@
 
 use std::borrow::Cow;
 
+use super::fields::{is_legal, Depth};
 use super::scorebook::{Innings, InningsStatus, PlayerSet};
 use super::types::*;
 use crate::model::{Sky, Style};
@@ -985,7 +986,7 @@ impl RainRule {
     }
 }
 
-/// `OverRate`, but for `broughtIn`, which is the field's.
+/// `OverRate`.
 pub struct OverRate;
 
 impl OverRate {
@@ -1054,5 +1055,32 @@ impl OverRate {
         }
         let due = minutes / 60.0 * Self::CHAMPIONSHIP_OVERS_AN_HOUR as f64;
         ((due - overs as f64).floor() as i32).max(0)
+    }
+
+    /// `broughtIn`: the field with its nearest fielder brought in from the deep to the ring, or as it is if there's
+    /// nobody out there.
+    pub fn brought_in(field: &Field) -> Field {
+        let mut best = None;
+        let mut nearest = i32::MAX;
+        for &deep in field.positions.iter().filter(|p| p.is_outside_circle()) {
+            for ring in Position::ALL {
+                if ring.depth() != Depth::Ring || field.has(ring) {
+                    continue;
+                }
+                let alike = ring.is_leg_side() == deep.is_leg_side()
+                    && ring.is_behind_square_on_leg_side() == deep.is_behind_square_on_leg_side();
+                // Any move to the same side and of square beats any other, however far
+                let apart = (ring.angle() - deep.angle()).abs();
+                let distance = apart.min(360 - apart) + if alike { 0 } else { 1000 };
+                if distance < nearest {
+                    let moved = field.moved(deep, ring);
+                    if is_legal(&moved, &MatchType::TWENTY_OVER, Phase::None, false) {
+                        best = Some(moved);
+                        nearest = distance;
+                    }
+                }
+            }
+        }
+        best.unwrap_or_else(|| field.clone())
     }
 }

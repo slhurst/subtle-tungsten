@@ -8,7 +8,6 @@ use std::borrow::Cow;
 
 use super::matches::{DayNight, Match};
 use super::types::*;
-use crate::model::Style;
 
 /// A set of the match's players, which is copied rather than allocated as these are asked for before every over.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -988,17 +987,16 @@ impl Innings {
     }
 
     /// Where the fielders stand for `current`'s next ball: the field set, or else the standard one.
-    ///
-    /// `standard` is `FieldPreset.STANDARD.field(phase, style).thinnedTo(fielders)`.
-    pub fn field_for(
-        &self,
-        current: &PartOver,
-        cast: &Cast,
-        standard: impl FnOnce(Phase, Style, usize) -> Field,
-    ) -> Cow<'_, Field> {
-        match self.field_at(self.balls_bowled(Some(current))) {
-            Some(setting) => Cow::Borrowed(&setting.field),
-            None => Cow::Owned(standard(self.phase(), cast[current.bowler].style(), self.bowling_team.fielders())),
+    pub fn field_for(&self, current: &PartOver, cast: &Cast) -> Cow<'_, Field> {
+        if let Some(setting) = self.field_at(self.balls_bowled(Some(current))) {
+            return Cow::Borrowed(&setting.field);
+        }
+        let standard = FieldPreset::Standard.field(self.phase(), cast[current.bowler].style());
+        let fielders = self.bowling_team.fielders();
+        if fielders < Field::SIZE {
+            Cow::Owned(standard.thinned_to(fielders))
+        } else {
+            Cow::Borrowed(standard)
         }
     }
 
