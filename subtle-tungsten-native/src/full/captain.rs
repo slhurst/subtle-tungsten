@@ -2,11 +2,11 @@
 //! `RollerChooser`, `ReviewRule`, `SituationalBattingApproachChooser`, `BattingOrderCaptain`, `ConcussionReplacement`
 //! and `UnderLights`.
 //!
-//! What the user alone does is left out, as are the reasons the rules give. The field a captain sets isn't here yet, as
-//! it goes by `fields`' `FieldChooser`, which goes by this module's `workload::MatchStage`.
+//! What the user alone does is left out, as are the reasons the rules give.
 
 use super::climate::RainForecast;
 use super::delivery::compensated_sum;
+use super::fields;
 use super::matches::{DayNight, Match};
 use super::minds::{self, Call, Juncture, Led};
 use super::scorebook::Innings;
@@ -112,6 +112,18 @@ impl RulebookCaptain {
         for &batter in &side.players {
             innings.set_aggression(batter, told);
         }
+    }
+
+    /// `setField`.
+    pub fn set_field(&mut self, cast: &Cast, innings: &mut Innings, current: &PartOver, stage: &MatchStage) {
+        let side = Led::from(&innings.bowling_team);
+        let field = if self.misses_in(cast, side, Call::Field, innings, Some(current)) {
+            fields::standard_field(cast, innings, current, stage)
+        } else {
+            let age = self.take_new_ball(cast, innings).age;
+            fields::choose_field(cast, innings, current, stage, age)
+        };
+        innings.set_field(field, Some(current));
     }
 
     /// `nextBatter`: who comes in for the over a wicket has stopped, with somebody still to bat.

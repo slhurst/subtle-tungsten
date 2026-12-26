@@ -98,7 +98,7 @@ pub fn farming(
 const NERVOUS_BOWLING: f64 = 10.0;
 
 /// `PlayerMind`, less the pressure, which is `MatchMinds`'s, and whom they've got out before, which is the match's
-/// history. The choices the Java puts on it are functions of the modules that make them, given these.
+/// history. The choices the Java puts on it are made by `bowling`, `strokes` and `fields`, which `over` gives these.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct PlayerMind {
     pub player: PlayerId,
@@ -319,6 +319,7 @@ impl Following {
         nerves: &[f64],
         confidence: &[f64],
     ) -> MatchMinds {
+        debug_assert!(cast.players.len() <= u8::MAX as usize, "a player's id is a byte");
         self.catch_up(cast, innings, workload);
         self.bowlers_tiredness.catch_up(cast, workload, &innings.bowling_team.players, &innings.overs);
         let overs = innings.overs.len() as i32;
