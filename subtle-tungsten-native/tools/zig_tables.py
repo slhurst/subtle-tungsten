@@ -3,11 +3,12 @@
 
 The method is that of create_layers.py in Christopher D McFarland's fast_prng (https://github.com/cd-mcfarland/fast_prng,
 MIT licence, see ../LICENSE-fast_prng), worked here in decimal arithmetic to 80 digits rather than in long doubles, so
-that each value is the nearest double or integer to the exact one. Nothing is read but the mathematics: run it again
-with no arguments and it writes the same file.
+that each value is the nearest double or integer to the exact one, but for the few in JAVAS_ROUNDING. Nothing is read but
+the mathematics: run it again with no arguments and it writes the same file.
 
     python3 tools/zig_tables.py
 """
+import math
 from decimal import Decimal as D, getcontext, ROUND_CEILING, ROUND_FLOOR
 from pathlib import Path
 
@@ -17,6 +18,11 @@ MAX_INT = D(2**63 - 1)
 MAX_UINT = D(2**64 - 1)
 TOLERANCE = D(10) ** -70
 PI = D("3.14159265358979323846264338327950288419716939937510582097494459230781640628620899862803482534211706798")
+
+# Java's tables were worked out less exactly than these, and four of their doubles are the next one down (-1) or up (1)
+# from the nearest. Only a normal's far tail comes to them, about one draw in twenty million, but it then draws a number
+# that is out in its last place. Its thresholds differ too, by so little (one part in 10^13) that no draw will tell.
+JAVAS_ROUNDING = {"EXP_X": {184: -1, 250: -1, 251: -1}, "EXP_Y": {239: 1}}
 
 
 def erf(x):
@@ -147,6 +153,8 @@ def normal():
 
 def floats(name, values):
     scaled = [float(v / MAX_INT) for v in values]
+    for place, step in JAVAS_ROUNDING.get(name, {}).items():
+        scaled[place] = math.nextafter(scaled[place], math.inf * step)
     rows = [", ".join(f"{v!r}" for v in scaled[i:i + 4]) for i in range(0, len(scaled), 4)]
     return f"pub static {name}: [f64; {len(scaled)}] = [\n    " + ",\n    ".join(rows) + ",\n];\n"
 
