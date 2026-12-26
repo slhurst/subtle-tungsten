@@ -277,7 +277,11 @@ impl Seen {
         }
     }
 
-    fn role_fit(&self, cast: &Cast, player: PlayerId) -> f64 {
+    fn role_fit(&self, cast: &Cast, match_type: &MatchType, player: PlayerId) -> f64 {
+        // Nobody has a place of their own in a super over
+        if *match_type == MatchType::SUPER_OVER {
+            return 0.0;
+        }
         let Some(preference) = cast[player].ratings.preference else { return 0.0 };
         let place = self.order[player.0 as usize];
         preference.rating_points(if place == 0 { self.came_in + 1 } else { place })
@@ -383,7 +387,7 @@ impl Following {
                 confidence: by_player(confidence, p),
                 lift: lift(cast, &batting_team, p),
                 batter_state: seen.batters[p.0 as usize],
-                role_fit: seen.role_fit(cast, p),
+                role_fit: seen.role_fit(cast, &innings.match_type, p),
                 bowled_lately: RecentBalls::NONE,
             };
         }

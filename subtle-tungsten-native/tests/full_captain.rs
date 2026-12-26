@@ -50,6 +50,7 @@ fn four_day_fixtures_are_captained_as_the_java_captains_them() {
     let mut seen = Seen::default();
     replay("captain_four_day_1.txt", &mut seen);
     replay("captain_four_day_2.txt", &mut seen);
+    assert!(seen.innings > 0 && seen.forfeited > 0, "{seen:?}");
     assert!(seen.declared > 0 && seen.new_balls > 0 && seen.follow_ons > 0 && seen.rolled > 0, "{seen:?}");
     assert!(seen.ball_changes > 0 && seen.next_batters > 0 && seen.critical > 0, "{seen:?}");
 }
@@ -59,7 +60,7 @@ fn limited_overs_fixtures_are_captained_as_the_java_captains_them() {
     let mut seen = Seen::default();
     replay("captain_one_day.txt", &mut seen);
     replay("captain_t20.txt", &mut seen);
-    assert!(seen.next_batters > 0 && seen.critical > 0, "{seen:?}");
+    assert!(seen.super_overs > 0 && seen.innings > 0 && seen.next_batters > 0 && seen.critical > 0, "{seen:?}");
 }
 
 #[test]
@@ -113,6 +114,30 @@ fn made_up_situations_are_judged_as_the_java_judges_them() {
                 let said = format!("{}{}", bit(captain::reviews(n(1), n(2), false)), bit(captain::reviews(n(1), n(2), true)));
                 assert_eq!(said, w[3], "{line}");
             }
+            "ball" => {
+                let cast = Cast { players: vec![flat_player()] };
+                let mut overs = Vec::new();
+                let mut following = captain::NewBallFollowing::default();
+                let mut ages = Vec::new();
+                for (n, wicket) in w[1].chars().enumerate() {
+                    let kind = match wicket {
+                        'w' => Some(WicketType::Bowled),
+                        'r' => Some(WicketType::RunOut),
+                        _ => None,
+                    };
+                    overs.push(Over {
+                        bowler: PlayerId(0),
+                        balls: vec![BallResult::new(0, kind.is_some(), PlayerId(0), kind, None, None)],
+                        next_striker: None,
+                        next_non_striker: None,
+                    });
+                    let age = following.by_the_rule(&cast, &MatchType::FOUR_DAY, &overs).age;
+                    if n >= 78 {
+                        ages.push(age.to_string());
+                    }
+                }
+                assert_eq!(ages.join(","), w[2], "{line}");
+            }
             other => panic!("{other}"),
         }
         lines += 1;
@@ -120,9 +145,28 @@ fn made_up_situations_are_judged_as_the_java_judges_them() {
     assert!(lines > 3000);
 }
 
+fn flat_player() -> Player {
+    Player {
+        ratings: model::Player {
+            name: "Batter".to_string(),
+            batting: Batting::flat(50, Hand::Right),
+            bowling: Bowling::flat(50, Hand::Right, Style::Medium),
+            keeper: false,
+            fielding: Fielding::AVERAGE,
+            preference: None,
+        },
+        form: 0,
+        captaincy: CaptaincyRatings::AVERAGE,
+        variation: 50,
+    }
+}
+
 /// How often the rarer things came up, so that a golden without them can't pass for one that checks them.
 #[derive(Debug, Default)]
 struct Seen {
+    super_overs: i32,
+    innings: i32,
+    forfeited: i32,
     declared: i32,
     new_balls: i32,
     ball_changes: i32,
@@ -160,7 +204,6 @@ fn replay_match(lines: &mut Lines, which: &str, seen: &mut Seen) {
     let mut declaring = None;
     let mut tally = PartnershipTally::default();
     let mut over: Option<Over> = None;
-    let mut elevens = 0;
     for (step, line) in lines.enumerate() {
         let at = || format!("{which}, step {step}: {line}");
         let (kind, rest) = line.split_once(' ').unwrap_or((line, ""));
@@ -177,6 +220,47 @@ fn replay_match(lines: &mut Lines, which: &str, seen: &mut Seen) {
                         .collect();
                     assert_eq!(on.join(","), w[1 + i], "{}", at());
                 }
+            }
+            "X" => {
+                let side = if w[0].parse() == Ok(game.home.id) { &game.home } else { &game.away };
+                let three = &side.players[..3];
+                let batting = Team { players: three.to_vec(), keeper: None, captain: None, ..side.clone() };
+                let bowling = game.opponent_of(side).clone();
+                let last = bowling.players[bowling.players.len() - 1];
+                let mut innings = Innings::new(bowling, batting, MatchType::SUPER_OVER);
+                innings.set_runs_to_win(Some(num(w[1])).filter(|&target| target > 0));
+                let mut single = BallResult::new(1, false, three[0], None, None, None);
+                single.non_striker = Some(three[1]);
+                let stopped = PartOver {
+                    bowler: last,
+                    balls: vec![single],
+                    striker: Some(three[1]),
+                    non_striker: Some(three[0]),
+                };
+                let fresh = Workload {
+                    carried: Vec::new(),
+                    start_elapsed: 0,
+                    overs_per_session: 0,
+                    stoppages: Vec::new(),
+                    weather: game.weather.clone(),
+                };
+                let hashes = [None, Some(&stopped)].map(|current| {
+                    let mut following = minds::Following::default();
+                    let minds = minds_of(&mut following, &cast, &game, &innings, current, &fresh);
+                    hash_minds(&minds, &cast, &innings)
+                });
+                assert_eq!(captain::choose_approach(&innings, 0) as i32, num(w[2]), "approach of {}", at());
+                assert_eq!(hashes.join(" "), w[3..].join(" "), "minds of {}", at());
+                seen.super_overs += 1;
+            }
+            "F" => {
+                let mut shorter = game.clone();
+                let elapsed = num(w[0]);
+                shorter.weather.stoppages.retain(|s| s.end() <= elapsed);
+                shorter.weather.stoppages.push(Stoppage { cause: StoppageCause::Rain, from: elapsed, overs: num(w[1]) });
+                let forfeits = [&game.home, &game.away].map(|side| bit(captain.forfeits(&cast, &shorter, side)));
+                assert_eq!(forfeits.concat(), w[2], "{}", at());
+                seen.forfeited += (w[2] != "00") as i32;
             }
             "I" => {
                 let forfeits = [&game.home, &game.away].map(|side| bit(captain.forfeits(&cast, &game, side)));
@@ -208,7 +292,7 @@ fn replay_match(lines: &mut Lines, which: &str, seen: &mut Seen) {
                 following.start_innings();
                 tired.start_innings();
                 tally = PartnershipTally::default();
-                elevens += 1;
+                seen.innings += 1;
             }
             "G" => {
                 footmarks.patches = w
@@ -354,10 +438,8 @@ fn replay_match(lines: &mut Lines, which: &str, seen: &mut Seen) {
                     .collect();
                 assert_eq!(stands, w, "{}", at());
             }
-            "E" => {
-                assert!(elevens > 0);
-                return;
-            }
+            // One washed out has no innings
+            "E" => return,
             other => panic!("{other}"),
         }
     }

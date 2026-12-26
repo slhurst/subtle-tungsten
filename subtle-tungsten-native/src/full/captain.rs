@@ -751,10 +751,12 @@ const TAIL: i32 = 3;
 const OVERS_TO_WIN_IN: f64 = 50.0;
 const SHORT_INNINGS_BALLS: i32 = 72;
 
-/// `SituationalBattingApproachChooser.choose`, for any match but a super over.
+/// `SituationalBattingApproachChooser.choose`.
 pub fn choose_approach(innings: &Innings, lead: i32) -> Aggression {
     let match_type = &innings.match_type;
     let wickets_in_hand = innings.get_wickets_to_lose() - innings.get_wickets();
+    // A super over has two wickets to lose and a ball for each, so there's no tail to protect
+    let tail = if *match_type == MatchType::SUPER_OVER { 0 } else { TAIL };
     let overs_left = innings.get_max_overs() - innings.overs.len() as i32;
     if let Some(runs_to_win) = innings.runs_to_win {
         let share = (runs_to_win - innings.get_runs()) as f64 / overs_left.max(1) as f64 / par_rate(match_type);
@@ -771,14 +773,14 @@ pub fn choose_approach(innings: &Innings, lead: i32) -> Aggression {
             return Aggression::Attack;
         }
         if share < AHEAD {
-            return if wickets_in_hand <= TAIL { Aggression::Defend } else { Aggression::Neutral };
+            return if wickets_in_hand <= tail { Aggression::Defend } else { Aggression::Neutral };
         }
     }
     if match_type.is_multi_day() {
         let to_win = OVERS_TO_WIN_IN + (-lead).max(0) as f64 / par_rate(match_type);
         return if (overs_left as f64) < to_win { Aggression::Defend } else { Aggression::Neutral };
     }
-    if match_type.max_balls() <= SHORT_INNINGS_BALLS && wickets_in_hand > TAIL {
+    if match_type.max_balls() <= SHORT_INNINGS_BALLS && wickets_in_hand > tail {
         return Aggression::Attack;
     }
     match innings.phase() {

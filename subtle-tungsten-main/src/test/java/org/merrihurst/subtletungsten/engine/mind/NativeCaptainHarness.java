@@ -37,6 +37,7 @@ import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchFitness;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.MatchWeather;
+import org.merrihurst.subtletungsten.model.Stoppage;
 import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.ground.Boundary;
 import org.merrihurst.subtletungsten.model.ground.MatchGround;
@@ -105,12 +106,16 @@ public final class NativeCaptainHarness {
         int fixtures = args.length > 1 ? Integer.parseInt(args[1]) : 0;
         for (CompetitionFormat format : CricketFormats.ALL) {
             boolean multiDay = format.equals(CricketFormats.FOUR_DAY);
-            int count = fixtures > 0 ? fixtures : multiDay ? 6 : 9;
+            int count = fixtures > 0 ? fixtures : multiDay ? 10 : 9;
             int files = multiDay ? 2 : 1;
             for (int file = 0; file < files; file++) {
                 NativeCaptainHarness harness = new NativeCaptainHarness();
                 for (int i = file; i < count; i += files) {
                     harness.fixture(format, i);
+                }
+                if (multiDay && file == 0 && count <= 28) {
+                    // One whose side ahead would forfeit, if it rained for long enough
+                    harness.fixture(format, 28);
                 }
                 Files.writeString(directory.resolve("captain_" + format.name().toLowerCase()
                         + (files > 1 ? "_" + (file + 1) : "") + ".txt"), harness.log);
@@ -175,6 +180,9 @@ public final class NativeCaptainHarness {
                 .withDayNight(played.dayNight()).withCategory(played.category()).withGround(setup.ground())
                 .withFitness(fitness);
         begin(match, homeLevel, awayLevel);
+        if (format.equals(CricketFormats.T20)) {
+            superOver(match);
+        }
         for (Innings then : played.inningses()) {
             match = replay(match, then);
         }
@@ -182,6 +190,28 @@ public final class NativeCaptainHarness {
             throw new IllegalStateException("Fixture " + index + " was played again differently");
         }
         log.append("E\n");
+    }
+
+    /** How each side's first three would start a super over, setting a target and then chasing some. */
+    private void superOver(Match match) {
+        Workload workload = Workload.freshAtStartOf(MatchType.SUPER_OVER);
+        for (Team side : List.of(match.playerTeam(), match.opposingTeam())) {
+            List<Player> three = side.players().subList(0, 3);
+            Team batting = new Team(three, side.name(), side.id(), null);
+            Team bowling = match.opponentOf(side);
+            PartOver stopped = new PartOver(bowling.players().getLast(), ImmutableList.of(
+                    new BallResult(1, false, three.get(0), null, null, null, three.get(1))), three.get(1), three.get(0));
+            for (int target : new int[]{0, 5, 12, 25}) {
+                Innings innings = new Innings(bowling, batting, _ -> false, MatchType.SUPER_OVER);
+                if (target > 0) {
+                    innings.setRunsToWin(target);
+                }
+                log.append("X ").append(side.id()).append(' ').append(target).append(' ')
+                        .append(new SituationalBattingApproachChooser().choose(innings, 0).ordinal()).append(' ')
+                        .append(minds(match, innings, null, workload)).append(' ')
+                        .append(minds(match, innings, stopped, workload)).append('\n');
+            }
+        }
     }
 
     private static FixtureSide side(int clubId, String name, int size, int rating, PlayerGenerator players,
@@ -208,6 +238,9 @@ public final class NativeCaptainHarness {
         innings.setMaxOvers(before.maxOversForNextInnings());
         if (then.isForfeited()) {
             innings.forfeit();
+        }
+        if (before.type().isMultiDay() && before.inningses().size() == 2) {
+            rainedOn(before);
         }
         // Whether each side would forfeit, asked before the innings as the simulator asks it
         boolean follow = before.isFollowOnAvailable();
@@ -270,6 +303,27 @@ public final class NativeCaptainHarness {
                 .append(id(s.second())).append(',').append(s.runs()).append(',').append(bit(s.unbroken())));
         log.append('\n');
         return match;
+    }
+
+    /**
+     * Whether each side would forfeit the third innings had rain taken this much of the time left, as a fixture hardly
+     * ever has a side far enough ahead with so little of it.
+     */
+    private void rainedOn(Match match) {
+        int elapsed = match.oversElapsed();
+        MatchWeather weather = match.weather();
+        int left = match.maxOversForNextInnings();
+        for (int overs = 10; overs < left; overs += 10) {
+            List<Stoppage> stoppages = new ArrayList<>(weather.stoppages().stream()
+                    .filter(s -> s.end() <= elapsed).toList());
+            stoppages.add(new Stoppage(Stoppage.Cause.RAIN, elapsed, overs));
+            Match shorter = new Match(match.id(), match.inningses(), match.playerTeam(), match.opposingTeam(),
+                    match.type(), match.toss(), new MatchWeather(weather.skies(), weather.dew(), stoppages,
+                    weather.badLight(), weather.winds()), match.surface()).withDayNight(match.dayNight());
+            log.append("F ").append(elapsed).append(' ').append(overs).append(' ')
+                    .append(bit(captain.forfeits(shorter, shorter.playerTeam())))
+                    .append(bit(captain.forfeits(shorter, shorter.opposingTeam()))).append('\n');
+        }
     }
 
     /** New rough at each end, some of it too shallow to see. */

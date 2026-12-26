@@ -1,15 +1,21 @@
 package org.merrihurst.subtletungsten.engine;
 
+import com.google.common.collect.ImmutableList;
+import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.MatchWeather;
 import org.merrihurst.subtletungsten.model.Weather;
+import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.pitch.End;
 import org.merrihurst.subtletungsten.model.pitch.PitchArea;
 import org.merrihurst.subtletungsten.model.pitch.PitchFeature;
 import org.merrihurst.subtletungsten.model.pitch.PitchSpot;
 import org.merrihurst.subtletungsten.model.pitch.PitchSurface;
 import org.merrihurst.subtletungsten.model.pitch.PitchType;
+import org.merrihurst.subtletungsten.model.players.BattingAttributes;
+import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
+import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 
 import java.util.ArrayList;
@@ -103,7 +109,32 @@ public final class NativeRules {
                         .append(bit(ReviewRule.reviews(doubt, left, true))).append('\n');
             }
         }
+        newBalls(random, log);
         return log.toString();
+    }
+
+    /** Innings whose bowlers keep taking wickets as the ball wears out, so that some keep it as long as they may. */
+    private static void newBalls(SplittableRandom random, StringBuilder log) {
+        Player batter = new Player("Batter", new BattingAttributes(50), new BowlingAttributes(50));
+        for (int i = 0; i < 60; i++) {
+            int latest = 70 + random.nextInt(35);
+            List<Over> overs = new ArrayList<>();
+            StringBuilder wickets = new StringBuilder();
+            StringBuilder ages = new StringBuilder();
+            int down = 0;
+            for (int over = 0; over < 125; over++) {
+                boolean wicket = down < 6 + i % 3 && over > latest - 30 && random.nextInt(5) == 0;
+                boolean runOut = wicket && random.nextInt(8) == 0;
+                down += wicket ? 1 : 0;
+                overs.add(new Over(batter, ImmutableList.of(new BallResult(0, wicket, batter,
+                        wicket ? runOut ? WicketType.RUN_OUT : WicketType.BOWLED : null, null, null)), null, null));
+                wickets.append(wicket ? runOut ? 'r' : 'w' : '.');
+                if (over >= 78) {
+                    ages.append(ages.isEmpty() ? "" : ",").append(ballAge(MatchType.FOUR_DAY, overs));
+                }
+            }
+            log.append("ball ").append(wickets).append(' ').append(ages).append('\n');
+        }
     }
 
     private static String bit(boolean set) {
