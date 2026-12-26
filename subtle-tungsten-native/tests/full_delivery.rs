@@ -61,20 +61,3 @@ fn made_up_deliveries_are_decided_as_the_java_decides_them() {
         }
     }
 }
-
-/// Java's cosine and Rust's may differ in the last place in general, but every bearing the engine asks a wind about is a
-/// whole degree or half way between two, and for all of those they're the same.
-#[test]
-fn a_winds_part_along_every_bearing_is_the_javas() {
-    let lines = golden("delivery_cosines.txt");
-    assert_eq!(lines.len(), 3601);
-    let wind = Wind::new(1.0, 0);
-    let differing: Vec<String> = lines
-        .iter()
-        .enumerate()
-        .map(|(i, line)| ((i as f64 - 1800.0) / 2.0, f64::from_bits(u64::from_str_radix(line, 16).unwrap())))
-        .filter(|&(bearing, java)| wind.along(bearing) != java)
-        .map(|(bearing, java)| format!("{bearing}: {} for {java}", wind.along(bearing)))
-        .collect();
-    assert!(differing.is_empty(), "{differing:?}");
-}

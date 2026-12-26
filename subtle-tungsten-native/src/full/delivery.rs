@@ -86,16 +86,11 @@ impl BallWear {
 impl BatterState {
     /// `BatterState.after`.
     pub fn after(self, ball: &BallResult) -> BatterState {
-        let faced = (ball.extra != Some(Extra::Wide)) as i32;
-        let batter_runs = match ball.extra {
-            None => ball.runs,
-            Some(Extra::NoBall) => ball.runs - 1,
-            Some(_) => 0,
-        };
+        let faced = ball.faced() as i32;
         BatterState {
             balls_faced: self.balls_faced + faced,
             balls_since_break: self.balls_since_break + faced,
-            runs: self.runs + batter_runs,
+            runs: self.runs + ball.batter_runs(),
         }
     }
 

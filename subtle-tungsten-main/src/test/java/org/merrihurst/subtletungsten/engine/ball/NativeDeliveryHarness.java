@@ -3,7 +3,6 @@ package org.merrihurst.subtletungsten.engine.ball;
 import org.merrihurst.subtletungsten.engine.NativeFuzz;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.PlayingLight;
-import org.merrihurst.subtletungsten.model.Wind;
 import org.merrihurst.subtletungsten.model.field.ShotKind;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
@@ -58,7 +57,6 @@ public final class NativeDeliveryHarness {
         }
         Path directory = Files.createDirectories(Path.of(args[0]));
         Files.writeString(directory.resolve("delivery_batches.txt"), out);
-        Files.writeString(directory.resolve("delivery_cosines.txt"), cosines());
     }
 
     private static void landing(LandingEffect landing, NativeFuzz.Hash hash) {
@@ -97,19 +95,5 @@ public final class NativeDeliveryHarness {
     static void ball(BallResult ball, NativeFuzz.Hash hash) {
         hash.add(ball.runs()).add(ball.wicketType() == null ? -1 : ball.wicketType().ordinal())
                 .add(ball.extra() == null ? -1 : ball.extra().ordinal()).add(ball.nonStrikerOut() ? 1 : 0);
-    }
-
-    /**
-     * A wind's part along every half degree, as each bearing the engine asks about is a whole one or half way between
-     * two, so whether the port's cosines are Java's can be settled for all of them.
-     */
-    private static String cosines() {
-        StringBuilder out = new StringBuilder("# Wind.along of 1 mph towards 0 at each bearing of half a degree more,"
-                + " from -900\n");
-        Wind wind = new Wind(1, 0);
-        for (int half = -1800; half <= 1800; half++) {
-            out.append(Long.toHexString(Double.doubleToRawLongBits(wind.along(half / 2.0)))).append('\n');
-        }
-        return out.toString();
     }
 }

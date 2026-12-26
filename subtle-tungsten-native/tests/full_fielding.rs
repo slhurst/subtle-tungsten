@@ -5,6 +5,7 @@
 mod fuzz;
 
 use fuzz::*;
+use subtle_tungsten_native::ball::BatterState;
 use subtle_tungsten_native::full::fielding::*;
 use subtle_tungsten_native::full::types::*;
 use subtle_tungsten_native::java_random::{JavaRandom, SplittableRandom};
@@ -67,7 +68,8 @@ fn batch(batch: i64) -> String {
     let mut placements = Hash::new();
     let mut hashes: [Hash; 5] = std::array::from_fn(|_| Hash::new());
     let mut counts = [0; 6];
-    for _ in 0..BALLS {
+    let mut state = BatterState::default();
+    for i in 0..BALLS {
         let bowler = any(&side.players, random);
         let match_type = any(&TYPES, random);
         let category = any(&CATEGORIES, random);
@@ -135,6 +137,10 @@ fn batch(batch: i64) -> String {
         hashes[4].int(stance(&cast[bowler], &cast[bowler], &match_type) as i32);
         hashes[4].ball(&ball);
         hashes[4].long(knocks.random().next_long());
+        state = if i % 50 == 0 { state.after_break() } else { state.after(&ball) };
+        for part in [state.balls_faced, state.balls_since_break, state.runs] {
+            hashes[4].int(part);
+        }
         counts[5] += ball.retired.is_some() as i32;
     }
     let hashes: Vec<String> = std::iter::once(&placements).chain(&hashes).map(Hash::hex).collect();

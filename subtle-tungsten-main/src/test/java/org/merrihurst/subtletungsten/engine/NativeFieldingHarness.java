@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.engine;
 
 import org.merrihurst.career.model.Category;
+import org.merrihurst.subtletungsten.engine.ball.BatterState;
 import org.merrihurst.subtletungsten.engine.ball.FieldEffect;
 import org.merrihurst.subtletungsten.engine.ball.GroundEffect;
 import org.merrihurst.subtletungsten.model.Appeal;
@@ -39,8 +40,8 @@ public final class NativeFieldingHarness {
     public static void main(String[] args) throws IOException {
         StringBuilder out = new StringBuilder("# For each two hundred balls: hashes of the placements, and of each"
                 + " ball and the next number of the generator after fielding, umpiring, fumbling, rare laws and knocks,"
-                + " then how many wickets fell, chances were missed, balls appealed for, fumbled, called and batters"
-                + " hurt\n");
+                + " the last with the state all of them would leave a batter in, then how many wickets fell, chances"
+                + " were missed, balls appealed for, fumbled, called and batters hurt\n");
         for (int batch = 0; batch < BATCHES; batch++) {
             out.append(batch(batch)).append('\n');
         }
@@ -69,6 +70,7 @@ public final class NativeFieldingHarness {
             hashes[i] = new NativeFuzz.Hash();
         }
         int[] counts = new int[6];
+        BatterState state = BatterState.NEW;
         for (int i = 0; i < BALLS; i++) {
             Player bowler = NativeFuzz.any(side.players().toArray(Player[]::new), random);
             MatchType type = NativeFuzz.TYPES.get(random.nextInt(NativeFuzz.TYPES.size()));
@@ -114,6 +116,8 @@ public final class NativeFieldingHarness {
             hashes[4].add(Knocks.chance(risk, bowler, ball.batter()))
                     .add(StandingUp.stance(bowler, bowler, type).ordinal());
             add(ball, knocksRandom, hashes[4]);
+            state = i % 50 == 0 ? state.afterBreak() : state.after(ball);
+            hashes[4].add(state.ballsFaced()).add(state.ballsSinceBreak()).add(state.runs());
             counts[5] += ball.retired() != null ? 1 : 0;
         }
         StringBuilder line = new StringBuilder(placements.toString());
