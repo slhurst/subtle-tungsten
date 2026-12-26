@@ -24,6 +24,12 @@ const FAILED: i64 = -1;
 /// How many doubles a delivery is.
 const DELIVERY_FIELDS: usize = 92;
 
+/// The threads to play on when the caller asks for this many: no more than there are cores, as more would only wait for
+/// each other. What's found doesn't depend on how many there are.
+fn threads_for(asked: usize) -> usize {
+    asked.clamp(1, std::thread::available_parallelism().map_or(1, |cores| cores.get()))
+}
+
 /// A ball calculator and the generator it draws from, which is Java's default one, so a seed gives the balls it
 /// gives the Java calculator. The app's calculator is shared by every request, hence the lock.
 pub struct Calculator {
@@ -404,6 +410,7 @@ pub unsafe extern "C" fn st_chances(
     threads: usize,
     tally: *mut i64,
 ) -> i64 {
+    // The balls of the innings follow the position's own fields, so there may be more of them but never fewer
     if fields.is_null() || tally.is_null() || count < POSITION_FIELDS || runs == 0 {
         return FAILED;
     }
@@ -416,7 +423,7 @@ pub unsafe extern "C" fn st_chances(
             || playout::tuning(&position.match_type),
             |f| Tuning { wicket: f[0], scoring: f[1], boundary: f[2], six: f[3] },
         );
-        let found = chances(&position, tuning, seed, runs, threads);
+        let found = chances(&position, tuning, seed, runs, threads_for(threads));
         tally.copy_from_slice(&[found.won, found.drawn, found.lost, found.runs, found.wickets, found.balls]);
         0
     }))
@@ -485,5 +492,29 @@ mod tests {
             st_calculator_free(calculator);
             st_calculator_free(again);
         }
+    }
+
+    #[test]
+    fn refuses_a_position_it_cannot_read() {
+        let mut fields = vec![0.0; POSITION_FIELDS];
+        let mut tally = [0i64; 6];
+        let mut found = |fields: *const f64, count: usize, runs: usize| unsafe {
+            st_chances(fields, count, std::ptr::null(), 1, runs, 1, tally.as_mut_ptr())
+        };
+        assert_eq!(found(std::ptr::null(), POSITION_FIELDS, 1), FAILED);
+        assert_eq!(found(fields.as_ptr(), POSITION_FIELDS - 1, 1), FAILED);
+        assert_eq!(found(fields.as_ptr(), POSITION_FIELDS, 0), FAILED);
+        // A format there isn't panics inside, which comes back as a refusal
+        fields[0] = 99.0;
+        assert_eq!(found(fields.as_ptr(), POSITION_FIELDS, 1), FAILED);
+        assert_eq!(tally, [0; 6]);
+    }
+
+    #[test]
+    fn never_plays_on_more_threads_than_there_are_cores() {
+        let cores = std::thread::available_parallelism().map_or(1, |cores| cores.get());
+        assert_eq!(threads_for(0), 1);
+        assert_eq!(threads_for(1), 1);
+        assert_eq!(threads_for(usize::MAX), cores);
     }
 }

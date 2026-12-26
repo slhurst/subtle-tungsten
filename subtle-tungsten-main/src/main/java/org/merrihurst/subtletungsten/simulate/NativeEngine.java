@@ -85,7 +85,7 @@ final class NativeEngine {
                 Process process = new ProcessBuilder(command).redirectError(ProcessBuilder.Redirect.INHERIT).start();
                 List<Innings> played;
                 try (BufferedReader balls = process.inputReader(StandardCharsets.UTF_8)) {
-                    played = read(balls, bound, matchType, bowling, batting);
+                    played = read(process, balls, bound, matchType, bowling, batting);
                 } finally {
                     process.destroy();
                 }
@@ -103,8 +103,8 @@ final class NativeEngine {
      * The program's lines, an innings at a time. Reading them is one thread's work, but the scorebooks are written on
      * every core, as writing them takes far longer than the port takes to play them.
      */
-    private static List<Innings> read(BufferedReader balls, int bound, MatchType matchType, Team bowling,
-                                      Team batting) throws IOException {
+    private static List<Innings> read(Process process, BufferedReader balls, int bound, MatchType matchType,
+                                      Team bowling, Team batting) throws IOException {
         List<List<String>> innings = new ArrayList<>(bound);
         List<String> lines = null;
         for (String line = balls.readLine(); line != null; line = balls.readLine()) {
@@ -115,6 +115,11 @@ final class NativeEngine {
                 throw outOfStep("it starts with " + line);
             }
             lines.add(line);
+        }
+        // It has closed its output, so it's ending. One that failed may still have printed innings that look whole
+        int exit = process.onExit().join().exitValue();
+        if (exit != 0) {
+            throw new IllegalStateException("The native engine failed, with exit status " + exit);
         }
         if (innings.size() != bound) {
             throw outOfStep("it played " + innings.size() + " innings where " + bound + " were expected");

@@ -1,12 +1,14 @@
 package org.merrihurst.subtletungsten.simulate;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.merrihurst.career.model.Category;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.repository.TeamRepository;
 
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -132,6 +134,21 @@ class NativeEngineTest {
 
         assertEquals(1, simulator.massAnalysis(1, MatchType.TWENTY_OVER,
                 InningsSimulatorDeterminismTest.SOUTH_AFRICA, InningsSimulatorDeterminismTest.ENGLAND).runs().length);
+    }
+
+    @Test
+    void aProgramThatFailsIsNotBelieved(@TempDir Path directory) throws IOException {
+        Path program = Files.writeString(directory.resolve("innings-sim"), "#!/bin/sh\nexit 3\n");
+        assumeTrue(program.toFile().setExecutable(true) && Files.isExecutable(Path.of("/bin/sh")),
+                "There are no shell scripts here");
+        NativeEngine engine = new NativeEngine(program);
+
+        // It's asked for no innings, so its status is the only thing wrong with what it printed
+        IllegalStateException failure = assertThrows(IllegalStateException.class,
+                () -> engine.innings(0, MatchType.TWENTY_OVER, InningsSimulatorDeterminismTest.SOUTH_AFRICA,
+                        InningsSimulatorDeterminismTest.ENGLAND, Category.MEN));
+
+        assertTrue(failure.getMessage().contains("exit status 3"), failure.getMessage());
     }
 
     @Test

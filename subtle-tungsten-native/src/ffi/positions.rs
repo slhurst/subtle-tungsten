@@ -356,7 +356,7 @@ pub unsafe extern "C" fn st_exact_chances(
     let row = std::slice::from_raw_parts(row, length);
     let tally = std::slice::from_raw_parts_mut(tally, 6);
     catch_unwind(AssertUnwindSafe(|| {
-        let found = chances(&position(players, row), runs, threads);
+        let found = chances(&position(players, row), runs, super::threads_for(threads));
         tally.copy_from_slice(&[found.won, found.level, found.lost, found.runs, found.wickets, found.balls]);
         0
     }))
