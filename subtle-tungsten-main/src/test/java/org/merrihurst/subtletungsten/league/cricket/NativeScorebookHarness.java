@@ -332,14 +332,30 @@ public final class NativeScorebookHarness {
         for (Innings innings : match.inningses()) {
             int overs = innings.getOvers().size();
             for (int at : new int[]{0, overs / 3, overs}) {
-                Map<String, String> copy = new LinkedHashMap<>();
-                describe(copy, innings.copyAt(at, null, _ -> false));
-                log.append("C ").append(match.inningses().indexOf(innings)).append(' ').append(at);
-                copy.forEach((key, value) -> log.append(' ').append(key).append('=').append(value));
-                log.append('\n');
+                copy(match, innings, at, null);
+            }
+            for (int at : new int[]{overs / 2, overs - 1}) {
+                // As a win chance's position is part way through an over, once a ball of it has been bowled
+                if (at >= 0 && at < overs && innings.getOvers().get(at).ballResults().size() > 1) {
+                    Over over = innings.getOvers().get(at);
+                    int bowled = at == overs - 1 ? over.ballResults().size() - 1 : (over.ballResults().size() + 1) / 2;
+                    BallResult next = over.ballResults().get(bowled);
+                    copy(match, innings, at, new PartOver(over.bowler(), over.ballResults().subList(0, bowled),
+                            next.batter(), next.nonStriker()));
+                }
             }
         }
         log.append("E\n");
+    }
+
+    /** What a copy says, which is of the balls before {@code part}'s next where there's a part-over. */
+    private void copy(Match match, Innings innings, int overs, PartOver part) {
+        Map<String, String> copy = new LinkedHashMap<>();
+        describe(copy, innings.copyAt(overs, part, _ -> false));
+        log.append("C ").append(match.inningses().indexOf(innings)).append(' ').append(overs)
+                .append(part == null ? "" : ":" + part.balls().size());
+        copy.forEach((key, value) -> log.append(' ').append(key).append('=').append(value));
+        log.append('\n');
     }
 
     private void innings(Innings innings) {
@@ -363,6 +379,10 @@ public final class NativeScorebookHarness {
         PartOver part = innings.getPartOver();
         log.append("U ").append(part(part)).append('\n');
         tallies(part.balls());
+        if (part.awaitingReview() || part.awaitingReplacement() != null) {
+            // The innings as it is, whose own over is waiting
+            copy(match, innings, innings.getOvers().size(), part);
+        }
         if (part.awaitingReview()) {
             log.append("V ").append(part(part.decideReview(true))).append('\n');
             log.append("X ").append(part(part.decideReview(false))).append('\n');

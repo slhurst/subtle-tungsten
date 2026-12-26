@@ -9,7 +9,7 @@ use super::delivery::compensated_sum;
 use super::fields;
 use super::matches::{DayNight, Match};
 use super::minds::{self, Call, Juncture, Led};
-use super::scorebook::Innings;
+use super::scorebook::{Innings, NewBallCalls};
 use super::types::*;
 use super::workload::{BowlerChooser, MatchStage, Workload, SESSIONS_PER_DAY};
 use crate::ball::clamp;
@@ -87,11 +87,11 @@ impl RulebookCaptain {
         let most = innings.get_max_overs_per_bowler();
         let batters: Vec<PlayerId> = innings.batters_at_the_crease().collect();
         let chosen =
-            self.chooser.choose(cast, side, &innings.overs, most, stage, &batters, &innings.unfit, ball_age)?;
+            self.chooser.choose(cast, side, &innings.overs, most, stage, &batters, &innings.cannot_bowl(), ball_age)?;
         if !self.misses_in(cast, side.into(), Call::Bowler, innings, None) {
             return Some(chosen);
         }
-        let mut passed_over = innings.unfit.clone();
+        let mut passed_over = innings.cannot_bowl().into_owned();
         passed_over.push(chosen);
         self.chooser.choose(cast, side, &innings.overs, most, stage, &batters, &passed_over, ball_age)
     }
@@ -232,6 +232,7 @@ impl RulebookCaptain {
             &innings.overs,
             judgement.as_ref(),
             true,
+            innings.new_ball_calls.as_ref(),
             innings.day_night.as_ref(),
         )
     }
@@ -356,8 +357,8 @@ struct NewBallJudgement {
     runs_to_win: Option<i32>,
 }
 
-/// `NewBallRule.Following`. It goes by one judgement for the whole of an innings, which is all one ever has here, as
-/// the user's own calls aren't ported.
+/// `NewBallRule.Following`. It goes by one judgement and the same calls of the user's for the whole of an innings, which
+/// is all one ever has here, as the user makes no more of them once a match is played on by the computer.
 #[derive(Clone, Debug, Default)]
 pub struct NewBallFollowing {
     counted: usize,
@@ -375,9 +376,10 @@ impl NewBallFollowing {
 
     /// `NewBallRule.ballFor(MatchType, List)`: the rule's own call, by the wickets alone and with no evenings.
     pub fn by_the_rule(&mut self, cast: &Cast, match_type: &MatchType, overs: &[Over]) -> BallInUse {
-        self.ball_for(cast, match_type, overs, None, false, None)
+        self.ball_for(cast, match_type, overs, None, false, None, None)
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn ball_for(
         &mut self,
         cast: &Cast,
@@ -385,6 +387,7 @@ impl NewBallFollowing {
         overs: &[Over],
         judgement: Option<&NewBallJudgement>,
         wear_counts: bool,
+        calls: Option<&NewBallCalls>,
         day_night: Option<&DayNight>,
     ) -> BallInUse {
         if !match_type.is_multi_day() {
@@ -395,11 +398,14 @@ impl NewBallFollowing {
         }
         while self.counted < overs.len() {
             self.counted += 1;
-            self.count(cast, match_type, &overs[..self.counted], judgement, wear_counts, day_night);
+            let bowled = &overs[..self.counted];
+            let called = calls.filter(|calls| self.counted as i32 <= calls.through);
+            self.count(cast, match_type, bowled, judgement, wear_counts, called, day_night);
         }
         BallInUse { age: self.counted as i32 - self.taken_after, earlier_balls: self.earlier_balls }
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn count(
         &mut self,
         cast: &Cast,
@@ -407,6 +413,7 @@ impl NewBallFollowing {
         overs: &[Over],
         judgement: Option<&NewBallJudgement>,
         wear_counts: bool,
+        called: Option<&NewBallCalls>,
         day_night: Option<&DayNight>,
     ) {
         let bowled = overs.len() as i32;
@@ -418,6 +425,14 @@ impl NewBallFollowing {
                     self.last_wicket_over = bowled;
                 }
             }
+        }
+        if let Some(calls) = called {
+            // The side's own call, which it may make whenever it chooses, as the Laws allow once one is due
+            if calls.taken_after.contains(&bowled) {
+                self.taken_after = bowled;
+                self.earlier_balls += 1;
+            }
+            return;
         }
         let age = bowled - self.taken_after;
         if age < OVERS_PER_TEST_BALL {
@@ -602,6 +617,11 @@ struct NextInnings {
 }
 
 impl Declaring {
+    /// `DeclarationRule.forNextInnings`: the rule alone, for a side that never misses when to.
+    pub fn by_the_rule(m: &Match, batting: &Team) -> Declaring {
+        Declaring::next_innings(Difficulty::Hard, m, batting)
+    }
+
     fn next_innings(level: Difficulty, m: &Match, batting: &Team) -> Declaring {
         let bowling = m.opponent_of(batting);
         let rule = (m.match_type.max_inningses_per_team >= 2).then(|| {

@@ -80,6 +80,7 @@ W
 = elapsed=11/0/11 progress=3fd199999999999a pitch=47,33,39/47,33,39 lead=113/-113 target=114 runs=113/2/113 crease=3,5,2 balls=66 faced=34,11,0,5,0,16,0,0
 U 16 5 3 3,3,5 0,5,3,a2:-:0:0:18:0
 Z 3 0 3 3 2 2 00 -
+C 0 11:2 runs=116/2/113 status=10000 max=20/4 win=null lose=7 phase=1 crease=5,3,2 yet=2,4,6,7 hurt=- replaced=- unfit=17 batting=0,1,2,3,4,5,6,7:6:- fielding=8,9,10,11,12,13,14,15,16,17,18:14:- fieldingAtHalf=8,9,10,11,12,13,14,15,16,17,18:14:- reviews=22 balls=68 faced=34,11,0,6,0,17,0,0 bowledOut=- roller=- rollings=0 penalties=01 fields=0/-/- standing=0,11,13,15,16,17,21,22,29 behind=0 short=0 evenings=-
 V 16 5 3 3,3,5 0,5,3,a2:-:0:0:18:2
 X 16 5 3 3,3,5 0,5,3,a2:-:0:0:18:1
 B - - 0 2
@@ -168,6 +169,7 @@ W
 = elapsed=26/0/26 progress=3fe4cccccccccccd pitch=44,37,41/44,37,41 lead=242/-160 par=82 runs=82/2/82 phase=1 balls=38 faced=8,6,0,12,0,6,0,0,0,6,0
 U 7 - 11 2,11,13 1,11,13 0,13,11,w2,a2:-:1:1:7:0
 Z 3 0 3 3 3 3 000 ,13
+C 1 6:3 runs=85/3/82 status=10000 max=20/4 win=243 lose=10 phase=1 crease=-,11,1 yet=10,12,14,15,16,18 hurt=- replaced=- unfit=- batting=8,9,10,11,12,13,14,15,16,17,18:14:- fielding=0,1,2,3,4,5,6,7:6:- fieldingAtHalf=0,1,2,3,4,5,6,7:6:- reviews=22 balls=41 faced=8,6,0,14,0,7,0,0,0,6,0 bowledOut=- roller=- rollings=0 penalties=00 fields=0/-/- standing=0,13,15,16,17,21 behind=0 short=0 evenings=-
 V 7 - 11 2,11,13 1,11,13 0,13,11,w2,a2:-:1:1:7:2
 X 7 - 11 2,11,13 1,11,13 0,13,11,w2,a2:-:1:1:7:1
 B - - 1 3
@@ -256,9 +258,13 @@ W
 C 0 0 runs=0/0/0 status=00000 max=20/4 win=null lose=7 phase=0 crease=0,1,2 yet=2,3,4,5,6,7 hurt=- replaced=- unfit=17 batting=0,1,2,3,4,5,6,7:6:- fielding=8,9,10,11,12,13,14,15,16,17,18:14:- fieldingAtHalf=8,9,10,11,12,13,14,15,16,17,18:14:- reviews=22 balls=0 faced=0,0,0,0,0,0,0,0 bowledOut=- roller=- rollings=0 penalties=01 fields=0/-/- standing=0,1,4,13,15,16,17,20,21 behind=0 short=0 evenings=-
 C 0 6 runs=60/1/60 status=10000 max=20/4 win=null lose=7 phase=1 crease=0,5,2 yet=2,3,4,6,7 hurt=- replaced=- unfit=17 batting=0,1,2,3,4,5,6,7:6:- fielding=8,9,10,11,12,13,14,15,16,17,18:14:- fieldingAtHalf=8,9,10,11,12,13,14,15,16,17,18:14:- reviews=22 balls=36 faced=22,11,0,0,0,3,0,0 bowledOut=- roller=- rollings=0 penalties=01 fields=0/-/- standing=0,11,13,15,16,17,21,22,29 behind=0 short=0 evenings=-
 C 0 20 runs=242/4/242 status=20000 max=20/4 win=null lose=7 phase=2 crease=2,6,2 yet=4,7 hurt=- replaced=- unfit=17 batting=0,1,2,3,4,5,6,7:6:- fielding=8,9,10,11,12,13,14,15,16,17,18:14:- fieldingAtHalf=8,9,10,11,12,13,14,15,16,17,18:14:- reviews=21 balls=121 faced=34,11,31,13,0,20,12,0 bowledOut=13 roller=- rollings=0 penalties=01 fields=0/-/- standing=11,13,14,15,17,20,21,26,28 behind=1 short=0 evenings=-
+C 0 10:3 runs=105/2/99 status=10000 max=20/4 win=null lose=7 phase=1 crease=5,3,2 yet=2,4,6,7 hurt=- replaced=- unfit=17 batting=0,1,2,3,4,5,6,7:6:- fielding=8,9,10,11,12,13,14,15,16,17,18:14:- fieldingAtHalf=8,9,10,11,12,13,14,15,16,17,18:14:- reviews=22 balls=63 faced=34,11,0,5,0,13,0,0 bowledOut=- roller=- rollings=0 penalties=01 fields=0/-/- standing=0,11,13,15,16,17,21,22,29 behind=0 short=0 evenings=-
+C 0 19:5 runs=241/4/228 status=10000 max=20/4 win=null lose=7 phase=2 crease=2,6,2 yet=4,7 hurt=- replaced=- unfit=17 batting=0,1,2,3,4,5,6,7:6:- fielding=8,9,10,11,12,13,14,15,16,17,18:14:- fieldingAtHalf=8,9,10,11,12,13,14,15,16,17,18:14:- reviews=21 balls=120 faced=34,11,30,13,0,20,12,0 bowledOut=13 roller=- rollings=0 penalties=01 fields=0/-/- standing=11,13,14,15,17,20,21,26,28 behind=0 short=0 evenings=-
 C 1 0 runs=0/0/0 status=00000 max=20/4 win=243 lose=10 phase=0 crease=8,9,2 yet=10,11,12,13,14,15,16,17,18 hurt=- replaced=- unfit=- batting=8,9,10,11,12,13,14,15,16,17,18:14:- fielding=0,1,2,3,4,5,6,7:6:- fieldingAtHalf=0,1,2,3,4,5,6,7:6:- reviews=22 balls=0 faced=0,0,0,0,0,0,0,0,0,0,0 bowledOut=- roller=- rollings=0 penalties=00 fields=0/-/- standing=0,13,15,16,17,21 behind=0 short=0 evenings=-
 C 1 6 runs=82/2/82 status=10000 max=20/4 win=243 lose=10 phase=1 crease=11,13,2 yet=10,12,14,15,16,18 hurt=- replaced=- unfit=- batting=8,9,10,11,12,13,14,15,16,17,18:14:- fielding=0,1,2,3,4,5,6,7:6:- fieldingAtHalf=0,1,2,3,4,5,6,7:6:- reviews=22 balls=38 faced=8,6,0,12,0,6,0,0,0,6,0 bowledOut=- roller=- rollings=0 penalties=00 fields=0/-/- standing=0,13,15,16,17,21 behind=0 short=0 evenings=-
 C 1 20 runs=226/7/226 status=20000 max=20/4 win=243 lose=10 phase=2 crease=15,10,2 yet=- hurt=14,18 replaced=- unfit=- batting=8,9,10,11,12,13,14,15,16,17,18:14:- fielding=0,1,2,3,4,5,6,7:6:- fieldingAtHalf=0,1,2,3,4,5,6,7:6:- reviews=22 balls=123 faced=8,6,17,18,6,7,14,7,14,11,15 bowledOut=5 roller=- rollings=0 penalties=00 fields=1/0/- standing=0,13,15,16,17,21 behind=1 short=1 evenings=-
+C 1 10:3 runs=115/5/114 status=10000 max=20/4 win=243 lose=10 phase=1 crease=16,14,2 yet=10,15,17,18 hurt=- replaced=- unfit=- batting=8,9,10,11,12,13,14,15,16,17,18:14:- fielding=0,1,2,3,4,5,6,7:6:- fieldingAtHalf=0,1,2,3,4,5,6,7:6:- reviews=22 balls=66 faced=8,6,0,18,6,7,2,0,13,6,0 bowledOut=- roller=- rollings=0 penalties=00 fields=0/-/- standing=0,13,15,16,17,21 behind=0 short=0 evenings=-
+C 1 19:5 runs=224/7/214 status=10000 max=20/4 win=243 lose=10 phase=2 crease=10,15,2 yet=- hurt=14,18 replaced=- unfit=- batting=8,9,10,11,12,13,14,15,16,17,18:14:- fielding=0,1,2,3,4,5,6,7:6:- fieldingAtHalf=0,1,2,3,4,5,6,7:6:- reviews=22 balls=122 faced=8,6,16,18,6,7,14,7,14,11,15 bowledOut=5 roller=- rollings=0 penalties=00 fields=1/0/- standing=0,13,15,16,17,21 behind=1 short=1 evenings=-
 E
 M 2 10 6 3 1 0 0 5 0 0 0
 P 0 50 50 50 50 2
@@ -292,6 +298,7 @@ I 2 0 0
 F 10 0,1,4,13,15,16,17,20,21 1 0
 U 10 - 11 4,11,12 3,11,12 2,12,11 0,12,11,w1,f6,a1:6:1:1:3:0
 Z 9 0 9 9 4 4 0000 ,12
+C 0 0:4 runs=9/1/0 status=10000 max=5/1 win=null lose=9 phase=0 crease=-,11,1 yet=13,14,15,16,17,18,19,20 hurt=- replaced=- unfit=- batting=11,12,13,14,15,16,17,18,19,20:17:- fielding=0,1,2,3,4,5,6,7,8,9,10:6:- fieldingAtHalf=0,1,2,3,4,5,6,7,8,9,10:6:- reviews=22 balls=4 faced=2,2,0,0,0,0,0,0,0,0 bowledOut=- roller=- rollings=0 penalties=01 fields=1/0/0 standing=0,1,4,13,15,16,17,20,21 behind=0 short=0 evenings=-
 V 10 - 11 4,11,12 3,11,12 2,12,11 0,12,11,w1,f6,a1:6:1:1:3:2
 X 10 - 11 4,11,12 3,11,12 2,12,11 0,12,11,w1,f6,a1:6:1:1:3:1
 B - - 1 4
@@ -346,9 +353,13 @@ W
 C 0 0 runs=0/0/0 status=00000 max=5/1 win=null lose=9 phase=0 crease=11,12,2 yet=13,14,15,16,17,18,19,20 hurt=- replaced=- unfit=- batting=11,12,13,14,15,16,17,18,19,20:17:- fielding=0,1,2,3,4,5,6,7,8,9,10:6:- fieldingAtHalf=0,1,2,3,4,5,6,7,8,9,10:6:- reviews=22 balls=0 faced=0,0,0,0,0,0,0,0,0,0 bowledOut=- roller=- rollings=0 penalties=01 fields=1/0/0 standing=0,1,4,13,15,16,17,20,21 behind=0 short=0 evenings=-
 C 0 1 runs=15/1/15 status=10000 max=5/1 win=null lose=9 phase=1 crease=11,20,2 yet=13,14,15,16,17,18,19 hurt=- replaced=- unfit=- batting=11,12,13,14,15,16,17,18,19,20:17:- fielding=0,1,2,3,4,5,6,7,8,9,10:6:- fieldingAtHalf=0,1,2,3,4,5,6,7,8,9,10:6:- reviews=22 balls=6 faced=2,2,0,0,0,0,0,0,0,2 bowledOut=10 roller=- rollings=0 penalties=01 fields=1/0/0 standing=0,1,4,13,15,16,17,20,21 behind=0 short=0 evenings=-
 C 0 5 runs=47/2/47 status=20000 max=5/1 win=null lose=9 phase=2 crease=17,11,2 yet=13,14,15,16,18,19 hurt=- replaced=- unfit=- batting=11,12,13,14,15,16,17,18,19,20:17:- fielding=0,1,2,3,4,5,6,7,8,9,10:6:- fieldingAtHalf=0,1,2,3,4,5,6,7,8,9,10:6:- reviews=22 balls=31 faced=12,2,0,0,0,0,2,0,0,14 bowledOut=2,4,5,9,10 roller=- rollings=0 penalties=01 fields=1/0/0 standing=0,1,4,13,15,16,17,20,21 behind=1 short=0 evenings=-
+C 0 2:4 runs=35/1/24 status=10000 max=5/1 win=null lose=9 phase=1 crease=11,20,2 yet=13,14,15,16,17,18,19 hurt=- replaced=- unfit=- batting=11,12,13,14,15,16,17,18,19,20:17:- fielding=0,1,2,3,4,5,6,7,8,9,10:6:- fieldingAtHalf=0,1,2,3,4,5,6,7,8,9,10:6:- reviews=22 balls=16 faced=7,2,0,0,0,0,0,0,0,6 bowledOut=5,10 roller=- rollings=0 penalties=01 fields=1/0/0 standing=0,1,4,13,15,16,17,20,21 behind=0 short=0 evenings=-
+C 0 4:5 runs=46/2/45 status=10000 max=5/1 win=null lose=9 phase=2 crease=17,11,2 yet=13,14,15,16,18,19 hurt=- replaced=- unfit=- batting=11,12,13,14,15,16,17,18,19,20:17:- fielding=0,1,2,3,4,5,6,7,8,9,10:6:- fieldingAtHalf=0,1,2,3,4,5,6,7,8,9,10:6:- reviews=22 balls=30 faced=12,2,0,0,0,0,1,0,0,14 bowledOut=2,5,9,10 roller=- rollings=0 penalties=01 fields=1/0/0 standing=0,1,4,13,15,16,17,20,21 behind=0 short=0 evenings=-
 C 1 0 runs=0/0/0 status=00000 max=5/1 win=48 lose=10 phase=0 crease=0,1,2 yet=2,3,4,5,6,7,8,9,10 hurt=- replaced=- unfit=- batting=0,1,2,3,4,5,6,7,8,9,10:6:- fielding=11,12,13,14,15,16,17,18,19,20:17:- fieldingAtHalf=11,12,13,14,15,16,17,18,19,20:17:- reviews=22 balls=0 faced=0,0,0,0,0,0,0,0,0,0,0 bowledOut=- roller=- rollings=0 penalties=00 fields=1/0/0 standing=0,1,13,15,16,17,20,21 behind=0 short=0 evenings=-
 C 1 1 runs=19/0/19 status=10000 max=5/1 win=48 lose=10 phase=1 crease=1,0,2 yet=2,3,4,5,6,7,8,9,10 hurt=- replaced=- unfit=- batting=0,1,2,3,4,5,6,7,8,9,10:6:- fielding=11,12,13,14,15,16,17,18,19,20:17:- fieldingAtHalf=11,12,13,14,15,16,17,18,19,20:17:- reviews=22 balls=7 faced=7,0,0,0,0,0,0,0,0,0,0 bowledOut=14 roller=- rollings=0 penalties=00 fields=1/0/0 standing=0,1,13,15,16,17,20,21 behind=0 short=0 evenings=-
 C 1 4 runs=51/0/51 status=20000 max=5/1 win=48 lose=10 phase=2 crease=1,0,2 yet=2,3,4,5,6,7,8,9,10 hurt=- replaced=- unfit=- batting=0,1,2,3,4,5,6,7,8,9,10:6:- fielding=11,12,13,14,15,16,17,18,19,20:17:- fieldingAtHalf=11,12,13,14,15,16,17,18,19,20:17:- reviews=22 balls=26 faced=15,9,0,0,0,0,0,0,0,0,0 bowledOut=13,14,18,20 roller=- rollings=0 penalties=00 fields=1/0/0 standing=0,1,13,15,16,17,20,21 behind=0 short=0 evenings=-
+C 1 2:3 runs=30/0/30 status=10000 max=5/1 win=48 lose=10 phase=1 crease=1,0,2 yet=2,3,4,5,6,7,8,9,10 hurt=- replaced=- unfit=- batting=0,1,2,3,4,5,6,7,8,9,10:6:- fielding=11,12,13,14,15,16,17,18,19,20:17:- fieldingAtHalf=11,12,13,14,15,16,17,18,19,20:17:- reviews=22 balls=18 faced=11,6,0,0,0,0,0,0,0,0,0 bowledOut=14,18 roller=- rollings=0 penalties=00 fields=1/0/0 standing=0,1,13,15,16,17,20,21 behind=0 short=0 evenings=-
+C 1 3:4 runs=47/0/36 status=10000 max=5/1 win=48 lose=10 phase=1 crease=0,1,2 yet=2,3,4,5,6,7,8,9,10 hurt=- replaced=- unfit=- batting=0,1,2,3,4,5,6,7,8,9,10:6:- fielding=11,12,13,14,15,16,17,18,19,20:17:- fieldingAtHalf=11,12,13,14,15,16,17,18,19,20:17:- reviews=22 balls=25 faced=14,9,0,0,0,0,0,0,0,0,0 bowledOut=13,14,18 roller=- rollings=0 penalties=00 fields=1/0/0 standing=0,1,13,15,16,17,20,21 behind=0 short=0 evenings=-
 E
 M 0 2147483647 6 0 2 5 90 0 200 0 0
 P 0 50 50 50 50 2
@@ -390,6 +401,7 @@ B - 24,25 1 1
 = runs=0/1/0 status=10000 crease=-,12,1 balls=1 faced=1,0,0,0,0,0,0,0,0,0,0
 U 9 - 12 0,11,12,w0 1,13,12 1,12,13,x3 0,13,12,w2,a2:-:1:1:51:0
 Z 1 1 1 2 4 4 0000 ,11,13
+C 0 0:4 runs=2/2/0 status=10000 max=450/2147483647 win=null lose=10 phase=3 crease=-,12,1 yet=14,15,16,17,18,19,20,21 hurt=- replaced=- unfit=- batting=11,12,13,14,15,16,17,18,19,20,21:17:- fielding=0,1,2,3,4,5,6,7,8,9,10:6:- fieldingAtHalf=0,1,2,3,4,5,6,7,8,9,10:6:- reviews=33 balls=4 faced=1,1,2,0,0,0,0,0,0,0,0 bowledOut=- roller=- rollings=0 penalties=01 fields=0/-/- standing=0,1,4,11,13,15,16,17,21 behind=0 short=0 evenings=-
 V 9 - 12 0,11,12,w0 1,13,12 1,12,13,x3 0,13,12,w2,a2:-:1:1:51:2
 X 9 - 12 0,11,12,w0 1,13,12 1,12,13,x3 0,13,12,w2,a2:-:1:1:51:1
 B - 24,25 1 4
@@ -400,6 +412,7 @@ B - 24,25 1 4
 = reviews=23
 U 9 - 12 0,11,12,w0 1,13,12 1,12,13,x3 0,13,12,w2,a2:-:1:1:51:2 2,20,12 0,20,12,w2,a2:-:1:1:42:0
 Z 3 1 3 4 6 6 000000 ,11,13,20
+C 0 0:6 runs=4/3/0 status=10000 max=450/2147483647 win=null lose=10 phase=3 crease=-,12,1 yet=14,15,16,17,18,19,21 hurt=- replaced=- unfit=- batting=11,12,13,14,15,16,17,18,19,20,21:17:- fielding=0,1,2,3,4,5,6,7,8,9,10:6:- fieldingAtHalf=0,1,2,3,4,5,6,7,8,9,10:6:- reviews=23 balls=6 faced=1,1,2,0,0,0,0,0,0,2,0 bowledOut=- roller=- rollings=0 penalties=01 fields=0/-/- standing=0,1,4,11,13,15,16,17,21 behind=0 short=0 evenings=-
 V 9 - 12 0,11,12,w0 1,13,12 1,12,13,x3 0,13,12,w2,a2:-:1:1:51:2 2,20,12 0,20,12,w2,a2:-:1:1:42:2
 X 9 - 12 0,11,12,w0 1,13,12 1,12,13,x3 0,13,12,w2,a2:-:1:1:51:2 2,20,12 0,20,12,w2,a2:-:1:1:42:1
 B - 24,25 1 6
@@ -414,6 +427,7 @@ W
 = elapsed=1/0/1 day=1/1/29 progress=3f623456789abcdf overs=2147483647/449/450 runs=4/3/4 status=10001 crease=12,16,2 yet=14,15,17,18,19,21
 U 1 - 12 1,12,16 0,16,12 0,16,12,w2,a2:-:1:1:3:0
 Z 1 0 1 1 3 3 000 ,16
+C 0 1:3 runs=5/4/4 status=10000 max=450/2147483647 win=null lose=10 phase=3 crease=-,12,1 yet=14,15,17,18,19,21 hurt=- replaced=- unfit=- batting=11,12,13,14,15,16,17,18,19,20,21:17:- fielding=0,1,2,3,4,5,6,7,8,9,10:6:- fieldingAtHalf=0,1,2,3,4,5,6,7,8,9,10:6:- reviews=23 balls=9 faced=1,2,2,0,0,2,0,0,0,2,0 bowledOut=- roller=- rollings=0 penalties=01 fields=0/-/- standing=0,1,4,11,13,15,16,17,21 behind=0 short=0 evenings=-
 V 1 - 12 1,12,16 0,16,12 0,16,12,w2,a2:-:1:1:3:2
 X 1 - 12 1,12,16 0,16,12 0,16,12,w2,a2:-:1:1:3:1
 B - 24,25 1 3
@@ -424,6 +438,7 @@ B - 24,25 1 3
 =
 U 1 - 12 1,12,16 0,16,12 0,16,12,w2,a2:-:1:1:3:1 4,14,12,x2 0,14,12,w2,a2:-:1:1:14:0
 Z 1 4 1 5 5 5 00000 ,16,14
+C 0 1:5 runs=9/5/4 status=10000 max=450/2147483647 win=null lose=10 phase=3 crease=-,12,1 yet=15,17,18,19,21 hurt=- replaced=- unfit=- batting=11,12,13,14,15,16,17,18,19,20,21:17:- fielding=0,1,2,3,4,5,6,7,8,9,10:6:- fieldingAtHalf=0,1,2,3,4,5,6,7,8,9,10:6:- reviews=23 balls=11 faced=1,2,2,2,0,2,0,0,0,2,0 bowledOut=- roller=- rollings=0 penalties=01 fields=0/-/- standing=0,1,4,11,13,15,16,17,21 behind=0 short=0 evenings=-
 V 1 - 12 1,12,16 0,16,12 0,16,12,w2,a2:-:1:1:3:1 4,14,12,x2 0,14,12,w2,a2:-:1:1:14:2
 X 1 - 12 1,12,16 0,16,12 0,16,12,w2,a2:-:1:1:3:1 4,14,12,x2 0,14,12,w2,a2:-:1:1:14:1
 B - 24,25 1 5
@@ -438,6 +453,7 @@ W
 = elapsed=2/0/2 day=1/1/28 progress=3f723456789abcdf overs=2147483647/448/450 lead=0/13 runs=13/5/13 status=10001 crease=12,15,2 yet=17,18,19,21 balls=12 faced=1,2,2,2,1,2,0,0,0,2,0
 U 3 - 12 0,12,15 1,12,15,x2 0,15,12 0,15,12,w2,a2:-:1:1:11:0
 Z 0 1 0 1 4 4 0000 ,15
+C 0 2:4 runs=14/6/13 status=10000 max=450/2147483647 win=null lose=10 phase=3 crease=-,12,1 yet=17,18,19,21 hurt=- replaced=- unfit=- batting=11,12,13,14,15,16,17,18,19,20,21:17:- fielding=0,1,2,3,4,5,6,7,8,9,10:6:- fieldingAtHalf=0,1,2,3,4,5,6,7,8,9,10:6:- reviews=13 balls=16 faced=1,4,2,2,3,2,0,0,0,2,0 bowledOut=- roller=- rollings=0 penalties=01 fields=0/-/- standing=0,1,4,11,13,15,16,17,21 behind=0 short=0 evenings=-
 V 3 - 12 0,12,15 1,12,15,x2 0,15,12 0,15,12,w2,a2:-:1:1:11:2
 X 3 - 12 0,12,15 1,12,15,x2 0,15,12 0,15,12,w2,a2:-:1:1:11:1
 B - 24,25 1 4
@@ -493,6 +509,7 @@ B - 24,25 1 1
 = runs=8/5/8 status=10000 crease=-,21,1 balls=8 faced=2,1,1,0,1,2,0,0,0,0,0
 U 7 - 20 0,15,21,w4,f6 1,20,21 0,21,20,w2,a2:-:1:1:6:0
 Z 1 0 1 1 3 3 000 ,15,21
+C 2 1:3 runs=9/6/8 status=10000 max=444/2147483647 win=null lose=10 phase=3 crease=-,20,1 yet=14,17,18,19 hurt=- replaced=- unfit=- batting=11,12,13,14,15,16,17,18,19,20,21:17:- fielding=0,1,2,3,4,5,6,7,8,9,10:6:- fieldingAtHalf=0,1,2,3,4,5,6,7,8,9,10:6:- reviews=33 balls=10 faced=2,1,1,0,1,2,0,0,0,1,1 bowledOut=- roller=- rollings=0 penalties=00 fields=1/0/0 standing=0,1,4,11,13,15,16,17,21 behind=0 short=0 evenings=-
 V 7 - 20 0,15,21,w4,f6 1,20,21 0,21,20,w2,a2:-:1:1:6:2
 X 7 - 20 0,15,21,w4,f6 1,20,21 0,21,20,w2,a2:-:1:1:6:1
 B - 24,25 1 3
@@ -507,6 +524,7 @@ B - 24,25 1 5
 = lead=0/27 runs=10/7/8 crease=-,19,1 yet=14,17,18 balls=12 faced=2,1,1,0,1,2,0,0,1,2,1
 U 7 - 19 0,15,21,w4,f6 1,20,21 0,21,20,w2,a2:-:1:1:6:2 1,19,20,x2 0,20,19,w8 0,14,19,w2,a2:-:1:1:10:0
 Z 1 1 1 2 6 6 000000 ,15,21,20,14
+C 2 1:6 runs=10/8/8 status=10000 max=444/2147483647 win=null lose=10 phase=3 crease=-,19,1 yet=17,18 hurt=- replaced=- unfit=- batting=11,12,13,14,15,16,17,18,19,20,21:17:- fielding=0,1,2,3,4,5,6,7,8,9,10:6:- fieldingAtHalf=0,1,2,3,4,5,6,7,8,9,10:6:- reviews=23 balls=13 faced=2,1,1,1,1,2,0,0,1,2,1 bowledOut=- roller=- rollings=0 penalties=00 fields=1/0/0 standing=0,1,4,11,13,15,16,17,21 behind=0 short=0 evenings=-
 V 7 - 19 0,15,21,w4,f6 1,20,21 0,21,20,w2,a2:-:1:1:6:2 1,19,20,x2 0,20,19,w8 0,14,19,w2,a2:-:1:1:10:2
 X 7 - 19 0,15,21,w4,f6 1,20,21 0,21,20,w2,a2:-:1:1:6:2 1,19,20,x2 0,20,19,w8 0,14,19,w2,a2:-:1:1:10:1
 B - 24,25 1 6
@@ -539,6 +557,7 @@ B - 22,23 1 4
 = runs=1/3/0 yet=3,4,5,6,8,9,10 balls=4 faced=1,0,2,0,0,0,0,1,0,0,0
 U 15 - 1 0,0,1,w9 1,2,1,c0 0,2,1,w9 0,7,1,w9 6,6,1 0,6,1,w1,f17,a1:17:1:1:21:0
 Z 7 0 7 8 6 6 000000 ,0,2,7,6
+C 3 0:6 runs=7/4/0 status=10000 max=439/2147483647 win=30 lose=10 phase=3 crease=-,1,1 yet=3,4,5,8,9,10 hurt=- replaced=- unfit=- batting=0,1,2,3,4,5,6,7,8,9,10:6:- fielding=11,12,13,14,15,16,17,18,19,20,21:17:- fieldingAtHalf=11,12,13,14,15,16,17,18,19,20,21:17:- reviews=33 balls=6 faced=1,0,2,0,0,0,2,1,0,0,0 bowledOut=- roller=- rollings=0 penalties=00 fields=0/-/- standing=0,1,4,11,13,15,16,17,21 behind=0 short=0 evenings=-
 V 15 - 1 0,0,1,w9 1,2,1,c0 0,2,1,w9 0,7,1,w9 6,6,1 0,6,1,w1,f17,a1:17:1:1:21:2
 X 15 - 1 0,0,1,w9 1,2,1,c0 0,2,1,w9 0,7,1,w9 6,6,1 0,6,1,w1,f17,a1:17:1:1:21:1
 B - 22,23 1 6
@@ -557,6 +576,7 @@ B - 22,23 1 2
 = lead=8/21 runs=8/5/7 crease=-,1,1 balls=8 faced=1,1,2,0,0,0,2,1,1,0,0
 U 12 - 1 1,1,8,x2 0,8,1,w8 0,10,1 0,10,1,w2,a2:-:1:1:2:0
 Z 0 1 0 1 4 4 0000 ,8,10
+C 3 1:4 runs=8/6/7 status=10000 max=439/2147483647 win=30 lose=10 phase=3 crease=-,1,1 yet=3,4,5,9 hurt=- replaced=- unfit=- batting=0,1,2,3,4,5,6,7,8,9,10:6:- fielding=11,12,13,14,15,16,17,18,19,20,21:17:- fieldingAtHalf=11,12,13,14,15,16,17,18,19,20,21:17:- reviews=33 balls=10 faced=1,1,2,0,0,0,2,1,1,0,2 bowledOut=- roller=- rollings=0 penalties=00 fields=0/-/- standing=0,1,4,11,13,15,16,17,21 behind=0 short=0 evenings=-
 V 12 - 1 1,1,8,x2 0,8,1,w8 0,10,1 0,10,1,w2,a2:-:1:1:2:2
 X 12 - 1 1,1,8,x2 0,8,1,w8 0,10,1 0,10,1,w2,a2:-:1:1:2:1
 B - 22,23 1 4
@@ -579,6 +599,7 @@ W
 = elapsed=13/0/9 day=1/1/17 progress=3f9d950c83fb72ea overs=2147483647/437/439 runs=12/8/12 crease=5,4,2 yet=3
 U 18 - 4 0,5,4,w2,a2:-:1:1:18:0
 Z 0 0 0 0 1 1 0 ,5
+C 3 2:1 runs=12/9/12 status=10000 max=439/2147483647 win=30 lose=10 phase=3 crease=-,4,1 yet=3 hurt=- replaced=- unfit=- batting=0,1,2,3,4,5,6,7,8,9,10:6:- fielding=11,12,13,14,15,16,17,18,19,20,21:17:- fieldingAtHalf=11,12,13,14,15,16,17,18,19,20,21:17:- reviews=33 balls=14 faced=1,2,2,0,0,1,2,1,1,1,2 bowledOut=- roller=- rollings=0 penalties=00 fields=0/-/- standing=0,1,4,11,13,15,16,17,21 behind=0 short=0 evenings=-
 V 18 - 4 0,5,4,w2,a2:-:1:1:18:2
 X 18 - 4 0,5,4,w2,a2:-:1:1:18:1
 B - 22,23 1 1
@@ -590,15 +611,21 @@ W
 C 0 0 runs=0/0/0 status=00001 max=450/2147483647 win=null lose=10 phase=3 crease=11,12,2 yet=13,14,15,16,17,18,19,20,21 hurt=- replaced=- unfit=- batting=11,12,13,14,15,16,17,18,19,20,21:17:- fielding=0,1,2,3,4,5,6,7,8,9,10:6:- fieldingAtHalf=0,1,2,3,4,5,6,7,8,9,10:6:- reviews=33 balls=0 faced=0,0,0,0,0,0,0,0,0,0,0 bowledOut=- roller=- rollings=0 penalties=01 fields=0/-/- standing=0,1,4,11,13,15,16,17,21 behind=0 short=0 evenings=-
 C 0 1 runs=4/3/4 status=10001 max=450/2147483647 win=null lose=10 phase=3 crease=12,16,2 yet=14,15,17,18,19,21 hurt=- replaced=- unfit=- batting=11,12,13,14,15,16,17,18,19,20,21:17:- fielding=0,1,2,3,4,5,6,7,8,9,10:6:- fieldingAtHalf=0,1,2,3,4,5,6,7,8,9,10:6:- reviews=23 balls=6 faced=1,1,2,0,0,0,0,0,0,2,0 bowledOut=- roller=- rollings=0 penalties=01 fields=0/-/- standing=0,1,4,11,13,15,16,17,21 behind=0 short=0 evenings=-
 C 0 4 runs=17/10/17 status=20010 max=450/2147483647 win=null lose=10 phase=3 crease=-,17,1 yet=- hurt=- replaced=- unfit=- batting=11,12,13,14,15,16,17,18,19,20,21:17:- fielding=0,1,2,3,4,5,6,7,8,9,10:6:- fieldingAtHalf=0,1,2,3,4,5,6,7,8,9,10:6:- reviews=13 balls=24 faced=1,5,2,2,3,2,0,1,2,2,3 bowledOut=- roller=- rollings=0 penalties=01 fields=0/-/- standing=0,1,4,11,13,15,16,17,21 behind=0 short=0 evenings=-
+C 0 2:3 runs=14/5/13 status=10000 max=450/2147483647 win=null lose=10 phase=3 crease=15,12,2 yet=17,18,19,21 hurt=- replaced=- unfit=- batting=11,12,13,14,15,16,17,18,19,20,21:17:- fielding=0,1,2,3,4,5,6,7,8,9,10:6:- fieldingAtHalf=0,1,2,3,4,5,6,7,8,9,10:6:- reviews=13 balls=15 faced=1,4,2,2,2,2,0,0,0,2,0 bowledOut=- roller=- rollings=0 penalties=01 fields=0/-/- standing=0,1,4,11,13,15,16,17,21 behind=0 short=0 evenings=-
+C 0 3:5 runs=17/9/15 status=10000 max=450/2147483647 win=null lose=10 phase=3 crease=18,17,2 yet=- hurt=- replaced=- unfit=- batting=11,12,13,14,15,16,17,18,19,20,21:17:- fielding=0,1,2,3,4,5,6,7,8,9,10:6:- fieldingAtHalf=0,1,2,3,4,5,6,7,8,9,10:6:- reviews=13 balls=23 faced=1,5,2,2,3,2,0,0,2,2,3 bowledOut=- roller=- rollings=0 penalties=01 fields=0/-/- standing=0,1,4,11,13,15,16,17,21 behind=0 short=0 evenings=-
 C 1 0 runs=0/0/0 status=21100 max=444/2147483647 win=null lose=10 phase=3 crease=0,1,2 yet=2,3,4,5,6,7,8,9,10 hurt=- replaced=- unfit=- batting=0,1,2,3,4,5,6,7,8,9,10:6:- fielding=11,12,13,14,15,16,17,18,19,20,21:17:- fieldingAtHalf=11,12,13,14,15,16,17,18,19,20,21:17:- reviews=33 balls=0 faced=0,0,0,0,0,0,0,0,0,0,0 bowledOut=- roller=- rollings=0 penalties=00 fields=0/-/- standing=0,1,4,11,13,15,16,17,21 behind=0 short=0 evenings=-
 C 1 0 runs=0/0/0 status=21100 max=444/2147483647 win=null lose=10 phase=3 crease=0,1,2 yet=2,3,4,5,6,7,8,9,10 hurt=- replaced=- unfit=- batting=0,1,2,3,4,5,6,7,8,9,10:6:- fielding=11,12,13,14,15,16,17,18,19,20,21:17:- fieldingAtHalf=11,12,13,14,15,16,17,18,19,20,21:17:- reviews=33 balls=0 faced=0,0,0,0,0,0,0,0,0,0,0 bowledOut=- roller=- rollings=0 penalties=00 fields=0/-/- standing=0,1,4,11,13,15,16,17,21 behind=0 short=0 evenings=-
 C 1 0 runs=0/0/0 status=21100 max=444/2147483647 win=null lose=10 phase=3 crease=0,1,2 yet=2,3,4,5,6,7,8,9,10 hurt=- replaced=- unfit=- batting=0,1,2,3,4,5,6,7,8,9,10:6:- fielding=11,12,13,14,15,16,17,18,19,20,21:17:- fieldingAtHalf=11,12,13,14,15,16,17,18,19,20,21:17:- reviews=33 balls=0 faced=0,0,0,0,0,0,0,0,0,0,0 bowledOut=- roller=- rollings=0 penalties=00 fields=0/-/- standing=0,1,4,11,13,15,16,17,21 behind=0 short=0 evenings=-
 C 2 0 runs=0/0/0 status=00001 max=444/2147483647 win=null lose=10 phase=3 crease=11,12,2 yet=13,14,15,16,17,18,19,20,21 hurt=- replaced=- unfit=- batting=11,12,13,14,15,16,17,18,19,20,21:17:- fielding=0,1,2,3,4,5,6,7,8,9,10:6:- fieldingAtHalf=0,1,2,3,4,5,6,7,8,9,10:6:- reviews=33 balls=0 faced=0,0,0,0,0,0,0,0,0,0,0 bowledOut=- roller=- rollings=0 penalties=00 fields=1/0/0 standing=0,1,4,11,13,15,16,17,21 behind=0 short=0 evenings=-
 C 2 1 runs=8/4/8 status=10001 max=444/2147483647 win=null lose=10 phase=3 crease=15,21,2 yet=14,17,18,19,20 hurt=- replaced=- unfit=- batting=11,12,13,14,15,16,17,18,19,20,21:17:- fielding=0,1,2,3,4,5,6,7,8,9,10:6:- fieldingAtHalf=0,1,2,3,4,5,6,7,8,9,10:6:- reviews=33 balls=7 faced=2,1,1,0,0,2,0,0,0,0,0 bowledOut=- roller=- rollings=0 penalties=00 fields=1/0/0 standing=0,1,4,11,13,15,16,17,21 behind=0 short=0 evenings=-
 C 2 3 runs=12/10/12 status=20010 max=444/2147483647 win=null lose=10 phase=3 crease=-,18,1 yet=- hurt=- replaced=- unfit=- batting=11,12,13,14,15,16,17,18,19,20,21:17:- fielding=0,1,2,3,4,5,6,7,8,9,10:6:- fieldingAtHalf=0,1,2,3,4,5,6,7,8,9,10:6:- reviews=23 balls=17 faced=2,1,1,1,1,2,2,0,3,2,1 bowledOut=- roller=- rollings=0 penalties=00 fields=1/0/0 standing=0,1,4,11,13,15,16,17,21 behind=0 short=0 evenings=-
+C 2 1:3 runs=9/6/8 status=10000 max=444/2147483647 win=null lose=10 phase=3 crease=19,20,2 yet=14,17,18 hurt=- replaced=- unfit=- batting=11,12,13,14,15,16,17,18,19,20,21:17:- fielding=0,1,2,3,4,5,6,7,8,9,10:6:- fieldingAtHalf=0,1,2,3,4,5,6,7,8,9,10:6:- reviews=23 balls=10 faced=2,1,1,0,1,2,0,0,0,1,1 bowledOut=- roller=- rollings=0 penalties=00 fields=1/0/0 standing=0,1,4,11,13,15,16,17,21 behind=0 short=0 evenings=-
+C 2 2:3 runs=12/9/10 status=10000 max=444/2147483647 win=null lose=10 phase=3 crease=17,18,2 yet=- hurt=- replaced=- unfit=- batting=11,12,13,14,15,16,17,18,19,20,21:17:- fielding=0,1,2,3,4,5,6,7,8,9,10:6:- fieldingAtHalf=0,1,2,3,4,5,6,7,8,9,10:6:- reviews=23 balls=16 faced=2,1,1,1,1,2,1,0,3,2,1 bowledOut=- roller=- rollings=0 penalties=00 fields=1/0/0 standing=0,1,4,11,13,15,16,17,21 behind=0 short=0 evenings=-
 C 3 0 runs=0/0/0 status=00000 max=439/2147483647 win=30 lose=10 phase=3 crease=0,1,2 yet=2,3,4,5,6,7,8,9,10 hurt=- replaced=- unfit=- batting=0,1,2,3,4,5,6,7,8,9,10:6:- fielding=11,12,13,14,15,16,17,18,19,20,21:17:- fieldingAtHalf=11,12,13,14,15,16,17,18,19,20,21:17:- reviews=33 balls=0 faced=0,0,0,0,0,0,0,0,0,0,0 bowledOut=- roller=- rollings=0 penalties=00 fields=0/-/- standing=0,1,4,11,13,15,16,17,21 behind=0 short=0 evenings=-
 C 3 1 runs=7/4/7 status=10000 max=439/2147483647 win=30 lose=10 phase=3 crease=1,8,2 yet=3,4,5,9,10 hurt=- replaced=- unfit=- batting=0,1,2,3,4,5,6,7,8,9,10:6:- fielding=11,12,13,14,15,16,17,18,19,20,21:17:- fieldingAtHalf=11,12,13,14,15,16,17,18,19,20,21:17:- reviews=33 balls=6 faced=1,0,2,0,0,0,2,1,0,0,0 bowledOut=- roller=- rollings=0 penalties=00 fields=0/-/- standing=0,1,4,11,13,15,16,17,21 behind=0 short=0 evenings=-
 C 3 3 runs=12/10/12 status=20010 max=439/2147483647 win=30 lose=10 phase=3 crease=-,4,1 yet=- hurt=- replaced=- unfit=- batting=0,1,2,3,4,5,6,7,8,9,10:6:- fielding=11,12,13,14,15,16,17,18,19,20,21:17:- fieldingAtHalf=11,12,13,14,15,16,17,18,19,20,21:17:- reviews=23 balls=15 faced=1,2,2,1,0,1,2,1,1,1,2 bowledOut=- roller=- rollings=0 penalties=00 fields=0/-/- standing=0,1,4,11,13,15,16,17,21 behind=0 short=0 evenings=-
+C 3 1:4 runs=8/6/7 status=10000 max=439/2147483647 win=30 lose=10 phase=3 crease=9,1,2 yet=3,4,5 hurt=- replaced=- unfit=- batting=0,1,2,3,4,5,6,7,8,9,10:6:- fielding=11,12,13,14,15,16,17,18,19,20,21:17:- fieldingAtHalf=11,12,13,14,15,16,17,18,19,20,21:17:- reviews=33 balls=10 faced=1,1,2,0,0,0,2,1,1,0,2 bowledOut=- roller=- rollings=0 penalties=00 fields=0/-/- standing=0,1,4,11,13,15,16,17,21 behind=0 short=0 evenings=-
+C 3 2:1 runs=12/9/12 status=10000 max=439/2147483647 win=30 lose=10 phase=3 crease=3,4,2 yet=- hurt=- replaced=- unfit=- batting=0,1,2,3,4,5,6,7,8,9,10:6:- fielding=11,12,13,14,15,16,17,18,19,20,21:17:- fieldingAtHalf=11,12,13,14,15,16,17,18,19,20,21:17:- reviews=23 balls=14 faced=1,2,2,0,0,1,2,1,1,1,2 bowledOut=- roller=- rollings=0 penalties=00 fields=0/-/- standing=0,1,4,11,13,15,16,17,21 behind=0 short=0 evenings=-
 E
 M 2 10 6 3 1 0 0 5 0 0 0
 P 0 50 50 50 50 2
@@ -673,6 +700,7 @@ W
 = elapsed=9/0/9 progress=3fdccccccccccccd pitch=46,35,40/46,35,40 lead=0/115 target=116 runs=115/1/115 crease=18,9,2 balls=55 faced=30,8,0,0,0,0,0,0,0,16,0 bowledOut=0,4,8
 U 3 18 9 4,18,9 0,18,9 0,18,9 1,18,9 1,9,18 0,18,9,a2:-:0:0:10:0
 Z 6 0 6 6 6 6 000000 -
+C 0 9:6 runs=121/1/115 status=10000 max=10/2 win=null lose=10 phase=2 crease=18,9,2 yet=11,12,13,14,15,16,17,19 hurt=- replaced=- unfit=- batting=9,10,11,12,13,14,15,16,17,18,19:15:- fielding=0,1,2,3,4,5,6,7,8:6:- fieldingAtHalf=0,1,2,3,4,5,6,7,8:6:- reviews=22 balls=61 faced=31,8,0,0,0,0,0,0,0,21,0 bowledOut=0,4,8 roller=- rollings=0 penalties=01 fields=0/-/- standing=11,13,15,17,21,26,28 behind=0 short=0 evenings=-
 V 3 18 9 4,18,9 0,18,9 0,18,9 1,18,9 1,9,18 0,18,9,a2:-:0:0:10:2
 X 3 18 9 4,18,9 0,18,9 0,18,9 1,18,9 1,9,18 0,18,9,a2:-:0:0:10:1
 B - 21,22 0 6
@@ -739,9 +767,13 @@ W
 C 0 0 runs=0/0/0 status=00000 max=10/2 win=null lose=10 phase=0 crease=9,10,2 yet=11,12,13,14,15,16,17,18,19 hurt=- replaced=- unfit=- batting=9,10,11,12,13,14,15,16,17,18,19:15:- fielding=0,1,2,3,4,5,6,7,8:6:- fieldingAtHalf=0,1,2,3,4,5,6,7,8:6:- reviews=22 balls=0 faced=0,0,0,0,0,0,0,0,0,0,0 bowledOut=- roller=- rollings=0 penalties=01 fields=0/-/- standing=0,13,15,16,17,20,21 behind=0 short=0 evenings=-
 C 0 3 runs=47/0/47 status=10000 max=10/2 win=null lose=10 phase=1 crease=10,9,2 yet=11,12,13,14,15,16,17,18,19 hurt=- replaced=- unfit=- batting=9,10,11,12,13,14,15,16,17,18,19:15:- fielding=0,1,2,3,4,5,6,7,8:6:- fieldingAtHalf=0,1,2,3,4,5,6,7,8:6:- reviews=22 balls=19 faced=12,6,0,0,0,0,0,0,0,0,0 bowledOut=- roller=- rollings=0 penalties=01 fields=0/-/- standing=0,13,15,16,17,21,29 behind=0 short=0 evenings=-
 C 0 10 runs=121/1/121 status=20000 max=10/2 win=null lose=10 phase=2 crease=9,18,2 yet=11,12,13,14,15,16,17,19 hurt=- replaced=- unfit=- batting=9,10,11,12,13,14,15,16,17,18,19:15:- fielding=0,1,2,3,4,5,6,7,8:6:- fieldingAtHalf=0,1,2,3,4,5,6,7,8:6:- reviews=22 balls=61 faced=31,8,0,0,0,0,0,0,0,21,0 bowledOut=0,3,4,8 roller=- rollings=0 penalties=01 fields=0/-/- standing=11,13,15,17,21,26,28 behind=1 short=0 evenings=-
+C 0 5:3 runs=82/1/79 status=10000 max=10/2 win=null lose=10 phase=1 crease=9,18,2 yet=11,12,13,14,15,16,17,19 hurt=- replaced=- unfit=- batting=9,10,11,12,13,14,15,16,17,18,19:15:- fielding=0,1,2,3,4,5,6,7,8:6:- fieldingAtHalf=0,1,2,3,4,5,6,7,8:6:- reviews=22 balls=34 faced=19,8,0,0,0,0,0,0,0,6,0 bowledOut=- roller=- rollings=0 penalties=01 fields=0/-/- standing=0,13,15,16,17,21,29 behind=0 short=0 evenings=-
+C 0 9:5 runs=121/1/115 status=10000 max=10/2 win=null lose=10 phase=2 crease=18,9,2 yet=11,12,13,14,15,16,17,19 hurt=- replaced=- unfit=- batting=9,10,11,12,13,14,15,16,17,18,19:15:- fielding=0,1,2,3,4,5,6,7,8:6:- fieldingAtHalf=0,1,2,3,4,5,6,7,8:6:- reviews=22 balls=60 faced=31,8,0,0,0,0,0,0,0,20,0 bowledOut=0,4,8 roller=- rollings=0 penalties=01 fields=0/-/- standing=11,13,15,17,21,26,28 behind=0 short=0 evenings=-
 C 1 0 runs=0/0/0 status=00000 max=10/2 win=122 lose=8 phase=0 crease=0,1,2 yet=2,3,4,5,6,7,8 hurt=- replaced=- unfit=- batting=0,1,2,3,4,5,6,7,8:6:- fielding=9,10,11,12,13,14,15,16,17,18,19:15:- fieldingAtHalf=9,10,11,12,13,14,15,16,17,18,19:15:- reviews=22 balls=0 faced=0,0,0,0,0,0,0,0,0 bowledOut=- roller=- rollings=0 penalties=00 fields=0/-/- standing=0,1,4,13,15,16,17,20,21 behind=0 short=0 evenings=-
 C 1 3 runs=47/1/47 status=10000 max=10/2 win=122 lose=8 phase=1 crease=0,4,2 yet=2,3,5,6,7,8 hurt=- replaced=- unfit=- batting=0,1,2,3,4,5,6,7,8:6:- fielding=9,10,11,12,13,14,15,16,17,18,19:15:- fieldingAtHalf=9,10,11,12,13,14,15,16,17,18,19:15:- reviews=22 balls=19 faced=8,9,0,0,2,0,0,0,0 bowledOut=- roller=- rollings=0 penalties=00 fields=0/-/- standing=0,11,13,15,16,17,21,22,29 behind=0 short=0 evenings=-
 C 1 10 runs=127/2/127 status=20000 max=10/2 win=122 lose=8 phase=2 crease=7,0,2 yet=2,3,5,8 hurt=6 replaced=- unfit=- batting=0,1,2,3,4,5,6,7,8:6:- fielding=9,10,11,12,13,14,15,16,17,18,19:15:- fieldingAtHalf=9,10,11,12,13,14,15,16,17,18,19:15:- reviews=22 balls=62 faced=31,9,0,0,10,0,7,5,0 bowledOut=13,14 roller=- rollings=0 penalties=00 fields=1/0/- standing=0,11,13,15,16,17,21,22,29 behind=1 short=0 evenings=-
+C 1 5:3 runs=68/1/62 status=10000 max=10/2 win=122 lose=8 phase=1 crease=0,4,2 yet=2,3,5,6,7,8 hurt=- replaced=- unfit=- batting=0,1,2,3,4,5,6,7,8:6:- fielding=9,10,11,12,13,14,15,16,17,18,19:15:- fieldingAtHalf=9,10,11,12,13,14,15,16,17,18,19:15:- reviews=22 balls=34 faced=18,9,0,0,7,0,0,0,0 bowledOut=- roller=- rollings=0 penalties=00 fields=0/-/- standing=0,11,13,15,16,17,21,22,29 behind=0 short=0 evenings=-
+C 1 9:5 runs=121/2/111 status=10000 max=10/2 win=122 lose=8 phase=2 crease=0,7,2 yet=2,3,5,8 hurt=6 replaced=- unfit=- batting=0,1,2,3,4,5,6,7,8:6:- fielding=9,10,11,12,13,14,15,16,17,18,19:15:- fieldingAtHalf=9,10,11,12,13,14,15,16,17,18,19:15:- reviews=22 balls=61 faced=30,9,0,0,10,0,7,5,0 bowledOut=13,14 roller=- rollings=0 penalties=00 fields=1/0/- standing=0,11,13,15,16,17,21,22,29 behind=0 short=0 evenings=-
 E
 M 1 50 6 10 1 0 0 20 0 0 0
 P 0 50 50 50 50 2
@@ -794,6 +826,7 @@ W
 = elapsed=3/0/3 progress=3f9eb851eb851eb8 lead=35/-35 target=36 runs=35/1/35 balls=18 faced=7,7,0,0,0,0,0,0,0,0,4 fields=1/0/-
 U 13 - 10 0,0,10 1,0,10,x0 4,0,10 7,0,10,x1 0,0,10 5,0,10,x1 0,0,10 0,0,10,w1,f17,a1:17:1:1:18:0
 Z 14 3 17 14 7 5 00010100 ,0
+C 0 3:8 runs=52/2/35 status=10000 max=50/10 win=null lose=10 phase=0 crease=-,10,1 yet=2,3,4,5,6,7,8,9 hurt=- replaced=- unfit=- batting=0,1,2,3,4,5,6,7,8,9,10:6:- fielding=11,12,13,14,15,16,17,18,19,20,21:17:- fieldingAtHalf=11,12,13,14,15,16,17,18,19,20,21:17:- reviews=22 balls=26 faced=14,7,0,0,0,0,0,0,0,0,4 bowledOut=- roller=- rollings=0 penalties=01 fields=1/0/0 standing=0,1,4,13,15,16,17,20,21 behind=0 short=0 evenings=-
 V 13 - 10 0,0,10 1,0,10,x0 4,0,10 7,0,10,x1 0,0,10 5,0,10,x1 0,0,10 0,0,10,w1,f17,a1:17:1:1:18:2
 X 13 - 10 0,0,10 1,0,10,x0 4,0,10 7,0,10,x1 0,0,10 5,0,10,x1 0,0,10 0,0,10,w1,f17,a1:17:1:1:18:1
 B - - 1 5
@@ -955,6 +988,7 @@ W
 = elapsed=29/0/29 progress=3fd28f5c28f5c28f par=103 runs=171/4/171 crease=15,13,2 yet=14,18,20,21 balls=97 faced=3,10,1,0,21,34,20,0,4,0,0
 U 2 15 13 0,15,13,a2:-:0:0:16:0
 Z 0 0 0 0 1 1 0 -
+C 1 14:1 runs=171/4/171 status=10000 max=50/10 win=215 lose=10 phase=1 crease=15,13,2 yet=14,18,20,21 hurt=19 replaced=- unfit=- batting=11,12,13,14,15,16,17,18,19,20,21:17:- fielding=0,1,2,3,4,5,6,7,8,9,10:6:- fieldingAtHalf=0,1,2,3,4,5,6,7,8,9,10:6:- reviews=22 balls=98 faced=3,10,1,0,22,34,20,0,4,0,0 bowledOut=- roller=- rollings=0 penalties=00 fields=0/-/- standing=0,11,13,15,16,17,21,22,29 behind=0 short=1 evenings=-
 V 2 15 13 0,15,13,a2:-:0:0:16:2
 X 2 15 13 0,15,13,a2:-:0:0:16:1
 B - 22,23 0 1
@@ -982,9 +1016,13 @@ W
 C 0 0 runs=0/0/0 status=00000 max=50/10 win=null lose=10 phase=0 crease=0,1,2 yet=2,3,4,5,6,7,8,9,10 hurt=- replaced=- unfit=- batting=0,1,2,3,4,5,6,7,8,9,10:6:- fielding=11,12,13,14,15,16,17,18,19,20,21:17:- fieldingAtHalf=11,12,13,14,15,16,17,18,19,20,21:17:- reviews=22 balls=0 faced=0,0,0,0,0,0,0,0,0,0,0 bowledOut=- roller=- rollings=0 penalties=01 fields=0/-/- standing=0,1,4,13,15,16,17,20,21 behind=0 short=0 evenings=-
 C 0 5 runs=74/2/74 status=10000 max=50/10 win=null lose=10 phase=0 crease=10,3,2 yet=2,4,5,6,7,8,9 hurt=- replaced=- unfit=- batting=0,1,2,3,4,5,6,7,8,9,10:6:- fielding=11,12,13,14,15,16,17,18,19,20,21:17:- fieldingAtHalf=11,12,13,14,15,16,17,18,19,20,21:17:- reviews=12 balls=33 faced=14,7,0,6,0,0,0,0,0,0,5 bowledOut=- roller=- rollings=0 penalties=01 fields=1/0/0 standing=0,1,4,13,15,16,17,20,21 behind=0 short=0 evenings=-
 C 0 15 runs=214/8/214 status=20010 max=50/10 win=null lose=10 phase=1 crease=-,7,1 yet=- hurt=- replaced=- unfit=- batting=0,1,2,3,4,5,6,7,8,9,10:6:- fielding=11,12,13,14,15,16,17,18,19,20,21:17:- fieldingAtHalf=11,12,13,14,15,16,17,18,19,20,21:17:- reviews=12 balls=100 faced=14,7,12,9,18,2,2,0,6,16,10 bowledOut=- roller=- rollings=0 penalties=01 fields=2/1/0 standing=0,11,13,15,16,17,21,22,29 behind=0 short=2 evenings=-
+C 0 7:4 runs=112/4/106 status=10000 max=50/10 win=null lose=10 phase=0 crease=4,8,2 yet=2,5,6,7,9 hurt=- replaced=- unfit=- batting=0,1,2,3,4,5,6,7,8,9,10:6:- fielding=11,12,13,14,15,16,17,18,19,20,21:17:- fieldingAtHalf=11,12,13,14,15,16,17,18,19,20,21:17:- reviews=12 balls=50 faced=14,7,0,9,4,0,0,0,4,0,10 bowledOut=- roller=- rollings=0 penalties=01 fields=1/0/0 standing=0,1,4,13,15,16,17,20,21 behind=0 short=0 evenings=-
+C 0 14:7 runs=207/8/196 status=10000 max=50/10 win=null lose=10 phase=1 crease=6,7,2 yet=- hurt=- replaced=- unfit=- batting=0,1,2,3,4,5,6,7,8,9,10:6:- fielding=11,12,13,14,15,16,17,18,19,20,21:17:- fieldingAtHalf=11,12,13,14,15,16,17,18,19,20,21:17:- reviews=12 balls=99 faced=14,7,12,9,18,2,1,0,6,16,10 bowledOut=- roller=- rollings=0 penalties=01 fields=2/1/0 standing=0,11,13,15,16,17,21,22,29 behind=0 short=1 evenings=-
 C 1 0 runs=0/0/0 status=00000 max=50/10 win=215 lose=10 phase=0 crease=11,12,2 yet=13,14,15,16,17,18,19,20,21 hurt=- replaced=- unfit=- batting=11,12,13,14,15,16,17,18,19,20,21:17:- fielding=0,1,2,3,4,5,6,7,8,9,10:6:- fieldingAtHalf=0,1,2,3,4,5,6,7,8,9,10:6:- reviews=22 balls=0 faced=0,0,0,0,0,0,0,0,0,0,0 bowledOut=- roller=- rollings=0 penalties=00 fields=0/-/- standing=0,1,4,13,15,16,17,20,21 behind=0 short=0 evenings=-
 C 1 5 runs=64/2/64 status=10000 max=50/10 win=215 lose=10 phase=0 crease=15,16,2 yet=13,14,17,18,20,21 hurt=19 replaced=- unfit=- batting=11,12,13,14,15,16,17,18,19,20,21:17:- fielding=0,1,2,3,4,5,6,7,8,9,10:6:- fieldingAtHalf=0,1,2,3,4,5,6,7,8,9,10:6:- reviews=22 balls=37 faced=3,10,0,0,2,16,0,0,4,0,0 bowledOut=- roller=- rollings=0 penalties=00 fields=0/-/- standing=0,1,4,13,15,16,17,20,21 behind=0 short=0 evenings=-
 C 1 17 runs=215/6/215 status=20000 max=50/10 win=215 lose=10 phase=1 crease=18,20,2 yet=14,21 hurt=19 replaced=- unfit=- batting=11,12,13,14,15,16,17,18,19,20,21:17:- fielding=0,1,2,3,4,5,6,7,8,9,10:6:- fieldingAtHalf=0,1,2,3,4,5,6,7,8,9,10:6:- reviews=21 balls=118 faced=3,10,7,0,29,34,20,2,4,2,0 bowledOut=- roller=- rollings=0 penalties=00 fields=0/-/- standing=0,11,13,15,16,17,21,22,29 behind=0 short=2 evenings=-
+C 1 8:4 runs=106/2/97 status=10000 max=50/10 win=215 lose=10 phase=0 crease=16,15,2 yet=13,14,17,18,20,21 hurt=19 replaced=- unfit=- batting=11,12,13,14,15,16,17,18,19,20,21:17:- fielding=0,1,2,3,4,5,6,7,8,9,10:6:- fieldingAtHalf=0,1,2,3,4,5,6,7,8,9,10:6:- reviews=22 balls=60 faced=3,10,0,0,14,25,0,0,4,0,0 bowledOut=- roller=- rollings=0 penalties=00 fields=0/-/- standing=0,1,4,13,15,16,17,20,21 behind=0 short=1 evenings=-
+C 1 16:5 runs=213/6/206 status=10000 max=50/10 win=215 lose=10 phase=1 crease=18,20,2 yet=14,21 hurt=19 replaced=- unfit=- batting=11,12,13,14,15,16,17,18,19,20,21:17:- fielding=0,1,2,3,4,5,6,7,8,9,10:6:- fieldingAtHalf=0,1,2,3,4,5,6,7,8,9,10:6:- reviews=21 balls=117 faced=3,10,7,0,29,34,20,1,4,2,0 bowledOut=- roller=- rollings=0 penalties=00 fields=0/-/- standing=0,11,13,15,16,17,21,22,29 behind=0 short=2 evenings=-
 E
 M 1 50 6 10 1 0 0 20 0 0 0
 P 0 50 50 50 50 2
@@ -1271,6 +1309,7 @@ W
 = elapsed=61/5/61 progress=3fe3851eb851eb85 lead=494/-316 par=127 runs=178/0/178 crease=11,12,2 balls=96 faced=45,51,0,0,0,0,0,0,0,0,0
 U 2 - 12 0,11,12 0,11,12 0,11,12,w2,a2:-:1:1:39:0
 Z 0 0 0 0 3 3 000 ,11
+C 1 16:3 runs=178/1/178 status=10000 max=45/9 win=495 lose=10 phase=1 crease=-,12,1 yet=13,14,15,16,17,18,19,20,21 hurt=- replaced=- unfit=9 batting=11,12,13,14,15,16,17,18,19,20,21:17:- fielding=0,1,2,3,4,5,6,7,8,9,10:6:- fieldingAtHalf=0,1,2,3,4,5,6,7,8,9,10:6:- reviews=22 balls=99 faced=48,51,0,0,0,0,0,0,0,0,0 bowledOut=- roller=- rollings=0 penalties=00 fields=1/0/- standing=0,11,13,15,16,17,21,22,29 behind=0 short=0 evenings=-
 V 2 - 12 0,11,12 0,11,12 0,11,12,w2,a2:-:1:1:39:2
 X 2 - 12 0,11,12 0,11,12 0,11,12,w2,a2:-:1:1:39:1
 B - - 1 3
@@ -1396,9 +1435,13 @@ W
 C 0 0 runs=0/0/0 status=00000 max=45/9 win=null lose=10 phase=0 crease=0,1,2 yet=2,3,4,5,6,7,8,9,10 hurt=- replaced=- unfit=- batting=0,1,2,3,4,5,6,7,8,9,10:6:- fielding=11,12,13,14,15,16,17,18,19,20,21:17:- fieldingAtHalf=11,12,13,14,15,16,17,18,19,20,21:17:- reviews=22 balls=0 faced=0,0,0,0,0,0,0,0,0,0,0 bowledOut=- roller=- rollings=0 penalties=01 fields=0/-/- standing=0,1,4,13,15,16,17,20,21 behind=0 short=0 evenings=-
 C 0 15 runs=186/0/186 status=10000 max=45/9 win=null lose=10 phase=1 crease=1,0,2 yet=2,3,4,5,6,7,8,9,10 hurt=- replaced=- unfit=- batting=0,1,2,3,4,5,6,7,8,9,10:6:- fielding=11,12,13,14,15,16,17,18,19,20,21:17:- fieldingAtHalf=11,12,13,14,15,16,17,18,19,20,21:17:- reviews=22 balls=90 faced=54,36,0,0,0,0,0,0,0,0,0 bowledOut=- roller=- rollings=0 penalties=01 fields=0/-/- standing=0,11,13,15,16,17,21,22,29 behind=0 short=1 evenings=-
 C 0 45 runs=494/1/494 status=20000 max=45/9 win=null lose=10 phase=2 crease=1,7,2 yet=2,3,4,5,6,8,9,10 hurt=- replaced=- unfit=- batting=0,1,2,3,4,5,6,7,8,9,10:6:- fielding=11,12,13,14,15,16,17,18,19,20,21:17:- fieldingAtHalf=11,12,13,14,15,16,17,18,19,20,21:17:- reviews=22 balls=270 faced=93,130,0,0,0,0,0,47,0,0,0 bowledOut=- roller=- rollings=0 penalties=01 fields=0/-/- standing=11,13,14,15,17,20,21,26,28 behind=0 short=1 evenings=-
+C 0 22:3 runs=233/0/232 status=10000 max=45/9 win=null lose=10 phase=1 crease=1,0,2 yet=2,3,4,5,6,7,8,9,10 hurt=- replaced=- unfit=- batting=0,1,2,3,4,5,6,7,8,9,10:6:- fielding=11,12,13,14,15,16,17,18,19,20,21:17:- fieldingAtHalf=11,12,13,14,15,16,17,18,19,20,21:17:- reviews=22 balls=135 faced=71,64,0,0,0,0,0,0,0,0,0 bowledOut=- roller=- rollings=0 penalties=01 fields=0/-/- standing=0,11,13,15,16,17,21,22,29 behind=0 short=0 evenings=-
+C 0 44:5 runs=494/1/488 status=10000 max=45/9 win=null lose=10 phase=2 crease=7,1,2 yet=2,3,4,5,6,8,9,10 hurt=- replaced=- unfit=- batting=0,1,2,3,4,5,6,7,8,9,10:6:- fielding=11,12,13,14,15,16,17,18,19,20,21:17:- fieldingAtHalf=11,12,13,14,15,16,17,18,19,20,21:17:- reviews=22 balls=269 faced=93,130,0,0,0,0,0,46,0,0,0 bowledOut=- roller=- rollings=0 penalties=01 fields=0/-/- standing=11,13,14,15,17,20,21,26,28 behind=0 short=1 evenings=-
 C 1 0 runs=0/0/0 status=00000 max=45/9 win=495 lose=10 phase=0 crease=11,12,2 yet=13,14,15,16,17,18,19,20,21 hurt=- replaced=- unfit=7,9 batting=11,12,13,14,15,16,17,18,19,20,21:17:- fielding=0,1,2,3,4,5,6,7,8,9,10:6:- fieldingAtHalf=0,1,2,3,4,5,6,7,8,9,10:6:- reviews=22 balls=0 faced=0,0,0,0,0,0,0,0,0,0,0 bowledOut=- roller=- rollings=0 penalties=00 fields=0/-/- standing=0,1,4,13,15,16,17,20,21 behind=0 short=0 evenings=-
 C 1 14 runs=146/0/146 status=10000 max=45/9 win=495 lose=10 phase=1 crease=11,12,2 yet=13,14,15,16,17,18,19,20,21 hurt=- replaced=- unfit=7,9 batting=11,12,13,14,15,16,17,18,19,20,21:17:- fielding=0,1,2,3,4,5,6,7,8,9,10:6:- fieldingAtHalf=0,1,2,3,4,5,6,7,8,9,10:6:- reviews=22 balls=84 faced=39,45,0,0,0,0,0,0,0,0,0 bowledOut=- roller=- rollings=0 penalties=00 fields=1/0/- standing=0,11,13,15,16,17,21,22,29 behind=0 short=0 evenings=-
 C 1 44 runs=496/1/496 status=20000 max=45/9 win=495 lose=10 phase=2 crease=17,12,2 yet=13,14,15,16,18,19,20,21 hurt=- replaced=- unfit=7,9 batting=11,12,13,14,15,16,17,18,19,20,21:17:- fielding=0,1,2,3,4,5,6,7,8,9,10:6:- fieldingAtHalf=0,1,2,3,4,5,6,7,8,9,10:6:- reviews=22 balls=260 faced=48,112,0,0,0,0,100,0,0,0,0 bowledOut=- roller=- rollings=0 penalties=00 fields=2/1/0 standing=11,13,14,15,17,20,21,26,28 behind=0 short=1 evenings=-
+C 1 22:3 runs=238/1/232 status=10000 max=45/9 win=495 lose=10 phase=1 crease=17,12,2 yet=13,14,15,16,18,19,20,21 hurt=- replaced=- unfit=7,9 batting=11,12,13,14,15,16,17,18,19,20,21:17:- fielding=0,1,2,3,4,5,6,7,8,9,10:6:- fieldingAtHalf=0,1,2,3,4,5,6,7,8,9,10:6:- reviews=22 balls=135 faced=48,67,0,0,0,0,20,0,0,0,0 bowledOut=- roller=- rollings=0 penalties=00 fields=1/0/- standing=0,11,13,15,16,17,21,22,29 behind=0 short=0 evenings=-
+C 1 43:1 runs=492/1/492 status=10000 max=45/9 win=495 lose=10 phase=2 crease=12,17,2 yet=13,14,15,16,18,19,20,21 hurt=- replaced=- unfit=7,9 batting=11,12,13,14,15,16,17,18,19,20,21:17:- fielding=0,1,2,3,4,5,6,7,8,9,10:6:- fieldingAtHalf=0,1,2,3,4,5,6,7,8,9,10:6:- reviews=22 balls=259 faced=48,111,0,0,0,0,100,0,0,0,0 bowledOut=- roller=- rollings=0 penalties=00 fields=2/1/0 standing=11,13,14,15,17,20,21,26,28 behind=0 short=1 evenings=-
 E
 M 2 20 6 6 1 0 0 5 0 0 0
 P 0 50 50 50 50 2
@@ -1545,6 +1588,7 @@ W
 = elapsed=21/0/21 progress=3fe0cccccccccccd lead=21/213 par=8 runs=21/0/21 status=10000 balls=6 faced=4,2,0,0,0,0,0,0,0,0,0
 U 18 1 0 0,0,1 2,0,1 3,0,1 3,1,0 1,0,1 0,1,0,a2:-:0:0:51:0
 Z 9 0 9 9 6 6 000000 -
+C 1 1:6 runs=30/0/21 status=10000 max=20/4 win=235 lose=10 phase=0 crease=1,0,2 yet=2,3,4,5,6,7,8,9,10 hurt=- replaced=- unfit=- batting=0,1,2,3,4,5,6,7,8,9,10:6:- fielding=11,12,13,14,15,16,17,18,19,20,21:17:- fieldingAtHalf=11,12,13,14,15,16,17,18,19,20,21:17:- reviews=22 balls=12 faced=8,4,0,0,0,0,0,0,0,0,0 bowledOut=- roller=- rollings=0 penalties=00 fields=0/-/- standing=0,1,4,13,15,16,17,20,21 behind=0 short=0 evenings=-
 V 18 1 0 0,0,1 2,0,1 3,0,1 3,1,0 1,0,1 0,1,0,a2:-:0:0:51:2
 X 18 1 0 0,0,1 2,0,1 3,0,1 3,1,0 1,0,1 0,1,0,a2:-:0:0:51:1
 B - - 0 6
@@ -1567,6 +1611,7 @@ W
 = elapsed=25/0/25 progress=3fe4000000000000 lead=55/179 par=46 runs=55/0/55 balls=30 faced=19,11,0,0,0,0,0,0,0,0,0
 U 12 0 1 1,1,0 6,0,1 0,0,1 0,0,1 0,0,1,a1:17:0:0:38:0
 Z 7 0 7 7 5 5 00000 -
+C 1 5:5 runs=62/0/55 status=10000 max=20/4 win=235 lose=10 phase=0 crease=0,1,2 yet=2,3,4,5,6,7,8,9,10 hurt=- replaced=- unfit=- batting=0,1,2,3,4,5,6,7,8,9,10:6:- fielding=11,12,13,14,15,16,17,18,19,20,21:17:- fieldingAtHalf=11,12,13,14,15,16,17,18,19,20,21:17:- reviews=21 balls=35 faced=23,12,0,0,0,0,0,0,0,0,0 bowledOut=- roller=- rollings=0 penalties=00 fields=0/-/- standing=0,1,4,13,15,16,17,20,21 behind=0 short=0 evenings=-
 V 12 0 1 1,1,0 6,0,1 0,0,1 0,0,1 0,0,1,a1:17:0:0:38:2
 X 12 0 1 1,1,0 6,0,1 0,0,1 0,0,1 0,0,1,a1:17:0:0:38:1
 B - - 0 5
@@ -1652,9 +1697,13 @@ W
 C 0 0 runs=0/0/0 status=00000 max=20/4 win=null lose=10 phase=0 crease=11,12,2 yet=13,14,15,16,17,18,19,20,21 hurt=- replaced=- unfit=- batting=11,12,13,14,15,16,17,18,19,20,21:17:- fielding=0,1,2,3,4,5,6,7,8,9,10:6:- fieldingAtHalf=0,1,2,3,4,5,6,7,8,9,10:6:- reviews=22 balls=0 faced=0,0,0,0,0,0,0,0,0,0,0 bowledOut=- roller=- rollings=0 penalties=01 fields=0/-/- standing=0,1,4,13,15,16,17,20,21 behind=0 short=0 evenings=-
 C 0 6 runs=65/2/65 status=10000 max=20/4 win=null lose=10 phase=1 crease=12,20,2 yet=14,15,16,17,18,19,21 hurt=- replaced=- unfit=- batting=11,12,13,14,15,16,17,18,19,20,21:17:- fielding=0,1,2,3,4,5,6,7,8,9,10:6:- fieldingAtHalf=0,1,2,3,4,5,6,7,8,9,10:6:- reviews=22 balls=36 faced=3,17,8,0,0,0,0,0,0,8,0 bowledOut=- roller=- rollings=0 penalties=01 fields=0/-/- standing=0,11,13,15,16,17,21,22,29 behind=0 short=0 evenings=-
 C 0 20 runs=234/6/234 status=20000 max=20/4 win=null lose=10 phase=2 crease=21,18,2 yet=14,15,17 hurt=- replaced=- unfit=- batting=11,12,13,14,15,16,17,18,19,20,21:17:- fielding=0,1,2,3,4,5,6,7,8,9,10:6:- fieldingAtHalf=0,1,2,3,4,5,6,7,8,9,10:6:- reviews=22 balls=120 faced=3,26,8,0,0,11,0,29,17,13,13 bowledOut=3 roller=- rollings=0 penalties=01 fields=1/0/0 standing=0,11,13,15,16,17,21,22,29 behind=1 short=0 evenings=-
+C 0 10:3 runs=112/4/108 status=10000 max=20/4 win=null lose=10 phase=1 crease=19,18,2 yet=14,15,16,17,21 hurt=- replaced=- unfit=- batting=11,12,13,14,15,16,17,18,19,20,21:17:- fielding=0,1,2,3,4,5,6,7,8,9,10:6:- fieldingAtHalf=0,1,2,3,4,5,6,7,8,9,10:6:- reviews=22 balls=63 faced=3,26,8,0,0,0,0,5,8,13,0 bowledOut=- roller=- rollings=0 penalties=01 fields=1/0/- standing=0,11,13,15,16,17,21,22,29 behind=0 short=0 evenings=-
+C 0 19:5 runs=233/6/221 status=10000 max=20/4 win=null lose=10 phase=2 crease=21,18,2 yet=14,15,17 hurt=- replaced=- unfit=- batting=11,12,13,14,15,16,17,18,19,20,21:17:- fielding=0,1,2,3,4,5,6,7,8,9,10:6:- fieldingAtHalf=0,1,2,3,4,5,6,7,8,9,10:6:- reviews=22 balls=119 faced=3,26,8,0,0,11,0,29,17,13,12 bowledOut=3 roller=- rollings=0 penalties=01 fields=1/0/0 standing=0,11,13,15,16,17,21,22,29 behind=0 short=0 evenings=-
 C 1 0 runs=0/0/0 status=00000 max=20/4 win=235 lose=10 phase=0 crease=0,1,2 yet=2,3,4,5,6,7,8,9,10 hurt=- replaced=- unfit=- batting=0,1,2,3,4,5,6,7,8,9,10:6:- fielding=11,12,13,14,15,16,17,18,19,20,21:17:- fieldingAtHalf=11,12,13,14,15,16,17,18,19,20,21:17:- reviews=22 balls=0 faced=0,0,0,0,0,0,0,0,0,0,0 bowledOut=- roller=- rollings=0 penalties=00 fields=0/-/- standing=0,1,4,13,15,16,17,20,21 behind=0 short=0 evenings=-
 C 1 6 runs=63/0/63 status=10000 max=20/4 win=235 lose=10 phase=1 crease=0,1,2 yet=2,3,4,5,6,7,8,9,10 hurt=- replaced=- unfit=- batting=0,1,2,3,4,5,6,7,8,9,10:6:- fielding=11,12,13,14,15,16,17,18,19,20,21:17:- fieldingAtHalf=11,12,13,14,15,16,17,18,19,20,21:17:- reviews=20 balls=36 faced=24,12,0,0,0,0,0,0,0,0,0 bowledOut=- roller=- rollings=0 penalties=00 fields=0/-/- standing=0,11,13,15,16,17,21,22,29 behind=0 short=0 evenings=-
 C 1 20 runs=227/4/227 status=20000 max=20/4 win=235 lose=10 phase=2 crease=9,8,2 yet=3,4,5,6,10 hurt=- replaced=- unfit=- batting=0,1,2,3,4,5,6,7,8,9,10:6:- fielding=11,12,13,14,15,16,17,18,19,20,21:17:- fieldingAtHalf=11,12,13,14,15,16,17,18,19,20,21:17:- reviews=20 balls=120 faced=44,36,5,0,0,0,0,3,12,20,0 bowledOut=12 roller=- rollings=0 penalties=00 fields=2/1/0 standing=11,13,14,15,17,20,21,26,28 behind=1 short=0 evenings=-
+C 1 10:3 runs=129/0/121 status=10000 max=20/4 win=235 lose=10 phase=1 crease=1,0,2 yet=2,3,4,5,6,7,8,9,10 hurt=- replaced=- unfit=- batting=0,1,2,3,4,5,6,7,8,9,10:6:- fielding=11,12,13,14,15,16,17,18,19,20,21:17:- fieldingAtHalf=11,12,13,14,15,16,17,18,19,20,21:17:- reviews=20 balls=63 faced=37,26,0,0,0,0,0,0,0,0,0 bowledOut=- roller=- rollings=0 penalties=00 fields=1/0/- standing=0,11,13,15,16,17,21,22,29 behind=0 short=0 evenings=-
+C 1 19:5 runs=221/4/213 status=10000 max=20/4 win=235 lose=10 phase=2 crease=8,9,2 yet=3,4,5,6,10 hurt=- replaced=- unfit=- batting=0,1,2,3,4,5,6,7,8,9,10:6:- fielding=11,12,13,14,15,16,17,18,19,20,21:17:- fieldingAtHalf=11,12,13,14,15,16,17,18,19,20,21:17:- reviews=20 balls=119 faced=44,36,5,0,0,0,0,3,11,20,0 bowledOut=12 roller=- rollings=0 penalties=00 fields=2/1/- standing=11,13,14,15,17,20,21,26,28 behind=0 short=0 evenings=-
 E
 M 1 37 6 7 1 0 0 20 0 0 0
 P 0 50 50 50 50 2
@@ -1729,6 +1778,7 @@ B - - 1 5
 = runs=15/8/11 yet=16,18 balls=17 faced=1,1,1,4,3,0,1,0,2,1,3
 U 5 - 14 4,15,14 0,15,14,w8 0,19,14 0,19,14,w7 0,17,14,w0 0,18,14,w2,a2:-:1:1:41:0
 Z 4 0 4 4 6 6 000000 ,15,19,17,18
+C 0 2:6 runs=15/9/11 status=10000 max=37/8 win=null lose=10 phase=0 crease=-,14,1 yet=16 hurt=- replaced=- unfit=- batting=11,12,13,14,15,16,17,18,19,20,21:17:- fielding=0,1,2,3,4,5,6,7,8,9,10:6:- fieldingAtHalf=0,1,2,3,4,5,6,7,8,9,10:6:- reviews=22 balls=18 faced=1,1,1,4,3,0,1,1,2,1,3 bowledOut=- roller=- rollings=0 penalties=01 fields=0/-/- standing=0,1,4,13,15,16,17,20,21 behind=0 short=0 evenings=-
 V 5 - 14 4,15,14 0,15,14,w8 0,19,14 0,19,14,w7 0,17,14,w0 0,18,14,w2,a2:-:1:1:41:2
 X 5 - 14 4,15,14 0,15,14,w8 0,19,14 0,19,14,w7 0,17,14,w0 0,18,14,w2,a2:-:1:1:41:1
 B - - 1 6
@@ -1794,9 +1844,12 @@ W
 C 0 0 runs=0/0/0 status=00000 max=37/8 win=null lose=10 phase=0 crease=11,12,2 yet=13,14,15,16,17,18,19,20,21 hurt=- replaced=- unfit=- batting=11,12,13,14,15,16,17,18,19,20,21:17:- fielding=0,1,2,3,4,5,6,7,8,9,10:6:- fieldingAtHalf=0,1,2,3,4,5,6,7,8,9,10:6:- reviews=22 balls=0 faced=0,0,0,0,0,0,0,0,0,0,0 bowledOut=- roller=- rollings=0 penalties=01 fields=0/-/- standing=0,1,4,13,15,16,17,20,21 behind=0 short=0 evenings=-
 C 0 1 runs=5/4/5 status=10000 max=37/8 win=null lose=10 phase=0 crease=14,21,2 yet=15,16,17,18,19 hurt=- replaced=- unfit=- batting=11,12,13,14,15,16,17,18,19,20,21:17:- fielding=0,1,2,3,4,5,6,7,8,9,10:6:- fieldingAtHalf=0,1,2,3,4,5,6,7,8,9,10:6:- reviews=22 balls=6 faced=1,1,1,2,0,0,0,0,0,1,0 bowledOut=- roller=- rollings=0 penalties=01 fields=0/-/- standing=0,1,4,13,15,16,17,20,21 behind=0 short=0 evenings=-
 C 0 4 runs=15/10/15 status=20010 max=37/8 win=null lose=10 phase=0 crease=-,16,1 yet=- hurt=- replaced=- unfit=- batting=11,12,13,14,15,16,17,18,19,20,21:17:- fielding=0,1,2,3,4,5,6,7,8,9,10:6:- fieldingAtHalf=0,1,2,3,4,5,6,7,8,9,10:6:- reviews=12 balls=19 faced=1,1,1,5,3,0,1,1,2,1,3 bowledOut=- roller=- rollings=0 penalties=01 fields=0/-/- standing=0,1,4,13,15,16,17,20,21 behind=0 short=0 evenings=-
+C 0 2:3 runs=15/6/11 status=10000 max=37/8 win=null lose=10 phase=0 crease=19,14,2 yet=16,17,18 hurt=- replaced=- unfit=- batting=11,12,13,14,15,16,17,18,19,20,21:17:- fielding=0,1,2,3,4,5,6,7,8,9,10:6:- fieldingAtHalf=0,1,2,3,4,5,6,7,8,9,10:6:- reviews=22 balls=15 faced=1,1,1,4,3,0,0,0,1,1,3 bowledOut=- roller=- rollings=0 penalties=01 fields=0/-/- standing=0,1,4,13,15,16,17,20,21 behind=0 short=0 evenings=-
 C 1 0 runs=0/0/0 status=00000 max=37/8 win=16 lose=10 phase=0 crease=0,1,2 yet=2,3,4,5,6,7,8,9,10 hurt=- replaced=- unfit=- batting=0,1,2,3,4,5,6,7,8,9,10:6:- fielding=11,12,13,14,15,16,17,18,19,20,21:17:- fieldingAtHalf=11,12,13,14,15,16,17,18,19,20,21:17:- reviews=22 balls=0 faced=0,0,0,0,0,0,0,0,0,0,0 bowledOut=- roller=- rollings=0 penalties=00 fields=0/-/- standing=0,1,4,13,15,16,17,20,21 behind=0 short=0 evenings=-
 C 1 1 runs=4/3/4 status=10000 max=37/8 win=16 lose=10 phase=0 crease=8,9,2 yet=2,3,4,5,6,7 hurt=- replaced=- unfit=- batting=0,1,2,3,4,5,6,7,8,9,10:6:- fielding=11,12,13,14,15,16,17,18,19,20,21:17:- fieldingAtHalf=11,12,13,14,15,16,17,18,19,20,21:17:- reviews=22 balls=6 faced=1,1,0,0,0,0,0,0,1,1,2 bowledOut=- roller=- rollings=0 penalties=00 fields=0/-/- standing=0,1,4,13,15,16,17,20,21 behind=0 short=0 evenings=-
 C 1 4 runs=16/8/16 status=20000 max=37/8 win=16 lose=10 phase=0 crease=6,3,2 yet=4 hurt=- replaced=- unfit=- batting=0,1,2,3,4,5,6,7,8,9,10:6:- fielding=11,12,13,14,15,16,17,18,19,20,21:17:- fieldingAtHalf=11,12,13,14,15,16,17,18,19,20,21:17:- reviews=22 balls=23 faced=1,1,1,2,0,6,2,1,5,2,2 bowledOut=- roller=- rollings=0 penalties=00 fields=0/-/- standing=0,1,4,13,15,16,17,20,21 behind=0 short=0 evenings=-
+C 1 2:3 runs=13/7/9 status=10000 max=37/8 win=16 lose=10 phase=0 crease=5,6,2 yet=3,4 hurt=- replaced=- unfit=- batting=0,1,2,3,4,5,6,7,8,9,10:6:- fielding=11,12,13,14,15,16,17,18,19,20,21:17:- fieldingAtHalf=11,12,13,14,15,16,17,18,19,20,21:17:- reviews=22 balls=15 faced=1,1,1,0,0,2,0,1,5,2,2 bowledOut=- roller=- rollings=0 penalties=00 fields=0/-/- standing=0,1,4,13,15,16,17,20,21 behind=0 short=0 evenings=-
+C 1 3:4 runs=15/8/14 status=10000 max=37/8 win=16 lose=10 phase=0 crease=6,3,2 yet=4 hurt=- replaced=- unfit=- batting=0,1,2,3,4,5,6,7,8,9,10:6:- fielding=11,12,13,14,15,16,17,18,19,20,21:17:- fieldingAtHalf=11,12,13,14,15,16,17,18,19,20,21:17:- reviews=22 balls=22 faced=1,1,1,2,0,6,1,1,5,2,2 bowledOut=- roller=- rollings=0 penalties=00 fields=0/-/- standing=0,1,4,13,15,16,17,20,21 behind=0 short=0 evenings=-
 E
 M 2 10 6 3 1 0 0 5 0 0 0
 P 0 50 50 50 50 2
@@ -1864,6 +1917,7 @@ W
 = elapsed=7/0/7 progress=3fd6666666666666 pitch=47,34,39/47,34,39 lead=0/112 target=113 runs=112/1/112 balls=42 faced=7,14,21,0,0,0,0,0,0,0,0 bowledOut=7,9
 U 10 13 12 0,13,12,a2:-:0:0:1:0
 Z 0 0 0 0 1 1 0 -
+C 0 7:1 runs=112/1/112 status=10000 max=10/2 win=null lose=10 phase=1 crease=13,12,2 yet=14,15,16,17,18,19,20,21 hurt=- replaced=- unfit=- batting=11,12,13,14,15,16,17,18,19,20,21:17:- fielding=0,1,2,3,4,5,6,7,8,9,10:6:- fieldingAtHalf=0,1,2,3,4,5,6,7,8,9,10:6:- reviews=22 balls=43 faced=7,14,22,0,0,0,0,0,0,0,0 bowledOut=7,9 roller=- rollings=0 penalties=01 fields=1/0/- standing=0,11,13,15,16,17,21,22,29 behind=0 short=0 evenings=-
 V 10 13 12 0,13,12,a2:-:0:0:1:2
 X 10 13 12 0,13,12,a2:-:0:0:1:1
 B - 22 0 1
@@ -1897,6 +1951,7 @@ W
 = elapsed=13/0/13 progress=3fe4cccccccccccd pitch=44,37,41/44,37,41 lead=34/107 par=38 runs=34/0/34 phase=1 balls=18 faced=10,8,0,0,0,0,0,0,0,0,0 standing=0,11,13,15,16,17,21,22,29
 U 16 - 0 6,1,0 6,1,0 0,1,0,w2,a2:-:1:1:1:0
 Z 12 0 12 12 3 3 000 ,1
+C 1 3:3 runs=46/1/34 status=10000 max=10/2 win=142 lose=10 phase=1 crease=-,0,1 yet=2,3,4,5,6,7,8,9,10 hurt=- replaced=- unfit=- batting=0,1,2,3,4,5,6,7,8,9,10:6:- fielding=11,12,13,14,15,16,17,18,19,20,21:17:- fieldingAtHalf=11,12,13,14,15,16,17,18,19,20,21:17:- reviews=22 balls=21 faced=10,11,0,0,0,0,0,0,0,0,0 bowledOut=- roller=- rollings=0 penalties=00 fields=0/-/- standing=0,11,13,15,16,17,21,22,29 behind=0 short=0 evenings=-
 V 16 - 0 6,1,0 6,1,0 0,1,0,w2,a2:-:1:1:1:2
 X 16 - 0 6,1,0 6,1,0 0,1,0,w2,a2:-:1:1:1:1
 B - - 1 3
@@ -1954,9 +2009,13 @@ W
 C 0 0 runs=0/0/0 status=00000 max=10/2 win=null lose=10 phase=0 crease=11,12,2 yet=13,14,15,16,17,18,19,20,21 hurt=- replaced=- unfit=- batting=11,12,13,14,15,16,17,18,19,20,21:17:- fielding=0,1,2,3,4,5,6,7,8,9,10:6:- fieldingAtHalf=0,1,2,3,4,5,6,7,8,9,10:6:- reviews=22 balls=0 faced=0,0,0,0,0,0,0,0,0,0,0 bowledOut=- roller=- rollings=0 penalties=01 fields=0/-/- standing=0,1,4,13,15,16,17,20,21 behind=0 short=0 evenings=-
 C 0 3 runs=48/1/48 status=10000 max=10/2 win=null lose=10 phase=1 crease=12,13,2 yet=14,15,16,17,18,19,20,21 hurt=- replaced=- unfit=- batting=11,12,13,14,15,16,17,18,19,20,21:17:- fielding=0,1,2,3,4,5,6,7,8,9,10:6:- fieldingAtHalf=0,1,2,3,4,5,6,7,8,9,10:6:- reviews=22 balls=18 faced=7,3,8,0,0,0,0,0,0,0,0 bowledOut=- roller=- rollings=0 penalties=01 fields=0/-/- standing=0,11,13,15,16,17,21,22,29 behind=0 short=0 evenings=-
 C 0 10 runs=141/1/141 status=20000 max=10/2 win=null lose=10 phase=2 crease=13,12,2 yet=14,15,16,17,18,19,20,21 hurt=- replaced=- unfit=- batting=11,12,13,14,15,16,17,18,19,20,21:17:- fielding=0,1,2,3,4,5,6,7,8,9,10:6:- fieldingAtHalf=0,1,2,3,4,5,6,7,8,9,10:6:- reviews=21 balls=60 faced=7,23,30,0,0,0,0,0,0,0,0 bowledOut=3,7,9 roller=- rollings=0 penalties=01 fields=2/1/0 standing=11,13,14,15,17,20,21,26,28 behind=1 short=0 evenings=-
+C 0 5:3 runs=91/1/82 status=10000 max=10/2 win=null lose=10 phase=1 crease=12,13,2 yet=14,15,16,17,18,19,20,21 hurt=- replaced=- unfit=- batting=11,12,13,14,15,16,17,18,19,20,21:17:- fielding=0,1,2,3,4,5,6,7,8,9,10:6:- fieldingAtHalf=0,1,2,3,4,5,6,7,8,9,10:6:- reviews=22 balls=33 faced=7,8,18,0,0,0,0,0,0,0,0 bowledOut=7 roller=- rollings=0 penalties=01 fields=1/0/- standing=0,11,13,15,16,17,21,22,29 behind=0 short=0 evenings=-
+C 0 9:5 runs=137/1/127 status=10000 max=10/2 win=null lose=10 phase=2 crease=12,13,2 yet=14,15,16,17,18,19,20,21 hurt=- replaced=- unfit=- batting=11,12,13,14,15,16,17,18,19,20,21:17:- fielding=0,1,2,3,4,5,6,7,8,9,10:6:- fieldingAtHalf=0,1,2,3,4,5,6,7,8,9,10:6:- reviews=21 balls=59 faced=7,22,30,0,0,0,0,0,0,0,0 bowledOut=7,9 roller=- rollings=0 penalties=01 fields=2/1/0 standing=11,13,14,15,17,20,21,26,28 behind=0 short=0 evenings=-
 C 1 0 runs=0/0/0 status=00000 max=10/2 win=142 lose=10 phase=0 crease=0,1,2 yet=2,3,4,5,6,7,8,9,10 hurt=- replaced=- unfit=- batting=0,1,2,3,4,5,6,7,8,9,10:6:- fielding=11,12,13,14,15,16,17,18,19,20,21:17:- fieldingAtHalf=11,12,13,14,15,16,17,18,19,20,21:17:- reviews=22 balls=0 faced=0,0,0,0,0,0,0,0,0,0,0 bowledOut=- roller=- rollings=0 penalties=00 fields=0/-/- standing=0,1,4,13,15,16,17,20,21 behind=0 short=0 evenings=-
 C 1 3 runs=34/0/34 status=10000 max=10/2 win=142 lose=10 phase=1 crease=1,0,2 yet=2,3,4,5,6,7,8,9,10 hurt=- replaced=- unfit=- batting=0,1,2,3,4,5,6,7,8,9,10:6:- fielding=11,12,13,14,15,16,17,18,19,20,21:17:- fieldingAtHalf=11,12,13,14,15,16,17,18,19,20,21:17:- reviews=22 balls=18 faced=10,8,0,0,0,0,0,0,0,0,0 bowledOut=- roller=- rollings=0 penalties=00 fields=0/-/- standing=0,11,13,15,16,17,21,22,29 behind=0 short=0 evenings=-
 C 1 10 runs=127/5/127 status=20000 max=10/2 win=142 lose=10 phase=2 crease=4,3,2 yet=5,7,8,9 hurt=- replaced=- unfit=- batting=0,1,2,3,4,5,6,7,8,9,10:6:- fielding=11,12,13,14,15,16,17,18,19,20,21:17:- fieldingAtHalf=11,12,13,14,15,16,17,18,19,20,21:17:- reviews=12 balls=63 faced=24,11,6,1,1,0,13,0,0,0,6 bowledOut=16,21 roller=- rollings=0 penalties=00 fields=2/1/0 standing=11,13,14,15,17,20,21,26,28 behind=1 short=0 evenings=-
+C 1 5:3 runs=72/2/68 status=10000 max=10/2 win=142 lose=10 phase=1 crease=6,0,2 yet=3,4,5,7,8,9,10 hurt=- replaced=- unfit=- batting=0,1,2,3,4,5,6,7,8,9,10:6:- fielding=11,12,13,14,15,16,17,18,19,20,21:17:- fieldingAtHalf=11,12,13,14,15,16,17,18,19,20,21:17:- reviews=12 balls=33 faced=15,11,6,0,0,0,1,0,0,0,0 bowledOut=- roller=- rollings=0 penalties=00 fields=1/0/- standing=0,11,13,15,16,17,21,22,29 behind=0 short=0 evenings=-
+C 1 9:5 runs=126/5/124 status=10000 max=10/2 win=142 lose=10 phase=2 crease=4,3,2 yet=5,7,8,9 hurt=- replaced=- unfit=- batting=0,1,2,3,4,5,6,7,8,9,10:6:- fielding=11,12,13,14,15,16,17,18,19,20,21:17:- fieldingAtHalf=11,12,13,14,15,16,17,18,19,20,21:17:- reviews=12 balls=62 faced=24,11,6,1,0,0,13,0,0,0,6 bowledOut=16,21 roller=- rollings=0 penalties=00 fields=2/1/0 standing=11,13,14,15,17,20,21,26,28 behind=0 short=0 evenings=-
 E
 M 1 50 6 10 1 0 0 20 0 0 0
 P 0 50 50 50 50 2
@@ -2023,6 +2082,7 @@ B - - 1 4
 = lead=43/-43 target=44 runs=43/5/40 crease=-,5,1 balls=22 faced=3,5,2,0,0,6,5,0,1
 U 11 - 5 0,5,2 0,5,2 3,5,2 0,2,5,w3,f15 0,4,5,w2,a2:-:1:1:4:0
 Z 3 0 3 3 5 5 00000 ,2,4
+C 0 3:5 runs=43/6/40 status=10000 max=50/10 win=null lose=8 phase=0 crease=-,5,1 yet=3,7 hurt=- replaced=- unfit=- batting=0,1,2,3,4,5,6,7,8:6:- fielding=9,10,11,12,13,14,15,16,17,18,19:15:- fieldingAtHalf=9,10,11,12,13,14,15,16,17,18,19:15:- reviews=22 balls=23 faced=3,5,2,0,1,6,5,0,1 bowledOut=- roller=- rollings=0 penalties=01 fields=1/0/- standing=0,1,4,13,15,16,17,20,21 behind=0 short=0 evenings=-
 V 11 - 5 0,5,2 0,5,2 3,5,2 0,2,5,w3,f15 0,4,5,w2,a2:-:1:1:4:2
 X 11 - 5 0,5,2 0,5,2 3,5,2 0,2,5,w3,f15 0,4,5,w2,a2:-:1:1:4:1
 B - - 1 5
@@ -2055,6 +2115,7 @@ B - 20,21 1 2
 = lead=43/-28 par=8 runs=15/2/11 crease=-,10,1 balls=8 faced=1,1,0,0,0,0,0,6,0,0,0
 U 1 - 10 4,16,10 0,16,10,w4,f6 0,19,10,w2,a2:-:1:1:13:0
 Z 4 0 4 4 3 3 000 ,16,19
+C 1 1:3 runs=15/3/11 status=10000 max=50/10 win=44 lose=10 phase=0 crease=-,10,1 yet=11,12,13,14,15,17,18 hurt=- replaced=- unfit=- batting=9,10,11,12,13,14,15,16,17,18,19:15:- fielding=0,1,2,3,4,5,6,7,8:6:- fieldingAtHalf=0,1,2,3,4,5,6,7,8:6:- reviews=22 balls=9 faced=1,1,0,0,0,0,0,6,0,0,1 bowledOut=- roller=- rollings=0 penalties=00 fields=0/-/- standing=0,13,15,16,17,20,21 behind=0 short=0 evenings=-
 V 1 - 10 4,16,10 0,16,10,w4,f6 0,19,10,w2,a2:-:1:1:13:2
 X 1 - 10 4,16,10 0,16,10,w4,f6 0,19,10,w2,a2:-:1:1:13:1
 B - 20,21 1 3
@@ -2065,6 +2126,7 @@ B - 20,21 1 3
 =
 U 1 - 10 4,16,10 0,16,10,w4,f6 0,19,10,w2,a2:-:1:1:13:1 1,11,10,x0 4,11,10 0,11,10 0,11,10,w2,a2:-:1:1:8:0
 Z 8 1 9 8 6 6 0000000 ,16,19,11
+C 1 1:7 runs=20/4/11 status=10000 max=50/10 win=44 lose=10 phase=0 crease=-,10,1 yet=12,13,14,15,17,18 hurt=- replaced=- unfit=- batting=9,10,11,12,13,14,15,16,17,18,19:15:- fielding=0,1,2,3,4,5,6,7,8:6:- fieldingAtHalf=0,1,2,3,4,5,6,7,8:6:- reviews=22 balls=13 faced=1,1,3,0,0,0,0,6,0,0,1 bowledOut=- roller=- rollings=0 penalties=00 fields=0/-/- standing=0,13,15,16,17,20,21 behind=0 short=0 evenings=-
 V 1 - 10 4,16,10 0,16,10,w4,f6 0,19,10,w2,a2:-:1:1:13:1 1,11,10,x0 4,11,10 0,11,10 0,11,10,w2,a2:-:1:1:8:2
 X 1 - 10 4,16,10 0,16,10,w4,f6 0,19,10,w2,a2:-:1:1:13:1 1,11,10,x0 4,11,10 0,11,10 0,11,10,w2,a2:-:1:1:8:1
 B - 20,21 1 6
@@ -2104,9 +2166,12 @@ W
 C 0 0 runs=0/0/0 status=00000 max=50/10 win=null lose=8 phase=0 crease=0,1,2 yet=2,3,4,5,6,7,8 hurt=- replaced=- unfit=- batting=0,1,2,3,4,5,6,7,8:6:- fielding=9,10,11,12,13,14,15,16,17,18,19:15:- fieldingAtHalf=9,10,11,12,13,14,15,16,17,18,19:15:- reviews=22 balls=0 faced=0,0,0,0,0,0,0,0,0 bowledOut=- roller=- rollings=0 penalties=01 fields=0/-/- standing=0,1,4,13,15,16,17,20,21 behind=0 short=0 evenings=-
 C 0 1 runs=14/1/14 status=10000 max=50/10 win=null lose=8 phase=0 crease=1,6,2 yet=2,3,4,5,7,8 hurt=- replaced=- unfit=- batting=0,1,2,3,4,5,6,7,8:6:- fielding=9,10,11,12,13,14,15,16,17,18,19:15:- fieldingAtHalf=9,10,11,12,13,14,15,16,17,18,19:15:- reviews=22 balls=6 faced=3,2,0,0,0,0,1,0,0 bowledOut=- roller=- rollings=0 penalties=01 fields=0/-/- standing=0,1,4,13,15,16,17,20,21 behind=0 short=0 evenings=-
 C 0 5 runs=43/8/43 status=20010 max=50/10 win=null lose=8 phase=0 crease=-,3,1 yet=- hurt=- replaced=- unfit=- batting=0,1,2,3,4,5,6,7,8:6:- fielding=9,10,11,12,13,14,15,16,17,18,19:15:- fieldingAtHalf=9,10,11,12,13,14,15,16,17,18,19:15:- reviews=22 balls=25 faced=3,5,2,0,1,7,5,1,1 bowledOut=- roller=- rollings=0 penalties=01 fields=1/0/0 standing=0,1,4,13,15,16,17,20,21 behind=0 short=0 evenings=-
+C 0 2:3 runs=33/3/25 status=10000 max=50/10 win=null lose=8 phase=0 crease=5,6,2 yet=2,3,4,7 hurt=- replaced=- unfit=- batting=0,1,2,3,4,5,6,7,8:6:- fielding=9,10,11,12,13,14,15,16,17,18,19:15:- fieldingAtHalf=9,10,11,12,13,14,15,16,17,18,19:15:- reviews=22 balls=15 faced=3,5,0,0,0,2,4,0,1 bowledOut=- roller=- rollings=0 penalties=01 fields=1/0/- standing=0,1,4,13,15,16,17,20,21 behind=0 short=0 evenings=-
 C 1 0 runs=0/0/0 status=00000 max=50/10 win=44 lose=10 phase=0 crease=9,10,2 yet=11,12,13,14,15,16,17,18,19 hurt=- replaced=- unfit=- batting=9,10,11,12,13,14,15,16,17,18,19:15:- fielding=0,1,2,3,4,5,6,7,8:6:- fieldingAtHalf=0,1,2,3,4,5,6,7,8:6:- reviews=22 balls=0 faced=0,0,0,0,0,0,0,0,0,0,0 bowledOut=- roller=- rollings=0 penalties=00 fields=0/-/- standing=0,13,15,16,17,20,21 behind=0 short=0 evenings=-
 C 1 1 runs=11/1/11 status=10000 max=50/10 win=44 lose=10 phase=0 crease=16,10,2 yet=11,12,13,14,15,17,18,19 hurt=- replaced=- unfit=- batting=9,10,11,12,13,14,15,16,17,18,19:15:- fielding=0,1,2,3,4,5,6,7,8:6:- fieldingAtHalf=0,1,2,3,4,5,6,7,8:6:- reviews=22 balls=6 faced=1,1,0,0,0,0,0,4,0,0,0 bowledOut=- roller=- rollings=0 penalties=00 fields=0/-/- standing=0,13,15,16,17,20,21 behind=0 short=0 evenings=-
 C 1 4 runs=45/8/45 status=20000 max=50/10 win=44 lose=10 phase=0 crease=18,13,2 yet=14 hurt=- replaced=- unfit=- batting=9,10,11,12,13,14,15,16,17,18,19:15:- fielding=0,1,2,3,4,5,6,7,8:6:- fieldingAtHalf=0,1,2,3,4,5,6,7,8:6:- reviews=12 balls=24 faced=1,4,3,1,2,0,1,6,3,1,1 bowledOut=- roller=- rollings=0 penalties=00 fields=0/-/- standing=0,13,15,16,17,20,21 behind=0 short=0 evenings=-
+C 1 2:3 runs=28/5/20 status=10000 max=50/10 win=44 lose=10 phase=0 crease=12,18,2 yet=13,14,15,17 hurt=- replaced=- unfit=- batting=9,10,11,12,13,14,15,16,17,18,19:15:- fielding=0,1,2,3,4,5,6,7,8:6:- fieldingAtHalf=0,1,2,3,4,5,6,7,8:6:- reviews=12 balls=16 faced=1,4,3,0,0,0,0,6,0,0,1 bowledOut=- roller=- rollings=0 penalties=00 fields=0/-/- standing=0,13,15,16,17,20,21 behind=0 short=0 evenings=-
+C 1 3:4 runs=43/8/34 status=10000 max=50/10 win=44 lose=10 phase=0 crease=13,18,2 yet=14 hurt=- replaced=- unfit=- batting=9,10,11,12,13,14,15,16,17,18,19:15:- fielding=0,1,2,3,4,5,6,7,8:6:- fieldingAtHalf=0,1,2,3,4,5,6,7,8:6:- reviews=12 balls=23 faced=1,4,3,1,1,0,1,6,3,1,1 bowledOut=- roller=- rollings=0 penalties=00 fields=0/-/- standing=0,13,15,16,17,20,21 behind=0 short=0 evenings=-
 E
 M 1 41 6 8 1 0 0 20 0 0 0
 P 0 50 50 50 50 2
@@ -2206,6 +2271,7 @@ W
 = elapsed=10/0/10 progress=3fbf3831f3831f38 lead=0/135 target=136 runs=135/4/135 balls=60 faced=22,4,2,0,0,2,1,16,5,8,0
 U 5 20 - 3,20,19 1,19,20,h2:-
 Z 4 0 4 4 2 2 00 -
+C 0 10:2 runs=139/4/135 status=10000 max=41/9 win=null lose=10 phase=1 crease=20,-,1 yet=14,15,21 hurt=19 replaced=- unfit=- batting=11,12,13,14,15,16,17,18,19,20,21:17:- fielding=0,1,2,3,4,5,6,7,8,9,10:6:- fieldingAtHalf=0,1,2,3,4,5,6,7,8,9,10:6:- reviews=22 balls=62 faced=22,4,2,0,0,2,1,16,6,9,0 bowledOut=- roller=- rollings=0 penalties=01 fields=0/-/- standing=0,11,13,15,16,17,21,22,29 behind=0 short=0 evenings=-
 B 19 - 1 2
 = lead=0/139 target=140 injured=19 runs=139/4/135 crease=20,-,1 hurt=19 balls=62 faced=22,4,2,0,0,2,1,16,6,9,0
 O 5 20 14 3,20,19 1,19,20,h2:- 6,20,14 4,20,14 2,20,14 1,20,14
@@ -2388,6 +2454,7 @@ W
 = elapsed=48/0/48 progress=3fe2bb512bb512bb pitch=44,36,41/44,36,41 lead=195/185 par=165 runs=195/3/195 crease=10,4,2 balls=97 faced=11,20,0,35,11,0,0,0,0,0,20
 U 12 - 4 0,10,4,w1,f17,a1:17:1:1:7:0
 Z 0 0 0 0 1 1 0 ,10
+C 1 16:1 runs=195/4/195 status=10000 max=41/9 win=381 lose=10 phase=1 crease=-,4,1 yet=2,5,6,7,8,9 hurt=- replaced=- unfit=14,19,20 batting=0,1,2,3,4,5,6,7,8,9,10:6:- fielding=11,12,13,14,15,16,17,18,19,20,21:17:- fieldingAtHalf=11,12,13,14,15,16,17,18,19,20,21:17:- reviews=22 balls=98 faced=11,20,0,35,11,0,0,0,0,0,21 bowledOut=- roller=- rollings=0 penalties=00 fields=0/-/- standing=0,11,13,15,16,17,21,22,29 behind=0 short=0 evenings=-
 V 12 - 4 0,10,4,w1,f17,a1:17:1:1:7:2
 X 12 - 4 0,10,4,w1,f17,a1:17:1:1:7:1
 B - 22,23 1 1
@@ -2442,6 +2509,7 @@ W
 = elapsed=58/0/58 progress=3fe6a2576a2576a2 lead=320/60 par=265 runs=320/5/320 balls=157 faced=11,20,0,35,24,0,10,0,36,0,21
 U 15 8 4 0,8,4,a1:17:0:0:69:0
 Z 0 0 0 0 1 1 0 -
+C 1 26:1 runs=320/5/320 status=10000 max=41/9 win=381 lose=10 phase=1 crease=8,4,2 yet=2,5,7,9 hurt=- replaced=- unfit=14,19,20 batting=0,1,2,3,4,5,6,7,8,9,10:6:- fielding=11,12,13,14,15,16,17,18,19,20,21:17:- fieldingAtHalf=11,12,13,14,15,16,17,18,19,20,21:17:- reviews=12 balls=158 faced=11,20,0,35,24,0,10,0,37,0,21 bowledOut=- roller=- rollings=0 penalties=00 fields=0/-/- standing=0,11,13,15,16,17,21,22,29 behind=0 short=0 evenings=-
 V 15 8 4 0,8,4,a1:17:0:0:69:2
 X 15 8 4 0,8,4,a1:17:0:0:69:1
 B - 22,23 0 1
@@ -2477,9 +2545,13 @@ W
 C 0 0 runs=0/0/0 status=00000 max=41/9 win=null lose=10 phase=0 crease=11,12,2 yet=13,14,15,16,17,18,19,20,21 hurt=- replaced=- unfit=- batting=11,12,13,14,15,16,17,18,19,20,21:17:- fielding=0,1,2,3,4,5,6,7,8,9,10:6:- fieldingAtHalf=0,1,2,3,4,5,6,7,8,9,10:6:- reviews=22 balls=0 faced=0,0,0,0,0,0,0,0,0,0,0 bowledOut=- roller=- rollings=0 penalties=01 fields=0/-/- standing=0,1,4,13,15,16,17,20,21 behind=0 short=0 evenings=-
 C 0 10 runs=135/4/135 status=10000 max=41/9 win=null lose=10 phase=1 crease=20,19,2 yet=14,15,21 hurt=- replaced=- unfit=- batting=11,12,13,14,15,16,17,18,19,20,21:17:- fielding=0,1,2,3,4,5,6,7,8,9,10:6:- fieldingAtHalf=0,1,2,3,4,5,6,7,8,9,10:6:- reviews=22 balls=60 faced=22,4,2,0,0,2,1,16,5,8,0 bowledOut=- roller=- rollings=0 penalties=01 fields=0/-/- standing=0,11,13,15,16,17,21,22,29 behind=0 short=0 evenings=-
 C 0 32 runs=380/7/380 status=20010 max=41/9 win=null lose=10 phase=1 crease=-,21,1 yet=- hurt=14,19,20 replaced=- unfit=- batting=11,12,13,14,15,16,17,18,19,20,21:17:- fielding=0,1,2,3,4,5,6,7,8,9,10:6:- fieldingAtHalf=0,1,2,3,4,5,6,7,8,9,10:6:- reviews=22 balls=193 faced=22,4,28,2,32,2,1,41,6,21,33 bowledOut=- roller=- rollings=0 penalties=01 fields=0/-/- standing=0,11,13,15,16,17,21,22,29 behind=0 short=1 evenings=-
+C 0 16:3 runs=209/4/205 status=10000 max=41/9 win=null lose=10 phase=1 crease=15,18,2 yet=13,21 hurt=14,19,20 replaced=- unfit=- batting=11,12,13,14,15,16,17,18,19,20,21:17:- fielding=0,1,2,3,4,5,6,7,8,9,10:6:- fieldingAtHalf=0,1,2,3,4,5,6,7,8,9,10:6:- reviews=22 balls=100 faced=22,4,2,2,11,2,1,28,6,21,0 bowledOut=- roller=- rollings=0 penalties=01 fields=0/-/- standing=0,11,13,15,16,17,21,22,29 behind=0 short=1 evenings=-
+C 0 31:4 runs=380/6/374 status=10000 max=41/9 win=null lose=10 phase=1 crease=13,21,2 yet=- hurt=14,19,20 replaced=- unfit=- batting=11,12,13,14,15,16,17,18,19,20,21:17:- fielding=0,1,2,3,4,5,6,7,8,9,10:6:- fieldingAtHalf=0,1,2,3,4,5,6,7,8,9,10:6:- reviews=22 balls=192 faced=22,4,27,2,32,2,1,41,6,21,33 bowledOut=- roller=- rollings=0 penalties=01 fields=0/-/- standing=0,11,13,15,16,17,21,22,29 behind=0 short=1 evenings=-
 C 1 0 runs=0/0/0 status=00000 max=41/9 win=381 lose=10 phase=0 crease=0,1,2 yet=2,3,4,5,6,7,8,9,10 hurt=- replaced=- unfit=14,19,20 batting=0,1,2,3,4,5,6,7,8,9,10:6:- fielding=11,12,13,14,15,16,17,18,19,20,21:17:- fieldingAtHalf=11,12,13,14,15,16,17,18,19,20,21:17:- reviews=22 balls=0 faced=0,0,0,0,0,0,0,0,0,0,0 bowledOut=- roller=- rollings=0 penalties=00 fields=0/-/- standing=0,1,4,13,15,16,17,20,21 behind=0 short=0 evenings=-
 C 1 10 runs=152/2/152 status=10000 max=41/9 win=381 lose=10 phase=1 crease=3,10,2 yet=2,4,5,6,7,8,9 hurt=- replaced=- unfit=14,19,20 batting=0,1,2,3,4,5,6,7,8,9,10:6:- fielding=11,12,13,14,15,16,17,18,19,20,21:17:- fieldingAtHalf=11,12,13,14,15,16,17,18,19,20,21:17:- reviews=22 balls=61 faced=11,20,0,26,0,0,0,0,0,0,4 bowledOut=- roller=- rollings=0 penalties=00 fields=0/-/- standing=0,11,13,15,16,17,21,22,29 behind=0 short=0 evenings=-
 C 1 32 runs=383/6/383 status=20000 max=41/9 win=381 lose=10 phase=1 crease=5,4,2 yet=2,7,9 hurt=- replaced=- unfit=14,19,20 batting=0,1,2,3,4,5,6,7,8,9,10:6:- fielding=11,12,13,14,15,16,17,18,19,20,21:17:- fieldingAtHalf=11,12,13,14,15,16,17,18,19,20,21:17:- reviews=12 balls=193 faced=11,20,0,35,37,18,10,0,41,0,21 bowledOut=- roller=- rollings=0 penalties=00 fields=0/-/- standing=0,11,13,15,16,17,21,22,29 behind=0 short=1 evenings=-
+C 1 16:3 runs=202/4/195 status=10000 max=41/9 win=381 lose=10 phase=1 crease=4,6,2 yet=2,5,7,8,9 hurt=- replaced=- unfit=14,19,20 batting=0,1,2,3,4,5,6,7,8,9,10:6:- fielding=11,12,13,14,15,16,17,18,19,20,21:17:- fieldingAtHalf=11,12,13,14,15,16,17,18,19,20,21:17:- reviews=12 balls=100 faced=11,20,0,35,11,0,2,0,0,0,21 bowledOut=- roller=- rollings=0 penalties=00 fields=0/-/- standing=0,11,13,15,16,17,21,22,29 behind=0 short=0 evenings=-
+C 1 31:5 runs=379/6/365 status=10000 max=41/9 win=381 lose=10 phase=1 crease=4,5,2 yet=2,7,9 hurt=- replaced=- unfit=14,19,20 batting=0,1,2,3,4,5,6,7,8,9,10:6:- fielding=11,12,13,14,15,16,17,18,19,20,21:17:- fieldingAtHalf=11,12,13,14,15,16,17,18,19,20,21:17:- reviews=12 balls=192 faced=11,20,0,35,36,18,10,0,41,0,21 bowledOut=- roller=- rollings=0 penalties=00 fields=0/-/- standing=0,11,13,15,16,17,21,22,29 behind=0 short=1 evenings=-
 E
 M 2 10 6 3 1 0 0 5 0 0 0
 P 0 50 50 50 50 2
@@ -2568,4 +2640,6 @@ W
 C 0 0 runs=0/0/0 status=00000 max=9/2 win=null lose=10 phase=0 crease=0,1,2 yet=2,3,4,5,6,7,8,9,10 hurt=- replaced=- unfit=- batting=0,1,2,3,4,5,6,7,8,9,10:6:- fielding=11,12,13,14,15,16,17,18,19,20,21:17:- fieldingAtHalf=11,12,13,14,15,16,17,18,19,20,21:17:- reviews=22 balls=0 faced=0,0,0,0,0,0,0,0,0,0,0 bowledOut=- roller=- rollings=0 penalties=01 fields=0/-/- standing=0,1,4,13,15,16,17,20,21 behind=0 short=0 evenings=-
 C 0 3 runs=27/1/27 status=10000 max=9/2 win=null lose=10 phase=1 crease=10,0,2 yet=2,3,4,5,6,7,8,9 hurt=- replaced=- unfit=- batting=0,1,2,3,4,5,6,7,8,9,10:6:- fielding=11,12,13,14,15,16,17,18,19,20,21:17:- fieldingAtHalf=11,12,13,14,15,16,17,18,19,20,21:17:- reviews=22 balls=18 faced=8,5,0,0,0,0,0,0,0,0,5 bowledOut=- roller=- rollings=0 penalties=01 fields=0/-/- standing=0,11,13,15,16,17,21,22,29 behind=0 short=0 evenings=-
 C 0 9 runs=76/4/76 status=20000 max=9/2 win=null lose=10 phase=2 crease=0,7,2 yet=2,3,4,5,8 hurt=- replaced=- unfit=- batting=0,1,2,3,4,5,6,7,8,9,10:6:- fielding=11,12,13,14,15,16,17,18,19,20,21:17:- fieldingAtHalf=11,12,13,14,15,16,17,18,19,20,21:17:- reviews=22 balls=54 faced=22,5,0,0,0,0,3,2,0,1,21 bowledOut=11,12,14 roller=- rollings=0 penalties=01 fields=0/-/- standing=11,13,14,15,17,20,21,26,28 behind=1 short=0 evenings=-
+C 0 4:3 runs=42/1/35 status=10000 max=9/2 win=null lose=10 phase=1 crease=10,0,2 yet=2,3,4,5,6,7,8,9 hurt=- replaced=- unfit=- batting=0,1,2,3,4,5,6,7,8,9,10:6:- fielding=11,12,13,14,15,16,17,18,19,20,21:17:- fieldingAtHalf=11,12,13,14,15,16,17,18,19,20,21:17:- reviews=22 balls=27 faced=14,5,0,0,0,0,0,0,0,0,8 bowledOut=- roller=- rollings=0 penalties=01 fields=0/-/- standing=0,11,13,15,16,17,21,22,29 behind=0 short=0 evenings=-
+C 0 8:5 runs=76/4/71 status=10000 max=9/2 win=null lose=10 phase=2 crease=7,0,2 yet=2,3,4,5,8 hurt=- replaced=- unfit=- batting=0,1,2,3,4,5,6,7,8,9,10:6:- fielding=11,12,13,14,15,16,17,18,19,20,21:17:- fieldingAtHalf=11,12,13,14,15,16,17,18,19,20,21:17:- reviews=22 balls=53 faced=22,5,0,0,0,0,3,1,0,1,21 bowledOut=11,12 roller=- rollings=0 penalties=01 fields=0/-/- standing=11,13,14,15,17,20,21,26,28 behind=0 short=0 evenings=-
 E
