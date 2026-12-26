@@ -92,7 +92,8 @@ time on one thread, and prints a checksum of their results, which a change meant
 To time a whole career instead, run `org.merrihurst.subtletungsten.simulate.CareerBenchmark` with `[seasons [seed]]`
 (default 3 seasons, seed 1000), and `--ahead` to decide each of the user's weeks ahead first, as the app does. It
 plays a career headless, as the economy runner does, and prints how long founding it and each season took, with a
-checksum of every result. Nothing is warmed up, so the first season is the slowest.
+checksum of every result. Nothing is warmed up, so the first season is the slowest. With
+`-Dsubtletungsten.native-library=` and the path of the Rust library, the port plays the fixtures.
 
 The simulator's neutral innings are also written in Rust, in `subtle-tungsten-native` (see "The engine in Rust"
 below), which plays each seed ball for ball as this one does and far faster.
@@ -721,6 +722,9 @@ and day-night matches, matches of a set number of overs, super overs, sides with
 waiting to be decided, and a limited-overs first innings after which rain has left the second a different length. It
 draws what `WinSimulator` draws, so as many runs give exactly the Java's chances (`NativePositions`, in the main
 module's tests, compares and times them). Only a match with two players of one name is left to the Java engine.
+
+`NativePortGoldensTest` fails when the Java engine no longer plays what the crate's whole engine is tested against
+(`tests/golden/full`), and says which class writes the file again. It needs no crate, so CI runs it.
 
 The crate's tests check it against innings the Java engine wrote to `tests/golden`, and `NativeEngineGoldensTest`
 fails when the Java engine no longer plays them (`NativeEngineTest` checks every ball of the scorebooks,
