@@ -657,6 +657,15 @@ fn parse_ball(text: &str) -> BallResult {
                     variation: Variation { kind: VARIATIONS[kind()], picked: false },
                 });
             }
+            "s" => {
+                let kinds = [ShotKind::Orthodox, ShotKind::Ramp, ShotKind::ReverseSweep, ShotKind::SwitchHit];
+                ball.shot = Some(Shot {
+                    angle: num(values[1]),
+                    reach: num(values[2]),
+                    kind: kinds[kind()],
+                    ..Shot::NOWHERE
+                });
+            }
             "h" => {
                 ball.retired = Some(RetiredHurt {
                     injury: [Injury::Knock, Injury::Serious, Injury::Concussion][kind()],

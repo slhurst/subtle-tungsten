@@ -40,6 +40,7 @@ import org.merrihurst.subtletungsten.model.MatchWeather;
 import org.merrihurst.subtletungsten.model.Stoppage;
 import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.field.FieldSetting;
+import org.merrihurst.subtletungsten.model.field.ShotKind;
 import org.merrihurst.subtletungsten.model.ground.Boundary;
 import org.merrihurst.subtletungsten.model.ground.MatchGround;
 import org.merrihurst.subtletungsten.model.pitch.End;
@@ -565,6 +566,11 @@ public final class NativeCaptainHarness {
         }
         if (ball.trajectory() != null && ball.trajectory().variation().kind() != Variation.Kind.STOCK) {
             text.append(",v").append(ball.trajectory().variation().kind().ordinal());
+        }
+        // An orthodox shot shapes no captain's or mind's choice
+        if (ball.shot() != null && ball.shot().kind() != ShotKind.ORTHODOX) {
+            text.append(",s").append(ball.shot().kind().ordinal()).append(':').append(ball.shot().angle())
+                    .append(':').append(ball.shot().reach());
         }
         if (ball.retired() != null) {
             text.append(",h").append(ball.retired().injury().ordinal()).append(':')
