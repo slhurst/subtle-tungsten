@@ -6,9 +6,8 @@ mod fuzz;
 use fuzz::*;
 use subtle_tungsten_native::full::fields::*;
 use subtle_tungsten_native::full::types::*;
-use subtle_tungsten_native::full::workload::{MatchStage, Workload};
+use subtle_tungsten_native::full::workload::MatchStage;
 use subtle_tungsten_native::java_random::{JavaRandom, SplittableRandom};
-use subtle_tungsten_native::model::Sky;
 
 const STAGES: usize = 20;
 
@@ -31,9 +30,7 @@ fn batch(batch: i64) -> String {
     let (mut chosen, mut standard, mut readings) = (Hash::new(), Hash::new(), Hash::new());
     let mut presets = String::new();
     // None of these is anything to a field, though the stage has them
-    let dry = MatchWeather { skies: vec![Sky::Cloudy], dew: false, stoppages: vec![], bad_light: 0.0, winds: vec![] };
-    let workload =
-        Workload { carried: vec![], start_elapsed: 0, overs_per_session: 0, stoppages: vec![], weather: dry };
+    let workload = no_workload();
     let pitch = PitchSurface { kind: PitchType::Balanced, features: Vec::new() };
     let history = HeadToHead::default();
     for _ in 0..STAGES {
