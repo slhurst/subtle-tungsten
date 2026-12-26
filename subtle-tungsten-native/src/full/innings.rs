@@ -5,7 +5,7 @@ use super::delivery::{BallWear, GroundEffect};
 use super::fielding::InTheField;
 use super::fields::max_outside_circle;
 use super::matches::{MatchFitness, OverRate};
-use super::minds::{self, juncture, MatchMinds};
+use super::minds::{self, juncture, Led, MatchMinds};
 use super::over::{Conditions, OnWicket, OverCalculator, OverResult, Reviews};
 use super::scorebook::{Innings, InningsStatus};
 use super::surface::PitchInPlay;
@@ -58,6 +58,48 @@ impl InningsCalculator {
         assert!(!innings.has_bowled_out_allowance(bowler), "a bowler has overs left");
         let start = PartOver::start(bowler, innings.next_striker(), innings.next_non_striker());
         self.bowl(innings, start, captain, setting);
+    }
+
+    /// `playOn`: the rest of an over stopped part way through, whatever it's waiting for, with the captain making any
+    /// decision it needs first.
+    pub fn play_on(&mut self, innings: &mut Innings, captain: &mut RulebookCaptain, setting: &OverSetting) {
+        let cast = setting.cast;
+        let part = innings.part_over.clone().expect("an over is part way through");
+        if part.awaiting_review() {
+            let appealed = part.balls[part.balls.len() - 1];
+            let appeal = appealed.appeal.expect("a ball awaiting a review was appealed for");
+            // The appeal's ball hasn't cost a review yet, and with nobody left to come in a wicket would end the innings
+            let last_wicket = appealed.wicket && innings.yet_to_bat_in(&part, cast).is_empty();
+            let left = innings.reviews_left(appeal.reviewer(), Some(&part));
+            let side = match appeal.reviewer() {
+                Side::Batting => Led::from(&*innings.get_batting_team(cast)),
+                Side::Bowling => Led::from(&innings.bowling_team),
+            };
+            let at_stake = juncture(cast, innings, Some(&part));
+            let decided =
+                part.decide_review(captain.review(cast, side, appeal.doubt, left, last_wicket, at_stake));
+            if !decided.needs_batter() {
+                return self.bowl(innings, decided, captain, setting);
+            }
+            if let Some((from, _)) = after_stop(innings, decided, captain, setting) {
+                self.bowl(innings, from, captain, setting);
+            }
+            return;
+        }
+        if part.awaiting_replacement().is_some() && !innings.bench(setting.reserves, &part, cast).is_empty() {
+            if let Some((from, _)) = after_stop(innings, part, captain, setting) {
+                self.bowl(innings, from, captain, setting);
+            }
+            return;
+        }
+        // Whoever stopped the over for a batter would have asked, so the captain is, even if it makes no difference
+        let from = if part.needs_batter() {
+            let batter = captain.next_batter(cast, innings, &part, setting.stage.workload);
+            part.with_new_batter(batter)
+        } else {
+            part
+        };
+        self.bowl(innings, from, captain, setting);
     }
 
     fn minds(&mut self, innings: &Innings, state: &PartOver, setting: &OverSetting) -> MatchMinds {
@@ -141,46 +183,61 @@ impl InningsCalculator {
                 in_the_field,
                 wear,
             };
-            let mut stopped = match self.over_calculator.bowl(state, &conditions, &mut minds) {
+            let stopped = match self.over_calculator.bowl(state, &conditions, &mut minds) {
                 OverResult::Finished(over) => return innings.add_over(over, cast),
                 OverResult::Stopped(stopped) => stopped,
             };
-            // `afterStop`: a concussed batter is replaced first, if the side has anybody to bring on
-            let mut replaced = false;
-            if stopped.awaiting_replacement().is_some() {
-                let bench = innings.bench(setting.reserves, &stopped, cast);
-                let coming = match bench[..] {
-                    [] => None,
-                    [only] => Some(only),
-                    _ => captain.replace_concussed(cast, innings, &stopped, &bench),
-                };
-                if let Some(coming) = coming {
-                    stopped = stopped.with_replacement(coming);
-                    // Kept as soon as it's made, as it changes who the side's players are
-                    innings.set_part_over(Some(stopped.clone()));
-                    replaced = true;
-                }
-            }
-            let choices = innings.yet_to_bat_in(&stopped, cast);
-            let Some(&next) = choices.first() else {
-                let PartOver { bowler, balls, striker, non_striker } = stopped;
-                let over = Over { bowler, balls, next_striker: striker, next_non_striker: non_striker };
-                return innings.add_over(over, cast);
+            let Some((from, replaced)) = after_stop(innings, stopped, captain, setting) else {
+                return;
             };
-            let last_ball_of_innings =
-                stopped.legal_balls() == match_type.balls_per_over && bowled as i32 + 1 >= innings.get_max_overs();
-            let batter = if choices.len() > 1 && !last_ball_of_innings {
-                captain.next_batter(cast, innings, &stopped, stage.workload)
-            } else {
-                next
-            };
-            state = stopped.with_new_batter(batter);
+            state = from;
             if replaced {
                 // A replacement has joined the side, and needs a mind of their own
                 minds = self.minds(innings, &state, setting);
             }
         }
     }
+}
+
+/// `afterStop`: a concussed batter is replaced first, if the side has anybody to bring on, and then the next batter goes
+/// in. It gives the over to go on from and whether anyone was replaced, or nothing if nobody was left to come in, which
+/// ends the innings.
+fn after_stop(
+    innings: &mut Innings,
+    mut stopped: PartOver,
+    captain: &RulebookCaptain,
+    setting: &OverSetting,
+) -> Option<(PartOver, bool)> {
+    let OverSetting { cast, stage, .. } = *setting;
+    let mut replaced = false;
+    if stopped.awaiting_replacement().is_some() {
+        let bench = innings.bench(setting.reserves, &stopped, cast);
+        let coming = match bench[..] {
+            [] => None,
+            [only] => Some(only),
+            _ => captain.replace_concussed(cast, innings, &stopped, &bench),
+        };
+        if let Some(coming) = coming {
+            stopped = stopped.with_replacement(coming);
+            // Kept as soon as it's made, as it changes who the side's players are
+            innings.set_part_over(Some(stopped.clone()));
+            replaced = true;
+        }
+    }
+    let choices = innings.yet_to_bat_in(&stopped, cast);
+    let Some(&next) = choices.first() else {
+        let PartOver { bowler, balls, striker, non_striker } = stopped;
+        innings.add_over(Over { bowler, balls, next_striker: striker, next_non_striker: non_striker }, cast);
+        return None;
+    };
+    let last_ball_of_innings = stopped.legal_balls() == innings.match_type.balls_per_over
+        && innings.overs.len() as i32 + 1 >= innings.get_max_overs();
+    let batter = if choices.len() > 1 && !last_ball_of_innings {
+        captain.next_batter(cast, innings, &stopped, stage.workload)
+    } else {
+        next
+    };
+    Some((stopped.with_new_batter(batter), replaced))
 }
 
 /// `InningsCalculator.fieldOf`: the field the next ball is bowled to, or none for the standard one of a full side.

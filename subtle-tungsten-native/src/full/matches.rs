@@ -300,7 +300,8 @@ impl Match {
     }
 
     fn is_dew_time(&self) -> bool {
-        !self.match_type.is_multi_day() && self.inningses.len() > 1
+        // A super over follows a whole match, so the dew is down from its start
+        !self.match_type.is_multi_day() && (self.match_type == MatchType::SUPER_OVER || self.inningses.len() > 1)
     }
 
     /// Whether the side that batted first may make the other follow on.
@@ -469,6 +470,9 @@ impl Match {
 
     /// How far through its scheduled time the match is, from 0 to 1.
     pub fn progress(&self) -> f64 {
+        if self.match_type == MatchType::SUPER_OVER {
+            return 1.0;
+        }
         self.progress_after(self.overs_elapsed())
     }
 

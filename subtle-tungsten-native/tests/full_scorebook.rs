@@ -231,7 +231,12 @@ fn replay_match(lines: &mut Lines, which: &str) {
                 game.apply_rain();
             }
             "C" => {
-                let copy = game.inningses[num(words[0]) as usize].copy_at(num(words[1]) as usize, None, &cast);
+                let innings = &game.inningses[num(words[0]) as usize];
+                let (overs, balls) = words[1].split_once(':').map_or((words[1], None), |(o, b)| (o, Some(b)));
+                let overs = num(overs) as usize;
+                let part = balls.map(|balls| part_at(innings, overs, num(balls) as usize));
+                let copy = innings.copy_at(overs, part.clone(), &cast);
+                assert_eq!(copy.part_over, part, "{}", at());
                 let mut text = format!("{} {}", words[0], words[1]);
                 for (key, value) in describe_innings(&copy, &cast) {
                     write!(text, " {key}={value}").unwrap();
@@ -243,6 +248,17 @@ fn replay_match(lines: &mut Lines, which: &str) {
         }
     }
     panic!("{which} never ended");
+}
+
+/// The over after some of an innings', once so many of its balls have been bowled: its own part-over if that's as far as
+/// it's got, and otherwise as a win chance's position has one.
+fn part_at(innings: &Innings, overs: usize, balls: usize) -> PartOver {
+    let Some(over) = innings.overs.get(overs) else {
+        return innings.part_over.clone().filter(|part| part.balls.len() == balls).unwrap();
+    };
+    let next = over.balls[balls];
+    let balls = over.balls[..balls].to_vec();
+    PartOver { bowler: over.bowler, balls, striker: Some(next.batter), non_striker: next.non_striker }
 }
 
 fn latest(game: &mut Match) -> &mut Innings {

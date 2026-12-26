@@ -3,11 +3,17 @@ package org.merrihurst.subtletungsten.engine.chance;
 import com.google.common.collect.ImmutableList;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.career.model.CompetitionFormat;
+import org.merrihurst.subtletungsten.Slow;
 import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.model.Match;
+import org.merrihurst.subtletungsten.model.Reserves;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -15,8 +21,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
- * The Rust port's win chances are near the Java's. Its library has to have been built ({@code cargo build --release} in
- * {@code subtle-tungsten-native}), and the tests that load it are skipped where it hasn't.
+ * The Rust port's win chances are near the Java's, or the Java's own where its whole engine finds them. Its library has
+ * to have been built ({@code cargo build --release} in {@code subtle-tungsten-native}), and the tests that load it are
+ * skipped where it hasn't.
  * {@link NativeWinChanceComparison} measures how near over many more matches.
  */
 class NativeWinSimulatorTest {
@@ -48,11 +55,65 @@ class NativeWinSimulatorTest {
     }
 
     @Test
-    void aPositionThePortHasNoRulesForHasTheJavaEnginesChances() {
+    void aPositionTheApproximationHasNoRulesForHasTheChancesTheJavaWouldFindWithMoreRuns() {
         NativeWinSimulator port = built();
         Match lit = NativeWinChanceComparison.played(CricketFormats.FOUR_DAY, 1, 6).getFirst().withDayNight(true);
         assertFalse(NativeWinSimulator.plays(WinSimulator.at(lit, 0, 0)));
-        assertEquals(WinSimulator.chance(lit, 0, 0, 10), port.chance(lit, 0, 0, 10));
+        assertEquals(WinSimulator.chance(lit, 0, 0, 10 * NativeWinSimulator.EXACT_RUNS_FOR_EACH),
+                port.chance(lit, 0, 0, 10));
+    }
+
+    /**
+     * Every kind of match stopped anywhere, whatever it's waiting for. {@link NativePositions} compares as many as it's
+     * asked to.
+     */
+    @Slow
+    @Test
+    void theWholeEnginePlaysEveryMatchOutAsTheJavaDoes() {
+        NativeWinSimulator port = built();
+        List<String> different = IntStream.range(0, 300).mapToObj(seed -> {
+            Match from = NativePositions.place(seed).from();
+            String difference = NativePositions.difference(port, from);
+            return difference == null ? null : seed + " " + NativePositions.kinds(from) + ": " + difference;
+        }).filter(Objects::nonNull).toList();
+        assertEquals(List.of(), different);
+    }
+
+    @Test
+    void theNumberOfThreadsDoesNotChangeTheWholeEnginesAnswer() {
+        NativeWinSimulator port = built();
+        Match from = NativePositions.place(2).from();
+        assertEquals(port.playOutExactly(from, 25, 1), port.playOutExactly(from, 25, 4));
+    }
+
+    /** Needs no library, so that a position that can't be written is found where there isn't one too. */
+    @Test
+    void everyKindOfPositionCanBeWritten() {
+        for (int seed = 0; seed < 40; seed++) {
+            Match from = NativePositions.place(seed).from();
+            assertTrue(NativePosition.crosses(from));
+            NativePosition position = NativePosition.of(from);
+            assertEquals(from.playerTeam().players().size() + from.opposingTeam().players().size()
+                    + from.reserves().of(from.playerTeam()).size() + from.reserves().of(from.opposingTeam()).size(),
+                    position.players()[0]);
+            assertEquals(from.id(), position.row()[0]);
+        }
+    }
+
+    @Test
+    void twoPlayersOfOneNameAreLeftToTheJava() {
+        Match match = NativePositions.place(1).from();
+        Reserves twins = new Reserves(Map.of(match.playerTeam().id(), List.of(match.playerTeam().players().getFirst())));
+        assertFalse(NativePosition.crosses(match.withReserves(twins)));
+    }
+
+    @Test
+    void whatThePortCannotBeGivenHasTheJavaEnginesChances() {
+        NativeWinSimulator port = built();
+        Match lit = NativeWinChanceComparison.played(CricketFormats.FOUR_DAY, 1, 6).getFirst().withDayNight(true);
+        Match twins = lit.withReserves(new Reserves(Map.of(lit.playerTeam().id(),
+                List.of(lit.playerTeam().players().getFirst()))));
+        assertEquals(WinSimulator.chance(twins, 0, 0, 10), port.chance(twins, 0, 0, 10));
     }
 
     @Test

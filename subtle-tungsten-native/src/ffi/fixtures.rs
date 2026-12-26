@@ -19,7 +19,7 @@ use crate::full::types::*;
 use crate::model::{self, Fielding, Preference, Sky};
 use std::panic::{catch_unwind, AssertUnwindSafe};
 
-const PITCH_TYPES: [PitchType; 4] =
+pub(super) const PITCH_TYPES: [PitchType; 4] =
     [PitchType::Balanced, PitchType::GreenSeamer, PitchType::Dustbowl, PitchType::Road];
 const DIFFICULTIES: [Difficulty; 3] = [Difficulty::Easy, Difficulty::Normal, Difficulty::Hard];
 
@@ -84,7 +84,7 @@ impl Fields<'_> {
     }
 
     /// How many of something follow, which can't be more than there are numbers left.
-    fn count(&mut self) -> usize {
+    pub(super) fn count(&mut self) -> usize {
         let count = self.double();
         assert!(count >= 0.0 && count <= (self.fields.len() - self.next) as f64, "a count of {count}");
         count as usize
@@ -170,6 +170,27 @@ fn player(f: &mut Fields, fitness: &mut MatchFitness) -> Player {
     }
 }
 
+/// Everybody in a match, then who of them has got whom out, which goes into their fitness with the rest of what's theirs.
+pub(super) fn cast(f: &mut Fields, everybody: usize, fitness: &mut MatchFitness) -> Cast {
+    assert!(everybody < u8::MAX as usize, "a match of {everybody} players");
+    let cast = Cast { players: (0..everybody).map(|_| player(f, fitness)).collect() };
+    // The Java tells players apart by name, so two of one name would be the same player there and not here
+    for (i, player) in cast.players.iter().enumerate() {
+        assert!(cast.players[..i].iter().all(|other| other.ratings.name != player.ratings.name), "a name twice");
+    }
+    for _ in 0..f.count() {
+        let mut known = || {
+            let player = f.int() as usize;
+            assert!(player < everybody, "a player who isn't there");
+            PlayerId(player as u8)
+        };
+        let (batter, bowler) = (known(), known());
+        let dismissals = Dismissals { times: f.int(), at_stumps: f.int() };
+        fitness.history.dismissals.push((batter, bowler, dismissals));
+    }
+    cast
+}
+
 /// Reads a setup as `NativeFixtureSimulator.Game` writes one. It panics if the numbers aren't one.
 pub fn setup(fields: &[f64]) -> FixtureSetup {
     let mut f = Fields { fields, next: 0 };
@@ -192,24 +213,9 @@ pub fn setup(fields: &[f64]) -> FixtureSetup {
     let sides = [SideFields::read(&mut f), SideFields::read(&mut f)];
     let elevens = sides[0].size + sides[1].size;
     let everybody = elevens + sides[0].reserves + sides[1].reserves;
-    assert!(everybody < u8::MAX as usize, "a match of {everybody} players");
     assert!(sides.iter().all(|side| (Team::FEWEST..=Team::FULL).contains(&side.size)), "a side of eight to eleven");
     assert!(sides[0].id != sides[1].id, "a fixture is between two clubs");
-    let cast = Cast { players: (0..everybody).map(|_| player(&mut f, &mut fitness)).collect() };
-    // The Java tells players apart by name, so two of one name would be the same player there and not here
-    for (i, player) in cast.players.iter().enumerate() {
-        assert!(cast.players[..i].iter().all(|other| other.ratings.name != player.ratings.name), "a name twice");
-    }
-    for _ in 0..f.count() {
-        let mut known = || {
-            let player = f.int() as usize;
-            assert!(player < everybody, "a player who isn't there");
-            PlayerId(player as u8)
-        };
-        let (batter, bowler) = (known(), known());
-        let dismissals = Dismissals { times: f.int(), at_stumps: f.int() };
-        fitness.history.dismissals.push((batter, bowler, dismissals));
-    }
+    let cast = cast(&mut f, everybody, &mut fitness);
     assert_eq!(f.next, fields.len(), "a setup's fields were all read");
     FixtureSetup {
         id,

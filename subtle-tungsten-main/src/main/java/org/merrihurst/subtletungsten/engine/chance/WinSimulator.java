@@ -72,7 +72,7 @@ public final class WinSimulator {
     public static Chance chance(Match match, int innings, int balls, int runs) {
         Match from = at(match, innings, balls);
         List<MatchResult> results = POOL.submit(() -> IntStream.range(0, runs).parallel()
-                .mapToObj(run -> playOut(from, new SplittableRandom(match.id() * 0x9E3779B97F4A7C15L + run)))
+                .mapToObj(run -> playOut(from, run).result())
                 .toList()).join();
         double won = results.stream().filter(r -> match.playerTeam().equals(r.winner())).count();
         double lost = results.stream().filter(r -> match.opposingTeam().equals(r.winner())).count();
@@ -151,7 +151,12 @@ public final class WinSimulator {
                 .withDayNight(match.dayNight());
     }
 
-    private static MatchResult playOut(Match from, SplittableRandom random) {
+    /**
+     * @param run which playing out of it this is, as each is seeded with its number
+     * @return the match played out
+     */
+    static Match playOut(Match from, int run) {
+        SplittableRandom random = new SplittableRandom(from.id() * 0x9E3779B97F4A7C15L + run);
         Match match = from;
         // Each run plays on its own copy of the latest innings, so that the runs don't disturb each other. The earlier
         // inningses can be shared, as they are over and so never change.
@@ -219,7 +224,7 @@ public final class WinSimulator {
             }
             match.applyRain();
         }
-        return match.result();
+        return match;
     }
 
     private static Innings nextInnings(Match match) {

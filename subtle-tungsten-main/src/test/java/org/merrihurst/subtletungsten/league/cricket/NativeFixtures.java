@@ -62,29 +62,21 @@ import java.util.stream.Stream;
  */
 public final class NativeFixtures {
 
-    /**
-     * How a golden's line of a fixture's setup starts. It's written as the port is given it, so it takes the library.
-     */
-    public static final String SETUP = "F";
-
     private static final PlayerRole[] SQUAD = {PlayerRole.BATTER, PlayerRole.BATTER, PlayerRole.BATTER,
             PlayerRole.BATTER, PlayerRole.WICKETKEEPER, PlayerRole.ALL_ROUNDER, PlayerRole.SPINNER,
             PlayerRole.PACE_BOWLER, PlayerRole.PACE_BOWLER, PlayerRole.PACE_BOWLER, PlayerRole.ALL_ROUNDER,
             PlayerRole.WICKETKEEPER, PlayerRole.PACE_BOWLER, PlayerRole.BATTER, PlayerRole.SPINNER};
 
-    /** How many numbers a bowler's record against a batter is. */
-    private static final int HISTORY_FIELDS = 4;
-
     private NativeFixtures() {
     }
 
     public static void main(String[] args) throws IOException {
-        FixtureSimulator java = new FixtureSimulator(new RainForecast());
-        NativeFixtureSimulator port = new NativeFixtureSimulator(Path.of(args[0]));
-        if (args[1].equals("golden")) {
-            goldens(Path.of(args[2]), port);
+        if (args[0].equals("golden")) {
+            goldens(Path.of(args[1]));
             return;
         }
+        FixtureSimulator java = new FixtureSimulator(new RainForecast());
+        NativeFixtureSimulator port = new NativeFixtureSimulator(Path.of(args[0]));
         int first = Integer.parseInt(args[1]);
         int count = Integer.parseInt(args[2]);
         Map<String, Integer> seen = new TreeMap<>();
@@ -107,47 +99,15 @@ public final class NativeFixtures {
     }
 
     /**
-     * Writes the goldens as they are but for the numbers of each setup, for a test to check the matches where the
-     * library hasn't been built, as in CI.
+     * Writes the port's goldens, which takes no port.
      */
-    public static void withoutSetups(Path directory) throws IOException {
-        goldens(directory, null);
-    }
-
-    /** Writes the goldens whole. */
-    public static void withSetups(Path directory, Path library) throws IOException {
-        goldens(directory, new NativeFixtureSimulator(library));
-    }
-
-    /**
-     * A golden's line with who has got whom out, which ends a setup, in order. They're written in that of an immutable
-     * map, which Java changes from run to run, and it means nothing to the port.
-     */
-    public static String withHistoryInOrder(String line) {
-        if (!line.startsWith(SETUP)) {
-            return line;
-        }
-        List<String> words = List.of(line.split(" "));
-        // The history is all that follows the last player's name: how many records, then four small numbers for each.
-        // So the last number as big as a letter is that name's end, or how many there are
-        int last = words.size() - 1;
-        while (last > 0 && Double.longBitsToDouble(Long.parseUnsignedLong(words.get(last), 16)) < ' ') {
-            last--;
-        }
-        int start = last + 1 + (words.size() - last - 1) % HISTORY_FIELDS;
-        return Stream.concat(words.subList(0, start).stream(),
-                IntStream.iterate(start, i -> i < words.size(), i -> i + HISTORY_FIELDS)
-                        .mapToObj(i -> String.join(" ", words.subList(i, i + HISTORY_FIELDS))).sorted())
-                .collect(Collectors.joining(" "));
-    }
-
-    private static void goldens(Path directory, NativeFixtureSimulator port) throws IOException {
+    public static void goldens(Path directory) throws IOException {
         FixtureSimulator java = new FixtureSimulator(new RainForecast());
         for (CompetitionFormat format : CricketFormats.ALL) {
             int index = CricketFormats.ALL.indexOf(format);
             String golden = IntStream.range(0, format.equals(CricketFormats.FOUR_DAY) ? 8 : 10)
                     .map(i -> index + i * CricketFormats.ALL.size())
-                    .mapToObj(seed -> golden(setup(seed), java, port)).collect(Collectors.joining());
+                    .mapToObj(seed -> golden(setup(seed), java)).collect(Collectors.joining());
             Files.writeString(directory.resolve("fixtures_" + format.name().toLowerCase(Locale.ROOT) + ".txt"),
                     golden);
         }
@@ -162,7 +122,7 @@ public final class NativeFixtures {
         }
     }
 
-    static FixtureSetup setup(int seed) {
+    public static FixtureSetup setup(int seed) {
         SplittableRandom random = new SplittableRandom(seed * 7919L);
         PlayerGenerator players = new PlayerGenerator(CricketAthletes.INSTANCE);
         CompetitionFormat format = CricketFormats.ALL.get(seed % CricketFormats.ALL.size());
@@ -417,16 +377,12 @@ public final class NativeFixtures {
      * A fixture's setup as it crosses to the port, as the bits of its numbers in hex, then the match this engine makes of
      * it: a line for each innings and each over of it. An over's line is its bowler, each ball's runs, with a {@code W}
      * for a wicket, and a hash of every field of its balls.
-     *
-     * @param port the port, or {@code null} to leave out the setup's numbers, which only it is given
      */
-    private static String golden(FixtureSetup setup, FixtureSimulator java, NativeFixtureSimulator port) {
+    private static String golden(FixtureSetup setup, FixtureSimulator java) {
         Match match = java.simulate(setup).match();
-        StringBuilder text = new StringBuilder(SETUP);
-        try (NativeFixtureSimulator.Game game = port == null ? null : port.start(setup)) {
-            for (double field : game == null ? new double[0] : game.fields()) {
-                text.append(' ').append(Long.toHexString(Double.doubleToRawLongBits(field)));
-            }
+        StringBuilder text = new StringBuilder("F");
+        for (double field : NativeFixtureSimulator.Crossing.of(setup).fields()) {
+            text.append(' ').append(Long.toHexString(Double.doubleToRawLongBits(field)));
         }
         Map<Player, Integer> ids = new HashMap<>();
         Stream.of(match.playerTeam().players(), match.opposingTeam().players(),

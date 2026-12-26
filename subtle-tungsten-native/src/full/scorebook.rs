@@ -500,6 +500,13 @@ fn at(counts: &mut Vec<i32>, player: PlayerId) -> &mut i32 {
     &mut counts[index]
 }
 
+/// `NewBallCalls`: after which overs a side chose to take a new ball, in order, and how many it has chosen for.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct NewBallCalls {
+    pub taken_after: Vec<i32>,
+    pub through: i32,
+}
+
 /// `Innings`. Start one with `Innings::new`, and change its overs only through its methods, which keep the counts.
 #[derive(Clone, Debug)]
 pub struct Innings {
@@ -522,6 +529,11 @@ pub struct Innings {
     pub opening_penalties: i32,
     pub fielders_yet_to_bat: bool,
     pub substitutes: Vec<PlayerId>,
+    /// How many of the batting side may bat, in a super over, and who has bowled in an earlier one and so can't.
+    pub batters_allowed: usize,
+    pub barred: Vec<PlayerId>,
+    /// The new balls the user took and left when their side was in the field, or `None` for a side that never chose.
+    pub new_ball_calls: Option<NewBallCalls>,
     /// When the evenings of the day-night match it's part of are, or `None` in any other.
     pub day_night: Option<DayNight>,
     counts: Counts,
@@ -552,6 +564,9 @@ impl Innings {
             opening_penalties: 0,
             fielders_yet_to_bat: false,
             substitutes: Vec::new(),
+            batters_allowed: usize::MAX,
+            barred: Vec::new(),
+            new_ball_calls: None,
             day_night: None,
             counts: Counts::default(),
             runs: 0,
@@ -562,6 +577,39 @@ impl Innings {
     /// `withSubstitutes`: the bowling side's players outside its XI, in the order they'd come on to field.
     pub fn with_substitutes(mut self, substitutes: Vec<PlayerId>) -> Innings {
         self.substitutes = substitutes;
+        self
+    }
+
+    /// `restore`: as it stands with these overs bowled, once everything else it's told of has been set.
+    #[allow(clippy::too_many_arguments)]
+    pub fn restored(
+        mut self,
+        overs: Vec<Over>,
+        part_over: Option<PartOver>,
+        status: InningsStatus,
+        declared: bool,
+        runs_to_win: Option<i32>,
+        max_overs: i32,
+        cast: &Cast,
+    ) -> Innings {
+        self.overs.reserve(overs.len());
+        for over in overs {
+            self.count(&over, cast);
+            self.overs.push(over);
+        }
+        self.part_over = part_over;
+        self.status = status;
+        self.declared = declared;
+        self.runs_to_win = runs_to_win;
+        self.set_max_overs(max_overs);
+        self.extract_runs_and_wickets();
+        self
+    }
+
+    /// `limitedTo`: holds the innings to a super over's rules.
+    pub fn limited_to(mut self, batters: usize, barred: Vec<PlayerId>) -> Innings {
+        self.batters_allowed = batters;
+        self.barred = barred;
         self
     }
 
@@ -710,6 +758,12 @@ impl Innings {
         });
         copy.part_over = part;
         copy.substitutes.clone_from(&self.substitutes);
+        copy.batters_allowed = self.batters_allowed;
+        copy.barred.clone_from(&self.barred);
+        copy.new_ball_calls = self.new_ball_calls.as_ref().map(|calls| NewBallCalls {
+            taken_after: calls.taken_after.iter().copied().filter(|&over| over <= rolled_to).collect(),
+            through: calls.through.min(rolled_to),
+        });
         copy.opening_penalties = self.opening_penalties;
         copy.fielders_yet_to_bat = self.fielders_yet_to_bat;
         copy.day_night.clone_from(&self.day_night);
@@ -816,7 +870,16 @@ impl Innings {
     }
 
     pub fn has_bowled_out_allowance(&self, bowler: PlayerId) -> bool {
-        self.overs_bowled_by(bowler) >= self.get_max_overs_per_bowler()
+        self.barred.contains(&bowler) || self.overs_bowled_by(bowler) >= self.get_max_overs_per_bowler()
+    }
+
+    /// `getCannotBowl`: the bowling side's players who are unfit, or barred from bowling.
+    pub fn cannot_bowl(&self) -> Cow<'_, [PlayerId]> {
+        if self.barred.is_empty() {
+            Cow::Borrowed(&self.unfit)
+        } else {
+            Cow::Owned(self.unfit.iter().chain(&self.barred).copied().collect())
+        }
     }
 
     /// How many finished overs the bowler has bowled in the innings.
@@ -825,7 +888,7 @@ impl Innings {
     }
 
     pub fn get_wickets_to_lose(&self) -> i32 {
-        self.batting_team.players.len() as i32 - 1
+        self.batters_allowed.min(self.batting_team.players.len()) as i32 - 1
     }
 
     pub fn set_part_over(&mut self, part_over: Option<PartOver>) {
@@ -893,7 +956,8 @@ impl Innings {
                 && Some(player) != non_striker
                 && resting.iter().any(|(p, since)| *p == player && bowled - since >= Self::RECOVERY_BALLS)
         };
-        side.players.iter().copied().filter(|p| !batted.contains(*p) || recovered(*p)).collect()
+        let batters = side.players.iter().copied().take(self.batters_allowed);
+        batters.filter(|p| !batted.contains(*p) || recovered(*p)).collect()
     }
 
     /// Those retired with a knock and not back once these balls have been bowled, with when they went.
@@ -1040,7 +1104,7 @@ impl Innings {
         rollings.push(rolled);
     }
 
-    /// `getUnfit`, and `getCannotBowl`, as nobody is barred outside a super over.
+    /// `getUnfit`.
     pub fn is_unfit(&self, player: PlayerId) -> bool {
         self.unfit.contains(&player)
     }

@@ -1,5 +1,6 @@
 //! The ball calculator as a C library, for the Java engine to call in place of its own
-//! (`NativeBallCalculator`, through `java.lang.foreign`). `fixtures` has whole fixtures.
+//! (`NativeBallCalculator`, through `java.lang.foreign`). `fixtures` has whole fixtures, and `positions` a
+//! match's win chances from where it stands.
 //!
 //! A delivery crosses as a row of doubles, read here in the order the Java writes them, so the two must be
 //! changed together: `st_delivery_fields` says how many this side expects, and the Java checks it when it loads the
@@ -15,6 +16,7 @@ use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::sync::Mutex;
 
 pub mod fixtures;
+pub mod positions;
 
 /// What `st_calculate_ball` returns when it couldn't decide the ball.
 const FAILED: i64 = -1;

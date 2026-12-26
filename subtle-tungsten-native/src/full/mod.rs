@@ -23,6 +23,7 @@ pub mod fields;
 pub mod minds;
 pub mod workload;
 
+pub mod chances;
 pub mod fixture;
 pub mod innings;
 pub mod over;
