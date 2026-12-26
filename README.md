@@ -689,7 +689,7 @@ and the balance report's odds) played by the crate, build it and give its progra
 or the `SUBTLETUNGSTEN_NATIVE_ENGINE` environment variable. `NativeEngine` runs the program, which prints every ball,
 and writes them into the same scorebooks the Java engine would have, so the reports are the same. Left blank, as it is
 by default, the Java engine plays them. Innings in detail or in a wind, whole matches, sides that are captained or short
-of eleven, and the app's own matches are always the Java engine's.
+of eleven, and the app's own matches are never this program's.
 
 To have the app decide the balls of its matches with the crate, and work out its win chances, give the path of its library as
 `subtletungsten.native-library` (an absolute path, as `spring-boot:run` runs in the module's directory):
@@ -705,9 +705,14 @@ The app then logs "Balls are decided by the native library" as it starts, and `N
 of whichever calculator the profile chose. It calls the library in the app's own process (`java.lang.foreign`), a ball
 at a time, and with the same seed decides every ball as `AttributeBasedBallCalculator` does. Where a ball lands, the
 field, the ground, the wind, the ball's wear, the light, bowlers' variations and unorthodox shots are still modelled in
-Java, which passes what they come to across with the delivery; and the
-simulators that make calculators of their own (a career's other fixtures) still make the Java one. It's no faster:
-deciding a ball is a small part of playing one in the app.
+Java, which passes what they come to across with the delivery. It's no faster: deciding a ball is a small part of
+playing one in the app.
+
+A career's other fixtures are played whole in the crate (`src/full/fixture.rs`), a few times faster than in Java.
+`NativeFixtureSimulator` gives it everything in a `FixtureSetup` and rebuilds the match it played, which is the one
+`FixtureSimulator` would have played, in every field of every ball, so the results, the scorecards and the seasons after
+them are the same. A fixture it can't play is played by the Java engine, with a warning in the log. `FixtureBenchmark`
+times it with `-Dsubtletungsten.native-library=` and the library's path, and its checksums are the Java engine's.
 
 The win chances are: `NativeWinSimulator` plays each position out five times as often as the Java would, in about a
 quarter of the time, and its chances are within about three points of the Java's. It leaves to the Java engine the

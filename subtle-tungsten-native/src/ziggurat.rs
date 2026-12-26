@@ -182,3 +182,18 @@ fn exponential_capped<R: JavaRandom + ?Sized>(random: &mut R, cap: f64) -> f64 {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Five million draws needn't come to these, which are a last place away from the nearest double to the exact value
+    /// (`tools/zig_tables.py`), and a table worked out again without that would draw a rare number wrongly.
+    #[test]
+    fn the_tables_are_rounded_as_javas_are() {
+        assert_eq!(EXP_X[184].to_bits(), 0x3c0060f528554a1f);
+        assert_eq!(EXP_X[250].to_bits(), 0x3bd4610cca40634b);
+        assert_eq!(EXP_X[251].to_bits(), 0x3bcf5c68d05f2d95);
+        assert_eq!(EXP_Y[239].to_bits(), 0x3bf5e4cd570186a8);
+    }
+}

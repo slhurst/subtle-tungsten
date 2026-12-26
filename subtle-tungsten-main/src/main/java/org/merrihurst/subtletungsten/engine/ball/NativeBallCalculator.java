@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.engine.ball;
 
+import org.merrihurst.subtletungsten.engine.NativeLibrary;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.PlayingLight;
 import org.merrihurst.subtletungsten.model.WicketType;
@@ -17,14 +18,11 @@ import org.springframework.stereotype.Component;
 
 import java.lang.foreign.Arena;
 import java.lang.foreign.FunctionDescriptor;
-import java.lang.foreign.Linker;
 import java.lang.foreign.MemorySegment;
-import java.lang.foreign.SymbolLookup;
 import java.lang.foreign.ValueLayout;
 import java.lang.invoke.MethodHandle;
 import java.lang.ref.Cleaner;
 import java.lang.ref.Reference;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.concurrent.ThreadLocalRandom;
 
@@ -40,8 +38,8 @@ import java.util.concurrent.ThreadLocalRandom;
  * of it. It draws from a copy of Java's default generator, so with a seed it decides
  * every ball as the Java calculator with that seed does, which {@code NativeBallCalculatorTest} checks.
  * <p>
- * Only the calculator the app is given is replaced: the simulators that make calculators of their own (a career's
- * other fixtures) still make the Java one, and the win chances have {@code NativeWinSimulator}.
+ * Only the calculator the app is given is replaced: a career's other fixtures are played whole by
+ * {@code NativeFixtureSimulator}, and the win chances have {@code NativeWinSimulator}.
  */
 @Component
 @Primary
@@ -71,29 +69,24 @@ public final class NativeBallCalculator implements BallCalculator {
      * @param seed    as {@link AttributeBasedBallCalculator#AttributeBasedBallCalculator(long)}'s
      */
     public NativeBallCalculator(Path library, long seed) {
-        if (!Files.isRegularFile(library)) {
-            throw new IllegalArgumentException("The native library isn't there: " + library);
-        }
-        Linker linker = Linker.nativeLinker();
-        // Loaded for as long as the JVM runs, as the app's calculator lives that long anyway
-        SymbolLookup symbols = SymbolLookup.libraryLookup(library, Arena.global());
+        NativeLibrary port = new NativeLibrary(library);
         try {
-            long fields = (long) handle(linker, symbols, "st_delivery_fields",
+            long fields = (long) port.function("st_delivery_fields",
                     FunctionDescriptor.of(ValueLayout.JAVA_LONG)).invokeExact();
             if (fields != FIELDS) {
                 throw new IllegalStateException("The native library reads a delivery as " + fields
                         + " numbers and this engine writes " + FIELDS + ": build it again from this branch");
             }
-            this.calculator = (MemorySegment) handle(linker, symbols, "st_calculator_new",
+            this.calculator = (MemorySegment) port.function("st_calculator_new",
                     FunctionDescriptor.of(ValueLayout.ADDRESS, ValueLayout.JAVA_LONG)).invokeExact(seed);
         } catch (RuntimeException | Error e) {
             throw e;
         } catch (Throwable e) {
             throw new IllegalStateException("The native library couldn't be called: " + library, e);
         }
-        this.calculate = handle(linker, symbols, "st_calculate_ball", FunctionDescriptor.of(ValueLayout.JAVA_LONG,
+        this.calculate = port.function("st_calculate_ball", FunctionDescriptor.of(ValueLayout.JAVA_LONG,
                 ValueLayout.ADDRESS, ValueLayout.ADDRESS, ValueLayout.JAVA_LONG));
-        MethodHandle free = handle(linker, symbols, "st_calculator_free",
+        MethodHandle free = port.function("st_calculator_free",
                 FunctionDescriptor.ofVoid(ValueLayout.ADDRESS));
         MemorySegment owned = calculator;
         // The port's half of the calculator goes when this half does
@@ -104,11 +97,6 @@ public final class NativeBallCalculator implements BallCalculator {
                 throw new IllegalStateException("The native calculator couldn't be freed", e);
             }
         });
-    }
-
-    private static MethodHandle handle(Linker linker, SymbolLookup symbols, String name, FunctionDescriptor type) {
-        return linker.downcallHandle(symbols.find(name)
-                .orElseThrow(() -> new IllegalStateException("The native library has no " + name)), type);
     }
 
     @Override
