@@ -337,3 +337,58 @@ impl Hash {
         format!("{:x}", self.0)
     }
 }
+
+impl Hash {
+    fn player(&mut self, player: Option<PlayerId>) {
+        self.int(player.map_or(-1, |player| player.0 as i32));
+    }
+
+    /// `NativeFieldingHarness.ball`: every field of a ball, with whatever it hasn't got as -1.
+    pub fn ball(&mut self, ball: &BallResult) {
+        self.int(ball.runs);
+        self.int(ball.wicket as i32);
+        self.player(Some(ball.batter));
+        self.int(ball.wicket_type.map_or(-1, |kind| kind as i32));
+        self.player(ball.fielder);
+        self.int(ball.extra.map_or(-1, |extra| extra as i32));
+        self.player(ball.non_striker);
+        self.int(ball.non_striker_out as i32);
+        if let Some(missed) = ball.missed {
+            self.int(missed.kind as i32);
+            self.player(Some(missed.fielder));
+        }
+        if let Some(appeal) = ball.appeal {
+            self.int(appeal.kind as i32);
+            self.player(appeal.fielder);
+            self.int(appeal.given_out as i32);
+            self.int(appeal.out as i32);
+            self.int(appeal.doubt);
+            self.int(appeal.status as i32);
+        }
+        if let Some(t) = ball.trajectory {
+            self.int(t.angle as i32);
+            self.doubles(&[t.target.from_stumps_m, t.target.line_cm, t.landed.from_stumps_m, t.landed.line_cm]);
+            self.doubles(&[t.swing_cm, t.deviation_cm]);
+            self.int(t.bounce as i32);
+            self.int(t.variation.kind as i32);
+            self.int(t.variation.picked as i32);
+        }
+        if let Some(shot) = ball.shot {
+            self.int(shot.angle);
+            self.int(shot.reach);
+            self.int(shot.aerial as i32);
+            self.int(shot.fielder.map_or(-1, |at| at as i32));
+            self.int(shot.kind as i32);
+        }
+        if let Some(retired) = ball.retired {
+            self.int(retired.injury as i32);
+            self.player(retired.replacement);
+        }
+        if let Some(fumble) = ball.fumble {
+            self.int(fumble.kind as i32);
+            self.player(Some(fumble.fielder));
+            self.int(fumble.runs);
+        }
+        self.int(ball.rare_call.map_or(-1, |call| call as i32));
+    }
+}
