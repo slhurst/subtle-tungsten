@@ -233,8 +233,12 @@ ball calculator profiles.
   every field of every ball: so a change to how a fixture plays, or a new thing in a `FixtureSetup`, is made in
   `src/full` as well, or `NativeFixtureSimulatorTest` fails where the library is built, and `fixtures_*.txt` are written again
   with `NativeFixtures`. With that library the app's win chances are the port's too
-  (`engine.chance.NativeWinSimulator`, `playout.rs`), which agree with the Java's only on average: after a change to how
-  the engine scores, measure them with `NativeWinChanceComparison` and set `playout::tuning` again. Otherwise it plays each seed ball for ball as the Java does, with copies of Java's
+  (`engine.chance.NativeWinSimulator`): most from an approximate playout (`playout.rs`), which agrees with the Java's only
+  on average, so after a change to how the engine scores, measure it with `NativeWinChanceComparison` and set
+  `playout::tuning` again. What that has no rules for (women's and day-night matches, super overs, anybody hurt,
+  replaced or missing, a review awaited) the port's whole engine plays out (`full/chances.rs`) exactly as `WinSimulator`
+  does, given the match by `NativePosition` as `ffi/positions.rs` reads it: so a new thing on a ball, an `Innings` or a
+  `Match` that changes how play goes on is added to both. Otherwise it plays each seed ball for ball as the Java does, with copies of Java's
   generators and its sums in the Java's order, so a change to how a neutral innings is played or drawn fails
   `NativeEngineGoldensTest` until the goldens are written again and the crate changed to match (README, "The engine
   in Rust").

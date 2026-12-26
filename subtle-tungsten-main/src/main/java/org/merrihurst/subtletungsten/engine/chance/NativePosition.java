@@ -213,7 +213,8 @@ final class NativePosition {
         }
         row.integer(innings.getMaxOvers());
         many(cast, 8, player -> row.put(innings.getAggression(player).ordinal(), 2));
-        players(innings.getUnfit());
+        // In the order of the cast, as a set's own differs from one run of the app to the next
+        players(cast.stream().filter(innings.getUnfit()::contains).toList());
         row.flag(match.isSuperOver());
         players(innings.getBowlingTeam().players().stream().filter(innings::isBarred).toList());
         row.integer(innings.getOpeningPenalties());

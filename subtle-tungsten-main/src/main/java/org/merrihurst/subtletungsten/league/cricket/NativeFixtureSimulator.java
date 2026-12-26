@@ -143,6 +143,93 @@ public final class NativeFixtureSimulator {
     }
 
     /**
+     * What the port is given of a fixture, which takes no port to work out.
+     *
+     * @param reserves the home side's, and then the away side's
+     * @param cast     everybody who may play, whose places in this are what the port calls them
+     */
+    record Crossing(FixtureSetup setup, Team home, Team away, List<List<Player>> reserves, List<Player> cast) {
+
+        /**
+         * @throws IllegalArgumentException if it's a fixture the port can't play
+         */
+        static Crossing of(FixtureSetup setup) {
+            List<Team> formed = FixtureSimulator.formed(setup.home().team(), setup.away().team(), setup.seed());
+            List<List<Player>> reserves = formed.stream().map(FixtureSimulator.reservesOf(setup)::of).toList();
+            List<Player> cast = Stream.concat(formed.stream().map(Team::players), reserves.stream())
+                    .flatMap(List::stream).toList();
+            if (new HashSet<>(cast).size() < cast.size()) {
+                // They'd be one player to the Java, which knows them by name alone
+                throw new IllegalArgumentException("Two reserves share a name in fixture " + setup.fixture().id());
+            }
+            return new Crossing(setup, formed.getFirst(), formed.getLast(), reserves, cast);
+        }
+
+        double[] fields() {
+            NativeRow row = new NativeRow(MemorySegment.ofArray(new double[mostFields()]));
+            write(row);
+            return row.written();
+        }
+
+        /**
+         * @return at least as many numbers as the setup takes
+         */
+        private int mostFields() {
+            return SETUP_FIELDS + NativeCast.mostFields(cast, setup.history());
+        }
+
+        private void write(NativeRow row) {
+            MatchFitness fitness = FixtureSimulator.fitnessOf(setup);
+            Influences influences = setup.influences();
+            putExactly(row, setup.fixture().id());
+            row.put(FORMATS.indexOf(setup.matchType()));
+            row.put(ClubIds.categoryOf(setup.fixture().entrants().getFirst()));
+            row.put(setup.seed());
+            row.put(influences.toss());
+            row.put(influences.weather());
+            row.put(influences.pitch());
+            row.put(influences.followOn());
+            row.put(setup.pitchLeaning().ordinal());
+            row.put(setup.pitchRequest().asked().map(Enum::ordinal).orElse(NONE));
+            Groundsperson groundsperson = setup.groundsperson();
+            row.put(groundsperson == null ? NONE : groundsperson.skill());
+            row.put(groundsperson == null ? NONE : groundsperson.specialism().map(Enum::ordinal).orElse(NONE));
+            row.put(setup.groundkeeping().reliability());
+            row.put(setup.time().ordinal());
+            row.put(setup.dayNight());
+            setup.ground().boundary().radiiM().forEach(row::put);
+            row.put(setup.ground().homeTeamId().isPresent());
+            row.put(setup.ground().homeTeamId().orElse(0));
+            row.put(setup.injuries().enabled());
+            row.put(fitness.knockRisk());
+            write(row, setup.home(), home, reserves.getFirst());
+            write(row, setup.away(), away, reserves.getLast());
+
+            // As they carry it, since the port draws the match's form for itself
+            Map<Player, Player> carrying = Stream.of(setup.home().team(), setup.away().team())
+                    .flatMap(team -> team.players().stream()).collect(Collectors.toMap(p -> p, p -> p));
+            // Reserves too, since one who comes on for a concussed batter may bowl, and be hurt doing it
+            Map<String, Double> overRisk = new HashMap<>();
+            Stream.of(setup.home().xi(), setup.away().xi(), setup.home().reserves(), setup.away().reserves())
+                    .flatMap(List::stream)
+                    .forEach(player -> overRisk.putIfAbsent(player.name(), setup.injuries().overRisk(player)));
+            for (Player player : cast) {
+                NativeCast.write(row, carrying.getOrDefault(player, player), overRisk.get(player.name()), fitness);
+            }
+            NativeCast.write(row, cast, setup.history());
+        }
+
+        private void write(NativeRow row, FixtureSide side, Team team, List<Player> reserves) {
+            putExactly(row, side.clubId());
+            row.put(side.captaincy().ordinal());
+            row.put(team.players().indexOf(team.wicketkeeper()));
+            row.put(team.players().indexOf(team.captain()));
+            row.put(team.players().size());
+            row.put(reserves.size());
+        }
+    }
+
+    /**
      * A fixture the port is playing. It's for one thread, and keeps the port's half until it's closed.
      */
     final class Game implements FixtureSimulator.Playing, AutoCloseable {
@@ -153,23 +240,16 @@ public final class NativeFixtureSimulator {
         /** Everybody who may play, whose places in this are what the port calls them. */
         private final List<Player> cast;
         private final Set<Player> unfit = new HashSet<>();
-        private final double[] fields;
         private MemorySegment game;
 
         private Game(FixtureSetup setup) {
             this.setup = setup;
-            List<Team> formed = FixtureSimulator.formed(setup.home().team(), setup.away().team(), setup.seed());
-            this.home = formed.getFirst();
-            this.away = formed.getLast();
+            Crossing crossing = Crossing.of(setup);
+            this.home = crossing.home();
+            this.away = crossing.away();
+            this.cast = crossing.cast();
             this.tieRandom = FixtureSimulator.Splits.of(setup.seed()).tie();
-            List<List<Player>> reserves = Stream.of(home, away).map(FixtureSimulator.reservesOf(setup)::of).toList();
-            this.cast = Stream.concat(Stream.of(home.players(), away.players()), reserves.stream())
-                    .flatMap(List::stream).toList();
-            if (new HashSet<>(cast).size() < cast.size()) {
-                // They'd be one player to the Java, which knows them by name alone
-                throw new IllegalArgumentException("Two reserves share a name in fixture " + setup.fixture().id());
-            }
-            this.fields = fields(reserves);
+            double[] fields = crossing.fields();
             try (Arena arena = Arena.ofConfined()) {
                 game = (MemorySegment) start.invokeExact(arena.allocateFrom(ValueLayout.JAVA_DOUBLE, fields),
                         (long) fields.length);
@@ -240,76 +320,6 @@ public final class NativeFixtureSimulator {
             } catch (Throwable e) {
                 throw new IllegalStateException("The native engine's fixture couldn't be freed", e);
             }
-        }
-
-        /**
-         * @return the setup as it crossed
-         */
-        double[] fields() {
-            return fields.clone();
-        }
-
-        private double[] fields(List<List<Player>> reserves) {
-            NativeRow row = new NativeRow(MemorySegment.ofArray(new double[mostFields()]));
-            write(row, reserves);
-            return row.written();
-        }
-
-        /**
-         * @return at least as many numbers as the setup takes
-         */
-        private int mostFields() {
-            return SETUP_FIELDS + NativeCast.mostFields(cast, setup.history());
-        }
-
-        private void write(NativeRow row, List<List<Player>> reserves) {
-            MatchFitness fitness = FixtureSimulator.fitnessOf(setup);
-            Influences influences = setup.influences();
-            putExactly(row, setup.fixture().id());
-            row.put(FORMATS.indexOf(setup.matchType()));
-            row.put(ClubIds.categoryOf(setup.fixture().entrants().getFirst()));
-            row.put(setup.seed());
-            row.put(influences.toss());
-            row.put(influences.weather());
-            row.put(influences.pitch());
-            row.put(influences.followOn());
-            row.put(setup.pitchLeaning().ordinal());
-            row.put(setup.pitchRequest().asked().map(Enum::ordinal).orElse(NONE));
-            Groundsperson groundsperson = setup.groundsperson();
-            row.put(groundsperson == null ? NONE : groundsperson.skill());
-            row.put(groundsperson == null ? NONE : groundsperson.specialism().map(Enum::ordinal).orElse(NONE));
-            row.put(setup.groundkeeping().reliability());
-            row.put(setup.time().ordinal());
-            row.put(setup.dayNight());
-            setup.ground().boundary().radiiM().forEach(row::put);
-            row.put(setup.ground().homeTeamId().isPresent());
-            row.put(setup.ground().homeTeamId().orElse(0));
-            row.put(setup.injuries().enabled());
-            row.put(fitness.knockRisk());
-            write(row, setup.home(), home, reserves.getFirst());
-            write(row, setup.away(), away, reserves.getLast());
-
-            // As they carry it, since the port draws the match's form for itself
-            Map<Player, Player> carrying = Stream.of(setup.home().team(), setup.away().team())
-                    .flatMap(team -> team.players().stream()).collect(Collectors.toMap(p -> p, p -> p));
-            // Reserves too, since one who comes on for a concussed batter may bowl, and be hurt doing it
-            Map<String, Double> overRisk = new HashMap<>();
-            Stream.of(setup.home().xi(), setup.away().xi(), setup.home().reserves(), setup.away().reserves())
-                    .flatMap(List::stream)
-                    .forEach(player -> overRisk.putIfAbsent(player.name(), setup.injuries().overRisk(player)));
-            for (Player player : cast) {
-                NativeCast.write(row, carrying.getOrDefault(player, player), overRisk.get(player.name()), fitness);
-            }
-            NativeCast.write(row, cast, setup.history());
-        }
-
-        private void write(NativeRow row, FixtureSide side, Team team, List<Player> reserves) {
-            putExactly(row, side.clubId());
-            row.put(side.captaincy().ordinal());
-            row.put(team.players().indexOf(team.wicketkeeper()));
-            row.put(team.players().indexOf(team.captain()));
-            row.put(team.players().size());
-            row.put(reserves.size());
         }
     }
 

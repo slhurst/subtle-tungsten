@@ -71,19 +71,12 @@ public final class NativeFixtures {
     }
 
     public static void main(String[] args) throws IOException {
-        FixtureSimulator java = new FixtureSimulator(new RainForecast());
-        NativeFixtureSimulator port = new NativeFixtureSimulator(Path.of(args[0]));
-        if (args[1].equals("golden")) {
-            for (CompetitionFormat format : CricketFormats.ALL) {
-                int index = CricketFormats.ALL.indexOf(format);
-                String golden = IntStream.range(0, format.equals(CricketFormats.FOUR_DAY) ? 8 : 10)
-                        .map(i -> index + i * CricketFormats.ALL.size())
-                        .mapToObj(seed -> golden(setup(seed), java, port)).collect(Collectors.joining());
-                Files.writeString(Path.of(args[2], "fixtures_" + format.name().toLowerCase(Locale.ROOT) + ".txt"),
-                        golden);
-            }
+        if (args[0].equals("golden")) {
+            goldens(Path.of(args[1]));
             return;
         }
+        FixtureSimulator java = new FixtureSimulator(new RainForecast());
+        NativeFixtureSimulator port = new NativeFixtureSimulator(Path.of(args[0]));
         int first = Integer.parseInt(args[1]);
         int count = Integer.parseInt(args[2]);
         Map<String, Integer> seen = new TreeMap<>();
@@ -103,6 +96,21 @@ public final class NativeFixtures {
         different.stream().limit(12).forEach(System.out::println);
         System.out.println(different.size() + " of " + count + " differ");
         System.out.println(seen);
+    }
+
+    /**
+     * Writes the port's goldens, which takes no port.
+     */
+    public static void goldens(Path directory) throws IOException {
+        FixtureSimulator java = new FixtureSimulator(new RainForecast());
+        for (CompetitionFormat format : CricketFormats.ALL) {
+            int index = CricketFormats.ALL.indexOf(format);
+            String golden = IntStream.range(0, format.equals(CricketFormats.FOUR_DAY) ? 8 : 10)
+                    .map(i -> index + i * CricketFormats.ALL.size())
+                    .mapToObj(seed -> golden(setup(seed), java)).collect(Collectors.joining());
+            Files.writeString(directory.resolve("fixtures_" + format.name().toLowerCase(Locale.ROOT) + ".txt"),
+                    golden);
+        }
     }
 
     /**
@@ -370,13 +378,11 @@ public final class NativeFixtures {
      * it: a line for each innings and each over of it. An over's line is its bowler, each ball's runs, with a {@code W}
      * for a wicket, and a hash of every field of its balls.
      */
-    private static String golden(FixtureSetup setup, FixtureSimulator java, NativeFixtureSimulator port) {
+    private static String golden(FixtureSetup setup, FixtureSimulator java) {
         Match match = java.simulate(setup).match();
         StringBuilder text = new StringBuilder("F");
-        try (NativeFixtureSimulator.Game game = port.start(setup)) {
-            for (double field : game.fields()) {
-                text.append(' ').append(Long.toHexString(Double.doubleToRawLongBits(field)));
-            }
+        for (double field : NativeFixtureSimulator.Crossing.of(setup).fields()) {
+            text.append(' ').append(Long.toHexString(Double.doubleToRawLongBits(field)));
         }
         Map<Player, Integer> ids = new HashMap<>();
         Stream.of(match.playerTeam().players(), match.opposingTeam().players(),

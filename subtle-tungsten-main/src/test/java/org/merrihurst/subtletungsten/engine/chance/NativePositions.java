@@ -31,21 +31,21 @@ import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
-import java.util.stream.LongStream;
 
 /**
  * Matches of every kind left at places drawn at random, to set the Rust port's playing out of them against
  * {@link WinSimulator}'s. A third are a career's fixtures, a third random matches, which stop for every decision, and a
  * third super overs. Run it with the library, the first seed and how many to compare, for more than the tests do, and with
  * how many times to play each out after those to time the two over the positions the approximate playout leaves.
- * With the library, {@code golden} and a file it writes the port's goldens, which are the Java's own chances.
+ * With {@code golden} and a directory it writes the port's goldens ({@code tests/golden/full}), which are this engine's.
  */
-final class NativePositions {
+public final class NativePositions {
 
     private static final int RUNS = 4;
     /** Roughly how long the goldens may be, in characters, and the longs of the longest position in them. */
     private static final int MOST_GOLDEN = 270_000;
-    private static final int LONGEST_GOLDEN = 1_500;
+    private static final int LONGEST_GOLDEN = 1_200;
+    private static final int GOLDEN_RUNS = 25;
 
     /**
      * @param match   the match, played beyond the place or not
@@ -61,11 +61,11 @@ final class NativePositions {
     }
 
     public static void main(String[] args) throws IOException {
-        NativeWinSimulator port = new NativeWinSimulator(Path.of(args[0]));
-        if (args[1].equals("golden")) {
-            Files.writeString(Path.of(args[2]), golden());
+        if (args[0].equals("golden")) {
+            goldens(Path.of(args[1]));
             return;
         }
+        NativeWinSimulator port = new NativeWinSimulator(Path.of(args[0]));
         int first = Integer.parseInt(args[1]);
         int count = Integer.parseInt(args[2]);
         if (args.length > 3) {
@@ -88,10 +88,10 @@ final class NativePositions {
     }
 
     /**
-     * @return positions as they cross, which the port has no other way to be given, with what came of the Java's playing
-     * them out: one short enough of each kind there is, and then a few more super overs
+     * Writes the port's goldens, which takes no port: positions as they cross, with what came of the Java's playing them
+     * out. There's a short one of each kind, and a few more super overs.
      */
-    private static String golden() {
+    public static void goldens(Path directory) throws IOException {
         Set<String> had = new TreeSet<>();
         StringBuilder text = new StringBuilder();
         int superOvers = 0;
@@ -100,28 +100,30 @@ final class NativePositions {
             if (from.isComplete()) {
                 continue;
             }
-            Set<String> kinds = kinds(from);
+            // Long matches and short ones are played by different rules, so each has its own of every kind
+            Set<String> kinds = kinds(from).stream().map(kind -> from.type().isMultiDay() + kind)
+                    .collect(Collectors.toSet());
             long[] row = NativePosition.of(from).row();
-            boolean another = from.isSuperOver() && superOvers < 12;
+            boolean another = from.isSuperOver() && superOvers < 16;
             if (row.length > LONGEST_GOLDEN || !another && had.containsAll(kinds)) {
                 continue;
             }
             superOvers += from.isSuperOver() ? 1 : 0;
             had.addAll(kinds);
-            NativeWinSimulator.Tally tally = played(from, RUNS);
-            text.append("# ").append(seed).append(' ').append(kinds).append('\n');
-            text.append("P ").append(hex(Arrays.stream(NativePosition.of(from).players())
-                    .mapToLong(Double::doubleToRawLongBits))).append('\n');
-            text.append("R ").append(hex(Arrays.stream(row))).append('\n');
-            text.append("T ").append(RUNS).append(' ').append(tally.won()).append(' ').append(tally.drawn()).append(' ')
+            NativeWinSimulator.Tally tally = played(from, GOLDEN_RUNS);
+            text.append("# ").append(seed).append(' ').append(kinds(from)).append('\n');
+            // Most of what a player is are whole numbers, which are far shorter than their bits
+            text.append("P ").append(Arrays.stream(NativePosition.of(from).players())
+                    .mapToObj(number -> number == (int) number ? String.valueOf((int) number)
+                            : "x" + Long.toHexString(Double.doubleToRawLongBits(number)))
+                    .collect(Collectors.joining(" "))).append('\n');
+            text.append("R ").append(Arrays.stream(row).mapToObj(Long::toHexString)
+                    .collect(Collectors.joining(" "))).append('\n');
+            text.append("T ").append(GOLDEN_RUNS).append(' ').append(tally.won()).append(' ').append(tally.drawn()).append(' ')
                     .append(tally.lost()).append(' ').append(tally.runs()).append(' ').append(tally.wickets())
                     .append(' ').append(tally.balls()).append('\n');
         }
-        return text.toString();
-    }
-
-    private static String hex(LongStream numbers) {
-        return numbers.mapToObj(Long::toHexString).collect(Collectors.joining(" "));
+        Files.writeString(directory.resolve("positions.txt"), text);
     }
 
     /**

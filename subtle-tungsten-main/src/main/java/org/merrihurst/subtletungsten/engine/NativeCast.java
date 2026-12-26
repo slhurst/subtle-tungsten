@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.engine;
 
 import org.merrihurst.subtletungsten.engine.ball.NativeRow;
+import org.merrihurst.subtletungsten.model.Dismissals;
 import org.merrihurst.subtletungsten.model.HeadToHead;
 import org.merrihurst.subtletungsten.model.MatchFitness;
 import org.merrihurst.subtletungsten.model.players.BattingPreference;
@@ -8,7 +9,6 @@ import org.merrihurst.subtletungsten.model.players.FieldingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -71,22 +71,27 @@ public final class NativeCast {
     }
 
     /**
-     * Who of those here has got whom of them out. Nobody else's record is asked for.
+     * Who of those here has got whom of them out, in the order of the cast, as a map's own order differs from one run of
+     * the app to the next. Nobody else's record is asked for.
      */
     public static void write(NativeRow row, List<Player> cast, HeadToHead history) {
-        Map<String, Integer> places = new HashMap<>();
-        cast.forEach(player -> places.put(player.name(), places.size()));
         List<Runnable> known = new ArrayList<>();
-        history.byBatter().forEach((batter, bowlers) -> bowlers.forEach((bowler, dismissals) -> {
-            if (places.containsKey(batter) && places.containsKey(bowler)) {
-                known.add(() -> {
-                    row.put(places.get(batter));
-                    row.put(places.get(bowler));
-                    row.put(dismissals.times());
-                    row.put(dismissals.atStumps());
-                });
+        for (int i = 0; i < cast.size(); i++) {
+            Map<String, Dismissals> bowlers = history.byBatter().getOrDefault(cast.get(i).name(), Map.of());
+            for (int j = 0; j < cast.size() && !bowlers.isEmpty(); j++) {
+                Dismissals dismissals = bowlers.get(cast.get(j).name());
+                if (dismissals != null) {
+                    int batter = i;
+                    int bowler = j;
+                    known.add(() -> {
+                        row.put(batter);
+                        row.put(bowler);
+                        row.put(dismissals.times());
+                        row.put(dismissals.atStumps());
+                    });
+                }
             }
-        }));
+        }
         row.put(known.size());
         known.forEach(Runnable::run);
     }

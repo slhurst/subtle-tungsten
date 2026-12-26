@@ -6,8 +6,16 @@ use subtle_tungsten_native::ffi::positions::st_exact_chances;
 
 const GOLDEN: &str = include_str!("golden/full/positions.txt");
 
-fn numbers(line: &str) -> Vec<u64> {
-    line.split(' ').map(|number| u64::from_str_radix(number, 16).expect("a number in hex")).collect()
+fn bits(number: &str) -> u64 {
+    u64::from_str_radix(number, 16).expect("a number in hex")
+}
+
+/// A whole number, or the bits of any other after an x.
+fn double(number: &str) -> f64 {
+    match number.strip_prefix('x') {
+        Some(number) => f64::from_bits(bits(number)),
+        None => number.parse::<i32>().expect("a whole number") as f64,
+    }
 }
 
 fn play_out(players: &[f64], row: &[i64], runs: usize, threads: usize) -> Option<[i64; 6]> {
@@ -37,8 +45,8 @@ fn positions() -> Vec<Position> {
             let expected: Vec<i64> = of(3, "T ").split(' ').map(|number| number.parse().unwrap()).collect();
             Position {
                 what: of(0, "# "),
-                players: numbers(of(1, "P ")).into_iter().map(f64::from_bits).collect(),
-                row: numbers(of(2, "R ")).into_iter().map(|bits| bits as i64).collect(),
+                players: of(1, "P ").split(' ').map(double).collect(),
+                row: of(2, "R ").split(' ').map(|number| bits(number) as i64).collect(),
                 runs: expected[0] as usize,
                 expected: expected[1..].to_vec(),
             }
