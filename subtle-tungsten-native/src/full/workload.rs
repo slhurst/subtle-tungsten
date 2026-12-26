@@ -4,9 +4,9 @@
 //! What follows an innings from over to over here (each `Following`) doesn't recognise its innings, as the Java does by
 //! identity: whoever plays the match calls `start_innings` as each one begins.
 
-use super::bowling::{self, Breeze};
+use super::bowling::{Breeze, TargetChooser, WideLines};
 use super::captain::NewBallFollowing;
-use super::delivery;
+use super::delivery::pink_ball_light_rating;
 use super::matches::Match;
 use super::minds;
 use super::types::*;
@@ -600,7 +600,7 @@ impl BowlerStrengths {
         let weather = crate::model::Weather { sky: stage.weather.sky, dew: stage.weather.dew };
         let extra_movement = ball::movement_factor(bowling) - 1.0;
         let mut preference = ball::weather_rating(bowling, weather)
-            + delivery::light_rating(bowling, self.ball_age, stage.weather.light)
+            + pink_ball_light_rating(bowling, self.ball_age, stage.weather.light)
             + extra_movement * pitch_preference(bowling, stage);
         if !bowling.style.is_spin() {
             let newness = clamp(1.0 - self.ball_age as f64 / ball::NEW_BALL_OVERS as f64, 0.0, 1.0);

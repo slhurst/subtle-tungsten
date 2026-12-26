@@ -1,9 +1,11 @@
-//! `MatchMinds`, `SideMinds`, `PlayerMind`, `RecentBalls`, `BatterState`, `Pressure`, `Confidence`, `Leadership`,
-//! `StrikeFarming` and `Captaincy`.
+//! `MatchMinds`, `SideMinds`, `PlayerMind`, `Pressure`, `StrikeFarming` and `Captaincy`. `BatterState`, `Confidence` and
+//! `Leadership` are `delivery`'s.
 //!
 //! The Java gives every player of a side the same pressure with their own nerves, so here the pressure is kept once, on
 //! `MatchMinds`, and a mind has only its nerves. `ball::FullDelivery` takes the two apart as well.
 
+use super::bowling::RecentBalls;
+use super::delivery::{Confidence, Leadership};
 use super::scorebook::Innings;
 use super::types::*;
 use super::workload::{self, BallChangesFollowing, Workload};
@@ -13,22 +15,6 @@ use crate::model::Batting;
 
 /// `Pressure.QUICK_BALLS`.
 const QUICK_BALLS: i32 = 18;
-
-impl BatterState {
-    /// `BatterState.after`, for the batter who faced the ball.
-    pub fn after_result(self, ball: &BallResult) -> BatterState {
-        let faced = ball.faced() as i32;
-        BatterState {
-            balls_faced: self.balls_faced + faced,
-            balls_since_break: self.balls_since_break + faced,
-            runs: self.runs + ball.batter_runs(),
-        }
-    }
-
-    pub fn after_break(self) -> BatterState {
-        BatterState { balls_since_break: 0, ..self }
-    }
-}
 
 impl Pressure {
     /// `Pressure.after`.
@@ -108,37 +94,6 @@ pub fn farming(
     }
 }
 
-/// `RecentBalls`: four bits for each of a bowler's last twelve balls, the latest lowest.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct RecentBalls {
-    pub packed: u64,
-}
-
-impl RecentBalls {
-    pub const NONE: RecentBalls = RecentBalls { packed: 0 };
-    const REMEMBERED: u32 = 12;
-
-    pub fn after(self, ball: &BallResult) -> RecentBalls {
-        self.after_kind(ball.trajectory.map_or(VariationKind::Stock, |t| t.variation.kind))
-    }
-
-    pub fn after_kind(self, kind: VariationKind) -> RecentBalls {
-        RecentBalls { packed: (self.packed << 4 | kind as u64) & ((1 << (4 * Self::REMEMBERED)) - 1) }
-    }
-
-    /// How many of them were of a kind other than the stock ball. As in the Java, only the stock balls bowled since
-    /// the oldest variation would be counted for that one.
-    pub fn count(self, kind: VariationKind) -> i32 {
-        let mut count = 0;
-        let mut left = self.packed;
-        while left != 0 {
-            count += (left & 15 == kind as u64) as i32;
-            left >>= 4;
-        }
-        count
-    }
-}
-
 /// `PlayerMind.NERVOUS_BOWLING`.
 const NERVOUS_BOWLING: f64 = 10.0;
 
@@ -172,13 +127,13 @@ impl PlayerMind {
     }
 
     /// `PlayerMind.facing`: the `Confidence` of this batter and the bowler.
-    pub fn facing(&self, bowler: &PlayerMind) -> [f64; 2] {
-        [self.confidence, bowler.confidence]
+    pub fn facing(&self, bowler: &PlayerMind) -> Confidence {
+        Confidence { batter: self.confidence, bowler: bowler.confidence }
     }
 
     /// `PlayerMind.facingUnder`: the `Leadership` of this batter and the bowler.
-    pub fn facing_under(&self, bowler: &PlayerMind) -> [f64; 2] {
-        [self.lift, bowler.lift]
+    pub fn facing_under(&self, bowler: &PlayerMind) -> Leadership {
+        Leadership { batter: self.lift, bowler: bowler.lift }
     }
 
     /// `PlayerMind.farm`.
@@ -248,7 +203,7 @@ impl MatchMinds {
         self.pressure = self.pressure.after_result(ball);
         let batter = self.mind_mut(ball.batter);
         if batter.side.is_some() {
-            batter.batter_state = batter.batter_state.after_result(ball);
+            batter.batter_state = batter.batter_state.after(ball);
         }
     }
 }
@@ -303,7 +258,7 @@ impl Seen {
         let mut lately = self.bowled[bowler.0 as usize];
         for ball in balls {
             let batter = &mut self.batters[ball.batter.0 as usize];
-            *batter = batter.after_result(ball);
+            *batter = batter.after(ball);
             self.pressure = self.pressure.after_result(ball);
             self.comes_in(Some(ball.batter));
             self.comes_in(ball.non_striker);
