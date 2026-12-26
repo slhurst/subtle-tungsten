@@ -1,6 +1,6 @@
 # The whole engine in Rust
 
-The plan for porting the match engine to `subtle-tungsten-native`, so that a whole fixture is played by it. The README
+How the match engine was ported to `subtle-tungsten-native`, so that a whole fixture is played by it. The README
 ("The engine in Rust") has what the crate already does and how to turn it on.
 
 ## Goal
@@ -33,14 +33,38 @@ their decisions and take no noticeable time.
 | Part | Modules | Status |
 |---|---|---|
 | Foundation: shared types | `types` | Done |
-| A. Scorebook and match | `scorebook`, `matches` | To do |
-| B. Weather, pitch, bowling and shots | `climate`, `surface`, `bowling`, `strokes` | To do |
-| C. The ball and the field | `delivery`, `fielding`, `fields`, `over` | To do |
-| D. Minds and captains | `minds`, `captain`, `workload` | To do |
-| E. Fixtures, end to end | `innings`, `fixture`, the C interface and its Java caller | To do, after A to D |
-| F. Win chances of the positions now declined | `playout`, `NativeWinSimulator` | To do, after E |
-| G. Benchmark | | To do, after F |
+| A. Scorebook and match | `scorebook`, `matches` | Done |
+| B. Weather, pitch, bowling and shots | `climate`, `surface`, `bowling`, `strokes` | Done |
+| C. The ball and the field | `delivery`, `fielding`, `fields`, `over` | Done |
+| D. Minds and captains | `minds`, `captain`, `workload` | Done |
+| E. Fixtures, end to end | `innings`, `fixture`, `ffi/fixtures.rs`, `NativeFixtureSimulator` | Done |
+| F. Win chances of the positions the approximate playout declines | `chances`, `ffi/positions.rs`, `NativeWinSimulator` | Done |
+| G. Benchmark | | Done: below |
 
-A to D are written at once, each in its own files. E is where they meet, and its test is the one that counts: whole
-fixtures of every format, men's and women's, by day and by night, with injuries, short sides and captains, equal to the
-Java's in every field of every ball.
+E is where they meet, and its test is the one that counts: whole fixtures of every format, men's and women's, by day and
+by night, with injuries, short sides and captains, equal to the Java's in every field of every ball
+(`NativeFixtureSimulatorTest`, and `NativeFixtures` for as many more as you like).
+
+## Changing the engine
+
+A change to how the Java plays fails `NativePortGoldensTest`, in CI too. Change the module of `src/full` that names the class,
+write the goldens again with the harness the failure names, and run `cargo test --release` and `NativeFixtureSimulatorTest` with
+the library built. A new component of a `FixtureSetup`, a `Match`, an `Innings` or a ball has to cross too: it's added to
+`NativeFixtureSimulator` and `ffi/fixtures.rs`, and to `NativePosition` and `ffi/positions.rs`, in the same order in each.
+
+## How fast it is
+
+Measured on an idle machine with the Java engine warmed up. Both engines gave the same checksums.
+
+| | Java | Rust | Faster by |
+|---|---|---|---|
+| Four-day fixture, one thread | 5.4 ms | 2.7 ms | 2.0 |
+| One-day fixture, one thread | 1.7 ms | 0.87 ms | 1.9 |
+| T20 fixture, one thread | 0.83 ms | 0.44 ms | 1.9 |
+| A career's first season, from a cold start (1,251 fixtures) | 7.3 s | 3.5 s | 2.1 |
+| Its third season (1,217 fixtures) | 3.4 s | 2.4 s | 1.4 |
+| 200 playouts from a four-day position, all threads | 265 ms | 72 ms | 3.7 |
+| 200 playouts from a T20 position, all threads | 71 ms | 17 ms | 4.3 |
+
+A fixture's time includes passing the setup to the crate and rebuilding every ball of the match in Java, which a playout has no
+need of. A season's includes everything a career does besides playing its fixtures. `FixtureBenchmark`, `CareerBenchmark` and `NativePositions` measure these.

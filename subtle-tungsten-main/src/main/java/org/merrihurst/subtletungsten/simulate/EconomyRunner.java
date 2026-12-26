@@ -26,6 +26,7 @@ import org.merrihurst.subtletungsten.league.cricket.CricketLineUp;
 import org.merrihurst.subtletungsten.league.cricket.CricketSport;
 import org.merrihurst.subtletungsten.league.cricket.MatchDayTakings;
 import org.merrihurst.subtletungsten.league.cricket.FixtureSimulator;
+import org.merrihurst.subtletungsten.league.cricket.NativeFixtureSimulator;
 import org.merrihurst.career.finance.Administration;
 import org.merrihurst.career.finance.LedgerCategory;
 import org.merrihurst.career.finance.LedgerLine;
@@ -52,6 +53,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
 import java.util.TreeMap;
@@ -110,7 +112,10 @@ public final class EconomyRunner {
         }
         PlayerGenerator players = new PlayerGenerator(CricketAthletes.INSTANCE);
         ComputerChoices computer = new ComputerChoices(clubs, CricketLineUp.INSTANCE);
-        FixtureSimulator simulator = new FixtureSimulator(new RainForecast());
+        // The same property as the app's, so that a career can be timed in either engine
+        String library = System.getProperty("subtletungsten.native-library");
+        FixtureSimulator simulator = new FixtureSimulator(new RainForecast(),
+                Optional.ofNullable(library).map(NativeFixtureSimulator::new));
         return new CareerEngine(clubs, new YoungPlayers(players), CricketSport.SPORT,
                 new WorldGenerator(players, CricketGrounds.INSTANCE),
                 new CricketEvents(simulator), new MatchDayTakings(clubs, simulator),
