@@ -41,6 +41,13 @@ public final class NativeRow {
         return next;
     }
 
+    /**
+     * @return a copy of the numbers put, for a row given more room than it needed
+     */
+    public double[] written() {
+        return fields.asSlice(0, next * ValueLayout.JAVA_DOUBLE.byteSize()).toArray(ValueLayout.JAVA_DOUBLE);
+    }
+
     public void put(double value) {
         fields.setAtIndex(ValueLayout.JAVA_DOUBLE, next++, value);
     }

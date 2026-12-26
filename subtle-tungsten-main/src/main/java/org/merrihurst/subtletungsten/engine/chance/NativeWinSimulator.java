@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.engine.chance;
 
 import org.merrihurst.career.model.Category;
+import org.merrihurst.subtletungsten.engine.NativeLibrary;
 import org.merrihurst.subtletungsten.engine.RainForecast;
 import org.merrihurst.subtletungsten.engine.Workload;
 import org.merrihurst.subtletungsten.engine.ball.NativeRow;
@@ -34,12 +35,9 @@ import org.springframework.stereotype.Component;
 
 import java.lang.foreign.Arena;
 import java.lang.foreign.FunctionDescriptor;
-import java.lang.foreign.Linker;
 import java.lang.foreign.MemorySegment;
-import java.lang.foreign.SymbolLookup;
 import java.lang.foreign.ValueLayout;
 import java.lang.invoke.MethodHandle;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -99,28 +97,18 @@ public final class NativeWinSimulator {
     }
 
     public NativeWinSimulator(Path library) {
-        if (!Files.isRegularFile(library)) {
-            throw new IllegalArgumentException("The native library isn't there: " + library);
-        }
-        Linker linker = Linker.nativeLinker();
-        // Loaded for as long as the JVM runs, as NativeBallCalculator's is
-        SymbolLookup symbols = SymbolLookup.libraryLookup(library, Arena.global());
-        chances = handle(linker, symbols, "st_chances", FunctionDescriptor.of(ValueLayout.JAVA_LONG,
+        NativeLibrary port = new NativeLibrary(library);
+        chances = port.function("st_chances", FunctionDescriptor.of(ValueLayout.JAVA_LONG,
                 ValueLayout.ADDRESS, ValueLayout.JAVA_LONG, ValueLayout.ADDRESS, ValueLayout.JAVA_LONG,
                 ValueLayout.JAVA_LONG, ValueLayout.JAVA_LONG, ValueLayout.ADDRESS));
         try {
-            positionFields = Math.toIntExact((long) handle(linker, symbols, "st_position_fields",
+            positionFields = Math.toIntExact((long) port.function("st_position_fields",
                     FunctionDescriptor.of(ValueLayout.JAVA_LONG)).invokeExact());
         } catch (RuntimeException | Error e) {
             throw e;
         } catch (Throwable e) {
             throw new IllegalStateException("The native library couldn't be called: " + library, e);
         }
-    }
-
-    private static MethodHandle handle(Linker linker, SymbolLookup symbols, String name, FunctionDescriptor type) {
-        return linker.downcallHandle(symbols.find(name)
-                .orElseThrow(() -> new IllegalStateException("The native library has no " + name)), type);
     }
 
     /**

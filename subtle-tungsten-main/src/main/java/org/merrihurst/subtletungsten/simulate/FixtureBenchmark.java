@@ -14,6 +14,7 @@ import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.league.cricket.FixtureSetup;
 import org.merrihurst.subtletungsten.league.cricket.FixtureSide;
 import org.merrihurst.subtletungsten.league.cricket.FixtureSimulator;
+import org.merrihurst.subtletungsten.league.cricket.NativeFixtureSimulator;
 import org.merrihurst.subtletungsten.league.cricket.PlayerRole;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.pitch.PitchType;
@@ -25,6 +26,7 @@ import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.Set;
 import java.util.SplittableRandom;
 
@@ -36,6 +38,9 @@ import java.util.SplittableRandom;
  * Each format's fixtures are the same from run to run and are played on one thread, a round after a round, with the
  * first rounds thrown away while the JIT warms up. The checksum is of every ball's runs and wicket and every result,
  * so a change that is only meant to be faster must leave it alone.
+ * <p>
+ * With the system property {@code subtletungsten.native-library} set to the path of the Rust port's library, it's the
+ * port that plays, whose checksums must be the same.
  */
 public final class FixtureBenchmark {
 
@@ -60,7 +65,9 @@ public final class FixtureBenchmark {
         List<CompetitionFormat> formats = args.length > 2
                 ? Arrays.stream(args[2].split(",")).map(CricketFormats::named).toList()
                 : CricketFormats.ALL;
-        FixtureSimulator simulator = new FixtureSimulator(new RainForecast());
+        String library = System.getProperty("subtletungsten.native-library");
+        FixtureSimulator simulator = new FixtureSimulator(new RainForecast(),
+                Optional.ofNullable(library).map(NativeFixtureSimulator::new));
         PlayerGenerator players = new PlayerGenerator(CricketAthletes.INSTANCE);
         SplittableRandom random = new SplittableRandom(42);
         Set<String> taken = new HashSet<>();
