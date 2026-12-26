@@ -8,6 +8,7 @@ use std::path::Path;
 
 use subtle_tungsten_native::full::matches::{DayNight, Match, MatchFitness, OverRate, RainRule};
 use subtle_tungsten_native::full::scorebook::{FreeHit, Innings, InningsStatus, PlayerSet};
+use subtle_tungsten_native::full::surface::RollerEffect;
 use subtle_tungsten_native::full::types::*;
 use subtle_tungsten_native::model::{self, Batting, Bowling, Fielding, Hand, Sky, Style};
 
@@ -371,6 +372,20 @@ fn describe_match(game: &Match, cast: &Cast) -> Vec<(&'static str, String)> {
         ("before", started.join(",")),
         ("day", format!("{}/{}/{}", game.day(), b(game.is_first_session_of_day()), game.overs_until_break())),
         ("progress", format!("{:x}", game.progress().to_bits())),
+        ("rolled", {
+            let rolled = game.rolled();
+            if rolled == RollerEffect::NONE {
+                "-".to_string()
+            } else {
+                let bits = [rolled.flattening, rolled.moisture, rolled.break_up].map(f64::to_bits);
+                format!("{}/{:x}/{:x}/{:x}", rolled.latest as i32, bits[0], bits[1], bits[2])
+            }
+        }),
+        ("pitch", format!("{}/{}", pitch(game.pitch()), pitch(game.unrolled_pitch()))),
+        ("features", {
+            let features = game.pitch.features.iter();
+            or(features.map(|f| pitch(game.pitch_at(f.end, f.area.centre))).collect::<Vec<_>>().join("/"))
+        }),
         (
             "weather",
             format!(
@@ -459,6 +474,10 @@ fn places(field: &Field) -> String {
 
 fn weather(weather: Weather) -> String {
     format!("{}{}{}:{}", weather.sky as i32, weather.dew as i32, weather.light as i32, wind(weather.wind))
+}
+
+fn pitch(pitch: Pitch) -> String {
+    format!("{},{},{}", pitch.seam_movement, pitch.uneven_bounce, pitch.spin)
 }
 
 fn wind(wind: Wind) -> String {
@@ -607,6 +626,7 @@ fn parse_match(lines: &mut Lines) -> (Match, Cast) {
                 preference: None,
             },
             form: 0,
+            variation: 50,
             captaincy: CaptaincyRatings { management: p[3], tactics: p[4] },
         });
     }
@@ -643,13 +663,28 @@ fn parse_match(lines: &mut Lines) -> (Match, Cast) {
         bad_light: bits(&w[3]),
         winds: listed(&w[4]).iter().map(|s| Wind { mph: bits(&s[0]), towards: num(&s[1]) }).collect(),
     };
+    let w = words(lines.next().unwrap());
+    let types = [PitchType::Balanced, PitchType::GreenSeamer, PitchType::Dustbowl, PitchType::Road];
+    let feature = |text: &String| {
+        let f: Vec<&str> = text.split(':').collect();
+        PitchFeature {
+            kind: [FeatureKind::Crack, FeatureKind::LowPatch, FeatureKind::HighSpot][num(f[0]) as usize],
+            end: [End::A, End::B][num(f[1]) as usize],
+            area: PitchArea {
+                centre: PitchSpot { from_stumps_m: bits(f[2]), line_cm: bits(f[3]) },
+                length_m: bits(f[4]),
+                width_cm: bits(f[5]),
+            },
+        }
+    };
+    let pitch = PitchSurface { kind: types[num(&w[0]) as usize], features: w[1..].iter().map(feature).collect() };
     let game = Match {
         inningses: Vec::new(),
         home,
         away,
         match_type,
         weather,
-        pitch: PitchSurface { kind: PitchType::Balanced, features: Vec::new() },
+        pitch,
         ground: MatchGround { boundary: Boundary { radii_m: [70.0; 16] }, home_team: None },
         reserves: [home_reserves, away_reserves],
         fitness: MatchFitness {

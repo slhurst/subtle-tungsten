@@ -8,6 +8,7 @@ use std::borrow::Cow;
 
 use super::fields::{is_legal, Depth};
 use super::scorebook::{Innings, InningsStatus, PlayerSet};
+use super::surface::RollerEffect;
 use super::types::*;
 use crate::model::{Sky, Style};
 
@@ -431,6 +432,30 @@ impl Match {
         } else {
             self.is_day_starting()
         }
+    }
+
+    /// How the pitch is playing now, on the whole: `pitch` is the surface, and `pitch()` is what the match has made of it.
+    pub fn pitch(&self) -> Pitch {
+        self.rolled().apply(self.unrolled_pitch())
+    }
+
+    /// How the pitch would be playing now had no roller been used on it, which says how worn it is.
+    pub fn unrolled_pitch(&self) -> Pitch {
+        self.pitch.kind.at(self.progress(), self.pitch_days())
+    }
+
+    /// What the rollers used so far are doing to the pitch now.
+    pub fn rolled(&self) -> RollerEffect {
+        let mut rollings = self.inningses.iter().flat_map(Innings::get_rollings).peekable();
+        if rollings.peek().is_none() {
+            return RollerEffect::NONE;
+        }
+        RollerEffect::of(rollings, &self.pitch, self.overs_elapsed(), self.scheduled_overs())
+    }
+
+    /// How the pitch is playing now at a spot at this end, with any features there.
+    pub fn pitch_at(&self, end: End, spot: PitchSpot) -> Pitch {
+        self.rolled().apply(self.pitch.at(end, spot, self.progress(), self.pitch_days()))
     }
 
     /// How many days the pitch's wear is spread over.
