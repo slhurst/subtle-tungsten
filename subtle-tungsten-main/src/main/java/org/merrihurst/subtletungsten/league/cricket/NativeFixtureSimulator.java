@@ -82,7 +82,8 @@ import java.util.stream.Stream;
  * port's library. The match comes back as a real {@link Match}, so everything made of one is still made by the Java.
  * <p>
  * A setup crosses as a row of numbers and the match as another, each in the order {@code ffi/fixtures.rs} has, so the two
- * change together. Each fixture has a game of its own in the port, so any number can be played at once.
+ * change together. This holds nothing of any fixture's, so threads can share it: each fixture has a {@link Game} of its
+ * own in the port, which is one thread's.
  */
 @Component
 @ConditionalOnProperty("subtletungsten.native-library")
@@ -310,6 +311,10 @@ public final class NativeFixtureSimulator {
             return row.written();
         }
 
+        /**
+         * @return at least as many numbers as the setup takes, counting a name's as its UTF-16 units, which is how it's
+         * written
+         */
         private int mostFields() {
             long names = cast.stream().mapToLong(player -> player.name().length()).sum();
             long history = setup.history().byBatter().values().stream().mapToLong(Map::size).sum();
