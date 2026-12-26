@@ -27,6 +27,9 @@ pub struct Player {
     pub ratings: model::Player,
     pub form: i32,
     pub captaincy: CaptaincyRatings,
+    /// `BowlingAttributes.variation()`: a spinner's variation, or a seamer's overall rating, which `model::Bowling`
+    /// leaves out as nobody varies the ball in the neutral innings.
+    pub variation: i32,
 }
 
 /// Everybody who may play in the match: both sides, then the reserves of each.
