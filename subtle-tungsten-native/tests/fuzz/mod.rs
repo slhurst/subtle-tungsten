@@ -10,6 +10,7 @@ use subtle_tungsten_native::full::delivery::*;
 use subtle_tungsten_native::full::fields::*;
 use subtle_tungsten_native::full::scorebook::{legal_balls, Innings};
 use subtle_tungsten_native::full::types::*;
+use subtle_tungsten_native::full::workload::Workload;
 use subtle_tungsten_native::java_random::{JavaRandom, SplittableRandom};
 use subtle_tungsten_native::model::{self, Batting, Bowling, Fielding, Hand, Sky, Style};
 
@@ -474,4 +475,10 @@ pub fn footmarks(random: &mut SplittableRandom) -> Footmarks {
         Rough { end, centre, depth: random.next_double() }
     };
     Footmarks { patches: (0..count).map(rough).collect() }
+}
+
+/// `Workload.NONE`: nobody is tired from before, and there are no breaks.
+pub fn no_workload() -> Workload {
+    let dry = MatchWeather { skies: vec![Sky::Cloudy], dew: false, stoppages: vec![], bad_light: 0.0, winds: vec![] };
+    Workload { carried: vec![], start_elapsed: 0, overs_per_session: 0, stoppages: vec![], weather: dry }
 }
