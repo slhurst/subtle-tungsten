@@ -195,7 +195,7 @@ impl RainForecast {
         match_type: &MatchType,
         random: &mut R,
     ) -> MatchWeather {
-        let sky = weather.sky_on(1);
+        let sky = sky_on(&weather, 1);
         if match_type.is_multi_day() || sky == Sky::Clear {
             return weather;
         }
@@ -238,7 +238,7 @@ impl RainForecast {
         weather.stoppages = if match_type.is_multi_day() {
             Self::over_days(&weather, match_type, time, random)
         } else {
-            Self::delayed_start(weather.sky_on(1), match_type, random)
+            Self::delayed_start(sky_on(&weather, 1), match_type, random)
         };
         weather
     }
@@ -251,7 +251,7 @@ impl RainForecast {
     ) -> Vec<Stoppage> {
         let mut stoppages = Vec::new();
         for day in 1..=match_type.days {
-            let sky = weather.sky_on(day);
+            let sky = sky_on(weather, day);
             if sky == Sky::Clear {
                 continue;
             }
@@ -263,7 +263,7 @@ impl RainForecast {
                 let from = start + random.next_below(match_type.overs_per_day);
                 let rain = Stoppage::rain(from, 1 + random.next_below(end - from));
                 stoppages.push(rain);
-                dry_from = rain.end();
+                dry_from = rain.from + rain.overs;
             }
             let bad_light = if overcast { Self::OVERCAST_BAD_LIGHT } else { Self::CLOUDY_BAD_LIGHT };
             if random.next_double() < bad_light * time.bad_light_factor() {
@@ -412,81 +412,22 @@ impl Groundkeeping {
     }
 }
 
+/// The sky of a day drawn for the match, counting from 1.
+fn sky_on(weather: &MatchWeather, day: i32) -> Sky {
+    weather.skies[(day as usize).min(weather.skies.len()) - 1]
+}
+
 impl MatchWeather {
     /// This weather with these winds, a calm being kept one way only.
     pub fn with_winds(mut self, winds: Vec<Wind>) -> MatchWeather {
         self.winds = if winds.iter().all(|w| w.calm()) { Vec::new() } else { winds };
         self
     }
-
-    /// Counting days from 1, or 0 for a match that isn't split into days.
-    pub fn sky_on(&self, day: i32) -> Sky {
-        self.skies[(day - 1).clamp(0, self.skies.len() as i32 - 1) as usize]
-    }
-
-    pub fn wind_on(&self, day: i32) -> Wind {
-        if self.winds.is_empty() {
-            return Wind::CALM;
-        }
-        self.winds[(day - 1).clamp(0, self.winds.len() as i32 - 1) as usize]
-    }
-
-    pub fn wind_after(&self, elapsed: i32, overs_per_day: i32) -> Wind {
-        self.wind_on(if overs_per_day == 0 { 1 } else { elapsed / overs_per_day + 1 })
-    }
-
-    pub fn at(&self, day: i32, dew_time: bool) -> Weather {
-        Weather {
-            sky: self.sky_on(day),
-            dew: self.dew && dew_time,
-            light: PlayingLight::Ordinary,
-            wind: self.wind_on(day),
-        }
-    }
 }
 
 impl Stoppage {
     fn rain(from: i32, overs: i32) -> Stoppage {
         Stoppage { cause: StoppageCause::Rain, from, overs }
-    }
-
-    pub fn end(&self) -> i32 {
-        self.from + self.overs
-    }
-
-    pub fn play_resumes(stoppages: &[Stoppage], time: i32) -> i32 {
-        let mut resumes = time;
-        for stoppage in stoppages {
-            if stoppage.from <= resumes && resumes < stoppage.end() {
-                resumes = stoppage.end();
-            }
-        }
-        resumes
-    }
-
-    pub fn quiet_overs(stoppages: &[Stoppage], elapsed: i32) -> i32 {
-        let mut quiet = i32::MAX;
-        for stoppage in stoppages {
-            if stoppage.end() > elapsed {
-                quiet = quiet.min(stoppage.from - elapsed - 1);
-            }
-        }
-        quiet.max(0)
-    }
-
-    pub fn elapsed_after(stoppages: &[Stoppage], mut elapsed: i32, overs: i32) -> i32 {
-        let mut bowled = 0;
-        while bowled < overs {
-            let quiet = (overs - bowled).min(Self::quiet_overs(stoppages, elapsed));
-            if quiet > 0 {
-                elapsed += quiet;
-                bowled += quiet;
-            } else {
-                elapsed = Self::play_resumes(stoppages, elapsed + 1);
-                bowled += 1;
-            }
-        }
-        elapsed
     }
 }
 
