@@ -3,6 +3,8 @@
 //!
 //! Finding where the match stood at a ball of it (`WinSimulator.at`) is still the Java's, as it's done once a position.
 
+use std::sync::atomic::{AtomicUsize, Ordering};
+
 use crate::java_random::{JavaRandom, L32X64MixRandom, SplittableRandom};
 
 use super::bowling::{Delivering, Variations};
@@ -71,19 +73,26 @@ impl Tally {
 pub fn chances(position: &Position, runs: usize, threads: usize) -> Tally {
     let start = Start::of(position);
     let threads = threads.clamp(1, runs.max(1));
-    let share = |thread: usize| {
-        (thread..runs).step_by(threads).fold(Tally::default(), |tally, run| {
+    // Each takes the next run there is, so that none is left waiting for one that has had less of a processor
+    let next = AtomicUsize::new(0);
+    let share = || {
+        let mut tally = Tally::default();
+        loop {
+            let run = next.fetch_add(1, Ordering::Relaxed);
+            if run >= runs {
+                return tally;
+            }
             let seed = position.id.wrapping_mul(0x9E37_79B9_7F4A_7C15_u64 as i64).wrapping_add(run as i64);
-            tally.and(start.play_out(SplittableRandom::new(seed)))
-        })
+            tally = tally.and(start.play_out(SplittableRandom::new(seed)));
+        }
     };
     if threads == 1 {
-        return share(0);
+        return share();
     }
     let share = &share;
     std::thread::scope(|scope| {
-        let others: Vec<_> = (1..threads).map(|thread| scope.spawn(move || share(thread))).collect();
-        let first = share(0);
+        let others: Vec<_> = (1..threads).map(|_| scope.spawn(share)).collect();
+        let first = share();
         others.into_iter().fold(first, |tally, other| tally.and(other.join().expect("a playout panicked")))
     })
 }

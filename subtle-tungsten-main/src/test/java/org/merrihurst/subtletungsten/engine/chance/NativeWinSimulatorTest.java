@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.engine.chance;
 import com.google.common.collect.ImmutableList;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.career.model.CompetitionFormat;
+import org.merrihurst.subtletungsten.Slow;
 import org.merrihurst.subtletungsten.league.cricket.CricketFormats;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.Reserves;
@@ -20,8 +21,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
- * The Rust port's win chances are near the Java's, or the Java's own where its whole engine finds them. Its library has to have been built ({@code cargo build --release} in
- * {@code subtle-tungsten-native}), and the tests that load it are skipped where it hasn't.
+ * The Rust port's win chances are near the Java's, or the Java's own where its whole engine finds them. Its library has
+ * to have been built ({@code cargo build --release} in {@code subtle-tungsten-native}), and the tests that load it are
+ * skipped where it hasn't.
  * {@link NativeWinChanceComparison} measures how near over many more matches.
  */
 class NativeWinSimulatorTest {

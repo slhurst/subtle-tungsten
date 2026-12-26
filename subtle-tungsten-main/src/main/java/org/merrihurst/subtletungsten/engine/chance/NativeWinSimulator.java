@@ -70,8 +70,8 @@ public final class NativeWinSimulator {
      */
     static final int RUNS_FOR_EACH = 5;
     /**
-     * As {@link #RUNS_FOR_EACH}, of the matches the port's whole engine plays, which takes from two to three times less
-     * time over one than the Java. So a chart takes no longer than the Java's, and has less luck in it.
+     * As {@link #RUNS_FOR_EACH}, of the matches the port's whole engine plays, which plays one about three times as
+     * fast as the Java, or twice for a super over. So a chart takes no longer than the Java's, and has less luck in it.
      */
     static final int EXACT_RUNS_FOR_EACH = 2;
 
