@@ -729,8 +729,8 @@ module's tests, compares and times them). Only a match with two players of one n
 The crate's tests check it against innings the Java engine wrote to `tests/golden`, and `NativeEngineGoldensTest`
 fails when the Java engine no longer plays them (`NativeEngineTest` checks every ball of the scorebooks,
 `NativeBallCalculatorTest` the calculator ball for ball over innings in detail and deliveries of every kind, and
-`NativeMatchFlowIntegrationTest` the app's matches end to end, but only where the crate has been built, which CI
-doesn't do). After a change to how the engine plays, write them again with
+`NativeMatchFlowIntegrationTest` the app's matches end to end, but only where the crate has been built, as
+CI's "Rust engine" workflow does). After a change to how the engine plays, write them again with
 `NativeEngineHarness goldens subtle-tungsten-native/tests/golden` and change the crate until its tests pass.
 
 ## Plans
