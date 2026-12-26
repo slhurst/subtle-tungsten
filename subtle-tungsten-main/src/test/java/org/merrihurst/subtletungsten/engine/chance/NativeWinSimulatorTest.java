@@ -108,6 +108,15 @@ class NativeWinSimulatorTest {
     }
 
     @Test
+    void whatThePortCannotBeGivenHasTheJavaEnginesChances() {
+        NativeWinSimulator port = built();
+        Match lit = NativeWinChanceComparison.played(CricketFormats.FOUR_DAY, 1, 6).getFirst().withDayNight(true);
+        Match twins = lit.withReserves(new Reserves(Map.of(lit.playerTeam().id(),
+                List.of(lit.playerTeam().players().getFirst()))));
+        assertEquals(WinSimulator.chance(twins, 0, 0, 10), port.chance(twins, 0, 0, 10));
+    }
+
+    @Test
     void aFinishedMatchHasItsResult() {
         NativeWinSimulator port = built();
         Match match = NativeWinChanceComparison.played(CricketFormats.T20, 1, 6).getFirst();

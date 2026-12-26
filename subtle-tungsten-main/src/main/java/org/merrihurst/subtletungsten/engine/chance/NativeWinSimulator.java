@@ -50,7 +50,7 @@ import java.util.Map;
  * match's own pitch, weather, ground and captains, its balls landing somewhere, and factors that make up the difference
  * on average. So its chances are near the Java's (within about three points) rather than equal to them.
  * <p>
- * The positions that has no rules for are played out by the port's whole engine instead ({@code full/chances.rs}), ball
+ * The positions that playout has no rules for are played out by the port's whole engine instead ({@code full/chances.rs}), ball
  * for ball as {@link WinSimulator} plays them, so as many runs give the very same chances ({@code NativePositions}
  * compares them). It takes longer, which is why it doesn't play them all.
  * <p>
@@ -129,7 +129,7 @@ public final class NativeWinSimulator {
      * @return whether the port's approximate playout can play a match on from where it stands. It can't when the match has something it has no
      * rules for: floodlights, a super over, somebody hurt, a side short of players, a review to be decided, or a second
      * innings that rain in the first has left a different length. Nor does it play the women's game, as its factors
-     * have only been measured against the men's.
+     * have only been measured against the men's. Those go to the port's whole engine.
      */
     static boolean plays(Match match) {
         if (match.inningses().isEmpty() || match.isSuperOver() || match.dayNight() || match.category() != Category.MEN
@@ -167,8 +167,7 @@ public final class NativeWinSimulator {
             try {
                 return playOut(from, runs * RUNS_FOR_EACH, threads, null).chance();
             } catch (RuntimeException e) {
-                LOG.warn("The native playout couldn't find the chances in match {}, so the whole engine will", match.id(),
-                        e);
+                LOG.warn("The native playout couldn't find the chances in match {}, so a whole engine will", match.id(), e);
             }
         }
         if (NativePosition.crosses(from)) {

@@ -11,12 +11,13 @@ each result is the chance of it, for the match's player team.
   count), and injuries. It plays the attribute-based odds, whatever `BallCalculator` profile the app runs.
 - `engine.chance.NativeWinSimulator` finds the chances with the Rust port instead when `subtletungsten.native-library`
   is its library's path (README, "The engine in Rust"). It plays five times as many matches in a fraction of the time,
-  but its cricket is only nearly the Java's, so its chances are within about three points of them. What that playout has
-  no rules for (women's and day-night matches, super overs, anybody hurt, replaced or missing, a review awaited) the
-  port's whole engine plays out, drawing just what `WinSimulator` draws, so its chances are what that would find with as
-  many runs, which are twice as many. So a match that changes hands part way (somebody is hurt) can have a step of a few
-  points in its chart there. `WinSimulator` finds where a match stood for both, and plays it on itself only where the
-  port can't: two players of one name, or a failure, which is logged.
+  but its cricket is only nearly the Java's, so its chances are within about three points of them. What that playout
+  has no rules for (women's and day-night matches, super overs, anybody hurt, replaced or missing, a review awaited)
+  the port's whole engine plays out, drawing just what `WinSimulator` draws, so its chances are what that would find
+  with as many runs. It plays twice as many as the Java would, not five times, so those chances have a little more
+  luck in them. So a match that changes hands part way (somebody is hurt) can have a step of a few points in its chart
+  there. `WinSimulator` finds where a match stood for both, and plays it on itself only where the port can't: two
+  players of one name, or a failure, which is logged.
 - `match.WinChances` keeps what's been worked out while the match is in memory. Nothing is saved. A position is known
   by the balls before it and who bowled them, so it stays known as the match goes on.
 - A chart worked out all at once is slow: a finished one-day or four-day match takes seconds on many cores and over ten
