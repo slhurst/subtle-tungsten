@@ -1,10 +1,15 @@
-//! The weather, the pitch and the bowling of the port, checked against what the Java engine makes of the same cases.
-//! `NativePitchAndBowlingHarness` in the main module's tests writes the goldens. It writes only what comes out of a
+//! The weather, the pitch, the bowling and the strokes of the port, checked against what the Java engine makes of the same cases.
+//! `NativePitchAndBowlingHarness` and `NativeStrokesHarness` in the main module's tests write the goldens. They write only what comes out of a
 //! case, a line each: what goes in is drawn here as it's drawn there, from a generator seeded with the line's number.
 
 use std::fmt::Write;
 use subtle_tungsten_native::full::bowling::*;
 use subtle_tungsten_native::full::climate::*;
+use subtle_tungsten_native::full::delivery::{Delivery, GroundEffect};
+use subtle_tungsten_native::full::fielding::FieldPlacement;
+use subtle_tungsten_native::full::fields::FieldReading;
+use subtle_tungsten_native::full::scorebook::Innings;
+use subtle_tungsten_native::full::strokes::*;
 use subtle_tungsten_native::full::surface::*;
 use subtle_tungsten_native::full::types::*;
 use subtle_tungsten_native::java_random::{JavaRandom, SplittableRandom};
@@ -455,4 +460,206 @@ fn balls_are_planned_and_bowled_as_the_javas() {
         put!(out, "{}", delivering.into_random().next_long());
         out
     });
+}
+
+/// How many are in the harness's side, whose players are followed by the batter.
+const SIDE: i32 = 11;
+const BATTER: PlayerId = PlayerId(SIDE as _);
+const KEEPER: PlayerId = PlayerId(5);
+const SHOTS: [ShotKind; 4] = [ShotKind::Orthodox, ShotKind::Ramp, ShotKind::ReverseSweep, ShotKind::SwitchHit];
+const READINGS: [FieldReading; 8] = [
+    FieldReading::None,
+    FieldReading::WorkSingles,
+    FieldReading::TakeOn,
+    FieldReading::SoftHands,
+    FieldReading::Hook,
+    FieldReading::Duck,
+    FieldReading::IntoTheOffSide,
+    FieldReading::IntoTheLegSide,
+];
+
+fn cast(random: &mut SplittableRandom) -> Cast {
+    Cast { players: (0..=SIDE).map(|_| player(random)).collect() }
+}
+
+fn side(keeper: Option<PlayerId>) -> Team {
+    let players = (0..SIDE).map(|i| PlayerId(i as _)).collect();
+    Team { id: 1, name: String::new(), players, keeper, captain: None }
+}
+
+fn one_of(random: &mut SplittableRandom, players: i32) -> PlayerId {
+    PlayerId(random.next_below(players) as _)
+}
+
+fn straight_on(angle: Angle, landed: PitchSpot, bounce: Bounce) -> Trajectory {
+    let variation = Variation::STOCK;
+    Trajectory { angle, target: landed, landed, swing_cm: 0.0, deviation_cm: 0.0, bounce, variation }
+}
+
+fn ball(random: &mut SplittableRandom) -> BallResult {
+    let fielder = one_of(random, SIDE + 1);
+    let runs = random.next_below(7);
+    let out = |runs, kind, fielder| BallResult::new(runs, true, BATTER, Some(kind), fielder, None);
+    match random.next_below(16) {
+        0 => out(0, WicketType::Caught, Some(fielder)),
+        1 => out(runs % 3, WicketType::RunOut, Some(fielder)),
+        2 => out(0, WicketType::Bowled, None),
+        3 => BallResult::missed_chance(BATTER, MissedChance { kind: WicketType::Caught, fielder }),
+        4 => BallResult::missed_chance(BATTER, MissedChance { kind: WicketType::Stumped, fielder }),
+        5 => dot().with_appeal(Appeal::pending(WicketType::Lbw, None, false, true, 10)),
+        6 => BallResult::extra(Extra::Wide, 1 + runs % 5, BATTER),
+        7 => BallResult::extra(Extra::Bye, 1 + runs % 4, BATTER),
+        8 => BallResult::extra(Extra::LegBye, 1 + runs % 4, BATTER),
+        9 => BallResult::extra(Extra::NoBall, 1 + runs, BATTER),
+        _ => BallResult::new(runs, false, BATTER, None, None, None),
+    }
+}
+
+fn dot() -> BallResult {
+    BallResult::new(0, false, BATTER, None, None, None)
+}
+
+#[test]
+fn shots_go_where_the_javas_do() {
+    check(include_str!("golden/full/strokes_shots.txt"), |seed| {
+        let random = &mut SplittableRandom::new(seed as i64);
+        let cast = cast(random);
+        let bowler = one_of(random, 4);
+        let keeper = (random.next_below(8) != 0).then_some(KEEPER);
+        let match_type =
+            if random.next_below(8) == 0 { MatchType::SUPER_OVER } else { pick(random, &MatchType::ALL) };
+        let phase = if match_type.is_multi_day() {
+            Phase::None
+        } else {
+            pick(random, &[Phase::Powerplay, Phase::MiddleOvers, Phase::DeathOvers])
+        };
+        let field = field(random, phase, cast[bowler].ratings.bowling.style);
+        let placement = FieldPlacement::of(&field, &side(keeper), bowler, &cast);
+        let from_stumps_m = random.next_double() * 12.0 - 0.5;
+        let landed = PitchSpot { from_stumps_m, line_cm: random.next_double() * 120.0 - 60.0 };
+        let trajectory = straight_on(Angle::OverTheWicket, landed, Bounce::True);
+        let category = pick(random, &[Category::Men, Category::Women]);
+        let mph = if random.next_below(3) == 0 { 0 } else { random.next_below(29) };
+        let wind = Wind::new(mph as f64, random.next_below(360));
+        let aggression = pick(random, &[Aggression::Attack, Aggression::Neutral, Aggression::Defend]);
+        let reading = pick(random, &READINGS);
+        let delivery = Delivery {
+            phase,
+            category,
+            aggression,
+            reading,
+            weather: Weather { wind, ..Weather::NEUTRAL },
+            ground: GroundEffect::new(Boundary::REFERENCE).bowled_towards(pick(random, &ENDS)),
+            ..Delivery::of(&cast[bowler], &cast[BATTER], &match_type)
+        };
+
+        let mut strokeplay = Strokeplay::seeded(random.split());
+        let mut out = String::new();
+        put!(out, "{} ", strokeplay.aim(&trajectory, &field, &delivery) as i32);
+        let mut improvising = Improvising::seeded(random.split());
+        let unorthodox = UnorthodoxBall {
+            trajectory: &trajectory,
+            bowling: &cast[bowler].ratings.bowling,
+            category,
+            field: &field,
+            match_type: &match_type,
+            phase,
+            free_hit: random.next_below(8) == 0,
+        };
+        let batting = &cast[BATTER].ratings.batting;
+        let options = UnorthodoxShots::options(&unorthodox, batting, aggression, random.next_below(20));
+        for option in options.iter() {
+            put!(out, "{}{} ", option.shot as i32, option.towards as i32);
+            hex(&mut out, &[option.chance]);
+        }
+        match improvising.choose(&options) {
+            None => put!(out, "- "),
+            Some(chosen) => put!(out, "{} ", options.iter().position(|&option| option == chosen).unwrap()),
+        }
+        for _ in 0..4 {
+            let ball = ball(random);
+            let towards = pick(random, &Zone::ALL);
+            let shot = strokeplay.place(&ball, towards, pick(random, &SHOTS), &placement, bowler, keeper);
+            let fielder = shot.fielder.map_or("-".to_string(), |at| (at as i32).to_string());
+            put!(out, "{},{},{},{fielder},{} ", shot.angle, shot.reach, shot.aerial as i32, shot.kind as i32);
+        }
+        put!(out, "{} {}", strokeplay.into_random().next_long(), improvising.into_random().next_long());
+        out
+    });
+}
+
+fn balls(random: &mut SplittableRandom, surface: &PitchSurface, count: i32) -> Vec<BallResult> {
+    let bounces = [Bounce::KeptLow, Bounce::True, Bounce::Steep];
+    let bowled = |_| {
+        if random.next_below(8) == 0 {
+            return dot();
+        }
+        let from_stumps_m = random.next_double() * 10.0;
+        let mut spot = PitchSpot { from_stumps_m, line_cm: random.next_double() * 60.0 - 30.0 };
+        if !surface.features.is_empty() && random.next_below(8) == 0 {
+            spot = pick(random, &surface.features).area.centre;
+        }
+        let angle = pick(random, &ANGLES);
+        let bounce = if random.next_below(4) == 0 { pick(random, &bounces) } else { Bounce::True };
+        dot().with_trajectory(Some(straight_on(angle, spot, bounce)))
+    };
+    (0..count).map(bowled).collect()
+}
+
+/// The wear of a match's inningses is the Java's as each ends, and the tracker's is the same as the whole match's
+/// whenever it's asked: after some overs and not others, and with an over begun.
+#[test]
+fn a_match_wears_its_pitch_as_the_javas() {
+    check(include_str!("golden/full/surface_wear.txt"), |seed| {
+        let random = &mut SplittableRandom::new(seed as i64);
+        let cast = cast(random);
+        let surface = PitchPreparation::draw_anywhere(&mut random.split());
+        let mut tracker = PitchWearTracker::new(&surface);
+        let mut agrees = |inningses: &[Innings]| {
+            let footmarks = PitchWear::footmarks(inningses, &cast);
+            assert_eq!(tracker.footmarks(inningses, &cast), footmarks);
+            let learnt = PitchWear::learnt_patches(&surface, inningses);
+            assert_eq!(tracker.learnt_patches(inningses, &cast), learnt);
+            (footmarks, learnt)
+        };
+        let mut inningses: Vec<Innings> = Vec::new();
+        let mut out = String::new();
+        for _ in 0..1 + random.next_below(4) {
+            let team = side(Some(KEEPER));
+            inningses.push(Innings::new(team.clone(), team, MatchType::TEST));
+            let latest = inningses.len() - 1;
+            for i in 0..random.next_below(40) {
+                let bowler = one_of(random, SIDE);
+                let balls = balls(random, &surface, 6);
+                if i % 5 == 1 {
+                    let begun = balls[..3].to_vec();
+                    inningses[latest].set_part_over(Some(part_over(bowler, begun)));
+                    agrees(&inningses);
+                }
+                let (next_striker, next_non_striker) = (Some(PlayerId(0)), Some(PlayerId(1)));
+                inningses[latest].add_over(Over { bowler, balls, next_striker, next_non_striker }, &cast);
+                if i % 3 == 0 {
+                    agrees(&inningses);
+                }
+            }
+            if random.next_boolean() {
+                let bowler = one_of(random, SIDE);
+                let count = 1 + random.next_below(5);
+                inningses[latest].set_part_over(Some(part_over(bowler, balls(random, &surface, count))));
+            }
+            let (footmarks, learnt) = agrees(&inningses);
+            for rough in &footmarks.patches {
+                hex(&mut out, &[rough.depth]);
+            }
+            for patch in &learnt {
+                put!(out, "{}", surface.features.iter().position(|feature| feature == patch).unwrap());
+            }
+            put!(out, "; ");
+        }
+        out
+    });
+}
+
+fn part_over(bowler: PlayerId, balls: Vec<BallResult>) -> PartOver {
+    PartOver { bowler, balls, striker: Some(PlayerId(0)), non_striker: Some(PlayerId(1)) }
 }
