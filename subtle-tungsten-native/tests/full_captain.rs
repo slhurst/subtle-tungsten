@@ -2,8 +2,20 @@
 //! The Java's `NativeCaptainHarness` wrote `tests/golden/full/captain_*`, asking the classes that read the whole match
 //! before every ball; here the followers a simulated match uses are asked instead, so they're checked to say the same.
 //!
-//! A `Q` line is what was asked before an over, a `D` line what was asked with the over stopped after some of its balls.
-//! Where a line has a hash, it's of the bits of every number each player's workload or mind holds.
+//! Each line of a log is one of these, by its letter, and `replay_match` reads them as the harness writes them:
+//! - `M`, `P`, `T`, `W`, `K` and `H`: a match's format, players, teams, weather, pitch, and who has got whom out before.
+//! - `V`: what each side would do on winning the toss, and who would come on for each player concussed.
+//! - `X`: how a side would start a super over.
+//! - `F`: whether each side would forfeit, had that much rain fallen.
+//! - `I`: an innings starts, with whether either side would forfeit it and what's thought of the follow-on.
+//! - `G` and `R`: the footmarks captains see from now on, and a roller used.
+//! - `Q`: everything asked before an over.
+//! - `O`: the over about to be bowled.
+//! - `D`: everything asked with it stopped after some of its balls.
+//! - `A`: it's over, with whether the side would declare, whether it did, and whether the bowler was hurt.
+//! - `S` and `E`: an innings' partnerships, and the match's end.
+//!
+//! Where a line has a hash, it's of the bits of every number each player's workload or mind holds, or of a field's places.
 
 use std::path::Path;
 
@@ -25,6 +37,14 @@ const ENDS: [End; 2] = [End::A, End::B];
 const ROLLERS: [Roller; 3] = [Roller::None, Roller::Light, Roller::Heavy];
 const STYLES: [Style; 6] =
     [Style::Fast, Style::FastMedium, Style::MediumFast, Style::Medium, Style::FingerSpin, Style::WristSpin];
+const VARIATIONS: [VariationKind; 6] = [
+    VariationKind::Stock,
+    VariationKind::Googly,
+    VariationKind::TopSpinner,
+    VariationKind::ArmBall,
+    VariationKind::SlowerBall,
+    VariationKind::Cutter,
+];
 const WICKETS: [WicketType; 10] = [
     WicketType::Bowled,
     WicketType::Caught,
@@ -52,6 +72,7 @@ fn four_day_fixtures_are_captained_as_the_java_captains_them() {
     replay("captain_four_day_2.txt", &mut seen);
     replay("captain_four_day_rare.txt", &mut seen);
     assert!(seen.innings > 0 && seen.forfeited > 0, "{seen:?}");
+    assert!(seen.replaced > 0, "{seen:?}");
     assert!(seen.declared > 0 && seen.new_balls > 0 && seen.follow_ons > 0 && seen.rolled > 0, "{seen:?}");
     assert!(seen.ball_changes > 0 && seen.next_batters > 0 && seen.critical > 0, "{seen:?}");
 }
@@ -166,6 +187,7 @@ fn flat_player() -> Player {
 /// How often the rarer things came up, so that a golden without them can't pass for one that checks them.
 #[derive(Debug, Default)]
 struct Seen {
+    replaced: i32,
     super_overs: i32,
     innings: i32,
     forfeited: i32,
@@ -375,6 +397,10 @@ fn replay_match(lines: &mut Lines, which: &str, seen: &mut Seen) {
                     assert_eq!(roller as i32, num(w[7]), "roller of {}", at());
                 }
                 assert_eq!(captain::evening_to_bowl_in(&game, game.overs_elapsed()), num(w[8]), "evening of {}", at());
+                let bowler = innings.bowling_team.players[innings.bowling_team.players.len() - 1];
+                let current = PartOver::start(bowler, innings.next_striker(), innings.next_non_striker());
+                captain.set_field(&cast, &mut innings, &current, &stage);
+                assert_eq!(hash_field(&innings), w[9], "field of {}", at());
                 *game.inningses.last_mut().unwrap() = innings;
             }
             "O" => {
@@ -394,6 +420,10 @@ fn replay_match(lines: &mut Lines, which: &str, seen: &mut Seen) {
                     striker: player(w[1]),
                     non_striker: player(w[2]),
                 };
+                // As the simulator does once a replacement comes on, or the side wouldn't have them
+                let replaced = stopped.balls.iter().any(|b| b.retired.is_some_and(|r| r.replacement.is_some()));
+                game.inningses.last_mut().unwrap().set_part_over(replaced.then(|| stopped.clone()));
+                seen.replaced += replaced as i32;
                 let innings = game.get_latest_innings().unwrap();
                 let minds = minds_of(&mut following, &cast, &game, innings, Some(&stopped), workload);
                 assert_eq!(hash_minds(&minds, &cast, innings), w[3], "minds of {}", at());
@@ -408,6 +438,15 @@ fn replay_match(lines: &mut Lines, which: &str, seen: &mut Seen) {
                 let review = |side: &Team| bit(captain.review(&cast, side.into(), num(r[0]), num(r[1]), r[2] == "1", now));
                 let batting = innings.get_batting_team(&cast);
                 assert_eq!(format!("{}{}", review(&batting), review(&innings.bowling_team)), w[7], "reviews of {}", at());
+                let mut innings = innings.clone();
+                // No field is set until both ends have a batter
+                if w[8] != "-" {
+                    let stage = MatchStage::of(&game, workload, &visible, &footmarks, &[]);
+                    captain.set_field(&cast, &mut innings, &stopped, &stage);
+                    assert_eq!(hash_field(&innings), w[8], "field of {}", at());
+                }
+                innings.set_part_over(None);
+                *game.inningses.last_mut().unwrap() = innings;
             }
             "A" => {
                 let over = over.take().unwrap();
@@ -450,6 +489,16 @@ fn replay_match(lines: &mut Lines, which: &str, seen: &mut Seen) {
         }
     }
     panic!("{which} never ended");
+}
+
+fn hash_field(innings: &Innings) -> String {
+    let setting = innings.get_field().unwrap();
+    let mut hash = Hash::default();
+    for &position in &setting.field.positions {
+        hash.long(position as i64);
+    }
+    hash.long(setting.preset.map_or(-1, |preset| preset as i64)).long(setting.adjusted as i64);
+    hash.text()
 }
 
 fn minds_of(
@@ -597,14 +646,6 @@ fn parse_ball(text: &str) -> BallResult {
             "x" => ball.extra = Some([Extra::Wide, Extra::NoBall, Extra::Bye, Extra::LegBye][kind()]),
             "v" => {
                 let spot = PitchSpot { from_stumps_m: 6.0, line_cm: 0.0 };
-                let kinds = [
-                    VariationKind::Stock,
-                    VariationKind::Googly,
-                    VariationKind::TopSpinner,
-                    VariationKind::ArmBall,
-                    VariationKind::SlowerBall,
-                    VariationKind::Cutter,
-                ];
                 // Only what kind of ball it was is remembered of it
                 ball.trajectory = Some(Trajectory {
                     angle: Angle::OverTheWicket,
@@ -613,7 +654,16 @@ fn parse_ball(text: &str) -> BallResult {
                     swing_cm: 0.0,
                     deviation_cm: 0.0,
                     bounce: Bounce::True,
-                    variation: Variation { kind: kinds[kind()], picked: false },
+                    variation: Variation { kind: VARIATIONS[kind()], picked: false },
+                });
+            }
+            "s" => {
+                let kinds = [ShotKind::Orthodox, ShotKind::Ramp, ShotKind::ReverseSweep, ShotKind::SwitchHit];
+                ball.shot = Some(Shot {
+                    angle: num(values[1]),
+                    reach: num(values[2]),
+                    kind: kinds[kind()],
+                    ..Shot::NOWHERE
                 });
             }
             "h" => {
@@ -804,7 +854,7 @@ fn parse_match(lines: &mut Lines) -> Start {
         match_type,
         weather,
         pitch,
-        ground: MatchGround { boundary: Boundary { radii_m: [70.0; 16] }, home_team: format[13].parse().ok() },
+        ground: MatchGround { boundary: Boundary::REFERENCE, home_team: format[13].parse().ok() },
         reserves: [home_reserves, away_reserves],
         fitness,
         category: CATEGORIES[number(10) as usize],
