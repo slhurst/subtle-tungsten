@@ -72,6 +72,7 @@ public final class NativePitchAndBowlingHarness {
         write(directory, "climate_weather.txt", 1500, NativePitchAndBowlingHarness::weather);
         write(directory, "climate_months.txt", TimeOfYear.values().length, NativePitchAndBowlingHarness::month);
         write(directory, "climate_wind.txt", 360, NativePitchAndBowlingHarness::wind);
+        write(directory, "climate_cosines.txt", 3601, i -> hex(Math.cos(Math.toRadians((i - 1800) / 2.0))));
         write(directory, "surface_prepared.txt", 700, NativePitchAndBowlingHarness::prepared);
         write(directory, "surface_in_play.txt", 700, NativePitchAndBowlingHarness::inPlay);
         write(directory, "bowling_lengths.txt", 76, NativePitchAndBowlingHarness::lengths);

@@ -431,6 +431,20 @@ impl Stoppage {
     }
 }
 
+/// `Math.cos(Math.toRadians(degrees))`. Java's cosine and Rust's may round the last place differently, and over every
+/// half degree a wind is asked about they do at these four angles alone, so Java's answers are written out for them.
+/// They were measured on x86-64 with JDK 27: a platform that rounds others differently moves a wind's strength by one
+/// last place there, and nothing more.
+pub fn cos_degrees(degrees: f64) -> f64 {
+    match degrees.abs() {
+        101.5 => -0.19936793441719705,
+        242.5 => -0.4617486132350344,
+        673.5 => 0.6883545756937542,
+        681.0 => 0.7771459614569703,
+        _ => degrees.to_radians().cos(),
+    }
+}
+
 impl Wind {
     /// Bearings are kept from 0 to 359, and a calm's is 0.
     pub fn new(mph: f64, towards: i32) -> Wind {
@@ -446,7 +460,7 @@ impl Wind {
         if self.calm() {
             0.0
         } else {
-            self.mph * (self.towards as f64 - bearing).to_radians().cos()
+            self.mph * cos_degrees(self.towards as f64 - bearing)
         }
     }
 }

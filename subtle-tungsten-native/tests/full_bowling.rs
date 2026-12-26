@@ -107,6 +107,16 @@ fn each_month_has_the_javas_chances() {
     assert_eq!(TimeOfYear::of_week(25), None);
 }
 
+/// Every half degree from -900 to 900, which takes in every difference between a wind's bearing and a hit's.
+#[test]
+fn cosines_are_the_javas_to_the_last_bit() {
+    check(include_str!("golden/full/climate_cosines.txt"), |i| {
+        let mut out = String::new();
+        hex(&mut out, &[cos_degrees((i - 1800) as f64 / 2.0)]);
+        out
+    });
+}
+
 /// Every whole bearing a wind can have, and both ends, so that the cosines are known to be the Java's to the last
 /// bit for all a bowler can feel of them.
 #[test]
