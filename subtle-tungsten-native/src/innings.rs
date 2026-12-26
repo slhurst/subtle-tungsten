@@ -6,37 +6,38 @@
 //! ball in use), this carries it from over to over, which gives the same numbers.
 
 use crate::ball::{
-    ball_age_rating, clamp, farming, movement_factor, short_ball_edge, swing_factor, weather_rating, Ball, BallOdds, BatterState,
-    Matchup, OverConditions, OverOdds, Pressure, NEW_BALL_OVERS,
+    ball_age_rating, ball_wear, clamp, farming, movement_factor, short_ball_edge, swing_factor, weather_rating, Ball,
+    BallOdds, BatterState, Farming, Matchup, OverConditions, OverOdds, Pressure, NEW_BALL_OVERS,
 };
 use crate::java_random::{JavaRandom, L32X64MixRandom, SplittableRandom};
+use crate::landing::{end_of, Aim, Aimed, Breeze, Feature, Wear, Wind, MOST_FEATURES};
 use crate::model::*;
 
 /// A bowler's tiredness (`Workload.Tiredness`): from the spell they're in, and from all they've bowled.
 #[derive(Clone, Copy, Debug, Default)]
-struct Tiredness {
-    spell: f64,
-    workload: f64,
+pub struct Tiredness {
+    pub spell: f64,
+    pub workload: f64,
 }
 
 const RECOVERY_PER_OVER: f64 = 0.4;
 const OVERS_RESTED_PER_BREAK: f64 = 10.0;
-const SESSIONS_PER_DAY: i32 = 3;
+pub const SESSIONS_PER_DAY: i32 = 3;
 
 impl Tiredness {
     #[inline]
-    fn total(&self) -> f64 {
+    pub fn total(&self) -> f64 {
         self.spell + 0.06 * self.workload
     }
 
     #[inline]
-    fn rested(self, overs: f64) -> Tiredness {
+    pub fn rested(self, overs: f64) -> Tiredness {
         Tiredness { spell: (self.spell - overs * RECOVERY_PER_OVER).max(0.0), workload: self.workload }
     }
 
     /// `Workload.after`: an over bowled or rested, and the break that follows it if a session ends there.
     #[inline]
-    fn after(self, effort: f64, elapsed: i32, overs_per_session: i32) -> Tiredness {
+    pub fn after(self, effort: f64, elapsed: i32, overs_per_session: i32) -> Tiredness {
         let after = if effort > 0.0 {
             Tiredness { spell: self.spell + effort, workload: self.workload + effort }
         } else {
@@ -219,14 +220,97 @@ fn play(fixture: &Fixture, seed: i32, record: bool) -> (InningsResult, Vec<OverR
     play.play()
 }
 
+/// What an innings of a match is played in, which the neutral simulation's isn't: a match that has a time, a pitch that
+/// wears, a side with something to chase and the ground. `playout` plays matches of them.
+#[derive(Clone, Debug)]
+pub struct InMatch {
+    /// The most overs the innings may have, which in a multi-day match is all the time there is.
+    pub max_overs: i32,
+    /// What the side has to make to win, in the match's last innings.
+    pub target: Option<i32>,
+    /// The match's overs, lost ones and all, before the innings began.
+    pub start_elapsed: i32,
+    pub scheduled: i32,
+    /// Counting from 1.
+    pub innings_of_match: i32,
+    /// How far ahead the batting side was before the innings.
+    pub lead_before: i32,
+    pub fresh: Pitch,
+    pub worn: Pitch,
+    pub dustbowl: bool,
+    pub weather: Weather,
+    /// The rating points the bowlers are up for playing at home, or down for bowling to the home side.
+    pub home_edge: f64,
+    /// The pitch's cracks and patches, of which only the first `features` are there.
+    pub pitch: [Feature; MOST_FEATURES],
+    pub features: usize,
+    /// Whether the bowlers are at home, where they know every patch.
+    pub at_home: bool,
+    pub batting_moods: [Mood; TEAM_SIZE],
+    pub bowling_moods: [Mood; TEAM_SIZE],
+    /// How well each bowler varies the ball.
+    pub variation: [i32; TEAM_SIZE],
+    pub wind: Wind,
+    /// What the ground, and all the detail the neutral odds leave out, multiply the odds by.
+    pub tuning: Tuning,
+}
+
+/// What a player brings to a match beyond their ability and form.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Mood {
+    /// The rating points they bat above themselves, or below, for their captain (`Captaincy.lift`).
+    pub batting: f64,
+    /// The same with the ball, less what their nerves cost them (`PlayerMind.nervousBowling`).
+    pub bowling: f64,
+    /// How much likelier the occasion makes them to get out (`MatchFitness.nerves`).
+    pub nerves: f64,
+    /// From -1 to 1 (`MatchFitness.confidence`).
+    pub confidence: f64,
+}
+
+/// Factors on the neutral odds, all of them 1 at the reference ground of a match played as the simulator's are.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Tuning {
+    pub wicket: f64,
+    pub scoring: f64,
+    pub boundary: f64,
+    pub six: f64,
+}
+
+impl Tuning {
+    pub const NONE: Tuning = Tuning { wicket: 1.0, scoring: 1.0, boundary: 1.0, six: 1.0 };
+}
+
+impl InMatch {
+    fn progress(&self, overs: i32) -> f64 {
+        (self.start_elapsed + overs) as f64 / self.scheduled as f64
+    }
+}
+
+/// How far an over has got.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct OverSoFar {
+    pub legal_balls: i32,
+    pub wickets: u8,
+    pub runs: i32,
+    pub bowler_wicket: bool,
+}
+
 /// What the bowling side's captain keeps about a bowler, none of which changes during an innings.
+#[derive(Clone)]
 struct BowlerNotes {
     effort: f64,
     can_bowl: bool,
 }
 
-struct Play<'a> {
+#[derive(Clone)]
+pub struct Play<'a> {
     seed: i32,
+    /// The match the innings is in, or nothing for the neutral simulation's.
+    in_match: Option<InMatch>,
+    /// Where a match's balls land, which the neutral simulation's don't, and what they've done to the pitch.
+    landings: SplittableRandom,
+    wear: Wear,
     mt: MatchType,
     category: Category,
     odds: &'static BallOdds,
@@ -247,6 +331,9 @@ struct Play<'a> {
     // The innings so far
     over_bowlers: Vec<u8>,
     over_wickets: Vec<u8>,
+    /// The runs of each over and whether its bowler took a wicket, kept only in a match, whose captain asks how the
+    /// spinners are doing before taking a new ball.
+    over_scores: Vec<(i32, bool)>,
     runs: i32,
     wickets: i32,
     ball_count: i64,
@@ -302,6 +389,9 @@ impl<'a> Play<'a> {
         came_in[1] = 2;
         Play {
             seed,
+            in_match: None,
+            landings: SplittableRandom::new(0),
+            wear: Wear::default(),
             mt,
             category: fixture.category,
             odds: BallOdds::of(mt.tempo, fixture.category),
@@ -319,6 +409,7 @@ impl<'a> Play<'a> {
             notes,
             over_bowlers: Vec::with_capacity(128),
             over_wickets: Vec::with_capacity(128),
+            over_scores: Vec::new(),
             runs: 0,
             wickets: 0,
             ball_count: 0,
@@ -346,11 +437,143 @@ impl<'a> Play<'a> {
         self.over_bowlers.len() as i32
     }
 
+    /// An innings of a match that hasn't had a ball yet.
+    pub fn in_match(
+        fixture: &Fixture<'a>,
+        in_match: InMatch,
+        bowling_form: [i32; TEAM_SIZE],
+        batting_form: [i32; TEAM_SIZE],
+        tiredness: [Tiredness; TEAM_SIZE],
+        wear: Wear,
+        random: &mut SplittableRandom,
+    ) -> Self {
+        let mut play = Play::new(fixture, 0, bowling_form, batting_form, random.split(), random.split());
+        play.balls = L32X64MixRandom::new(random.next_long());
+        play.tiredness = tiredness;
+        play.wear = wear;
+        play.landings = random.split();
+        play.in_match = Some(in_match);
+        play
+    }
+
+    /// The same innings, to be played on with other luck.
+    pub fn with_luck(&self, random: &mut SplittableRandom) -> Self {
+        let mut play = self.clone();
+        play.fielding = random.split();
+        play.umpiring = random.split();
+        play.balls = L32X64MixRandom::new(random.next_long());
+        play.landings = random.split();
+        play
+    }
+
+    /// What the innings' balls have left of the pitch.
+    pub fn wear(&self) -> &Wear {
+        &self.wear
+    }
+
+    /// Puts a ball that has been bowled into the book, without its part in the over.
+    pub fn bowled(&mut self, striker: usize, non_striker: usize, ball: &Ball) {
+        self.comes_in(striker);
+        self.comes_in(non_striker);
+        self.pressure = self.pressure.after(ball);
+        let faced = ball.faced() as i32;
+        let state = &mut self.states[striker];
+        state.balls_faced += faced;
+        state.balls_since_break += faced;
+        state.runs += ball.batter_runs();
+        self.ball_count += 1;
+    }
+
+    /// Puts a finished over's bowler and figures into the book, once its balls are there. The tiredness isn't touched,
+    /// as a match taken up part way through is given it as it stands.
+    pub fn over_finished(&mut self, bowler: usize, over: OverSoFar) {
+        self.over_bowlers.push(bowler as u8);
+        self.over_wickets.push(over.wickets);
+        self.over_scores.push((over.runs, over.bowler_wicket));
+        self.overs_by[bowler] += 1;
+        self.runs += over.runs;
+        self.wickets += over.wickets as i32;
+        let bowled = self.overs();
+        if self.mt.is_multi_day() {
+            self.count_for_new_ball(bowled, over.bowler_wicket);
+        }
+        if self.overs_per_session != 0 && (self.start_elapsed() + bowled) % self.overs_per_session == 0 {
+            for state in self.states.iter_mut() {
+                state.balls_since_break = 0;
+            }
+        }
+    }
+
+    /// Who is in, where nobody is a batter still to be chosen, and the reviews each side has lost.
+    pub fn at_the_crease(&mut self, striker: Option<usize>, non_striker: Option<usize>, reviews_lost: [i32; 2]) {
+        for batter in [striker, non_striker].into_iter().flatten() {
+            self.comes_in(batter);
+        }
+        self.striker = striker;
+        self.non_striker = non_striker;
+        self.reviews_lost = reviews_lost;
+    }
+
+    /// Plays the innings to its end, from the middle of an over if one is under way.
+    pub fn play_on(&mut self, part: Option<(usize, OverSoFar)>) {
+        if let Some((bowler, so_far)) = part {
+            // An innings can be all out only once a wicket has fallen, which a stopped over has had
+            if self.striker.is_none() || self.non_striker.is_none() {
+                let survivor = self.striker.or(self.non_striker).expect("a batter who isn't out");
+                let incoming = self.bring_in(so_far.legal_balls, survivor, so_far.runs, so_far.wickets);
+                if self.striker.is_none() {
+                    self.striker = incoming;
+                } else {
+                    self.non_striker = incoming;
+                }
+            }
+            self.aggression = self.choose_approach();
+            if self.bowl_over(bowler, so_far) {
+                return;
+            }
+        }
+        while self.overs() < self.max_overs() {
+            let bowler = self.choose_bowler();
+            self.aggression = self.choose_approach();
+            if self.bowl_over(bowler, OverSoFar::default()) {
+                return;
+            }
+        }
+    }
+
+    pub fn runs(&self) -> i32 {
+        self.runs
+    }
+
+    pub fn wickets(&self) -> i32 {
+        self.wickets
+    }
+
+    pub fn overs_bowled(&self) -> i32 {
+        self.overs()
+    }
+
+    pub fn balls_bowled(&self) -> i64 {
+        self.ball_count
+    }
+
+    pub fn is_all_out(&self) -> bool {
+        self.wickets >= TEAM_SIZE as i32 - 1
+    }
+
+    pub fn is_declared(&self) -> bool {
+        self.declared
+    }
+
+    pub fn tiredness(&self) -> &[Tiredness; TEAM_SIZE] {
+        &self.tiredness
+    }
+
     fn play(mut self) -> (InningsResult, Vec<OverRecord>) {
         loop {
             let bowler = self.choose_bowler();
             self.aggression = self.choose_approach();
-            if self.bowl_over(bowler) {
+            if self.bowl_over(bowler, OverSoFar::default()) {
                 break;
             }
         }
@@ -367,9 +590,57 @@ impl<'a> Play<'a> {
         (result, self.recorded)
     }
 
-    /// `SituationalBattingApproachChooser.choose`, for a side that isn't chasing.
+    /// The overs the innings may have.
+    fn max_overs(&self) -> i32 {
+        self.in_match.as_ref().map_or(self.mt.max_overs, |m| m.max_overs)
+    }
+
+    /// The match's overs before the innings.
+    fn start_elapsed(&self) -> i32 {
+        self.in_match.as_ref().map_or(0, |m| m.start_elapsed)
+    }
+
+    /// `SituationalBattingApproachChooser.choose` for the side of a match, or nothing where it chooses as a side with
+    /// no match to win does.
+    fn approach_in_match(&self, m: &InMatch) -> Option<Aggression> {
+        let mt = &self.mt;
+        let wickets_in_hand = TEAM_SIZE as i32 - 1 - self.wickets;
+        let overs_left = m.max_overs - self.overs();
+        if let Some(target) = m.target {
+            let share = (target - self.runs) as f64 / overs_left.max(1) as f64 / par_rate(mt);
+            if mt.is_multi_day() {
+                return Some(if saving_the_match(share, wickets_in_hand) {
+                    Aggression::Defend
+                } else if share > BEHIND {
+                    Aggression::Attack
+                } else {
+                    Aggression::Neutral
+                });
+            }
+            if share > 1.6 {
+                return Some(Aggression::Attack);
+            }
+            if share < AHEAD {
+                return Some(if wickets_in_hand <= 3 { Aggression::Defend } else { Aggression::Neutral });
+            }
+        }
+        if mt.is_multi_day() {
+            let behind = (-(m.lead_before + self.runs)).max(0) as f64;
+            return Some(if (overs_left as f64) < 50.0 + behind / par_rate(mt) {
+                Aggression::Defend
+            } else {
+                Aggression::Neutral
+            });
+        }
+        None
+    }
+
+    /// `SituationalBattingApproachChooser.choose`.
     fn choose_approach(&self) -> Aggression {
         let mt = &self.mt;
+        if let Some(approach) = self.in_match.as_ref().and_then(|m| self.approach_in_match(m)) {
+            return approach;
+        }
         if mt.is_multi_day() {
             // An innings with no limit is never out of time
             return Aggression::Neutral;
@@ -379,7 +650,7 @@ impl<'a> Play<'a> {
         if mt.max_balls() <= 72 && wickets_in_hand > TAIL {
             return Aggression::Attack;
         }
-        let phase = Phase::of(mt, mt.max_overs, self.overs());
+        let phase = Phase::of(mt, self.max_overs(), self.overs());
         if phase == Phase::DeathOvers {
             return Aggression::Attack;
         }
@@ -402,14 +673,18 @@ impl<'a> Play<'a> {
         }
     }
 
-    /// `BasedOnPreviousSpellBowlerChooser.choose`, outside a match: on a balanced pitch half way through its life,
-    /// in neutral weather, with no rough to aim at and nothing known of the batters.
+    /// `BasedOnPreviousSpellBowlerChooser.choose`. Outside a match that's on a balanced pitch half way through its
+    /// life, in neutral weather, with nothing known of the batters. The rough outside a batter's stump isn't
+    /// modelled, in a match or out of one.
     fn choose_bowler(&self) -> usize {
         let size = self.over_bowlers.len();
         let other_end = size.checked_sub(1).map(|i| self.over_bowlers[i] as usize);
         let this_end = size.checked_sub(2).map(|i| self.over_bowlers[i] as usize);
         let this_end_before = size.checked_sub(3).map(|i| self.over_bowlers[i] as usize);
-        let most = self.mt.max_overs_per_bowler();
+        let most = match &self.in_match {
+            Some(m) if !self.mt.is_multi_day() => (m.max_overs + 4) / 5,
+            _ => self.mt.max_overs_per_bowler(),
+        };
         let eligible =
             |p: usize| self.notes[p].can_bowl && Some(p) != other_end && self.overs_by[p] < most;
 
@@ -439,8 +714,17 @@ impl<'a> Play<'a> {
             let bowling = &self.bowling[p].bowling;
             // Outside a match the Java adds nothing for the new ball, the death overs, the phase, the rough or
             // the bowler's history with the batters
-            let strengths = self.conditions_preference(bowling, ball_age, build_pressure);
-            let rating = self.expected_rating(bowling, batters.clone()) + strengths
+            let (pitch, stage) = self.in_match.as_ref().map_or((0.0, 0.0), |m| {
+                let (pitch, mut stage) = self.stage_preference(m, bowling, ball_age);
+                let end = end_of(self.overs());
+                stage += Breeze::of(m.wind, end).end_preference(bowling, ball_age);
+                if bowling.style.is_spin() {
+                    stage += self.wear.rough_preference(end, batters.clone(), self.mt.tempo);
+                }
+                (pitch, stage)
+            });
+            let strengths = self.conditions_preference(bowling, ball_age, build_pressure, pitch) + stage;
+            let rating = self.expected_rating(bowling, batters.clone(), pitch) + strengths
                 - rating_cost(self.tiredness[p].total());
             let mut at = placed;
             while at > 0 && rating.total_cmp(&ratings[at - 1]) == std::cmp::Ordering::Greater {
@@ -471,16 +755,47 @@ impl<'a> Play<'a> {
             .expect("Nobody can bowl the next over")
     }
 
-    /// `BowlerStrengths.preference`, in neutral weather on a pitch that favours nobody.
-    fn conditions_preference(&self, bowling: &Bowling, ball_age: i32, build_pressure: bool) -> f64 {
-        const PITCH_PREFERENCE: f64 = 0.0;
+    /// What the pitch makes a bowler worth to their captain (`pitchPreference`), and what the new ball and the stage of
+    /// a limited-overs innings do (`newBallPreference`, `phasePreference` and `deathPreference`).
+    fn stage_preference(&self, m: &InMatch, bowling: &Bowling, ball_age: i32) -> (f64, f64) {
+        let spin = bowling.style.is_spin();
+        let multi_day = self.mt.is_multi_day();
+        let overs = self.overs();
+        let favours_spin = (m.progress(overs).clamp(0.0, 1.0) - 0.5) * 10.0 * if multi_day { 1.0 } else { 0.2 };
+        let morning = multi_day && (m.start_elapsed + overs) % self.mt.overs_per_day < self.overs_per_session;
+        let pitch = if spin { favours_spin } else { -favours_spin + if morning { 5.0 } else { 0.0 } };
+        let mut stage = if !spin && ball_age < 2 && !m.dustbowl { 30.0 } else { 0.0 };
+        if !multi_day {
+            let phase = Phase::of(&self.mt, self.mt.max_overs, overs);
+            if phase == Phase::DeathOvers {
+                stage += (bowling.death - bowling.overall) as f64 * 0.5;
+            }
+            if spin {
+                stage += match phase {
+                    Phase::MiddleOvers => 30.0,
+                    Phase::DeathOvers => -30.0,
+                    _ => 0.0,
+                };
+            }
+        }
+        (pitch, stage)
+    }
+
+    fn weather(&self) -> Weather {
+        self.in_match.as_ref().map_or(Weather::NEUTRAL, |m| m.weather)
+    }
+
+    /// `BowlerStrengths.preference`.
+    fn conditions_preference(&self, bowling: &Bowling, ball_age: i32, build_pressure: bool, pitch: f64) -> f64 {
         let extra_movement = movement_factor(bowling) - 1.0;
-        let mut preference = weather_rating(bowling, Weather::NEUTRAL) + extra_movement * PITCH_PREFERENCE;
+        let weather = self.weather();
+        let mut preference = weather_rating(bowling, weather) + extra_movement * pitch;
         if !bowling.style.is_spin() {
             let newness = clamp(1.0 - ball_age as f64 / NEW_BALL_OVERS as f64, 0.0, 1.0);
             let extra_swing = swing_factor(bowling) - 1.0;
+            let swinging = if weather.sky == Sky::Overcast { 1.0 } else { newness };
             preference += extra_swing * ball_age_rating(bowling.style, ball_age)
-                + newness * (bowling.swing - bowling.overall) as f64 * 0.5;
+                + swinging * (bowling.swing - bowling.overall) as f64 * 0.5;
         }
         if build_pressure {
             preference += (bowling.accuracy - bowling.overall) as f64 * 0.5;
@@ -489,15 +804,19 @@ impl<'a> Play<'a> {
     }
 
     /// `BasedOnPreviousSpellBowlerChooser.expectedRating`.
-    fn expected_rating<'b>(&self, bowling: &Bowling, batters: impl Iterator<Item = &'b Batting> + Clone) -> f64 {
-        const PITCH_PREFERENCE: f64 = 0.0;
+    fn expected_rating<'b>(
+        &self,
+        bowling: &Bowling,
+        batters: impl Iterator<Item = &'b Batting> + Clone,
+        pitch: f64,
+    ) -> f64 {
         let spin = bowling.style.is_spin();
         let mut style = CompensatedSum::new();
         for batting in batters.clone() {
             let against = if spin { batting.spin } else { batting.seam };
             style.add((batting.overall - against).max(0) as f64 / 2.0 * 0.5);
         }
-        let rating = bowling.overall as f64 + PITCH_PREFERENCE;
+        let rating = bowling.overall as f64 + pitch;
         if spin {
             let turned_away_from = batters.filter(|b| bowling.turns_away_from(b.hand)).count();
             return rating + turned_away_from as f64 * 5.0 / 2.0 + style.total();
@@ -525,23 +844,37 @@ impl<'a> Play<'a> {
         (0..TEAM_SIZE).filter(|&p| !self.scores[p].batted)
     }
 
-    /// `BattingOrderCaptain.nextBatter`, for a side that isn't chasing.
-    fn next_batter(&self, legal_balls: i32, survivor: usize) -> usize {
+    /// `BattingOrderCaptain.nextBatter`, once `runs_in_over` have come off the over being bowled.
+    fn next_batter(&self, legal_balls: i32, survivor: usize, runs_in_over: i32, wickets_in_over: u8) -> usize {
         let next = self.yet_to_bat().next().expect("somebody is waiting");
         let mt = &self.mt;
         let overs_per_day = self.overs_per_session * SESSIONS_PER_DAY;
         if mt.is_multi_day() && overs_per_day != 0 {
-            let elapsed = self.overs();
+            let elapsed = self.start_elapsed() + self.overs();
             let left_today = overs_per_day - elapsed % overs_per_day;
             let last_ball_of_day = left_today == 1 && legal_balls == mt.balls_per_over;
             if elapsed / overs_per_day < mt.days - 1 && left_today <= 8 && !last_ball_of_day {
                 return self.nightwatchman(next, survivor);
             }
         }
-        if Phase::of(mt, mt.max_overs, self.overs()) == Phase::DeathOvers {
+        if Phase::of(mt, self.max_overs(), self.overs()) == Phase::DeathOvers
+            || self.chase_needs_a_hitter(legal_balls, runs_in_over, wickets_in_over)
+        {
             return self.hitter(next);
         }
         next
+    }
+
+    /// Whether the side is behind in a chase it hasn't given up on.
+    fn chase_needs_a_hitter(&self, legal_balls: i32, runs_in_over: i32, wickets_in_over: u8) -> bool {
+        let Some(m) = &self.in_match else { return false };
+        let Some(target) = m.target else { return false };
+        let per_over = self.mt.balls_per_over;
+        let balls_left = (m.max_overs - self.overs()) * per_over - legal_balls;
+        let needed = target - self.runs - runs_in_over;
+        let share = needed as f64 * per_over as f64 / balls_left.max(1) as f64 / par_rate(&self.mt);
+        let wickets_in_hand = TEAM_SIZE as i32 - 1 - self.wickets - wickets_in_over as i32;
+        share > BEHIND && !(self.mt.is_multi_day() && saving_the_match(share, wickets_in_hand))
     }
 
     fn nightwatchman(&self, next: usize, survivor: usize) -> usize {
@@ -689,17 +1022,42 @@ impl<'a> Play<'a> {
 
     /// Bowls an over, bringing in a batter at each wicket.
     ///
+    /// `so_far` is where the over has got to, which is nowhere unless a match is taken up part way through one.
+    ///
     /// Returns whether the innings is over.
-    fn bowl_over(&mut self, bowler: usize) -> bool {
+    fn bowl_over(&mut self, bowler: usize, so_far: OverSoFar) -> bool {
         let over = self.overs();
         let mt = self.mt;
-        if over > 0 && self.overs_per_session != 0 && over % self.overs_per_session == 0 {
+        let max_overs = self.max_overs();
+        let elapsed = self.start_elapsed() + over;
+        if over > 0 && so_far.legal_balls == 0 && self.overs_per_session != 0 && elapsed % self.overs_per_session == 0 {
             // A session has just ended, so everyone who has batted starts again after the break
             for state in self.states.iter_mut() {
                 state.balls_since_break = 0;
             }
         }
-        let phase = Phase::of(&mt, mt.max_overs, over);
+        let phase = Phase::of(&mt, max_overs, over);
+        let target = self.in_match.as_ref().and_then(|m| m.target);
+        let ball_age = self.ball_age();
+        let mut pitch = Pitch::MIDWAY;
+        let mut fatigue = rating_cost(self.tiredness[bowler].total());
+        let mut tuning = Tuning::NONE;
+        if let Some(m) = &self.in_match {
+            pitch = Pitch::between(m.fresh, m.worn, m.progress(over), mt.days.max(1));
+            tuning = m.tuning;
+            let mood = &m.bowling_moods[bowler];
+            fatigue -= m.home_edge + mood.bowling;
+            fatigue -= Breeze::of(m.wind, end_of(over)).rating(&self.bowling[bowler].bowling, ball_age);
+            tuning.wicket *= 1.0 + 0.05 * mood.confidence;
+            if mt.is_multi_day() {
+                let (spin_rating, boundaries) = ball_wear(ball_age);
+                let bowling = &self.bowling[bowler].bowling;
+                if bowling.style.is_spin() {
+                    fatigue -= spin_rating * movement_factor(bowling);
+                }
+                tuning.boundary *= boundaries;
+            }
+        }
         let keeping = self.keeper.map_or(AVERAGE_FIELDING, |k| self.bowling[k].fielding.keeping);
         let bowling = self.bowling;
         let batting = self.batting;
@@ -711,15 +1069,36 @@ impl<'a> Play<'a> {
                 tempo: mt.tempo,
                 category: self.category,
                 aggression: self.aggression,
-                pitch: Pitch::MIDWAY,
-                ball_age: self.ball_age(),
-                fatigue: rating_cost(self.tiredness[bowler].total()),
+                pitch,
+                ball_age,
+                fatigue,
                 keeping,
-                weather: Weather::NEUTRAL,
+                weather: self.weather(),
                 phase,
                 arm: self.arm(bowler),
             },
         );
+        let in_match = self.in_match.clone();
+        let aim = in_match.as_ref().map(|m| {
+            let bowling = &self.bowling[bowler].bowling;
+            Aim::new(
+                bowling,
+                m.variation[bowler],
+                self.bowling_form[bowler] as f64 - rating_cost(self.tiredness[bowler].total()) + m.home_edge,
+                self.category,
+                mt.tempo,
+                phase,
+                m.weather,
+                ball_age,
+                &m.pitch[..m.features],
+                m.at_home,
+                over,
+                m.progress(over),
+                pitch,
+            )
+        });
+        let mut bouncers = 0;
+        let mut aimed = (self.striker, Aimed::default());
         // The Java's minds are settled before the over, so whoever comes in during it is judged as the next in was
         // then, even the second of two
         let next_in = self.in_so_far + 1;
@@ -731,11 +1110,9 @@ impl<'a> Play<'a> {
         let mut matchups: [Option<(usize, Matchup)>; TEAM_SIZE] = std::array::from_fn(|_| None);
 
         let mut over_record = Vec::new();
-        let mut legal_balls = 0;
-        let mut wickets_in_over = 0u8;
-        let mut runs_in_over = 0;
-        let mut bowler_wicket = false;
+        let OverSoFar { mut legal_balls, wickets: mut wickets_in_over, runs: mut runs_in_over, mut bowler_wicket } = so_far;
         let mut all_out = false;
+        let mut won = false;
         while legal_balls < mt.balls_per_over {
             let striker = self.striker.expect("a batter on strike");
             let non_striker = self.non_striker.expect("a batter at the other end");
@@ -743,14 +1120,31 @@ impl<'a> Play<'a> {
             let batter = &batting[striker];
             let partner = &batting[non_striker];
             if !matches!(&matchups[striker], Some((with, _)) if *with == non_striker) {
+                let mood = self.in_match.as_ref().map_or(Mood::default(), |m| m.batting_moods[striker]);
                 matchups[striker] = Some((
                     non_striker,
-                    over_odds.matchup(batter, self.batting_form[striker], role_fits[striker], partner),
+                    over_odds
+                        .matchup(batter, self.batting_form[striker], role_fits[striker] + mood.batting, partner)
+                        .tuned(&tuning, &mood),
                 ));
             }
             let matchup = &matchups[striker].as_ref().expect("just worked out").1;
-            let farming = farming(&batter.batting, state.balls_faced, &partner.batting, legal_balls);
-            let ball = over_odds.ball(matchup, &state, &self.pressure, farming, &mut self.balls);
+            let every_run_counts = target.is_some_and(|target| target - self.runs - runs_in_over <= 6);
+            let farming = if every_run_counts {
+                Farming::None
+            } else {
+                farming(&batter.batting, state.balls_faced, &partner.batting, legal_balls)
+            };
+            let landed = aim.as_ref().map(|aim| {
+                if aimed.0 != self.striker {
+                    aimed = (self.striker, Aimed::default());
+                }
+                let landings = &mut self.landings;
+                aim.bowl(&batter.batting, state.balls_faced, &mut aimed.1, &mut self.wear, bouncers, landings)
+            });
+            bouncers += landed.as_ref().is_some_and(|landed| landed.bouncer) as i32;
+            let ball =
+                over_odds.landed_ball(matchup, &state, &self.pressure, farming, landed.as_ref(), &mut self.balls);
             let drawn = ball.wicket;
             let (thought, behind, fielder) = self.field(ball, bowler);
             let (ball, appeal) = match self.umpire(&thought, behind) {
@@ -818,23 +1212,7 @@ impl<'a> Play<'a> {
                 self.scores[out].dismissal = Some(wicket);
                 let survivor = if self.striker == Some(out) { self.non_striker } else { self.striker }
                     .expect("the batter who isn't out");
-                let (first, choice) = {
-                    let mut waiting = self.yet_to_bat();
-                    let first = waiting.next();
-                    (first, first.is_some() && waiting.next().is_some())
-                };
-                let incoming = match first {
-                    None => None,
-                    Some(next) => {
-                        let last_ball_of_innings = legal_balls == mt.balls_per_over && over + 1 >= mt.max_overs;
-                        Some(if choice && !last_ball_of_innings { self.next_batter(legal_balls, survivor) } else { next })
-                    }
-                };
-                if let Some(incoming) = incoming {
-                    self.scores[incoming].batted = true;
-                    self.in_so_far += 1;
-                    self.came_in[incoming] = self.in_so_far;
-                }
+                let incoming = self.bring_in(legal_balls, survivor, runs_in_over, wickets_in_over);
                 if self.striker == Some(out) {
                     self.striker = incoming;
                 } else {
@@ -844,6 +1222,10 @@ impl<'a> Play<'a> {
                     all_out = true;
                     break;
                 }
+            }
+            if target.is_some_and(|target| self.runs + runs_in_over >= target) {
+                won = true;
+                break;
             }
         }
         if !all_out {
@@ -865,16 +1247,22 @@ impl<'a> Play<'a> {
         self.overs_by[bowler] += 1;
         self.runs += runs_in_over;
         self.wickets += wickets_in_over as i32;
+        if self.in_match.is_some() {
+            self.over_scores.push((runs_in_over, bowler_wicket));
+        }
         let bowled = self.overs();
+        let into_the_wind = in_match
+            .as_ref()
+            .map_or(1.0, |m| Breeze::of(m.wind, end_of(over)).effort(bowling[bowler].bowling.style));
         for (p, tired) in self.tiredness.iter_mut().enumerate() {
-            let effort = if p == bowler { self.notes[p].effort } else { 0.0 };
-            *tired = tired.after(effort, bowled, self.overs_per_session);
+            let effort = if p == bowler { self.notes[p].effort * into_the_wind } else { 0.0 };
+            *tired = tired.after(effort, elapsed + 1, self.overs_per_session);
         }
         if mt.is_multi_day() {
             self.count_for_new_ball(bowled, bowler_wicket);
         }
 
-        if all_out || bowled >= mt.max_overs {
+        if all_out || won || bowled >= max_overs {
             return true;
         }
         if mt.max_inningses_per_team > 1 && self.should_declare() {
@@ -892,13 +1280,79 @@ impl<'a> Play<'a> {
         let age = bowled - self.ball_taken_after;
         let still_working = self.last_wicket_over > 0 && bowled - self.last_wicket_over < 6;
         let due = age >= OVERS_PER_TEST_BALL;
-        if due && (!still_working || self.wickets >= 7 || age >= 100) {
+        if due && (self.wickets >= 7 || age >= 100 || !still_working && !self.spinners_on_top(bowled)) {
             self.ball_taken_after = bowled;
+        }
+    }
+
+    /// `NewBallRule.spinnersOnTop`, which only a match's captain asks.
+    fn spinners_on_top(&self, bowled: i32) -> bool {
+        if self.in_match.is_none() {
+            return false;
+        }
+        let bowled = bowled as usize;
+        let (mut overs, mut runs) = (0, 0);
+        for i in (bowled.saturating_sub(12)..bowled).rev() {
+            if !self.bowling[self.over_bowlers[i] as usize].bowling.style.is_spin() {
+                continue;
+            }
+            let (over_runs, wicket) = self.over_scores[i];
+            if wicket {
+                return true;
+            }
+            if i + 6 >= bowled {
+                overs += 1;
+                runs += over_runs;
+            }
+        }
+        overs >= 4 && runs as f64 <= 2.5 * overs as f64
+    }
+
+    /// The next batter in, now that `survivor` has lost their partner, or nobody if the side is all out.
+    fn bring_in(&mut self, legal_balls: i32, survivor: usize, runs_in_over: i32, wickets_in_over: u8) -> Option<usize> {
+        let (first, choice) = {
+            let mut waiting = self.yet_to_bat();
+            let first = waiting.next()?;
+            (first, waiting.next().is_some())
+        };
+        let last_ball_of_innings = legal_balls == self.mt.balls_per_over && self.overs() + 1 >= self.max_overs();
+        let incoming = if choice && !last_ball_of_innings {
+            self.next_batter(legal_balls, survivor, runs_in_over, wickets_in_over)
+        } else {
+            first
+        };
+        self.comes_in(incoming);
+        Some(incoming)
+    }
+
+    fn comes_in(&mut self, batter: usize) {
+        if !self.scores[batter].batted {
+            self.scores[batter].batted = true;
+            self.in_so_far += 1;
+            self.came_in[batter] = self.in_so_far;
+        }
+    }
+
+    /// `DeclarationRule.forNextInnings`, away from a day-night match's evenings.
+    fn should_declare_in(&self, m: &InMatch) -> bool {
+        let overs_left = m.max_overs - self.overs();
+        let progress = m.progress(self.overs());
+        let lead = m.lead_before + self.runs;
+        let big_total = 400.0_f64.max(650.0 - 400.0 * progress);
+        let short_of_time = (20..=180).contains(&overs_left);
+        match m.innings_of_match {
+            1 => self.runs as f64 >= big_total || (short_of_time && self.runs >= 300),
+            2 => lead >= 150 && (self.runs as f64 >= big_total || short_of_time),
+            3 => overs_left >= 20 && lead as f64 >= lead_to_declare(&self.mt, overs_left as f64, progress),
+            _ => false,
         }
     }
 
     /// `DeclarationRule.forSingleInnings`: the first innings of a match played from the start of its first day.
     fn should_declare(&self) -> bool {
+        if let Some(m) = &self.in_match {
+            return self.should_declare_in(m);
+        }
         let scheduled = self.mt.days * self.mt.overs_per_day;
         let overs = self.overs();
         let overs_left = scheduled - overs;
@@ -924,6 +1378,31 @@ impl<'a> Play<'a> {
             gap as f64 / fielders as f64
         }
     }
+}
+
+const BEHIND: f64 = 1.2;
+const AHEAD: f64 = 0.75;
+
+/// `SituationalBattingApproachChooser.parRate`.
+fn par_rate(mt: &MatchType) -> f64 {
+    let rate = match mt.tempo {
+        Tempo::Long => 3.0,
+        Tempo::OneDay => 5.5,
+        Tempo::Twenty20 => 7.5,
+    };
+    rate * mt.balls_per_over as f64 / 6.0
+}
+
+/// `SituationalBattingApproachChooser.isSavingTheMatch`.
+fn saving_the_match(share: f64, wickets_in_hand: i32) -> bool {
+    let reach = 1.5 + 0.5 * (wickets_in_hand - 5).clamp(0, 3) as f64 / 3.0;
+    share > reach || (share > BEHIND && wickets_in_hand < 5) || (share > AHEAD && wickets_in_hand <= 3)
+}
+
+/// `DeclarationRule.leadToDeclare`.
+pub fn lead_to_declare(mt: &MatchType, overs_left: f64, progress: f64) -> f64 {
+    let (rate, fall) = if *mt == MatchType::FOUR_DAY { (5.0, 0.5) } else { (4.5, 1.0) };
+    450.0_f64.min(overs_left * (rate - fall * progress))
 }
 
 /// How much doubt there is about a decision: the worst of three draws for a wrong one, the best for a right one.

@@ -106,7 +106,7 @@ public class RainForecast {
      * @param badLight how much bad light to expect, against the usual ({@link MatchWeather#badLight})
      * @return the overs a whole day of a multi-day match loses to rain and bad light, on average
      */
-    static double expectedLoss(Weather.Sky sky, int oversPerDay, double badLight) {
+    public static double expectedLoss(Weather.Sky sky, int oversPerDay, double badLight) {
         // Rain starts at any time of the day and lasts for any share of what's left of it, so a quarter on average
         double rain = oversPerDay / 4.0;
         double light = badLight * MOST_LOST_TO_LIGHT / 2.0;

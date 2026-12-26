@@ -6,6 +6,8 @@
 //! Every sum and product is written in the order the Java evaluates it, and every constant as the Java writes it
 //! (`1.9 - 1.0`, not `0.9`), since a seeded innings only matches the Java's if each double does to the last bit.
 
+use crate::innings::{Mood, Tuning};
+use crate::landing::Landed;
 use crate::java_random::JavaRandom;
 use crate::model::*;
 
@@ -16,7 +18,7 @@ pub const NEW_BALL_OVERS: i32 = 15;
 const NEW_BALL_RATING: f64 = 10.0;
 const SOFT_BALL_RATING: f64 = 4.0;
 const SOFT_BALL_OVERS: i32 = 10;
-const REVERSE_SWING_FROM: i32 = 40;
+pub const REVERSE_SWING_FROM: i32 = 40;
 const REVERSE_SWING_RATING: f64 = 6.0;
 const REVERSE_SWING_BUILDS_OVER: i32 = 20;
 const LOOKING_FOR_ONE: f64 = 1.25;
@@ -524,7 +526,7 @@ pub fn swing_factor(bowling: &Bowling) -> f64 {
 
 /// `BowlerCraft.seamFactor`.
 #[inline]
-fn seam_factor(bowling: &Bowling) -> f64 {
+pub fn seam_factor(bowling: &Bowling) -> f64 {
     craft_factor(bowling.seam, bowling)
 }
 
@@ -564,6 +566,14 @@ pub fn ball_age_rating(style: Style, ball_age: i32) -> f64 {
             * clamp((ball_age - REVERSE_SWING_FROM) as f64 / REVERSE_SWING_BUILDS_OVER as f64, 0.0, 1.0)
 }
 
+/// `BallWear.of`: the rating points a multi-day ball gives a spinner, and what it multiplies boundaries by.
+pub fn ball_wear(ball_age: i32) -> (f64, f64) {
+    let newness = clamp(1.0 - ball_age as f64 / NEW_BALL_OVERS as f64, 0.0, 1.0);
+    let softness = clamp((ball_age - NEW_BALL_OVERS) as f64 / SOFT_BALL_OVERS as f64, 0.0, 1.0);
+    let roughness = clamp((ball_age - REVERSE_SWING_FROM) as f64 / REVERSE_SWING_BUILDS_OVER as f64, 0.0, 1.0);
+    (-8.0 * newness + 3.0 * roughness, 1.0 + 0.12 * newness - 0.015 * softness)
+}
+
 /// `weatherRating(BowlingAttributes, Weather)`.
 #[inline]
 pub fn weather_rating(bowling: &Bowling, weather: Weather) -> f64 {
@@ -589,7 +599,7 @@ pub fn short_ball_edge(batting: &Batting, bowling: &Bowling, category: Category)
 
 /// `shortBallThreat`.
 #[inline]
-fn short_ball_threat(bowling: &Bowling, category: Category) -> f64 {
+pub fn short_ball_threat(bowling: &Bowling, category: Category) -> f64 {
     clamp((bowling.speed_as_mens(category) - 75) as f64 / (90 - 75) as f64, 0.0, 1.0)
 }
 
@@ -651,6 +661,9 @@ pub struct OverOdds<'a> {
 
 /// A batter against the over's bowler, with the partner whose running counts with theirs.
 pub struct Matchup {
+    survival_edge: f64,
+    /// Without what the bowler's accuracy is worth, which a ball that lands somewhere has had already.
+    scoring_edge: f64,
     survival_skill: f64,
     scoring_skill: f64,
     calm: f64,
@@ -666,6 +679,21 @@ pub struct Matchup {
     wickets_with_run_outs: f64,
     /// How a wicket falls once it has.
     mix: DismissalMix,
+    six: f64,
+    /// The batter's, which tells while they settle.
+    confidence: f64,
+}
+
+impl Matchup {
+    /// The same match-up at a ground and in a match that move the odds, to a batter in that mood.
+    pub fn tuned(mut self, tuning: &Tuning, mood: &Mood) -> Matchup {
+        self.confidence = mood.confidence;
+        self.told.wicket *= tuning.wicket * (1.0 + mood.nerves * self.calm);
+        self.told.scoring *= tuning.scoring;
+        self.boundary *= tuning.boundary;
+        self.six = tuning.six;
+        self
+    }
 }
 
 impl<'a> OverOdds<'a> {
@@ -747,6 +775,8 @@ impl<'a> OverOdds<'a> {
         let run_out_risk = clamp(1.0 - (gap - c.arm) / 50.0, 0.25, 2.0);
 
         Matchup {
+            survival_edge,
+            scoring_edge: scoring_edge + (bowling.accuracy - bowling.overall) as f64 * 0.5,
             survival_skill: clamp(1.0 - survival_edge / 100.0, 0.4, 2.0),
             scoring_skill: clamp(1.0 + scoring_edge / 200.0, 0.7, 1.3),
             calm: calm(batting),
@@ -758,6 +788,8 @@ impl<'a> OverOdds<'a> {
             running,
             wickets_with_run_outs: self.mix.wickets_with_run_outs(run_out_risk),
             mix: self.mix.with_run_outs(run_out_risk).with_fewer_catches(self.field.wicket),
+            six: 1.0,
+            confidence: 0.0,
         }
     }
 
@@ -771,7 +803,29 @@ impl<'a> OverOdds<'a> {
         farming: Farming,
         random: &mut R,
     ) -> Ball {
+        self.landed_ball(m, state, pressure, farming, None, random)
+    }
+
+    /// The same for a ball that has landed somewhere, if it has.
+    #[inline]
+    pub fn landed_ball<R: JavaRandom>(
+        &self,
+        m: &Matchup,
+        state: &BatterState,
+        pressure: &Pressure,
+        farming: Farming,
+        landed: Option<&Landed>,
+        random: &mut R,
+    ) -> Ball {
         let odds = self.odds;
+        let (survival_skill, scoring_skill, boundary) = match landed {
+            None => (m.survival_skill, m.scoring_skill, m.boundary),
+            Some(landed) => (
+                clamp(1.0 - (m.survival_edge + landed.survival) / 100.0, 0.4, 2.0),
+                clamp(1.0 + (m.scoring_edge + landed.scoring) / 200.0, 0.7, 1.3),
+                m.boundary * landed.boundary,
+            ),
+        };
 
         // Temperament.whenFaced: getting set, then concentration and the nerves of a milestone
         let settled_balls = state.balls_faced.min(state.balls_since_break + 20);
@@ -796,16 +850,31 @@ impl<'a> OverOdds<'a> {
             wicket *= 1.0 + 0.1 * beyond_first as f64 * m.calm;
         }
 
+        // Confidence.apply, which without any multiplies by exactly 1
+        let start = m.confidence * unsettled;
+        wicket *= 1.0 - 0.25 * start;
+        let scoring = scoring * (1.0 + 0.1 * start);
+
         // The field's and the batter's power's share of the scoring, in the order the Java applies them
         let scoring =
-            Approach { wicket, scoring: scoring * self.field.scoring * m.power_scoring, boundary: m.boundary, six: 1.0 };
+            Approach { wicket, scoring: scoring * self.field.scoring * m.power_scoring, boundary, six: m.six };
 
-        let draw = random.next_double();
+        let mut draw = random.next_double();
+        if let Some(landed) = landed {
+            // The umpire has called it or hasn't, and none of the others is any likelier for that
+            draw = if landed.wide {
+                0.0
+            } else if landed.no_ball {
+                self.wide_below
+            } else {
+                draw + self.wide_below
+            };
+        }
         if draw < self.leg_bye_below {
             let (extra, runs) = if draw < self.wide_below {
                 (Extra::Wide, runs_or_boundary(random, 90, 95, 5))
             } else if draw < self.no_ball_below {
-                (Extra::NoBall, 1 + odds.run_odds.runs(random, m.scoring_skill, scoring, m.running))
+                (Extra::NoBall, 1 + odds.run_odds.runs(random, scoring_skill, scoring, m.running))
             } else if draw < self.bye_below {
                 (Extra::Bye, runs_or_boundary(random, 55, 70, 4))
             } else {
@@ -816,7 +885,7 @@ impl<'a> OverOdds<'a> {
 
         // BallOdds.wicket
         let catches = self.field.wicket;
-        let usual = m.survival_skill * (wicket * m.wickets_with_run_outs) / odds.balls_per_wicket;
+        let usual = survival_skill * (wicket * m.wickets_with_run_outs) / odds.balls_per_wicket;
         let draw = random.next_double();
         if draw < usual * catches.min(1.0) {
             let indicator = random.next_below(100);
@@ -858,7 +927,7 @@ impl<'a> OverOdds<'a> {
         } else {
             scoring
         };
-        let runs = odds.run_odds.runs(random, m.scoring_skill, looking, m.running);
+        let runs = odds.run_odds.runs(random, scoring_skill, looking, m.running);
         Ball::runs(if farming == Farming::RefuseSingles && runs == 1 { 0 } else { runs })
     }
 }

@@ -6,6 +6,7 @@ import com.google.common.collect.ImmutableList;
 import jakarta.annotation.PreDestroy;
 import org.merrihurst.subtletungsten.api.dto.toclient.ChanceReport;
 import org.merrihurst.subtletungsten.engine.chance.Chance;
+import org.merrihurst.subtletungsten.engine.chance.NativeWinSimulator;
 import org.merrihurst.subtletungsten.engine.chance.WinSimulator;
 import org.merrihurst.subtletungsten.engine.moment.MomentRule;
 import org.merrihurst.subtletungsten.model.BallResult;
@@ -17,12 +18,14 @@ import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 import org.merrihurst.subtletungsten.model.scorekeeping.PartOver;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
@@ -31,8 +34,8 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
 
 /**
- * The chances of each result at any ball of a match (docs/win-probability.md), from {@link WinSimulator}. Nothing is
- * saved: the chances are a function of the scorecard, so they're worked out when asked for and kept while the match
+ * The chances of each result at any ball of a match (docs/win-probability.md), from {@link WinSimulator}, or
+ * {@link NativeWinSimulator} where the app is given the Rust port. Nothing is saved: the chances are a function of the scorecard, so they're worked out when asked for and kept while the match
  * is in memory.
  * <p>
  * The methods that take a match read its inningses, so call them while holding the latest innings' lock, apart from
@@ -63,10 +66,11 @@ public class WinChances {
     private static final Logger LOG = LoggerFactory.getLogger(WinChances.class);
 
     private final int runs;
+    private final Simulator simulator;
 
     /**
      * One thread, so that a match's points are worked out one at a time, in order. It only hands the positions to
-     * {@link WinSimulator}, whose pool plays them, and it's a daemon, so it never keeps the app from stopping.
+     * the simulator, whose own threads play them, and it's a daemon, so it never keeps the app from stopping.
      */
     private final ExecutorService warming = Executors.newSingleThreadExecutor(task -> {
         Thread thread = new Thread(task, "win-chances");
@@ -109,10 +113,25 @@ public class WinChances {
     }
 
     /**
-     * @param runs how many times to play each position out, or 0 to work nothing out
+     * @param runs       how many times to play each position out, or 0 to work nothing out
+     * @param nativePort the Rust port, if the app is given it
      */
-    public WinChances(@Value("${subtletungsten.win-chance-runs:200}") int runs) {
+    @Autowired
+    public WinChances(@Value("${subtletungsten.win-chance-runs:200}") int runs,
+                      Optional<NativeWinSimulator> nativePort) {
         this.runs = runs;
+        this.simulator = nativePort.<Simulator>map(port -> port::chance).orElse(WinSimulator::chance);
+    }
+
+    /**
+     * The chances as this engine finds them.
+     */
+    public WinChances(int runs) {
+        this(runs, Optional.empty());
+    }
+
+    private interface Simulator {
+        Chance chance(Match match, int innings, int balls, int runs);
     }
 
     /**
@@ -128,7 +147,7 @@ public class WinChances {
         if (chance == null) {
             // Not a loading cache, which would hold up others while it's worked out, and twice gives the same answer
             int times = match.type().isMultiDay() ? Math.max(1, runs * 2 / 3) : runs;
-            chance = WinSimulator.chance(match, innings, balls, times);
+            chance = simulator.chance(match, innings, balls, times);
             ofSide.put(key, chance);
         }
         return chance;

@@ -473,6 +473,24 @@ pub struct Pitch {
 impl Pitch {
     /// A balanced pitch half way through a match, which is what the neutral simulation plays on.
     pub const MIDWAY: Pitch = Pitch { seam_movement: 45, uneven_bounce: 35, spin: 40 };
+
+    /// `PitchAttributes.between`: a pitch `progress` of the way through a match of so many days.
+    pub fn between(fresh: Pitch, worn: Pitch, progress: f64, days: i32) -> Pitch {
+        let mut p = progress.clamp(0.0, 1.0);
+        if days == 1 {
+            p = 0.5 + (p - 0.5) * 0.2;
+        }
+        let round = |x: f64| (x + 0.5).floor() as i32;
+        let interpolate = |from: i32, to: i32| round(from as f64 + (to - from) as f64 * p);
+        let day = ((p * days as f64) as i32).min(days - 1);
+        let through_day = p * days as f64 - day as f64;
+        let daily_fall = (fresh.seam_movement - worn.seam_movement) as f64 / (days as f64 - (days - 1) as f64 * 0.5);
+        Pitch {
+            seam_movement: round(fresh.seam_movement as f64 - daily_fall * (day as f64 * 0.5 + through_day)),
+            uneven_bounce: interpolate(fresh.uneven_bounce, worn.uneven_bounce),
+            spin: interpolate(fresh.spin, worn.spin),
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

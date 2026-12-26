@@ -1,8 +1,6 @@
 package org.merrihurst.subtletungsten.engine.ball;
 
 import org.merrihurst.subtletungsten.model.BallResult;
-import org.merrihurst.subtletungsten.model.Extra;
-import org.merrihurst.subtletungsten.model.PitchAttributes;
 import org.merrihurst.subtletungsten.model.PlayingLight;
 import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.field.ShotKind;
@@ -42,8 +40,8 @@ import java.util.concurrent.ThreadLocalRandom;
  * of it. It draws from a copy of Java's default generator, so with a seed it decides
  * every ball as the Java calculator with that seed does, which {@code NativeBallCalculatorTest} checks.
  * <p>
- * Only the calculator the app is given is replaced: the simulators that make calculators of their own (the win
- * chances, a career's other fixtures) still make the Java one.
+ * Only the calculator the app is given is replaced: the simulators that make calculators of their own (a career's
+ * other fixtures) still make the Java one, and the win chances have {@code NativeWinSimulator}.
  */
 @Component
 @Primary
@@ -53,10 +51,6 @@ public final class NativeBallCalculator implements BallCalculator {
     /** How many doubles a delivery crosses as, which the library must agree with. */
     private static final int FIELDS = 92;
     private static final long FAILED = -1;
-    private static final WicketType[] WICKETS = {WicketType.BOWLED, WicketType.CAUGHT, WicketType.LBW,
-            WicketType.RUN_OUT, WicketType.STUMPED, WicketType.RETIRED_OUT, WicketType.HIT_THE_BALL_TWICE,
-            WicketType.HIT_WICKET, WicketType.OBSTRUCTING_THE_FIELD, WicketType.TIMED_OUT};
-    private static final Extra[] EXTRAS = {Extra.WIDE, Extra.NO_BALL, Extra.BYE, Extra.LEG_BYE};
     private static final Cleaner CLEANER = Cleaner.create();
     private static final Logger logger = LoggerFactory.getLogger(NativeBallCalculator.class);
 
@@ -151,12 +145,12 @@ public final class NativeBallCalculator implements BallCalculator {
         int extra = (int) (packed >> 16 & 0xff);
         boolean nonStrikerOut = (packed >> 24 & 1) != 0;
         if (extra != 0) {
-            return BallResult.extra(EXTRAS[extra - 1], runs, batter);
+            return BallResult.extra(NativeRow.EXTRAS.get(extra - 1), runs, batter);
         }
         if (wicket == 0) {
             return new BallResult(runs, false, batter, null);
         }
-        WicketType type = WICKETS[wicket - 1];
+        WicketType type = NativeRow.WICKETS.get(wicket - 1);
         return type == WicketType.RUN_OUT ? BallResult.runOut(runs, batter, nonStrikerOut)
                 : new BallResult(0, true, batter, type);
     }
@@ -165,19 +159,18 @@ public final class NativeBallCalculator implements BallCalculator {
      * Writes a delivery as the port's {@code ffi.rs} reads one, number by number, so the two change together.
      */
     private static final class Writer {
-        private final MemorySegment fields;
-        private int next;
+        private final NativeRow row;
 
         Writer(MemorySegment fields) {
-            this.fields = fields;
+            this.row = new NativeRow(fields);
         }
 
         private void put(double value) {
-            fields.setAtIndex(ValueLayout.JAVA_DOUBLE, next++, value);
+            row.put(value);
         }
 
         private void put(boolean flag) {
-            put(flag ? 1 : 0);
+            row.put(flag);
         }
 
         private void put(Approach approach, boolean sixes) {
@@ -203,10 +196,7 @@ public final class NativeBallCalculator implements BallCalculator {
                 case ONE_DAY -> 1;
                 case TWENTY20 -> 2;
             });
-            put(switch (delivery.category()) {
-                case MEN -> 0;
-                case WOMEN -> 1;
-            });
+            row.put(delivery.category());
             put(switch (delivery.aggression()) {
                 case ATTACK -> 0;
                 case NEUTRAL -> 1;
@@ -219,44 +209,10 @@ public final class NativeBallCalculator implements BallCalculator {
                 case NONE -> 3;
             });
 
-            put(batting.overallRating());
-            put(batting.seamAbility());
-            put(batting.spinAbility());
-            put(batting.aggressiveAbility());
-            put(batting.defensiveAbility());
-            put(switch (batting.hand()) {
-                case RIGHT -> 0;
-                case LEFT -> 1;
-            });
-            put(batting.runningAbility());
-            put(batting.powerAbility());
-            put(batting.shortBallAbility());
-            put(batting.composure());
+            row.put(batting);
             put(delivery.batter().form());
 
-            put(bowling.overallRating());
-            put(switch (bowling.arm()) {
-                case RIGHT -> 0;
-                case LEFT -> 1;
-            });
-            put(switch (bowling.style()) {
-                case FAST -> 0;
-                case FAST_MEDIUM -> 1;
-                case MEDIUM_FAST -> 2;
-                case MEDIUM -> 3;
-                case FINGER_SPIN -> 4;
-                case WRIST_SPIN -> 5;
-            });
-            put(bowling.speedInMph());
-            put(bowling.accuracy());
-            put(bowling.movement());
-            put(bowling.stamina());
-            put(bowling.death());
-            put(bowling.swing());
-            put(bowling.seam());
-            put(bowling.bounce());
-            put(bowling.flight());
-            put(bowling.composure());
+            row.put(bowling);
             put(delivery.bowler().form());
 
             // Without a non-striker to go by, the striker is taken to have a partner who runs just as they do
@@ -265,10 +221,7 @@ public final class NativeBallCalculator implements BallCalculator {
             put(partner.runningAbility());
             put(partner.overallRating());
 
-            PitchAttributes surface = landing.surface();
-            put(surface.seamMovement());
-            put(surface.unevenBounce());
-            put(surface.spin());
+            row.put(landing.surface());
 
             put(delivery.batterState().ballsFaced());
             put(delivery.batterState().ballsSinceBreak());
@@ -348,7 +301,7 @@ public final class NativeBallCalculator implements BallCalculator {
             put(unorthodox.bowled());
             put(unorthodox.lbw());
             put(unorthodox.stumped());
-            return next;
+            return row.size();
         }
     }
 }

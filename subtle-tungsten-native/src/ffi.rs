@@ -6,8 +6,11 @@
 //! library. A panic never crosses: it comes back as `FAILED`.
 
 use crate::ball::{calculate_full, Ball, BatterState, Farming, FullDelivery, KeeperStance, Pressure, Unorthodox, WideCall};
+use crate::innings::{Mood, Tiredness, Tuning};
 use crate::java_random::L32X64MixRandom;
+use crate::landing::{Feature, FeatureKind, Wear, Wind, MOST_FEATURES};
 use crate::model::*;
+use crate::playout::{self, chances, PastBall, PitchType, Position, Side};
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::sync::Mutex;
 
@@ -57,6 +60,59 @@ impl Fields<'_> {
         self.one_of(&[Hand::Right, Hand::Left])
     }
 
+    fn batting(&mut self) -> Batting {
+        Batting {
+            overall: self.int(),
+            seam: self.int(),
+            spin: self.int(),
+            aggressive: self.int(),
+            defensive: self.int(),
+            hand: self.hand(),
+            running: self.int(),
+            power: self.int(),
+            short_ball: self.int(),
+            composure: self.int(),
+        }
+    }
+
+    fn bowling(&mut self) -> Bowling {
+        Bowling {
+            overall: self.int(),
+            arm: self.hand(),
+            style: self.one_of(&[
+                Style::Fast,
+                Style::FastMedium,
+                Style::MediumFast,
+                Style::Medium,
+                Style::FingerSpin,
+                Style::WristSpin,
+            ]),
+            speed: self.int(),
+            accuracy: self.int(),
+            movement: self.int(),
+            stamina: self.int(),
+            death: self.int(),
+            swing: self.int(),
+            seam: self.int(),
+            bounce: self.int(),
+            flight: self.int(),
+            composure: self.int(),
+        }
+    }
+
+    fn pitch(&mut self) -> Pitch {
+        Pitch { seam_movement: self.int(), uneven_bounce: self.int(), spin: self.int() }
+    }
+
+    fn sky(&mut self) -> Sky {
+        self.one_of(&[Sky::Clear, Sky::Cloudy, Sky::Overcast])
+    }
+
+    /// A number that's nobody or nothing when it's below 0.
+    fn maybe(&mut self) -> Option<i32> {
+        Some(self.int()).filter(|&value| value >= 0)
+    }
+
     /// Whether the shot is an unorthodox one, then its odds, which are there to be read whichever it is.
     fn unorthodox(&mut self) -> Option<Unorthodox> {
         let played = self.flag();
@@ -77,41 +133,9 @@ fn delivery(fields: &[f64]) -> FullDelivery {
     let category = f.one_of(&[Category::Men, Category::Women]);
     let aggression = f.one_of(&[Aggression::Attack, Aggression::Neutral, Aggression::Defend]);
     let phase = f.one_of(&[Phase::Powerplay, Phase::MiddleOvers, Phase::DeathOvers, Phase::None]);
-    let batting = Batting {
-        overall: f.int(),
-        seam: f.int(),
-        spin: f.int(),
-        aggressive: f.int(),
-        defensive: f.int(),
-        hand: f.hand(),
-        running: f.int(),
-        power: f.int(),
-        short_ball: f.int(),
-        composure: f.int(),
-    };
+    let batting = f.batting();
     let batter_form = f.int();
-    let bowling = Bowling {
-        overall: f.int(),
-        arm: f.hand(),
-        style: f.one_of(&[
-            Style::Fast,
-            Style::FastMedium,
-            Style::MediumFast,
-            Style::Medium,
-            Style::FingerSpin,
-            Style::WristSpin,
-        ]),
-        speed: f.int(),
-        accuracy: f.int(),
-        movement: f.int(),
-        stamina: f.int(),
-        death: f.int(),
-        swing: f.int(),
-        seam: f.int(),
-        bounce: f.int(),
-        flight: f.int(),
-        composure: f.int(),
-    };
+    let bowling = f.bowling();
     let delivery = FullDelivery {
         tempo,
         category,
@@ -123,14 +147,14 @@ fn delivery(fields: &[f64]) -> FullDelivery {
         bowler_form: f.int(),
         partner_running: f.int(),
         partner_overall: f.int(),
-        surface: Pitch { seam_movement: f.int(), uneven_bounce: f.int(), spin: f.int() },
+        surface: f.pitch(),
         batter_state: BatterState { balls_faced: f.int(), balls_since_break: f.int(), runs: f.int() },
         pressure: Pressure { dot_balls: f.int(), partnership_balls: f.int(), quick_wickets: f.int() },
         nerves: f.double(),
         ball_age: f.int(),
         fatigue: f.double(),
         keeping: f.int(),
-        weather: Weather { sky: f.one_of(&[Sky::Clear, Sky::Cloudy, Sky::Overcast]), dew: f.flag() },
+        weather: Weather { sky: f.sky(), dew: f.flag() },
         arm: f.double(),
         farming: f.one_of(&[Farming::None, Farming::RefuseSingles, Farming::LookForOne]),
         pitched: f.flag(),
@@ -208,6 +232,189 @@ pub unsafe extern "C" fn st_calculate_ball(calculator: *const Calculator, fields
         // A panic while drawing leaves the generator usable, so a poisoned lock is no reason to stop
         let mut random = calculator.random.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
         packed(&calculate_full(&delivery, &mut *random))
+    }))
+    .unwrap_or(FAILED)
+}
+
+/// How many doubles come before the balls of a match's position, for the caller to check it's writing the same.
+const POSITION_FIELDS: usize = 36 + 5 + 7 * MOST_FEATURES + 2 * TEAM_SIZE * PLAYER_FIELDS;
+
+/// Ten for the batting, thirteen for the bowling, five for the fielding, and the form, whether they keep, their role in
+/// the order and its strength, their tiredness from the spell and the match, and the four parts of their mood.
+const PLAYER_FIELDS: usize = 39;
+
+#[no_mangle]
+pub extern "C" fn st_position_fields() -> usize {
+    POSITION_FIELDS
+}
+
+fn side(f: &mut Fields) -> Side {
+    let mut form = [0; TEAM_SIZE];
+    let mut tiredness = [Tiredness::default(); TEAM_SIZE];
+    let mut moods = [Mood::default(); TEAM_SIZE];
+    let mut variation = [0; TEAM_SIZE];
+    let players = (0..TEAM_SIZE)
+        .map(|i| {
+            let batting = f.batting();
+            let bowling = f.bowling();
+            let fielding = Fielding {
+                fielding: f.int(),
+                keeping: f.int(),
+                speed: f.int(),
+                close_catching: f.int(),
+                throwing: f.int(),
+            };
+            form[i] = f.int();
+            let keeper = f.flag();
+            let role = f.maybe();
+            let strength = f.int();
+            tiredness[i] = Tiredness { spell: f.double(), workload: f.double() };
+            moods[i] =
+                Mood { batting: f.double(), bowling: f.double(), nerves: f.double(), confidence: f.double() };
+            variation[i] = f.int();
+            let preference = role.map(|role| Preference { role, strength });
+            Player { name: String::new(), batting, bowling, keeper, fielding, preference }
+        })
+        .collect();
+    Side { team: Team::new("", players), form, tiredness, moods, variation }
+}
+
+/// The rough by end and side, how many features there are, then each with how many balls have shown it, and nothing
+/// after the last of them.
+fn pitch_as_it_is(f: &mut Fields) -> (Vec<Feature>, Wear) {
+    let mut wear = Wear { rough: [f.doubles(), f.doubles()], ..Wear::default() };
+    let count = f.int() as usize;
+    let mut features: Vec<Feature> = Vec::with_capacity(MOST_FEATURES);
+    for shown in wear.shown.iter_mut() {
+        features.push(Feature {
+            kind: f.one_of(&[FeatureKind::Crack, FeatureKind::LowPatch, FeatureKind::HighSpot]),
+            end: f.int() as usize,
+            from_stumps_m: f.double(),
+            line_cm: f.double(),
+            length_m: f.double(),
+            width_cm: f.double(),
+        });
+        *shown = f.int() as u8;
+    }
+    features.truncate(count);
+    (features, wear)
+}
+
+/// A ball already bowled, from a number with a few bits for each part of it.
+fn past_ball(packed: f64) -> PastBall {
+    let mut left = packed as u64;
+    let mut take = |bits: u32| {
+        let value = left & ((1 << bits) - 1);
+        left >>= bits;
+        value as usize
+    };
+    const WICKETS: [WicketType; 10] = [
+        WicketType::Bowled,
+        WicketType::Caught,
+        WicketType::Lbw,
+        WicketType::RunOut,
+        WicketType::Stumped,
+        WicketType::RetiredOut,
+        WicketType::HitTheBallTwice,
+        WicketType::HitWicket,
+        WicketType::ObstructingTheField,
+        WicketType::TimedOut,
+    ];
+    const EXTRAS: [Extra; 4] = [Extra::Wide, Extra::NoBall, Extra::Bye, Extra::LegBye];
+    let runs = take(6) as i32;
+    let wicket = take(4).checked_sub(1).map(|i| WICKETS[i]);
+    let extra = take(3).checked_sub(1).map(|i| EXTRAS[i]);
+    let non_striker_out = take(1) == 1;
+    PastBall {
+        striker: take(4),
+        non_striker: take(4),
+        bowler: take(4),
+        over: take(12) as i32,
+        ball: Ball { runs, wicket, extra, non_striker_out, missed: false },
+    }
+}
+
+fn position(fields: &[f64]) -> Position {
+    let mut f = Fields { fields, next: 0 };
+    let match_type = f.one_of(&MatchType::ALL);
+    let category = f.one_of(&[Category::Men, Category::Women]);
+    let follow_on_lead = f.int();
+    let (fresh, worn) = (f.pitch(), f.pitch());
+    let pitch_type = f.one_of(&[PitchType::Balanced, PitchType::GreenSeamer, PitchType::Dustbowl, PitchType::Road]);
+    let (features, wear) = pitch_as_it_is(&mut f);
+    let wind = Wind { mph: f.double(), towards: f.int() };
+    let sky = f.sky();
+    let weather = Weather { sky, dew: f.flag() };
+    let later_weather = Weather { sky, dew: f.flag() };
+    let mut position = Position {
+        match_type,
+        category,
+        follow_on_lead,
+        fresh,
+        worn,
+        pitch_type,
+        features,
+        wear,
+        wind,
+        weather,
+        later_weather,
+        rain_a_day: f.double(),
+        home: f.maybe().map(|side| side as usize),
+        ground: f.doubles(),
+        elapsed: f.int(),
+        inningses: f.int(),
+        runs: [f.int(), f.int()],
+        batting: f.int() as usize,
+        complete: f.flag(),
+        current_runs: f.int(),
+        overs: f.int(),
+        max_overs: f.int(),
+        target: f.maybe(),
+        next_max_overs: f.int(),
+        next_target: f.maybe(),
+        reviews_lost: [f.int(), f.int()],
+        striker: f.maybe().map(|batter| batter as usize),
+        non_striker: f.maybe().map(|batter| batter as usize),
+        sides: [side(&mut f), side(&mut f)],
+        balls: Vec::new(),
+    };
+    assert_eq!(f.next, POSITION_FIELDS, "a position's fields were all read");
+    position.balls = fields[POSITION_FIELDS..].iter().map(|&ball| past_ball(ball)).collect();
+    position
+}
+
+/// Plays a match out `runs` times from where it stands (`playout::chances`), and puts what came of them in `tally`: the
+/// matches side 0 won, that nobody did and that it lost, then the runs, wickets and balls played to find out.
+///
+/// `factors` are the wicket, scoring, boundary and six factors to play with, or null for the format's own.
+///
+/// # Safety
+/// `fields` must point at `count` doubles, `factors` at 4 unless it's null, and `tally` at room for 6 longs.
+#[no_mangle]
+pub unsafe extern "C" fn st_chances(
+    fields: *const f64,
+    count: usize,
+    factors: *const f64,
+    seed: i64,
+    runs: usize,
+    threads: usize,
+    tally: *mut i64,
+) -> i64 {
+    if fields.is_null() || tally.is_null() || count < POSITION_FIELDS || runs == 0 {
+        return FAILED;
+    }
+    let fields = std::slice::from_raw_parts(fields, count);
+    let factors = (!factors.is_null()).then(|| std::slice::from_raw_parts(factors, 4));
+    let tally = std::slice::from_raw_parts_mut(tally, 6);
+    catch_unwind(AssertUnwindSafe(|| {
+        let position = position(fields);
+        let tuning = factors.map_or_else(
+            || playout::tuning(&position.match_type),
+            |f| Tuning { wicket: f[0], scoring: f[1], boundary: f[2], six: f[3] },
+        );
+        let found = chances(&position, tuning, seed, runs, threads);
+        tally.copy_from_slice(&[found.won, found.drawn, found.lost, found.runs, found.wickets, found.balls]);
+        0
     }))
     .unwrap_or(FAILED)
 }
