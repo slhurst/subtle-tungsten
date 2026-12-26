@@ -20,7 +20,7 @@ record RainAllotment(int first, int second, double firstResources, double second
     static RainAllotment of(Match match) {
         MatchType type = match.type();
         ImmutableList<Innings> inningses = match.inningses();
-        RainRule rule = RainRule.of(type);
+        RainRule rule = ruleOf(match);
         int first = type.getMaxOvers();
         int second = type.getMaxOvers();
         double firstResources = 1;
@@ -65,6 +65,13 @@ record RainAllotment(int first, int second, double firstResources, double second
     }
 
     /**
+     * @return the rule fitted to the match's own game, as women's innings are worth fewer runs than men's
+     */
+    private static RainRule ruleOf(Match match) {
+        return RainRule.of(match.type(), match.category());
+    }
+
+    /**
      * @return the wickets the innings at that index had lost after that many overs, or 0 if it hasn't started
      */
     private static int wicketsAfter(ImmutableList<Innings> inningses, int inningsIndex, int overs) {
@@ -80,7 +87,7 @@ record RainAllotment(int first, int second, double firstResources, double second
     static int target(Match match) {
         RainAllotment allotment = of(match);
         int firstRuns = match.inningses().getFirst().getRuns();
-        return RainRule.of(match.type()).target(firstRuns, allotment.firstResources(), allotment.secondResources());
+        return ruleOf(match).target(firstRuns, allotment.firstResources(), allotment.secondResources());
     }
 
     static OptionalInt parScore(Match match) {
@@ -90,7 +97,7 @@ record RainAllotment(int first, int second, double firstResources, double second
             return OptionalInt.empty();
         }
         RainAllotment allotment = of(match);
-        return OptionalInt.of(RainRule.of(match.type()).parScore(match.inningses().getFirst().getRuns(),
+        return OptionalInt.of(ruleOf(match).parScore(match.inningses().getFirst().getRuns(),
                 allotment.firstResources(), allotment.secondResources(),
                 Math.max(0, allotment.second() - latest.getOvers().size()), latest.getWickets()));
     }

@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.model;
 
+import org.merrihurst.career.model.Category;
 import org.merrihurst.subtletungsten.model.scorekeeping.InningsStatus;
 import com.google.common.collect.ImmutableList;
 import org.junit.jupiter.api.Test;
@@ -76,6 +77,30 @@ class MatchRainTest {
         Match match = match(rain(20, 8), first(160, 20));
 
         assertEquals(12, match.maxOversForNextInnings());
+    }
+
+    @Test
+    void aWomensMatchIsRevisedByTheWomensRule() {
+        // Eight overs are lost to the chase, so its target is what twelve overs are worth of the first innings
+        Match mens = match(rain(20, 8), first(160, 20));
+        Match womens = mens.withCategory(Category.WOMEN);
+        RainRule rule = RainRule.of(T20, Category.WOMEN);
+
+        assertEquals(rule.target(160, 1, rule.resources(12, 0)), womens.target());
+        assertNotEquals(mens.target(), womens.target());
+    }
+
+    @Test
+    void aWomensChaseIsSetTheWomensTargetAndPar() {
+        Innings chasing = chase(40, 5).inProgress().build();
+        Match womens = match(rain(25, 6), first(160, 20), chasing).withCategory(Category.WOMEN);
+        RainRule rule = RainRule.of(T20, Category.WOMEN);
+        double left = 1 - rule.resourcesLost(15, 9, 0);
+
+        womens.applyRain();
+
+        assertEquals(rule.target(160, 1, left), chasing.getRunsToWin());
+        assertEquals(rule.parScore(160, 1, left, 9, 0), womens.parScore().orElseThrow());
     }
 
     @Test
