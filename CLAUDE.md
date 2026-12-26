@@ -228,7 +228,11 @@ ball calculator profiles.
   which rebuilds each `Innings` from the balls it prints), and the app decides its balls with it when
   `subtletungsten.native-library` is the path of its library (`engine.ball.NativeBallCalculator`, which passes a
   `Delivery` across as a row of numbers that `ffi.rs` reads in the same order, so a new component of `Delivery` the
-  calculator uses is added to both). With that library the app's win chances are the port's too
+  calculator uses is added to both). With that library a career's other fixtures are played whole in the port too
+  (`league.cricket.NativeFixtureSimulator`, `ffi/fixtures.rs`, `full/fixture.rs`), equal to `FixtureSimulator`'s in
+  every field of every ball: so a change to how a fixture plays, or a new thing in a `FixtureSetup`, is made in
+  `src/full` as well, or `NativeFixtureSimulatorTest` fails where the library is built, and `fixtures_*.txt` are written again
+  with `NativeFixtures`. With that library the app's win chances are the port's too
   (`engine.chance.NativeWinSimulator`, `playout.rs`), which agree with the Java's only on average: after a change to how
   the engine scores, measure them with `NativeWinChanceComparison` and set `playout::tuning` again. Otherwise it plays each seed ball for ball as the Java does, with copies of Java's
   generators and its sums in the Java's order, so a change to how a neutral innings is played or drawn fails

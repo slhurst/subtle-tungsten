@@ -13,7 +13,7 @@ use super::types::*;
 use crate::model::{Sky, Style};
 
 /// `MatchFitness`, by player id, with 0 for anyone it doesn't list.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct MatchFitness {
     pub carried: Vec<f64>,
     pub over_risk: Vec<f64>,
