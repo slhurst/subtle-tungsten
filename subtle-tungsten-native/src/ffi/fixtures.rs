@@ -529,16 +529,15 @@ mod tests {
         let mut fields = golden();
         fields.push(0.0);
         for length in (0..fields.len() - 1).step_by(7).chain([fields.len() - 2, fields.len()]) {
-            assert!(unsafe { st_fixture_new(fields.as_ptr(), length as i64) }.is_null(), "{length} fields");
+            assert!(unsafe { st_fixture_new(fields.as_ptr(), length) }.is_null(), "{length} fields");
         }
         assert!(unsafe { st_fixture_new(ptr::null(), 5) }.is_null());
-        assert!(unsafe { st_fixture_new(fields.as_ptr(), -1) }.is_null());
     }
 
     #[test]
     fn a_fixture_is_played_again_and_freed() {
         let fields = golden();
-        let fixture = unsafe { st_fixture_new(fields.as_ptr(), fields.len() as i64) };
+        let fixture = unsafe { st_fixture_new(fields.as_ptr(), fields.len()) };
         assert!(!fixture.is_null());
         let mut row = ptr::null();
         assert!(unsafe { st_fixture_play(fixture, &mut row) } > 0);
