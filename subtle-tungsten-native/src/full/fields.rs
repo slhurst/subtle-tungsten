@@ -1,8 +1,13 @@
 //! `Field`, `FieldPreset`, `FieldRestrictions`, `FieldChooser`, `FieldReader` and `UnorthodoxThreat`, with `Zone`,
 //! `Position` and `FieldSetting`'s rules.
 
+use super::bowling::{Packed, TargetChooser, WideLines};
+use super::delivery::{carry_m, GroundEffect};
+use super::scorebook::Innings;
 use super::types::*;
-use crate::model::Style;
+use super::workload::MatchStage;
+use crate::ball::NEW_BALL_OVERS;
+use crate::model::{Batting, Hand, Style};
 use std::sync::LazyLock;
 
 /// `Depth`.
@@ -460,4 +465,357 @@ pub enum FieldReading {
     Duck,
     IntoTheOffSide,
     IntoTheLegSide,
+}
+
+/// `FieldChooser.SET_IN_MULTI_DAY` and `SET_IN_LIMITED_OVERS`: the balls after which a batter is set.
+fn is_set(match_type: &MatchType, balls_faced: i32) -> bool {
+    balls_faced >= if match_type.is_multi_day() { 60 } else { 20 }
+}
+
+/// `FieldChooser.choose`: the field the computer's captain sets for the next ball of `current`.
+pub fn choose_field(
+    cast: &Cast,
+    innings: &Innings,
+    current: &PartOver,
+    stage: &MatchStage,
+    ball_age: i32,
+) -> FieldSetting {
+    set_field(cast, preference(cast, innings, current, stage, ball_age), innings, current, stage, true)
+}
+
+/// `FieldChooser.standard`.
+pub fn standard_field(cast: &Cast, innings: &Innings, current: &PartOver, stage: &MatchStage) -> FieldSetting {
+    set_field(cast, FieldPreset::Standard, innings, current, stage, false)
+}
+
+/// `FieldChooser.set`.
+fn set_field(
+    cast: &Cast,
+    preferred: FieldPreset,
+    innings: &Innings,
+    current: &PartOver,
+    stage: &MatchStage,
+    guarding: bool,
+) -> FieldSetting {
+    let phase = innings.phase();
+    let match_type = &innings.match_type;
+    let style = cast[current.bowler].style();
+    let preset = if preferred.suits(match_type, phase, style) { preferred } else { FieldPreset::Standard };
+    // Overs alternate ends, and balls are hit from the end they're bowled towards
+    let towards = End::of(innings.overs.len()).opposite();
+    // A side saving the single has everybody where they're wanted already
+    let threat = if guarding && preferred != FieldPreset::SaveTheSingle {
+        threat(cast, innings, current)
+    } else {
+        None
+    };
+    let mut field = preset.field(phase, style).thinned_to(innings.bowling_team.fielders());
+    if let Some(threat) = &threat {
+        field = threat.guard(field, match_type, phase);
+    }
+    let striker = current.striker.expect("a field is set for a batter on strike");
+    let field = towards_the_short_side(
+        field,
+        stage.boundary,
+        towards,
+        &stage.weather.wind,
+        cast[striker].ratings.batting.hand,
+        match_type,
+        phase,
+        threat.map(|threat| threat.zone),
+    );
+    FieldSetting::new(field, Some(preset))
+}
+
+/// `FieldChooser.threat`: what the batters at the crease have been playing unorthodox shots at, the striker first.
+fn threat(cast: &Cast, innings: &Innings, current: &PartOver) -> Option<UnorthodoxThreat> {
+    if innings.match_type.is_multi_day() {
+        return None;
+    }
+    let spin = cast[current.bowler].style().is_spin();
+    let batters = [current.striker, current.non_striker];
+    batters.into_iter().flatten().find_map(|batter| UnorthodoxThreat::of(innings, current, batter, spin))
+}
+
+/// `FieldChooser.towardsTheShortSide`: the field with one of its fielders in the deep moved over to protect the shorter
+/// side, where that's worth it.
+#[allow(clippy::too_many_arguments)]
+fn towards_the_short_side(
+    field: Field,
+    boundary: &Boundary,
+    towards: End,
+    wind: &Wind,
+    hand: Hand,
+    match_type: &MatchType,
+    phase: Phase,
+    guarded: Option<Zone>,
+) -> Field {
+    if wind.calm() && boundary.circular() {
+        return field;
+    }
+    let ground = GroundEffect::new(*boundary).bowled_towards(towards);
+    let distance_m = |position: Position| {
+        let angle = position.angle() as f64;
+        boundary.distance_towards(ground.bearing(angle, hand)) - carry_m(wind, &ground, angle, hand)
+    };
+    let mut best = None;
+    let mut most = if wind.calm() { 2.0 } else { 4.0 };
+    for &deep in &field.positions {
+        if deep.depth() != Depth::Deep || Some(deep.zone()) == guarded {
+            continue;
+        }
+        let mirror = mirror(deep);
+        if field.count_in(mirror.zone(), Depth::Deep) > 0 {
+            continue;
+        }
+        let gain = distance_m(deep) - distance_m(mirror);
+        if gain > most {
+            let moved = field.moved(deep, mirror);
+            if is_legal(&moved, match_type, phase, false) {
+                best = Some(moved);
+                most = gain;
+            }
+        }
+    }
+    best.unwrap_or(field)
+}
+
+/// `FieldChooser.mirror`: the place in the deep on the other side nearest to where a deep one would be in a mirror.
+fn mirror(deep: Position) -> Position {
+    match deep {
+        Position::LongLeg => Position::DeepThirdMan,
+        Position::DeepThirdMan => Position::LongLeg,
+        Position::DeepPoint => Position::DeepSquareLeg,
+        Position::DeepCover => Position::DeepMidwicket,
+        Position::LongOff => Position::LongOn,
+        Position::LongOn | Position::CowCorner => Position::LongOff,
+        Position::DeepMidwicket => Position::DeepCover,
+        Position::DeepSquareLeg => Position::DeepPoint,
+        _ => unreachable!("only the deep has a mirror"),
+    }
+}
+
+/// `FieldChooser.preference`.
+fn preference(
+    cast: &Cast,
+    innings: &Innings,
+    current: &PartOver,
+    stage: &MatchStage,
+    ball_age: i32,
+) -> FieldPreset {
+    let match_type = &innings.match_type;
+    let multi_day = match_type.is_multi_day();
+    let bowling = &cast[current.bowler].ratings.bowling;
+    let spin = bowling.style.is_spin();
+    let striker = current.striker.expect("a field is set for a batter on strike");
+    let batting = &cast[striker].ratings.batting;
+    let aggression = innings.get_aggression(striker);
+    let (attack, defend) = if spin {
+        (FieldPreset::SpinAttacking, FieldPreset::SpinDefensive)
+    } else {
+        (FieldPreset::Attacking, FieldPreset::Defensive)
+    };
+    // Wide, because an innings outside a match may have no limit on its overs
+    let overs_left = innings.get_max_overs() as i64 - innings.overs.len() as i64;
+    let needed = innings.runs_to_win.map(|to_win| {
+        let so_far: i32 = current.balls.iter().map(|ball| ball.runs).sum();
+        to_win - (innings.get_runs_in_finished_overs() + so_far)
+    });
+    if let Some(needed) = needed {
+        let balls_left = match_type.balls_per_over as i64 * overs_left - current.legal_balls() as i64;
+        if needed <= 2 || (!multi_day && balls_left <= 6 && needed as i64 <= balls_left) {
+            return FieldPreset::SaveTheSingle;
+        }
+    }
+    // A side blocking with no more than a day's overs left is batting out a draw, and only wickets can win it now
+    if multi_day && overs_left <= match_type.overs_per_day as i64 && aggression == Aggression::Defend {
+        return attack;
+    }
+    if let Some(needed) = needed {
+        if multi_day && needed >= 150 && stage.progress >= 0.8 && aggression != Aggression::Attack {
+            return attack;
+        }
+        if multi_day && needed <= 50 {
+            return defend;
+        }
+    }
+    let faced = innings.balls_faced(striker, Some(current));
+    let set = is_set(match_type, faced);
+    match innings.phase() {
+        Phase::DeathOvers => return FieldPreset::Death,
+        // The standard field has the more catchers, so it stays until the batter looks like hurting
+        Phase::Powerplay if set || aggression == Aggression::Attack => return FieldPreset::Powerplay,
+        Phase::Powerplay => return FieldPreset::Standard,
+        _ => {}
+    }
+    if faced < 12 {
+        // A T20 side can't afford the runs a ring of catchers gives away once the powerplay is over
+        return if match_type.tempo == Tempo::Twenty20 { FieldPreset::Standard } else { attack };
+    }
+    if multi_day
+        && !spin
+        && (ball_age < NEW_BALL_OVERS
+            || ((stage.first_session || stage.weather.light.under_lights()) && ball_age < 30))
+    {
+        return FieldPreset::Attacking;
+    }
+    if !spin
+        && bowling.speed_as_mens(stage.category) >= TargetChooser::SHORT_BALL_MPH
+        && batting.overall - batting.short_ball >= 10
+    {
+        return FieldPreset::ShortBallTrap;
+    }
+    let landing = End::of(innings.overs.len()).opposite();
+    let wide_lines = WideLines::of(&stage.match_type);
+    let rough_to_aim_at = |rough: &Rough| {
+        rough.end == landing && TargetChooser::worth_aiming_at(rough, batting.hand, &wide_lines)
+    };
+    if spin && !set && stage.footmarks.patches.iter().any(rough_to_aim_at) {
+        return FieldPreset::SpinAttacking;
+    }
+    if set {
+        defend
+    } else {
+        FieldPreset::Standard
+    }
+}
+
+/// `UnorthodoxThreat`: the zone a batter has been finding with ramps, reverse sweeps and switch hits.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct UnorthodoxThreat {
+    zone: Zone,
+    boundaries: i32,
+}
+
+impl UnorthodoxThreat {
+    /// `UnorthodoxThreat.of`, of the last eight overs and the one being bowled.
+    fn of(innings: &Innings, current: &PartOver, batter: PlayerId, spin: bool) -> Option<UnorthodoxThreat> {
+        let mut played = [0; 10];
+        let mut boundaries = [0; 10];
+        let overs = &innings.overs[innings.overs.len().saturating_sub(8)..];
+        for ball in overs.iter().flat_map(|over| &over.balls).chain(&current.balls) {
+            let Some(shot) = ball.shot else {
+                continue;
+            };
+            // Behind the keeper's shoulders is in no zone, and is an edge rather than the shot
+            if shot.kind == ShotKind::Orthodox
+                || shot.reach == 0
+                || shot.angle.abs() > 164
+                || (shot.kind == ShotKind::Ramp) == spin
+                || ball.batter != batter
+            {
+                continue;
+            }
+            let zone = Zone::at(shot.angle).expect("only behind the keeper is in no zone") as usize;
+            played[zone] += 1;
+            boundaries[zone] += (ball.batter_runs() >= 4) as i32;
+        }
+        let weight = |zone: usize| played[zone] + 2 * boundaries[zone];
+        let mut most: Option<usize> = None;
+        for zone in 0..10 {
+            if (played[zone] >= 2 || boundaries[zone] > 0) && most.is_none_or(|most| weight(zone) > weight(most)) {
+                most = Some(zone);
+            }
+        }
+        most.map(|zone| UnorthodoxThreat { zone: Zone::ALL[zone], boundaries: boundaries[zone] })
+    }
+
+    /// `UnorthodoxThreat.guard`.
+    fn guard(&self, field: Field, match_type: &MatchType, phase: Phase) -> Field {
+        const SPARED: [Position; 10] = [
+            Position::ThirdSlip,
+            Position::SecondSlip,
+            Position::Gully,
+            Position::FirstSlip,
+            Position::ExtraCover,
+            Position::SquareLeg,
+            Position::Midwicket,
+            Position::MidOff,
+            Position::Cover,
+            Position::MidOn,
+        ];
+        const BROUGHT_UP: [(Position, Position); 5] = [
+            (Position::LongOff, Position::MidOff),
+            (Position::LongOn, Position::MidOn),
+            (Position::DeepCover, Position::Cover),
+            (Position::DeepPoint, Position::Point),
+            (Position::DeepSquareLeg, Position::SquareLeg),
+        ];
+        let (ring, deep) = match self.zone {
+            Zone::FineLeg => (Position::ShortFineLeg, Position::LongLeg),
+            Zone::ThirdMan => (Position::ShortThirdMan, Position::DeepThirdMan),
+            Zone::Point => (Position::Point, Position::DeepPoint),
+            Zone::Cover => (Position::Cover, Position::DeepCover),
+            _ => return field,
+        };
+        if field.count_in(self.zone, Depth::Deep) > 0 {
+            return field;
+        }
+        let legal = |field: &Field| is_legal(field, match_type, phase, false);
+        if field.count_in(self.zone, Depth::Ring) == 0 {
+            let spared = SPARED.into_iter().filter(|&spared| field.has(spared));
+            let moved = spared.map(|spared| field.moved(spared, ring)).find(legal);
+            return moved.unwrap_or(field);
+        }
+        if self.boundaries == 0 || !field.has(ring) {
+            return field;
+        }
+        let back = field.moved(ring, deep);
+        if legal(&back) {
+            return back;
+        }
+        let moved = BROUGHT_UP
+            .into_iter()
+            .filter(|&(from, to)| back.has(from) && !back.has(to) && from != deep)
+            .map(|(from, to)| back.moved(from, to))
+            .find(legal);
+        moved.unwrap_or(field)
+    }
+}
+
+/// `FieldReader.read`: what a batter makes of the field that's set, against the standard one.
+pub fn read_field(
+    field: &Field,
+    standard: &Field,
+    match_type: &MatchType,
+    instruction: Aggression,
+    balls_faced: i32,
+    batting: &Batting,
+    bowler_mph: i32,
+) -> FieldReading {
+    if bowler_mph >= TargetChooser::SHORT_BALL_MPH
+        && TargetChooser::is_set_for_the_short_ball(field)
+        && !TargetChooser::is_set_for_the_short_ball(standard)
+    {
+        return match instruction {
+            Aggression::Attack => FieldReading::Hook,
+            Aggression::Neutral if batting.short_ball >= batting.overall => FieldReading::Hook,
+            _ => FieldReading::Duck,
+        };
+    }
+    let more = |depth| field.count_at(depth) as i32 - standard.count_at(depth) as i32;
+    let (catchers, outfield) = (more(Depth::Close), more(Depth::Deep));
+    let attacking = instruction == Aggression::Attack;
+    let going_for_it = attacking || (is_set(match_type, balls_faced) && instruction != Aggression::Defend);
+    if catchers >= 2 {
+        return if going_for_it { FieldReading::TakeOn } else { FieldReading::SoftHands };
+    }
+    if outfield >= 2 {
+        return if attacking { FieldReading::None } else { FieldReading::WorkSingles };
+    }
+    let packed = TargetChooser::packed_side(field);
+    if packed != Packed::Neither && TargetChooser::packed_side(standard) != packed {
+        return if instruction == Aggression::Defend {
+            FieldReading::None
+        } else if packed == Packed::Off {
+            FieldReading::IntoTheLegSide
+        } else {
+            FieldReading::IntoTheOffSide
+        };
+    }
+    if outfield < 0 && catchers <= 0 && going_for_it {
+        FieldReading::TakeOn
+    } else {
+        FieldReading::None
+    }
 }
