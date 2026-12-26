@@ -36,7 +36,7 @@
         <jacoco.version>0.8.16</jacoco.version>
         <java.version>25</java.version>
         <guava.version>33.8.0-jre</guava.version>
-        <pitest.version>1.31.0</pitest.version>
+        <pitest.version>1.31.1</pitest.version>
         <pitest-junit5-plugin.version>1.2.3</pitest-junit5-plugin.version>
         <!-- Mutation testing, run only under -Pmutation (docs/mutation-testing.md). Each module names its own. -->
         <mutation.classes/>
