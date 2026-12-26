@@ -392,11 +392,17 @@ pub enum RareCall {
 
 impl RareCall {
     pub fn to_batting_side(self) -> i32 {
-        matches!(self, RareCall::HelmetStruck | RareCall::FielderOnPitch) as i32 * 5
+        match self {
+            RareCall::HelmetStruck | RareCall::FielderOnPitch => 5,
+            _ => 0,
+        }
     }
 
     pub fn to_fielding_side(self) -> i32 {
-        matches!(self, RareCall::DeliberateShortRun | RareCall::BatterOnPitch) as i32 * 5
+        match self {
+            RareCall::DeliberateShortRun | RareCall::BatterOnPitch => 5,
+            _ => 0,
+        }
     }
 }
 
@@ -446,7 +452,17 @@ pub struct Field {
 
 /// `FieldPreset`, in the Java's order. What each places is in `fields`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct FieldPreset(pub u8);
+pub enum FieldPreset {
+    Attacking,
+    Standard,
+    Defensive,
+    ShortBallTrap,
+    SpinAttacking,
+    SpinDefensive,
+    Powerplay,
+    Death,
+    SaveTheSingle,
+}
 
 /// `FieldSetting`.
 #[derive(Clone, Debug, PartialEq, Eq)]

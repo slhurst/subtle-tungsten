@@ -24,6 +24,8 @@ their decisions and take no noticeable time.
 - **No panics across the C interface.** A setup the crate can't play is refused, and the Java engine plays it.
 - **Goldens.** Each module is tested against numbers written by a Java harness in the main module's test tree. A
   harness is a program and not a test, so CI doesn't need the crate.
+- **Enums cross the interface by ordinal.** The Java caller's test checks that every enum it sends or reads has as many
+  values, in the same order, as the crate's.
 - **Nothing the Java does changes.** `FixtureBenchmark`'s checksums stay as they are.
 
 ## Parts
