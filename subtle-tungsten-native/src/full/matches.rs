@@ -483,7 +483,7 @@ impl Match {
     /// The runs the side batting second in a limited-overs match needs to win, as the rain so far leaves it.
     pub fn target(&self) -> i32 {
         let allotment = RainAllotment::of(self);
-        RainRule::of(&self.match_type, Category::Men).target(
+        RainRule::of(&self.match_type, self.category).target(
             self.inningses[0].get_runs(),
             allotment.first_resources,
             allotment.second_resources,
@@ -500,7 +500,7 @@ impl Match {
             return None;
         }
         let allotment = RainAllotment::of(self);
-        Some(RainRule::of(&self.match_type, Category::Men).par_score(
+        Some(RainRule::of(&self.match_type, self.category).par_score(
             self.inningses[0].get_runs(),
             allotment.first_resources,
             allotment.second_resources,
@@ -830,8 +830,7 @@ impl RainAllotment {
         if game.weather.stoppages.is_empty() {
             return allotment;
         }
-        // The men's rule for everyone, as the Java asks for it without the match's category
-        let rule = RainRule::of(&game.match_type, Category::Men);
+        let rule = RainRule::of(&game.match_type, game.category);
         let bowled = game.overs_bowled();
         let opening = game.inningses.first();
         let opening_overs = opening.map_or(0, |innings| innings.overs.len() as i32);

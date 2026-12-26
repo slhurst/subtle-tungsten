@@ -23,7 +23,7 @@ their decisions and take no noticeable time.
   followed or shown not to matter.
 - **No panics across the C interface.** A setup the crate can't play is refused, and the Java engine plays it.
 - **Goldens.** Each module is tested against numbers written by a Java harness in the main module's test tree. A
-  harness is a program and not a test, so CI doesn't need the crate.
+  harness is a program and not a test, so the Java build doesn't need the crate.
 - **Enums cross the interface by ordinal.** The Java caller's test checks that every enum it sends or reads has as many
   values, in the same order, as the crate's.
 - **Nothing the Java does changes.** `FixtureBenchmark`'s checksums stay as they are.
@@ -51,6 +51,9 @@ A change to how the Java plays fails `NativePortGoldensTest`, in CI too. Change 
 write the goldens again with the harness the failure names, and run `cargo test --release` and `NativeFixtureSimulatorTest` with
 the library built. A new component of a `FixtureSetup`, a `Match`, an `Innings` or a ball has to cross too: it's added to
 `NativeFixtureSimulator` and `ffi/fixtures.rs`, and to `NativePosition` and `ffi/positions.rs`, in the same order in each.
+
+CI's "Rust engine" workflow (`.github/workflows/native.yml`) builds, tests and lints the crate, then runs the Java tests that load
+its library, which the Java build skips. It finds them by name, so such a test's class starts with `Native`.
 
 ## How fast it is
 
