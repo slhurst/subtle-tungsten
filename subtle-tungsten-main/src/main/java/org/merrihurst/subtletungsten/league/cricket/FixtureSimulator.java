@@ -51,6 +51,9 @@ import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
 import org.merrihurst.subtletungsten.model.scorekeeping.InningsStatus;
 import org.merrihurst.subtletungsten.model.scorekeeping.Over;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
@@ -59,6 +62,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.SplittableRandom;
 import java.util.stream.Collectors;
@@ -90,10 +94,26 @@ public class FixtureSimulator implements FixturePlayer {
      */
     public static final String SETTLED_AFTERWARDS = "Match ";
 
-    private final RainForecast rainForecast;
+    private static final Logger LOG = LoggerFactory.getLogger(FixtureSimulator.class);
 
-    public FixtureSimulator(RainForecast rainForecast) {
+    private final RainForecast rainForecast;
+    private final Optional<NativeFixtureSimulator> nativePort;
+
+    /**
+     * @param nativePort the Rust port of the engine, where the app is given it, which plays the matches this would, ball
+     *                   for ball. What it can't play is played here
+     */
+    @Autowired
+    public FixtureSimulator(RainForecast rainForecast, Optional<NativeFixtureSimulator> nativePort) {
         this.rainForecast = rainForecast;
+        this.nativePort = nativePort;
+    }
+
+    /**
+     * Plays every match in this engine.
+     */
+    public FixtureSimulator(RainForecast rainForecast) {
+        this(rainForecast, Optional.empty());
     }
 
     /**
@@ -116,7 +136,8 @@ public class FixtureSimulator implements FixturePlayer {
      * The generators after the match's own draws of form, which every fixture splits in the same order whether it's
      * simulated or played by the user, so that both find the same weather, pitch and coin.
      */
-    private record Splits(SplittableRandom toss, SplittableRandom weather, SplittableRandom ground) {
+    record Splits(SplittableRandom toss, SplittableRandom weather, SplittableRandom ground, SplittableRandom injury,
+                  SplittableRandom tie) {
         static Splits of(int seed) {
             SplittableRandom formRandom = new SplittableRandom(seed);
             // The form of the two XIs, one draw a player
@@ -127,7 +148,8 @@ public class FixtureSimulator implements FixturePlayer {
             for (int i = 0; i < 5; i++) {
                 Objects.requireNonNull(formRandom.split());
             }
-            return new Splits(formRandom.split(), formRandom.split(), formRandom.split());
+            return new Splits(formRandom.split(), formRandom.split(), formRandom.split(), formRandom.split(),
+                    formRandom.split());
         }
     }
 
@@ -231,27 +253,65 @@ public class FixtureSimulator implements FixturePlayer {
     }
 
     public Simulation simulate(FixtureSetup setup) {
-        Game game = new Game(setup);
+        if (nativePort.isPresent()) {
+            try (NativeFixtureSimulator.Game game = nativePort.get().start(setup)) {
+                return simulate(setup, game);
+            } catch (RuntimeException e) {
+                LOG.warn("The native engine couldn't play fixture {}, so the Java one will", setup.fixture().id(), e);
+            }
+        }
+        return simulate(setup, new Game(setup));
+    }
+
+    /**
+     * A fixture an engine is playing.
+     */
+    interface Playing {
+        /**
+         * @return the sides with the form the match drew
+         */
+        Team home();
+
+        Team away();
+
+        /**
+         * @return the match, which is complete. Asked again, it's the cup tie's reserve day, drawn from the same
+         * generators as they were left
+         */
+        Match play();
+
+        /**
+         * @return everyone hurt so far, on either day
+         */
+        Set<Player> unfit();
+
+        /**
+         * @return the generator the cup's tie-break draws from, which no match does
+         */
+        SplittableRandom tieRandom();
+    }
+
+    static Simulation simulate(FixtureSetup setup, Playing game) {
         Match match = game.play();
         int daysPlayed = Scoring.daysPlayed(match);
-        Verdict verdict = Verdict.of(match, game.home);
+        Verdict verdict = Verdict.of(match, game.home());
         // A cup tie washed out is played again on the reserve day
         if (setup.fixture().isCup() && isWashedOut(verdict.outcome())) {
             match = game.play();
             daysPlayed += Scoring.daysPlayed(match);
-            verdict = Verdict.of(match, game.home);
+            verdict = Verdict.of(match, game.home());
         }
         if (setup.fixture().isCup()) {
             boolean playable = !isWashedOut(verdict.outcome())
-                    || game.tieRandom.nextDouble() < SUPER_OVER_AFTER_A_WASHOUT;
-            verdict = settleCupTie(setup, match, game.home, game.away, verdict, playable,
-                    new TieBreaker(game.tieRandom, game.unfit, match.weatherAfterPlay()));
+                    || game.tieRandom().nextDouble() < SUPER_OVER_AFTER_A_WASHOUT;
+            verdict = settleCupTie(setup, match, game.home(), game.away(), verdict, playable,
+                    new TieBreaker(game.tieRandom(), game.unfit(), match.weatherAfterPlay()));
         }
         Set<Integer> injured = Stream.concat(setup.home().xi().stream(), setup.away().xi().stream())
-                .filter(p -> game.unfit.contains(Cricketer.player(p)))
+                .filter(p -> game.unfit().contains(Cricketer.player(p)))
                 .map(LeaguePlayer::id)
                 .collect(Collectors.toSet());
-        return new Simulation(match, new PlayedFixture(result(setup, match, game.home, game.away, verdict, daysPlayed),
+        return new Simulation(match, new PlayedFixture(result(setup, match, game.home(), game.away(), verdict, daysPlayed),
                 injured));
     }
 
@@ -461,9 +521,21 @@ public class FixtureSimulator implements FixturePlayer {
     }
 
     /**
+     * @return the fixture's match before its toss
+     */
+    static Match matchOf(FixtureSetup setup, Team home, Team away, MatchWeather weather, PitchSurface surface) {
+        // Whose game it is follows from whose sides play it
+        return new Match(setup.fixture().id(), ImmutableList.of(), home, away, setup.matchType(), null, weather, surface)
+                .withGround(setup.ground())
+                .withReserves(reservesOf(setup))
+                .withDayNight(setup.dayNight())
+                .withCategory(ClubIds.categoryOf(setup.fixture().entrants().getFirst()));
+    }
+
+    /**
      * One fixture's generators and the players' state, which carry on into a cup tie's reserve day.
      */
-    private final class Game {
+    private final class Game implements Playing {
         private final FixtureSetup setup;
         private final MatchType type;
         private final Team home;
@@ -552,20 +624,33 @@ public class FixtureSimulator implements FixturePlayer {
                     .forEach(player -> leaguePlayers.putIfAbsent(Cricketer.player(player), player));
         }
 
-        /**
-         * @return the match, which is complete
-         */
-        private Match play() {
+        @Override
+        public Team home() {
+            return home;
+        }
+
+        @Override
+        public Team away() {
+            return away;
+        }
+
+        @Override
+        public Set<Player> unfit() {
+            return unfit;
+        }
+
+        @Override
+        public SplittableRandom tieRandom() {
+            return tieRandom;
+        }
+
+        @Override
+        public Match play() {
             boolean weatherCounts = setup.influences().weather();
             // The wind comes from the seed alone, so that it moves nothing drawn from the generators above
             MatchWeather weather = weatherCounts ? draw(type, setup.groundkeeping(), setup.time(), weatherRandom)
                     .withWinds(WindForecast.forAttempt(type, setup.seed(), attempt++)) : MatchWeather.NEUTRAL;
-            // Whose game it is follows from whose sides play it
-            Match match = new Match(setup.fixture().id(), ImmutableList.of(), home, away, type, null, weather, surface)
-                    .withGround(setup.ground())
-                    .withReserves(reservesOf(setup))
-                    .withDayNight(setup.dayNight())
-                    .withCategory(ClubIds.categoryOf(setup.fixture().entrants().getFirst()));
+            Match match = matchOf(setup, home, away, weather, surface);
             Team battingFirst = home;
             if (setup.influences().toss()) {
                 Toss.Coin landed = tossRandom.nextBoolean() ? Toss.Coin.HEADS : Toss.Coin.TAILS;

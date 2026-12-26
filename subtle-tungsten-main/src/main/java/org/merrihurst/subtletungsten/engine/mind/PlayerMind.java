@@ -296,7 +296,14 @@ public final class PlayerMind {
     public double bowlingRatingLost() {
         // Left alone in an ordinary match, so that it's decided exactly as before nerves counted
         return nerves == 0 ? fatigue - groundEdge
-                : fatigue - groundEdge + nerves * NERVOUS_BOWLING * BowlerCraft.calm(player.bowlingAttributes());
+                : fatigue - groundEdge + nervousBowling(player, nerves);
+    }
+
+    /**
+     * @return the bowling rating points a player loses to nerves that weigh on them that much
+     */
+    public static double nervousBowling(Player player, double nerves) {
+        return nerves * NERVOUS_BOWLING * BowlerCraft.calm(player.bowlingAttributes());
     }
 
     /**

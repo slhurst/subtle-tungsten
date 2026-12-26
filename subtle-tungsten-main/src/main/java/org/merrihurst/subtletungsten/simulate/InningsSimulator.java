@@ -47,8 +47,10 @@ import org.merrihurst.subtletungsten.model.scorekeeping.Over;
 import org.merrihurst.subtletungsten.model.scorekeeping.Scorecard;
 import org.merrihurst.subtletungsten.repository.TeamRepository;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
+import java.nio.file.Path;
 import java.util.*;
 import java.util.concurrent.*;
 import java.util.function.Function;
@@ -71,17 +73,32 @@ public class InningsSimulator {
     static final int LONGEST_BOUNDARY_M = 76;
 
     private final TeamRepository teamRepository;
+    /** Plays the neutral innings instead of this engine, or {@code null} for this engine to play them. */
+    private final NativeEngine nativeEngine;
 
     /** Whether each innings or match has a wind of its own, rather than a calm. */
     private final boolean windy;
 
-    @Autowired
     public InningsSimulator(TeamRepository teamRepository) {
-        this(teamRepository, false);
+        this(teamRepository, "");
     }
 
-    private InningsSimulator(TeamRepository teamRepository, boolean windy) {
+    /**
+     * @param nativeEngine the path of the Rust port's {@code innings-sim} program, to have it play
+     *                     {@link #massAnalysis}'s innings, which it plays ball for ball as this engine does and far
+     *                     faster; blank for this engine to play them. Innings in detail or in a wind, whole matches and
+     *                     sides the port doesn't know how to play (see {@link NativeEngine#plays}) are always this
+     *                     engine's
+     */
+    @Autowired
+    public InningsSimulator(TeamRepository teamRepository,
+                            @Value("${subtletungsten.native-engine:}") String nativeEngine) {
+        this(teamRepository, nativeEngine.isBlank() ? null : new NativeEngine(Path.of(nativeEngine)), false);
+    }
+
+    private InningsSimulator(TeamRepository teamRepository, NativeEngine nativeEngine, boolean windy) {
         this.teamRepository = teamRepository;
+        this.nativeEngine = nativeEngine;
         this.windy = windy;
     }
 
@@ -90,7 +107,7 @@ public class InningsSimulator {
      * the seed alone (see {@link WindForecast}), so the form, pitch and ground are those a seed has in a calm
      */
     public InningsSimulator inTheWind() {
-        return new InningsSimulator(teamRepository, true);
+        return new InningsSimulator(teamRepository, nativeEngine, true);
     }
 
     private static MatchWeather weather(boolean windy, MatchType matchType, int seed) {
@@ -205,15 +222,28 @@ public class InningsSimulator {
         int seedForMin = 0;
         int minRuns = Integer.MAX_VALUE;
 
-        List<Future<SimulationResult>> futures = new ArrayList<>(bound);
-        try (ExecutorService executorService = Executors.newFixedThreadPool(Runtime.getRuntime().availableProcessors())) {
-            for (int i = 0; i < bound; i++) {
-                futures.add(executorService.submit(new InningsCalculatorTask(i + 1, bowlingTeam, battingTeam, matchType,
-                        pitches, grounds, category, windy)));
+        List<SimulationResult> results = new ArrayList<>(bound);
+        if (pitches == null && !windy && nativeEngine != null && NativeEngine.plays(bowlingTeam)
+                && NativeEngine.plays(battingTeam)) {
+            // The neutral mode's pitch and ground are the same for every seed
+            Boundary boundary = category == Category.WOMEN ? Boundary.REFERENCE.forWomen() : Boundary.REFERENCE;
+            int seed = 1;
+            for (Innings innings : nativeEngine.innings(bound, matchType, bowlingTeam, battingTeam, category)) {
+                results.add(new SimulationResult(seed++, innings, PitchSurface.NEUTRAL, boundary));
+            }
+        } else {
+            List<Future<SimulationResult>> futures = new ArrayList<>(bound);
+            try (ExecutorService executorService = Executors.newFixedThreadPool(Runtime.getRuntime().availableProcessors())) {
+                for (int i = 0; i < bound; i++) {
+                    futures.add(executorService.submit(new InningsCalculatorTask(i + 1, bowlingTeam, battingTeam, matchType,
+                            pitches, grounds, category, windy)));
+                }
+            }
+            for (Future<SimulationResult> future : futures) {
+                results.add(future.get());
             }
         }
-        for (Future<SimulationResult> future : futures) {
-            SimulationResult simulationResult = future.get();
+        for (SimulationResult simulationResult : results) {
             int seed = simulationResult.seed;
             int i = seed - 1;
             Innings innings = simulationResult.innings;
@@ -245,6 +275,26 @@ public class InningsSimulator {
                 category, windy, new AttributeBasedBallCalculator(seedForMin)).innings, battingTeam);
         return new InningsSimulatorResultWrapper(overs, runs, seedForMax, seedForMin,
                 CalibrationReport.of(completed, surfaces, boundaries, category));
+    }
+
+    /**
+     * One innings of {@link #massAnalysis}, by its seed: what the Rust port of the engine
+     * ({@code subtle-tungsten-native}) has to play ball for ball, so its goldens and its benchmark are made with it.
+     */
+    static Innings neutralInnings(Team bowlingTeam, Team battingTeam, int seed, MatchType matchType,
+                                  Category category) {
+        return calculateParticularSeed(bowlingTeam, battingTeam, seed, matchType, null, null, category, false,
+                new AttributeBasedBallCalculator(seed)).innings;
+    }
+
+    /**
+     * One innings in detail by its seed, as {@link #detailedAnalysis} plays one, decided by the calculator it's given:
+     * for setting another calculator against {@link AttributeBasedBallCalculator} over every kind of ball.
+     */
+    static Innings detailedInnings(Team bowlingTeam, Team battingTeam, int seed, MatchType matchType,
+                                   Category category, BallCalculator ballCalculator) {
+        return calculateParticularSeed(bowlingTeam, battingTeam, seed, matchType, PitchPreparation::draw,
+                InningsSimulator::ground, category, false, ballCalculator).innings;
     }
 
     /**
