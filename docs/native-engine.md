@@ -1,0 +1,44 @@
+# The whole engine in Rust
+
+The plan for porting the match engine to `subtle-tungsten-native`, so that a whole fixture is played by it. The README
+("The engine in Rust") has what the crate already does and how to turn it on.
+
+## Goal
+
+A `FixtureSetup` played by the crate gives the match `FixtureSimulator` gives, ball for ball: the same runs, wickets,
+fielders, trajectories, shots, reviews, injuries, field changes, rollings and result. It's used for a career's other fixtures
+first, and then for the win chances of the positions the approximate playout leaves to the Java.
+
+It stays off unless `subtletungsten.native-library` is set, and the Java engine stays the one the crate is checked against.
+
+Out of scope: the 3D moments, the commentary, the career itself, and the overs of a match the user plays, which stop for
+their decisions and take no noticeable time.
+
+## Rules
+
+- **Follow the Java as it's written.** `src/full` holds one module for each group of Java classes, named at its head.
+  Methods keep their Java names in snake case. Draws and floating-point sums are made in the Java's order.
+- **Java's arithmetic.** `Math.round` is `floor(x + 0.5)` and not Rust's `round`; `(int)` truncates and saturates, as `as i32`
+  does; `floorMod` is `rem_euclid`; `int` sums wrap. `hashCode` and the order of a `HashMap` or `Set.copyOf` must be
+  followed or shown not to matter.
+- **No panics across the C interface.** A setup the crate can't play is refused, and the Java engine plays it.
+- **Goldens.** Each module is tested against numbers written by a Java harness in the main module's test tree. A
+  harness is a program and not a test, so CI doesn't need the crate.
+- **Nothing the Java does changes.** `FixtureBenchmark`'s checksums stay as they are.
+
+## Parts
+
+| Part | Modules | Status |
+|---|---|---|
+| Foundation: shared types | `types` | Done |
+| A. Scorebook and match | `scorebook`, `matches` | To do |
+| B. Weather, pitch, bowling and shots | `climate`, `surface`, `bowling`, `strokes` | To do |
+| C. The ball and the field | `delivery`, `fielding`, `fields`, `over` | To do |
+| D. Minds and captains | `minds`, `captain`, `workload` | To do |
+| E. Fixtures, end to end | `innings`, `fixture`, the C interface and its Java caller | To do, after A to D |
+| F. Win chances of the positions now declined | `playout`, `NativeWinSimulator` | To do, after E |
+| G. Benchmark | | To do, after F |
+
+A to D are written at once, each in its own files. E is where they meet, and its test is the one that counts: whole
+fixtures of every format, men's and women's, by day and by night, with injuries, short sides and captains, equal to the
+Java's in every field of every ball.
