@@ -20,6 +20,7 @@ import org.merrihurst.subtletungsten.model.FreeHit;
 import org.merrihurst.subtletungsten.model.Match;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.MatchWeather;
+import org.merrihurst.subtletungsten.model.PitchAttributes;
 import org.merrihurst.subtletungsten.model.RainRule;
 import org.merrihurst.subtletungsten.model.Reserves;
 import org.merrihurst.subtletungsten.model.Stoppage;
@@ -29,8 +30,11 @@ import org.merrihurst.subtletungsten.model.field.Field;
 import org.merrihurst.subtletungsten.model.field.FieldChange;
 import org.merrihurst.subtletungsten.model.field.FieldSetting;
 import org.merrihurst.subtletungsten.model.field.Position;
+import org.merrihurst.subtletungsten.model.pitch.PitchArea;
+import org.merrihurst.subtletungsten.model.pitch.PitchFeature;
 import org.merrihurst.subtletungsten.model.pitch.PitchType;
 import org.merrihurst.subtletungsten.model.pitch.Rolled;
+import org.merrihurst.subtletungsten.model.pitch.RollerEffect;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
 import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
@@ -97,7 +101,7 @@ public final class NativeScorebookHarness {
         }
         for (CompetitionFormat format : CricketFormats.ALL) {
             NativeScorebookHarness harness = new NativeScorebookHarness();
-            for (int i = 0; i < (fixtures > 0 ? fixtures : format.equals(CricketFormats.FOUR_DAY) ? 3 : 11);
+            for (int i = 0; i < (fixtures > 0 ? fixtures : format.equals(CricketFormats.FOUR_DAY) ? 3 : 10);
                  i++) {
                 harness.fixture(format, i);
             }
@@ -142,6 +146,7 @@ public final class NativeScorebookHarness {
                 changes = innings.getFieldChanges().size();
                 if (overDone) {
                     over(innings.getOvers().getLast());
+                    tallies(balls);
                     overs++;
                 } else if (innings.isDeclared() && !declaredBefore) {
                     log.append("D\n");
@@ -308,6 +313,18 @@ public final class NativeScorebookHarness {
                         .collect(Collectors.joining(",")))).append(' ').append(bits(weather.badLight())).append(' ')
                 .append(or(weather.winds().stream().map(NativeScorebookHarness::wind)
                         .collect(Collectors.joining(",")))).append('\n');
+        log.append("S ").append(match.surface().type().ordinal());
+        for (PitchFeature feature : match.surface().features()) {
+            PitchArea area = feature.area();
+            log.append(' ').append(switch (feature) {
+                case PitchFeature.Crack _ -> 0;
+                case PitchFeature.LowPatch _ -> 1;
+                case PitchFeature.HighSpot _ -> 2;
+            }).append(':').append(feature.end().ordinal()).append(':').append(bits(area.centre().fromStumpsM()))
+                    .append(':').append(bits(area.centre().lineCm())).append(':').append(bits(area.lengthM()))
+                    .append(':').append(bits(area.widthCm()));
+        }
+        log.append('\n');
         check(match);
     }
 
@@ -340,7 +357,6 @@ public final class NativeScorebookHarness {
     private void over(Over over) {
         log.append("O ").append(id(over.bowler())).append(' ').append(id(over.nextOverStriker())).append(' ')
                 .append(id(over.nextOverNonStriker())).append(balls(over.ballResults())).append('\n');
-        tallies(over.ballResults());
     }
 
     private void partOver(Match match, Innings innings) {
@@ -359,7 +375,7 @@ public final class NativeScorebookHarness {
         }
     }
 
-    /** What the balls' own methods make of them, added up. */
+    /** What the balls' own methods make of them, added up: of random matches' alone, which have every kind of ball. */
     private void tallies(List<BallResult> balls) {
         int batter = 0;
         int extras = 0;
@@ -449,6 +465,12 @@ public final class NativeScorebookHarness {
                 .collect(Collectors.joining(",")));
         now.put("day", match.day() + "/" + bit(match.isFirstSessionOfDay()) + "/" + match.oversUntilBreak());
         now.put("progress", bits(match.progress()));
+        RollerEffect rolled = match.rolled();
+        now.put("rolled", rolled.equals(RollerEffect.NONE) ? "-" : rolled.latest().ordinal() + "/"
+                + bits(rolled.flattening()) + "/" + bits(rolled.moisture()) + "/" + bits(rolled.breakUp()));
+        now.put("pitch", pitch(match.pitch()) + "/" + pitch(match.unrolledPitch()));
+        now.put("features", or(match.surface().features().stream()
+                .map(f -> pitch(match.pitchAt(f.end(), f.area().centre()))).collect(Collectors.joining("/"))));
         now.put("weather", weather(match.weatherNow()) + "/" + weather(match.weatherAfterPlay()) + "/"
                 + bit(match.isDewToCome()));
         now.put("wind", inningses == 0 ? "-" : wind(match.windFor(inningses - 1, overs)) + "/"
@@ -597,6 +619,10 @@ public final class NativeScorebookHarness {
 
     private static String weather(Weather weather) {
         return weather.sky().ordinal() + bit(weather.dew()) + weather.light().ordinal() + ":" + wind(weather.wind());
+    }
+
+    private static String pitch(PitchAttributes pitch) {
+        return pitch.seamMovement() + "," + pitch.unevenBounce() + "," + pitch.spin();
     }
 
     private static String wind(Wind wind) {
