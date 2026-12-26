@@ -22,7 +22,6 @@ const WICKETS: [WicketType; 10] = [
     WicketType::ObstructingTheField,
     WicketType::TimedOut,
 ];
-const EXTRAS: [Extra; 4] = [Extra::Wide, Extra::NoBall, Extra::Bye, Extra::LegBye];
 
 /// A ball as the calculator leaves it.
 fn ball(batting: &Team, random: &mut SplittableRandom) -> BallResult {

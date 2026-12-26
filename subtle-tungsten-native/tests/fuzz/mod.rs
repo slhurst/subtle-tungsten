@@ -8,6 +8,7 @@ use subtle_tungsten_native::ball::{BatterState, Farming, KeeperStance, Pressure}
 use subtle_tungsten_native::full::bowling::{SetUp, SetUpKind};
 use subtle_tungsten_native::full::delivery::*;
 use subtle_tungsten_native::full::fields::*;
+use subtle_tungsten_native::full::scorebook::{legal_balls, Innings};
 use subtle_tungsten_native::full::types::*;
 use subtle_tungsten_native::java_random::{JavaRandom, SplittableRandom};
 use subtle_tungsten_native::model::{self, Batting, Bowling, Fielding, Hand, Sky, Style};
@@ -28,6 +29,7 @@ pub const HANDS: [Hand; 2] = [Hand::Left, Hand::Right];
 pub const AGGRESSIONS: [Aggression; 3] = [Aggression::Attack, Aggression::Neutral, Aggression::Defend];
 pub const CATEGORIES: [Category; 2] = [Category::Men, Category::Women];
 pub const ENDS: [End; 2] = [End::A, End::B];
+pub const EXTRAS: [Extra; 4] = [Extra::Wide, Extra::NoBall, Extra::Bye, Extra::LegBye];
 const SKIES: [Sky; 3] = [Sky::Clear, Sky::Cloudy, Sky::Overcast];
 const LIGHTS: [PlayingLight; 4] =
     [PlayingLight::Ordinary, PlayingLight::Afternoon, PlayingLight::Twilight, PlayingLight::Floodlit];
@@ -391,4 +393,85 @@ impl Hash {
         }
         self.int(ball.rare_call.map_or(-1, |call| call as i32));
     }
+}
+
+const RUNS: [i32; 9] = [0, 0, 0, 1, 1, 2, 3, 4, 6];
+
+/// `NativeFuzz.innings`: an innings some way through, with the over being bowled, which it hasn't been told of.
+pub fn innings(
+    cast: &Cast,
+    batting: &Team,
+    bowling: &Team,
+    match_type: MatchType,
+    random: &mut SplittableRandom,
+) -> (Innings, PartOver) {
+    let mut innings = Innings::new(bowling.clone(), batting.clone(), match_type);
+    let overs = random.next_below(match_type.max_overs.min(100));
+    if random.next_boolean() {
+        innings.set_max_overs(overs + 1 + random.next_below(200));
+    }
+    let mut waiting = batting.players[2..].iter().copied();
+    let (mut striker, mut non_striker) = (batting.players[0], batting.players[1]);
+    let mut last = None;
+    for over in 0..=overs {
+        let bowler = loop {
+            let bowler = any(&bowling.players, random);
+            if Some(bowler) != bowling.keeper && Some(bowler) != last {
+                break bowler;
+            }
+        };
+        last = Some(bowler);
+        let per_over = match_type.balls_per_over;
+        let legal = if over < overs { per_over } else { random.next_below(per_over) };
+        let mut balls = Vec::new();
+        while legal_balls(&balls) < legal {
+            let ball = ball(striker, waiting.len() > 0, random).with_non_striker(Some(non_striker));
+            balls.push(ball);
+            if ball.wicket {
+                striker = waiting.next().unwrap();
+            } else if ball.runs_run() % 2 != 0 {
+                std::mem::swap(&mut striker, &mut non_striker);
+            }
+        }
+        if over == overs {
+            return (innings, PartOver { bowler, balls, striker: Some(striker), non_striker: Some(non_striker) });
+        }
+        let over = Over { bowler, balls, next_striker: Some(non_striker), next_non_striker: Some(striker) };
+        innings.add_over(over, cast);
+        std::mem::swap(&mut striker, &mut non_striker);
+    }
+    unreachable!("the last over is always the one being bowled")
+}
+
+fn ball(striker: PlayerId, anybody_waiting: bool, random: &mut SplittableRandom) -> BallResult {
+    let what = random.next_below(20);
+    let mut ball = if what == 0 && anybody_waiting {
+        let kind = any(&[WicketType::Bowled, WicketType::Caught, WicketType::Lbw], random);
+        BallResult::new(0, true, striker, Some(kind), None, None)
+    } else if what == 1 {
+        BallResult::extra(any(&EXTRAS, random), 1, striker)
+    } else {
+        BallResult::new(any(&RUNS, random), false, striker, None, None, None)
+    };
+    if random.next_boolean() {
+        let angle = random.next_below(361) - 180;
+        let reach = random.next_below(80);
+        let aerial = random.next_boolean();
+        ball = ball.with_shot(Some(Shot { angle, reach, aerial, fielder: None, kind: any(&SHOTS, random) }));
+    }
+    if random.next_boolean() {
+        ball = ball.with_trajectory(Some(trajectory(random)));
+    }
+    ball
+}
+
+pub fn footmarks(random: &mut SplittableRandom) -> Footmarks {
+    let count = random.next_below(3);
+    let rough = |_| {
+        let end = any(&ENDS, random);
+        let from_stumps_m = 2.0 + random.next_double() * 4.0;
+        let centre = PitchSpot { from_stumps_m, line_cm: random.next_double() * 100.0 - 50.0 };
+        Rough { end, centre, depth: random.next_double() }
+    };
+    Footmarks { patches: (0..count).map(rough).collect() }
 }

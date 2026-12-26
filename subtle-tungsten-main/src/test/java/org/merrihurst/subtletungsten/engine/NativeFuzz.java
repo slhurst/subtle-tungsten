@@ -1,5 +1,6 @@
 package org.merrihurst.subtletungsten.engine;
 
+import com.google.common.collect.ImmutableList;
 import org.merrihurst.career.model.Category;
 import org.merrihurst.subtletungsten.engine.ball.BallWear;
 import org.merrihurst.subtletungsten.engine.ball.BatterState;
@@ -13,22 +14,27 @@ import org.merrihurst.subtletungsten.engine.ball.Landing;
 import org.merrihurst.subtletungsten.engine.ball.Leadership;
 import org.merrihurst.subtletungsten.engine.ball.Pressure;
 import org.merrihurst.subtletungsten.engine.ball.SetUp;
+import org.merrihurst.subtletungsten.model.BallResult;
+import org.merrihurst.subtletungsten.model.Extra;
 import org.merrihurst.subtletungsten.model.InningsPhase;
 import org.merrihurst.subtletungsten.model.MatchType;
 import org.merrihurst.subtletungsten.model.PitchAttributes;
 import org.merrihurst.subtletungsten.model.PlayingLight;
 import org.merrihurst.subtletungsten.model.Weather;
+import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.Wind;
 import org.merrihurst.subtletungsten.model.field.Field;
 import org.merrihurst.subtletungsten.model.field.FieldPreset;
 import org.merrihurst.subtletungsten.model.field.FieldReading;
 import org.merrihurst.subtletungsten.model.field.Position;
+import org.merrihurst.subtletungsten.model.field.Shot;
 import org.merrihurst.subtletungsten.model.field.ShotKind;
 import org.merrihurst.subtletungsten.model.field.Zone;
 import org.merrihurst.subtletungsten.model.ground.Boundary;
 import org.merrihurst.subtletungsten.model.pitch.Angle;
 import org.merrihurst.subtletungsten.model.pitch.Bounce;
 import org.merrihurst.subtletungsten.model.pitch.End;
+import org.merrihurst.subtletungsten.model.pitch.Footmarks;
 import org.merrihurst.subtletungsten.model.pitch.PitchSpot;
 import org.merrihurst.subtletungsten.model.pitch.Trajectory;
 import org.merrihurst.subtletungsten.model.pitch.Variation;
@@ -42,8 +48,13 @@ import org.merrihurst.subtletungsten.model.players.BowlingStyle;
 import org.merrihurst.subtletungsten.model.players.FieldingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.model.players.Team;
+import org.merrihurst.subtletungsten.model.scorekeeping.Innings;
+import org.merrihurst.subtletungsten.model.scorekeeping.Over;
+import org.merrihurst.subtletungsten.model.scorekeeping.PartOver;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.List;
 import java.util.SplittableRandom;
 
@@ -229,6 +240,85 @@ public final class NativeFuzz {
             delivery = delivery.withShot(any(ShotKind.values(), random));
         }
         return delivery;
+    }
+
+    /** An innings some way through, with the over being bowled, which it hasn't been told of. */
+    public record Situation(Innings innings, PartOver current) {
+    }
+
+    private static final int[] RUNS = {0, 0, 0, 1, 1, 2, 3, 4, 6};
+    private static final WicketType[] WICKETS = {WicketType.BOWLED, WicketType.CAUGHT, WicketType.LBW};
+
+    /** The wickets that would leave nobody to come in are runs instead, so somebody is always on strike. */
+    public static Situation innings(Team batting, Team bowling, MatchType type, SplittableRandom random) {
+        Innings innings = new Innings(bowling, batting, _ -> false, type);
+        int overs = random.nextInt(Math.min(type.maxOvers(), 100));
+        if (random.nextBoolean()) {
+            innings.setMaxOvers(overs + 1 + random.nextInt(200));
+        }
+        Deque<Player> waiting = new ArrayDeque<>(batting.players().subList(2, batting.players().size()));
+        Player striker = batting.players().get(0);
+        Player nonStriker = batting.players().get(1);
+        Player last = null;
+        for (int over = 0; over <= overs; over++) {
+            Player bowler;
+            do {
+                bowler = bowling.players().get(random.nextInt(bowling.players().size()));
+            } while (bowler.equals(bowling.wicketkeeper()) || bowler.equals(last));
+            last = bowler;
+            int legal = over < overs ? type.ballsPerOver() : random.nextInt(type.ballsPerOver());
+            List<BallResult> balls = new ArrayList<>();
+            while (Over.legalBalls(balls) < legal) {
+                BallResult ball = ball(striker, !waiting.isEmpty(), random).withNonStriker(nonStriker);
+                balls.add(ball);
+                if (ball.wicket()) {
+                    striker = waiting.poll();
+                } else if (ball.runsRun() % 2 != 0) {
+                    Player crossed = striker;
+                    striker = nonStriker;
+                    nonStriker = crossed;
+                }
+            }
+            if (over == overs) {
+                return new Situation(innings, new PartOver(bowler, ImmutableList.copyOf(balls), striker, nonStriker));
+            }
+            innings.addOver(new Over(bowler, ImmutableList.copyOf(balls), nonStriker, striker));
+            Player crossed = striker;
+            striker = nonStriker;
+            nonStriker = crossed;
+        }
+        throw new IllegalStateException("The last over is always the one being bowled");
+    }
+
+    private static BallResult ball(Player striker, boolean anybodyWaiting, SplittableRandom random) {
+        int what = random.nextInt(20);
+        BallResult ball;
+        if (what == 0 && anybodyWaiting) {
+            ball = new BallResult(0, true, striker, any(WICKETS, random));
+        } else if (what == 1) {
+            ball = new BallResult(1, false, striker, null, null, any(Extra.values(), random));
+        } else {
+            ball = new BallResult(RUNS[random.nextInt(RUNS.length)], false, striker, null);
+        }
+        if (random.nextBoolean()) {
+            int angle = random.nextInt(361) - 180;
+            int reach = random.nextInt(80);
+            boolean aerial = random.nextBoolean();
+            ball = ball.withShot(new Shot(angle, reach, aerial, null, any(ShotKind.values(), random)));
+        }
+        return random.nextBoolean() ? ball.withTrajectory(trajectory(random)) : ball;
+    }
+
+    public static Footmarks footmarks(SplittableRandom random) {
+        List<Footmarks.Rough> patches = new ArrayList<>();
+        int count = random.nextInt(3);
+        for (int i = 0; i < count; i++) {
+            End end = any(End.values(), random);
+            double fromStumps = 2 + random.nextDouble() * 4;
+            patches.add(new Footmarks.Rough(end, new PitchSpot(fromStumps, random.nextDouble() * 100 - 50),
+                    random.nextDouble()));
+        }
+        return new Footmarks(patches);
     }
 
     /** A running hash of numbers, which the Rust tests work out alike. */

@@ -98,6 +98,10 @@ impl BatterState {
             runs: self.runs + batter_runs,
         }
     }
+
+    pub fn after_break(self) -> BatterState {
+        BatterState { balls_since_break: 0, ..self }
+    }
 }
 
 impl Boundary {
