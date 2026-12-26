@@ -100,6 +100,33 @@ to not break badly.
 - Bigger hit targets for table links and small buttons.
 - Check on a real phone that Bowl next over is within reach on the match screen.
 
+### Suggested from reading the pages
+
+These came from reading the templates and stylesheets, not from playing, so each wants checking by eye first. Roughly
+in order of worth.
+
+- **Mark the sorted column.** The squad, market and stats tables sort by their headings, but only the caption says
+  which order is shown. The heading in use could carry `aria-sort` and a small arrow, still drawn on the server.
+- **Keep the hub's Next card first.** Celebrations and the latest results come before it, so Continue, Play it and
+  Pick your side move down the page from week to week. First in its column, the main button stays put, as the match
+  page's action card does.
+- **Shortcuts in the career.** The match page has single keys (`shortcuts.js`) and no career page has any. One for the
+  hub's main button would make playing through a season quicker.
+- **Table headings that stay in view.** The headings of the squad, market and stats tables scroll away. A
+  `.table-responsive` wrapper scrolls on its own, which stops `position: sticky`, so it would have to go at the widths
+  where the table already fits (1100 px up).
+- **Defer the match page's scripts.** `innings.mustache` loads its scripts in the head, each holding up the page, and
+  starts from `onload`. With `defer`, which keeps their order, the scoreboard the server drew is shown first.
+- **An over's decisions together.** Batting, how each batter plays is set under the batters on the left, and Bowl next
+  over is in the action card on the right. The action card could hold both.
+- **The main menu's matches as a list.** Continue a match is a `select` of ids and names, with details that `home.js`
+  keeps in step. A row for each match, a link with its format and progress, needs no script and no id.
+- **Explanations that need a pointer.** Some things are said only in a `title` (which way a heading sorts, "Ends with
+  the season", a style spelt out), which a keyboard or a touch screen never shows. The squad's key has some; the rest
+  could join it, or fold under `details.st-more`.
+- **A word on the theme toggle.** It goes from system to light to dark behind one icon, so what a press does is a
+  guess. It could have a word beside it, as Main menu has.
+
 ### Smaller things
 
 - The position chart applies a points deduction to every week, as deductions aren't dated.
