@@ -54,6 +54,8 @@ public final class NativeBallCalculator implements BallCalculator {
 
     private final MemorySegment calculator;
     private final MethodHandle calculate;
+    /** Decides the balls the port fails at, so that a fault in it doesn't stop a match. */
+    private final BallCalculator fallback;
 
     /**
      * The app's calculator, which draws differently every time it's started, as the Java one does.
@@ -69,6 +71,7 @@ public final class NativeBallCalculator implements BallCalculator {
      * @param seed    as {@link AttributeBasedBallCalculator#AttributeBasedBallCalculator(long)}'s
      */
     public NativeBallCalculator(Path library, long seed) {
+        this.fallback = new AttributeBasedBallCalculator(seed);
         NativeLibrary port = new NativeLibrary(library);
         try {
             long fields = (long) port.function("st_delivery_fields",
@@ -117,8 +120,16 @@ public final class NativeBallCalculator implements BallCalculator {
             // Until the call is over, so the port's half isn't freed under it
             Reference.reachabilityFence(this);
         }
+        return decided(packed, delivery, fallback);
+    }
+
+    /**
+     * @param packed what the port gave for the ball
+     */
+    static BallResult decided(long packed, Delivery delivery, BallCalculator fallback) {
         if (packed == FAILED) {
-            throw new IllegalStateException("The native calculator couldn't decide the ball: " + delivery);
+            logger.warn("The native calculator couldn't decide a ball, so the Java one will: {}", delivery);
+            return fallback.calculateBall(delivery);
         }
         return result(packed, delivery.batter());
     }
