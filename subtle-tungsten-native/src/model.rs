@@ -21,12 +21,15 @@ pub struct MatchType {
     pub max_inningses_per_team: i32,
     pub days: i32,
     pub overs_per_day: i32,
+    /// The overs an innings needs for a result when rain shortens it.
+    pub fewest_overs: i32,
+    pub follow_on_lead: i32,
 }
 
 /// The overs a Test ball lasts before another may be taken.
 pub const OVERS_PER_TEST_BALL: i32 = 80;
 
-const fn multi_day(name: &'static str, days: i32, overs_per_day: i32) -> MatchType {
+const fn multi_day(name: &'static str, days: i32, overs_per_day: i32, follow_on_lead: i32) -> MatchType {
     MatchType {
         name,
         tempo: Tempo::Long,
@@ -36,10 +39,19 @@ const fn multi_day(name: &'static str, days: i32, overs_per_day: i32) -> MatchTy
         max_inningses_per_team: 2,
         days,
         overs_per_day,
+        fewest_overs: 0,
+        follow_on_lead,
     }
 }
 
-const fn limited(name: &'static str, tempo: Tempo, overs: i32, balls_per_over: i32, powerplay: i32) -> MatchType {
+const fn limited(
+    name: &'static str,
+    tempo: Tempo,
+    overs: i32,
+    balls_per_over: i32,
+    powerplay: i32,
+    fewest_overs: i32,
+) -> MatchType {
     MatchType {
         name,
         tempo,
@@ -49,17 +61,21 @@ const fn limited(name: &'static str, tempo: Tempo, overs: i32, balls_per_over: i
         max_inningses_per_team: 1,
         days: 0,
         overs_per_day: 0,
+        fewest_overs,
+        follow_on_lead: 0,
     }
 }
 
 impl MatchType {
-    pub const TEST: MatchType = multi_day("TEST", 5, 90);
-    pub const FOUR_DAY: MatchType = multi_day("FOUR_DAY", 4, 96);
-    pub const FIFTY_OVER: MatchType = limited("FIFTY_OVER", Tempo::OneDay, 50, 6, 10);
-    pub const TWENTY_OVER: MatchType = limited("TWENTY_OVER", Tempo::Twenty20, 20, 6, 6);
-    pub const T10: MatchType = limited("T10", Tempo::Twenty20, 10, 6, 3);
-    pub const HUNDRED: MatchType = limited("HUNDRED", Tempo::Twenty20, 20, 5, 5);
+    pub const TEST: MatchType = multi_day("TEST", 5, 90, 200);
+    pub const FOUR_DAY: MatchType = multi_day("FOUR_DAY", 4, 96, 150);
+    pub const FIFTY_OVER: MatchType = limited("FIFTY_OVER", Tempo::OneDay, 50, 6, 10, 20);
+    pub const TWENTY_OVER: MatchType = limited("TWENTY_OVER", Tempo::Twenty20, 20, 6, 6, 5);
+    pub const T10: MatchType = limited("T10", Tempo::Twenty20, 10, 6, 3, 5);
+    pub const HUNDRED: MatchType = limited("HUNDRED", Tempo::Twenty20, 20, 5, 5, 5);
+    pub const SUPER_OVER: MatchType = limited("SUPER_OVER", Tempo::Twenty20, 1, 6, 0, 1);
 
+    /// Every format but the super over, which only settles a match of another.
     pub const ALL: [MatchType; 6] =
         [Self::TEST, Self::FOUR_DAY, Self::FIFTY_OVER, Self::TWENTY_OVER, Self::T10, Self::HUNDRED];
 
