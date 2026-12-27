@@ -38,8 +38,20 @@ test("plays a T20 over, and the highlights of the finished match", async ({ page
         await page.getByRole("button", { name: "Heads" }).click();
         // Winning the toss gives the choice, and losing it leaves only the computer's to start
         const start = page.locator("#bowlFirst:visible, #startInningsButton:visible");
+        // The server draws the scoreboard, so it shows while the page's scripts are still on their way
+        let deliver;
+        const held = new Promise((resolve) => { deliver = resolve; });
+        await page.route("**/app.js", async (route) => {
+            await held;
+            await route.continue();
+        });
         await start.first().click();
         await expect(page).toHaveURL(/\/(match|startInnings)/);
+        await expect(page.locator("#battingTeam")).toBeVisible();
+        await expect(page.locator("#runs")).toHaveText("0");
+        await expect(page.locator("#sendBowler, #bowlNextOver")).toBeDisabled();
+        deliver();
+        await expect(page.locator("#sendBowler, #bowlNextOver")).toBeEnabled();
     });
 
     await test.step("play an over", async () => {
