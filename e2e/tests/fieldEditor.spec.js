@@ -1,31 +1,12 @@
 // The field editor in a real page: that ground.js puts each fielder's dot where its position says, and that moving one
 // in the picture moves it on the ground once applied. Which hand the striker bats with isn't known, so sides are
 // checked against each other: the slips stand on the same side as cover, and fine leg on the same side as square leg
-const { test, expect } = require("./fixtures");
+const { test, expect, startT20 } = require("./fixtures");
 
 // In the picture's coordinates (see ground.js): where the striker stands, and the boundary rope round the centre
 const STRIKER = { x: 100, y: 112 };
 const CENTRE = { x: 100, y: 100 };
 const ROPE = 88;
-
-// Starts a T20 with the user's side bowling first. The toss is the server's, and a side that loses it bowls only if the
-// computer bats, so a new match is started until the user's side is bowling
-async function bowlFirst(page) {
-    await expect(async () => {
-        await page.goto("/teams");
-        await page.locator("#type").selectOption({ label: "T20" });
-        await page.getByRole("button", { name: "Pick your XI" }).click();
-        await page.locator("#confirmXi").click();
-        await page.getByRole("button", { name: "Heads" }).click();
-        const start = page.locator("#bowlFirst:visible, #startInningsButton:visible");
-        await start.first().click();
-        await expect(page).toHaveURL(/\/(match|startInnings)/);
-        await expect(page.locator("#overs")).toHaveText("0");
-        // Only a page where the user's side bowls has these controls
-        expect(await page.locator("#bowling").count()).toBe(1);
-    }).toPass({ timeout: 120000 });
-    await expect(page.locator("#editField")).toBeEnabled();
-}
 
 // Every dot in the editor, fielder or empty spot, by position
 async function dots(page) {
@@ -44,7 +25,8 @@ function fielders(all) {
 }
 
 test("places the fielders where their positions say, and moves one", async ({ page }) => {
-    await bowlFirst(page);
+    await startT20(page, "bowling");
+    await expect(page.locator("#editField")).toBeEnabled();
     await page.locator("#editField").click();
     await expect(page.locator("#fieldEditor")).toBeVisible();
     const before = await dots(page);

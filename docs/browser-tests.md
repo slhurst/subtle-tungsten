@@ -16,6 +16,8 @@ is unit tested instead (`js-tests.md`).
 - **The field editor:** in a match the user's side bowls (new matches are started until the toss gives one), the
   fielders' dots land where their positions say (the slips and fine leg behind the batter on opposite sides, everyone
   inside the rope), and a fielder clicked and put somewhere empty stands there on the ground once applied.
+- **Batting:** in a match the user's side bats, how each batter plays is chosen in the action card and comes back from the
+  server, and Bowl next over is where it was after an over.
 - **The career hub's shortcut:** N presses Continue, which is sent once however often the key is pressed, then follows
   Pick your side, and does nothing on the team sheet. Switched off in the list of shortcuts, it does nothing.
 

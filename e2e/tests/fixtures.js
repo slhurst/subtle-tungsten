@@ -39,3 +39,48 @@ exports.coloursIn = function (page, source) {
         return colours.size;
     }, source);
 };
+
+// Starts a T20 with the user's side doing what's asked first, "batting" or "bowling". The toss is the server's, and a side
+// that loses it does what the computer leaves it, so a new match is started until the user's side has what was asked for
+async function startT20(page, side) {
+    const { expect } = base;
+    await expect(async () => {
+        await page.goto("/teams");
+        await page.locator("#type").selectOption({ label: "T20" });
+        await page.getByRole("button", { name: "Pick your XI" }).click();
+        await page.locator("#confirmXi").click();
+        await page.getByRole("button", { name: "Heads" }).click();
+        const choice = side === "batting" ? "#batFirst" : "#bowlFirst";
+        const start = page.locator(choice + ":visible, #startInningsButton:visible");
+        await start.first().click();
+        await expect(page).toHaveURL(/\/(match|startInnings)/);
+        await expect(page.locator("#overs")).toHaveText("0");
+        // The action card is named after what the user's side is doing
+        expect(await page.locator("#" + side).count()).toBe(1);
+    }).toPass({ timeout: 120000 });
+}
+exports.startT20 = startT20;
+
+// Answers whatever stops play, one thing at a time, until an over has been bowled
+async function playAnOver(page) {
+    const { expect } = base;
+    // What the user may be asked for, in the order to look for it. #sendBowler or #bowlNextOver is there according to
+    // whether the user's side is bowling
+    const asked = ["#resumePlay", "#acceptDecision", "#sendReplacement", "#sendBatter", "#sendBowler",
+        "#bowlNextOver"].map(function (selector) {
+        return page.locator(selector + ":visible:enabled");
+    });
+    await expect(async () => {
+        const overs = parseFloat(await page.locator("#overs").textContent());
+        if (overs < 1) {
+            for (const button of asked) {
+                if (await button.count()) {
+                    await button.click({ timeout: 2000 });
+                    break;
+                }
+            }
+        }
+        expect(overs).toBeGreaterThanOrEqual(1);
+    }).toPass({ timeout: 120000, intervals: [500] });
+}
+exports.playAnOver = playAnOver;

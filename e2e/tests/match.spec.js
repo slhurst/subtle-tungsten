@@ -1,28 +1,6 @@
 // The page flow of a single match: picking sides, the toss, an over played on the match page, and the end page's
 // highlights in 3D. The match is as random as any other, so the test takes whatever the over brings
-const { test, expect, coloursIn } = require("./fixtures");
-
-// Answers whatever stops play, one thing at a time, until an over has been bowled
-async function playAnOver(page) {
-    // What the user may be asked for, in the order to look for it. #sendBowler or #bowlNextOver is there according to
-    // whether the user's side is bowling
-    const asked = ["#resumePlay", "#acceptDecision", "#sendReplacement", "#sendBatter", "#sendBowler",
-        "#bowlNextOver"].map(function (selector) {
-        return page.locator(selector + ":visible:enabled");
-    });
-    await expect(async () => {
-        const overs = parseFloat(await page.locator("#overs").textContent());
-        if (overs < 1) {
-            for (const button of asked) {
-                if (await button.count()) {
-                    await button.click({ timeout: 2000 });
-                    break;
-                }
-            }
-        }
-        expect(overs).toBeGreaterThanOrEqual(1);
-    }).toPass({ timeout: 120000, intervals: [500] });
-}
+const { test, expect, coloursIn, playAnOver } = require("./fixtures");
 
 test("plays a T20 over, and the highlights of the finished match", async ({ page }) => {
     test.setTimeout(300000);
