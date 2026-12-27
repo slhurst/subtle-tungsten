@@ -169,7 +169,7 @@ function startReplay(balls, from, endsInnings) {
     renderThisOver(symbols(balls.slice(0, from)));
     showCommentary(balls.slice(0, from));
     $("#thisOverRow").removeClass("hidden");
-    $("#overControls, #bowlerControls").removeClass("hidden");
+    $("#overControls, #overOptions, #bowlerControls").removeClass("hidden");
     // The verdict of a review in these balls would give them away
     $("#batterControls, #reviewControls, #reviewVerdict").addClass("hidden");
     replay.play(balls, from, endsInnings, finishReply);
@@ -343,7 +343,12 @@ function chooseAggression() {
 function showAggression(role, batter, aggression) {
     battersAtCrease[role] = batter;
     var group = $('.aggression[data-batter="' + role + '"]');
+    group.find(".aggression-batter").text(batter || "");
+    // Invisible at first, so that the page doesn't move during a replay (updateBatting hides it after)
     group.toggleClass("invisible", !batter);
+    if (batter) {
+        group.removeClass("hidden");
+    }
     group.find('input[value="' + (aggression || "NEUTRAL") + '"]').prop("checked", true);
 }
 
@@ -480,7 +485,9 @@ function updateBatting(state) {
     }
     // A concussed batter's replacement is chosen before whoever goes in next
     var replacing = Boolean(state.replacement);
-    $("#overControls").toggleClass("hidden", state.needsBatter);
+    $("#overControls, #overOptions").toggleClass("hidden", state.needsBatter);
+    // An end left empty has nobody to tell until the next batter is in, who is told as they're sent
+    $(".aggression.invisible").addClass("hidden");
     $("#batterControls").toggleClass("hidden", !state.needsBatter || replacing);
     $("#replacementControls").toggleClass("hidden", !replacing);
     if (replacing) {
@@ -511,7 +518,7 @@ function updateReviews(reviews) {
     if ($("#bowling").length) {
         $("#bowlerControls").toggleClass("hidden", waitingFor);
     } else if (waitingFor) {
-        $("#overControls, #batterControls").addClass("hidden");
+        $("#overControls, #overOptions, #batterControls").addClass("hidden");
     }
     if (waitingFor) {
         var left = $("#bowling").length ? reviews.bowlingReviews : reviews.battingReviews;
