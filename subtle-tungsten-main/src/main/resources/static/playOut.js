@@ -12,6 +12,7 @@ $(function () {
     $("#playOutConfirm").on("click", function () {
         $("#playOutConfirm, #playOutCancel").prop("disabled", true);
         $("#playOutConfirm").text("Playing…");
+        leavePlay();
         document.getElementById("playOutForm").submit();
     });
     // A page restored by going back to it must be usable again, rather than stuck waiting on the server
@@ -22,6 +23,7 @@ $(function () {
             if (dialog.open) {
                 dialog.close();
             }
+            returnToPlay();
         }
     });
     // While the server plays, the dialog can't be dismissed and its buttons pressed again

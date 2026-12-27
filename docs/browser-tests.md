@@ -18,6 +18,8 @@ is unit tested instead (`js-tests.md`).
   inside the rope), and a fielder clicked and put somewhere empty stands there on the ground once applied.
 - **Batting:** in a match the user's side bats, how each batter plays is chosen in the action card and comes back from the
   server, and Bowl next over is where it was after an over.
+- **Simulating the rest:** a reply saying the innings is over, arriving while the server plays the match out, doesn't
+  take the page anywhere but the end of the match.
 - **The career hub's shortcut:** N presses Continue, which is sent once however often the key is pressed, then follows
   Pick your side, and does nothing on the team sheet. Switched off in the list of shortcuts, it does nothing.
 

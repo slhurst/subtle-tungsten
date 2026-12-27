@@ -50,7 +50,6 @@ to not break badly.
   season and wage, with part-time marked `PT`; the market shows a player's style as the squad does, not their bowling
   in words; the team sheet's captaincy figures sit before the captain's mark, in its column. Below 1100 px the market's
   role and club, and the sheet's names, wrap before anything scrolls.
-
 - The headings of the squad, stats (`st-headed`, from 1100 px) and market (`st-headed-wide`, from 1260 px) tables stay
   in view as the page scrolls. Below those widths the table scrolls sideways in its wrapper, which stops them sticking.
 - The heading a table is sorted by has `aria-sort` and an arrow, drawn on the server. A wide table's headings, and the
@@ -83,7 +82,6 @@ to not break badly.
   cricket's batting hand and bowling, "RHB RFM", spelt out on hover and in the key), and its badges and
   abbreviations are explained.
 - The main menu has one card for a career under way.
-
 - The match page's scripts are deferred, so the scoreboard the server drew is shown before they run.
 - The match page's action card holds all of an over's decisions: batting, how each batter plays is under Bowl next
   over. Send in and Review sit lower than that button, so that a repeated click on it can't press them.
@@ -124,6 +122,3 @@ to not break badly.
 - Refusals, and the board's answer on wages, still show text taken from the `notice` parameter (capped at 300
   characters). Codes, as `CareerNotices` uses, would stop a crafted link putting words on a page.
 - A form posted from a player's page loses `from`, so its way back becomes the usual one.
-- Simulate the rest, pressed as soon as the match page opened, once ended on "An innings is still in progress". The
-  likely cause, not confirmed, is the page's first reply arriving while the server plays the match out, and `app.js`
-  then posting to `/afterInnings`.
