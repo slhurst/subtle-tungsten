@@ -339,7 +339,8 @@ who is injured, and who the captain would bowl. On a narrow screen it opens from
 "Choose a bowler".
 
 The innings page has keyboard shortcuts, e.g. N for the next over, P to start or stop auto-play and S to skip a
-replay. Press ? to see them all, or to switch the single keys off.
+replay. Press ? to see them all, or to switch the single keys off. On the career's hub N presses the main button
+(Continue, Pick your side, Play it or Back to the match).
 
 ### Atmosphere
 

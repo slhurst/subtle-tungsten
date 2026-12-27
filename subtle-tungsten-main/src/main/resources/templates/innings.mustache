@@ -3,35 +3,37 @@
 <head>
     <title>{{battingTeam}} {{runs}}/{{wickets}} · Subtle Tungsten</title>
     {{> partials/head}}
-    <script src="/webjars/jquery/jquery.min.js"></script>
-    <script src="/webjars/stomp__stompjs/bundles/stomp.umd.min.js"></script>
-    <script src="/webjars/bootstrap/js/bootstrap.bundle.min.js"></script>
+    {{! Deferred, so the scoreboard drawn by the server shows without waiting for them. They run in this order, before
+        DOMContentLoaded, which is when app.js starts }}
+    <script src="/webjars/jquery/jquery.min.js" defer></script>
+    <script src="/webjars/stomp__stompjs/bundles/stomp.umd.min.js" defer></script>
+    <script src="/webjars/bootstrap/js/bootstrap.bundle.min.js" defer></script>
     <link href="/insight.css" rel="stylesheet">
-    <script src="/redirect.js"></script>
-    <script src="/saveWarning.js"></script>
-    <script src="/insight.js"></script>
-    <script src="/winChance.js"></script>
-    <script src="/replay.js"></script>
-    <script src="/commentary.js"></script>
-    <script src="/bowlerPicker.js"></script>
-    <script src="/fieldEditor.js"></script>
-    <script src="/fieldPresets.js"></script>
-    <script src="/playOvers.js"></script>
-    <script src="/declareDialog.js"></script>
-    <script src="/moments.js"></script>
-    <script src="/shortcuts.js"></script>
-    <script src="/playerCards.js"></script>
-    <script src="/playOut.js"></script>
+    <script src="/redirect.js" defer></script>
+    <script src="/saveWarning.js" defer></script>
+    <script src="/insight.js" defer></script>
+    <script src="/winChance.js" defer></script>
+    <script src="/replay.js" defer></script>
+    <script src="/commentary.js" defer></script>
+    <script src="/bowlerPicker.js" defer></script>
+    <script src="/fieldEditor.js" defer></script>
+    <script src="/fieldPresets.js" defer></script>
+    <script src="/playOvers.js" defer></script>
+    <script src="/declareDialog.js" defer></script>
+    <script src="/moments.js" defer></script>
+    <script src="/shortcuts.js" defer></script>
+    <script src="/playerCards.js" defer></script>
+    <script src="/playOut.js" defer></script>
     <link href="/controls.css" rel="stylesheet">
-    <script src="/app.js"></script>
+    <script src="/app.js" defer></script>
     <link href="/atmosphere.css" rel="stylesheet">
-    <script src="/ground.js"></script>
-    <script src="/pitchMap.js"></script>
-    <script src="/sound.js"></script>
-    <script src="/atmosphere.js"></script>
-    <script src="/recordToasts.js"></script>
+    <script src="/ground.js" defer></script>
+    <script src="/pitchMap.js" defer></script>
+    <script src="/sound.js" defer></script>
+    <script src="/atmosphere.js" defer></script>
+    <script src="/recordToasts.js" defer></script>
 </head>
-<body onload="connect()" data-match-id="{{matchId}}" data-innings="{{position.innings}}" data-ball="{{position.ball}}">
+<body data-match-id="{{matchId}}" data-innings="{{position.innings}}" data-ball="{{position.ball}}">
 {{> partials/header}}
 <main class="container st-container st-wide">
     {{> partials/elsewhere}}

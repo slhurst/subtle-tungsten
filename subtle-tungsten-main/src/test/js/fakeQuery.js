@@ -61,10 +61,10 @@ class Element {
 }
 
 // Selectors as jQuery takes them, as far as the scripts use them: lists, descendants, tags, ids, classes, attributes
-// (with or without a value) and the :visible, :enabled, :checked and :not() pseudo-classes. A selector is cut at its
+// (with or without a value) and the :visible, :enabled, :disabled, :checked and :not() pseudo-classes. A selector is cut at its
 // commas and spaces before anything else, so a list inside :not() or a value holding either is refused, as are the
 // child and sibling combinators
-const SIMPLE = /^(?:([a-z]+)|#([\w-]+)|\.([\w-]+)|\[([a-z-]+)(?:=(?:"([^"]*)"|([\w-]+)))?\]|:(visible|enabled|checked)|:not\(([^)]*)\))/;
+const SIMPLE = /^(?:([a-z]+)|#([\w-]+)|\.([\w-]+)|\[([a-z-]+)(?:=(?:"([^"]*)"|([\w-]+)))?\]|:(visible|enabled|disabled|checked)|:not\(([^)]*)\))/;
 
 // Only form controls can be enabled, as in a browser
 const CONTROLS = new Set(["button", "input", "select", "textarea", "option", "fieldset"]);
@@ -94,6 +94,7 @@ function matchesCompound(element, compound) {
                 : element.attributes[attribute] === value)
             : pseudo === "visible" ? visible(element)
             : pseudo === "enabled" ? CONTROLS.has(element.tag) && !element.disabled
+            : pseudo === "disabled" ? CONTROLS.has(element.tag) && Boolean(element.disabled)
             : pseudo === "checked" ? Boolean(element.checked)
             : !matchesCompound(element, not);
         if (!ok) {

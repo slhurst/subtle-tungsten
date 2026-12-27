@@ -58,7 +58,7 @@ class MomentsStagePagesTest {
 
     @Test
     void theInningsPageFetchesTheStageOnlyWhenAMomentIsPlayed() throws IOException {
-        assertTrue(read("templates/innings.mustache").contains("<script src=\"/moments.js\"></script>"));
+        assertTrue(read("templates/innings.mustache").contains("<script src=\"/moments.js\" defer></script>"));
         String moments = read("static/moments.js");
         assertTrue(moments.contains("import(\"/moments3d.js\")"));
         assertFalse(moments.contains("import * as"), "a plain script can't import with the page");
