@@ -45,6 +45,26 @@ var everConnected = false;
 var connected = false;
 // Whether a request has been sent and not yet answered
 var waiting = false;
+// Whether the rest of the match is being simulated, whose answer is the next page
+var leaving = false;
+
+// Leaves the page to the form that simulates the rest of the match. The server plays it out before it answers, and
+// anything the page did meanwhile, such as following a reply to the next innings, would take the answer's place
+function leavePlay() {
+    leaving = true;
+    overRun.cancel();
+    replay.cancel();
+    moments.abandon();
+    updateControls();
+}
+
+// Takes play up again on a page gone back to, which may have missed anything since
+function returnToPlay() {
+    leaving = false;
+    if (connected) {
+        requestState();
+    }
+}
 
 function setConnected(isConnected) {
     connected = isConnected;
@@ -62,7 +82,7 @@ function setConnected(isConnected) {
 }
 
 function updateControls() {
-    var busy = !connected || waiting || replay.active() || overRun.active();
+    var busy = !connected || waiting || leaving || replay.active() || overRun.active();
     $(CONTROLS).prop("disabled", busy);
     bowlerPicker.restrict();
     // While auto-play runs the button stops it, so it stays usable during and between them
@@ -81,6 +101,9 @@ var moments = createMoments({
 var afterReplay = null;
 
 function receive(newState) {
+    if (leaving) {
+        return;
+    }
     // A reply to asking for the state never starts a replay: it shows how things stand now
     var asked = lastDestination === "/match/state";
     var catchingUp = catchingUpAfterError;
