@@ -159,7 +159,10 @@ public final class CricketStatBook implements StatBook {
         return new Style(hand == BattingHand.LEFT ? "LHB" : "RHB", hand.description() + " batter");
     }
 
-    private static String bowling(BowlingArm arm, BowlingStyle style) {
+    /**
+     * @return how a bowler of the arm and style bowls, as a scorecard's notes write it, wherever a page abbreviates it
+     */
+    public static String bowling(BowlingArm arm, BowlingStyle style) {
         String side = arm == BowlingArm.LEFT ? "L" : "R";
         return switch (style) {
             case FAST -> side + "F";

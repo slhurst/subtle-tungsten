@@ -330,6 +330,7 @@ public class MarketController {
         List<Saved> saved = career.squads().desk().filters().stream()
                 .map(f -> new Saved(f.name(), query(params(book, f.search())))).toList();
         List<Found> shownFound = found.stream().map(l -> found(book, l, search.order())).toList();
+        String interest = sameInterest(shownFound);
         return PageModel.view("careerMarket", new MarketPage(CareerPages.menu(CareerPages.Page.MARKET, career),
                 windowText(career), UserMarket.window(career).isPresent(), search.name(),
                 shown(search.maxAge()), showing && search.freeOnly(), book.parts().stream()
@@ -346,9 +347,9 @@ public class MarketController {
                 shownFound, !found.isEmpty(),
                 showing ? "Players found" : "Free agents", showing,
                 params.entrySet().stream().map(e -> new HiddenField(e.getKey(), e.getValue())).toList(), saved,
-                !saved.isEmpty(), full, sameInterest(shownFound),
+                !saved.isEmpty(), full, interest,
                 market.finer(search.order()), headings(book, "/career/market?" + query(unordered) + "&sort=",
-                        search.order(), market.finer(search.order()), sameInterest(shownFound) == null),
+                        search.order(), market.finer(search.order()), interest == null),
                 book.styleKey(), wealthText(means.wealth()), refined(search), book.traits().stream()
                 .map(t -> new TraitChoice(traitParam(t), t.label(), t.kinds().stream()
                         .map(k -> new KindChoice(k.key(), k.label(), k.key().equals(search.kind(t.key()))))

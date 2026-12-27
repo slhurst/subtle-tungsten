@@ -27,6 +27,7 @@ import org.merrihurst.subtletungsten.league.cricket.CricketLine;
 import org.merrihurst.subtletungsten.league.cricket.CricketLineUp;
 import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.league.cricket.ConcededMatch;
+import org.merrihurst.subtletungsten.league.cricket.CricketStatBook;
 import org.merrihurst.subtletungsten.league.cricket.OwnMatches;
 import org.merrihurst.subtletungsten.league.cricket.WeeklyConcededMatches;
 import org.merrihurst.subtletungsten.model.players.Team;
@@ -37,7 +38,6 @@ import org.merrihurst.subtletungsten.league.cricket.rules.SeasonRules;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
 import org.merrihurst.subtletungsten.model.players.BattingPreference;
 import org.merrihurst.subtletungsten.model.players.BattingRole;
-import org.merrihurst.subtletungsten.model.players.BowlingArm;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.repository.ClubRepository;
@@ -421,18 +421,8 @@ public class SquadPickController {
      */
     static String style(Player player) {
         BowlingAttributes bowling = player.bowlingAttributes();
-        boolean left = bowling.arm() == BowlingArm.LEFT;
-        String bowls = switch (bowling.style()) {
-            case FAST -> "F";
-            case FAST_MEDIUM -> "FM";
-            case MEDIUM_FAST -> "MF";
-            case MEDIUM -> "M";
-            case FINGER_SPIN -> left ? "SLA" : "OB";
-            case WRIST_SPIN -> left ? "LWS" : "LB";
-        };
-        boolean pace = !bowling.style().isSpin();
         return (player.battingAttributes().hand() == BattingHand.LEFT ? "LHB" : "RHB") + ", "
-                + (pace ? (left ? "L" : "R") : "") + bowls;
+                + CricketStatBook.bowling(bowling.arm(), bowling.style());
     }
 
     /**

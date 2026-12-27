@@ -135,7 +135,8 @@ public class SquadController {
                 "AGE", new SquadOrder("AGE", "youngest first", Comparator.comparingInt(PlayerRow::age)),
                 "FORM", new SquadOrder("FORM", "best form first",
                         Comparator.comparingInt((PlayerRow r) -> Integer.parseInt(r.form())).reversed()),
-                "CONTRACT", new SquadOrder("CONTRACT", "soonest ending first", Comparator.comparingInt(PlayerRow::expires)));
+                "CONTRACT", new SquadOrder("CONTRACT", "soonest ending first",
+                        Comparator.comparingInt(PlayerRow::expires)));
 
         Comparator<PlayerRow> comparator() {
             return order.thenComparing(PlayerRow::name);
