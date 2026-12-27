@@ -192,7 +192,8 @@ class SaveWarningPagesTest {
         assertTrue(innings.contains(SHOWN) && innings.contains(WARNING), innings);
 
         String menu = get("/");
-        assertTrue(menu.contains("<strong>1. England 2016 v South Africa 2016:</strong>") && menu.contains(WARNING),
+        assertTrue(menu.contains("<strong><a class=\"alert-link\" href=\"/match?matchId=1\">"
+                + "England 2016 v South Africa 2016</a>:</strong>") && menu.contains(WARNING),
                 menu);
         assertFalse(menu.contains(HIDDEN));
     }
