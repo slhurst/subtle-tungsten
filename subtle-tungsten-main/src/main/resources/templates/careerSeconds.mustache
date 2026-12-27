@@ -29,15 +29,16 @@
                 <h2 id="playersTitle" class="h5">Who's played, {{season}}</h2>
                 <div class="table-responsive">
                     <table class="table table-sm align-middle st-rows" id="secondElevenPlayers">
-                        <thead><tr><th>Player</th><th>Role</th><th class="text-end">Age</th><th class="text-end" title="First-team matches this season">1st XI</th><th class="text-end" title="2nd XI matches this season">M</th>{{#figureColumns}}<th class="text-end">{{#abbreviated}}<abbr title="{{title}}">{{heading}}</abbr>{{/abbreviated}}{{^abbreviated}}{{heading}}{{/abbreviated}}</th>{{/figureColumns}}</tr></thead>
+                        <thead><tr><th>Player</th><th>Role</th><th class="text-end">Age</th><th class="text-end">1st XI</th><th class="text-end">M</th>{{#figureColumns}}<th class="text-end">{{#abbreviated}}<abbr title="{{title}}">{{heading}}</abbr>{{/abbreviated}}{{^abbreviated}}{{heading}}{{/abbreviated}}</th>{{/figureColumns}}</tr></thead>
                         <tbody>
                         {{#players}}
-                        <tr><td class="text-nowrap">{{#link}}<a href="{{link}}">{{name}}</a>{{/link}}{{^link}}{{name}}{{/link}}{{#academy}} <span class="badge text-bg-secondary" title="In the academy">Academy</span>{{/academy}}</td><td>{{role}}</td><td class="text-end">{{age}}</td><td class="text-end">{{firstTeam}}</td><td class="text-end">{{matches}}</td>{{#cells}}<td class="text-end">{{text}}</td>{{/cells}}</tr>
+                        <tr><td class="text-nowrap">{{#link}}<a href="{{link}}">{{name}}</a>{{/link}}{{^link}}{{name}}{{/link}}{{#academy}} <span class="badge text-bg-secondary">Academy</span>{{/academy}}</td><td>{{role}}</td><td class="text-end">{{age}}</td><td class="text-end">{{firstTeam}}</td><td class="text-end">{{matches}}</td>{{#cells}}<td class="text-end">{{text}}</td>{{/cells}}</tr>
                         {{/players}}
                         {{^players}}<tr><td colspan="5" class="text-body-secondary" id="noPlayers">Nobody has played for the 2nd XI this season yet.</td></tr>{{/players}}
                         </tbody>
                     </table>
                 </div>
+                {{#players}}{{#-first}}<p class="small text-body-secondary mt-2 mb-0" id="matchesKey">1st XI is the matches each has played for the first team this season, and M those for the 2nd XI.</p>{{/-first}}{{/players}}
             </div>
         </section>
         <section class="card" aria-labelledby="matchesTitle">
@@ -58,7 +59,7 @@
                 <h2 id="tableTitle" class="h5">{{division}} 2nd XI table</h2>
                 <div class="table-responsive">
                     <table class="table table-sm st-rows" id="secondElevenTable">
-                        <thead><tr><th>#</th><th>Club</th><th class="text-end" title="Played">P</th><th class="text-end" title="Won">W</th><th class="text-end" title="Lost">L</th><th class="text-end" title="Tied">T</th><th class="text-end" title="No result">NR</th><th class="text-end" title="Points">Pts</th></tr></thead>
+                        <thead><tr><th>#</th><th>Club</th><th class="text-end"><abbr title="Played">P</abbr></th><th class="text-end"><abbr title="Won">W</abbr></th><th class="text-end"><abbr title="Lost">L</abbr></th><th class="text-end"><abbr title="Tied">T</abbr></th><th class="text-end"><abbr title="No result">NR</abbr></th><th class="text-end"><abbr title="Points">Pts</abbr></th></tr></thead>
                         <tbody>
                         {{#table}}<tr class="{{#mine}}table-active fw-semibold{{/mine}}"><td>{{position}}</td><td>{{club}}</td><td class="text-end">{{played}}</td><td class="text-end">{{won}}</td><td class="text-end">{{lost}}</td><td class="text-end">{{tied}}</td><td class="text-end">{{noResult}}</td><td class="text-end">{{points}}</td></tr>{{/table}}
                         </tbody>

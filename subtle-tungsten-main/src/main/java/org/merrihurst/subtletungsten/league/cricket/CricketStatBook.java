@@ -92,6 +92,8 @@ public final class CricketStatBook implements StatBook {
             column("Avg"), column("SR"), column("Overs"), column("Runs"), column("Wkts"), column("Avg"), column("Best"),
             column("Econ"), column("Ct"), column("St"));
 
+    private static final List<Style> STYLE_KEY = spelledOut();
+
     private CricketStatBook() {
     }
 
@@ -131,8 +133,30 @@ public final class CricketStatBook implements StatBook {
         Player cricketer = Cricketer.player(player);
         BattingHand hand = cricketer.battingAttributes().hand();
         BowlingAttributes bowling = cricketer.bowlingAttributes();
-        return new Style((hand == BattingHand.LEFT ? "LHB" : "RHB") + " " + bowling(bowling.arm(), bowling.style()),
-                hand.description() + " batter, " + bowling.bowlingType().toLowerCase(Locale.ROOT));
+        return new Style(batting(hand).brief() + " " + bowling(bowling.arm(), bowling.style()),
+                batting(hand).full() + ", " + bowling.bowlingType().toLowerCase(Locale.ROOT));
+    }
+
+    /**
+     * @return each batting hand, then each way of bowling, right arm before left
+     */
+    @Override
+    public List<Style> styleKey() {
+        return STYLE_KEY;
+    }
+
+    private static List<Style> spelledOut() {
+        List<Style> key = new ArrayList<>(List.of(batting(BattingHand.RIGHT), batting(BattingHand.LEFT)));
+        for (BowlingArm arm : List.of(BowlingArm.RIGHT, BowlingArm.LEFT)) {
+            for (BowlingStyle style : BowlingStyle.values()) {
+                key.add(new Style(bowling(arm, style), arm.description() + " " + style.description()));
+            }
+        }
+        return List.copyOf(key);
+    }
+
+    private static Style batting(BattingHand hand) {
+        return new Style(hand == BattingHand.LEFT ? "LHB" : "RHB", hand.description() + " batter");
     }
 
     private static String bowling(BowlingArm arm, BowlingStyle style) {

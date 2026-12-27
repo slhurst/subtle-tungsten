@@ -295,8 +295,76 @@ h1 a:focus-visible, h2 a:focus-visible, h3 a:focus-visible,
     }
 }
 
+/* The column a table is sorted by, marked with a small arrow. aria-sort says it to a screen reader, so the arrow is
+   given no words of its own where the browser allows */
+.table > thead th[aria-sort] {
+    color: var(--bs-body-color);
+}
+
+.table > thead th[aria-sort]::after {
+    margin-left: .125rem;
+    font-size: .625rem;
+    content: "\25BC";
+    content: "\25BC" / "";
+}
+
+.table > thead th[aria-sort=ascending]::after {
+    content: "\25B2";
+    content: "\25B2" / "";
+}
+
+/* A long table's headings stay at the top of the window as its rows go by. The wrapper that lets a table scroll
+   sideways would hold them inside itself, so it goes at the widths where the table fits the page: the squad's and the
+   stats' from a laptop's, the market's (st-headed-wide), with its fees and wages, from a little wider. The line under
+   the headings is a shadow, as a collapsed border stays behind with the table */
+@media (min-width: 1100px) {
+    .st-headed {
+        overflow: visible;
+    }
+
+    .st-headed > .table > thead th {
+        position: sticky;
+    }
+}
+
+@media (min-width: 1260px) {
+    .st-headed-wide {
+        overflow: visible;
+    }
+
+    .st-headed-wide > .table > thead th {
+        position: sticky;
+    }
+}
+
+.st-headed > .table > thead th,
+.st-headed-wide > .table > thead th {
+    top: 0;
+    z-index: 1;
+    background: var(--bs-card-bg);
+    box-shadow: inset 0 -1px var(--bs-border-color);
+}
+
+/* A link reached by the keyboard isn't left under the headings */
+.st-headed > .table > tbody a,
+.st-headed-wide > .table > tbody a {
+    scroll-margin-top: 3rem;
+}
+
+/* A key to a table's abbreviations: each beside what it stands for, in as many columns as fit */
+.st-glossary dt,
+.st-glossary dd {
+    display: inline;
+    margin: 0;
+}
+
+.st-glossary dd {
+    color: var(--bs-secondary-color);
+}
+
 /* A contract that ends with the season, marked by its weight as well as its colour */
-.st-expiring {
+.st-expiring,
+.table td.st-expiring {
     font-weight: 600;
     color: var(--st-amber-text);
 }

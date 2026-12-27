@@ -104,6 +104,11 @@ class ClubPagesTest {
         assertTrue(Pattern.compile("<abbr title=\"(Right|Left)-handed batter, [^\"]+\">[RL]HB [A-Z]+</abbr>")
                 .matcher(squad).find(), "each player's batting hand and bowling are shown");
         assertTrue(get("/career/squad?sort=BOWLING").contains("Players best bowling first"), "a rating orders the squad");
+        assertTrue(squad.contains("aria-sort=\"descending\"><a href=\"/career/squad?sort=ABILITY\"")
+                && get("/career/squad?sort=AGE").contains("aria-sort=\"ascending\"><a href=\"/career/squad?sort=AGE\""),
+                "the heading the squad is sorted by is marked");
+        assertTrue(squad.contains("<dt>Risk</dt> <dd>Injury risk</dd>") && squad.contains("<dt>SLA</dt> <dd>Left-arm finger spin</dd>"),
+                "what a pointer shows is in the key too");
         String player = first(squad, "href=\"(/career/squad/player\\?id=\\d+)\"");
         String page = get(player);
         assertTrue(page.contains("Career figures") && page.contains("Offer a new contract"), page);
@@ -219,11 +224,13 @@ class ClubPagesTest {
         assertTrue(keepers.contains("Players found") && keepers.contains("value=\"KEEPING\" selected"), keepers);
         assertTrue(keepers.contains("sort=BATTING") && keepers.contains("minKeeping=60"),
                 "a column's heading keeps the search as it orders it");
-        assertFalse(keepers.contains("finer-heading"), "keeping has a column of its own");
+        columnsAgree(keepers, "id=\"results\"");
+        assertEquals(1, keepers.split("aria-sort=", -1).length - 1, "keeping has a column of its own, the one marked");
         String slips = get("/career/market?sort=CLOSE_CATCHING");
         assertTrue(slips.contains("value=\"CLOSE_CATCHING\" selected")
-                && slips.contains("<th class=\"text-end\" id=\"finer-heading\">Close catching</th>"),
+                && slips.contains("<th class=\"text-end\" aria-sort=\"descending\">Close catching</th>"),
                 "a finer rating gets a column when the results are in its order");
+        columnsAgree(slips, "id=\"results\"");
         assertEquals(400, send(request("/career/market?sort=NOPE")).statusCode());
         assertEquals(400, send(request("/career/market?minBatting=lots")).statusCode());
         String keen = get("/career/market?interest=KEEN");

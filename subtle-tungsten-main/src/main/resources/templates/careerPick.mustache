@@ -68,7 +68,7 @@
                             <tbody>
                             {{#candidates}}
                             <tr data-player="{{id}}" data-name="{{name}}" data-overseas="{{overseas}}"{{^pickable}} class="text-body-secondary"{{/pickable}}>
-                                <td class="st-wrap"><span class="text-nowrap">{{name}}{{#overseas}} <span class="badge text-bg-secondary" title="Overseas">O</span>{{/overseas}}{{#warning}} <span class="badge text-bg-warning" title="{{warning}}">!</span>{{/warning}}</span> <abbr class="small text-body-secondary" title="{{styleInFull}}">{{style}}</abbr></td>
+                                <td class="st-wrap"><span class="text-nowrap">{{name}}{{#overseas}} <span class="badge text-bg-secondary" title="Overseas"><span aria-hidden="true">O</span><span class="visually-hidden">Overseas</span></span>{{/overseas}}{{#warning}} <span class="badge text-bg-warning" title="{{warning}}">!</span>{{/warning}}</span> <abbr class="small text-body-secondary" title="{{styleInFull}}">{{style}}</abbr></td>
                                 <td class="text-nowrap">{{#pickable}}<select class="form-select form-select-sm st-place" name="slot_{{id}}" aria-label="Place for {{name}}">{{#slots}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/slots}}</select>{{/pickable}}{{^pickable}}{{why}}{{/pickable}}</td>
                                 <td class="text-center st-mark">{{#canKeep}}{{#pickable}}<input class="form-check-input" type="radio" name="keeper" value="{{id}}"{{#keeper}} checked{{/keeper}} aria-label="{{name}} keeps wicket">{{#standInKeeping}} <span class="small text-body-secondary" title="How well they'd keep wicket, standing in">{{standInKeeping}}</span>{{/standInKeeping}}{{/pickable}}{{/canKeep}}</td>
                                 <td class="text-end st-mark st-captain"><span class="small text-body-secondary" title="{{captaincyInFull}}">{{captaincy}}</span> {{#pickable}}<input class="form-check-input" type="radio" name="captain" value="{{id}}"{{#captain}} checked{{/captain}} aria-label="{{name}} captains">{{/pickable}}{{^pickable}}<span class="st-no-mark"></span>{{/pickable}}</td>
@@ -79,6 +79,22 @@
                             </tbody>
                         </table>
                     </div>
+                    <details class="st-more mb-3" id="columnKey">
+                        <summary>What the columns mean</summary>
+                        <dl class="st-cols st-glossary small mb-0">
+                            <div><dt>O</dt> <dd>An overseas player</dd></div>
+                            <div><dt>Captain</dt> <dd>Their management/tactics, and the mark for who captains</dd></div>
+                            <div><dt>· opener</dt> <dd>After a role, the place in the order they prefer</dd></div>
+                            <div><dt>Bat</dt> <dd>Batting rating</dd></div>
+                            {{#formatBattingHeading}}<div><dt>{{formatBattingHeading}}</dt> <dd>{{formatBattingTitle}}</dd></div>{{/formatBattingHeading}}
+                            <div><dt>Bowl</dt> <dd>Bowling rating</dd></div>
+                            <div><dt>{{formatBowlingHeading}}</dt> <dd>{{formatBowlingTitle}}</dd></div>
+                            <div><dt>Risk</dt> <dd>Injury risk</dd></div>
+                            <div><dt>P</dt> <dd>Fixtures played this season</dd></div>
+                            <div><dt>Wkts</dt> <dd>Wickets</dd></div>
+                        </dl>
+                        {{> partials/styleKey}}
+                    </details>
                     <div class="d-flex gap-2 flex-wrap">
                         {{#playable}}
                         <button type="submit" name="action" value="play" class="btn btn-primary" id="playWithSide" data-busy="Setting up the match…">Play the match with this side</button>
