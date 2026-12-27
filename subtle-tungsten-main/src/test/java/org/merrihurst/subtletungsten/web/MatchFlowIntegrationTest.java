@@ -211,6 +211,8 @@ class MatchFlowIntegrationTest {
         String home = alice.get("/").body();
         assertTrue(home.contains("England 2016") && home.contains("South Africa 2016"), "home page should name the teams in match 1");
         assertTrue(home.contains("T20 · Toss to come"), "home page should say what format match 1 is and how far it's got");
+        assertTrue(home.contains("<span class=\"visually-hidden\">Theme: </span><span class=\"st-words\">Dark</span>"),
+                "the theme toggle is named after the word it shows");
         assertTrue(home.contains("<h3 id=\"inProgress\"") && !home.contains("<h3 id=\"finished\""), home);
         assertTrue(home.contains("<a class=\"st-match\" href=\"/match?matchId=1\"><span class=\"st-match-teams\">"
                 + "England 2016 v South Africa 2016</span>"), "the match is a link that needs no script");

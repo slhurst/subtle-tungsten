@@ -633,6 +633,7 @@ details.st-more > summary:hover {
 /* The three choices lie on top of one another, so the button is always as wide as the widest and the header doesn't
    shift as the choice changes */
 .theme-toggle.st-theme {
+    position: relative;
     flex: 0 0 auto;
     height: 2.25rem;
     padding: 0 .5rem;
@@ -682,6 +683,10 @@ details.st-more > summary:hover {
 /* The brand, the career's groups and Main menu need the room more than the toggle's word does, which stays for screen
    readers */
 @media (max-width: 991.98px) {
+    .theme-toggle.st-theme {
+        justify-items: center;
+    }
+
     .st-theme .st-words {
         position: absolute;
         width: 1px;
