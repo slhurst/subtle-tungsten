@@ -592,7 +592,9 @@ function renderScorecard(sc) {
     $("#scorecard").removeClass("hidden");
 }
 
-$(function () {
+// Not jQuery's ready, which can come between two deferred scripts, before those after this one (such as pitchMap.js) have
+// been read. This always follows them all
+document.addEventListener("DOMContentLoaded", function () {
     position = { innings: Number(document.body.dataset.innings), ball: Number(document.body.dataset.ball) };
     // A dialog's own form is left alone, as submitting it is how its button closes the dialog
     $("form").not("[method=dialog]").on("submit", function (e) {
@@ -641,4 +643,5 @@ $(function () {
     $("#replaySpeed").val(replay.speed()).on("change", function () {
         replay.setSpeed($(this).val());
     });
+    connect();
 });
