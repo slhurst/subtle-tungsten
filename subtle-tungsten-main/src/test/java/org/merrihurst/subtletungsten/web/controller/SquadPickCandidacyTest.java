@@ -135,6 +135,8 @@ class SquadPickCandidacyTest {
                 .bowling(50, BowlingArm.LEFT, BowlingStyle.FINGER_SPIN).build()));
         assertEquals("RHB, RFM", SquadPickController.style(Players.named("B").batting(50)
                 .bowling(50, BowlingArm.RIGHT, BowlingStyle.FAST_MEDIUM).build()));
+        assertEquals("RHB, LWS", SquadPickController.style(Players.named("C").batting(50)
+                .bowling(50, BowlingArm.LEFT, BowlingStyle.WRIST_SPIN).build()), "as the squad and market have it");
     }
 
     @Test

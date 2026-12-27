@@ -12,6 +12,7 @@ import org.merrihurst.career.competition.Rivalries;
 import org.merrihurst.career.model.CompetitionFormat;
 import org.merrihurst.career.model.Fixture;
 import org.merrihurst.career.model.LeaguePlayer;
+import org.merrihurst.career.sport.StatBook;
 import org.merrihurst.career.squad.Candidate;
 import org.merrihurst.career.squad.CareerRecord;
 import org.merrihurst.career.squad.InjuryRisk;
@@ -26,6 +27,7 @@ import org.merrihurst.subtletungsten.league.cricket.CricketLine;
 import org.merrihurst.subtletungsten.league.cricket.CricketLineUp;
 import org.merrihurst.subtletungsten.league.cricket.Cricketer;
 import org.merrihurst.subtletungsten.league.cricket.ConcededMatch;
+import org.merrihurst.subtletungsten.league.cricket.CricketStatBook;
 import org.merrihurst.subtletungsten.league.cricket.OwnMatches;
 import org.merrihurst.subtletungsten.league.cricket.WeeklyConcededMatches;
 import org.merrihurst.subtletungsten.model.players.Team;
@@ -36,7 +38,6 @@ import org.merrihurst.subtletungsten.league.cricket.rules.SeasonRules;
 import org.merrihurst.subtletungsten.model.players.BattingHand;
 import org.merrihurst.subtletungsten.model.players.BattingPreference;
 import org.merrihurst.subtletungsten.model.players.BattingRole;
-import org.merrihurst.subtletungsten.model.players.BowlingArm;
 import org.merrihurst.subtletungsten.model.players.BowlingAttributes;
 import org.merrihurst.subtletungsten.model.players.Player;
 import org.merrihurst.subtletungsten.repository.ClubRepository;
@@ -103,7 +104,7 @@ public class SquadPickController {
      * A player who might be picked, with what the user needs to choose between them: what kind of cricketer they are,
      * how good at each discipline, how they're playing and how worn, and what they've done in the fixture's format.
      *
-     * @param style       how they bat and bowl, in shorthand, such as "RHB, SLC"
+     * @param style       how they bat and bowl, in shorthand, such as "RHB, LWS"
      * @param styleInFull the same in words, such as "Right-handed, left-arm wrist spin"
      * @param batting     their batting rating
      * @param bowling     their bowling rating
@@ -197,6 +198,7 @@ public class SquadPickController {
      * @param shortHanded what playing short means, if fewer than eleven can, otherwise {@code null}
      * @param conceded who concedes the match for want of players, and what it costs, if either side has too few;
      *                 otherwise {@code null}
+     * @param styleKey what the shorthand for how each bats and bowls stands for
      */
     record PickPage(CareerPages.Menu menu, long fixtureId, String fixture, int week, String format,
                     List<Candidacy> candidates, boolean saved, boolean fromSelectors, boolean fromLastSide,
@@ -204,7 +206,7 @@ public class SquadPickController {
                     int maxOverseas, Outlook outlook, String message, String derby, String clubCaptain,
                     String formatBattingHeading, String formatBattingTitle, String formatBowlingHeading,
                     String formatBowlingTitle, String warnings, boolean standIn, int size, String shortHanded,
-                    String conceded) {
+                    String conceded, List<StatBook.Style> styleKey) {
     }
 
     /**
@@ -329,7 +331,7 @@ public class SquadPickController {
                 clubCaptain.map(p -> clubCaptainNote(p, shown)).orElse(null), ratings.batting(),
                 ratings.battingTitle(), ratings.bowling(), ratings.bowlingTitle(),
                 risky.isEmpty() ? null : String.join(", ", risky), standIn && size >= Team.FEWEST,
-                size, shortHanded(size), conceded));
+                size, shortHanded(size), conceded, career.sport().statBook().styleKey()));
     }
 
     /**
@@ -419,18 +421,8 @@ public class SquadPickController {
      */
     static String style(Player player) {
         BowlingAttributes bowling = player.bowlingAttributes();
-        boolean left = bowling.arm() == BowlingArm.LEFT;
-        String bowls = switch (bowling.style()) {
-            case FAST -> "F";
-            case FAST_MEDIUM -> "FM";
-            case MEDIUM_FAST -> "MF";
-            case MEDIUM -> "M";
-            case FINGER_SPIN -> left ? "SLA" : "OB";
-            case WRIST_SPIN -> left ? "SLC" : "LB";
-        };
-        boolean pace = !bowling.style().isSpin();
         return (player.battingAttributes().hand() == BattingHand.LEFT ? "LHB" : "RHB") + ", "
-                + (pace ? (left ? "L" : "R") : "") + bowls;
+                + CricketStatBook.bowling(bowling.arm(), bowling.style());
     }
 
     /**

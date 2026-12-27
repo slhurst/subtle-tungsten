@@ -121,19 +121,22 @@ public class SquadController {
     /**
      * An order the squad can be shown in, each by a link in its column's heading, as the market's results are: by
      * name, age, ability, form or contract, or by any of the sport's ratings, named by the rating's key.
+     *
+     * @param key what a link names it by
      */
-    record SquadOrder(String label, Comparator<PlayerRow> order) {
+    record SquadOrder(String key, String label, Comparator<PlayerRow> order) {
 
         private static final SquadOrder ABILITY =
-                new SquadOrder("best first", Comparator.comparingInt(PlayerRow::ability).reversed());
+                new SquadOrder("ABILITY", "best first", Comparator.comparingInt(PlayerRow::ability).reversed());
 
         static final Map<String, SquadOrder> FIXED = Map.of(
                 "ABILITY", ABILITY,
-                "NAME", new SquadOrder("by name", Comparator.comparing(PlayerRow::name)),
-                "AGE", new SquadOrder("youngest first", Comparator.comparingInt(PlayerRow::age)),
-                "FORM", new SquadOrder("best form first",
+                "NAME", new SquadOrder("NAME", "by name", Comparator.comparing(PlayerRow::name)),
+                "AGE", new SquadOrder("AGE", "youngest first", Comparator.comparingInt(PlayerRow::age)),
+                "FORM", new SquadOrder("FORM", "best form first",
                         Comparator.comparingInt((PlayerRow r) -> Integer.parseInt(r.form())).reversed()),
-                "CONTRACT", new SquadOrder("soonest ending first", Comparator.comparingInt(PlayerRow::expires)));
+                "CONTRACT", new SquadOrder("CONTRACT", "soonest ending first",
+                        Comparator.comparingInt(PlayerRow::expires)));
 
         Comparator<PlayerRow> comparator() {
             return order.thenComparing(PlayerRow::name);
@@ -149,7 +152,7 @@ public class SquadController {
                 return fixed;
             }
             return book.ratings().stream().filter(rating -> rating.key().equals(name)).findFirst()
-                    .map(rating -> new SquadOrder("best " + rating.noun() + " first",
+                    .map(rating -> new SquadOrder(rating.key(), "best " + rating.noun() + " first",
                             Comparator.comparingInt((PlayerRow r) -> r.rated(rating)).reversed()))
                     .orElse(ABILITY);
         }
@@ -161,15 +164,15 @@ public class SquadController {
      * @param academy       how many youngsters are in the club's academy
      * @param next          the next fixture, if there is one this season
      * @param ordered       how the players are ordered, in words
-     * @param ratingColumns the sport's ratings, a column of the table each
-     * @param briefColumns  the sport's figures in brief, after the matches each player has played
+     * @param headings      the table's headings, those that order it linked and the one in use marked
+     * @param styleKey      what the abbreviations of how a player goes about their game stand for
      * @param clubCaptain   the club captain's name, or {@code null} if the captain is chosen fixture by fixture
      * @param captains      whom the user can appoint club captain
      */
     record SquadPage(CareerPages.Menu menu, String club, List<PlayerRow> players, List<PlayerRow> lentOut,
                      boolean anyLentOut, String wageBill, String wageBudget, boolean overBudget, int size,
-                     long fullTime, Next next, int academy, String ordered, List<StatBook.Rating> ratingColumns,
-                     List<StatBook.Column> briefColumns, String clubCaptain, List<CaptainChoice> captains) {
+                     long fullTime, Next next, int academy, String ordered, List<TableHeading> headings,
+                     List<StatBook.Style> styleKey, String clubCaptain, List<CaptainChoice> captains) {
     }
 
     /**
@@ -199,8 +202,37 @@ public class SquadController {
                 view.wageBill() > view.wageBudget(), view.rows().size(), view.fullTime(),
                 view.next().map(f -> new Next(names.describe(f), f.id(), f.week())).orElse(null),
                 career.squads().academy().of(view.clubId()).size(),
-                "Players " + order.label(), career.sport().statBook().ratings(), career.sport().statBook().briefColumns(),
+                "Players " + order.label(), headings(career.sport().statBook(), order),
+                career.sport().statBook().styleKey(),
                 clubCaptain.map(p -> p.name()).orElse(null), captains(view, clubCaptain.orElse(null))));
+    }
+
+    /**
+     * @return the squad's headings, in the order of its cells, with the one it's sorted by marked
+     */
+    static List<TableHeading> headings(StatBook book, SquadOrder order) {
+        List<TableHeading> headings = new ArrayList<>(List.of(
+                sorting("Player", "NAME", null, null, TableHeading.ASCENDING, false, order),
+                TableHeading.words("Role", null), TableHeading.words("Style", null),
+                sorting("Age", "AGE", null, "youngest first", TableHeading.ASCENDING, true, order),
+                sorting("Ability", "ABILITY", null, "best first", TableHeading.DESCENDING, true, order)));
+        book.ratings().forEach(r -> headings.add(
+                sorting(r.heading(), r.key(), r.title(), "best first", TableHeading.DESCENDING, true, order)));
+        headings.addAll(List.of(
+                sorting("Form", "FORM", null, "best form first", TableHeading.DESCENDING, true, order),
+                TableHeading.words("Confidence", null), TableHeading.words("Morale", null),
+                TableHeading.words("Tiredness", null), TableHeading.words("Risk", "Injury risk"),
+                sorting("Contract", "CONTRACT", "The season it ends with, and the wage a year", "soonest ending first",
+                        TableHeading.ASCENDING, false, order),
+                TableHeading.figures("M", "Matches")));
+        book.briefColumns().forEach(c -> headings.add(TableHeading.of(c)));
+        return List.copyOf(headings);
+    }
+
+    private static TableHeading sorting(String heading, String key, String means, String way, String direction,
+                                        boolean numeric, SquadOrder order) {
+        return new TableHeading(heading, means, way, "/career/squad?sort=" + key,
+                key.equals(order.key()) ? direction : null, numeric);
     }
 
     /**

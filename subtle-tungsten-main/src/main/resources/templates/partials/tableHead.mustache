@@ -1,0 +1,3 @@
+{{! A wide table's headings (TableHeading). The one the table is sorted by says so with aria-sort, which the stylesheet
+    draws an arrow for. A link's address is already encoded }}
+<tr>{{#headings}}<th{{#numeric}} class="text-end"{{/numeric}}{{#sorted}} aria-sort="{{sorted}}"{{/sorted}}{{^href}}{{#title}} title="{{title}}"{{/title}}{{/href}}>{{#href}}<a href="{{{href}}}"{{#title}} title="{{title}}"{{/title}}>{{heading}}</a>{{/href}}{{^href}}{{heading}}{{/href}}</th>{{/headings}}</tr>

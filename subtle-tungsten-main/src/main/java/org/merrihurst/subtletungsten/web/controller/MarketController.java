@@ -157,7 +157,8 @@ public class MarketController {
     /**
      * A search the user has saved.
      *
-     * @param query the search as a query string, put in the template unescaped as {@link MarketPage}'s is
+     * @param query the search as a query string. The template puts it in unescaped, because Mustache would escape its
+     *              {@code =}s, so everything in it is URL-encoded
      */
     public record Saved(String name, String query) {
     }
@@ -165,9 +166,8 @@ public class MarketController {
     /**
      * The market: the window, the search and its results, and the bids and loans in hand.
      *
-     * @param query   the search as a query string without its order, which the results' column headings add theirs to.
-     *                The template puts it in unescaped, because Mustache would escape its {@code =}s, so everything
-     *                in it is URL-encoded
+     * @param headings the results' headings, those that order them linked and the one in use marked
+     * @param styleKey what the abbreviations of how a player goes about their game stand for
      * @param showing whether there's a search to save, rather than the free agents shown without one
      * @param fields  the search shown, order included, for the form that saves it
      * @param full    whether a search couldn't be saved because there are too many already
@@ -178,11 +178,11 @@ public class MarketController {
      */
     record MarketPage(CareerPages.Menu menu, String window, boolean windowOpen, String q, String maxAge, boolean free,
                       List<RoleChoice> roles, List<Minimum> minimums, String maxWage,
-                      List<OrderChoice> orders, List<InterestChoice> interests, String query, String cash,
+                      List<OrderChoice> orders, List<InterestChoice> interests, String cash,
                       String wageRoomText, List<Approach> approaches, boolean anyApproaches, List<LoanLine> loans,
                       boolean anyLoans, List<Found> results, boolean anyResults, String resultsTitle, boolean showing,
                       List<HiddenField> fields, List<Saved> saved, boolean anySaved, boolean full,
-                      String sameInterest, String finerHeading, List<StatBook.Column> columns,
+                      String sameInterest, boolean finerShown, List<TableHeading> headings, List<StatBook.Style> styleKey,
                       String wealthText, boolean refined, List<TraitChoice> traits) {
     }
 
@@ -330,6 +330,7 @@ public class MarketController {
         List<Saved> saved = career.squads().desk().filters().stream()
                 .map(f -> new Saved(f.name(), query(params(book, f.search())))).toList();
         List<Found> shownFound = found.stream().map(l -> found(book, l, search.order())).toList();
+        String interest = sameInterest(shownFound);
         return PageModel.view("careerMarket", new MarketPage(CareerPages.menu(CareerPages.Page.MARKET, career),
                 windowText(career), UserMarket.window(career).isPresent(), search.name(),
                 shown(search.maxAge()), showing && search.freeOnly(), book.parts().stream()
@@ -340,18 +341,52 @@ public class MarketController {
                 .map(o -> new OrderChoice(o, orderLabel(book, o), o.equals(search.order()))).toList(),
                 Stream.of(Scouting.Interest.KEEN, Scouting.Interest.MIGHT_LISTEN)
                         .map(i -> new InterestChoice(i.name(), interestLabel(i), i == search.interest()))
-                        .toList(), query(unordered),
+                        .toList(),
                 CareerPages.pounds(means.cash()), wageRoomText(means.wageRoom()), approaches(career),
                 !career.squads().desk().approaches().isEmpty(), loans(career), !market.loans(career).isEmpty(),
                 shownFound, !found.isEmpty(),
                 showing ? "Players found" : "Free agents", showing,
                 params.entrySet().stream().map(e -> new HiddenField(e.getKey(), e.getValue())).toList(), saved,
-                !saved.isEmpty(), full, sameInterest(shownFound),
-                market.finer(search.order()) ? orderLabel(book, search.order()) : null,
-                book.scoutColumns(), wealthText(means.wealth()), refined(search), book.traits().stream()
+                !saved.isEmpty(), full, interest,
+                market.finer(search.order()), headings(book, "/career/market?" + query(unordered) + "&sort=",
+                        search.order(), market.finer(search.order()), interest == null),
+                book.styleKey(), wealthText(means.wealth()), refined(search), book.traits().stream()
                 .map(t -> new TraitChoice(traitParam(t), t.label(), t.kinds().stream()
                         .map(k -> new KindChoice(k.key(), k.label(), k.key().equals(search.kind(t.key()))))
                         .toList())).toList()));
+    }
+
+    /**
+     * @param sort     the address that asks for the same search in another order, which each order's key is added to
+     * @param order    the key of the order the results are in
+     * @param finer    whether that's one of the sport's finer ratings, which then has a column of its own
+     * @param interest whether each player's interest has a column
+     * @return the results' headings, in the order of their cells, with the one they're sorted by marked
+     */
+    static List<TableHeading> headings(StatBook book, String sort, String order, boolean finer, boolean interest) {
+        List<TableHeading> headings = new ArrayList<>(List.of(TableHeading.words("Player", null),
+                TableHeading.words("Role", null), TableHeading.words("Style", null),
+                new TableHeading("Age", null, "youngest first", sort + "AGE",
+                        "AGE".equals(order) ? TableHeading.ASCENDING : null, true),
+                bestFirst("Ability", null, sort, "ABILITY", order)));
+        book.scoutColumns().forEach(c -> headings.add(c.sorts()
+                ? bestFirst(c.heading(), c.title(), sort, c.key(), order) : TableHeading.of(c)));
+        headings.add(bestFirst("Pot", "Potential", sort, "POTENTIAL", order));
+        if (finer) {
+            headings.add(new TableHeading(orderLabel(book, order), null, null, null, TableHeading.DESCENDING, true));
+        }
+        headings.addAll(List.of(TableHeading.words("Captain", "Management/tactics"), TableHeading.words("Club", null),
+                TableHeading.words("Contract", "The season it ends with, and the wage a year"),
+                TableHeading.figures("Asking", null), TableHeading.figures("Their wage", null)));
+        if (interest) {
+            headings.add(TableHeading.words("Interest", "Your scouts' impression of whether they'd join you"));
+        }
+        return List.copyOf(headings);
+    }
+
+    private static TableHeading bestFirst(String heading, String means, String sort, String key, String order) {
+        return new TableHeading(heading, means, "best first", sort + key,
+                key.equals(order) ? TableHeading.DESCENDING : null, true);
     }
 
     /**

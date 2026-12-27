@@ -42,7 +42,6 @@ class ContractCellTest {
     void theMarketMarksAPartTimeContractAndShowsEachStyle() {
         String page = render("careerMarket", Map.of("anyResults", true,
                 "results", List.of(found(1, true), found(2, false))));
-        assertTrue(page.contains("<th>Style</th>"), page);
         assertTrue(page.contains("<abbr title=\"Left-handed batter, left-arm finger spin\">LHB SLA</abbr>"), page);
         assertTrue(page.contains("<td>2028, £45,200 <abbr title=\"Part-time\">PT</abbr></td>"), page);
         assertTrue(page.contains("<td>2028, £45,200</td>"), "a full-time contract has no mark");

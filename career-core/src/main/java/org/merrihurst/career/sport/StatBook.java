@@ -120,6 +120,14 @@ public interface StatBook {
     Style style(LeaguePlayer player);
 
     /**
+     * @return what each abbreviation in a {@link #style} stands for, for the key under a table that shows them; none
+     * if the sport's players have no style, or it needs no explaining
+     */
+    default List<Style> styleKey() {
+        return List.of();
+    }
+
+    /**
      * A part a player plays in a side, worked out from their ratings, as the pages show it and the market searches by
      * it: cricket's keepers, batters, all-rounders and bowlers, or a motorsport's one kind of driver.
      *
