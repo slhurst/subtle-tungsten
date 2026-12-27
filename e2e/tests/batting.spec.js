@@ -23,6 +23,8 @@ test("tells the batters how to play beside the button that bowls the over", asyn
         await page.keyboard.press("2");
         await expect(page.locator("#strikerNeutral")).toBeChecked();
         await expect(bowl).toBeEnabled();
+        // The key is the striker's alone
+        await expect(page.locator("#nonStrikerDefend")).toBeChecked();
     });
 
     await test.step("the button is in the same place for the next over", async () => {

@@ -486,7 +486,8 @@ function updateBatting(state) {
     // A concussed batter's replacement is chosen before whoever goes in next
     var replacing = Boolean(state.replacement);
     $("#overControls, #overOptions").toggleClass("hidden", state.needsBatter);
-    // An end left empty has nobody to tell until the next batter is in, who is told as they're sent
+    // An end left empty has nobody to tell until the next batter is in, who is told as they're sent. showCrease has already
+    // marked it invisible, and shows it again once there's a batter
     $(".aggression.invisible").addClass("hidden");
     $("#batterControls").toggleClass("hidden", !state.needsBatter || replacing);
     $("#replacementControls").toggleClass("hidden", !replacing);
