@@ -211,6 +211,11 @@ class MatchFlowIntegrationTest {
         String home = alice.get("/").body();
         assertTrue(home.contains("England 2016") && home.contains("South Africa 2016"), "home page should name the teams in match 1");
         assertTrue(home.contains("T20 · Toss to come"), "home page should say what format match 1 is and how far it's got");
+        assertTrue(home.contains("<span class=\"visually-hidden\">Theme: </span><span class=\"st-words\">Dark</span>"),
+                "the theme toggle is named after the word it shows");
+        assertTrue(home.contains("<h3 id=\"inProgress\"") && !home.contains("<h3 id=\"finished\""), home);
+        assertTrue(home.contains("<a class=\"st-match\" href=\"/match?matchId=1\"><span class=\"st-match-teams\">"
+                + "England 2016 v South Africa 2016</span>"), "the match is a link that needs no script");
         assertTrue(home.contains("href=\"/resume\""), home);
         assertEquals("matchId=1", alice.get("/resume").uri().getQuery(),
                 "without a career, Resume carries on with the match in progress");
@@ -357,7 +362,8 @@ class MatchFlowIntegrationTest {
         assertEquals(showsABowlersWicket(result.body()), result.body().contains("Top bowling"),
                 "the best bowlers should be shown");
         String menu = alice.get("/").body();
-        assertTrue(menu.contains("<optgroup label=\"Finished\">") && !menu.contains("<optgroup label=\"In progress\">"),
+        assertTrue(menu.contains("<h3 id=\"finished\"") && !menu.contains("<h3 id=\"inProgress\"")
+                        && menu.contains("<a class=\"st-match\" href=\"/match?matchId=1\">"),
                 "a finished match can be looked back at");
         assertFalse(menu.contains(">Main menu</span></a>"), "the main menu needn't link to itself");
         String reopened = alice.get("/match?matchId=1").body();

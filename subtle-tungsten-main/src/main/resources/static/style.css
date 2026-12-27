@@ -630,15 +630,16 @@ details.st-more > summary:hover {
     line-height: 1;
 }
 
-/* A square that holds the widest of its three symbols, so the half-filled circle isn't cut off at the edge */
+/* The three choices lie on top of one another, so the button is always as wide as the widest and the header doesn't
+   shift as the choice changes */
 .theme-toggle.st-theme {
+    position: relative;
     flex: 0 0 auto;
-    width: 2.25rem;
     height: 2.25rem;
-    padding: 0;
-    display: inline-flex;
+    padding: 0 .5rem;
+    display: inline-grid;
     align-items: center;
-    justify-content: center;
+    justify-items: end;
 }
 
 .theme-toggle.main-menu {
@@ -666,15 +667,39 @@ details.st-more > summary:hover {
     }
 }
 
-/* The toggle names itself after the one choice displayed */
+/* The toggle names itself after the one choice visible */
 .theme-toggle.st-theme > span {
-    display: none;
+    grid-area: 1 / 1;
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    visibility: hidden;
+}
+
+.st-theme .st-words {
+    font-size: 1rem;
+}
+
+/* The brand, the career's groups and Main menu need the room more than the toggle's word does, which stays for screen
+   readers */
+@media (max-width: 991.98px) {
+    .theme-toggle.st-theme {
+        justify-items: center;
+    }
+
+    .st-theme .st-words {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+    }
 }
 
 [data-theme-choice=system] .theme-toggle .for-system,
 [data-theme-choice=light] .theme-toggle .for-light,
 [data-theme-choice=dark] .theme-toggle .for-dark {
-    display: inline;
+    visibility: visible;
 }
 
 /* On a narrow screen the career's second row of pages scrolls sideways rather than wrapping, so it stays one row of
@@ -832,6 +857,45 @@ details.st-more > summary:hover {
     font-size: 1.75rem;
     line-height: 1;
     text-align: center;
+}
+
+/* The matches make a tall row, so its icon and heading stay at the top */
+.st-menu-list {
+    align-items: flex-start;
+}
+
+.st-match-group {
+    margin: 1rem 0 .25rem;
+    font-size: .875rem;
+    color: var(--bs-secondary-color);
+}
+
+.st-matches {
+    margin-bottom: .25rem;
+}
+
+/* The whole row is the link: the sides, and under them the format and how far the match has got. A result can be too
+   long to sit beside the sides, so none does */
+.st-match {
+    display: block;
+    margin: 0 -.5rem;
+    padding: .3rem .5rem;
+    border-radius: var(--bs-border-radius);
+    text-decoration: none;
+}
+
+.st-match:hover {
+    background: var(--bs-tertiary-bg);
+}
+
+.st-match:hover .st-match-teams {
+    text-decoration: underline;
+}
+
+.st-match-state {
+    display: block;
+    font-size: .875rem;
+    color: var(--bs-secondary-color);
 }
 
 @media (max-width: 575.98px) {

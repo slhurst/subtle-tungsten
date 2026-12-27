@@ -53,6 +53,7 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 @RestController
 public class MainController {
@@ -88,14 +89,56 @@ public class MainController {
      * saved.
      *
      * @param resume      where Resume goes, if there's anything in progress
+     * @param matchGroups the matches in progress, then the finished ones, without a group that has none
      * @param listMatches whether to list the matches, which is only worth doing without single matches if there are
      *                    some, a career's included, to look back at
      * @param home        whether the page is the main menu, which the header doesn't then link back to
      * @param careerUnderWay whether Resume already leads to a career, so that the career needn't be offered again
      */
-    record HomePage(Resumption.Target resume, List<MatchDto> inProgress, List<MatchDto> finished,
-                    boolean anyInProgress, boolean anyFinished, boolean anyMatches, boolean listMatches,
+    record HomePage(Resumption.Target resume, List<MatchGroup> matchGroups, boolean anyMatches, boolean listMatches,
                     List<Unsaved> unsaved, boolean home, boolean careerUnderWay) {
+    }
+
+    /**
+     * Matches listed together on the main menu, newest first.
+     *
+     * @param id      the id of the group's heading, which names its lists
+     * @param latest  the matches always shown
+     * @param earlier the rest, which are folded away so that a long list doesn't bury the page
+     */
+    record MatchGroup(String id, String title, List<MatchRow> latest, List<MatchRow> earlier) {
+
+        static final int SHOWN = 5;
+
+        static MatchGroup of(String id, String title, List<MatchRow> matches) {
+            int shown = Math.min(SHOWN, matches.size());
+            return new MatchGroup(id, title, matches.subList(0, shown), matches.subList(shown, matches.size()));
+        }
+
+        public boolean anyEarlier() {
+            return !earlier.isEmpty();
+        }
+
+        public int earlierCount() {
+            return earlier.size();
+        }
+    }
+
+    /**
+     * A match on the main menu.
+     *
+     * @param state how far it has got, or how it ended
+     */
+    record MatchRow(long matchId, String teams, String format, String state) {
+
+        static MatchRow of(MatchDto match) {
+            return new MatchRow(match.matchId, sides(match), match.format,
+                    match.complete ? match.outcome : match.progress);
+        }
+    }
+
+    private static String sides(MatchDto match) {
+        return match.playerTeamName + " v " + match.oppositionTeamName;
     }
 
     @GetMapping("/")
@@ -106,21 +149,21 @@ public class MainController {
         List<Match> all = matchService.matches(clientId).stream()
                 .sorted(Comparator.comparingLong(Match::id).reversed()).toList();
         // A super over is listed as the match it settles, which leads to it while there's one to play
-        Map<Boolean, List<MatchDto>> matches = all.stream().filter(m -> !m.isSuperOver())
+        Map<Boolean, List<MatchRow>> matches = all.stream().filter(m -> !m.isSuperOver())
                 .map(m -> MatchDto.fromMatch(clientId, SuperOvers.of(m, all)))
-                .collect(Collectors.partitioningBy(m -> m.complete));
+                .collect(Collectors.partitioningBy(m -> m.complete, Collectors.mapping(MatchRow::of, Collectors.toList())));
         List<Unsaved> unsaved = all.stream().map(m -> MatchDto.fromMatch(clientId, m))
                 .map(m -> unsaved(m, matchService.saveWarning(clientId, m.matchId)))
                 .filter(Objects::nonNull)
                 .toList();
-        boolean anyMatches = !matches.get(false).isEmpty() || !matches.get(true).isEmpty();
+        List<MatchGroup> groups = Stream.of(MatchGroup.of("inProgress", "In progress", matches.get(false)),
+                        MatchGroup.of("finished", "Finished", matches.get(true)))
+                .filter(g -> !g.latest().isEmpty()).toList();
+        boolean anyMatches = !groups.isEmpty();
         // The header offers a way back here from every other page
         Resumption.Target resume = resumption.of(clientId).orElse(null);
-        return PageModel.view("index", new HomePage(resume,
-                matches.get(false), matches.get(true),
-                !matches.get(false).isEmpty(), !matches.get(true).isEmpty(),
-                anyMatches, anyMatches || singleMatches.enabled(), unsaved, true, resume != null && resume.career()),
-                model);
+        return PageModel.view("index", new HomePage(resume, groups, anyMatches,
+                anyMatches || singleMatches.enabled(), unsaved, true, resume != null && resume.career()), model);
     }
 
     /**
@@ -142,7 +185,7 @@ public class MainController {
 
     private static Unsaved unsaved(MatchDto match, String warning) {
         return warning == null ? null
-                : new Unsaved(match.matchId, match.playerTeamName + " v " + match.oppositionTeamName, warning);
+                : new Unsaved(match.matchId, sides(match), warning);
     }
 
     /**
