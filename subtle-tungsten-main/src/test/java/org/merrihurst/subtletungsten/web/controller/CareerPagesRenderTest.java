@@ -158,6 +158,14 @@ class CareerPagesRenderTest {
     }
 
     @Test
+    void theHubsMainButtonComesFirstAndIsTheOnlyOneItsKeyPresses() throws Exception {
+        String hub = get("/career");
+        assertTrue(hub.indexOf("id=\"nextTitle\"") < hub.indexOf("id=\"latestResults\""), hub);
+        assertEquals(2, hub.split("aria-keyshortcuts=\"N\"", -1).length, hub);
+        assertTrue(hub.contains("id=\"shortcutsDialog\"") && hub.contains("id=\"shortcutsOn\""), hub);
+    }
+
+    @Test
     void theHubPreviewsTheNextFixture() throws Exception {
         String hub = get("/career");
         assertTrue(hub.contains("id=\"pressPreview\""), hub);

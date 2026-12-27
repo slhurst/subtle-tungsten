@@ -30,6 +30,7 @@ CI runs them in their own job (`javascript` in `.github/workflows/maven.yml`); M
 - `playOvers.js`: the line under the controls, and when a run of overs plays on, stops or leaves a decision to the
   captain.
 - `shortcuts.js`: what each key presses, the keys left alone, and switching them off.
+- `careerShortcuts.js`: what N presses on the career's hub, and when it's left alone.
 - `fieldEditor.js`: moving fielders by clicking and from the lists, the restrictions' counts, zooming, resetting and
   applying.
 - `pitchMap.js`: the caption, which counts an over's lengths and variations.

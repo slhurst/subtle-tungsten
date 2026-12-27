@@ -72,10 +72,12 @@ class CareerSeasonMomentsPageTest {
         // The words are there without scripts; the buttons are the script's to show, and the stage isn't fetched
         // until something is played
         assertTrue(hub.contains("season-moment-watch hidden"), hub);
-        assertTrue(hub.contains("<script src=\"/seasonMoments.js\"></script>"), hub);
-        assertTrue(hub.contains("<script src=\"/moments.js\"></script>"), hub);
+        assertTrue(hub.contains("<script src=\"/seasonMoments.js\" defer></script>"), hub);
+        assertTrue(hub.contains("<script src=\"/moments.js\" defer></script>"), hub);
         assertTrue(hub.contains("id=\"momentOverlay\""), hub);
         assertFalse(hub.contains("moments3d.js"), hub);
+        assertTrue(hub.indexOf("id=\"nextTitle\"") < hub.indexOf("id=\"seasonMoments\""),
+                "what's next stays first, so its button is where it always is");
         assertEquals(200, get(client, "/seasonMoments.js").statusCode());
 
         HttpResponse<String> title = get(client, "/career/moment?kind=LEAGUE");
