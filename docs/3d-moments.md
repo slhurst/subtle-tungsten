@@ -422,7 +422,8 @@ script on the hub page when the news arrives.
   put behind the camera.
 - **The hub.** The hub (`careerHub.mustache`) lists what there is to celebrate in words, which is all there is
   without scripts or WebGL 2. `seasonMoments.js` plays each once, the first time the hub is opened after the news,
-  through `moments.js` (`explicit`, `host`, `show`), in a screen in the card or the full window, with skip. Having
+  through `moments.js` (`explicit`, `host`, `show`), in a screen in the card or the full window, with skip. The card
+  comes after the hub's Next, so the page is scrolled as far as it takes to show the whole picture. Having
   been shown is remembered in `localStorage` under `seasonMoment:<career id>:<season>:<kind>`, as it starts. It
   never plays by itself under `prefers-reduced-motion`, with the innings page's setting at `OFF`, in a hidden tab or
   where storage can't be had; the button beside each (Watch, or Watch again) plays it whenever asked.

@@ -1,9 +1,11 @@
-// Single-key shortcuts for the innings page. Each presses the control it stands for, so does nothing while that control
-// is disabled or out of sight. They can be switched off, as single keys are easily set off by accident, e.g. by speech
-// input.
+// Single-key shortcuts for the innings page, and what they share with the career's (careerShortcuts.js). Each presses the
+// control it stands for, so does nothing while that control is disabled or out of sight. They can be switched off, as
+// single keys are easily set off by accident, e.g. by speech input.
 
-// overs.stop() stops auto-play, if it is running
-function setUpShortcuts(overs) {
+// Listens for a page's keys, for its list of them (?) and for the switch that turns them off, which is one choice for
+// every page. keys: what each does, by its key in lower case. escape: what Escape does, if anything, which isn't
+// switched off with the rest
+function listenForKeys(keys, escape) {
     // Storage can be unavailable, e.g. in a private window, in which case the choice lasts for the page only
     var on = true;
     try {
@@ -14,6 +16,44 @@ function setUpShortcuts(overs) {
 
     var help = document.getElementById("shortcutsDialog");
 
+    function showHelp() {
+        help.showModal();
+    }
+
+    $(document).on("keydown", function (e) {
+        if (e.ctrlKey || e.metaKey || e.altKey || e.originalEvent.repeat || $("dialog[open]").length) {
+            return;
+        }
+        if (e.key === "Escape") {
+            if (escape) {
+                escape();
+            }
+            return;
+        }
+        // Keys typed into a field or a list of options belong to it. Radio buttons make no use of letters
+        if (!on || $(e.target).is("select, textarea, input:not([type=radio]):not([type=checkbox]), [contenteditable=true]")) {
+            return;
+        }
+        var action = e.key === "?" ? showHelp : keys[e.key.toLowerCase()];
+        if (action) {
+            e.preventDefault();
+            action();
+        }
+    });
+
+    $("#showShortcuts").on("click", showHelp);
+    $("#shortcutsOn").prop("checked", on).on("change", function () {
+        on = this.checked;
+        try {
+            localStorage.setItem("shortcuts", on ? "on" : "off");
+        } catch (e) {
+            // The choice isn't remembered, but still applies to this page
+        }
+    });
+}
+
+// overs.stop() stops auto-play, if it is running
+function setUpShortcuts(overs) {
     // Invisible controls, such as Skip when there's no replay, count as out of sight too
     function usable(selector) {
         return $(selector).filter(":visible:enabled").not(".invisible");
@@ -57,10 +97,6 @@ function setUpShortcuts(overs) {
         }
     }
 
-    function showHelp() {
-        help.showModal();
-    }
-
     var keys = {
         n: next,
         p: function () {
@@ -81,8 +117,7 @@ function setUpShortcuts(overs) {
         },
         a: function () {
             press("#acceptDecision");
-        },
-        "?": showHelp
+        }
     };
 
     // Each page has only one of the two for a number to act on
@@ -96,23 +131,8 @@ function setUpShortcuts(overs) {
         };
     });
 
-    $(document).on("keydown", function (e) {
-        if (e.ctrlKey || e.metaKey || e.altKey || e.originalEvent.repeat || $("dialog[open]").length) {
-            return;
-        }
-        if (e.key === "Escape") {
-            overs.stop();
-            return;
-        }
-        // Keys typed into a field or a list of options belong to it. Radio buttons make no use of letters
-        if (!on || $(e.target).is("select, textarea, input:not([type=radio]):not([type=checkbox]), [contenteditable=true]")) {
-            return;
-        }
-        var action = keys[e.key.toLowerCase()];
-        if (action) {
-            e.preventDefault();
-            action();
-        }
+    listenForKeys(keys, function () {
+        overs.stop();
     });
 
     // A list of options doesn't submit its form on Enter by itself
@@ -120,16 +140,6 @@ function setUpShortcuts(overs) {
         if (e.key === "Enter") {
             e.preventDefault();
             press("#sendBatter");
-        }
-    });
-
-    $("#showShortcuts").on("click", showHelp);
-    $("#shortcutsOn").prop("checked", on).on("change", function () {
-        on = this.checked;
-        try {
-            localStorage.setItem("shortcuts", on ? "on" : "off");
-        } catch (e) {
-            // The choice isn't remembered, but still applies to this page
         }
     });
 }

@@ -85,6 +85,8 @@ $(function () {
             remember(item.dataset.key);
         });
         update();
+        // The hub's main button comes first, which can leave the picture partly below the window
+        document.getElementById("seasonMomentScreen").scrollIntoView({ block: "nearest" });
         return list.reduce(function (before, item) {
             return before.then(function () {
                 return script(item);
