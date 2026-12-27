@@ -80,7 +80,8 @@ to not break badly.
 - The tables mark promotion and relegation places, show form, and chart the user's position week by week
   (`PositionChart`). The finances page charts the forecast bank balance (`BalanceChart`).
 - The squad sorts by its headings, shows each player's style as a scorecard abbreviates it (the sport's `StatBook.style`:
-  cricket's batting hand and bowling, "RHB RFM", spelt out on hover and in the key), and its badges and abbreviations are explained.
+  cricket's batting hand and bowling, "RHB RFM", spelt out on hover and in the key), and its badges and
+  abbreviations are explained.
 - The main menu has one card for a career under way.
 
 - The match page's scripts are deferred, so the scoreboard the server drew is shown before they run.
