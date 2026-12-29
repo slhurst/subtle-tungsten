@@ -241,8 +241,8 @@ final class Movement {
         double metres = WALK_METRES_A_SECOND * (toMs - startMs) / 1_000;
         double sideways = metres / Math.hypot(1, WALK_SLANT);
         to(out, startMs, from);
-        to(out, toMs, Vec.onGround(from.x() + Math.signum(from.x()) * sideways,
-                from.z() + Math.signum(from.z()) * sideways * WALK_SLANT));
+        to(out, toMs, Vec.onGround(from.x() + (from.x() < 0 ? -1 : 1) * sideways,
+                from.z() + (from.z() < 0 ? -1 : 1) * sideways * WALK_SLANT));
         return Optional.of(new Cue(startMs, CueKind.WALK_OFF, out, null));
     }
 
