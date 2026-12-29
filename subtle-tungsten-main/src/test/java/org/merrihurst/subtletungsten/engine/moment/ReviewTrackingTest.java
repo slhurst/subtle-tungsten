@@ -405,7 +405,7 @@ class ReviewTrackingTest {
                     assertEquals(BallTracking.PROJECTED_MS,
                             atStumps(tracking).t() - tracking.impactAt().t());
                     int watched = Cameras.watchedMs(shots);
-                    assertTrue(watched >= 7_000 && watched <= 12_000, "watched for " + watched + "ms");
+                    assertTrue(watched >= 7_000 && watched <= Cameras.LONGEST_REVIEW_MS, "watched for " + watched + "ms");
                 }
             }
         }
@@ -422,6 +422,8 @@ class ReviewTrackingTest {
                         script.shots().stream().map(CameraShot::kind).toList());
                 CameraShot again = script.shots().stream().filter(CameraShot::replay).findFirst().orElseThrow();
                 assertEquals(0.3, again.rate());
+                int watched = Cameras.watchedMs(script.shots());
+                assertTrue(watched >= 7_000 && watched <= Cameras.LONGEST_REVIEW_MS, "watched for " + watched + "ms");
                 // An edge is caught, and a ball that missed the bat is only taken
                 assertEquals(out, has(script, CueKind.CATCH));
                 assertEquals(givenOut, has(script, CueKind.FINGER));

@@ -243,7 +243,7 @@ class MomentDirectorTest {
             int i = live.indexOf(umpire);
             assertEquals(live.get(i - 1).toMs(), umpire.fromMs());
             if (i + 1 < live.size()) {
-                assertEquals(umpire.toMs(), live.get(i + 1).fromMs());
+                assertTrue(umpire.toMs() <= live.get(i + 1).fromMs());
                 assertTrue(live.get(i + 1).toMs() - live.get(i + 1).fromMs() >= 500, "not a flicker");
             }
         }
@@ -524,8 +524,10 @@ class MomentDirectorTest {
     void camerasShowAFewSecondsAndReplayWicketsInSlowMotion() {
         for (MomentScript script : everyKind()) {
             int watched = Cameras.watchedMs(script.shots());
-            assertTrue(watched >= 1_500 && watched <= 9_000, "watched for " + watched + "ms: " + script.cues()
-                    + script.shots());
+            // A ball with nothing to it is over sooner, but anything shown again isn't
+            boolean again = script.shots().stream().anyMatch(CameraShot::replay);
+            assertTrue(watched >= (again ? 4_000 : 1_500) && watched <= Cameras.LONGEST_MS,
+                    "watched for " + watched + "ms: " + script.cues() + script.shots());
             assertEquals(CameraKind.BEHIND_ARM, script.shots().getFirst().kind());
             assertTrue(script.shots().getFirst().fromMs() < cue(script, CueKind.RELEASE).t());
             // A wicket is shown again, and so are a chance that went down and a six
@@ -1172,7 +1174,7 @@ class MomentDirectorTest {
                 celebrated(runOut(2, false, null), Moment.Celebration.FIELDING_WIN));
         for (MomentScript script : scripts) {
             int watched = Cameras.watchedMs(script.shots());
-            assertTrue(watched >= 4_000 && watched <= 12_500, "watched for " + watched + "ms");
+            assertTrue(watched >= 4_000 && watched <= Cameras.LONGEST_MS, "watched for " + watched + "ms");
             for (CameraShot shot : script.shots()) {
                 assertTrue(shot.fromMs() >= 0 && shot.fromMs() < shot.toMs() && shot.toMs() <= script.durationMs());
             }

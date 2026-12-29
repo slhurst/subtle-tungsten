@@ -50,6 +50,25 @@ final class Cameras {
     /** A shot isn't cut into so as to leave less of it than this, which would only be a flicker. */
     private static final int SHORTEST_SHOT_MS = 500;
 
+    /** The longest a moment takes to watch, and a review, which has a second look and a verdict as well. */
+    static final int LONGEST_MS = 9_000;
+    static final int LONGEST_REVIEW_MS = 12_000;
+
+    /** The most of an edge's replay, in the script's time: one that carries a long way is picked up on its way. */
+    private static final int LONGEST_EDGE_AGAIN_MS = 1_000;
+
+    /**
+     * What a moment that would be too long gives up, in this order, until it isn't, in the script's time: how far into
+     * the celebration the picture comes back from a replay, how much of the batters setting off, how much of what
+     * follows the event before the replay, how much of the run-up, and how much of what leads up to the event in the
+     * replay.
+     */
+    private static final int CELEBRATION_SPARE_MS = 900;
+    private static final int SETTING_OFF_SPARE_MS = 900;
+    private static final int AFTERMATH_SPARE_MS = 250;
+    private static final int RUN_UP_SPARE_MS = 500;
+    private static final int REPLAY_SPARE_MS = 200;
+
     private static final double SLOW_MOTION = 0.3;
 
     private Cameras() {
@@ -115,6 +134,7 @@ final class Cameras {
             decided(shots, finger);
         }
         party.ifPresent(p -> shots.add(live(CameraKind.CELEBRATION, end, p.endMs())));
+        shorten(shots);
         return List.copyOf(shots);
     }
 
@@ -158,12 +178,59 @@ final class Cameras {
                                int end) {
         if (edge) {
             shots.add(live(CameraKind.BEHIND_ARM, start, end));
-            shots.add(replay(CameraKind.SIDE_ON, before, event + 300));
+            shots.add(edgeAgain(before, event));
         } else {
             shots.add(live(CameraKind.BEHIND_ARM, start, cut));
             shots.add(live(CameraKind.WIDE, cut, end));
             shots.add(replay(CameraKind.CATCH, Math.max(cut, event - 500), event + 250));
         }
+    }
+
+    /**
+     * An edge again from side on, from as the ball pitches unless it carries so far that this would be slow to watch.
+     */
+    private static CameraShot edgeAgain(int before, int event) {
+        int to = event + 300;
+        return replay(CameraKind.SIDE_ON, Math.max(before, to - LONGEST_EDGE_AGAIN_MS), to);
+    }
+
+    /**
+     * Cuts a moment down to the longest one may be. Most are well inside it: it's a wicket that ends the match, a long
+     * throw or a catch on the rope that isn't. It takes first what is missed least.
+     */
+    private static void shorten(List<CameraShot> shots) {
+        int again = 0;
+        while (again < shots.size() && !shots.get(again).replay()) {
+            again++;
+        }
+        boolean replayed = again < shots.size();
+        // Coming back from a replay, nobody can tell that the celebration has gone on without them
+        if (replayed && shots.getLast().kind() == CameraKind.CELEBRATION) {
+            trim(shots, shots.size() - 1, CELEBRATION_SPARE_MS, true);
+        }
+        for (int i = 1; i < shots.size(); i++) {
+            if (shots.get(i - 1).kind() == CameraKind.WIDE && shots.get(i).kind() == CameraKind.WIDE) {
+                trim(shots, i - 1, SETTING_OFF_SPARE_MS, false);
+            }
+        }
+        if (replayed) {
+            trim(shots, again - 1, AFTERMATH_SPARE_MS, false);
+        }
+        trim(shots, 0, RUN_UP_SPARE_MS, true);
+        if (replayed) {
+            trim(shots, again, REPLAY_SPARE_MS, true);
+        }
+    }
+
+    /**
+     * Takes what the moment is too long by off one end of a shot, but no more than the shot can spare.
+     */
+    private static void trim(List<CameraShot> shots, int i, int spareMs, boolean start) {
+        CameraShot shot = shots.get(i);
+        int over = (int) Math.ceil((watchedMs(shots) - LONGEST_MS) * shot.rate());
+        int off = Math.clamp(over, 0, spareMs);
+        shots.set(i, new CameraShot(shot.kind(), start ? shot.fromMs() + off : shot.fromMs(),
+                start ? shot.toMs() : shot.toMs() - off, shot.rate(), shot.replay()));
     }
 
     /**
@@ -191,7 +258,7 @@ final class Cameras {
      */
     static List<CameraShot> review(Flight.Timeline timeline, int fingerMs, int liveEndMs, int verdictMs, int endMs) {
         int before = (timeline.pitched() ? timeline.pitchMs() : timeline.batMs() - 250) - 100;
-        return review(timeline, fingerMs, liveEndMs, verdictMs, endMs, replay(CameraKind.SIDE_ON, before, timeline.eventMs() + 300));
+        return review(timeline, fingerMs, liveEndMs, verdictMs, endMs, edgeAgain(before, timeline.eventMs()));
     }
 
     /**

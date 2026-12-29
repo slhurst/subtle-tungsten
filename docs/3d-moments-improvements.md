@@ -308,3 +308,7 @@ twice). A bat's knock before the result is what the picture shows too, so it giv
   than half a second more isn't cut back to, as that's only a flicker. An umpire who gives a reviewed appeal out at first
   is cut to as well. A bowler or a non-striker can stand between the camera and the umpire at the bowler's end, so it
   goes to whichever side is clear.
+- **4.2** Over the seeded matches, a run out that ended one took up to 12.1 s and an edge that carried a long way 13.4,
+  because its slow-motion replay alone was 7.2. `Cameras.shorten` cuts down whatever is over nine, taking first what is
+  missed least: how far into the celebration the picture comes back from the replay, the batters setting off, the
+  aftermath, the run-up, and the start of the replay. An edge's replay is at most a second of the script.
