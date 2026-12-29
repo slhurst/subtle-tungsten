@@ -36,7 +36,7 @@ catch in the deep, the umpire's finger) are shot from too far away, or from behi
 | 3.1 Players don't all look alike | To do | |
 | 3.2 A sky | To do | |
 | 3.3 Cameras that move, and a cut into a replay | Done | #586 |
-| 3.4 Behind the arm, framed to who's involved | To do | |
+| 3.4 Behind the arm, framed to who's involved | Done | #587 |
 | 4.1 Sounds on the cues | To do | |
 | 4.2 Hold every moment to four to nine seconds | Done | #585 |
 
