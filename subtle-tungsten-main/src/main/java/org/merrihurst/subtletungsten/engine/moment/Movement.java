@@ -41,6 +41,9 @@ final class Movement {
     /** How much longer the batters take to run through once a run out has been made than they took to run. */
     private static final double EASED_UP = 1.6;
 
+    /** How long before the ball is let go the field starts to walk in. */
+    private static final int WALK_IN_MS = 1_800;
+
     private static final double JOG_METRES_A_SECOND = 3.5;
 
     /** How fast a batter who is out walks off, and how long after they're told they stand there first. */
@@ -64,7 +67,7 @@ final class Movement {
         this.cast = cast;
         cast.actors().forEach(actor -> {
             moves.put(actor, new ArrayList<>());
-            to(actor, 0, cast.place(actor));
+            to(actor, 0, cast.walkingIn().getOrDefault(actor, cast.place(actor)));
         });
     }
 
@@ -78,6 +81,7 @@ final class Movement {
         Movement movement = new Movement(cast);
         Flight.Timeline timeline = flight.timeline();
         movement.to(Cast.BOWLER, timeline.releaseMs(), action.crease());
+        movement.walkIn(timeline.releaseMs());
         movement.batters(timeline, flight.stroke(), scene);
         if (flight.running() != null) {
             movement.running(flight.running(), timeline.eventMs());
@@ -141,6 +145,19 @@ final class Movement {
         }
         party.ifPresent(movement::party);
         return movement.moves.entrySet().stream().map(move -> new Track(move.getKey(), move.getValue())).toList();
+    }
+
+    /**
+     * The fielders who aren't close to the bat walk in with the bowler, and are still, where the field has them, as the
+     * ball is let go.
+     */
+    private void walkIn(int releaseMs) {
+        cast.walkingIn().forEach((fielder, from) -> {
+            if (releaseMs > WALK_IN_MS) {
+                to(fielder, releaseMs - WALK_IN_MS, from);
+            }
+            to(fielder, releaseMs, cast.place(fielder));
+        });
     }
 
     private void catcher(String catcher, Vec hands, Flight.Timeline timeline, boolean bowlerCatches) {
