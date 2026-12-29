@@ -24,6 +24,8 @@ CI runs them in their own job (`javascript` in `.github/workflows/maven.yml`); M
   holding up for a moment, and how a ball is described.
 - `commentary.js`: adding, rewording and trimming the feed, and what a screen reader is told.
 - `insight.js`: the partnership, conditions, last overs, fall of wickets, and the charts' series and axis steps.
+- `moments3d/script.js`: when a match's crowd gets up. It's the one part of the 3D stage tested here, as it needs no
+  three.js.
 - `ground.js`: the arrow for the wind.
 - `winChance.js`: when the chances are asked for, the readout, legend, table and turning point, the plotted lines, and
   redrawing on a resize.
