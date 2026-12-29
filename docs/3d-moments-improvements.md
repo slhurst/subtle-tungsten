@@ -20,7 +20,7 @@ catch in the deep, the umpire's finger) are shot from too far away, or from behi
 
 | Item | State | PRs |
 |---|---|---|
-| 0.1 An unknown `moment=` says so | Done | #572 |
+| 0.1 An unknown `moment=` says so | Done | #576 |
 | 0.2 The development page's own kinds come from the director | Done | #576 |
 | 1.1 A win's celebration is filmed close | To do | |
 | 1.2 A stroke worth seeing is replayed | To do | |
@@ -37,7 +37,7 @@ catch in the deep, the umpire's finger) are shot from too far away, or from behi
 | 3.2 A sky | To do | |
 | 3.3 Cameras that move, and a cut into a replay | To do | |
 | 3.4 Behind the arm, framed to who's involved | To do | |
-| 4.1 Sounds on the cues | To do | |
+| 4.1 Sounds on the cues | Done | #579 |
 | 4.2 Hold every moment to four to nine seconds | To do | |
 
 ## Rules for every item
@@ -298,3 +298,4 @@ twice). A bat's knock before the result is what the picture shows too, so it giv
 ## Notes from the work
 
 - **0.2** No test needed a script that no ball produces, so the page has none of its own left; `script=` still plays one from a file.
+- **4.1** The sounds have been checked to play without errors, but not by ear, which is worth doing.
