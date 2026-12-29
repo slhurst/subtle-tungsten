@@ -593,10 +593,8 @@ export function createStage(container) {
             const first = playing.ball.keys[0];
             where = between(ballInHand(figures.bowler), first, smooth(first.t - 80, first.t, t));
         }
-        ball.visible = ballShadow.visible = trail.visible = !!where;
-        if (carried) {
-            trail.visible = false;
-        }
+        ball.visible = ballShadow.visible = !!where;
+        trail.visible = !!where && !carried;
         if (tracking) {
             ballShadow.visible = trail.visible = false;
         }

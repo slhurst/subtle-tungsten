@@ -339,6 +339,7 @@ export function fromFigure(figure, place) {
 // is as big as the ball and would hide it
 const IN_FINGERS = .05;
 export function ballInHand(figure) {
+    // The arm hangs straight from the figure's root, so its two parts' turns are all there is between them
     forearm.copy(DOWN).applyQuaternion(figure.armR.lower.quaternion).applyQuaternion(figure.armR.upper.quaternion);
     return fromFigure(figure, add3(figure.handR, [forearm.x, forearm.y, forearm.z], IN_FINGERS));
 }
