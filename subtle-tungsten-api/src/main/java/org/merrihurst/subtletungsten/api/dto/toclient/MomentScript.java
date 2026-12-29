@@ -378,6 +378,11 @@ public record MomentScript(int seed, int durationMs, End end, MomentGround groun
         BEHIND_ARM, SIDE_ON, STUMP, FOLLOW_BALL, WIDE,
         /** Close on where the ball is caught or put down in the field, from the striker's side of it. */
         CATCH,
+        /**
+         * Close on the umpire of the {@link CueKind#FINGER}, or of the {@link CueKind#VERDICT} once that is nearer, from
+         * the wicket's side of them.
+         */
+        UMPIRE,
         /** Close on whoever the {@link CueKind#CELEBRATE} is about. */
         CELEBRATION,
         /**

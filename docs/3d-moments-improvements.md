@@ -304,3 +304,7 @@ twice). A bat's knock before the result is what the picture shows too, so it giv
 - **1.3** A ball put down in the field used to fall on through the catcher, which nobody could see from 22 m away. It now
   pops out in front of them (`Flight`). The camera goes to whichever hand has the clearer view, and well round to the side
   of a catch close in, where the striker would be in the way.
+- **1.4** The cut to the umpire is from 300 ms before the finger to 550 ms after. A side that goes on celebrating for less
+  than half a second more isn't cut back to, as that's only a flicker. An umpire who gives a reviewed appeal out at first
+  is cut to as well. A bowler or a non-striker can stand between the camera and the umpire at the bowler's end, so it
+  goes to whichever side is clear.
