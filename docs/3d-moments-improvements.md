@@ -20,8 +20,8 @@ catch in the deep, the umpire's finger) are shot from too far away, or from behi
 
 | Item | State | PRs |
 |---|---|---|
-| 0.1 An unknown `moment=` says so | To do | |
-| 0.2 The development page's own kinds come from the director | To do | |
+| 0.1 An unknown `moment=` says so | Done | #572 |
+| 0.2 The development page's own kinds come from the director | Done | #576 |
 | 1.1 A win's celebration is filmed close | To do | |
 | 1.2 A stroke worth seeing is replayed | To do | |
 | 1.3 A catch or drop in the field is replayed from beside the catcher | To do | |
@@ -296,5 +296,4 @@ twice). A bat's knock before the result is what the picture shows too, so it giv
 2. `3d-moments.md`'s own question 4 (a moment again from other angles) gets easier with 1.3 and 1.4's cameras.
 
 ## Notes from the work
-
-Nothing yet.
+- **0.2** No test needed a script that no ball produces, so the page has none of its own left; `script=` still plays one from a file.
