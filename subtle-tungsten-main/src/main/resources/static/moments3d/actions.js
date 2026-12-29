@@ -155,6 +155,11 @@ function watching(figure, playing, made, t, amount, speed, chest) {
     return Object.assign({}, made, { look: lerp(made.look, head, eyes * over) });
 }
 
+// A pose with the head left looking the way it does in another, whatever each does with the shoulders
+function looking(pose, as) {
+    return Object.assign({}, pose, { look: clamp(as.look + as.twist, -HEAD_TURN, HEAD_TURN) - pose.twist });
+}
+
 // The bowler runs in as the track has it, and bowls so that the hand comes over as the script lets the ball go
 export function poseBowler(figure, playing, t) {
     const track = playing.tracks.bowler;
@@ -311,11 +316,11 @@ function beaten(made, playing, t) {
         return mix(made, down, smooth(0, 750, since));
     }
     const chest = [made.hip[0] * .4, 1.02, made.hip[2] + .2];
-    const looking = Object.assign({}, made, {
+    const round = Object.assign({}, made, {
         hip: [made.hip[0] * .6, .84, made.hip[2]], lean: .3, twist: -.5, look: -1.45,
         bat: { grip: chest, dir: [.2, -.97, .1], face: [.97, .2, 0], hands: 2 }
     });
-    return mix(mix(made, looking, smooth(0, 350, since)), down, smooth(920, 1570, since));
+    return mix(mix(made, round, smooth(0, 350, since)), down, smooth(920, 1570, since));
 }
 
 // The striker stands in the stance, picks the bat up as the ball is let go, and plays the stroke the script names
@@ -353,17 +358,17 @@ export function poseStriker(figure, playing, t) {
         made = mix(made, ends[1], smooth(cue.t, cue.t + 340, t));
         chest = ends[1].twist;
     }
-    // Once the striker has run, the stroke is over and the bat is carried
-    made = mix(made, CARRYING, smooth(3, 5, motion.gone));
-    const run = smooth(2, 4.5, motion.speed);
-    if (run > 0) {
-        made = mix(made, carried(running(motion.gone / 2.5 * 2 * Math.PI, run)), run);
-    }
-    // One whose own wicket is broken looks round at that instead
+    // One whose own wicket is broken looks round at that instead of at the ball
     const cheer = celebrating(playing, t, motion.where, false);
     const watches = playing.cues.STUMPS && dismissedAt(playing) !== null ? 0
             : (1 - asking) * (1 - smooth(0, 450, cheer));
     made = beaten(watching(figure, playing, made, t, watches, motion.speed, chest), playing, t);
+    // Once the striker has run, the stroke is over and the bat is carried
+    made = mix(made, looking(CARRYING, made), smooth(3, 5, motion.gone));
+    const run = smooth(2, 4.5, motion.speed);
+    if (run > 0) {
+        made = mix(made, looking(carried(running(motion.gone / 2.5 * 2 * Math.PI, run)), made), run);
+    }
     made = mix(made, T_SIGN_WITH_BAT, asking);
     made = mix(made, STRETCHING, stretching(playing.tracks.striker, t));
     const milestone = playing.party === "MILESTONE";
