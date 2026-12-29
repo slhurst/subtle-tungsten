@@ -296,4 +296,5 @@ twice). A bat's knock before the result is what the picture shows too, so it giv
 2. `3d-moments.md`'s own question 4 (a moment again from other angles) gets easier with 1.3 and 1.4's cameras.
 
 ## Notes from the work
+
 - **0.2** No test needed a script that no ball produces, so the page has none of its own left; `script=` still plays one from a file.
