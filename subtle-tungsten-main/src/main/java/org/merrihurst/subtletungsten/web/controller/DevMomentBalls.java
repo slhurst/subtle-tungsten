@@ -83,8 +83,10 @@ final class DevMomentBalls {
         /**
          * A ball that comes back in off the pitch.
          *
+         * @param fromStumpsM how far short of the stumps it lands
          * @param offsideCm how far outside the middle stump it lands, towards the off side
          * @param inCm      how far it then moves towards the leg side
+         * @param bounce    whether it does what its length promised
          */
         Trajectory in(double fromStumpsM, double offsideCm, double inCm, Bounce bounce) {
             BattingHand hand = striker.battingAttributes().hand();
