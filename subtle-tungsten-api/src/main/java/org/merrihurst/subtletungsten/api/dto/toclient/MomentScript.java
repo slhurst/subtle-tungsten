@@ -376,6 +376,8 @@ public record MomentScript(int seed, int durationMs, End end, MomentGround groun
 
     public enum CameraKind {
         BEHIND_ARM, SIDE_ON, STUMP, FOLLOW_BALL, WIDE,
+        /** Close on where the ball is caught or put down in the field, from the striker's side of it. */
+        CATCH,
         /** Close on whoever the {@link CueKind#CELEBRATE} is about. */
         CELEBRATION,
         /**

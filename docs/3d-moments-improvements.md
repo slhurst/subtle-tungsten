@@ -301,3 +301,6 @@ twice). A bat's knock before the result is what the picture shows too, so it giv
   waiting on an empty picture for them to run into it.
 - **1.2** The replay is left out of a boundary with something to celebrate. It shows 350 ms either side of the bat, so a
   spinner's slower ball doesn't make it longer.
+- **1.3** A ball put down in the field used to fall on through the catcher, which nobody could see from 22 m away. It now
+  pops out in front of them (`Flight`). The camera goes to whichever hand has the clearer view, and well round to the side
+  of a catch close in, where the striker would be in the way.
