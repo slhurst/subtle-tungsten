@@ -525,12 +525,12 @@ function start(stage, fetched) {
         delete ground.fielding;
         return { ground: ground, batting: chosenGround.batting, fielding: chosenGround.fielding };
     };
-    let chosen = TITLES.hasOwnProperty(query.get("moment")) ? query.get("moment") : "bowled";
+    let chosen = query.has("moment") ? query.get("moment") : "bowled";
     // The director's scripts, by what was asked for, so that each is fetched once
     const directed = {};
 
     const title = function () {
-        return fetched ? "A fetched script" : TITLES[chosen];
+        return fetched ? "A fetched script" : TITLES[chosen] || chosen;
     };
     const asked = function () {
         if (SEASON[chosen]) {
@@ -542,11 +542,18 @@ function start(stage, fetched) {
     };
     // Fetches the director's script of the chosen kind, if it is one of those and hasn't been fetched yet
     const ready = function () {
+        if (!fetched && !TITLES.hasOwnProperty(chosen)) {
+            // Playing another kind instead would look like a fault in the drawing, when it's the query or an old jar
+            return Promise.reject(new Error("there's no kind of moment called " + chosen));
+        }
         const from = asked();
         if (fetched || !DIRECTED[chosen] || directed[from]) {
             return Promise.resolve();
         }
         return fetch(from).then(function (response) {
+            if (!response.ok) {
+                throw new Error("the server has no script of " + chosen);
+            }
             return response.json();
         }).then(function (script) {
             directed[from] = script;
@@ -665,8 +672,8 @@ function start(stage, fetched) {
         // whether playing a moment works: its last frame, and how it ended
         const loaded = holdLoading();
         play().then(function () {
-            if (DIRECTED[chosen] && !fetched && !directed[asked()]) {
-                // Its script couldn't be fetched, which play has said
+            if (!fetched && (!TITLES.hasOwnProperty(chosen) || DIRECTED[chosen] && !directed[asked()])) {
+                // There's no such kind, or its script couldn't be fetched, which play has said
                 loaded();
                 return;
             }
