@@ -135,7 +135,7 @@ export function createStage(container) {
     // The band that crosses the picture as it cuts to a replay
     const wipe = document.createElement("div");
     wipe.setAttribute("aria-hidden", "true");
-    wipe.style.cssText = "position:absolute;top:0;bottom:0;left:-15%;width:130%;display:none;pointer-events:none;"
+    wipe.style.cssText = "position:absolute;top:0;bottom:0;left:-30%;width:160%;display:none;pointer-events:none;"
             + "background:linear-gradient(90deg,#fff 0 1.5%,#c22 1.5% 3.5%,#0c1a30 3.5% 96.5%,#c22 96.5% 98.5%,#fff 98.5%)";
     frameElement.appendChild(wipe);
     container.appendChild(frameElement);
