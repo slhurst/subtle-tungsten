@@ -133,11 +133,15 @@ export const STRETCHING = pose({
     bat: { grip: [.2, .4, .6], dir: [0, -.33, .94], face: [0, 1, 0], hands: 1 }
 });
 
-// Arms up and a jump or two, so long after it starts
-export function cheering(since) {
+// Arms up and a jump or two, so long after it starts, and then fists pumped, each figure's at its own place in the beat
+export function cheering(since, beat) {
     const seconds = since / 1000;
+    const pump = .1 * smooth(0, .5, seconds);
+    const left = pump * Math.sin(seconds * 8 + beat);
+    const right = pump * Math.sin(seconds * 8 + beat + .9);
     return pose({
-        lean: -.1, handL: [.34, 1.95, .05], handR: [-.34, 1.95, .05],
+        lean: -.1 + .04 * Math.sin(seconds * 4 + beat), twist: .25 * Math.sin(seconds * 2.2 + beat),
+        handL: [.34, 1.87 + left, .05 + left * .6], handR: [-.34, 1.87 + right, .05 + right * .6],
         lift: .28 * Math.abs(Math.sin(seconds * 6)) * Math.exp(-seconds * .8)
     });
 }

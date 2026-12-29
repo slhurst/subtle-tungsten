@@ -219,7 +219,8 @@ final class Movement {
             gather(Cast.STRIKER, fromMs, party.endMs(), between, 0.5, JOG_METRES_A_SECOND * 1.5);
             gather(Cast.NON_STRIKER, fromMs, party.endMs(), between, 0.5, JOG_METRES_A_SECOND * 1.5);
         } else {
-            gather(Cast.NON_STRIKER, fromMs + 400, party.endMs(), last(Cast.STRIKER), 1.5, JOG_METRES_A_SECOND);
+            // At a run, as they may be the length of the pitch away and have to be in the picture before it ends
+            gather(Cast.NON_STRIKER, fromMs, party.endMs(), last(Cast.STRIKER), 1.5, RUN_METRES_A_SECOND);
         }
     }
 
