@@ -297,6 +297,5 @@ twice). A bat's knock before the result is what the picture shows too, so it giv
 
 ## Notes from the work
 
-
 - **2.2.** A hand is as big as the ball, so a ball drawn at the middle of one can't be seen. `ballInHand` (`figures.js`)
   puts it in the fingers, for a caught ball as well as the bowler's.
