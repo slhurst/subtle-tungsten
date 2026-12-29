@@ -159,12 +159,16 @@ final class Cameras {
             if (shot.replay() || shot.fromMs() >= fingerMs || shot.toMs() <= fingerMs) {
                 continue;
             }
+            // A shot that has only just started is the umpire's from the start
             int from = fingerMs - BEFORE_FINGER_MS;
+            boolean led = from - shot.fromMs() >= SHORTEST_SHOT_MS;
             int to = fingerMs + FINGER_SEEN_MS;
             boolean goesBack = shot.toMs() - to >= SHORTEST_SHOT_MS;
             List<CameraShot> cut = new ArrayList<>();
-            cut.add(live(shot.kind(), shot.fromMs(), from));
-            cut.add(live(CameraKind.UMPIRE, from, goesBack ? to : shot.toMs()));
+            if (led) {
+                cut.add(live(shot.kind(), shot.fromMs(), from));
+            }
+            cut.add(live(CameraKind.UMPIRE, led ? from : shot.fromMs(), goesBack ? to : shot.toMs()));
             if (goesBack) {
                 cut.add(live(shot.kind(), to, shot.toMs()));
             }
@@ -266,7 +270,8 @@ final class Cameras {
      */
     static List<CameraShot> tracked(Flight.Timeline timeline, int fingerMs, int liveEndMs, int verdictMs, int endMs,
                                     int trackingFromMs, int trackingToMs) {
-        return review(timeline, fingerMs, liveEndMs, verdictMs, endMs, replay(CameraKind.TRACKING, trackingFromMs, trackingToMs));
+        return review(timeline, fingerMs, liveEndMs, verdictMs, endMs,
+                replay(CameraKind.TRACKING, trackingFromMs, trackingToMs));
     }
 
     private static List<CameraShot> review(Flight.Timeline timeline, int fingerMs, int liveEndMs, int verdictMs,
