@@ -50,7 +50,10 @@ final class Cameras {
     /** A shot isn't cut into so as to leave less of it than this, which would only be a flicker. */
     private static final int SHORTEST_SHOT_MS = 500;
 
-    /** The longest a moment takes to watch, and a review, which has a second look and a verdict as well. */
+    /**
+     * The longest a moment takes to watch, which {@link #shorten} holds it to, and a review, which has a second look and
+     * a verdict as well. A review is as long as its fixed parts make it, so the tests hold it to its bound.
+     */
     static final int LONGEST_MS = 9_000;
     static final int LONGEST_REVIEW_MS = 12_000;
 
@@ -159,12 +162,16 @@ final class Cameras {
             if (shot.replay() || shot.fromMs() >= fingerMs || shot.toMs() <= fingerMs) {
                 continue;
             }
+            // A shot that has only just started is the umpire's from the start
             int from = fingerMs - BEFORE_FINGER_MS;
+            boolean led = from - shot.fromMs() >= SHORTEST_SHOT_MS;
             int to = fingerMs + FINGER_SEEN_MS;
             boolean goesBack = shot.toMs() - to >= SHORTEST_SHOT_MS;
             List<CameraShot> cut = new ArrayList<>();
-            cut.add(live(shot.kind(), shot.fromMs(), from));
-            cut.add(live(CameraKind.UMPIRE, from, goesBack ? to : shot.toMs()));
+            if (led) {
+                cut.add(live(shot.kind(), shot.fromMs(), from));
+            }
+            cut.add(live(CameraKind.UMPIRE, led ? from : shot.fromMs(), goesBack ? to : shot.toMs()));
             if (goesBack) {
                 cut.add(live(shot.kind(), to, shot.toMs()));
             }
@@ -196,7 +203,7 @@ final class Cameras {
 
     /**
      * Cuts a moment down to the longest one may be. Most are well inside it: it's a wicket that ends the match, a long
-     * throw or a catch on the rope that isn't. It takes first what is missed least.
+     * throw or a catch on the rope that isn't. It takes first what is missed least, and stops at what each part can spare.
      */
     private static void shorten(List<CameraShot> shots) {
         int again = 0;
@@ -266,7 +273,8 @@ final class Cameras {
      */
     static List<CameraShot> tracked(Flight.Timeline timeline, int fingerMs, int liveEndMs, int verdictMs, int endMs,
                                     int trackingFromMs, int trackingToMs) {
-        return review(timeline, fingerMs, liveEndMs, verdictMs, endMs, replay(CameraKind.TRACKING, trackingFromMs, trackingToMs));
+        return review(timeline, fingerMs, liveEndMs, verdictMs, endMs,
+                replay(CameraKind.TRACKING, trackingFromMs, trackingToMs));
     }
 
     private static List<CameraShot> review(Flight.Timeline timeline, int fingerMs, int liveEndMs, int verdictMs,
