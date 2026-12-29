@@ -35,8 +35,8 @@ export const CAMERAS = {
     STUMP: function (view) {
         return { from: [view.off * 6.6, 1.1, STUMPS_Z - 3.5], at: [0, .7, STUMPS_Z + .2], fov: 30 };
     },
-    // Close on whoever is celebrating, from the side the striker faces: one batter, or the bowler and those who
-    // have run in
+    // Close on whoever is celebrating, from the side the striker faces: one batter, the two who have won the match and
+    // are running to each other, or the bowler and those who have run in
     CELEBRATION: function (view) {
         if (view.season) {
             const season = view.season;
@@ -59,10 +59,11 @@ export const CAMERAS = {
             };
         }
         const who = view.party;
-        const back = view.fielding ? 13 : 8.5;
+        const back = view.fielding ? 13 : view.pair ? 11 : 8.5;
         return {
             from: [who.x + view.off * back, 2.3, who.z - back * .55], at: [who.x, view.fielding ? 1 : 1.15, who.z],
-            fov: 26
+            // The lens takes in both batters from the start, and closes in as they come together
+            fov: view.pair ? clamp(2 * Math.atan((view.pair / 2 + 1) / (1.15 * back * 1.6)) * 180 / Math.PI, 26, 50) : 26
         };
     },
     // From behind the striker, away from where the ball ends up, looking under the ball so that the ground it is
@@ -161,6 +162,16 @@ export function viewOf(playing, shot, t) {
     const chance = playing.cues.CATCH || playing.cues.DROP;
     const caught = chance && playing.ball ? along(playing.ball, chance.t) : null;
     const celebrant = playing.tracks[playing.wicket ? "bowler" : "striker"];
+    let who = celebrant ? along(celebrant, shot.toMs) : striker;
+    // Two batters who have won the match meet half way, so the picture is of the place between them, and has to be wide
+    // enough for how far apart they still are
+    let pair = 0;
+    if (!playing.wicket && playing.party === "WIN" && celebrant && playing.tracks.nonStriker) {
+        const partner = playing.tracks.nonStriker;
+        const met = along(partner, shot.toMs);
+        who = { x: (who.x + met.x) / 2, z: (who.z + met.z) / 2 };
+        pair = Math.hypot(along(celebrant, t).x - along(partner, t).x, along(celebrant, t).z - along(partner, t).z);
+    }
     let season = null;
     if (playing.squad.length) {
         // A season's moment is filmed about its side: the captain with the trophy, and otherwise the middle of them
@@ -184,6 +195,6 @@ export function viewOf(playing, shot, t) {
         season: season,
         rope: playing.ground.boundaryM, off: playing.cast.strikerLeftHanded ? -1 : 1, striker: striker,
         away: [away[0], away[2]], furthest: furthest, caught: caught, end: stumps && stumps.z < 0 ? -1 : 1,
-        fielding: playing.wicket, party: celebrant ? along(celebrant, shot.toMs) : striker
+        fielding: playing.wicket, pair: pair, party: who
     };
 }
