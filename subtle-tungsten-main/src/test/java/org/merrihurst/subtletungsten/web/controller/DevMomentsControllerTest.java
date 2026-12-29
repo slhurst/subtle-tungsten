@@ -1,6 +1,7 @@
 package org.merrihurst.subtletungsten.web.controller;
 
 import org.junit.jupiter.api.Test;
+import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Judgement;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.core.io.Resource;
@@ -54,7 +55,7 @@ class DevMomentsControllerTest {
     @Test
     void theDirectorScriptsAMadeUpBallOfEachOfItsKinds() {
         DevMomentsController controller = new DevMomentsController();
-        assertEquals(16, DevMomentBalls.names().size());
+        assertEquals(30, DevMomentBalls.names().size());
         for (String kind : DevMomentBalls.names()) {
             for (String bowler : List.of("FAST", "medium", "spin", "wrist")) {
                 for (String side : List.of("right", "left")) {
@@ -73,6 +74,37 @@ class DevMomentsControllerTest {
         }
         assertEquals(HttpStatus.NOT_FOUND,
                 controller.directed("googly", "right", "right", "FAST", "MEN", "Bowler").getStatusCode());
+    }
+
+    @Test
+    void eachMadeUpReviewIsTrackedAsItsNameSays() {
+        for (String bowler : List.of("FAST", "MEDIUM", "SPIN", "WRIST")) {
+            for (String hand : List.of("right", "left")) {
+                assertEquals(List.of(Judgement.OUTSIDE_OFF, Judgement.IN_LINE, Judgement.HITTING),
+                        judged("reviewOut", hand, bowler));
+                assertEquals(List.of(Judgement.IN_LINE, Judgement.IN_LINE, Judgement.HITTING),
+                        judged("reviewOverturned", hand, bowler));
+                assertEquals(Judgement.OUTSIDE_LEG, judged("reviewLeg", hand, bowler).getFirst());
+                assertEquals(Judgement.OUTSIDE_OFF, judged("reviewOff", hand, bowler).get(1));
+                assertEquals(List.of(Judgement.IN_LINE, Judgement.IN_LINE, Judgement.MISSING),
+                        judged("reviewMissing", hand, bowler));
+                assertTrue(tracked("reviewCall", hand, bowler).umpiresCall());
+                assertNull(tracked("reviewCatch", hand, bowler), "a catch isn't tracked");
+            }
+        }
+    }
+
+    private static List<Judgement> judged(String kind, String hand, String bowler) {
+        MomentScript.Tracking tracking = tracked(kind, hand, bowler);
+        assertNotNull(tracking, kind);
+        return List.of(tracking.pitching(), tracking.impact(), tracking.wickets());
+    }
+
+    private static MomentScript.Tracking tracked(String kind, String hand, String bowler) {
+        MomentScript script = new DevMomentsController().directed(kind, hand, "right", bowler, "MEN", "Bowler")
+                .getBody();
+        assertNotNull(script, kind);
+        return script.tracking();
     }
 
     @Test

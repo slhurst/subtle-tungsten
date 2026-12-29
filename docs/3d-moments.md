@@ -18,8 +18,8 @@ moments of its own (a title, a promotion, a cup win); see `league.md`.
   dismissals that aren't about the ball (obstructing the field, hit the ball twice, retired out, timed out), have no
   script and keep the flourish.
 - **The stage** (`static/moments3d.js`, `createStage`, and its parts in `static/moments3d/`) plays any script in the contract's shape. The development page
-  (`/dev/moments` under the `dev` profile) plays one of each kind, at a few made-up grounds: the simpler ones written
-  out there, the rest the director's own (`/dev/moments/script/{kind}`, `/dev/moments/season/{kind}`). The pitch's
+  (`/dev/moments` under the `dev` profile) plays one of each kind, at a few made-up grounds, with the scripts the
+  director makes of made-up balls (`/dev/moments/script/{kind}`, `/dev/moments/season/{kind}`). The pitch's
   marks (rough and cracks) aren't drawn, because a script doesn't carry them.
 
 `3d-moments-surprises.md` lists the behaviour that might not be expected.
