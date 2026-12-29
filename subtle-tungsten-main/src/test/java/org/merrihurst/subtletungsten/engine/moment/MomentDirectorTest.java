@@ -21,6 +21,7 @@ import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.field.Field;
 import org.merrihurst.subtletungsten.model.field.Position;
 import org.merrihurst.subtletungsten.model.field.Shot;
+import org.merrihurst.subtletungsten.model.field.ShotKind;
 import org.merrihurst.subtletungsten.model.pitch.Angle;
 import org.merrihurst.subtletungsten.model.pitch.Bounce;
 import org.merrihurst.subtletungsten.model.pitch.End;
@@ -233,7 +234,32 @@ class MomentDirectorTest {
         assertTrue(ballAt(script, CueKind.ROPE).y() > 1, "still in the air over the rope");
         assertTrue(fromMiddle(last(script, "ball")) > BOUNDARY_M + 5);
         assertEquals("LOFT", cue(script, CueKind.BAT).detail());
-        assertEquals(CameraKind.FOLLOW_BALL, script.shots().getLast().kind());
+        assertEquals(List.of(CameraKind.BEHIND_ARM, CameraKind.FOLLOW_BALL, CameraKind.STUMP), cameras(script));
+    }
+
+    @Test
+    void sixOrAnUnorthodoxStrokeIsShownAgainFromTheStumpsUnlessThereIsSomethingToCelebrate() {
+        List<BallResult> strokes = new ArrayList<>(List.of(six()));
+        for (ShotKind kind : List.of(ShotKind.RAMP, ShotKind.REVERSE_SWEEP, ShotKind.SWITCH_HIT)) {
+            strokes.add(result(4, null, null, CHANNEL, new Shot(130, 100, false, null).with(kind)));
+        }
+        for (BallResult stroke : strokes) {
+            MomentScript script = script(stroke, QUICK);
+            CameraShot again = script.shots().getLast();
+            assertEquals(CameraKind.STUMP, again.kind());
+            assertTrue(again.replay());
+            int bat = cue(script, CueKind.BAT).t();
+            assertTrue(again.fromMs() < bat && again.toMs() > bat, "the stroke is in it");
+            // It has gone to the rope by then, so the replay gives nothing away
+            assertTrue(script.shots().get(1).toMs() >= cue(script, CueKind.ROPE).t());
+            for (Moment.Celebration celebration : List.of(Moment.Celebration.BATTING_MILESTONE,
+                    Moment.Celebration.BATTING_WIN)) {
+                MomentScript celebrated = celebrated(stroke, celebration);
+                assertEquals(CameraKind.CELEBRATION, celebrated.shots().getLast().kind());
+                assertTrue(celebrated.shots().stream().noneMatch(CameraShot::replay));
+            }
+        }
+        assertTrue(script(four(false), QUICK).shots().stream().noneMatch(CameraShot::replay));
     }
 
     @Test
@@ -476,16 +502,18 @@ class MomentDirectorTest {
                     + script.shots());
             assertEquals(CameraKind.BEHIND_ARM, script.shots().getFirst().kind());
             assertTrue(script.shots().getFirst().fromMs() < cue(script, CueKind.RELEASE).t());
-            // A wicket is shown again, and so is a chance that went down
+            // A wicket is shown again, and so are a chance that went down and a six
             boolean wicket = has(script, CueKind.STUMPS) || has(script, CueKind.CATCH) || has(script, CueKind.FINGER)
                     || has(script, CueKind.DROP);
-            assertEquals(wicket, script.shots().getLast().replay());
+            boolean six = script.shots().stream().anyMatch(shot -> shot.kind() == CameraKind.FOLLOW_BALL
+                    && !shot.replay());
+            assertEquals(wicket || six, script.shots().getLast().replay());
             for (CameraShot shot : script.shots()) {
                 assertTrue(shot.fromMs() >= 0 && shot.fromMs() < shot.toMs() && shot.toMs() <= script.durationMs());
                 assertEquals(shot.replay() ? 0.3 : 1, shot.rate());
             }
         }
-        assertTrue(Cameras.watchedMs(script(six(), QUICK).shots()) <= 6_000);
+        assertTrue(Cameras.watchedMs(script(six(), QUICK).shots()) <= 7_500);
         assertTrue(Cameras.watchedMs(script(four(false), QUICK).shots()) <= 6_000);
     }
 

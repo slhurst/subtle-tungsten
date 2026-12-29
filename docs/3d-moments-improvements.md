@@ -299,3 +299,5 @@ twice). A bat's knock before the result is what the picture shows too, so it giv
 
 - **1.1** The batters who have won start up to 14 m apart, so the lens starts wide and closes in as they meet, rather than
   waiting on an empty picture for them to run into it.
+- **1.2** The replay is left out of a boundary with something to celebrate. It shows 350 ms either side of the bat, so a
+  spinner's slower ball doesn't make it longer.
