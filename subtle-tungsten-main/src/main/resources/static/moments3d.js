@@ -18,7 +18,7 @@ import { STUMPS_Z, CREASE_Z, BALL_RADIUS, smooth, lerp, lerp3, unit3 } from "./m
 import { PLAIN, along, groundOf, kitsOf, prepare, ballAt } from "./moments3d/script.js";
 import { mesh, buildMiddle, colourOf, brandTexture, buildSurround, bounceCrowd, discard, buildStumps, poseWicket,
     shadow } from "./moments3d/ground.js";
-import { buildFigure, castAs, fromFigure } from "./moments3d/figures.js";
+import { buildFigure, castAs, fromFigure, ballInHand } from "./moments3d/figures.js";
 import { poseBowler, poseStriker, poseNonStriker, poseFielder, poseUmpire } from "./moments3d/actions.js";
 import { buildTrophy, CONFETTI, buildConfetti, flyConfetti, poseSquad } from "./moments3d/season.js";
 import { CAMERAS, viewOf } from "./moments3d/cameras.js";
@@ -523,6 +523,11 @@ export function createStage(container) {
         material.needsUpdate = true;
     }
 
+    // Part of the way from one place to another
+    function between(a, b, u) {
+        return { x: lerp(a.x, b.x, u), y: lerp(a.y, b.y, u), z: lerp(a.z, b.z, u) };
+    }
+
     // Puts everything where it is at a time in the script, and films it
     function show(playing, t, shot, options) {
         const trackBall = ballAt(playing, t);
@@ -578,11 +583,20 @@ export function createStage(container) {
         const catcher = taken ? figures[taken.actor] || fielders[playing.fielders.indexOf(taken.actor)] : null;
         if (where && catcher && t > taken.t) {
             // Once it's caught the ball is in the catcher's hand, wherever that goes
-            const hand = fromFigure(catcher, catcher.handR);
-            const held = smooth(taken.t, taken.t + 120, t);
-            where = { x: lerp(where.x, hand.x, held), y: lerp(where.y, hand.y, held), z: lerp(where.z, hand.z, held) };
+            where = between(where, ballInHand(catcher), smooth(taken.t, taken.t + 120, t));
         }
-        ball.visible = ballShadow.visible = trail.visible = where !== null;
+        // What the cameras follow, which isn't the ball until it's let go
+        const followed = where || (playing.ball ? playing.ball.keys[0] : { x: 0, y: 1, z: 0 });
+        const carried = !where && !tracking && playing.ball && playing.tracks.bowler;
+        if (carried) {
+            // Until then it's in the bowler's hand, which comes to where the script lets it go from
+            const first = playing.ball.keys[0];
+            where = between(ballInHand(figures.bowler), first, smooth(first.t - 80, first.t, t));
+        }
+        ball.visible = ballShadow.visible = trail.visible = !!where;
+        if (carried) {
+            trail.visible = false;
+        }
         if (tracking) {
             ballShadow.visible = trail.visible = false;
         }
@@ -601,8 +615,7 @@ export function createStage(container) {
 
         const chosen = options && options.camera;
         const view = chosen && chosen.from ? chosen
-                : (CAMERAS[chosen] || CAMERAS[shot.kind] || CAMERAS.WIDE)(viewOf(playing, shot, t),
-                        where || (playing.ball ? playing.ball.keys[0] : { x: 0, y: 1, z: 0 }));
+                : (CAMERAS[chosen] || CAMERAS[shot.kind] || CAMERAS.WIDE)(viewOf(playing, shot, t), followed);
         camera.position.fromArray(view.from);
         // A narrow picture keeps what a wide one shows from side to side, by seeing more above and below
         camera.fov = 2 * Math.atan(Math.tan(view.fov * Math.PI / 360) * Math.max(1, 1.6 / camera.aspect))

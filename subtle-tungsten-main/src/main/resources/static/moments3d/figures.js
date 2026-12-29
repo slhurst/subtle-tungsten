@@ -334,3 +334,11 @@ export function fromFigure(figure, place) {
         z: figure.root.position.z - x * sin + place[2] * size * cos
     };
 }
+
+// Where a ball held in a figure's bowling and catching hand is: in the fingers, at the end of the forearm, as the hand
+// is as big as the ball and would hide it
+const IN_FINGERS = .05;
+export function ballInHand(figure) {
+    forearm.copy(DOWN).applyQuaternion(figure.armR.lower.quaternion).applyQuaternion(figure.armR.upper.quaternion);
+    return fromFigure(figure, add3(figure.handR, [forearm.x, forearm.y, forearm.z], IN_FINGERS));
+}
