@@ -13,6 +13,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -74,6 +75,18 @@ class DevMomentsControllerTest {
         }
         assertEquals(HttpStatus.NOT_FOUND,
                 controller.directed("googly", "right", "right", "FAST", "MEN", "Bowler").getStatusCode());
+    }
+
+    @Test
+    void eachMadeUpCatchIsTakenByWhoItsNameSays() {
+        for (Map.Entry<String, String> catcher : Map.of("caughtSlip", "SECOND_SLIP", "caughtBehind", "keeper",
+                "caughtDeep", "DEEP_MIDWICKET").entrySet()) {
+            MomentScript script = new DevMomentsController().directed(catcher.getKey(), "right", "right", "FAST",
+                    "MEN", "Bowler").getBody();
+            assertNotNull(script);
+            assertEquals(catcher.getValue(), script.cues().stream()
+                    .filter(cue -> cue.kind() == MomentScript.CueKind.CATCH).findFirst().orElseThrow().actor());
+        }
     }
 
     @Test
