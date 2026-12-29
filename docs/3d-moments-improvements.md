@@ -38,7 +38,7 @@ catch in the deep, the umpire's finger) are shot from too far away, or from behi
 | 3.3 Cameras that move, and a cut into a replay | To do | |
 | 3.4 Behind the arm, framed to who's involved | To do | |
 | 4.1 Sounds on the cues | To do | |
-| 4.2 Hold every moment to four to nine seconds | To do | |
+| 4.2 Hold every moment to four to nine seconds | Done | #585 |
 
 ## Rules for every item
 
