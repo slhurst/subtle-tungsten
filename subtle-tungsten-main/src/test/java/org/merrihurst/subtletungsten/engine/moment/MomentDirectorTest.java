@@ -1062,6 +1062,77 @@ class MomentDirectorTest {
     }
 
     @Test
+    void aBatterWhoIsOutWalksOffAwayFromTheCelebration() {
+        for (BallResult wicket : List.of(bowled(CHANNEL), caughtAt(Position.COVER), hitWicket(), stumped(),
+                result(0, WicketType.LBW, null, CHANNEL, Shot.NOWHERE))) {
+            MomentScript script = celebrated(wicket, Moment.Celebration.FIELDING_WIN);
+            List<Keyframe> striker = track(script, "striker").keyframes();
+            assertWalksOff(script, striker);
+            // They've had time to see what happened
+            Cue told = has(script, CueKind.FINGER) ? cue(script, CueKind.FINGER)
+                    : has(script, CueKind.CATCH) ? cue(script, CueKind.CATCH) : cue(script, CueKind.STUMPS);
+            assertTrue(striker.get(striker.size() - 2).t() > told.t() + 500);
+        }
+        // Whichever batter is run out, and only that one
+        for (boolean nonStrikerOut : List.of(false, true)) {
+            MomentScript script = celebrated(runOut(1, nonStrikerOut, null), Moment.Celebration.FIELDING_WIN);
+            assertWalksOff(script, track(script, nonStrikerOut ? "nonStriker" : "striker").keyframes());
+            assertTrue(last(script, nonStrikerOut ? "striker" : "nonStriker").t() < script.durationMs());
+        }
+        MomentScript won = celebrated(single(), Moment.Celebration.BATTING_WIN);
+        assertTrue(has(won, CueKind.CELEBRATE));
+        assertTrue(Math.abs(last(won, "striker").x()) < 3, "nobody is out, so nobody walks off");
+    }
+
+    /** At a walk, to the side they're already on, and further from the middle of the pitch. */
+    private static void assertWalksOff(MomentScript script, List<Keyframe> batter) {
+        Keyframe from = batter.get(batter.size() - 2);
+        Keyframe to = batter.getLast();
+        assertEquals(script.durationMs(), to.t());
+        double metres = Math.hypot(to.x() - from.x(), to.z() - from.z());
+        assertEquals(1.4, metres / (to.t() - from.t()) * 1_000, 0.1);
+        assertTrue(Math.abs(to.x()) > Math.abs(from.x()) && Math.signum(to.x()) == Math.signum(from.x()));
+        assertTrue(Math.abs(to.z()) > Math.abs(from.z()));
+    }
+
+    @Test
+    void nobodyRunsThroughABatterToCelebrate() {
+        for (BallResult wicket : List.of(bowled(CHANNEL), caughtAt(Position.COVER), hitWicket(),
+                result(0, WicketType.CAUGHT, KEEPER, CHANNEL, new Shot(172, 19, true, null)))) {
+            MomentScript script = celebrated(wicket, Moment.Celebration.BOWLING_MILESTONE);
+            int from = cue(script, CueKind.CELEBRATE).t();
+            for (Track track : script.tracks()) {
+                if (List.of("ball", "bowler", "striker", "nonStriker").contains(track.actor())) {
+                    continue;
+                }
+                for (int ms = from; ms <= script.durationMs(); ms += 20) {
+                    double apart = apart(track.keyframes(), track(script, "striker").keyframes(), ms);
+                    assertTrue(apart > 0.75, track.actor() + " is " + apart + "m from the striker at " + ms);
+                }
+            }
+        }
+    }
+
+    private static double apart(List<Keyframe> one, List<Keyframe> other, int ms) {
+        double[] a = place(one, ms);
+        double[] b = place(other, ms);
+        return Math.hypot(a[0] - b[0], a[1] - b[1]);
+    }
+
+    private static double[] place(List<Keyframe> track, int ms) {
+        for (int i = 1; i < track.size(); i++) {
+            Keyframe before = track.get(i - 1);
+            Keyframe after = track.get(i);
+            if (ms < after.t()) {
+                double gone = (double) (ms - before.t()) / (after.t() - before.t());
+                return new double[]{before.x() + (after.x() - before.x()) * gone,
+                        before.z() + (after.z() - before.z()) * gone};
+            }
+        }
+        return new double[]{track.getLast().x(), track.getLast().z()};
+    }
+
+    @Test
     void matchWonIsCelebratedByTheSideThatWonItFromAWideCamera() {
         MomentScript chased = celebrated(single(), Moment.Celebration.BATTING_WIN);
         assertEquals("striker", cue(chased, CueKind.CELEBRATE).actor());

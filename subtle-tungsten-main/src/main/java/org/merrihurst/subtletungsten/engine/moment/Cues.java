@@ -13,6 +13,11 @@ import java.util.Optional;
  */
 final class Cues {
 
+    /** How long after the ball is done with an umpire gives each kind of dismissal that's theirs to give. */
+    private static final int LBW_GIVEN_MS = 1_300;
+    private static final int STUMPING_GIVEN_MS = 1_100;
+    private static final int RUN_OUT_GIVEN_MS = 800;
+
     private Cues() {
     }
 
@@ -34,6 +39,20 @@ final class Cues {
     }
 
     /**
+     * @return when a batter is told they're out, by the ball or by an umpire's finger, or -1 if nobody is
+     */
+    static int batterToldMs(Scene scene, Flight.Timeline timeline) {
+        int event = timeline.eventMs();
+        return switch (scene) {
+            case Scene.Bowled _, Scene.Caught _, Scene.HitWicket _ -> event;
+            case Scene.Lbw _ -> event + LBW_GIVEN_MS;
+            case Scene.Stumped stumped -> stumped.taken() ? event + STUMPING_GIVEN_MS : -1;
+            case Scene.RunOut _ -> event + RUN_OUT_GIVEN_MS;
+            case Scene.Boundary _, Scene.Played _, Scene.Dropped _, Scene.Pad _ -> -1;
+        };
+    }
+
+    /**
      * @param party what the moment goes on to celebrate, if anything
      * @return the cues in time order
      */
@@ -50,7 +69,7 @@ final class Cues {
             case Scene.Bowled _ -> cues.add(cue(event, CueKind.STUMPS));
             case Scene.Lbw _ -> {
                 cues.add(cue(event + 150, CueKind.APPEAL));
-                cues.add(new Cue(event + 1_300, CueKind.FINGER, Cast.UMPIRE, null));
+                cues.add(new Cue(event + LBW_GIVEN_MS, CueKind.FINGER, Cast.UMPIRE, null));
             }
             case Scene.Caught caught -> cues.add(new Cue(event, CueKind.CATCH, caught.catcher(), null));
             case Scene.Dropped dropped -> cues.add(new Cue(event, CueKind.DROP, dropped.catcher(), null));
@@ -59,7 +78,7 @@ final class Cues {
                     cues.add(new Cue(event, CueKind.STUMPS, Cast.KEEPER, null));
                     cues.add(cue(event + 100, CueKind.APPEAL));
                     // A stumping is the square-leg umpire's to give
-                    cues.add(new Cue(event + 1_100, CueKind.FINGER, Cast.SQUARE_LEG_UMPIRE, null));
+                    cues.add(new Cue(event + STUMPING_GIVEN_MS, CueKind.FINGER, Cast.SQUARE_LEG_UMPIRE, null));
                 } else {
                     cues.add(new Cue(event, CueKind.DROP, Cast.KEEPER, null));
                 }
@@ -69,7 +88,7 @@ final class Cues {
                 cues.add(new Cue(event, CueKind.STUMPS, runOut.breaker(), null));
                 cues.add(cue(event + 100, CueKind.APPEAL));
                 // Each umpire gives the run outs at their own end
-                cues.add(new Cue(event + 800, CueKind.FINGER,
+                cues.add(new Cue(event + RUN_OUT_GIVEN_MS, CueKind.FINGER,
                         runOut.strikersEnd() ? Cast.SQUARE_LEG_UMPIRE : Cast.UMPIRE, null));
             }
             case Scene.HitWicket _ -> cues.add(new Cue(event, CueKind.STUMPS, Cast.STRIKER, null));

@@ -3,7 +3,7 @@
 import { STUMPS_Z, CREASE_Z, clamp, smooth, lerp, lerp3, add3, turn } from "./sums.js";
 import { along, moving, ballAt } from "./script.js";
 import { BODY, onBody, strike, seenBy, fromFigure } from "./figures.js";
-import { STAND, pose, mixBat, mix, keyed, running, READY, CLOSE, CROUCHED, OFFICIATING, APPEALING, T_SIGN,
+import { STAND, pose, mixBat, mix, keyed, running, walking, READY, CLOSE, CROUCHED, OFFICIATING, APPEALING, T_SIGN,
     T_SIGN_WITH_BAT, FINGER_UP, ARMS_CROSSED, reviewing, DESPAIRING, HOLDING_UP, THROWN, STRETCHING, cheering,
     catching, STANCE, BACKLIFT, CARRYING, SALUTING, ACKNOWLEDGING, stroke } from "./poses.js";
 
@@ -265,6 +265,37 @@ function dismissedAt(playing) {
     return cues.STUMPS && (!cues.STUMPS.actor || cues.STUMPS.actor === "striker") ? cues.STUMPS.t + 130 : null;
 }
 
+// When a batter who is out sets off for the pavilion, or null if the script doesn't have them go. It is the last leg of
+// their track, if they set off on it after being told
+function leavingAt(playing, track) {
+    if (track.leaving === undefined) {
+        const cues = playing.cues;
+        const told = cues.THROW && cues.FINGER ? cues.FINGER.t : dismissedAt(playing);
+        const from = track.keys[track.keys.length - 2];
+        track.leaving = told !== null && from && from.t > told ? from.t : null;
+    }
+    return track.leaving;
+}
+
+// The way a batter faces who faced the given way, once they have turned to walk off
+function leavingTowards(track, leaves, t, rest) {
+    if (leaves === null || t <= leaves - 250) {
+        return rest;
+    }
+    const keys = track.keys;
+    return rest + turn(rest, towards(keys[keys.length - 2], keys[keys.length - 1]))
+            * smooth(leaves - 250, leaves + 450, t);
+}
+
+// A pose with the legs walking off laid over it
+function walkingOff(track, leaves, made, t) {
+    if (leaves === null || t <= leaves) {
+        return made;
+    }
+    const gone = along(track, t).gone - track.gone[track.gone.length - 2];
+    return mix(made, walking(made, gone / 1.4 * 2 * Math.PI), smooth(leaves, leaves + 300, t));
+}
+
 // A pose with what a batter does on getting out laid over it, as nobody holds the stroke they were out to. They
 // stand up out of it with their head down and the bat hanging from the top hand. One whose wicket was broken behind
 // them looks round at it first, as nobody believes it until they've seen it
@@ -296,18 +327,23 @@ export function poseStriker(figure, playing, t) {
     const side = left ? -Math.PI / 2 : Math.PI / 2;
     const track = playing.tracks.striker;
     // A batter who asks for a review turns to the umpire at the bowler's end to do it
-    const motion = place(figure, track, t, side + (Math.PI - side) * asking * figure.mirror, 2);
+    const leaves = leavingAt(playing, track);
+    const motion = place(figure, track, t,
+            leavingTowards(track, leaves, t, side + (Math.PI - side) * asking * figure.mirror), 2);
     // The step a script has the striker take to the ball, forward or back, is the stroke's own stride, which the
     // pose makes with the legs. So the figure isn't slid along by it as well, which would stride twice. Further
     // than a stride is running, and follows the track, as does every step of a striker who goes further at any time:
     // one who runs comes back past where they stood, and one stumped is only just out of their ground
     if (track.furthest === undefined) {
-        track.furthest = Math.max.apply(null, track.keys.map(function (key) {
+        track.furthest = Math.max.apply(null, track.keys.filter(function (key) {
+            // Walking off is no part of the stroke
+            return leaves === null || key.t <= leaves;
+        }).map(function (key) {
             return Math.hypot(key.x - track.keys[0].x, key.z - track.keys[0].z);
         }));
     }
     const stepped = Math.hypot(motion.where.x - track.keys[0].x, motion.where.z - track.keys[0].z);
-    const striding = track.furthest > .7 ? 0 : 1 - smooth(.7, 1.4, stepped);
+    const striding = track.furthest > .7 || leaves !== null && t >= leaves ? 0 : 1 - smooth(.7, 1.4, stepped);
     figure.root.position.x = lerp(motion.where.x, track.keys[0].x, striding);
     figure.root.position.z = lerp(motion.where.z, track.keys[0].z, striding);
     let made = mix(STANCE, BACKLIFT, smooth(playing.released - 150, playing.released + 260, t));
@@ -323,6 +359,7 @@ export function poseStriker(figure, playing, t) {
     made = beaten(made, playing, t);
     // Once the striker has run, the stroke is over and the bat is carried
     made = mix(made, CARRYING, smooth(3, 5, motion.gone));
+    made = walkingOff(track, leaves, made, t);
     const run = smooth(2, 4.5, motion.speed);
     if (run > 0) {
         made = mix(made, carried(running(motion.gone / 2.5 * 2 * Math.PI, run)), run);
@@ -347,10 +384,13 @@ export function poseStriker(figure, playing, t) {
 }
 
 export function poseNonStriker(figure, playing, t) {
-    const motion = place(figure, playing.tracks.nonStriker, t, 0, 1.2);
-    const run = smooth(.6, 4.5, motion.speed);
+    const track = playing.tracks.nonStriker;
+    const leaves = leavingAt(playing, track);
+    const motion = place(figure, track, t, leavingTowards(track, leaves, t, 0), leaves === null ? 1.2 : 2);
+    const run = smooth(leaves !== null && t > leaves ? 2 : .6, 4.5, motion.speed);
     let made = mix(CARRYING, carried(running(motion.gone / 2.5 * 2 * Math.PI, run)), smooth(0, .3, run));
-    made = mix(made, STRETCHING, stretching(playing.tracks.nonStriker, t));
+    made = mix(made, STRETCHING, stretching(track, t));
+    made = walkingOff(track, leaves, made, t);
     const cheer = celebrating(playing, t, motion.where, false);
     if (cheer > 0 && playing.party === "WIN") {
         // The match is won, and both batters have their arms up

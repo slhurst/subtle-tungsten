@@ -90,7 +90,9 @@ public final class MomentDirector {
                     .orElse(party.map(Party::endMs).orElse(flight.timeline().endMs()));
             List<Track> tracks = new ArrayList<>();
             tracks.add(new Track(Cast.BALL, flight.path().keyframes(cues.stream().map(Cue::t).toList())));
-            tracks.addAll(Movement.tracks(cast, action, scene, flight, shot, party));
+            // A batter whose dismissal is reviewed stays for the verdict
+            int toldMs = review.isPresent() ? -1 : Cues.batterToldMs(scene, flight.timeline());
+            tracks.addAll(Movement.tracks(cast, action, scene, flight, shot, party, toldMs));
             MomentScript script = new MomentScript(seed(ball), endMs, ball.end(),
                     new MomentGround(ball.boundaryM()).shaped(MomentGround.shapeOf(ball.boundary())),
                     new MomentCast(hand == BattingHand.LEFT, bowling.arm() == BowlingArm.LEFT, action.pace())
