@@ -171,6 +171,7 @@ browser:
 | `from=3,1.1,8.2&at=0,0.8,8.9&fov=30` | Films everything from a camera placed anywhere, in metres |
 | `stroke=PULL` | Has the striker play that stroke, whatever the ball |
 | `reach=1.7` | Has a catch taken that far from the catcher, which makes it a dive |
+| `sky=rain` | Another sky than the ground's: `clear`, `cloudy`, `overcast` or `rain` |
 | `ball=pink` | A day-night match's pink ball |
 | `salute=1` | Has the striker raise the bat after a six, which is the easiest place to look at the bat |
 | `played=1` | Plays the moment through, then shows its last frame and how it ended |

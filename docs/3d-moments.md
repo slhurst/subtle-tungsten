@@ -302,7 +302,7 @@ The script is what the Java and the JavaScript agree on, so its shape is fixed h
 - **Library.** Three.js, as a webjar (`org.webjars.npm:three`), like jQuery and Bootstrap. It ships only as an ES
   module now, so the stage is the page's one set of ES modules, with an import map in `head.mustache` that tells
   them where `three` is. `moments3d.js` builds the stage and plays a script on it, and imports its parts by relative
-  paths from `static/moments3d/`: `sums.js`, `script.js` (reading a script), `ground.js`, `figures.js` (the bat and a
+  paths from `static/moments3d/`: `sums.js`, `script.js` (reading a script), `ground.js`, `sky.js`, `figures.js` (the bat and a
   figure), `poses.js`, `actions.js` (who does what, and when), `season.js`, `cameras.js` and `tracking.js`
   (ball-tracking). Static files are served as they are, with no bundling or versioned paths, so a new part is only
   a new file there. So that a deploy can't leave a browser pairing a new `moments3d.js` with an old part it kept,
@@ -386,6 +386,12 @@ The stage builds the ground once and again only when what's built changes (the r
 boards);
 the sky, the light, the kits and the end are set for each script. A six that comes down in a stand is ringed, so
 it can be found among the crowd.
+
+The sky (`sky.js`) goes from a pale horizon to a deeper blue or grey above, with a few clouds under `CLEAR` and
+`CLOUDY` and a sky full of them under `OVERCAST` and `RAIN`. The page isn't told the match, so the clouds are placed by
+a seed made from the ground as built, crowd and all, and every moment of a match has the same ones. Under `RAIN` it
+rains, by the script's time, so slowly in a slow-motion replay. With the floodlights on in the `EVENING` or at `NIGHT` each figure has a shadow away from
+each of the four pylons, and at `NIGHT` the grass darkens from the middle out to the rope.
 
 A match's crowd stays seated until the cue that settles the ball (`cheersFor` in `script.js`), so that it doesn't give
 the result away, then gets up for a boundary, a wicket or a review's out, more for a six than a four, and sits down

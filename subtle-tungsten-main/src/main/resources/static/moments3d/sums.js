@@ -51,6 +51,15 @@ export function turn(from, to) {
     return by;
 }
 
+// A seed from what something is, so that it's drawn alike wherever it's the same
+export function seedOf(text) {
+    let seed = 7;
+    for (let i = 0; i < text.length; i++) {
+        seed = Math.imul(seed, 31) + text.charCodeAt(i) | 0;
+    }
+    return seed;
+}
+
 // The same numbers every time for a seed, so a moment looks the same whenever it's replayed
 export function seeded(seed) {
     return function () {
