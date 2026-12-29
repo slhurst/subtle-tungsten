@@ -37,7 +37,7 @@ catch in the deep, the umpire's finger) are shot from too far away, or from behi
 | 3.2 A sky | To do | |
 | 3.3 Cameras that move, and a cut into a replay | To do | |
 | 3.4 Behind the arm, framed to who's involved | To do | |
-| 4.1 Sounds on the cues | To do | |
+| 4.1 Sounds on the cues | Done | #579 |
 | 4.2 Hold every moment to four to nine seconds | To do | |
 
 ## Rules for every item
@@ -296,5 +296,4 @@ twice). A bat's knock before the result is what the picture shows too, so it giv
 2. `3d-moments.md`'s own question 4 (a moment again from other angles) gets easier with 1.3 and 1.4's cameras.
 
 ## Notes from the work
-
-Nothing yet.
+- **4.1** The sounds have been checked to play without errors, but not by ear, which is worth doing.
