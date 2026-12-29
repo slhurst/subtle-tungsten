@@ -39,10 +39,7 @@ record Flight(BallPath path, Timeline timeline, Stroke stroke, double correction
      */
     record Running(int startMs, double runMs, int completed, double shortM) {
 
-        /** How much further a ball put down in the field comes back out than an edge put down carries on. */
-    private static final double POPS_OUT = 1.8;
-
-    /** How far from the middle a batter turns: with the body short of the crease and the bat grounded over it. */
+        /** How far from the middle a batter turns: with the body short of the crease and the bat grounded over it. */
         static final double TURN_Z = Vec.CREASE_Z - 0.3;
 
         /** How far a batter runs for one run. */
@@ -95,6 +92,9 @@ record Flight(BallPath path, Timeline timeline, Stroke stroke, double correction
     }
 
     static final double MPH_TO_METRES_A_SECOND = 0.44704;
+
+    /** How much further a ball put down in the field comes back out than an edge put down carries on. */
+    private static final double POPS_OUT = 1.8;
 
     /** How much of its speed a ball keeps off the pitch. */
     static final double KEPT_OFF_PITCH = 0.85;
