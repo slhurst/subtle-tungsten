@@ -505,8 +505,7 @@ class MomentDirectorTest {
             // A wicket is shown again, and so are a chance that went down and a six
             boolean wicket = has(script, CueKind.STUMPS) || has(script, CueKind.CATCH) || has(script, CueKind.FINGER)
                     || has(script, CueKind.DROP);
-            boolean six = script.shots().stream().anyMatch(shot -> shot.kind() == CameraKind.FOLLOW_BALL
-                    && !shot.replay());
+            boolean six = has(script, CueKind.ROPE) && fromMiddle(last(script, "ball")) > BOUNDARY_M + 5;
             assertEquals(wicket || six, script.shots().getLast().replay());
             for (CameraShot shot : script.shots()) {
                 assertTrue(shot.fromMs() >= 0 && shot.fromMs() < shot.toMs() && shot.toMs() <= script.durationMs());
