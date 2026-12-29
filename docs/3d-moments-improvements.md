@@ -297,4 +297,5 @@ twice). A bat's knock before the result is what the picture shows too, so it giv
 
 ## Notes from the work
 
-Nothing yet.
+- **1.1** The batters who have won start up to 14 m apart, so the lens starts wide and closes in as they meet, rather than
+  waiting on an empty picture for them to run into it.
