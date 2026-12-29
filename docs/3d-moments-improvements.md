@@ -314,3 +314,6 @@ twice). A bat's knock before the result is what the picture shows too, so it giv
   aftermath, the run-up, and the start of the replay. An edge's replay is at most a second of the script.
 - **3.3** The band is HTML over the canvas, like the replay tag, and isn't drawn when one camera is asked for
   (`camera=`). Only the way into a replay has one, not the way out.
+- **3.4** A bowler running up is behind the umpire, so the picture can't be much narrower until the ball is let go, and
+  closes in then. The bowler's umpire isn't one of those it's framed to, and can be cut off at the knees. The rough and
+  the cracks still aren't drawn.

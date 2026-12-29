@@ -9,9 +9,9 @@ import { along } from "./script.js";
 // Where each kind of shot is filmed from, what it looks at and its lens. Each is worked out from the script, so
 // that it frames what happens wherever the director put it
 export const CAMERAS = {
+    // From high behind the bowler's arm, over the sightscreen, as close in as takes in everybody with a part in the ball
     BEHIND_ARM: function (view) {
-        const back = view.rope + 20;
-        return { from: [0, 15, -back], at: [0, .9, 2.5], fov: 2 * Math.atan(4.84 / (back + 2.5)) * 180 / Math.PI };
+        return view.behindArm();
     },
     // Square of the wicket on the side the striker faces. When the ball goes on behind the wicket it moves round in
     // front of square and looks back, so that the catchers there are side by side and not in each other's way
@@ -123,6 +123,70 @@ export const CAMERAS = {
         };
     }
 };
+
+// How long after the bat the players in the middle still have to be in the picture from behind the arm. By later they
+// may be running off to celebrate
+const PLAYED_OUT_MS = 400;
+// The room for a player's raised arms, and around everybody, as a part of the picture
+const REACH_M = 2.3;
+const ARM_MARGIN = 1.12;
+
+// The picture from behind the arm, which closes in as the ball is let go. First it takes in the bowler running up, the
+// batters and the keeper; then the same once the bowler is through the crease, and whoever catches the ball or puts it
+// down if this is the camera that shows them do it. Without anybody close in it's nearer than one that would have to
+// show a gully. The umpire is nearest to it, and may be cut off below
+function framedBehindTheArm(playing, t) {
+    const live = playing.shots.filter(function (shot) {
+        return shot.kind === "BEHIND_ARM";
+    });
+    const starts = live.length ? live[0].fromMs : 0;
+    const bat = playing.cues.BAT ? playing.cues.BAT.t : playing.released;
+    const middle = ["bowler", "striker", "nonStriker", "keeper"].filter(function (actor) {
+        return playing.tracks[actor];
+    });
+    const placesAt = function (times) {
+        return middle.flatMap(function (actor) {
+            return times.map(function (when) {
+                return along(playing.tracks[actor], when);
+            });
+        });
+    };
+    const played = placesAt([playing.released, bat, bat + PLAYED_OUT_MS]);
+    [playing.cues.CATCH, playing.cues.DROP].forEach(function (chance) {
+        const shown = chance && playing.tracks[chance.actor] && live.some(function (shot) {
+            return shot.fromMs <= chance.t && shot.toMs >= chance.t;
+        });
+        if (shown) {
+            played.push(along(playing.tracks[chance.actor], starts), along(playing.tracks[chance.actor], chance.t));
+        }
+    });
+    const from = [0, 15, -(playing.ground.boundaryM + 20)];
+    const before = takingIn(from, placesAt([starts, playing.released]));
+    const after = takingIn(from, played);
+    const gone = smooth(playing.released, bat + 100, t);
+    return { from: from, at: lerp3(before.at, after.at, gone), fov: lerp(before.fov, after.fov, gone) };
+}
+
+// Where a camera looking down the ground looks, and its lens, to take in players at these places
+function takingIn(from, places) {
+    let left = Infinity;
+    let right = -Infinity;
+    let low = Infinity;
+    let high = -Infinity;
+    (places.length ? places : [{ x: 0, z: -STUMPS_Z }, { x: 0, z: STUMPS_Z }]).forEach(function (place) {
+        const far = place.z - from[2];
+        left = Math.min(left, (place.x - .6) / far);
+        right = Math.max(right, (place.x + .6) / far);
+        low = Math.min(low, -from[1] / far);
+        high = Math.max(high, (REACH_M - from[1]) / far);
+    });
+    // The stage keeps at least the width a 16:10 picture has
+    const half = Math.max((high - low) / 2, (right - left) / 2 / 1.6) * ARM_MARGIN;
+    return {
+        at: [(left + right) / 2 * -from[2], from[1] + (low + high) / 2 * -from[2], 0],
+        fov: 2 * Math.atan(half) * 180 / Math.PI
+    };
+}
 
 // How much further off than its place a camera that moves in starts, and how much nearer it ends, as parts of the way
 const STARTS_BACK = .07;
@@ -290,7 +354,9 @@ export function viewOf(playing, shot, t) {
         };
     }
     return {
-        season: season, through: through,
+        season: season, through: through, behindArm: function () {
+            return framedBehindTheArm(playing, t);
+        },
         rope: playing.ground.boundaryM, off: playing.cast.strikerLeftHanded ? -1 : 1, striker: striker,
         away: [away[0], away[2]], furthest: furthest, caught: caught,
         umpire: decision ? beforeTheUmpire(playing, decision) : null, end: stumps && stumps.z < 0 ? -1 : 1,
