@@ -312,3 +312,5 @@ twice). A bat's knock before the result is what the picture shows too, so it giv
   because its slow-motion replay alone was 7.2. `Cameras.shorten` cuts down whatever is over nine, taking first what is
   missed least: how far into the celebration the picture comes back from the replay, the batters setting off, the
   aftermath, the run-up, and the start of the replay. An edge's replay is at most a second of the script.
+- **3.3** The band is HTML over the canvas, like the replay tag, and isn't drawn when one camera is asked for
+  (`camera=`). Only the way into a replay has one, not the way out.
