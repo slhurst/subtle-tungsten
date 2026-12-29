@@ -62,8 +62,7 @@ export const CAMERAS = {
         const back = view.fielding ? 13 : view.pair ? 11 : 8.5;
         return {
             from: [who.x + view.off * back, 2.3, who.z - back * .55], at: [who.x, view.fielding ? 1 : 1.15, who.z],
-            // The lens takes in both batters from the start, and closes in as they come together
-            fov: view.pair ? clamp(2 * Math.atan((view.pair / 2 + 1) / (1.15 * back * 1.6)) * 180 / Math.PI, 26, 50) : 26
+            fov: view.pair ? pairFov(view.pair, back) : 26
         };
     },
     // Close on a catch in the field, or one put down, from the striker's side of it, so that the ball drops into the
@@ -114,6 +113,14 @@ export const CAMERAS = {
         };
     }
 };
+
+// The lens that takes in two batters a distance apart from so far back, with a metre to spare on either side of them. The
+// camera already looks at where they will meet, so it closes in as they come together. It is never closer than on the
+// other celebrations, and the stage keeps at least the width a 16:10 picture has
+function pairFov(apart, back) {
+    const far = back * Math.hypot(1, .55);
+    return Math.max(26, 2 * Math.atan((apart / 2 + 1) / (far * 1.6)) * 180 / Math.PI);
+}
 
 // The widest the side-on picture of a catch behind the wicket takes in, from side to side, before the camera goes
 // further back, and the margin it leaves on either side of the striker and the catcher
