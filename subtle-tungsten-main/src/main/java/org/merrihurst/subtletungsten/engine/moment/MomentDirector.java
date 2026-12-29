@@ -88,16 +88,18 @@ public final class MomentDirector {
             List<Cue> cues = reviewed.map(Reviewing.Staged::cues).orElse(live);
             int endMs = reviewed.map(Reviewing.Staged::endMs)
                     .orElse(party.map(Party::endMs).orElse(flight.timeline().endMs()));
-            List<Track> tracks = new ArrayList<>();
-            tracks.add(new Track(Cast.BALL, flight.path().keyframes(cues.stream().map(Cue::t).toList())));
             // A batter whose dismissal is reviewed stays for the verdict
             int toldMs = review.isPresent() ? -1 : Cues.batterToldMs(scene, flight.timeline());
-            tracks.addAll(Movement.tracks(cast, action, scene, flight, shot, party, toldMs));
+            Movement.Moves moves = Movement.of(cast, action, scene, flight, shot, party, toldMs);
+            List<Cue> told = Cues.with(cues, moves.walkOff());
+            List<Track> tracks = new ArrayList<>();
+            tracks.add(new Track(Cast.BALL, flight.path().keyframes(told.stream().map(Cue::t).toList())));
+            tracks.addAll(moves.tracks());
             MomentScript script = new MomentScript(seed(ball), endMs, ball.end(),
                     new MomentGround(ball.boundaryM()).shaped(MomentGround.shapeOf(ball.boundary())),
                     new MomentCast(hand == BattingHand.LEFT, bowling.arm() == BowlingArm.LEFT, action.pace())
                             .withCategory(ball.category()).withBowlerAction(action.look()),
-                    tracks, cues, reviewed.map(Reviewing.Staged::shots)
+                    tracks, told, reviewed.map(Reviewing.Staged::shots)
                     .orElseGet(() -> Cameras.shots(scene, flight, !shot.nowhere(), party)),
                     reviewed.map(Reviewing.Staged::tracking).orElse(null));
             return new Staged(script, flight.correctionCm());

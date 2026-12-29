@@ -108,6 +108,16 @@ final class Cues {
         return cues;
     }
 
+    /**
+     * @return the cues with another among them, if there is one, in time order
+     */
+    static List<Cue> with(List<Cue> cues, Optional<Cue> another) {
+        List<Cue> all = new ArrayList<>(cues);
+        another.ifPresent(all::add);
+        all.sort(Comparator.comparingInt(Cue::t));
+        return all;
+    }
+
     private static Cue cue(int ms, CueKind kind) {
         return new Cue(ms, kind, null, null);
     }

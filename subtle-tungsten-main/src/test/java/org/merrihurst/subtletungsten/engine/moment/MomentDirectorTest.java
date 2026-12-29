@@ -498,7 +498,7 @@ class MomentDirectorTest {
                 script.tracks().stream().map(Track::actor).toList());
         assertEquals(BOUNDARY_M, script.ground().boundaryM());
         assertEquals(End.A, script.end());
-        assertEquals(script.cues().getLast().t(), script.durationMs() - 900);
+        assertEquals(cue(script, CueKind.CELEBRATE).t(), script.durationMs() - 900);
     }
 
     @Test
@@ -1088,28 +1088,31 @@ class MomentDirectorTest {
         for (BallResult wicket : List.of(bowled(CHANNEL), caughtAt(Position.COVER), hitWicket(), stumped(),
                 result(0, WicketType.LBW, null, CHANNEL, Shot.NOWHERE))) {
             MomentScript script = celebrated(wicket, Moment.Celebration.FIELDING_WIN);
-            List<Keyframe> striker = track(script, "striker").keyframes();
-            assertWalksOff(script, striker);
+            assertWalksOff(script, "striker");
             // They've had time to see what happened
-            Cue told = has(script, CueKind.FINGER) ? cue(script, CueKind.FINGER)
-                    : has(script, CueKind.CATCH) ? cue(script, CueKind.CATCH) : cue(script, CueKind.STUMPS);
-            assertTrue(striker.get(striker.size() - 2).t() > told.t() + 500);
+            Cue told = script.cues().stream().filter(c -> List.of(CueKind.FINGER, CueKind.CATCH, CueKind.STUMPS)
+                    .contains(c.kind())).reduce((_, last) -> last).orElseThrow();
+            assertTrue(cue(script, CueKind.WALK_OFF).t() > told.t() + 500);
         }
         // Whichever batter is run out, and only that one
         for (boolean nonStrikerOut : List.of(false, true)) {
             MomentScript script = celebrated(runOut(1, nonStrikerOut, null), Moment.Celebration.FIELDING_WIN);
-            assertWalksOff(script, track(script, nonStrikerOut ? "nonStriker" : "striker").keyframes());
+            assertWalksOff(script, nonStrikerOut ? "nonStriker" : "striker");
             assertTrue(last(script, nonStrikerOut ? "striker" : "nonStriker").t() < script.durationMs());
         }
         MomentScript won = celebrated(single(), Moment.Celebration.BATTING_WIN);
         assertTrue(has(won, CueKind.CELEBRATE));
-        assertTrue(Math.abs(last(won, "striker").x()) < 3, "nobody is out, so nobody walks off");
+        assertFalse(has(won, CueKind.WALK_OFF), "nobody is out");
+        assertFalse(has(script(stumped(), QUICK), CueKind.WALK_OFF), "it's over before they'd go");
     }
 
     /** At a walk, to the side they're already on, and further from the middle of the pitch. */
-    private static void assertWalksOff(MomentScript script, List<Keyframe> batter) {
+    private static void assertWalksOff(MomentScript script, String actor) {
+        assertEquals(actor, cue(script, CueKind.WALK_OFF).actor());
+        List<Keyframe> batter = track(script, actor).keyframes();
         Keyframe from = batter.get(batter.size() - 2);
         Keyframe to = batter.getLast();
+        assertEquals(cue(script, CueKind.WALK_OFF).t(), from.t());
         assertEquals(script.durationMs(), to.t());
         double metres = Math.hypot(to.x() - from.x(), to.z() - from.z());
         assertEquals(1.4, metres / (to.t() - from.t()) * 1_000, 0.1);
@@ -1128,8 +1131,10 @@ class MomentDirectorTest {
                     continue;
                 }
                 for (int ms = from; ms <= script.durationMs(); ms += 20) {
-                    double apart = apart(track.keyframes(), track(script, "striker").keyframes(), ms);
-                    assertTrue(apart > 0.75, track.actor() + " is " + apart + "m from the striker at " + ms);
+                    for (String batter : List.of("striker", "nonStriker")) {
+                        double apart = apart(track.keyframes(), track(script, batter).keyframes(), ms);
+                        assertTrue(apart > 0.75, track.actor() + " is " + apart + "m from " + batter + " at " + ms);
+                    }
                 }
             }
         }
