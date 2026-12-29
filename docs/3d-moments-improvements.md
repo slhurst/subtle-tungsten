@@ -302,3 +302,6 @@ twice). A bat's knock before the result is what the picture shows too, so it giv
   walks. The page only had running legs, so it has a walking pose now, which a fielder walking in (2.6) can use.
 - **2.6** Who walks in is by the position's `Depth` and not by metres: the slips to a quick bowler stand as far from the
   bat as some of the ring.
+- **3.1** A ball already carries the non-striker (`BallResult.nonStriker`), so everyone but the umpires has a name to
+  be made up from. A season's side is the one the user last picked, captain first; if they've never picked one, its
+  players are made up.

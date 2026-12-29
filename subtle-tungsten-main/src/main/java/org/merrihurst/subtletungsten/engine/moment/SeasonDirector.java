@@ -6,6 +6,7 @@ import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.CameraShot;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Cue;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.CueKind;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Keyframe;
+import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Look;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.MomentCast;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.MomentGround;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.MomentStand;
@@ -16,7 +17,9 @@ import org.merrihurst.subtletungsten.model.pitch.End;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.SplittableRandom;
 
 /**
@@ -98,9 +101,14 @@ public final class SeasonDirector {
         MomentGround played = new MomentGround(rope, ground.stands(), ground.floodlights(), ground.crowd(),
                 ground.sky(), ground.light(), ground.boards(), ground.boundary());
         // The ground is drawn as it's listed, with bearing 0 towards +z, which is a ball bowled towards end A
+        Map<String, Look> looks = new LinkedHashMap<>();
+        for (int number = 1; number <= SQUAD; number++) {
+            looks.put(actor(number), Looks.of(scene.player(number)));
+        }
         // Nobody bats or bowls, so the cast's hands and pace are only there because a script has them
         return new MomentScript(scene.seed(), endMs, End.A, played,
-                new MomentCast(false, false, Pace.MEDIUM, scene.kit(), scene.kit()), tracks, cues, shots);
+                new MomentCast(false, false, Pace.MEDIUM, scene.kit(), scene.kit()).withLooks(looks),
+                tracks, cues, shots);
     }
 
     /**

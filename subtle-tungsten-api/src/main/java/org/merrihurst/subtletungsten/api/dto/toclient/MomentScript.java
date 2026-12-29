@@ -4,7 +4,10 @@ import org.merrihurst.career.model.Category;
 import org.merrihurst.subtletungsten.model.ground.Boundary;
 import org.merrihurst.subtletungsten.model.pitch.End;
 
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 /**
@@ -169,9 +172,12 @@ public record MomentScript(int seed, int durationMs, End end, MomentGround groun
      * @param category    whose game it is, which the players' figures show. The umpires are the same in either
      * @param ballRadiusM how big the ball is, which is a little smaller in the women's game
      * @param bowlerAction how the bowler looks as they bowl, or {@code null} for the plain action of their pace
+     * @param looks        what each actor looks like, by their name in the script; {@code null}, or without one of
+     *                     them, for the page's plain figure
      */
     public record MomentCast(boolean strikerLeftHanded, boolean bowlerLeftArm, Pace bowlerPace, Kit batting,
-                             Kit fielding, Category category, double ballRadiusM, BowlerAction bowlerAction) {
+                             Kit fielding, Category category, double ballRadiusM, BowlerAction bowlerAction,
+                             Map<String, Look> looks) {
 
         /** A men's ball, 22.4 to 22.9 cm round. */
         public static final double MENS_BALL_RADIUS_M = 0.036;
@@ -180,11 +186,13 @@ public record MomentScript(int seed, int durationMs, End end, MomentGround groun
 
         public MomentCast {
             Objects.requireNonNull(category, "category");
+            // Kept in the order given, which is the contract's
+            looks = looks == null ? null : Collections.unmodifiableMap(new LinkedHashMap<>(looks));
         }
 
         public MomentCast(boolean strikerLeftHanded, boolean bowlerLeftArm, Pace bowlerPace, Kit batting,
                           Kit fielding, Category category, double ballRadiusM) {
-            this(strikerLeftHanded, bowlerLeftArm, bowlerPace, batting, fielding, category, ballRadiusM, null);
+            this(strikerLeftHanded, bowlerLeftArm, bowlerPace, batting, fielding, category, ballRadiusM, null, null);
         }
 
         /**
@@ -207,7 +215,7 @@ public record MomentScript(int seed, int durationMs, End end, MomentGround groun
          */
         public MomentCast withCategory(Category category) {
             return new MomentCast(strikerLeftHanded, bowlerLeftArm, bowlerPace, batting, fielding, category,
-                    category == Category.WOMEN ? WOMENS_BALL_RADIUS_M : MENS_BALL_RADIUS_M, bowlerAction);
+                    category == Category.WOMEN ? WOMENS_BALL_RADIUS_M : MENS_BALL_RADIUS_M, bowlerAction, looks);
         }
 
         /**
@@ -215,8 +223,26 @@ public record MomentScript(int seed, int durationMs, End end, MomentGround groun
          */
         public MomentCast withBowlerAction(BowlerAction bowlerAction) {
             return new MomentCast(strikerLeftHanded, bowlerLeftArm, bowlerPace, batting, fielding, category,
-                    ballRadiusM, bowlerAction);
+                    ballRadiusM, bowlerAction, looks);
         }
+
+        /**
+         * @return the cast with its actors looking so
+         */
+        public MomentCast withLooks(Map<String, Look> looks) {
+            return new MomentCast(strikerLeftHanded, bowlerLeftArm, bowlerPace, batting, fielding, category,
+                    ballRadiusM, bowlerAction, looks);
+        }
+    }
+
+    /**
+     * What somebody looks like, whatever they wear.
+     *
+     * @param skin   a CSS hex colour
+     * @param hair   a CSS hex colour
+     * @param height how tall they are against the usual height of a man, or of a woman in a women's match, which is 1
+     */
+    public record Look(String skin, String hair, double height) {
     }
 
     /**

@@ -171,7 +171,7 @@ class MomentDirectorTest {
                 .withCategory(Category.WOMEN)).orElseThrow().cast();
 
         assertEquals(new MomentScript.MomentCast(mens.strikerLeftHanded(), mens.bowlerLeftArm(), mens.bowlerPace())
-                .withBowlerAction(mens.bowlerAction()), mens);
+                .withBowlerAction(mens.bowlerAction()).withLooks(mens.looks()), mens);
         assertEquals(mens.withCategory(Category.WOMEN), womens);
         assertTrue(womens.ballRadiusM() < mens.ballRadiusM());
     }
@@ -1253,10 +1253,12 @@ class MomentDirectorTest {
         assertEquals("A", json.get("end").asString());
         assertEquals(BOUNDARY_M, json.get("ground").get("boundaryM").asInt());
         assertEquals(List.of("strikerLeftHanded", "bowlerLeftArm", "bowlerPace", "batting", "fielding", "category",
-                "ballRadiusM", "bowlerAction"), List.copyOf(json.get("cast").propertyNames()));
+                "ballRadiusM", "bowlerAction", "looks"), List.copyOf(json.get("cast").propertyNames()));
         assertEquals("FAST", json.get("cast").get("bowlerPace").asString());
         assertEquals(List.of("style", "armDeg", "openness", "leap", "frontArm", "flourish", "stoop"),
                 List.copyOf(json.get("cast").get("bowlerAction").propertyNames()));
+        assertEquals(List.of("skin", "hair", "height"),
+                List.copyOf(json.get("cast").get("looks").get("striker").propertyNames()));
         JsonNode ball = json.get("tracks").get(0);
         assertEquals(List.of("actor", "keyframes"), List.copyOf(ball.propertyNames()));
         assertEquals("ball", ball.get("actor").asString());

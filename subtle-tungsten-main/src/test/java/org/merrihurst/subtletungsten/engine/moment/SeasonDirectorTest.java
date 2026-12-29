@@ -129,6 +129,17 @@ class SeasonDirectorTest {
     }
 
     @Test
+    void theSideLooksLikeItsPlayersAndIsMadeUpToEleven() {
+        MomentScript script = SeasonDirector.script(new SeasonScene(SeasonScene.Kind.CUP, 7, ground(STANDS), KIT,
+                List.of("Skipper", "Opener")));
+        assertEquals(SeasonDirector.SQUAD, script.cast().looks().size());
+        assertEquals(Looks.of("Skipper"), script.cast().looks().get("squad1"));
+        assertEquals(Looks.of("Opener"), script.cast().looks().get("squad2"));
+        assertEquals(script, SeasonDirector.script(new SeasonScene(SeasonScene.Kind.CUP, 7, ground(STANDS), KIT,
+                List.of("Skipper", "Opener"))));
+    }
+
+    @Test
     void promotionHasNoTrophyButALapOfHonourAlongTheRope() {
         MomentScript script = script(SeasonScene.Kind.PROMOTION, 1987);
 
