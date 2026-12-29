@@ -34,7 +34,7 @@ catch in the deep, the umpire's finger) are shot from too far away, or from behi
 | 2.6 The field walks in | To do | |
 | 2.7 A stump that is hit falls | To do | |
 | 3.1 Players don't all look alike | To do | |
-| 3.2 A sky | To do | |
+| 3.2 A sky | Done | #583 |
 | 3.3 Cameras that move, and a cut into a replay | To do | |
 | 3.4 Behind the arm, framed to who's involved | To do | |
 | 4.1 Sounds on the cues | To do | |
@@ -298,3 +298,4 @@ twice). A bat's knock before the result is what the picture shows too, so it giv
 ## Notes from the work
 
 - **0.2** No test needed a script that no ball produces, so the page has none of its own left; `script=` still plays one from a file.
+- **3.2** The page isn't told the match's seed, so the clouds go by one made from the ground as built, which is the same for every moment of a match.
