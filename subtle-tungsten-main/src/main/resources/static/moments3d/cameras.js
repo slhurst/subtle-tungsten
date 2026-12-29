@@ -328,7 +328,9 @@ export function viewOf(playing, shot, t) {
         const partner = playing.tracks.nonStriker;
         const met = along(partner, shot.toMs);
         who = { x: (who.x + met.x) / 2, z: (who.z + met.z) / 2 };
-        pair = Math.hypot(along(celebrant, t).x - along(partner, t).x, along(celebrant, t).z - along(partner, t).z);
+        const one = along(celebrant, t);
+        const other = along(partner, t);
+        pair = Math.hypot(one.x - other.x, one.z - other.z);
     }
     // The decision this shot is of, which is a review's verdict once the ball has been looked at again
     const finger = playing.cues.FINGER;

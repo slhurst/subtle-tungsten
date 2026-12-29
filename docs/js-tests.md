@@ -25,6 +25,8 @@ CI runs them in their own job (`javascript` in `.github/workflows/maven.yml`); M
 - `commentary.js`: adding, rewording and trimming the feed, and what a screen reader is told.
 - `insight.js`: the partnership, conditions, last overs, fall of wickets, and the charts' series and axis steps.
 - `ground.js`: the arrow for the wind.
+- `moments3d/cameras.js`: that each camera of the 3D stage has who it's of in its picture, and nobody in the way. It's an
+  ES module with no need of three.js, so the test imports it.
 - `winChance.js`: when the chances are asked for, the readout, legend, table and turning point, the plotted lines, and
   redrawing on a resize.
 - `playOvers.js`: the line under the controls, and when a run of overs plays on, stops or leaves a decision to the
