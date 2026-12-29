@@ -265,17 +265,15 @@ function dismissedAt(playing) {
     return cues.STUMPS && (!cues.STUMPS.actor || cues.STUMPS.actor === "striker") ? cues.STUMPS.t + 130 : null;
 }
 
-// When a batter who is out sets off for the pavilion, or null if the script doesn't have them go. It is the last leg of
-// their track, if they set off on it after being told
-function leavingAt(playing, track) {
-    if (track.leaving === undefined) {
-        const cues = playing.cues;
-        const told = cues.THROW && cues.FINGER ? cues.FINGER.t : dismissedAt(playing);
-        const from = track.keys[track.keys.length - 2];
-        track.leaving = told !== null && from && from.t > told ? from.t : null;
-    }
-    return track.leaving;
+// When a batter sets off for the pavilion, or null if the script doesn't have them go. The last leg of their track is
+// the walk
+function leavingAt(playing, actor) {
+    const cue = playing.cues.WALK_OFF;
+    return cue && cue.actor === actor ? cue.t : null;
 }
+
+// How far a walking stride, one step with each foot, takes a figure, in metres
+const WALKING_STRIDE = 1.4;
 
 // The way a batter faces who faced the given way, once they have turned to walk off
 function leavingTowards(track, leaves, t, rest) {
@@ -293,7 +291,7 @@ function walkingOff(track, leaves, made, t) {
         return made;
     }
     const gone = along(track, t).gone - track.gone[track.gone.length - 2];
-    return mix(made, walking(made, gone / 1.4 * 2 * Math.PI), smooth(leaves, leaves + 300, t));
+    return mix(made, walking(made, gone / WALKING_STRIDE * 2 * Math.PI), smooth(leaves, leaves + 300, t));
 }
 
 // A pose with what a batter does on getting out laid over it, as nobody holds the stroke they were out to. They
@@ -327,7 +325,7 @@ export function poseStriker(figure, playing, t) {
     const side = left ? -Math.PI / 2 : Math.PI / 2;
     const track = playing.tracks.striker;
     // A batter who asks for a review turns to the umpire at the bowler's end to do it
-    const leaves = leavingAt(playing, track);
+    const leaves = leavingAt(playing, "striker");
     const motion = place(figure, track, t,
             leavingTowards(track, leaves, t, side + (Math.PI - side) * asking * figure.mirror), 2);
     // The step a script has the striker take to the ball, forward or back, is the stroke's own stride, which the
@@ -385,7 +383,7 @@ export function poseStriker(figure, playing, t) {
 
 export function poseNonStriker(figure, playing, t) {
     const track = playing.tracks.nonStriker;
-    const leaves = leavingAt(playing, track);
+    const leaves = leavingAt(playing, "nonStriker");
     const motion = place(figure, track, t, leavingTowards(track, leaves, t, 0), leaves === null ? 1.2 : 2);
     const run = smooth(leaves !== null && t > leaves ? 2 : .6, 4.5, motion.speed);
     let made = mix(CARRYING, carried(running(motion.gone / 2.5 * 2 * Math.PI, run)), smooth(0, .3, run));

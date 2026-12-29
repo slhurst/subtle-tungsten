@@ -96,7 +96,7 @@ boundary and the numbers it's seeded from) and returns a `MomentScript`, sent on
   from the middle of the pitch). The actors are the ball, the bowler, both batters, the keeper, the nine fielders and
   both umpires.
 - `cues`: timed events with no place: `RELEASE`, `PITCH`, `BAT`, `STUMPS`, `CATCH`, `DROP`, `THROW`, `ROPE`,
-  `APPEAL`, `FINGER`, `CELEBRATE`. The page hangs poses, sounds and the stumps' flight off them.
+  `APPEAL`, `FINGER`, `CELEBRATE`, `WALK_OFF`. The page hangs poses, sounds and the stumps' flight off them.
 - `shots`: the cameras, each a kind and a span: `BEHIND_ARM`, `SIDE_ON`, `STUMP`, `FOLLOW_BALL`, `WIDE`,
   `CELEBRATION`.
 
@@ -272,7 +272,8 @@ The script is what the Java and the JavaScript agree on, so its shape is fixed h
   or `bowler` with the ball in hand (a stumping, or a run out from a throw they took), or `striker` (hit wicket).
   The wicket broken is the one at the end the ball is at (the sign of its `z`) at the cue. `CELEBRATE` has no actor
   or detail for a wicket's ordinary celebration; for an occasion its actor is `striker` (the batting side's) or
-  `bowler` (the fielding side's) and its detail `MILESTONE` or `WIN`. A script has at most one of each kind of cue.
+  `bowler` (the fielding side's) and its detail `MILESTONE` or `WIN`. `WALK_OFF` has
+  the batter who is out, whose track's last leg from then on is the walk; most scripts end before it. A script has at most one of each kind of cue.
   A reviewed ball also has `REVIEW`, whose actor makes the T-sign (`striker` for the batting side, `bowler` for the
   fielding side, whose captain isn't known), and `VERDICT`, whose actor is the umpire and whose detail is `OUT` or
   `NOT_OUT`. Its `FINGER`, if it has one, is the decision on the field, which the review may take back, and its one
