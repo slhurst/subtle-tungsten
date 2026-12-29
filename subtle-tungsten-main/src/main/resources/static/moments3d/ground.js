@@ -385,12 +385,15 @@ export function discard(object) {
 }
 
 // Three stumps and two bails at an end, each able to be knocked about on its own
+const STUMP = { radius: .019, half: .355 };
+
 export function buildStumps(scene, z) {
     const stumps = [-.1143, 0, .1143].map(function (x) {
         const pivot = new THREE.Group();
         pivot.position.set(x, 0, z);
-        const stump = mesh(new THREE.CylinderGeometry(.019, .019, .71, 8), 0xf1e2b0);
-        stump.position.y = .355;
+        const stump = mesh(new THREE.CylinderGeometry(STUMP.radius, STUMP.radius, 2 * STUMP.half, 8), 0xf1e2b0);
+        stump.position.y = STUMP.half;
+        pivot.userData.home = pivot.position.clone();
         pivot.add(stump);
         scene.add(pivot);
         return pivot;
@@ -405,9 +408,37 @@ export function buildStumps(scene, z) {
 }
 
 const axis = new THREE.Vector3();
+const middle = new THREE.Vector3();
+
+// A stump the ball has hit hard, so many seconds after: out of the ground and flat on it. Some are knocked straight
+// over, and others go end over end, as the script's seed has it. axis is what it turns about, and way which way it goes
+function flatten(stump, way, variety, since) {
+    const home = stump.userData.home;
+    const cartwheels = variety[12] < .5;
+    // How fast it goes up and back, and when it's down, with the end that was in the ground come up with it
+    const up = cartwheels ? 2 + 1.4 * variety[13] : 0;
+    const on = cartwheels ? 1.6 + variety[14] : .7;
+    const down = cartwheels ? (up + Math.sqrt(up * up + 2 * GRAVITY * (STUMP.half - STUMP.radius))) / GRAVITY : .4;
+    const flying = Math.min(since, down);
+    // It slides a little further once it's down
+    const gone = on * (flying + (since > down ? .12 * (1 - Math.exp((down - since) / .12)) : 0));
+    if (cartwheels) {
+        // A full half turn more than falling flat takes, or a whole one more for a stump that goes high enough
+        stump.quaternion.setFromAxisAngle(axis, Math.PI * (up > 2.9 ? 2.5 : 1.5) * flying / down);
+        const height = since < down ? STUMP.half + up * flying - GRAVITY / 2 * flying * flying : STUMP.radius;
+        middle.set(0, STUMP.half, 0).applyQuaternion(stump.quaternion);
+        stump.position.set(home.x + way[0] * gone - middle.x, height - middle.y, home.z + way[2] * gone - middle.z);
+        return;
+    }
+    // The top end bounces once on landing
+    const bounce = since > down ? .12 * Math.abs(Math.sin((since - down) * 14)) * Math.exp((down - since) * 9) : 0;
+    const lean = Math.PI / 2 * Math.pow(flying / down, 1.3) - bounce;
+    stump.quaternion.setFromAxisAngle(axis, lean);
+    stump.position.set(home.x + way[0] * gone, STUMP.radius * Math.sin(lean), home.z + way[2] * gone);
+}
 
 // Stands a wicket up, or, once the script's ball has hit it, knocks it about: the stumps the ball's line says it
-// hit go back the way the ball was going, and the bails fly as the script's seed has them
+// hit goes down the way the ball was going, one beside it is left leaning, and the bails fly as the script's seed has them
 export function poseWicket(wicket, playing, t) {
     const cue = playing.cues.STUMPS;
     const hit = cue && playing.ball ? along(playing.ball, cue.t) : null;
@@ -418,19 +449,24 @@ export function poseWicket(wicket, playing, t) {
         way = unit3([hit.x - before.x, 0, hit.z - before.z], way);
     }
     const nearest = hit ? Math.min.apply(null, wicket.stumps.map(function (stump) {
-        return Math.abs(hit.x - stump.position.x);
+        return Math.abs(hit.x - stump.userData.home.x);
     })) : 0;
     wicket.stumps.forEach(function (stump, i) {
         stump.quaternion.identity();
+        stump.position.copy(stump.userData.home);
         if (since > 0) {
-            const off = Math.abs(hit.x - stump.position.x);
+            const off = Math.abs(hit.x - stump.userData.home.x);
             // The one it hit goes, and one beside it that it clipped goes a little way
             const struck = off === nearest ? 1 : clamp(1 - (off - .03) / .09) * .5;
             // A wicket broken by a hand or a boot loses its bails and is only knocked askew
             const hard = !cue.actor ? 1 : cue.actor === "striker" ? .45 : .15;
             const lean = struck * hard * (.7 + .45 * playing.variety[i]) * smooth(0, .35, since);
             axis.set(way[2] + (playing.variety[i + 3] - .5) * .5, 0, -way[0]).normalize();
-            stump.quaternion.setFromAxisAngle(axis, lean);
+            if (off === nearest && !cue.actor) {
+                flatten(stump, way, playing.variety, since);
+            } else {
+                stump.quaternion.setFromAxisAngle(axis, lean);
+            }
         }
     });
     wicket.bails.forEach(function (bail, i) {
