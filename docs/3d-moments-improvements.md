@@ -296,4 +296,5 @@ twice). A bat's knock before the result is what the picture shows too, so it giv
 2. `3d-moments.md`'s own question 4 (a moment again from other angles) gets easier with 1.3 and 1.4's cameras.
 
 ## Notes from the work
+
 - **4.1** The sounds have been checked to play without errors, but not by ear, which is worth doing.
