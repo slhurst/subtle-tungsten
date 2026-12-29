@@ -39,7 +39,10 @@ record Flight(BallPath path, Timeline timeline, Stroke stroke, double correction
      */
     record Running(int startMs, double runMs, int completed, double shortM) {
 
-        /** How far from the middle a batter turns: with the body short of the crease and the bat grounded over it. */
+        /** How much further a ball put down in the field comes back out than an edge put down carries on. */
+    private static final double POPS_OUT = 1.8;
+
+    /** How far from the middle a batter turns: with the body short of the crease and the bat grounded over it. */
         static final double TURN_Z = Vec.CREASE_Z - 0.3;
 
         /** How far a batter runs for one run. */
@@ -247,7 +250,7 @@ record Flight(BallPath path, Timeline timeline, Stroke stroke, double correction
                 // Out of the hands and on to the grass: an edge a little further the way it was going, and one to the
                 // field back out in front of the catcher, who would otherwise hide it from the camera
                 double carry = Math.max(0.1, met.groundDistanceTo(hands));
-                double way = dropped.edge() ? 1 : -1.8;
+                double way = dropped.edge() ? 1 : -POPS_OUT;
                 Vec down = met.towards(hands, 1 + way * 0.5 / carry).atHeight(Vec.BALL_RADIUS);
                 legs.add(Leg.flight(eventMs, eventMs + 450, hands, down));
                 legs.add(Leg.roll(eventMs + 450, eventMs + 1_100, down,
