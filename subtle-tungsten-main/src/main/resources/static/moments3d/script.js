@@ -186,8 +186,8 @@ function cheersFor(cues, ball) {
     if (wicket) {
         cheers.push({ t: wicket.t, excited: 1.2, lasts: 3200 });
     } else if (cues.ROPE) {
-        // Only a six is still in the air there
-        const six = ball && along(ball, cues.ROPE.t).y > 1;
+        // Only a six is still in the air there, which is how the umpire's signal tells them apart too (poseUmpire)
+        const six = ball && along(ball, cues.ROPE.t).y > .5;
         cheers.push(six ? { t: cues.ROPE.t, excited: 1.6, lasts: 4000 } : { t: cues.ROPE.t, excited: .7, lasts: 2400 });
     }
     const party = cues.CELEBRATE;
