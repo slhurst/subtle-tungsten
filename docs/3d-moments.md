@@ -329,7 +329,9 @@ The script is what the Java and the JavaScript agree on, so its shape is fixed h
   between the striker and the catcher, turning a little with the ball, and goes further back until both fit, so that
   a catch at gully or a fourth slip isn't out of the side of the picture. The keeper watches a ball go past to the
   slips over their shoulder, turning their feet only a little, their shoulders more and their head the rest, as
-  other fielders turn to face it. `STUMP` is low and close to the striker's stumps. In a script with a `VERDICT`, the
+  other fielders turn to face it. After the `BAT` the batters and the umpires watch the ball too: the head turns as
+  far as a head does, and the feet bring the rest round if it isn't far enough. A striker who is bowled looks at
+  the stumps instead, and an umpire with a signal or a decision to give turns back to give it. `STUMP` is low and close to the striker's stumps. In a script with a `VERDICT`, the
   `CELEBRATE` is the fielding side's if the verdict is `OUT` and
   the striker's if not, whatever was given on the field; the umpire's finger comes down at the `REVIEW`; and at the
   `VERDICT` the umpire gives the batter out, crosses their arms to take back an out, or sweeps their hands for a not
