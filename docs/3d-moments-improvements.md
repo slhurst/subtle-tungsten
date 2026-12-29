@@ -22,7 +22,7 @@ catch in the deep, the umpire's finger) are shot from too far away, or from behi
 |---|---|---|
 | 0.1 An unknown `moment=` says so | To do | |
 | 0.2 The development page's own kinds come from the director | To do | |
-| 1.1 A win's celebration is filmed close | To do | |
+| 1.1 A win's celebration is filmed close | Done | #574 |
 | 1.2 A stroke worth seeing is replayed | To do | |
 | 1.3 A catch or drop in the field is replayed from beside the catcher | To do | |
 | 1.4 The umpire's decision is seen from in front | To do | |
@@ -37,7 +37,7 @@ catch in the deep, the umpire's finger) are shot from too far away, or from behi
 | 3.2 A sky | To do | |
 | 3.3 Cameras that move, and a cut into a replay | To do | |
 | 3.4 Behind the arm, framed to who's involved | To do | |
-| 4.1 Sounds on the cues | Done | #579 |
+| 4.1 Sounds on the cues | To do | |
 | 4.2 Hold every moment to four to nine seconds | To do | |
 
 ## Rules for every item
@@ -297,4 +297,5 @@ twice). A bat's knock before the result is what the picture shows too, so it giv
 
 ## Notes from the work
 
-- **4.1** The sounds have been checked to play without errors, but not by ear, which is worth doing.
+- **1.1** The batters who have won start up to 14 m apart, so the lens starts wide and closes in as they meet, rather than
+  waiting on an empty picture for them to run into it.
