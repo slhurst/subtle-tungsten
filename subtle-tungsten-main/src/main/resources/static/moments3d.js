@@ -15,7 +15,7 @@
 
 import * as THREE from "three";
 import { STUMPS_Z, CREASE_Z, BALL_RADIUS, smooth, lerp, lerp3, unit3 } from "./moments3d/sums.js";
-import { PLAIN, along, groundOf, kitsOf, prepare, ballAt } from "./moments3d/script.js";
+import { PLAIN, along, groundOf, kitsOf, prepare, ballAt, cheering } from "./moments3d/script.js";
 import { mesh, buildMiddle, colourOf, brandTexture, buildSurround, bounceCrowd, discard, buildStumps, poseWicket,
     shadow } from "./moments3d/ground.js";
 import { buildFigure, castAs, fromFigure } from "./moments3d/figures.js";
@@ -227,7 +227,7 @@ export function createStage(container) {
     }
 
     // Puts a season's side where it is at a time, the trophy in its captain's hands and the paper in the air, or
-    // puts them all away for a script that has no side
+    // puts them all away for a script that has no side, whose crowd cheers what happens in the match
     function celebrate(playing, t) {
         if (!playing.squad.length) {
             if (season) {
@@ -236,7 +236,8 @@ export function createStage(container) {
                 });
                 season.trophies.LEAGUE.visible = season.trophies.CUP.visible = season.confetti.visible = false;
             }
-            bounceCrowd(surround, 0);
+            const cheer = cheering(playing, t);
+            bounceCrowd(surround, cheer.seconds, cheer.excited);
             return;
         }
         const made = seasonal();
@@ -281,7 +282,7 @@ export function createStage(container) {
         const far = Math.hypot(sunFrom[0], sunFrom[2]);
         sun.position.set(-away[0] * far + away[2] * far * .4, sunFrom[1], -away[2] * far - away[0] * far * .4);
         flyConfetti(made.confetti, playing, about, since);
-        bounceCrowd(surround, since);
+        bounceCrowd(surround, since, 1);
     }
 
     const ball = mesh(new THREE.SphereGeometry(BALL_RADIUS, 12, 10), RED_BALL);

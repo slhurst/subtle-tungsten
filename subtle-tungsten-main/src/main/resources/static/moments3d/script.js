@@ -1,7 +1,7 @@
 // How the 3D stage (moments3d.js) reads a MomentScript: a track's place at a time, the ground and kits the script and
 // its setting describe, where a ball lodges in a stand, and the script made ready to play.
 
-import { clamp, lerp, seeded } from "./sums.js";
+import { clamp, lerp, smooth, seeded } from "./sums.js";
 
 // What a ground and its sides look like when nothing says otherwise: a match outside a career, or a script that
 // carries no more than its rope and comes with no setting. A league fixture's are in the reply's setting, which the
@@ -172,6 +172,47 @@ function lodging(ground, ball) {
     return null;
 }
 
+// What a match's crowd gets up for: when, how excited it is (bounceCrowd) and for how long, or for as long as the
+// picture lasts. It's nothing until the cue that settles the ball, or the crowd would give the result away. The page
+// isn't told whose ground it is, so everyone cheers alike
+function cheersFor(cues, ball) {
+    const cheers = [];
+    const verdict = cues.VERDICT;
+    if (verdict) {
+        // Nothing on the field counts once it's reviewed, and nobody is on their feet for a not out
+        return verdict.detail === "OUT" ? [{ t: verdict.t, excited: 1.2, lasts: 3200 }] : cheers;
+    }
+    const wicket = cues.STUMPS || cues.CATCH || cues.FINGER;
+    if (wicket) {
+        cheers.push({ t: wicket.t, excited: 1.2, lasts: 3200 });
+    } else if (cues.ROPE) {
+        // Only a six is still in the air there
+        const six = ball && along(ball, cues.ROPE.t).y > 1;
+        cheers.push(six ? { t: cues.ROPE.t, excited: 1.6, lasts: 4000 } : { t: cues.ROPE.t, excited: .7, lasts: 2400 });
+    }
+    const party = cues.CELEBRATE;
+    if (party && party.detail) {
+        cheers.push({ t: party.t, excited: party.detail === "WIN" ? 1.8 : 1.4, lasts: Infinity });
+    }
+    return cheers;
+}
+
+// How the crowd is at a time in a script: how many seconds since it first got up, and how excited it is by then
+export function cheering(playing, t) {
+    const cheers = playing.cheers;
+    if (!cheers.length || t <= cheers[0].t) {
+        return { seconds: 0, excited: 0 };
+    }
+    return {
+        seconds: (t - cheers[0].t) / 1000,
+        excited: Math.max.apply(null, cheers.map(function (cheer) {
+            const since = t - cheer.t;
+            const over = cheer.lasts === Infinity ? 0 : smooth(cheer.lasts * .5, cheer.lasts, since);
+            return cheer.excited * smooth(0, 400, since) * (1 - over);
+        }))
+    };
+}
+
 // Reads a script into what playing it needs: its tracks and cues by name, and the variety its seed gives
 export function prepare(script, ground) {
     const tracks = {};
@@ -228,6 +269,7 @@ export function prepare(script, ground) {
                 : !!(cues.STUMPS || cues.CATCH || cues.FINGER),
         // What there is to celebrate beyond the ball: a MILESTONE or a WIN, or nothing
         party: party ? party.detail : null,
+        cheers: cheersFor(cues, ball),
         taken: taken,
         squad: squad,
         fielders: Object.keys(tracks).filter(function (actor) {

@@ -361,11 +361,13 @@ export function buildSurround(ground) {
     return surround;
 }
 
-// Has the crowd up and down, a third of it at a time, for so many seconds of a celebration, or sits it down
-export function bounceCrowd(surround, seconds) {
+// Has the crowd up and down, a third of it at a time, once it has been cheering for so many seconds, or sits it down.
+// How excited it is says how high it gets, from 0 in its seats. A season's crowd is close to, and 1 is enough for it; a
+// match's is far behind the play, and has to jump higher to be seen to
+export function bounceCrowd(surround, seconds, excited) {
     (surround.userData.crowd || []).forEach(function (crowd, third) {
-        crowd.position.y = seconds > 0 ? .28 * smooth(0, .5, seconds) * Math.abs(Math.sin(seconds * 4.4 + third * 2.1))
-                : 0;
+        crowd.position.y = seconds > 0 ? .28 * excited * smooth(0, .5, seconds)
+                * Math.abs(Math.sin(seconds * 4.4 + third * 2.1)) : 0;
     });
 }
 
