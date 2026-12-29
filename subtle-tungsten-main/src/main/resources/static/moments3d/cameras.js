@@ -211,7 +211,7 @@ function beforeTheUmpire(playing, cue) {
 const CLEAR_M = 1.2;
 
 // The place so far from an actor, and so far round to one hand or the other of a bearing from them, or twice as far
-// round, that has the clearest view of them at a time, as x and z. The first that is clear will do
+// round, that has the clearest view of them at a time, as x and z. Of several as clear as they need to be it's the first
 function clearer(playing, actor, t, at, bearing, round, far) {
     const others = Object.keys(playing.tracks).filter(function (other) {
         return other !== "ball" && other !== actor;
