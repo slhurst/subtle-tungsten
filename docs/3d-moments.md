@@ -22,7 +22,8 @@ moments of its own (a title, a promotion, a cup win); see `league.md`.
   out there, the rest the director's own (`/dev/moments/script/{kind}`, `/dev/moments/season/{kind}`). The pitch's
   marks (rough and cracks) aren't drawn, because a script doesn't carry them.
 
-`3d-moments-surprises.md` lists the behaviour that might not be expected.
+`3d-moments-surprises.md` lists the behaviour that might not be expected, and `3d-moments-improvements.md` plans what
+to improve next, with a status table.
 
 ## Principles
 
