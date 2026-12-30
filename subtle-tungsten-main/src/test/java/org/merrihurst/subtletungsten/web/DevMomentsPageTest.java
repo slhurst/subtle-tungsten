@@ -50,7 +50,7 @@ class DevMomentsPageTest {
         assertEquals(200, get("/moments3d.js").statusCode());
         // The stage imports its parts by relative paths, which are served from beside it
         assertEquals(200, get("/moments3d/figures.js").statusCode());
-        // The kinds the page doesn't write out itself are the director's, as JSON
+        // The scripts are the director's, as JSON
         HttpResponse<String> directed = get("/dev/moments/script/runOut?bowler=SPIN");
         assertEquals(200, directed.statusCode());
         assertTrue(directed.body().contains("\"kind\":\"THROW\""));
