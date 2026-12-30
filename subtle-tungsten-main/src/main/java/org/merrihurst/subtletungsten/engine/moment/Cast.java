@@ -1,16 +1,18 @@
 package org.merrihurst.subtletungsten.engine.moment;
 
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Pace;
+import org.merrihurst.subtletungsten.model.field.Depth;
 import org.merrihurst.subtletungsten.model.field.Field;
 import org.merrihurst.subtletungsten.model.field.Position;
 
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
 /**
- * Who is in a moment and where each of them is as the bowler sets off. The names are the script's contract with the
+ * Who is in a moment and where each of them is as the ball is bowled. The names are the script's contract with the
  * page.
  */
 final class Cast {
@@ -27,6 +29,16 @@ final class Cast {
     private static final int BACK_TO_FAST = 20;
     private static final int BACK_TO_MEDIUM = 14;
 
+    /** How long before the ball is let go the field starts to walk in, unless the run-up is shorter. */
+    static final int WALK_IN_MS = 1_800;
+    /** How far the fielders who aren't close to the bat walk in, in that time. */
+    private static final double WALK_IN_M = 2.4;
+    /** How far inside the rope a fielder stays, and the shortest walk in worth making. */
+    private static final double INSIDE_ROPE_M = 1;
+    private static final double SHORTEST_WALK_IN_M = 0.5;
+
+    /** Where those who walk in with the bowler start from, further from the bat than their places. */
+    private final Map<String, Vec> deeper = new LinkedHashMap<>();
     /** In the order the contract lists the actors. */
     private final Map<String, Vec> places = new LinkedHashMap<>();
     private final List<String> fielders;
@@ -48,6 +60,19 @@ final class Cast {
         places.put(SQUARE_LEG_UMPIRE, Vec.onGround(-20.0 * off, Vec.CREASE_Z));
         fielders = field.positions().stream().map(Position::name).toList();
         field.positions().forEach(position -> places.put(position.name(), outfield.place(position)));
+        field.positions().stream().filter(position -> position.depth() != Depth.CLOSE)
+                .forEach(position -> startDeeper(position.name(), outfield, action.releaseMs()));
+    }
+
+    private void startDeeper(String fielder, Outfield outfield, int releaseMs) {
+        Vec place = place(fielder);
+        double metres = Outfield.bat().groundDistanceTo(place);
+        // A shorter run-up is a shorter walk, at the same pace
+        double walked = Math.min(WALK_IN_M * Math.min(1, (double) releaseMs / WALK_IN_MS),
+                outfield.ropeM(place) - INSIDE_ROPE_M - Math.hypot(place.x(), place.z()));
+        if (walked >= SHORTEST_WALK_IN_M) {
+            deeper.put(fielder, Outfield.bat().towards(place, 1 + walked / metres));
+        }
     }
 
     /**
@@ -76,7 +101,7 @@ final class Cast {
     }
 
     /**
-     * @return where the actor starts
+     * @return where the actor is as the ball is bowled, which the field and the laws say
      */
     Vec place(String actor) {
         Vec place = places.get(actor);
@@ -84,6 +109,14 @@ final class Cast {
             throw new IllegalArgumentException("Nobody is called " + actor);
         }
         return place;
+    }
+
+    /**
+     * @return where each fielder who walks in with the bowler starts from, which is a little further out than their
+     * place
+     */
+    Map<String, Vec> walkingIn() {
+        return Collections.unmodifiableMap(deeper);
     }
 
     /**

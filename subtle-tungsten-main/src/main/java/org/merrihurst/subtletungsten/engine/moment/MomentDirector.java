@@ -98,7 +98,8 @@ public final class MomentDirector {
             MomentScript script = new MomentScript(seed(ball), endMs, ball.end(),
                     new MomentGround(ball.boundaryM()).shaped(MomentGround.shapeOf(ball.boundary())),
                     new MomentCast(hand == BattingHand.LEFT, bowling.arm() == BowlingArm.LEFT, action.pace())
-                            .withCategory(ball.category()).withBowlerAction(action.look()),
+                            .withCategory(ball.category()).withBowlerAction(action.look())
+                            .withLooks(Looks.of(ball)),
                     tracks, told, reviewed.map(Reviewing.Staged::shots)
                     .orElseGet(() -> Cameras.shots(scene, flight, !shot.nowhere(), party)),
                     reviewed.map(Reviewing.Staged::tracking).orElse(null));
