@@ -22,14 +22,14 @@ catch in the deep, the umpire's finger) are shot from too far away, or from behi
 |---|---|---|
 | 0.1 An unknown `moment=` says so | Done | #576 |
 | 0.2 The development page's own kinds come from the director | Done | #576 |
-| 1.1 A win's celebration is filmed close | To do | |
+| 1.1 A win's celebration is filmed close | Done | #574 |
 | 1.2 A stroke worth seeing is replayed | To do | |
 | 1.3 A catch or drop in the field is replayed from beside the catcher | To do | |
 | 1.4 The umpire's decision is seen from in front | To do | |
 | 2.1 The crowd reacts | To do | |
 | 2.2 The bowler runs in with the ball | To do | |
 | 2.3 Heads follow the ball | To do | |
-| 2.4 A batter who is out walks off | To do | |
+| 2.4 A batter who is out walks off | Done | #577 |
 | 2.5 Nobody holds a pose dead still | To do | |
 | 2.6 The field walks in | To do | |
 | 2.7 A stump that is hit falls | To do | |
@@ -297,5 +297,10 @@ twice). A bat's knock before the result is what the picture shows too, so it giv
 
 ## Notes from the work
 
+- **1.1** The batters who have won start up to 14 m apart, so the lens starts wide and closes in as they meet, rather than
+  waiting on an empty picture for them to run into it.
+- **2.4** The walk only shows in a moment with a celebration, as any other wicket's script is over about when the batter
+  would set off. A run out's batter can be told apart after all, by the end the wicket is broken at, so either one
+  walks. The page only had running legs, so it has a walking pose now, which a fielder walking in (2.6) can use.
 - **0.2** No test needed a script that no ball produces, so the page has none of its own left; `script=` still plays one from a file.
 - **4.1** The sounds have been checked to play without errors, but not by ear, which is worth doing.
