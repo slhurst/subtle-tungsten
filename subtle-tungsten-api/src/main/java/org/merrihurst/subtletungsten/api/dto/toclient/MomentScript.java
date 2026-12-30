@@ -325,7 +325,7 @@ public record MomentScript(int seed, int durationMs, End end, MomentGround groun
      * @param t      milliseconds from the start of the script
      * @param actor  who it's about, for the kinds that have someone: the catcher of a {@link CueKind#CATCH} or
      *               {@link CueKind#DROP}, the umpire of a {@link CueKind#FINGER} or a {@link CueKind#VERDICT}, whoever
-     *               asks for a {@link CueKind#REVIEW}, the thrower of a {@link CueKind#THROW}, whoever broke the
+     *               asks for a {@link CueKind#REVIEW}, the batter of a {@link CueKind#WALK_OFF}, the thrower of a {@link CueKind#THROW}, whoever broke the
      *               wicket of a {@link CueKind#STUMPS} that the ball didn't hit by itself, {@code striker} or
      *               {@code bowler} for a {@link CueKind#CELEBRATE} that is the batting or the fielding side's
      *               occasion, and the captain for a season's {@link CueKind#CELEBRATE} and for a
@@ -345,6 +345,8 @@ public record MomentScript(int seed, int durationMs, End end, MomentGround groun
         /** A fielder who has gathered the ball lets it go at the stumps. */
         THROW,
         ROPE, APPEAL, FINGER, CELEBRATE,
+        /** A batter who is out sets off for the pavilion, which the last leg of their track is. */
+        WALK_OFF,
         /** A side asks for the umpire's decision to be reviewed, with the T-sign. */
         REVIEW,
         /** The umpire gives the decision the review came to, which may be the one already given. */
