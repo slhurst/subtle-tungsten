@@ -1,5 +1,7 @@
 package org.merrihurst.subtletungsten.engine.moment;
 
+import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Cue;
+import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.CueKind;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Keyframe;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Stroke;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Track;
@@ -43,6 +45,20 @@ final class Movement {
 
     private static final double JOG_METRES_A_SECOND = 3.5;
 
+    /** How fast a batter who is out walks off, and how long after they're told they stand there first. */
+    private static final double WALK_METRES_A_SECOND = 1.4;
+    private static final int LINGERS_MS = 1_100;
+    /** The shortest walk worth starting before the script ends. */
+    private static final int SHORTEST_WALK_MS = 300;
+    /** How far a batter walking off goes away from the middle of the pitch for each metre they go to the side. */
+    private static final double WALK_SLANT = 0.35;
+
+    /** How close a fielder running to celebrate may pass to a batter, and how wide of one they go if it's closer. */
+    private static final double BRUSHING_M = 1.1;
+    private static final double WIDE_OF_BATTER_M = 1.4;
+    /** How often a run is looked at for a batter in its way. */
+    private static final int STEP_MS = 50;
+
     private final Cast cast;
     private final Map<String, List<Keyframe>> moves = new LinkedHashMap<>();
 
@@ -55,11 +71,19 @@ final class Movement {
     }
 
     /**
-     * @param party what the moment goes on to celebrate, if anything
-     * @return a track for every actor but the ball, in the contract's order
+     * Where everyone goes.
+     *
+     * @param tracks  a track for every actor but the ball, in the contract's order
+     * @param walkOff the cue of a batter who is out setting off for the pavilion, if one does before the script ends
      */
-    static List<Track> tracks(Cast cast, BowlingAction action, Scene scene, Flight flight, Shot shot,
-                              Optional<Party> party) {
+    record Moves(List<Track> tracks, Optional<Cue> walkOff) {
+    }
+
+    /**
+     * @param party  what the moment goes on to celebrate, if anything
+     * @param toldMs when a batter is told they're out, or -1 if nobody is or the decision is reviewed
+     */
+    static Moves of(Cast cast, BowlingAction action, Scene scene, Flight flight, Shot shot, Optional<Party> party, int toldMs) {
         Movement movement = new Movement(cast);
         Flight.Timeline timeline = flight.timeline();
         movement.to(Cast.BOWLER, timeline.releaseMs(), action.crease());
@@ -121,8 +145,11 @@ final class Movement {
                 movement.run(fielder, timeline.batMs(), Math.min(thereMs, timeline.endMs()), flight.ends(), 0);
             }
         }
+        Optional<Cue> walkOff = toldMs < 0 ? Optional.empty()
+                : movement.walkOff(scene, toldMs + LINGERS_MS, party.map(Party::endMs).orElse(timeline.endMs()));
         party.ifPresent(movement::party);
-        return movement.moves.entrySet().stream().map(move -> new Track(move.getKey(), move.getValue())).toList();
+        List<Track> tracks = movement.moves.entrySet().stream().map(move -> new Track(move.getKey(), move.getValue())).toList();
+        return new Moves(tracks, walkOff);
     }
 
     private void catcher(String catcher, Vec hands, Flight.Timeline timeline, boolean bowlerCatches) {
@@ -195,6 +222,31 @@ final class Movement {
     }
 
     /**
+     * The batter who is out walks off, to the side of the pitch they're already on and away from its middle, where
+     * the fielders run to celebrate. A script is often over before they've gone far, or have set off at all.
+     *
+     * @return the cue of them setting off, if they do
+     */
+    private Optional<Cue> walkOff(Scene scene, int fromMs, int toMs) {
+        String out = scene instanceof Scene.RunOut runOut && runOut.nonStrikerOut() ? Cast.NON_STRIKER : Cast.STRIKER;
+        // The step to the ball is a stride the page makes with the legs, so a batter who took no more than that
+        // sets off from where they stood
+        boolean stood = !(scene instanceof Scene.RunOut || scene instanceof Scene.Stumped
+                || scene instanceof Scene.HitWicket);
+        Vec from = stood ? cast.place(out) : last(out);
+        int startMs = Math.max(fromMs, moves.get(out).getLast().t() + 1);
+        if (toMs - startMs < SHORTEST_WALK_MS) {
+            return Optional.empty();
+        }
+        double metres = WALK_METRES_A_SECOND * (toMs - startMs) / 1_000;
+        double sideways = metres / Math.hypot(1, WALK_SLANT);
+        to(out, startMs, from);
+        to(out, toMs, Vec.onGround(from.x() + (from.x() < 0 ? -1 : 1) * sideways,
+                from.z() + (from.z() < 0 ? -1 : 1) * sideways * WALK_SLANT));
+        return Optional.of(new Cue(startMs, CueKind.WALK_OFF, out, null));
+    }
+
+    /**
      * What there is to celebrate. The fielding side runs to the bowler, as far as the time left lets each of them
      * get. A batter who has reached a milestone stays to salute while their partner comes over, and batters who have
      * won the match run to each other.
@@ -238,8 +290,79 @@ final class Movement {
             return;
         }
         to(actor, startMs, from);
-        int thereMs = startMs + Math.max(1, (int) Math.round(covered / metresASecond * 1_000));
-        to(actor, Math.min(thereMs, toMs), from.towards(towards, covered / metres));
+        Vec there = from.towards(towards, covered / metres);
+        int thereMs = Math.min(toMs, startMs + Math.max(1, (int) Math.round(covered / metresASecond * 1_000)));
+        if (!isBatter(actor)) {
+            there = clearOfTheBatters(there, thereMs);
+            roundTheBatters(actor, from, there, startMs, thereMs);
+        }
+        to(actor, thereMs, there);
+    }
+
+    private static boolean isBatter(String actor) {
+        return actor.equals(Cast.STRIKER) || actor.equals(Cast.NON_STRIKER);
+    }
+
+    /**
+     * @return a fielder's place at the end of a run, moved straight back from a batter it's on top of
+     */
+    private Vec clearOfTheBatters(Vec there, int ms) {
+        for (String batter : List.of(Cast.STRIKER, Cast.NON_STRIKER)) {
+            Vec standing = at(batter, ms);
+            double apart = standing.groundDistanceTo(there);
+            if (apart > 0 && apart < WIDE_OF_BATTER_M) {
+                return standing.towards(there, WIDE_OF_BATTER_M / apart);
+            }
+        }
+        return there;
+    }
+
+    /**
+     * Turns a fielder's run aside from a batter it would go through, on whichever side of the batter it already
+     * passes. Only the nearest batter is gone round, as the two are a pitch apart. Going round is so little further that they still get there at the same time.
+     */
+    private void roundTheBatters(String actor, Vec from, Vec there, int startMs, int thereMs) {
+        double metres = from.groundDistanceTo(there);
+        double nearest = BRUSHING_M;
+        int asideMs = -1;
+        Vec aside = null;
+        for (String batter : List.of(Cast.STRIKER, Cast.NON_STRIKER)) {
+            for (int ms = startMs + STEP_MS; ms < thereMs - STEP_MS; ms += STEP_MS) {
+                Vec passing = from.towards(there, (double) (ms - startMs) / (thereMs - startMs));
+                Vec standing = at(batter, ms);
+                double apart = passing.groundDistanceTo(standing);
+                if (apart < nearest) {
+                    nearest = apart;
+                    asideMs = ms;
+                    // Square to the run, to the side of the batter the runner is on
+                    double acrossX = (there.z() - from.z()) / metres;
+                    double acrossZ = -(there.x() - from.x()) / metres;
+                    double side = (passing.x() - standing.x()) * acrossX + (passing.z() - standing.z()) * acrossZ < 0
+                            ? -1 : 1;
+                    aside = Vec.onGround(standing.x() + side * acrossX * WIDE_OF_BATTER_M,
+                            standing.z() + side * acrossZ * WIDE_OF_BATTER_M);
+                }
+            }
+        }
+        if (aside != null) {
+            to(actor, asideMs, aside);
+        }
+    }
+
+    /**
+     * @return where an actor is at a time, by their moves so far
+     */
+    private Vec at(String actor, int ms) {
+        List<Keyframe> made = moves.get(actor);
+        for (int i = 1; i < made.size(); i++) {
+            Keyframe before = made.get(i - 1);
+            Keyframe after = made.get(i);
+            if (ms < after.t()) {
+                double gone = Math.max(0, (double) (ms - before.t()) / (after.t() - before.t()));
+                return Vec.onGround(before.x(), before.z()).towards(Vec.onGround(after.x(), after.z()), gone);
+            }
+        }
+        return last(actor);
     }
 
     /**
