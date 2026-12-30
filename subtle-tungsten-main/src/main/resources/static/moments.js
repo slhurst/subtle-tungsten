@@ -183,7 +183,13 @@ function createMoments(options) {
                 return loaded.play(script, {
                     setting: matchSetting,
                     onCue: function (cue) {
-                        if (current === playing && cue === telling) {
+                        if (current !== playing) {
+                            return;
+                        }
+                        // For what goes with the picture, e.g. atmosphere.js's sounds. It comes before the result is
+                        // shown, so that a page which has heard the ball doesn't sound it again
+                        $(document).trigger("momentCue", [ball, cue, cue === telling]);
+                        if (cue === telling) {
                             tell(playing);
                         }
                     }
