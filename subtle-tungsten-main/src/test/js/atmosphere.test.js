@@ -49,6 +49,7 @@ describe("a ball watched in 3D", () => {
         const page = setUp();
         page.cue(BOWLED, "BAT", false, "MISS");
         page.cue(BOWLED, "BAT", false, "LEAVE");
+        page.cue(BOWLED, "BAT", false, "PADDED");
         assert.deepEqual(page.heard(), []);
         page.cue(BOWLED, "STUMPS", true);
         page.cue(BOWLED, "CELEBRATE");

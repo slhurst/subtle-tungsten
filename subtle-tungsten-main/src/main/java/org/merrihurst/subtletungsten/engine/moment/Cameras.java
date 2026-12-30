@@ -44,6 +44,9 @@ final class Cameras {
     private static final int BEFORE_FINGER_MS = 300;
     private static final int FINGER_SEEN_MS = 550;
 
+    /** How long before a boundary is signalled the picture leaves the ball for the umpire. */
+    private static final int BEFORE_SIGNAL_MS = 100;
+
     /** How long a review's verdict is watched before the picture goes to those it pleased. */
     private static final int VERDICT_SEEN_MS = 900;
 
@@ -113,8 +116,15 @@ final class Cameras {
             }
             case Scene.Boundary boundary -> {
                 shots.add(live(CameraKind.BEHIND_ARM, start, cut));
-                shots.add(live(boundary.six() ? CameraKind.FOLLOW_BALL : CameraKind.WIDE, cut, end));
-                // With something to celebrate, that is what the time is spent on
+                CameraKind away = boundary.six() ? CameraKind.FOLLOW_BALL : CameraKind.WIDE;
+                // With something to celebrate, that is what the time is spent on, and not the umpire or another look
+                if (party.isPresent()) {
+                    shots.add(live(away, cut, end));
+                } else {
+                    int signal = event + Cues.BOUNDARY_SIGNALLED_MS - BEFORE_SIGNAL_MS;
+                    shots.add(live(away, cut, signal));
+                    shots.add(live(CameraKind.UMPIRE, signal, end));
+                }
                 if (party.isEmpty() && (boundary.six() || unorthodox(flight.stroke()))) {
                     int bat = timeline.batMs();
                     shots.add(replay(CameraKind.STUMP, Math.max(before, bat - STROKE_SEEN_BEFORE_MS),
@@ -148,7 +158,7 @@ final class Cameras {
     private static boolean unorthodox(Stroke stroke) {
         return switch (stroke) {
             case RAMP, REVERSE_SWEEP, SWITCH_HIT -> true;
-            case FORWARD, BACK, DRIVE, CUT, PULL, SWEEP, LOFT, LEAVE, MISS -> false;
+            case FORWARD, BACK, DRIVE, CUT, PULL, SWEEP, LOFT, LEAVE, MISS, PADDED -> false;
         };
     }
 
@@ -259,32 +269,30 @@ final class Cameras {
      * A reviewed ball whose second look is from side on: live until the review is asked for, then the ball again in
      * slow motion, then the umpire's verdict and whoever it pleased.
      *
-     * @param fingerMs  when the umpire first gave it out, or -1 if they didn't
+     * @param answerMs  when the umpire first gave it out or turned it down
      * @param liveEndMs when the picture leaves the middle for the replay, which is where it comes back to
      * @param verdictMs when the umpire gives the verdict
      */
-    static List<CameraShot> review(Flight.Timeline timeline, int fingerMs, int liveEndMs, int verdictMs, int endMs) {
+    static List<CameraShot> review(Flight.Timeline timeline, int answerMs, int liveEndMs, int verdictMs, int endMs) {
         int before = (timeline.pitched() ? timeline.pitchMs() : timeline.batMs() - 250) - 100;
-        return review(timeline, fingerMs, liveEndMs, verdictMs, endMs, edgeAgain(before, timeline.eventMs()));
+        return review(timeline, answerMs, liveEndMs, verdictMs, endMs, edgeAgain(before, timeline.eventMs()));
     }
 
     /**
      * A reviewed LBW whose second look is ball-tracking, over the span given.
      */
-    static List<CameraShot> tracked(Flight.Timeline timeline, int fingerMs, int liveEndMs, int verdictMs, int endMs,
+    static List<CameraShot> tracked(Flight.Timeline timeline, int answerMs, int liveEndMs, int verdictMs, int endMs,
                                     int trackingFromMs, int trackingToMs) {
-        return review(timeline, fingerMs, liveEndMs, verdictMs, endMs,
+        return review(timeline, answerMs, liveEndMs, verdictMs, endMs,
                 replay(CameraKind.TRACKING, trackingFromMs, trackingToMs));
     }
 
-    private static List<CameraShot> review(Flight.Timeline timeline, int fingerMs, int liveEndMs, int verdictMs,
+    private static List<CameraShot> review(Flight.Timeline timeline, int answerMs, int liveEndMs, int verdictMs,
                                            int endMs, CameraShot again) {
         int start = Math.max(0, timeline.releaseMs() - RUN_UP_SHOWN_MS);
         List<CameraShot> shots = new ArrayList<>();
         shots.add(live(CameraKind.BEHIND_ARM, start, liveEndMs));
-        if (fingerMs >= 0) {
-            decided(shots, fingerMs);
-        }
+        decided(shots, answerMs);
         shots.add(again);
         int seen = verdictMs + VERDICT_SEEN_MS;
         shots.add(live(CameraKind.UMPIRE, liveEndMs, seen));

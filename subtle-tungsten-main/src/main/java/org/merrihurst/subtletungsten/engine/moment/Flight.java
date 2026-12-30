@@ -131,6 +131,9 @@ record Flight(BallPath path, Timeline timeline, Stroke stroke, double correction
     /** As far as a ball that's fielded can have gone, which is short of the rope. */
     private static final int FIELDED_REACH = 96;
 
+    /** How long a boundary goes on after the rope, for the umpire to signal it. */
+    private static final int SIGNAL_SEEN_MS = Cues.BOUNDARY_SIGNALLED_MS + 950;
+
     private static final double BAILS_M = 0.7;
 
     /** How far in front of the crease the bat is played at a ball that goes on to bowl the batter. */
@@ -347,7 +350,7 @@ record Flight(BallPath path, Timeline timeline, Stroke stroke, double correction
                 // It bounces once among the seats
                 legs.add(Leg.flight(landMs, landMs + 400, lands, met.towards(lands, 1.03).atHeight(Vec.BALL_RADIUS)));
                 ends = met.towards(lands, overRope).atHeight(0);
-                tailMs = 700;
+                tailMs = SIGNAL_SEEN_MS;
             }
             case Scene.Boundary _ -> {
                 Vec rope = outfield.spot(shot.angle(), 100).atHeight(Vec.BALL_RADIUS);
@@ -367,7 +370,7 @@ record Flight(BallPath path, Timeline timeline, Stroke stroke, double correction
                 legs.add(Leg.roll(eventMs, eventMs + 500, rope, met.towards(rope, 1 + 1.5 / metres)
                         .atHeight(Vec.BALL_RADIUS)));
                 ends = rope.atHeight(0);
-                tailMs = 700;
+                tailMs = SIGNAL_SEEN_MS;
             }
             case Scene.Played _ when through -> {
                 // The batter plays, or doesn't, as it passes the crease

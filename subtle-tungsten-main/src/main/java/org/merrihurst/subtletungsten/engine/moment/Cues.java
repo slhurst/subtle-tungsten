@@ -2,6 +2,7 @@ package org.merrihurst.subtletungsten.engine.moment;
 
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Cue;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.CueKind;
+import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Signal;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -17,6 +18,10 @@ final class Cues {
     private static final int LBW_GIVEN_MS = 1_300;
     private static final int STUMPING_GIVEN_MS = 1_100;
     private static final int RUN_OUT_GIVEN_MS = 800;
+
+    /** How long after the ball is let go a no-ball is called, and after a boundary reaches the rope it's signalled. */
+    private static final int NO_BALL_CALLED_MS = 200;
+    static final int BOUNDARY_SIGNALLED_MS = 500;
 
     private Cues() {
     }
@@ -64,13 +69,17 @@ final class Cues {
     }
 
     /**
-     * @param party what the moment goes on to celebrate, if anything
+     * @param party  what the moment goes on to celebrate, if anything
+     * @param noBall whether the ball was a no-ball
      * @return the cues in time order
      */
-    static List<Cue> of(Scene scene, Flight flight, Optional<Party> party) {
+    static List<Cue> of(Scene scene, Flight flight, Optional<Party> party, boolean noBall) {
         Flight.Timeline timeline = flight.timeline();
         List<Cue> cues = new ArrayList<>();
         cues.add(cue(timeline.releaseMs(), CueKind.RELEASE));
+        if (noBall) {
+            cues.add(new Cue(timeline.releaseMs() + NO_BALL_CALLED_MS, CueKind.NO_BALL, Cast.UMPIRE, null));
+        }
         if (timeline.pitched()) {
             cues.add(cue(timeline.pitchMs(), CueKind.PITCH));
         }
@@ -103,7 +112,11 @@ final class Cues {
                         runOut.strikersEnd() ? Cast.SQUARE_LEG_UMPIRE : Cast.UMPIRE, null));
             }
             case Scene.HitWicket _ -> cues.add(new Cue(event, CueKind.STUMPS, Cast.STRIKER, null));
-            case Scene.Boundary _ -> cues.add(cue(event, CueKind.ROPE));
+            case Scene.Boundary boundary -> {
+                cues.add(cue(event, CueKind.ROPE));
+                cues.add(new Cue(event + BOUNDARY_SIGNALLED_MS, CueKind.SIGNAL, Cast.UMPIRE,
+                        (boundary.six() ? Signal.SIX : Signal.FOUR).name()));
+            }
             case Scene.Played _, Scene.Pad _ -> {
                 // Nothing happens that the page has to mark, or what does is the review's to add
             }

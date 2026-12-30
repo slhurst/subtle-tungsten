@@ -7,6 +7,7 @@ import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.MomentGround;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Track;
 import org.merrihurst.subtletungsten.engine.Strokeplay;
 import org.merrihurst.subtletungsten.model.BallResult;
+import org.merrihurst.subtletungsten.model.Extra;
 import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.field.Shot;
 import org.merrihurst.subtletungsten.model.pitch.Trajectory;
@@ -83,7 +84,7 @@ public final class MomentDirector {
             // A review ends on its verdict, which is occasion enough: nothing more is made of a milestone it brings
             Optional<Party> party = review.isPresent() ? Optional.empty()
                     : Party.of(ball.celebration(), flight, Cues.wicketCelebratedMs(scene, flight.timeline()));
-            List<Cue> live = Cues.of(scene, flight, party);
+            List<Cue> live = Cues.of(scene, flight, party, result.extra() == Extra.NO_BALL);
             Optional<Reviewing.Staged> reviewed = review.map(reviewing -> reviewing.stage(flight.timeline(), live));
             List<Cue> cues = reviewed.map(Reviewing.Staged::cues).orElse(live);
             int endMs = reviewed.map(Reviewing.Staged::endMs)

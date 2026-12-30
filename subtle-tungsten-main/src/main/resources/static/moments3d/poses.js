@@ -1,19 +1,21 @@
 // The poses the 3D stage's figures (moments3d.js) are put in, and how one pose blends into the next.
 
-import { clamp, smooth, lerp, lerp3, add3, length3, unit3 } from "./sums.js";
+import { clamp, smooth, lerp, lerp3, add3, unit3 } from "./sums.js";
 import { along } from "./script.js";
-import { BAT, BODY, onBody, seenBy } from "./figures.js";
+import { BAT, BODY, outOfReach, seenBy } from "./figures.js";
 
 // ---- Poses ----
 
 // A pose says where the hips are, how the body leans forward, turns to its left and rolls, where the head looks, and
 // where the hands and feet are. A batter's also says where the bat is held, which way it points from handle to toe,
-// which way its face looks, and how many hands are on it
+// which way its face looks, how many hands are on it, and whether they have changed places (changed: 1)
 export const STAND = {
     hip: [0, BODY.hip, 0], lean: 0, twist: 0, roll: 0, look: 0, lift: 0,
     handL: [.25, .86, .04], handR: [-.25, .86, .04], footL: [.11, BODY.ankle, 0], footR: [-.11, BODY.ankle, 0],
     // The way each elbow points, which only a pose that needs its forearms somewhere in particular changes
     elbowL: [.5, -.5, -.7], elbowR: [-.5, -.5, -.7],
+    // And each knee
+    kneeL: [.15, .2, 1], kneeR: [-.15, .2, 1],
     bat: null
 };
 
@@ -27,7 +29,8 @@ export function mixBat(a, b, t) {
     }
     return {
         grip: lerp3(a.grip, b.grip, t), dir: unit3(lerp3(a.dir, b.dir, t), b.dir),
-        face: unit3(lerp3(a.face, b.face, t), b.face), hands: lerp(a.hands, b.hands, t)
+        face: unit3(lerp3(a.face, b.face, t), b.face), hands: lerp(a.hands, b.hands, t),
+        changed: lerp(a.changed || 0, b.changed || 0, t)
     };
 }
 
@@ -44,7 +47,8 @@ export function mix(a, b, t) {
         roll: lerp(a.roll, b.roll, t), look: lerp(a.look, b.look, t), lift: lerp(a.lift, b.lift, t),
         handL: lerp3(a.handL, b.handL, t), handR: lerp3(a.handR, b.handR, t), footL: lerp3(a.footL, b.footL, t),
         footR: lerp3(a.footR, b.footR, t), elbowL: lerp3(a.elbowL, b.elbowL, t),
-        elbowR: lerp3(a.elbowR, b.elbowR, t), bat: mixBat(a.bat, b.bat, t)
+        elbowR: lerp3(a.elbowR, b.elbowR, t), kneeL: lerp3(a.kneeL, b.kneeL, t),
+        kneeR: lerp3(a.kneeR, b.kneeR, t), bat: mixBat(a.bat, b.bat, t)
     };
 }
 
@@ -213,14 +217,59 @@ export const ACKNOWLEDGING = pose({
     bat: { grip: [.36, 1.72, .12], dir: [.12, .99, 0], face: [0, 0, 1], hands: 1 }
 });
 
-// Where the hands must be for the middle of the bat to be at a place, as near as the arms can get them
-function gripFor(place, dir, chest) {
-    const unit = unit3(dir, [0, -1, 0]);
-    const grip = add3(place, unit, -BAT.middle + BAT.grip + .05);
-    const from = [grip[0] - chest[0], grip[1] - chest[1], grip[2] - chest[2]];
-    const far = length3(from);
-    return far > .58 ? add3(chest, from, .58 / far) : grip;
+// Where the hands must be for the middle of the bat to be at a place
+function gripFor(place, dir) {
+    return add3(place, unit3(dir, [0, -1, 0]), -BAT.middle + BAT.grip + .05);
 }
+
+// How far a batter's body goes after the ball to get both hands to where the bat has to be, over their planted feet
+const LEANS_OUT_M = .4;
+
+// A pose with the hips moved as far as that so that the arms reach its bat
+function reachingOut(made) {
+    const short = outOfReach(made);
+    const far = Math.hypot(short[0], short[2]);
+    const part = far > LEANS_OUT_M ? LEANS_OUT_M / far : 1;
+    return Object.assign({}, made, { hip: [made.hip[0] - short[0] * part,
+        made.hip[1] - clamp(short[1], 0, .15), made.hip[2] - short[2] * part] });
+}
+
+// A right-hander's pose as a batter's who has turned round to bat left-handed, that far further to the off side, in the
+// right-hander's own space: what was in front is behind, and left and right have changed over, with the hands on the bat
+export function switched(made, across) {
+    const flip = function (place) {
+        return [place[0], place[1], across - place[2]];
+    };
+    const turned = function (way) {
+        return [way[0], way[1], -way[2]];
+    };
+    return Object.assign({}, made, {
+        hip: flip(made.hip), twist: Math.PI - made.twist, roll: -made.roll, look: -made.look,
+        handL: flip(made.handR), handR: flip(made.handL), footL: flip(made.footR), footR: flip(made.footL),
+        elbowL: turned(made.elbowR), elbowR: turned(made.elbowL), kneeL: turned(made.kneeR),
+        kneeR: turned(made.kneeL), bat: made.bat && Object.assign({}, made.bat, {
+            grip: flip(made.bat.grip), dir: turned(made.bat.dir), face: turned(made.bat.face), changed: 1
+        })
+    });
+}
+
+// How far to the off side a batter who is to meet a ball there moves as they turn round, to have it in front of them still
+export function switchedAcross(ball) {
+    return clamp(ball[2] + .4, .2, .8);
+}
+
+// Half way through turning round, square to the bowler and off the ground, with both hands together on the bat
+export function turningRound(across) {
+    return pose({
+        hip: [0, .84, across / 2], lean: .3, twist: Math.PI / 2, look: 0, lift: .06,
+        footL: [.05, BODY.ankle + .04, across / 2 - .16], footR: [-.05, BODY.ankle + .04, across / 2 + .16],
+        kneeL: [1, .2, -.15], kneeR: [1, .2, .15],
+        bat: { grip: [.3, .86, across / 2], dir: [.1, -.98, 0], face: [1, 0, 0], hands: 2, changed: .5 }
+    });
+}
+
+// How far in front of a batter's planted foot the ball is as it hits the pad
+const PAD_FRONT = .13;
 
 // The two ends of a stroke: the bat meeting the ball, and where it finishes. The ball's place is where the script
 // has it when the bat is played, as the batter sees it. inside: whether a ball that is missed beats the inside edge,
@@ -238,9 +287,8 @@ export function stroke(kind, ball, inside) {
     };
     const played = function (body, dir, face, at) {
         const made = pose(body);
-        made.bat = { grip: gripFor(at || ball, dir, onBody(made, 0, BODY.shoulder - .1)), dir: dir, face: face,
-            hands: 2 };
-        return made;
+        made.bat = { grip: gripFor(at || ball, dir), dir: dir, face: face, hands: 2 };
+        return reachingOut(made);
     };
     // A cross-batted stroke is played with the bat flat only to a ball at the chest, about 1.3m up. To one lower the
     // toe comes down to it, about a metre for each metre lower and no further than some 40 degrees, as no batter
@@ -299,25 +347,38 @@ export function stroke(kind, ball, inside) {
                     [stride * .45 + .3, 1.2, .1], [.45, .88, .1], [-.88, .45, 0])];
         }
         case "REVERSE_SWEEP": {
-            // Down on one knee as for a sweep, with the bat turned over and swung the other way, from leg to off
+            // Down on one knee as for a sweep, with the hands changed over on the bat
+            // and it swung the other way, from leg to off
             const kneeling = {
                 hip: [.26, .5, 0], lean: .6, twist: .35, look: TOWARDS_BOWLER - .5,
                 footL: [.62, BODY.ankle, .05], footR: [-.32, BODY.ankle, 0]
             };
             met = played(kneeling, [.86, -.3, -.42], [.42, .15, .86]);
-            return [met, finished(Object.assign({}, kneeling, { twist: -.35, look: TOWARDS_BOWLER - 1 }),
+            const ends = [met, finished(Object.assign({}, kneeling, { twist: -.35, look: TOWARDS_BOWLER - 1 }),
                     [.2, .95, .4], [-.2, .35, .9], [-.9, .1, -.2])];
+            return ends.map(function (end) {
+                return Object.assign({}, end, { bat: Object.assign({}, end.bat, { changed: 1 }) });
+            });
         }
         case "SWITCH_HIT": {
-            // The front foot has gone to leg to open the batter up to the off side, which they slog to as a left-hander
-            // would to leg. The lower the ball, the lower they get to it
-            const turned = {
-                hip: [.14, .8 - drop * .25, .02], lean: .4 + drop * .25, twist: .2, look: TOWARDS_BOWLER,
-                footL: [.5, BODY.ankle, -.22], footR: [-.32, BODY.ankle, .1]
+            // They have turned round, and pull it as a left-hander does
+            const across = switchedAcross(ball);
+            return stroke("PULL", [ball[0], ball[1], across - ball[2]], inside).map(function (end) {
+                return switched(end, across);
+            });
+        }
+        case "PADDED": {
+            // The front pad is where the ball is, and the bat is late: still coming down behind the pad and outside it as
+            // the ball hits, and stopping there, so that there's no doubt which the ball hit
+            const pad = [ball[0] - PAD_FRONT, BODY.ankle, ball[2] - .02];
+            const planted = {
+                hip: [pad[0] - .34, .76, pad[2] - .12], lean: .5, twist: .35, look: TOWARDS_BOWLER, footL: pad,
+                footR: [Math.min(-.24, pad[0] - .62), BODY.ankle, 0], kneeL: [1, .3, .1]
             };
-            met = played(turned, unit3([.7, -.1 - drop, -.15]), [.5, .1, .8]);
-            return [met, finished(Object.assign({}, turned, { twist: -.6, lean: .1 }), [.1, 1.42, .32],
-                    [-.55, .45, .7], [-.7, 0, -.55])];
+            const late = function (grip, dir) {
+                return finished(planted, add3(pad, grip, 1), dir, [-dir[1], dir[0], 0]);
+            };
+            return [late([-.3, .86, .24], [-.78, -.6, .16]), late([-.2, .84, .27], [-.3, -.95, .08])];
         }
         case "MISS": {
             // Outside the line of a ball that goes on to bowl the batter, and inside one that goes past the edge

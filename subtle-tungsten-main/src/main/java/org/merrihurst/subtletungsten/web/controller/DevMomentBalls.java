@@ -9,6 +9,7 @@ import org.merrihurst.subtletungsten.engine.moment.MomentBall;
 import org.merrihurst.subtletungsten.engine.moment.MomentDirector;
 import org.merrihurst.subtletungsten.model.Appeal;
 import org.merrihurst.subtletungsten.model.BallResult;
+import org.merrihurst.subtletungsten.model.Extra;
 import org.merrihurst.subtletungsten.model.MissedChance;
 import org.merrihurst.subtletungsten.model.WicketType;
 import org.merrihurst.subtletungsten.model.field.Field;
@@ -191,6 +192,8 @@ final class DevMomentBalls {
                 new Shot(118, 100, false, null, ShotKind.REVERSE_SWEEP))));
         kinds.put("switchHit", s -> new Made(s.ball(6, null, null,
                 new Shot(72, 118, true, null, ShotKind.SWITCH_HIT))));
+        kinds.put("noBall", s -> new Made(BallResult.extra(Extra.NO_BALL, 5, s.striker())
+                .withTrajectory(s.channel()).withShot(new Shot(70, 100, false, null))));
         return kinds;
     }
 

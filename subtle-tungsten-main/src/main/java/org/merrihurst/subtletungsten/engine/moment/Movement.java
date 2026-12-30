@@ -194,7 +194,7 @@ final class Movement {
                 double step = switch (stroke) {
                     case FORWARD, DRIVE, SWEEP, LOFT, RAMP, REVERSE_SWEEP, SWITCH_HIT -> -0.5;
                     case BACK, CUT, PULL -> 0.3;
-                    case LEAVE, MISS -> 0;
+                    case LEAVE, MISS, PADDED -> 0;
                 };
                 if (step != 0) {
                     to(Cast.STRIKER, timeline.batMs(), Vec.onGround(stance.x(), stance.z() + step));

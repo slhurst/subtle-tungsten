@@ -1,11 +1,12 @@
 // Who does what on the 3D stage (moments3d.js), and when: each figure posed from its track and the script's cues.
 
 import { STUMPS_Z, CREASE_Z, clamp, smooth, lerp, lerp3, add3, turn } from "./sums.js";
-import { along, moving, ballAt, clearsRope } from "./script.js";
+import { along, moving, ballAt } from "./script.js";
 import { BODY, onBody, strike, seenBy, fromFigure } from "./figures.js";
 import { STAND, pose, mixBat, mix, keyed, running, walking, READY, CLOSE, CROUCHED, OFFICIATING, APPEALING, T_SIGN,
     T_SIGN_WITH_BAT, FINGER_UP, ARMS_CROSSED, reviewing, DESPAIRING, HOLDING_UP, THROWN, STRETCHING, cheering,
-    catching, STANCE, BACKLIFT, CARRYING, SALUTING, ACKNOWLEDGING, stroke } from "./poses.js";
+    catching, STANCE, BACKLIFT, CARRYING, SALUTING, ACKNOWLEDGING, switched, switchedAcross,
+    turningRound, stroke } from "./poses.js";
 
 // ---- Who does what, and when ----
 
@@ -447,7 +448,19 @@ export function poseStriker(figure, playing, t) {
     const cue = playing.cues.BAT;
     let chest = 0;
     if (cue && playing.ball) {
-        const ends = stroke(cue.detail, seenBy(figure, along(playing.ball, cue.t)), beatsInsideEdge(playing));
+        const met = seenBy(figure, along(playing.ball, cue.t));
+        if (cue.detail === "SWITCH_HIT") {
+            // They jump round as the bowler lets it go, and pick the bat up as a left-hander
+            const across = switchedAcross(met);
+            made = keyed([[playing.released - 260, STANCE], [playing.released - 90, turningRound(across)],
+                [playing.released + 80, switched(STANCE, across)],
+                [playing.released + 260, switched(BACKLIFT, across)]], t);
+        } else if (cue.detail === "REVERSE_SWEEP") {
+            // The hands change places as the bat is picked up
+            const changed = smooth(playing.released - 100, playing.released + 260, t);
+            made = Object.assign({}, made, { bat: Object.assign({}, made.bat, { changed: changed }) });
+        }
+        const ends = stroke(cue.detail, met, beatsInsideEdge(playing));
         const body = mix(made, ends[0], smooth(cue.t - 400, cue.t - 60, t));
         // The bat comes down faster than the feet move, and is at its quickest as it meets the ball
         const down = Math.pow(clamp((t - cue.t + 240) / 240), 2);
@@ -590,17 +603,33 @@ export function poseFielder(figure, playing, actor, t, ball) {
     finish(figure, alive(cheered(playing, made, t, motion.where, cue, motion.speed, beat), beat, t));
 }
 
-// An umpire stands and watches, gives the batter out when the script has it, and the one at the bowler's end
-// signals a boundary once the ball is over the rope
+// An umpire's signal at so long after it starts, or null for one that has no pose of its own: six with both arms up,
+// four with one waved across the chest and back
+function signalling(detail, since) {
+    if (detail === "SIX") {
+        return pose({ handL: [.22, 1.98, .06], handR: [-.22, 1.98, .06] });
+    }
+    if (detail === "FOUR") {
+        return pose({ handL: OFFICIATING.handL, handR: [-.26 + .34 * Math.sin(since / 130), 1.28, .42],
+            elbowR: [-1, .1, 0] });
+    }
+    return null;
+}
+
+// How long an umpire holds an arm out for a no-ball
+const NO_BALL_HELD_MS = 900;
+
+// An umpire stands and watches, gives the batter out when the script has it, and otherwise signals what it says: a
+// no-ball as it's bowled, a boundary, or an appeal turned down
 export function poseUmpire(figure, playing, actor, t) {
     const track = playing.tracks[actor];
     const here = along(track, t);
     const striker = playing.tracks.striker ? along(playing.tracks.striker, t) : { x: 0, z: CREASE_Z };
     const motion = place(figure, track, t, actor === "umpire" ? 0 : towards(here, striker), .8);
     const finger = playing.cues.FINGER;
-    const rope = playing.cues.ROPE;
+    const signal = playing.cues.SIGNAL;
     // An umpire with something to say turns back to the middle to say it
-    const says = [finger, playing.cues.VERDICT, actor === "umpire" && rope ? { t: rope.t + 400 } : null];
+    const says = [finger, playing.cues.VERDICT, signal];
     const watches = says.reduce(function (least, cue) {
         return cue && (cue.actor || actor) === actor ? Math.min(least, 1 - smooth(cue.t - 100, cue.t + 500, t)) : least;
     }, 1);
@@ -626,12 +655,21 @@ export function poseUmpire(figure, playing, actor, t) {
                     * (1 - smooth(1250, 1600, since)));
         }
     }
-    if (rope && actor === "umpire" && playing.ball) {
-        const since = t - rope.t - 500;
-        // Over the rope in the air is six, with both arms up, and along the ground four, with one waved across
-        const signal = clearsRope(playing.ball, rope) ? pose({ handL: [.22, 1.98, .06], handR: [-.22, 1.98, .06] })
-                : pose({ handL: OFFICIATING.handL, handR: [-.2 + .4 * Math.sin(since / 140), 1.3, .45] });
-        made = mix(made, signal, smooth(0, 350, since));
+    if (signal && signal.actor === actor && t > signal.t) {
+        const since = t - signal.t;
+        if (signal.detail === "NOT_OUT") {
+            // A shake of the head, and nothing else moves
+            made = Object.assign({}, made, { look: made.look + .5 * Math.sin(since / 125) * smooth(0, 120, since)
+                    * (1 - smooth(900, 1200, since)) });
+        } else {
+            made = mix(made, signalling(signal.detail, since) || made, smooth(0, 300, since));
+        }
+    }
+    const called = playing.cues.NO_BALL;
+    if (called && called.actor === actor) {
+        const since = t - called.t;
+        made = mix(made, Object.assign({}, made, { handR: [-.78, 1.42, .06] }), smooth(0, 200, since)
+                * (1 - smooth(NO_BALL_HELD_MS, NO_BALL_HELD_MS + 350, since)));
     }
     finish(figure, alive(made, beatOf(playing, actor), t));
 }
