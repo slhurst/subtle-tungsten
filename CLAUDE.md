@@ -267,7 +267,7 @@ ball calculator profiles.
 - **One test:** `./mvnw -pl subtle-tungsten-main -am test -Dtest=X -Dsurefire.failIfNoSpecifiedTests=false`.
 - **JavaScript tests:** `node --test 'subtle-tungsten-main/src/test/js/*.test.js'` tests `replay.js`,
   `commentary.js`, `insight.js`, `winChance.js`, `playOvers.js`, `shortcuts.js`, `careerShortcuts.js`,
-  `fieldEditor.js` and `teamSheet.js` with no packages; CI runs it apart from Maven. `docs/js-tests.md` has how.
+  `fieldEditor.js`, `teamSheet.js` and `moments3d/cameras.js` with no packages; CI runs it apart from Maven. `docs/js-tests.md` has how.
 - **Coverage gates:** JaCoCo fails `verify` below 90% lines or 85% branches per module. `career-core`'s is checked by
   `subtle-tungsten-main` with both modules' tests, so building the main module alone needs `-am`. Use `clean verify` for accurate
   numbers, because JaCoCo adds to the data from earlier runs. The root `pom.xml` lists what's excluded.
