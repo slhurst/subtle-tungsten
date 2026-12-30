@@ -37,6 +37,8 @@ const RAIN_FALLS = 9;
 // How high the lamps are, and a figure, which is what a shadow's length comes from
 const LAMPS_HIGH = 46;
 const FIGURE_HIGH = 1.8;
+// More than are ever on the field, a season's side and all
+const MOST_FIGURES = 32;
 const PYLONS = [45, 135, 225, 315];
 
 function wrap(x, size) {
@@ -85,7 +87,7 @@ export function buildSky(scene) {
     let pool = null;
     const shadows = new THREE.InstancedMesh(new THREE.CircleGeometry(.5, 12), new THREE.MeshBasicMaterial({
         color: 0x000000, transparent: true, depthWrite: false
-    }), 32 * PYLONS.length);
+    }), MOST_FIGURES * PYLONS.length);
     shadows.frustumCulled = false;
     scene.add(shadows);
 
@@ -189,7 +191,7 @@ export function buildSky(scene) {
     function throwShadows(figures) {
         let made = 0;
         if (lamps) {
-            figures.forEach(function (figure) {
+            figures.slice(0, MOST_FIGURES).forEach(function (figure) {
                 if (!figure.root.visible) {
                     return;
                 }
@@ -225,7 +227,7 @@ export function buildSky(scene) {
             const z = camera.position.z + wrap(drop[2] - camera.position.z, RAIN_BOX[2]) - RAIN_BOX[2] / 2;
             const y = camera.position.y + wrap(drop[1] - fallen * drop[3] - camera.position.y, RAIN_BOX[1])
                     - RAIN_BOX[1] / 2;
-            // A little on the wind
+            // The top of the streak leans a little
             places.setXYZ(i * 2, x, y, z);
             places.setXYZ(i * 2 + 1, x + .03, y + .4, z);
         });

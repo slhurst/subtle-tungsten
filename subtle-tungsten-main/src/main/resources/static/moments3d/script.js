@@ -172,22 +172,27 @@ function lodging(ground, ball) {
     return null;
 }
 
-// What a match's crowd gets up for: when, how excited it is (bounceCrowd) and for how long, or for as long as the
+// Whether a boundary was a six, which is the one still in the air at the rope
+export function clearsRope(ball, rope) {
+    return along(ball, rope.t).y > .5;
+}
+
+// What a match's crowd gets up for, in the order it happens: when, how excited it is (bounceCrowd) and for how long, or for as long as the
 // picture lasts. It's nothing until the cue that settles the ball, or the crowd would give the result away. The page
 // isn't told whose ground it is, so everyone cheers alike
 function cheersFor(cues, ball) {
     const cheers = [];
     const verdict = cues.VERDICT;
     if (verdict) {
-        // Nothing on the field counts once it's reviewed, and nobody is on their feet for a not out
+        // Nothing on the field counts once it's reviewed, and nobody is on their feet for a not out. The script ends on
+        // the verdict, so there's never a milestone or a win to cheer after it
         return verdict.detail === "OUT" ? [{ t: verdict.t, excited: 1.2, lasts: 3200 }] : cheers;
     }
     const wicket = cues.STUMPS || cues.CATCH || cues.FINGER;
     if (wicket) {
         cheers.push({ t: wicket.t, excited: 1.2, lasts: 3200 });
     } else if (cues.ROPE) {
-        // Only a six is still in the air there, which is how the umpire's signal tells them apart too (poseUmpire)
-        const six = ball && along(ball, cues.ROPE.t).y > .5;
+        const six = ball && clearsRope(ball, cues.ROPE);
         cheers.push(six ? { t: cues.ROPE.t, excited: 1.6, lasts: 4000 } : { t: cues.ROPE.t, excited: .7, lasts: 2400 });
     }
     const party = cues.CELEBRATE;
