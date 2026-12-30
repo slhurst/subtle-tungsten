@@ -26,7 +26,7 @@ catch in the deep, the umpire's finger) are shot from too far away, or from behi
 | 1.2 A stroke worth seeing is replayed | Done | #575 |
 | 1.3 A catch or drop in the field is replayed from beside the catcher | Done | #580 |
 | 1.4 The umpire's decision is seen from in front | Done | #582 |
-| 2.1 The crowd reacts | To do | |
+| 2.1 The crowd reacts | Done | #578 |
 | 2.2 The bowler runs in with the ball | To do | |
 | 2.3 Heads follow the ball | To do | |
 | 2.4 A batter who is out walks off | Done | #577 |
