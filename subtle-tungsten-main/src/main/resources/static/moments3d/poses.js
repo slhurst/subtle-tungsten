@@ -74,6 +74,18 @@ export function running(phase, amount) {
     });
 }
 
+// A pose with its legs walking, at a place in a stride's cycle, and the free arm swinging a little against them
+export function walking(made, phase) {
+    const sin = Math.sin(phase);
+    const cos = Math.cos(phase);
+    return Object.assign({}, made, {
+        hip: [0, BODY.hip - .03 + .02 * Math.abs(cos), 0], twist: 0,
+        footL: [.1, BODY.ankle + .1 * Math.max(0, cos), .33 * sin],
+        footR: [-.1, BODY.ankle + .1 * Math.max(0, -cos), -.33 * sin],
+        handR: [-.26, .86, .04 + .13 * sin]
+    });
+}
+
 export const READY = pose({
     hip: [0, .84, -.04], lean: .32, handL: [.2, .74, .3], handR: [-.2, .74, .3], footL: [.2, BODY.ankle, 0],
     footR: [-.2, BODY.ankle, 0]
