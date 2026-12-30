@@ -103,8 +103,9 @@ public final class SeasonMoments {
     }
 
     /**
-     * @return the names of the side the user last picked, its captain first. Which format's it was is all one, and
-     * there's none if the user has never picked a side at the club. Whoever has since given up the game is left out
+     * @return the names of the side the user last picked in one of the formats, its captain first. Nothing says which
+     * format's was the latest, so it's the first by name, only so that it's always the same one. There's none if the
+     * user has never picked a side at the club, and whoever has since given up the game is left out
      */
     private static List<String> side(Career career) {
         Desk desk = career.squads().desk();
@@ -115,6 +116,6 @@ public final class SeasonMoments {
         Integer captain = desk.clubCaptain() != null ? desk.clubCaptain() : last.captainId();
         Map<Integer, String> names = career.market().names();
         return Stream.concat(Stream.ofNullable(captain), last.xi().stream()).distinct().map(names::get)
-                .filter(Objects::nonNull).toList();
+                .filter(Objects::nonNull).limit(SeasonDirector.SQUAD).toList();
     }
 }
