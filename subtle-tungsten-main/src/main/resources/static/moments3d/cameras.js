@@ -33,7 +33,8 @@ export const CAMERAS = {
     },
     // Low and close to the striker's stumps, from the side the striker faces
     STUMP: function (view) {
-        return { from: [view.off * 6.6, 1.1, STUMPS_Z - 3.5], at: [0, .7, STUMPS_Z + .2], fov: 30 };
+        const at = [0, .7, STUMPS_Z + .2];
+        return { from: closingIn(view, [view.off * 6.6, 1.1, STUMPS_Z - 3.5], at), at: at, fov: 30 };
     },
     // Close on whoever is celebrating, from the side the striker faces: one batter, the two who have won the match and
     // are running to each other, or the bowler and those who have run in
@@ -60,8 +61,9 @@ export const CAMERAS = {
         }
         const who = view.party;
         const back = view.fielding ? 13 : view.pair ? 11 : 8.5;
+        const at = [who.x, view.fielding ? 1 : 1.15, who.z];
         return {
-            from: [who.x + view.off * back, 2.3, who.z - back * .55], at: [who.x, view.fielding ? 1 : 1.15, who.z],
+            from: closingIn(view, [who.x + view.off * back, 2.3, who.z - back * .55], at), at: at,
             fov: view.pair ? pairFov(view.pair, back) : 26
         };
     },
@@ -78,7 +80,8 @@ export const CAMERAS = {
         if (!view.umpire) {
             return CAMERAS.WIDE(view, ball);
         }
-        return { from: view.umpire.from, at: [view.umpire.at.x, 1.45, view.umpire.at.z], fov: 24 };
+        const at = [view.umpire.at.x, 1.45, view.umpire.at.z];
+        return { from: closingIn(view, view.umpire.from, at), at: at, fov: 24 };
     },
     // From behind the striker, away from where the ball ends up, looking under the ball so that the ground it is
     // flying over stays in the picture
@@ -120,6 +123,15 @@ export const CAMERAS = {
         };
     }
 };
+
+// How much further off than its place a camera that moves in starts, and how much nearer it ends, as parts of the way
+const STARTS_BACK = .07;
+const ENDS_IN = .09;
+
+// A camera's place as it moves slowly in on what it's looking at, by how far through the shot it is
+function closingIn(view, from, at) {
+    return lerp3(from, at, lerp(-STARTS_BACK, ENDS_IN, view.through));
+}
 
 // The lens that takes in two batters a distance apart from so far back, with a metre to spare on either side of them. The
 // camera already looks at where they will meet, so it closes in as they come together. It is never closer than on the
@@ -258,6 +270,7 @@ export function viewOf(playing, shot, t) {
     const finger = playing.cues.FINGER;
     const verdict = playing.cues.VERDICT;
     const decision = verdict && (!finger || shot.toMs > verdict.t) ? verdict : finger;
+    const through = clamp((t - shot.fromMs) / Math.max(1, shot.toMs - shot.fromMs));
     let season = null;
     if (playing.squad.length) {
         // A season's moment is filmed about its side: the captain with the trophy, and otherwise the middle of them
@@ -273,12 +286,11 @@ export function viewOf(playing, shot, t) {
         const ends = middle(shot.toMs);
         const out = unit3([ends.x, 0, ends.z], [1, 0, 0]);
         season = {
-            trophy: trophy, who: middle(t), ends: ends, out: [out[0], out[2]],
-            through: clamp((t - shot.fromMs) / Math.max(1, shot.toMs - shot.fromMs))
+            trophy: trophy, who: middle(t), ends: ends, out: [out[0], out[2]], through: through
         };
     }
     return {
-        season: season,
+        season: season, through: through,
         rope: playing.ground.boundaryM, off: playing.cast.strikerLeftHanded ? -1 : 1, striker: striker,
         away: [away[0], away[2]], furthest: furthest, caught: caught,
         umpire: decision ? beforeTheUmpire(playing, decision) : null, end: stumps && stumps.z < 0 ? -1 : 1,

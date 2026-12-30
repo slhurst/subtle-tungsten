@@ -35,7 +35,7 @@ catch in the deep, the umpire's finger) are shot from too far away, or from behi
 | 2.7 A stump that is hit falls | To do | |
 | 3.1 Players don't all look alike | To do | |
 | 3.2 A sky | To do | |
-| 3.3 Cameras that move, and a cut into a replay | To do | |
+| 3.3 Cameras that move, and a cut into a replay | Done | #586 |
 | 3.4 Behind the arm, framed to who's involved | To do | |
 | 4.1 Sounds on the cues | Done | #579 |
 | 4.2 Hold every moment to four to nine seconds | Done | #585 |
@@ -312,6 +312,8 @@ twice). A bat's knock before the result is what the picture shows too, so it giv
   because its slow-motion replay alone was 7.2. `Cameras.shorten` cuts down whatever is over nine, taking first what is
   missed least: how far into the celebration the picture comes back from the replay, the batters setting off, the
   aftermath, the run-up, and the start of the replay. An edge's replay is at most a second of the script.
+- **3.3** The band is HTML over the canvas, like the replay tag, and isn't drawn when one camera is asked for
+  (`camera=`). Only the way into a replay has one, not the way out.
 - **2.4** The walk only shows in a moment with a celebration, as any other wicket's script is over about when the batter
   would set off. A run out's batter can be told apart after all, by the end the wicket is broken at, so either one
   walks. The page only had running legs, so it has a walking pose now, which a fielder walking in (2.6) can use.
