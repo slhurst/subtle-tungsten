@@ -27,7 +27,7 @@ catch in the deep, the umpire's finger) are shot from too far away, or from behi
 | 1.3 A catch or drop in the field is replayed from beside the catcher | Done | #580 |
 | 1.4 The umpire's decision is seen from in front | Done | #582 |
 | 2.1 The crowd reacts | To do | |
-| 2.2 The bowler runs in with the ball | To do | |
+| 2.2 The bowler runs in with the ball | Done | #573 |
 | 2.3 Heads follow the ball | To do | |
 | 2.4 A batter who is out walks off | Done | #577 |
 | 2.5 Nobody holds a pose dead still | To do | |
@@ -327,3 +327,5 @@ twice). A bat's knock before the result is what the picture shows too, so it giv
 - **3.1** A ball already carries the non-striker (`BallResult.nonStriker`), so everyone but the umpires has a name to
   be made up from. A season's side is the one the user last picked in one of the formats, captain first; if they've
   never picked one, its players are made up.
+- **2.2.** A hand is as big as the ball, so a ball drawn at the middle of one can't be seen. `ballInHand` (`figures.js`)
+  puts it in the fingers, for a caught ball as well as the bowler's.

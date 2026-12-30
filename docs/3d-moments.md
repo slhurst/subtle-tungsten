@@ -331,8 +331,8 @@ The script is what the Java and the JavaScript agree on, so its shape is fixed h
   their arms up. A wicket broken by hand loses its bails and is only knocked askew, and the ball stays in that hand.
   The thrower of a `THROW` goes down to the ball as it reaches them and throws at the cue; a catcher who drops it
   puts their hands on their head; batters carry their bats as they run and stretch to ground them at the crease; and
-  `SIDE_ON` is square of whichever end the wicket was broken at. After a `CATCH` the ball is
-  drawn in the catcher's hand, and a catch far from where the catcher stands is dived for. At `ROPE` the umpire
+  `SIDE_ON` is square of whichever end the wicket was broken at. Until the
+  ball is let go it is drawn in the bowler's hand, and after a `CATCH` in the catcher's, and a catch far from where the catcher stands is dived for. At `ROPE` the umpire
   signals six if the ball is in the air and four if it isn't. A `SIDE_ON` shot of a ball that goes on behind the
   wicket is filmed from in front of square, looking back at the catchers. For a catch or a drop there it looks
   between the striker and the catcher, turning a little with the ball, and goes further back until both fit, so that
