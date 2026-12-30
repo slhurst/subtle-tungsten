@@ -20,12 +20,12 @@ catch in the deep, the umpire's finger) are shot from too far away, or from behi
 
 | Item | State | PRs |
 |---|---|---|
-| 0.1 An unknown `moment=` says so | To do | |
-| 0.2 The development page's own kinds come from the director | To do | |
+| 0.1 An unknown `moment=` says so | Done | #576 |
+| 0.2 The development page's own kinds come from the director | Done | #576 |
 | 1.1 A win's celebration is filmed close | Done | #574 |
-| 1.2 A stroke worth seeing is replayed | To do | |
-| 1.3 A catch or drop in the field is replayed from beside the catcher | To do | |
-| 1.4 The umpire's decision is seen from in front | To do | |
+| 1.2 A stroke worth seeing is replayed | Done | #575 |
+| 1.3 A catch or drop in the field is replayed from beside the catcher | Done | #580 |
+| 1.4 The umpire's decision is seen from in front | Done | #582 |
 | 2.1 The crowd reacts | To do | |
 | 2.2 The bowler runs in with the ball | Done | #573 |
 | 2.3 Heads follow the ball | Done | #588 |
@@ -35,10 +35,10 @@ catch in the deep, the umpire's finger) are shot from too far away, or from behi
 | 2.7 A stump that is hit falls | To do | |
 | 3.1 Players don't all look alike | To do | |
 | 3.2 A sky | To do | |
-| 3.3 Cameras that move, and a cut into a replay | To do | |
-| 3.4 Behind the arm, framed to who's involved | To do | |
-| 4.1 Sounds on the cues | To do | |
-| 4.2 Hold every moment to four to nine seconds | To do | |
+| 3.3 Cameras that move, and a cut into a replay | Done | #586 |
+| 3.4 Behind the arm, framed to who's involved | Done | #587 |
+| 4.1 Sounds on the cues | Done | #579 |
+| 4.2 Hold every moment to four to nine seconds | Done | #585 |
 
 ## Rules for every item
 
@@ -299,9 +299,29 @@ twice). A bat's knock before the result is what the picture shows too, so it giv
 
 - **1.1** The batters who have won start up to 14 m apart, so the lens starts wide and closes in as they meet, rather than
   waiting on an empty picture for them to run into it.
+- **1.2** The replay is left out of a boundary with something to celebrate. It shows 350 ms either side of the bat, so a
+  spinner's slower ball doesn't make it longer.
+- **1.3** A ball put down in the field used to fall on through the catcher, which nobody could see from 22 m away. It now
+  pops out in front of them (`Flight`). The camera goes to whichever hand has the clearer view, and well round to the side
+  of a catch close in, where the striker would be in the way.
+- **1.4** The cut to the umpire is from 300 ms before the finger to 550 ms after. A side that goes on celebrating for less
+  than half a second more isn't cut back to, as that's only a flicker. An umpire who gives a reviewed appeal out at first
+  is cut to as well. A bowler or a non-striker can stand between the camera and the umpire at the bowler's end, so it
+  goes to whichever side is clear.
+- **4.2** Over the seeded matches, a run out that ended one took up to 12.1 s and an edge that carried a long way 13.4,
+  because its slow-motion replay alone was 7.2. `Cameras.shorten` cuts down whatever is over nine, taking first what is
+  missed least: how far into the celebration the picture comes back from the replay, the batters setting off, the
+  aftermath, the run-up, and the start of the replay. An edge's replay is at most a second of the script.
+- **3.3** The band is HTML over the canvas, like the replay tag, and isn't drawn when one camera is asked for
+  (`camera=`). Only the way into a replay has one, not the way out.
+- **3.4** A bowler running up is behind the umpire, so the picture can't be much narrower until the ball is let go, and
+  closes in then. The bowler's umpire isn't one of those it's framed to, and can be cut off at the knees. The rough and
+  the cracks still aren't drawn.
 - **2.4** The walk only shows in a moment with a celebration, as any other wicket's script is over about when the batter
   would set off. A run out's batter can be told apart after all, by the end the wicket is broken at, so either one
   walks. The page only had running legs, so it has a walking pose now, which a fielder walking in (2.6) can use.
+- **0.2** No test needed a script that no ball produces, so the page has none of its own left; `script=` still plays one from a file.
+- **4.1** The sounds have been checked to play without errors, but not by ear, which is worth doing.
 - **2.2.** A hand is as big as the ball, so a ball drawn at the middle of one can't be seen. `ballInHand` (`figures.js`)
   puts it in the fingers, for a caught ball as well as the bowler's.
 - **2.3.** A batter's feet have to turn as well as their head, or a ball hit behind them is out of sight. Which way round is

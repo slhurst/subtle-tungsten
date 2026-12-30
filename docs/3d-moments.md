@@ -18,8 +18,8 @@ moments of its own (a title, a promotion, a cup win); see `league.md`.
   dismissals that aren't about the ball (obstructing the field, hit the ball twice, retired out, timed out), have no
   script and keep the flourish.
 - **The stage** (`static/moments3d.js`, `createStage`, and its parts in `static/moments3d/`) plays any script in the contract's shape. The development page
-  (`/dev/moments` under the `dev` profile) plays one of each kind, at a few made-up grounds: the simpler ones written
-  out there, the rest the director's own (`/dev/moments/script/{kind}`, `/dev/moments/season/{kind}`). The pitch's
+  (`/dev/moments` under the `dev` profile) plays one of each kind, at a few made-up grounds, with the scripts the
+  director makes of made-up balls (`/dev/moments/script/{kind}`, `/dev/moments/season/{kind}`). The pitch's
   marks (rough and cracks) aren't drawn, because a script doesn't carry them.
 
 `3d-moments-surprises.md` lists the behaviour that might not be expected, and `3d-moments-improvements.md` plans what
@@ -39,7 +39,8 @@ to improve next, with a status table.
   variety (which way the bails fly), it comes from the match, innings, over and ball numbers, as the made-up shots of
   old saves do, so a moment looks the same every time it's replayed. `InningsSimulatorDeterminismTest` isn't touched.
 - **Nothing is saved.** Scripts are rebuilt from the scorecard on each request, as minds are.
-- **Rare, short and skippable.** A moment is three to five seconds, and most overs have none. The skip key skips it,
+- **Rare, short and skippable.** A moment takes four to nine seconds to watch, a review up to twelve (it has a
+  second look and a verdict as well), and most overs have none. The skip key skips it,
   `prefers-reduced-motion` never shows one, and the user can turn them down or off. The replay speed doesn't
   decide whether one is shown: the instant speed shows an over at once but for a ball whose moment is played.
 - **The page works without it.** No WebGL, a lost context or a failed load falls back to the flourish. The canvas
@@ -285,8 +286,10 @@ The script is what the Java and the JavaScript agree on, so its shape is fixed h
   `fromMs` to `toMs` at `rate` times real speed, so a second shot that goes back over the wicket at 0.3 is the
   slow-motion replay, and `replay` puts the tag up. What the user watches is the sum of the spans over their rates.
   Spans needn't follow on: two or three runs are too long to watch, so the middle of them is skipped. The kinds are
-  `BEHIND_ARM`, `SIDE_ON`, `STUMP`, `FOLLOW_BALL`, `WIDE` and `CELEBRATION`, which is close on whoever the
-  `CELEBRATE` cue is about. A page that doesn't know a kind films it `WIDE`. A season's moment uses `WIDE` and
+  `BEHIND_ARM`, `SIDE_ON`, `STUMP`, `FOLLOW_BALL`, `WIDE`, `CATCH`, which is close on where a ball in the field
+  is caught or put down, from the striker's side of it, `UMPIRE`, which is close on the umpire of the `FINGER`, or of the
+  `VERDICT` for a shot that ends after it, and `CELEBRATION`, which is close on whoever the `CELEBRATE` cue
+  is about. A page that doesn't know a kind films it `WIDE`. A season's moment uses `WIDE` and
   `CELEBRATION` only, and both are filmed about its side, not the pitch. A `TRACKING` shot is the ball-tracking
   picture, in a script that has a `tracking`: its span starts a little before the ball pitches and ends after the
   last of the projected path.
@@ -333,7 +336,12 @@ The script is what the Java and the JavaScript agree on, so its shape is fixed h
   slips over their shoulder, turning their feet only a little, their shoulders more and their head the rest, as
   other fielders turn to face it. After the `BAT` the batters and the umpires watch the ball too: the head turns as
   far as a head does, and the feet bring the rest round if it isn't far enough. A striker who is bowled looks at
-  the stumps instead, and an umpire with a signal or a decision to give turns back to give it. `STUMP` is low and close to the striker's stumps. In a script with a `VERDICT`, the
+  the stumps instead, and an umpire with a signal or a decision to give turns back to give it.
+  `BEHIND_ARM`
+  closes in as the ball is let go, to no more than the bowler, the batters, the keeper and a catcher it sees take the
+  ball. `STUMP` is low and close to the striker's stumps. `STUMP`,
+  `CELEBRATION` and `UMPIRE` move slowly in as their shot goes on, and a band crosses the picture as it cuts from a live
+  shot to a replay, both from the time alone, so a single frame draws the same. In a script with a `VERDICT`, the
   `CELEBRATE` is the fielding side's if the verdict is `OUT` and
   the striker's if not, whatever was given on the field; the umpire's finger comes down at the `REVIEW`; and at the
   `VERDICT` the umpire gives the batter out, crosses their arms to take back an out, or sweeps their hands for a not
@@ -361,6 +369,11 @@ The script is what the Java and the JavaScript agree on, so its shape is fixed h
   and the score under it is the one before the ball; then the caption tells the outcome and the score is the one
   after. The score is on the picture because a scoreboard isn't always in sight: not in the full window, not when the
   picture covers it on a narrow screen, and in the highlights only the end of the match is.
+- **Sounds come off the cues.** `moments.js` triggers `momentCue` as the picture gets to each cue, and
+  `atmosphere.js` plays the bat on `BAT` (not for a `LEAVE` or a `MISS`), the stumps on `STUMPS`, a shout on `APPEAL`,
+  the crowd on the cue that settles the ball, and applause or a roar on a milestone's or a win's `CELEBRATE`. A
+  replay in the script is silent, as each cue is told once. A ball watched as far as its result isn't sounded again
+  when the page shows it; one that is skipped, or not watched, has the one sound it always had.
 - **When it can't.** If the stage doesn't load in a few seconds, there's no WebGL, the context is lost or `play`
   is refused, the ball is shown at once with its flourish, and the page doesn't try again until it's reloaded. It
   then tells the server `OFF`, so no more scripts are sent.
@@ -503,7 +516,8 @@ has simulated keeps only a summary, so it has none (see the open questions).
   big deviation away from a batter who was bowled). The director's tests take balls from seeded detailed-mode innings,
   check every dismissal can be scripted, and count how many need more than a set correction.
 - **Pace.** A moment every over would make a Test unplayable. The default threshold aims for about one a session in a
-  four-day match and three or four in a T20 innings, measured over simulated matches.
+  four-day match and three or four in a T20 innings, measured over simulated matches. One takes four to nine seconds to
+  watch, and a review up to twelve, which `SimulatedMomentsTest` holds every script of its matches to.
 - **Payload.** A script is a few kilobytes (about 3 KB of JSON for a ball that bowls the batter and 6 KB for a six,
   against 30 KB for the rest of a reply in the middle of a T20 innings), and "every wicket and six" in a T20 over could
   carry three. They're sent with the over, as its balls are, so the server sends each script once, and only to a page

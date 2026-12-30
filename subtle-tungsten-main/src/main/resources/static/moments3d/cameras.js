@@ -9,9 +9,9 @@ import { along } from "./script.js";
 // Where each kind of shot is filmed from, what it looks at and its lens. Each is worked out from the script, so
 // that it frames what happens wherever the director put it
 export const CAMERAS = {
+    // From high behind the bowler's arm, over the sightscreen, as close in as takes in everybody with a part in the ball
     BEHIND_ARM: function (view) {
-        const back = view.rope + 20;
-        return { from: [0, 15, -back], at: [0, .9, 2.5], fov: 2 * Math.atan(4.84 / (back + 2.5)) * 180 / Math.PI };
+        return view.behindArm();
     },
     // Square of the wicket on the side the striker faces. When the ball goes on behind the wicket it moves round in
     // front of square and looks back, so that the catchers there are side by side and not in each other's way
@@ -33,7 +33,8 @@ export const CAMERAS = {
     },
     // Low and close to the striker's stumps, from the side the striker faces
     STUMP: function (view) {
-        return { from: [view.off * 6.6, 1.1, STUMPS_Z - 3.5], at: [0, .7, STUMPS_Z + .2], fov: 30 };
+        const at = [0, .7, STUMPS_Z + .2];
+        return { from: closingIn(view, [view.off * 6.6, 1.1, STUMPS_Z - 3.5], at), at: at, fov: 30 };
     },
     // Close on whoever is celebrating, from the side the striker faces: one batter, the two who have won the match and
     // are running to each other, or the bowler and those who have run in
@@ -60,10 +61,27 @@ export const CAMERAS = {
         }
         const who = view.party;
         const back = view.fielding ? 13 : view.pair ? 11 : 8.5;
+        const at = [who.x, view.fielding ? 1 : 1.15, who.z];
         return {
-            from: [who.x + view.off * back, 2.3, who.z - back * .55], at: [who.x, view.fielding ? 1 : 1.15, who.z],
+            from: closingIn(view, [who.x + view.off * back, 2.3, who.z - back * .55], at), at: at,
             fov: view.pair ? pairFov(view.pair, back) : 26
         };
+    },
+    // Close on a catch in the field, or one put down, from the striker's side of it, so that the ball drops into the
+    // picture and the catcher fills a third of it, with room on either side for a dive
+    CATCH: function (view, ball) {
+        if (!view.caught) {
+            return CAMERAS.FOLLOW_BALL(view, ball);
+        }
+        return { from: view.caught.from, at: [view.caught.x, 1.35, view.caught.z], fov: 30 };
+    },
+    // Close on the umpire giving a decision, from in front, with the raised finger in the picture
+    UMPIRE: function (view, ball) {
+        if (!view.umpire) {
+            return CAMERAS.WIDE(view, ball);
+        }
+        const at = [view.umpire.at.x, 1.45, view.umpire.at.z];
+        return { from: closingIn(view, view.umpire.from, at), at: at, fov: 24 };
     },
     // From behind the striker, away from where the ball ends up, looking under the ball so that the ground it is
     // flying over stays in the picture
@@ -105,6 +123,79 @@ export const CAMERAS = {
         };
     }
 };
+
+// How long after the bat the players in the middle still have to be in the picture from behind the arm. By later they
+// may be running off to celebrate
+const PLAYED_OUT_MS = 400;
+// The room for a player's raised arms, and around everybody, as a part of the picture
+const REACH_M = 2.3;
+const ARM_MARGIN = 1.12;
+
+// The picture from behind the arm, which closes in as the ball is let go. First it takes in the bowler running up, the
+// batters and the keeper; then the same once the bowler is through the crease, and whoever catches the ball or puts it
+// down if this is the camera that shows them do it. Without anybody close in it's nearer than one that would have to
+// show a gully. The umpire is nearest to it, and may be cut off below
+function framedBehindTheArm(playing, t) {
+    const live = playing.shots.filter(function (shot) {
+        return shot.kind === "BEHIND_ARM";
+    });
+    const starts = live.length ? live[0].fromMs : 0;
+    const bat = playing.cues.BAT ? playing.cues.BAT.t : playing.released;
+    const middle = ["bowler", "striker", "nonStriker", "keeper"].filter(function (actor) {
+        return playing.tracks[actor];
+    });
+    const placesAt = function (times) {
+        return middle.flatMap(function (actor) {
+            return times.map(function (when) {
+                return along(playing.tracks[actor], when);
+            });
+        });
+    };
+    const played = placesAt([playing.released, bat, bat + PLAYED_OUT_MS]);
+    [playing.cues.CATCH, playing.cues.DROP].forEach(function (chance) {
+        const shown = chance && playing.tracks[chance.actor] && live.some(function (shot) {
+            return shot.fromMs <= chance.t && shot.toMs >= chance.t;
+        });
+        if (shown) {
+            played.push(along(playing.tracks[chance.actor], starts), along(playing.tracks[chance.actor], chance.t));
+        }
+    });
+    const from = [0, 15, -(playing.ground.boundaryM + 20)];
+    const before = takingIn(from, placesAt([starts, playing.released]));
+    const after = takingIn(from, played);
+    const gone = smooth(playing.released, bat + 100, t);
+    return { from: from, at: lerp3(before.at, after.at, gone), fov: lerp(before.fov, after.fov, gone) };
+}
+
+// Where a camera looking down the ground looks, and its lens, to take in players at these places
+function takingIn(from, places) {
+    let left = Infinity;
+    let right = -Infinity;
+    let low = Infinity;
+    let high = -Infinity;
+    (places.length ? places : [{ x: 0, z: -STUMPS_Z }, { x: 0, z: STUMPS_Z }]).forEach(function (place) {
+        const far = place.z - from[2];
+        left = Math.min(left, (place.x - .6) / far);
+        right = Math.max(right, (place.x + .6) / far);
+        low = Math.min(low, -from[1] / far);
+        high = Math.max(high, (REACH_M - from[1]) / far);
+    });
+    // The stage keeps at least the width a 16:10 picture has
+    const half = Math.max((high - low) / 2, (right - left) / 2 / 1.6) * ARM_MARGIN;
+    return {
+        at: [(left + right) / 2 * -from[2], from[1] + (low + high) / 2 * -from[2], 0],
+        fov: 2 * Math.atan(half) * 180 / Math.PI
+    };
+}
+
+// How much further off than its place a camera that moves in starts, and how much nearer it ends, as parts of the way
+const STARTS_BACK = .07;
+const ENDS_IN = .09;
+
+// A camera's place as it moves slowly in on what it's looking at, by how far through the shot it is
+function closingIn(view, from, at) {
+    return lerp3(from, at, lerp(-STARTS_BACK, ENDS_IN, view.through));
+}
 
 // The lens that takes in two batters a distance apart from so far back, with a metre to spare on either side of them. The
 // camera already looks at where they will meet, so it closes in as they come together. It is never closer than on the
@@ -151,6 +242,63 @@ function besideTheCatch(view, ball) {
     };
 }
 
+// How far from a catch in the field its camera is, and how high
+const CATCH_FROM_M = 10;
+const CATCH_HEIGHT_M = 1.5;
+
+// Where a catch in the field is filmed from: a little to one hand of the line back to the striker, and further round for
+// one so close in that the striker would be in the way
+function besideTheCatcher(playing, chance, at, striker) {
+    const round = lerp(1.2, .35, smooth(8, 20, Math.hypot(striker.x - at.x, striker.z - at.z)));
+    const from = clearer(playing, chance.actor, chance.t, at, Math.atan2(striker.x - at.x, striker.z - at.z), round,
+            CATCH_FROM_M);
+    return [from[0], CATCH_HEIGHT_M, from[1]];
+}
+
+// How far from an umpire giving a decision their camera is, how high, and how far round from straight in front of them
+const UMPIRE_FROM_M = 6.5;
+const UMPIRE_HEIGHT_M = 1.75;
+const UMPIRE_ROUND = .3;
+
+// Where a decision is filmed from: in front of the umpire who gives it, as they look at the striker's wicket
+function beforeTheUmpire(playing, cue) {
+    const actor = cue.actor || "umpire";
+    if (!playing.tracks[actor]) {
+        return null;
+    }
+    const at = along(playing.tracks[actor], cue.t);
+    const from = clearer(playing, actor, cue.t, at, Math.atan2(-at.x, CREASE_Z - at.z), UMPIRE_ROUND, UMPIRE_FROM_M);
+    return { from: [from[0], UMPIRE_HEIGHT_M, from[1]], at: at };
+}
+
+// How far clear of the line of sight anybody else has to be for a view to be as good as any
+const CLEAR_M = 1.2;
+
+// The place so far from an actor, and so far round to one hand or the other of a bearing from them, or twice as far
+// round, that has the clearest view of them at a time, as x and z. Of several as clear as they need to be it's the first
+function clearer(playing, actor, t, at, bearing, round, far) {
+    const others = Object.keys(playing.tracks).filter(function (other) {
+        return other !== "ball" && other !== actor;
+    }).map(function (other) {
+        return along(playing.tracks[other], t);
+    });
+    let best = null;
+    [1, -1, 2, -2].forEach(function (hand) {
+        const to = [Math.sin(bearing + hand * round), Math.cos(bearing + hand * round)];
+        // How far the nearest of the others is from the line of sight
+        const clear = others.reduce(function (nearest, other) {
+            const x = other.x - at.x;
+            const z = other.z - at.z;
+            const on = clamp((x * to[0] + z * to[1]) / far) * far;
+            return Math.min(nearest, Math.hypot(x - to[0] * on, z - to[1] * on));
+        }, CLEAR_M);
+        if (!best || clear > best.clear) {
+            best = { clear: clear, from: [at.x + to[0] * far, at.z + to[1] * far] };
+        }
+    });
+    return best.from;
+}
+
 // What the cameras need to know of a script and a shot of it
 export function viewOf(playing, shot, t) {
     const striker = playing.tracks.striker ? along(playing.tracks.striker, 0) : { x: 0, z: CREASE_Z };
@@ -168,6 +316,9 @@ export function viewOf(playing, shot, t) {
     // Where a catch is taken or put down
     const chance = playing.cues.CATCH || playing.cues.DROP;
     const caught = chance && playing.ball ? along(playing.ball, chance.t) : null;
+    if (caught) {
+        caught.from = besideTheCatcher(playing, chance, caught, striker);
+    }
     const celebrant = playing.tracks[playing.wicket ? "bowler" : "striker"];
     let who = celebrant ? along(celebrant, shot.toMs) : striker;
     // Two batters who have won the match meet half way, so the picture is of the place between them, and has to be wide
@@ -177,8 +328,15 @@ export function viewOf(playing, shot, t) {
         const partner = playing.tracks.nonStriker;
         const met = along(partner, shot.toMs);
         who = { x: (who.x + met.x) / 2, z: (who.z + met.z) / 2 };
-        pair = Math.hypot(along(celebrant, t).x - along(partner, t).x, along(celebrant, t).z - along(partner, t).z);
+        const one = along(celebrant, t);
+        const other = along(partner, t);
+        pair = Math.hypot(one.x - other.x, one.z - other.z);
     }
+    // The decision this shot is of, which is a review's verdict once the ball has been looked at again
+    const finger = playing.cues.FINGER;
+    const verdict = playing.cues.VERDICT;
+    const decision = verdict && (!finger || shot.toMs > verdict.t) ? verdict : finger;
+    const through = clamp((t - shot.fromMs) / Math.max(1, shot.toMs - shot.fromMs));
     let season = null;
     if (playing.squad.length) {
         // A season's moment is filmed about its side: the captain with the trophy, and otherwise the middle of them
@@ -194,14 +352,16 @@ export function viewOf(playing, shot, t) {
         const ends = middle(shot.toMs);
         const out = unit3([ends.x, 0, ends.z], [1, 0, 0]);
         season = {
-            trophy: trophy, who: middle(t), ends: ends, out: [out[0], out[2]],
-            through: clamp((t - shot.fromMs) / Math.max(1, shot.toMs - shot.fromMs))
+            trophy: trophy, who: middle(t), ends: ends, out: [out[0], out[2]], through: through
         };
     }
     return {
-        season: season,
+        season: season, through: through, behindArm: function () {
+            return framedBehindTheArm(playing, t);
+        },
         rope: playing.ground.boundaryM, off: playing.cast.strikerLeftHanded ? -1 : 1, striker: striker,
-        away: [away[0], away[2]], furthest: furthest, caught: caught, end: stumps && stumps.z < 0 ? -1 : 1,
+        away: [away[0], away[2]], furthest: furthest, caught: caught,
+        umpire: decision ? beforeTheUmpire(playing, decision) : null, end: stumps && stumps.z < 0 ? -1 : 1,
         fielding: playing.wicket, pair: pair, party: who
     };
 }
