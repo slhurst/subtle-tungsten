@@ -408,10 +408,11 @@ function waved(bat, since) {
 
 // A batter's salute so long after it starts: the bat waved, whatever is in the other hand lifted, and the shoulders
 // turned to one part of the crowd and then another
-function saluting(made, since) {
+function saluting(milestone, since) {
+    const made = milestone ? ACKNOWLEDGING : SALUTING;
     const seconds = since / 1000;
     return Object.assign({}, made, { twist: .45 * Math.sin(seconds * 1.5), bat: waved(made.bat, since),
-        handR: add3(made.handR, [0, made === ACKNOWLEDGING ? .05 * Math.sin(seconds * 3.5) : 0, 0]) });
+        handR: add3(made.handR, [0, milestone ? .05 * Math.sin(seconds * 3.5) : 0, 0]) });
 }
 
 // The striker stands in the stance, picks the bat up as the ball is let go, and plays the stroke the script names
@@ -472,7 +473,7 @@ export function poseStriker(figure, playing, t) {
     const milestone = playing.party === "MILESTONE";
     if (cheer > 0) {
         const up = playing.party === "WIN" ? Object.assign(cheering(cheer, beat), { bat: waved(SALUTING.bat, cheer) })
-                : saluting(milestone ? ACKNOWLEDGING : SALUTING, cheer);
+                : saluting(milestone, cheer);
         made = mix(made, up, smooth(0, 450, cheer));
     }
     finish(figure, alive(made, beat, t));
