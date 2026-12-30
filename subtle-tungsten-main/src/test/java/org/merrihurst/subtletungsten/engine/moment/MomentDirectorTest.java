@@ -1113,11 +1113,11 @@ class MomentDirectorTest {
         assertEquals(salute.t() + Party.HOLD_MS, run.durationMs());
         assertEquals(CameraKind.CELEBRATION, run.shots().getLast().kind());
         assertEquals(run.durationMs(), run.shots().getLast().toMs());
-        // The partner comes over
+        // The partner comes over, and is near enough to be in the picture with them
         Keyframe partner = last(run, "nonStriker");
         Keyframe striker = last(run, "striker");
         assertTrue(partner.t() > salute.t());
-        assertTrue(Math.hypot(partner.x() - striker.x(), partner.z() - striker.z()) < 12);
+        assertTrue(Math.hypot(partner.x() - striker.x(), partner.z() - striker.z()) < 5);
 
         MomentScript four = celebrated(four(false), Moment.Celebration.BATTING_MILESTONE);
         assertTrue(cue(four, CueKind.CELEBRATE).t() > cue(four, CueKind.ROPE).t());
