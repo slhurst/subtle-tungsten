@@ -393,11 +393,15 @@ export function strike(figure, pose) {
         const elbowR = elbow(pose.elbowR, -.75, -.45, .2);
         const shoulderL = onBody(pose, figure.shoulders, BODY.shoulder);
         const shoulderR = onBody(pose, -figure.shoulders, BODY.shoulder);
-        // The palms face each other, so the back of the top hand looks the way the bat's face does, and of the bottom one
-        // the other way
-        const looks = 1 - 2 * (bat.changed || 0);
-        figure.handL = hold(figure.armL, shoulderL, left, elbowL, dir, face, looks, 1);
-        figure.handR = hold(figure.armR, shoulderR, lerp3(pose.handR, right, both), elbowR, dir, face, -looks, both);
+        // As coaches have it, the back of the top hand looks to mid-off, half way between where the bat's face does and the
+        // off side, and the palms face each other, so the back of the bottom one looks the other way. For a batter who
+        // has changed hands the off side is the other one
+        const offSide = [dir[1] * face[2] - dir[2] * face[1], dir[2] * face[0] - dir[0] * face[2],
+            dir[0] * face[1] - dir[1] * face[0]];
+        const back = add3(offSide, face, 1 - 2 * (bat.changed || 0));
+        figure.handL = hold(figure.armL, shoulderL, left, elbowL, dir, back, 1);
+        figure.handR = hold(figure.armR, shoulderR, lerp3(pose.handR, right, both), elbowR, dir,
+                [-back[0], -back[1], -back[2]], both);
     } else {
         figure.handL = bend(figure.armL, onBody(pose, figure.shoulders, BODY.shoulder), pose.handL, pose.elbowL);
         figure.handR = bend(figure.armR, onBody(pose, -figure.shoulders, BODY.shoulder), pose.handR, pose.elbowR);
@@ -439,8 +443,8 @@ export function outOfReach(pose) {
 }
 
 // Puts an arm's glove round a bat's handle at a place. An arm that isn't holding it, or only partly as it lets go, has its
-// open hand there instead. looks: whether the back of the hand looks the way the bat's face does (1) or the other (-1)
-function hold(arm, shoulder, place, towards, dir, face, looks, holding) {
+// open hand there instead. looks: which way the back of the hand looks, square to the handle
+function hold(arm, shoulder, place, towards, dir, looks, holding) {
     const held = holding > .9;
     arm.hand.visible = !held;
     arm.fist.visible = held;
@@ -449,11 +453,7 @@ function hold(arm, shoulder, place, towards, dir, face, looks, holding) {
         // Where the forearm comes from is known only once the arm has been bent to the handle, which is as good as
         const wrist = [-forearm.x, -forearm.y, -forearm.z];
         hand = bend(arm, shoulder, add3(place, wrist, .05), towards);
-        const along = -(wrist[0] * dir[0] + wrist[1] * dir[1] + wrist[2] * dir[2]);
-        // Turned a little towards where the forearm comes from, as a wrist gives, but no more, or the hand would go round
-        // the handle as the arm moves
-        const back = unit3(add3([face[0] * looks, face[1] * looks, face[2] * looks], add3(wrist, dir, along), .45),
-                [0, 0, 1]);
+        const back = unit3(looks, [0, 0, 1]);
         const up = [-dir[0], -dir[1], -dir[2]];
         const side = [up[1] * back[2] - up[2] * back[1], up[2] * back[0] - up[0] * back[2],
             up[0] * back[1] - up[1] * back[0]];
