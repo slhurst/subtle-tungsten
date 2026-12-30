@@ -172,7 +172,7 @@ class MomentDirectorTest {
                 .withCategory(Category.WOMEN)).orElseThrow().cast();
 
         assertEquals(new MomentScript.MomentCast(mens.strikerLeftHanded(), mens.bowlerLeftArm(), mens.bowlerPace())
-                .withBowlerAction(mens.bowlerAction()), mens);
+                .withBowlerAction(mens.bowlerAction()).withLooks(mens.looks()), mens);
         assertEquals(mens.withCategory(Category.WOMEN), womens);
         assertTrue(womens.ballRadiusM() < mens.ballRadiusM());
     }
@@ -575,6 +575,29 @@ class MomentDirectorTest {
     }
 
     @Test
+    void fieldersInTheRingWalkInAndAreInTheirPlacesAsTheBallIsBowled() {
+        for (Player bowler : List.of(QUICK, SPINNER)) {
+            MomentScript script = script(bowled(CHANNEL), bowler);
+            int release = cue(script, CueKind.RELEASE).t();
+            for (String fielder : List.of("POINT", "COVER", "MID_OFF", "LONG_LEG")) {
+                List<Keyframe> walk = track(script, fielder).keyframes();
+                Keyframe place = walk.getLast();
+                assertEquals(release, place.t());
+                double walked = fromBat(walk.getFirst()) - fromBat(place);
+                assertTrue(walked >= 0.5 && walked <= 2.5, fielder + " walked in " + walked + "m");
+                assertTrue(fromMiddle(walk.getFirst()) < BOUNDARY_M, fielder + " is over the rope");
+                Keyframe sets = walk.get(walk.size() - 2);
+                assertTrue(walked / (release - sets.t()) * 1_000 < 1.4, fielder + " walks and doesn't run");
+            }
+            assertEquals(1, track(script, "FIRST_SLIP").keyframes().size());
+        }
+    }
+
+    private static double fromBat(Keyframe keyframe) {
+        return Math.hypot(keyframe.x(), keyframe.z() - 8.84);
+    }
+
+    @Test
     void leftHandersMirror() {
         Shot shot = new Shot(70, 100, false, null);
         MomentScript right = script(new BallResult(4, false, RIGHT_HANDER, null)
@@ -700,9 +723,10 @@ class MomentDirectorTest {
     void ballPlayedIntoAGapIsChasedByTheNearestFielderAtARun() {
         MomentScript script = script(result(2, null, null, CHANNEL, new Shot(100, 70, false, null)), QUICK);
         List<Keyframe> chase = track(script, "POINT").keyframes();
-        assertEquals(3, chase.size());
-        Keyframe from = chase.get(1);
-        Keyframe to = chase.get(2);
+        // They walk in with the bowler first
+        assertEquals(5, chase.size());
+        Keyframe from = chase.get(3);
+        Keyframe to = chase.get(4);
         double speed = Math.hypot(to.x() - from.x(), to.z() - from.z()) / (to.t() - from.t()) * 1_000;
         assertTrue(speed > 3 && speed <= 6.51, "running at " + speed);
     }
@@ -714,11 +738,11 @@ class MomentDirectorTest {
             List<Track> chasers = script.tracks().stream()
                     .filter(t -> !t.actor().equals("ball") && !t.actor().equals("bowler")
                             && !t.actor().equals("striker") && !t.actor().equals("nonStriker")
-                            && t.keyframes().size() > 1).toList();
+                            && t.keyframes().getLast().t() > cue(script, CueKind.BAT).t()).toList();
             assertEquals(2, chasers.size());
             for (Track chaser : chasers) {
-                Keyframe from = chaser.keyframes().get(1);
-                Keyframe to = chaser.keyframes().get(2);
+                Keyframe from = chaser.keyframes().get(chaser.keyframes().size() - 2);
+                Keyframe to = chaser.keyframes().getLast();
                 assertTrue(from.t() > cue(script, CueKind.BAT).t(), "they react after it's hit");
                 double metres = Math.hypot(to.x() - from.x(), to.z() - from.z());
                 assertTrue(metres / (to.t() - from.t()) * 1_000 <= 6.51);
@@ -1294,10 +1318,12 @@ class MomentDirectorTest {
         assertEquals("A", json.get("end").asString());
         assertEquals(BOUNDARY_M, json.get("ground").get("boundaryM").asInt());
         assertEquals(List.of("strikerLeftHanded", "bowlerLeftArm", "bowlerPace", "batting", "fielding", "category",
-                "ballRadiusM", "bowlerAction"), List.copyOf(json.get("cast").propertyNames()));
+                "ballRadiusM", "bowlerAction", "looks"), List.copyOf(json.get("cast").propertyNames()));
         assertEquals("FAST", json.get("cast").get("bowlerPace").asString());
         assertEquals(List.of("style", "armDeg", "openness", "leap", "frontArm", "flourish", "stoop"),
                 List.copyOf(json.get("cast").get("bowlerAction").propertyNames()));
+        assertEquals(List.of("skin", "hair", "height"),
+                List.copyOf(json.get("cast").get("looks").get("striker").propertyNames()));
         JsonNode ball = json.get("tracks").get(0);
         assertEquals(List.of("actor", "keyframes"), List.copyOf(ball.propertyNames()));
         assertEquals("ball", ball.get("actor").asString());

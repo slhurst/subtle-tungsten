@@ -31,9 +31,9 @@ catch in the deep, the umpire's finger) are shot from too far away, or from behi
 | 2.3 Heads follow the ball | To do | |
 | 2.4 A batter who is out walks off | Done | #577 |
 | 2.5 Nobody holds a pose dead still | To do | |
-| 2.6 The field walks in | To do | |
+| 2.6 The field walks in | Done | #581 |
 | 2.7 A stump that is hit falls | To do | |
-| 3.1 Players don't all look alike | To do | |
+| 3.1 Players don't all look alike | Done | #584 |
 | 3.2 A sky | To do | |
 | 3.3 Cameras that move, and a cut into a replay | Done | #586 |
 | 3.4 Behind the arm, framed to who's involved | Done | #587 |
@@ -322,5 +322,10 @@ twice). A bat's knock before the result is what the picture shows too, so it giv
   walks. The page only had running legs, so it has a walking pose now, which a fielder walking in (2.6) can use.
 - **0.2** No test needed a script that no ball produces, so the page has none of its own left; `script=` still plays one from a file.
 - **4.1** The sounds have been checked to play without errors, but not by ear, which is worth doing.
+- **2.6** Who walks in is by the position's `Depth` and not by metres: the slips to a quick bowler stand as far from the
+  bat as some of the ring.
+- **3.1** A ball already carries the non-striker (`BallResult.nonStriker`), so everyone but the umpires has a name to
+  be made up from. A season's side is the one the user last picked in one of the formats, captain first; if they've
+  never picked one, its players are made up.
 - **2.2.** A hand is as big as the ball, so a ball drawn at the middle of one can't be seen. `ballInHand` (`figures.js`)
   puts it in the fingers, for a caught ball as well as the bowler's.
