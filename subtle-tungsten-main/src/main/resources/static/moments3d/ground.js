@@ -305,6 +305,8 @@ export function buildSurround(ground) {
     });
 
     const beyond = inner + deepest + 6;
+    // Where the pylons are, for what their light does (sky.js)
+    surround.userData.pylonsAt = beyond;
     if (ground.floodlights !== "NONE") {
         const lit = ground.floodlights === "ON";
         [45, 135, 225, 315].forEach(function (bearing) {

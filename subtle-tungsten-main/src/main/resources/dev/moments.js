@@ -5,9 +5,9 @@
 // frame that many seconds into watching it, and t=2600 the frame at that time in the script, as a picture, which is how
 // a headless browser's screenshot gets something to show. camera=SIDE_ON films it all with one camera, and
 // from=1,2,3&at=0,1,9&fov=20 with one put anywhere. stroke=PULL has the striker play that stroke at the ball, and
-// reach=1.6 has the catch taken that far from where the catcher stands, which is a dive. played=1 plays the
-// moment through and then shows its last frame and how it ended, salute=1 has the striker raise the bat after a six,
-// and script=/some.json plays a script fetched from there instead of a made-up one.
+// reach=1.6 has the catch taken that far from where the catcher stands, which is a dive. sky=RAIN changes the weather.
+// played=1 plays the moment through and then shows its last frame and how it ended, salute=1 has the striker raise the
+// bat after a six, and script=/some.json plays a script fetched from there instead of a made-up one.
 //
 // None of the scripts is written here. The page asks the server's director for its script of a made-up ball
 // (/dev/moments/script/runOut, from DevMomentBalls), so what is shown, cameras and all, is what a match would send. A
@@ -240,12 +240,16 @@ function start(stage, fetched) {
                 cue.detail = cue.kind === "BAT" ? query.get("stroke") : cue.detail;
             });
         }
+        if (query.has("sky")) {
+            made.ground.sky = query.get("sky").toUpperCase();
+        }
         if (!fetched && !SEASON[chosen]) {
             made.end = endChoice.value;
             // The ground goes in the script itself, unless it's to come as a match's does, beside the script
             if (dressed && !query.has("setting")) {
                 // The rope stays where the script has it, as everything in the script is placed by it
-                made.ground = Object.assign({}, dressed.ground, { boundaryM: made.ground.boundaryM });
+                made.ground = Object.assign({}, dressed.ground, made.ground.sky ? { sky: made.ground.sky } : {},
+                        { boundaryM: made.ground.boundaryM });
                 made.cast.batting = dressed.batting;
                 made.cast.fielding = dressed.fielding;
             }

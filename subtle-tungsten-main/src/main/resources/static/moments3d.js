@@ -14,7 +14,7 @@
 // import() when the first moment is played, so a page that never plays one never downloads them or three.js.
 
 import * as THREE from "three";
-import { STUMPS_Z, CREASE_Z, BALL_RADIUS, smooth, lerp, lerp3, unit3 } from "./moments3d/sums.js";
+import { STUMPS_Z, CREASE_Z, BALL_RADIUS, smooth, lerp, lerp3, unit3, seedOf } from "./moments3d/sums.js";
 import { PLAIN, along, groundOf, kitsOf, prepare, ballAt, cheering } from "./moments3d/script.js";
 import { mesh, buildMiddle, colourOf, brandTexture, buildSurround, bounceCrowd, discard, buildStumps, poseWicket,
     shadow } from "./moments3d/ground.js";
@@ -22,21 +22,8 @@ import { buildFigure, castAs, fromFigure, ballInHand } from "./moments3d/figures
 import { poseBowler, poseStriker, poseNonStriker, poseFielder, poseUmpire } from "./moments3d/actions.js";
 import { buildTrophy, CONFETTI, buildConfetti, flyConfetti, poseSquad } from "./moments3d/season.js";
 import { CAMERAS, viewOf } from "./moments3d/cameras.js";
+import { SKIES, LIGHTS, buildSky } from "./moments3d/sky.js";
 import { TRACKED, JUDGED, judgedColour, buildTube, revealTube } from "./moments3d/tracking.js";
-
-// What the sky and the light do to the picture. The sun's place is where its light comes from
-const SKIES = {
-    CLEAR: { sky: 0x6fb2ee, above: 0xdcecff, below: 0x4a6b3c, ambient: 1.5, sun: 2.1 },
-    CLOUDY: { sky: 0x9ccbf0, above: 0xdcecff, below: 0x4a6b3c, ambient: 1.5, sun: 1.8 },
-    OVERCAST: { sky: 0xb4bcc4, above: 0xe6eaee, below: 0x556b4c, ambient: 1.9, sun: .55 },
-    RAIN: { sky: 0x7c858e, above: 0xcfd6dd, below: 0x4a5d44, ambient: 1.55, sun: .3 }
-};
-const LIGHTS = {
-    DAY: { dusk: 0, ambient: 1, sun: 1, sunColour: 0xfff2d8, sunFrom: [40, 80, -30], floods: 0 },
-    EVENING: { dusk: .6, ambient: .8, sun: .75, sunColour: 0xffb070, sunFrom: [-80, 22, 30], floods: .5 },
-    NIGHT: { dusk: 1, ambient: .2, sun: 0, sunColour: 0xfff2d8, sunFrom: [40, 80, -30], floods: 1.15 }
-};
-const DUSK = { EVENING: 0xf0b888, NIGHT: 0x0a1226 };
 
 // How long the band takes to cross the picture, on either side of the cut to a replay that it covers
 const WIPE_MS = 200;
@@ -143,7 +130,6 @@ export function createStage(container) {
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(SKIES.CLOUDY.sky);
     const ambient = new THREE.HemisphereLight(0xdcecff, 0x4a6b3c, 1.5);
     scene.add(ambient);
     const sun = new THREE.DirectionalLight(0xfff2d8, 1.8);
@@ -160,6 +146,7 @@ export function createStage(container) {
     const middle = buildMiddle();
     scene.add(middle);
     const wickets = [buildStumps(scene, STUMPS_Z), buildStumps(scene, -STUMPS_Z)];
+    const overhead = buildSky(scene);
     let surround = null;
     let surroundOf = null;
 
@@ -207,6 +194,10 @@ export function createStage(container) {
     for (let i = 0; i < 9; i++) {
         fielders.push(buildFigure(scene, fielderKit));
     }
+
+    const onField = Object.keys(figures).map(function (actor) {
+        return figures[actor];
+    }).concat(fielders);
 
     // The materials of the skins and hairs there have been so far, by colour, as many players share each
     const painted = {};
@@ -354,8 +345,6 @@ export function createStage(container) {
     pitchedMark.rotation.x = -Math.PI / 2;
     const impactMark = marker(new THREE.SphereGeometry(BALL_RADIUS * 1.5, 16, 12));
     const stumpsMark = marker(new THREE.SphereGeometry(BALL_RADIUS * 1.25, 16, 12));
-    const sky = new THREE.Color(SKIES.CLOUDY.sky);
-    const dusk = new THREE.Color();
     // How bright the ground's light is, which the tracking picture's replaces while it is shown
     const lit = { ambient: SKIES.CLOUDY.ambient, sun: SKIES.CLOUDY.sun };
     const trackerSky = new THREE.Color(0x0a1424);
@@ -370,7 +359,7 @@ export function createStage(container) {
         if (surround) {
             surround.visible = !tracking;
         }
-        scene.background = tracking ? trackerSky : sky;
+        scene.background = tracking ? trackerSky : null;
         // The tracking picture is lit the same whatever the hour and the weather
         ambient.intensity = tracking ? SKIES.CLOUDY.ambient : lit.ambient;
         sun.intensity = tracking ? SKIES.CLOUDY.sun : lit.sun;
@@ -479,10 +468,8 @@ export function createStage(container) {
 
         const weather = SKIES[ground.sky] || SKIES.CLOUDY;
         const light = LIGHTS[ground.light] || LIGHTS.DAY;
-        sky.set(weather.sky);
-        if (light.dusk) {
-            sky.lerp(dusk.set(DUSK[ground.light]), light.dusk);
-        }
+        // A match's clouds are where they were for its last moment, as they go by what doesn't change in it
+        overhead.dress(Object.assign({ pylonsAt: surround.userData.pylonsAt }, ground), seedOf(built));
         ambient.color.set(weather.above);
         ambient.groundColor.set(weather.below);
         lit.ambient = ambient.intensity = weather.ambient * light.ambient;
@@ -665,6 +652,7 @@ export function createStage(container) {
                     * Math.tan(camera.fov * Math.PI / 360) * (.045 + .13 * closing));
             lodgedMark.material.opacity = .95 - .45 * closing;
         }
+        overhead.show(t, camera, season ? onField.concat(season.squad) : onField, !!tracking);
         tag.style.display = shot.replay && !chosen ? "block" : "none";
         renderer.render(scene, camera);
     }

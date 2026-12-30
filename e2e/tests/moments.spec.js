@@ -55,8 +55,9 @@ for (const kind of KINDS) {
     });
 }
 
-// What the plain made-up balls leave out: a ground with stands, crowd and kits, a night, and the other players
+// What the plain made-up balls leave out: a ground with stands, crowd and kits, a night, other skies, and the other players
 for (const query of ["moment=six&ground=big&w=6", "moment=four&ground=night&w=5",
+    "moment=six&ground=overcast&w=3", "moment=four&sky=rain&w=3",
     "moment=bowled&ground=building&hand=left&arm=left&bowler=spin&w=3", "moment=runOut&category=women&w=4"]) {
     test(`draws ${query}`, async ({ page }) => {
         await frame(page, query);

@@ -34,7 +34,7 @@ catch in the deep, the umpire's finger) are shot from too far away, or from behi
 | 2.6 The field walks in | Done | #581 |
 | 2.7 A stump that is hit falls | Done | #590 |
 | 3.1 Players don't all look alike | Done | #584 |
-| 3.2 A sky | To do | |
+| 3.2 A sky | Done | #583 |
 | 3.3 Cameras that move, and a cut into a replay | Done | #586 |
 | 3.4 Behind the arm, framed to who's involved | Done | #587 |
 | 4.1 Sounds on the cues | Done | #579 |
@@ -333,3 +333,5 @@ twice). A bat's knock before the result is what the picture shows too, so it giv
   taken from where the ball ends up, so that the head doesn't swing about as the ball goes by.
 - **2.5.** The swaying moves only the hips, the lean and the head. The hands stay where the pose has them, so a ball or a
   bat is still met where the script has it.
+- **3.2** The page isn't told the match's seed, so the clouds go by one made from the ground as built, which is the same
+  for every moment of a match.
