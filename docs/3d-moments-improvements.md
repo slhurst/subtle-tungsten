@@ -32,7 +32,7 @@ catch in the deep, the umpire's finger) are shot from too far away, or from behi
 | 2.4 A batter who is out walks off | To do | |
 | 2.5 Nobody holds a pose dead still | Done | #589 |
 | 2.6 The field walks in | To do | |
-| 2.7 A stump that is hit falls | To do | |
+| 2.7 A stump that is hit falls | Done | #590 |
 | 3.1 Players don't all look alike | To do | |
 | 3.2 A sky | To do | |
 | 3.3 Cameras that move, and a cut into a replay | To do | |
