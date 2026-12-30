@@ -1,7 +1,7 @@
 // Who does what on the 3D stage (moments3d.js), and when: each figure posed from its track and the script's cues.
 
 import { STUMPS_Z, CREASE_Z, clamp, smooth, lerp, lerp3, add3, turn } from "./sums.js";
-import { along, moving, ballAt } from "./script.js";
+import { along, moving, ballAt, clearsRope } from "./script.js";
 import { BODY, onBody, strike, seenBy, fromFigure } from "./figures.js";
 import { STAND, pose, mixBat, mix, keyed, running, walking, READY, CLOSE, CROUCHED, OFFICIATING, APPEALING, T_SIGN,
     T_SIGN_WITH_BAT, FINGER_UP, ARMS_CROSSED, reviewing, DESPAIRING, HOLDING_UP, THROWN, STRETCHING, cheering,
@@ -629,7 +629,7 @@ export function poseUmpire(figure, playing, actor, t) {
     if (rope && actor === "umpire" && playing.ball) {
         const since = t - rope.t - 500;
         // Over the rope in the air is six, with both arms up, and along the ground four, with one waved across
-        const signal = along(playing.ball, rope.t).y > .5 ? pose({ handL: [.22, 1.98, .06], handR: [-.22, 1.98, .06] })
+        const signal = clearsRope(playing.ball, rope) ? pose({ handL: [.22, 1.98, .06], handR: [-.22, 1.98, .06] })
                 : pose({ handL: OFFICIATING.handL, handR: [-.2 + .4 * Math.sin(since / 140), 1.3, .45] });
         made = mix(made, signal, smooth(0, 350, since));
     }

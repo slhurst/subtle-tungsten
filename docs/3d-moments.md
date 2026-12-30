@@ -415,6 +415,10 @@ boards);
 the sky, the light, the kits and the end are set for each script. A six that comes down in a stand is ringed, so
 it can be found among the crowd.
 
+A match's crowd stays seated until the cue that settles the ball (`cheersFor` in `script.js`), so that it doesn't give
+the result away, then gets up for a boundary, a wicket or a review's out, more for a six than a four, and sits down
+again. For a milestone or a win it stays up. The setting doesn't say which side is at home, so everyone cheers alike.
+
 ### Season moments
 
 A career has moments that aren't balls: the title, promotion, a cup won. They reuse the stage with a short fixed
