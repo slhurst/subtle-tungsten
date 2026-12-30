@@ -167,7 +167,7 @@ browser:
 | `category=women` | A women's match: the players drawn as women, the ball a little smaller, and bowled at women's speeds inside the women's rope |
 | `w=3.5` | Shows the one frame that many seconds into watching the moment, as an image |
 | `t=2600` | Shows the frame at that time in the script, in milliseconds, as an image |
-| `camera=SIDE_ON` | Films everything with one camera: `BEHIND_ARM`, `SIDE_ON`, `STUMP`, `FOLLOW_BALL`, `WIDE`, `CELEBRATION` or, for an LBW review, `TRACKING` |
+| `camera=SIDE_ON` | Films everything with one camera: `BEHIND_ARM`, `SIDE_ON`, `STUMP`, `FOLLOW_BALL`, `WIDE`, `CATCH`, `CELEBRATION` or, for an LBW review, `TRACKING` |
 | `from=3,1.1,8.2&at=0,0.8,8.9&fov=30` | Films everything from a camera placed anywhere, in metres |
 | `stroke=PULL` | Has the striker play that stroke, whatever the ball |
 | `reach=1.7` | Has a catch taken that far from the catcher, which makes it a dive |

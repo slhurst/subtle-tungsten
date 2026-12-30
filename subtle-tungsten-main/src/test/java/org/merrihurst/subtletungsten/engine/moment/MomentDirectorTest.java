@@ -304,7 +304,7 @@ class MomentDirectorTest {
     void catchInTheFieldIsInTheFieldersHands() {
         MomentScript script = script(caughtAt(Position.COVER), QUICK);
         assertCaughtBy(script, "COVER");
-        assertEquals(List.of(CameraKind.BEHIND_ARM, CameraKind.WIDE, CameraKind.FOLLOW_BALL),
+        assertEquals(List.of(CameraKind.BEHIND_ARM, CameraKind.WIDE, CameraKind.CATCH),
                 script.shots().stream().map(CameraShot::kind).toList());
     }
 
@@ -913,8 +913,15 @@ class MomentDirectorTest {
             assertFalse(has(script, CueKind.CELEBRATE));
             assertTrue(script.shots().getLast().replay());
         }
-        assertEquals(List.of(CameraKind.BEHIND_ARM, CameraKind.WIDE, CameraKind.FOLLOW_BALL),
+        assertEquals(List.of(CameraKind.BEHIND_ARM, CameraKind.WIDE, CameraKind.CATCH),
                 cameras(script(droppedAt(Position.COVER), QUICK)));
+        // One in the field pops out in front of the catcher, where the camera on the striker's side sees it fall
+        MomentScript cover = script(droppedAt(Position.COVER), QUICK);
+        Keyframe bat = ballAt(cover, CueKind.BAT);
+        Keyframe hands = ballAt(cover, CueKind.DROP);
+        Keyframe down = last(cover, "ball");
+        assertTrue(Math.hypot(down.x() - bat.x(), down.z() - bat.z())
+                < Math.hypot(hands.x() - bat.x(), hands.z() - bat.z()) - 1);
     }
 
     @Test
@@ -1275,7 +1282,7 @@ class MomentDirectorTest {
         assertEquals("COVER", caught.get("actor").asString());
         JsonNode replay = json.get("shots").get(2);
         assertEquals(List.of("kind", "fromMs", "toMs", "rate", "replay"), List.copyOf(replay.propertyNames()));
-        assertEquals("FOLLOW_BALL", replay.get("kind").asString());
+        assertEquals("CATCH", replay.get("kind").asString());
         assertEquals(0.3, replay.get("rate").asDouble());
         assertTrue(replay.get("replay").asBoolean());
         assertNull(script.cues().get(2).actor());

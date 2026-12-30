@@ -120,7 +120,7 @@ final class Cameras {
         } else {
             shots.add(live(CameraKind.BEHIND_ARM, start, cut));
             shots.add(live(CameraKind.WIDE, cut, end));
-            shots.add(replay(CameraKind.FOLLOW_BALL, Math.max(cut, event - 500), event + 250));
+            shots.add(replay(CameraKind.CATCH, Math.max(cut, event - 500), event + 250));
         }
     }
 
