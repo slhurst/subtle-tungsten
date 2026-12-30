@@ -55,9 +55,10 @@ record BowlingAction(Pace pace, double bodyX, double handX, double heightM, doub
         double arm = Math.toRadians(look.armDeg());
         double out = ARM_M + ARM_LENGTH_M * Math.sin(arm);
         double handX = bodyX + (rightArm ? -out : out);
-        // As high as the stage's figure reaches with the arm upright, and a woman's figure is a little shorter
+        // As high as the stage's figure reaches with the arm upright, which is by how tall this bowler is drawn, and a
+        // woman's figure is a little shorter
         double reach = (HIGHEST_RELEASE_M - ARM_LENGTH_M * (1 - Math.cos(arm)))
-                * (category == Category.WOMEN ? WOMANS_SIZE : 1);
+                * (category == Category.WOMEN ? WOMANS_SIZE : 1) * Looks.of(bowler).height();
         Pace pace = pace(bowling);
         return switch (pace) {
             case FAST -> new BowlingAction(pace, bodyX, handX, reach, 16, 2_600, 4.5, look);
@@ -90,23 +91,11 @@ record BowlingAction(Pace pace, double bodyX, double handX, double heightM, doub
         };
         double[] made = new double[ranges.length];
         for (int i = 0; i < ranges.length; i++) {
-            double share = share(bowler, i);
+            double share = NameShare.of(bowler, i);
             made[i] = ranges[i][0] + (ranges[i][1] - ranges[i][0]) * (i == 0 ? share * share : share);
         }
         return new BowlerAction(style, round(made[0]), round(made[1]), round(made[2]), round(made[3]),
                 round(made[4]), round(made[5]));
-    }
-
-    /**
-     * @return a share between 0 and 1 that follows from the name, a different one for each part of the action, as
-     * a hash mixed as SplitMix64 mixes its numbers
-     */
-    private static double share(String name, int part) {
-        long mixed = name.hashCode() * 0x9E3779B97F4A7C15L + (part + 1) * 0xBF58476D1CE4E5B9L;
-        mixed = (mixed ^ (mixed >>> 30)) * 0xBF58476D1CE4E5B9L;
-        mixed = (mixed ^ (mixed >>> 27)) * 0x94D049BB133111EBL;
-        mixed ^= mixed >>> 31;
-        return (mixed >>> 11) * 0x1.0p-53;
     }
 
     private static double round(double value) {

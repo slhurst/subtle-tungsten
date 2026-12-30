@@ -137,6 +137,11 @@ export function buildFigure(scene, kit) {
     head.position.y = BODY.head;
     body.add(head);
     head.add(new THREE.Mesh(new THREE.SphereGeometry(.105, 12, 10), kit.skin));
+    // Hair over the top and back of the head, which shows below a cap and once a helmet is off
+    const crop = new THREE.Mesh(new THREE.SphereGeometry(.112, 12, 8, 0, Math.PI * 2, 0, Math.PI * .5), kit.hair);
+    crop.rotation.x = -.5;
+    crop.position.y = .004;
+    head.add(crop);
     // A woman's hair, tied back in a ponytail that shows below the cap or helmet, which only a women's match shows
     const hair = new THREE.Group();
     const tie = new THREE.Mesh(new THREE.SphereGeometry(.042, 8, 6), kit.hair);
@@ -230,13 +235,30 @@ export function buildFigure(scene, kit) {
     }
     figure.shadow = shadow(.4);
     root.add(figure.shadow);
+    // What of it is skin and hair, which change with who it is
+    figure.skin = [];
+    figure.hairs = [];
+    root.traverse(function (part) {
+        if (part.material === kit.skin) {
+            figure.skin.push(part);
+        } else if (part.material === kit.hair) {
+            figure.hairs.push(part);
+        }
+    });
     scene.add(root);
     return figure;
 }
 
-// Makes a player's figure a woman's or a man's, for the match the script is of
-export function castAs(figure, woman) {
-    figure.size = woman ? WOMAN.size : 1;
+// Makes a figure whoever the script has it as: a woman or a man, as tall as they are, and with their skin and hair,
+// whose materials paint gives for a colour. A script may not say how they look, and then they're plain
+export function castAs(figure, woman, look, paint) {
+    figure.size = (woman ? WOMAN.size : 1) * (look && look.height || 1);
+    [[figure.skin, "skin"], [figure.hairs, "hair"]].forEach(function (some) {
+        const material = paint(some[1], look && look[some[1]]);
+        some[0].forEach(function (part) {
+            part.material = material;
+        });
+    });
     figure.shoulders = BODY.halfShoulders * (woman ? WOMAN.shoulders : 1);
     figure.chest.scale.x = woman ? WOMAN.shoulders : 1;
     figure.hair.visible = woman;
@@ -333,4 +355,13 @@ export function fromFigure(figure, place) {
         x: figure.root.position.x + x * cos + place[2] * size * sin, y: figure.root.position.y + place[1] * size,
         z: figure.root.position.z - x * sin + place[2] * size * cos
     };
+}
+
+// Where a ball held in a figure's bowling and catching hand is: in the fingers, at the end of the forearm, as the hand
+// is as big as the ball and would hide it
+const IN_FINGERS = .05;
+export function ballInHand(figure) {
+    // The arm hangs straight from the figure's root, so its two parts' turns are all there is between them
+    forearm.copy(DOWN).applyQuaternion(figure.armR.lower.quaternion).applyQuaternion(figure.armR.upper.quaternion);
+    return fromFigure(figure, add3(figure.handR, [forearm.x, forearm.y, forearm.z], IN_FINGERS));
 }

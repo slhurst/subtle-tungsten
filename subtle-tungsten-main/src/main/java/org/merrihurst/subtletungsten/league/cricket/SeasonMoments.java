@@ -2,10 +2,12 @@ package org.merrihurst.subtletungsten.league.cricket;
 
 import org.merrihurst.career.Career;
 import org.merrihurst.career.Clubs;
+import org.merrihurst.career.Desk;
 import org.merrihurst.career.board.UserSeason;
 import org.merrihurst.career.model.Club;
 import org.merrihurst.career.model.Division;
 import org.merrihurst.career.model.Ground;
+import org.merrihurst.career.squad.Selection;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Crowd;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Kit;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Light;
@@ -18,8 +20,12 @@ import org.merrihurst.subtletungsten.league.cricket.CareerOccasions;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.TreeMap;
+import java.util.stream.Stream;
 
 /**
  * A career's moments that aren't balls ({@code docs/3d-moments.md}, "Season moments"): the title, the cup and
@@ -93,6 +99,23 @@ public final class SeasonMoments {
         MomentGround lit = dressed.under(seed % 3 == 0 ? Sky.CLOUDY : Sky.CLEAR, evening ? Light.EVENING : Light.DAY);
         return SeasonDirector.script(new SeasonScene(moment.kind(), seed, lit,
                 new Kit(club.colour(), club.colour(), club.trim(),
-                        CareerOccasions.shirtSponsor(career, moment.clubId(), false))));
+                        CareerOccasions.shirtSponsor(career, moment.clubId(), false)), side(career)));
+    }
+
+    /**
+     * @return the names of the side the user last picked in one of the formats, its captain first. Nothing says which
+     * format's was the latest, so it's the first by name, only so that it's always the same one. There's none if the
+     * user has never picked a side at the club, and whoever has since given up the game is left out
+     */
+    private static List<String> side(Career career) {
+        Desk desk = career.squads().desk();
+        Selection last = new TreeMap<>(desk.lastSides()).values().stream().findFirst().orElse(null);
+        if (last == null) {
+            return List.of();
+        }
+        Integer captain = desk.clubCaptain() != null ? desk.clubCaptain() : last.captainId();
+        Map<Integer, String> names = career.market().names();
+        return Stream.concat(Stream.ofNullable(captain), last.xi().stream()).distinct().map(names::get)
+                .filter(Objects::nonNull).limit(SeasonDirector.SQUAD).toList();
     }
 }

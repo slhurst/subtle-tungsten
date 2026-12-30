@@ -4,9 +4,11 @@ import org.merrihurst.career.Clubs;
 import org.merrihurst.career.Worlds;
 import org.merrihurst.career.SeasonEnds;
 import org.merrihurst.career.Career;
+import org.merrihurst.career.Desk;
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.CueKind;
+import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Look;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Floodlights;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Light;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.MomentStand;
@@ -19,11 +21,14 @@ import org.merrihurst.career.SeasonEnds.Did;
 import org.merrihurst.subtletungsten.league.cricket.CountyPyramid;
 import org.merrihurst.subtletungsten.model.ground.CricketGround;
 import org.merrihurst.career.model.Club;
+import org.merrihurst.career.model.Contract;
+import org.merrihurst.career.squad.Selection;
 import org.merrihurst.career.model.Division;
 import org.merrihurst.career.model.Ground;
 import org.merrihurst.career.model.Stand;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -178,6 +183,30 @@ class SeasonMomentsTest {
         assertEquals(headquarters.stands().size(), script.ground().stands().size());
         assertTrue(script.ground().stands().stream().allMatch(stand -> stand.fill() == 0.6));
         assertTrue(script.cues().stream().anyMatch(cue -> cue.kind() == CueKind.TROPHY && "CUP".equals(cue.detail())));
+    }
+
+    @Test
+    void theSideIsTheOneTheUserLastPickedWithItsCaptainInFront() {
+        Career winners = having(Did.CUP);
+        List<Integer> xi = winners.market().contracts().stream().filter(contract -> contract.clubId() == club)
+                .map(Contract::playerId).limit(11).toList();
+
+        List<Look> asPicked = looks(winners, new Selection(xi, xi, xi.getFirst(), null));
+        List<Look> captained = looks(winners, new Selection(xi, xi, xi.getFirst(), xi.get(3)));
+
+        assertEquals(11, asPicked.size());
+        assertEquals(asPicked.get(3), captained.getFirst());
+        assertEquals(asPicked.subList(0, 3), captained.subList(1, 4));
+        assertEquals(asPicked.subList(4, 11), captained.subList(4, 11));
+    }
+
+    private static List<Look> looks(Career career, Selection picked) {
+        Desk desk = career.squads().desk();
+        Career having = career.withSquads(career.squads().withDesk(new Desk(desk.picks(), desk.approaches(),
+                desk.filters(), desk.haggles(), null, Map.of("T20", picked), desk.startFrom())));
+        MomentScript script = SeasonMoments.script(having, new Clubs(Worlds.CLUBS, having),
+                SeasonMoments.current(having).getFirst());
+        return List.copyOf(script.cast().looks().values());
     }
 
     @Test
