@@ -82,27 +82,67 @@ function createSound() {
         hiss(at, 1500, 1.2, peak * .6, length * .4, length);
     }
 
+    // The ball or a hand breaking the wicket
+    function clatter(at) {
+        [0, .06, .13].forEach(function (delay, i) {
+            hiss(at + delay, 2600 - i * 500, 6, .9, .002, .08);
+            tone(at + delay, 520 - i * 90, 300 - i * 60, .3, .1);
+        });
+    }
+
+    // What the crowd makes of a four, a six and a wicket
+    function cheer(at) {
+        crowd(at, .35, 1.2);
+    }
+
+    function roar(at) {
+        crowd(at, .55, 1.9);
+        tone(at + .15, 500, 900, .08, .5);
+    }
+
+    function groan(at) {
+        crowd(at, .4, 1.4);
+        tone(at + .05, 330, 150, .12, .8);
+    }
+
+    // Each sound of its own, and for a ball that isn't watched in 3D, where they come one at a time, those of a
+    // boundary and a wicket together
     var SOUNDS = {
+        stumps: clatter,
+        cheer: cheer,
+        roar: roar,
+        groan: groan,
+        // The fielders all asking at once, up and then down
+        appeal: function (at) {
+            [0, .03, .07].forEach(function (delay, i) {
+                tone(at + delay, 250 + i * 45, 430 + i * 60, .16, .3);
+                tone(at + delay + .28, 430 + i * 60, 300 + i * 40, .16, .4);
+            });
+            hiss(at, 1100, 2, .3, .08, .7);
+        },
+        // Hands clapping out of time with one another, dying away
+        applause: function (at) {
+            for (var i = 0; i < 70; i++) {
+                var when = i * .03 + Math.random() * .03;
+                hiss(at + when, 1100 + Math.random() * 900, 1.5, .28 * (1 - when / 2.4), .002, .05);
+            }
+            crowd(at, .2, 2);
+        },
         bat: function (at) {
             knock(at, .5);
         },
         four: function (at) {
             knock(at, .9);
-            crowd(at + .1, .35, 1.2);
+            cheer(at + .1);
         },
         six: function (at) {
             knock(at, 1);
-            crowd(at + .1, .55, 1.9);
-            tone(at + .25, 500, 900, .08, .5);
+            roar(at + .1);
         },
         // The stumps clattering, then a groan
         wicket: function (at) {
-            [0, .06, .13].forEach(function (delay, i) {
-                hiss(at + delay, 2600 - i * 500, 6, .9, .002, .08);
-                tone(at + delay, 520 - i * 90, 300 - i * 60, .3, .1);
-            });
-            crowd(at + .15, .4, 1.4);
-            tone(at + .2, 330, 150, .12, .8);
+            clatter(at);
+            groan(at + .15);
         }
     };
 
@@ -128,7 +168,7 @@ function createSound() {
 
         wake: wake,
 
-        // name: "bat", "four", "six" or "wicket". Nothing is saved up while the browser won't play
+        // name: one of SOUNDS. Nothing is saved up while the browser won't play
         play: function (name) {
             if (on && context && context.state === "running") {
                 SOUNDS[name](context.currentTime + .01);

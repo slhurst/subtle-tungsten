@@ -120,8 +120,8 @@ ball calculator profiles.
   goes belongs in the script. The browser tests (`e2e/`) check that each kind of scene draws without errors, and in
   CI that it draws as before. Whether that looks right is checked by eye on the development page, `/dev/moments`
   (`DevMomentsController`, `dev/moments.js`, only under the `dev` profile; the README has its
-  parameters). Its simpler kinds are written out in `dev/moments.js`; the rest are the director's own scripts of
-  made-up balls (`DevMomentBalls`), so a new kind of scene is added there.
+  parameters). Its scripts are the director's own, of made-up balls (`DevMomentBalls`), so a new kind of scene
+  is added there.
 - The commentary (`match.Commentator`) is rebuilt from the scorecard on each request and draws nothing at random.
   What a ball recalls of earlier ones is `CommentaryMemory`'s, told every ball of every innings in order, so a new
   callback is added there and must look only backwards. `docs/commentary.md` has the design.
@@ -267,7 +267,7 @@ ball calculator profiles.
 - **One test:** `./mvnw -pl subtle-tungsten-main -am test -Dtest=X -Dsurefire.failIfNoSpecifiedTests=false`.
 - **JavaScript tests:** `node --test 'subtle-tungsten-main/src/test/js/*.test.js'` tests `replay.js`,
   `commentary.js`, `insight.js`, `winChance.js`, `playOvers.js`, `shortcuts.js`, `careerShortcuts.js`,
-  `fieldEditor.js` and `teamSheet.js` with no packages; CI runs it apart from Maven. `docs/js-tests.md` has how.
+  `fieldEditor.js`, `teamSheet.js` and `moments3d/cameras.js` with no packages; CI runs it apart from Maven. `docs/js-tests.md` has how.
 - **Coverage gates:** JaCoCo fails `verify` below 90% lines or 85% branches per module. `career-core`'s is checked by
   `subtle-tungsten-main` with both modules' tests, so building the main module alone needs `-am`. Use `clean verify` for accurate
   numbers, because JaCoCo adds to the data from earlier runs. The root `pom.xml` lists what's excluded.

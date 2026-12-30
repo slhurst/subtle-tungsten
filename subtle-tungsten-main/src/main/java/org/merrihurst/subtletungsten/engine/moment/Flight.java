@@ -93,6 +93,9 @@ record Flight(BallPath path, Timeline timeline, Stroke stroke, double correction
 
     static final double MPH_TO_METRES_A_SECOND = 0.44704;
 
+    /** How much further a ball put down in the field comes back out than an edge put down carries on. */
+    private static final double POPS_OUT = 1.8;
+
     /** How much of its speed a ball keeps off the pitch. */
     static final double KEPT_OFF_PITCH = 0.85;
 
@@ -244,12 +247,14 @@ record Flight(BallPath path, Timeline timeline, Stroke stroke, double correction
                 Vec hands = dropped.hands();
                 eventMs = arriveMs + carryMs(met, hands, dropped.edge(), dropped.catcher(), speed, action, cast);
                 legs.add(Leg.flight(arriveMs, eventMs, met, hands));
-                // Out of the hands and on to the grass, a little further the way it was going
+                // Out of the hands and on to the grass: an edge a little further the way it was going, and one to the
+                // field back out in front of the catcher, who would otherwise hide it from the camera
                 double carry = Math.max(0.1, met.groundDistanceTo(hands));
-                Vec down = met.towards(hands, 1 + 0.5 / carry).atHeight(Vec.BALL_RADIUS);
+                double way = dropped.edge() ? 1 : -POPS_OUT;
+                Vec down = met.towards(hands, 1 + way * 0.5 / carry).atHeight(Vec.BALL_RADIUS);
                 legs.add(Leg.flight(eventMs, eventMs + 450, hands, down));
                 legs.add(Leg.roll(eventMs + 450, eventMs + 1_100, down,
-                        met.towards(hands, 1 + 1.3 / carry).atHeight(Vec.BALL_RADIUS)));
+                        met.towards(hands, 1 + way * 1.3 / carry).atHeight(Vec.BALL_RADIUS)));
                 ends = down.atHeight(0);
                 tailMs = 1_500;
             }

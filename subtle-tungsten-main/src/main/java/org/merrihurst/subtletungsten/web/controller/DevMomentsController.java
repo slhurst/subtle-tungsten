@@ -58,7 +58,7 @@ public class DevMomentsController {
     }
 
     /**
-     * The director's own script of a made-up ball, for the kinds the page doesn't write out by hand.
+     * The director's own script of a made-up ball.
      *
      * @param kind   one of {@link DevMomentBalls}' kinds, e.g. {@code runOut}
      * @param hand   {@code left} for a left-handed striker
