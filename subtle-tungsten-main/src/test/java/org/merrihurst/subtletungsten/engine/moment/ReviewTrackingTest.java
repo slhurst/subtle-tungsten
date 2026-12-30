@@ -293,7 +293,7 @@ class ReviewTrackingTest {
         // that contradicts where the ball pitched
         MomentScript out = script(lbw(false, true, 80, outsideLeg), QUICK);
         assertNull(out.tracking());
-        assertEquals(List.of(CameraKind.BEHIND_ARM, CameraKind.SIDE_ON, CameraKind.BEHIND_ARM),
+        assertEquals(kinds(false, CameraKind.SIDE_ON),
                 out.shots().stream().map(CameraShot::kind).toList());
         assertEquals("OUT", cue(out, CueKind.VERDICT).detail());
 
@@ -348,6 +348,15 @@ class ReviewTrackingTest {
         assertTrue(has(script, CueKind.REVIEW));
     }
 
+    /**
+     * @return a review's cameras: an umpire who gives it out at first is cut to as they do
+     */
+    private static List<CameraKind> kinds(boolean givenOut, CameraKind again) {
+        return givenOut ? List.of(CameraKind.BEHIND_ARM, CameraKind.UMPIRE, CameraKind.BEHIND_ARM, again,
+                CameraKind.UMPIRE, CameraKind.CELEBRATION)
+                : List.of(CameraKind.BEHIND_ARM, again, CameraKind.UMPIRE, CameraKind.CELEBRATION);
+    }
+
     @Test
     void reviewIsPlayedAsTheAppealTheReviewTheReplayAndTheVerdict() {
         for (boolean givenOut : List.of(true, false)) {
@@ -372,20 +381,27 @@ class ReviewTrackingTest {
                     assertTrue(script.cues().getLast().t() < script.durationMs());
 
                     List<CameraShot> shots = script.shots();
-                    assertEquals(List.of(CameraKind.BEHIND_ARM, CameraKind.TRACKING, CameraKind.BEHIND_ARM),
-                            shots.stream().map(CameraShot::kind).toList());
-                    assertEquals(List.of(false, true, false), shots.stream().map(CameraShot::replay).toList());
-                    // Live until the review is asked for, and back for the verdict
-                    assertTrue(shots.get(0).toMs() > cue(script, CueKind.REVIEW).t());
-                    assertEquals(shots.get(0).toMs(), shots.get(2).fromMs());
-                    assertTrue(shots.get(2).fromMs() < cue(script, CueKind.VERDICT).t());
-                    assertEquals(script.durationMs(), shots.get(2).toMs());
+                    assertEquals(kinds(givenOut, CameraKind.TRACKING), shots.stream().map(CameraShot::kind).toList());
+                    int replay = shots.size() - 3;
+                    for (int i = 0; i < shots.size(); i++) {
+                        assertEquals(i == replay, shots.get(i).replay());
+                    }
+                    // Live until the review is asked for, then back to the umpire for the verdict and on to whoever
+                    // it pleased
+                    CameraShot before = shots.get(replay - 1);
+                    CameraShot umpire = shots.get(replay + 1);
+                    assertTrue(before.toMs() > cue(script, CueKind.REVIEW).t());
+                    assertEquals(before.toMs(), umpire.fromMs());
+                    assertTrue(umpire.fromMs() < cue(script, CueKind.VERDICT).t());
+                    assertTrue(umpire.toMs() > cue(script, CueKind.VERDICT).t());
+                    assertEquals(umpire.toMs(), shots.getLast().fromMs());
+                    assertEquals(script.durationMs(), shots.getLast().toMs());
                     // The tracking is watched from before the ball pitches until after it gets to the stumps
                     Tracking tracking = script.tracking();
-                    assertTrue(shots.get(1).fromMs() < tracking.pitchedAt().t());
-                    assertTrue(shots.get(1).fromMs() >= cue(script, CueKind.RELEASE).t());
-                    assertTrue(shots.get(1).toMs() >= tracking.projected().getLast().t() + 400);
-                    assertTrue(shots.get(1).toMs() <= script.durationMs());
+                    assertTrue(shots.get(replay).fromMs() < tracking.pitchedAt().t());
+                    assertTrue(shots.get(replay).fromMs() >= cue(script, CueKind.RELEASE).t());
+                    assertTrue(shots.get(replay).toMs() >= tracking.projected().getLast().t() + 400);
+                    assertTrue(shots.get(replay).toMs() <= script.durationMs());
                     assertEquals(BallTracking.PROJECTED_MS,
                             atStumps(tracking).t() - tracking.impactAt().t());
                     int watched = Cameras.watchedMs(shots);
@@ -402,9 +418,10 @@ class ReviewTrackingTest {
                 MomentScript script = script(reviewed(WicketType.CAUGHT, givenOut, out, 50, RIGHT_HANDER,
                         MomentDirectorTest.CHANNEL), QUICK);
                 assertNull(script.tracking());
-                assertEquals(List.of(CameraKind.BEHIND_ARM, CameraKind.SIDE_ON, CameraKind.BEHIND_ARM),
+                assertEquals(kinds(givenOut, CameraKind.SIDE_ON),
                         script.shots().stream().map(CameraShot::kind).toList());
-                assertEquals(0.3, script.shots().get(1).rate());
+                CameraShot again = script.shots().stream().filter(CameraShot::replay).findFirst().orElseThrow();
+                assertEquals(0.3, again.rate());
                 // An edge is caught, and a ball that missed the bat is only taken
                 assertEquals(out, has(script, CueKind.CATCH));
                 assertEquals(givenOut, has(script, CueKind.FINGER));
@@ -413,8 +430,8 @@ class ReviewTrackingTest {
                 assertEquals(1, script.cues().stream().filter(c -> c.kind() == CueKind.CELEBRATE).count());
                 assertTrue(cue(script, CueKind.CELEBRATE).t() > cue(script, CueKind.VERDICT).t());
                 // The replay goes past the bat
-                assertTrue(script.shots().get(1).fromMs() < cue(script, CueKind.BAT).t());
-                assertTrue(script.shots().get(1).toMs() > cue(script, CueKind.BAT).t());
+                assertTrue(again.fromMs() < cue(script, CueKind.BAT).t());
+                assertTrue(again.toMs() > cue(script, CueKind.BAT).t());
             }
         }
     }
@@ -427,7 +444,7 @@ class ReviewTrackingTest {
         assertNull(script.tracking());
         assertFalse(has(script, CueKind.REVIEW));
         assertFalse(has(script, CueKind.VERDICT));
-        assertEquals(List.of(CameraKind.BEHIND_ARM, CameraKind.SIDE_ON),
+        assertEquals(List.of(CameraKind.BEHIND_ARM, CameraKind.UMPIRE, CameraKind.SIDE_ON),
                 script.shots().stream().map(CameraShot::kind).toList());
     }
 

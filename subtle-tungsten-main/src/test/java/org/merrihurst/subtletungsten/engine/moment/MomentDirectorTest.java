@@ -223,8 +223,34 @@ class MomentDirectorTest {
         assertEquals("MISS", cue(script, CueKind.BAT).detail());
         assertTrue(cue(script, CueKind.APPEAL).t() > cue(script, CueKind.BAT).t());
         assertEquals("umpire", cue(script, CueKind.FINGER).actor());
-        assertEquals(List.of(CameraKind.BEHIND_ARM, CameraKind.SIDE_ON),
+        assertEquals(List.of(CameraKind.BEHIND_ARM, CameraKind.UMPIRE, CameraKind.SIDE_ON),
                 script.shots().stream().map(CameraShot::kind).toList());
+    }
+
+    @Test
+    void umpireIsCutToAsTheyGiveADecision() {
+        List<MomentScript> given = List.of(script(result(0, WicketType.LBW, null, CHANNEL, Shot.NOWHERE), QUICK),
+                script(stumped(), SPINNER), script(runOut(0, false, null), QUICK), script(runOut(2, true, null), QUICK),
+                celebrated(runOut(1, false, null), Moment.Celebration.FIELDING_WIN));
+        for (MomentScript script : given) {
+            int finger = cue(script, CueKind.FINGER).t();
+            List<CameraShot> live = script.shots().stream().filter(shot -> !shot.replay()).toList();
+            CameraShot umpire = live.stream().filter(shot -> shot.kind() == CameraKind.UMPIRE).findFirst().orElseThrow();
+            // Just before the finger, so that it goes up on them, and long enough after to see it
+            assertTrue(umpire.fromMs() < finger && umpire.fromMs() >= finger - 500);
+            assertTrue(umpire.toMs() >= finger + 400);
+            // The rest of the live picture is as it was, but for the cut
+            int i = live.indexOf(umpire);
+            assertEquals(live.get(i - 1).toMs(), umpire.fromMs());
+            if (i + 1 < live.size()) {
+                assertEquals(umpire.toMs(), live.get(i + 1).fromMs());
+                assertTrue(live.get(i + 1).toMs() - live.get(i + 1).fromMs() >= 500, "not a flicker");
+            }
+        }
+        // Nobody asks about these
+        for (BallResult plain : List.of(bowled(CHANNEL), hitWicket(), missedStumping(), six(), caughtAt(Position.COVER))) {
+            assertTrue(script(plain, QUICK).shots().stream().noneMatch(shot -> shot.kind() == CameraKind.UMPIRE));
+        }
     }
 
     @Test
@@ -862,7 +888,8 @@ class MomentDirectorTest {
             assertTrue(cue(script, CueKind.APPEAL).t() > stumps.t());
             assertEquals("squareLegUmpire", cue(script, CueKind.FINGER).actor());
             assertTrue(cue(script, CueKind.CELEBRATE).t() > cue(script, CueKind.FINGER).t());
-            assertEquals(List.of(CameraKind.BEHIND_ARM, CameraKind.SIDE_ON), cameras(script));
+            assertEquals(List.of(CameraKind.BEHIND_ARM, CameraKind.UMPIRE, CameraKind.BEHIND_ARM,
+                CameraKind.SIDE_ON), cameras(script));
         }
     }
 
@@ -973,7 +1000,7 @@ class MomentDirectorTest {
                         assertEquals(end * STUMPS_Z, last(script, stumps.actor()).z(), 0.7);
                         assertEquals(stumps.t(), last(script, "ball").t(), "it stays in the hand");
                     }
-                    assertEquals(List.of(CameraKind.BEHIND_ARM, CameraKind.WIDE, CameraKind.SIDE_ON),
+                    assertEquals(List.of(CameraKind.BEHIND_ARM, CameraKind.WIDE, CameraKind.UMPIRE, CameraKind.SIDE_ON),
                             cameras(script).stream().distinct().toList());
                     assertBattersRunAsBattersCan(script);
                     // Whatever is cut out of the running, the throw and the wicket are seen as they happen

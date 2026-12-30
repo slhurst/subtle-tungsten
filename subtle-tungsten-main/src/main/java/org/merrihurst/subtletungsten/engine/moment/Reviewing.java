@@ -90,8 +90,9 @@ record Reviewing(Appeal appeal, BallTracking tracked) {
         List<Cue> cues = new ArrayList<>(live.stream().filter(cue -> cue.kind() != CueKind.APPEAL
                 && cue.kind() != CueKind.FINGER && cue.kind() != CueKind.CELEBRATE).toList());
         cues.add(new Cue(event + APPEAL_AFTER_MS, CueKind.APPEAL, null, null));
+        int finger = appeal.givenOut() ? event + DECISION_AFTER_MS : -1;
         if (appeal.givenOut()) {
-            cues.add(new Cue(event + DECISION_AFTER_MS, CueKind.FINGER, Cast.UMPIRE, null));
+            cues.add(new Cue(finger, CueKind.FINGER, Cast.UMPIRE, null));
         }
         // The batter asks for their own; the fielding captain isn't known, so the bowler asks for theirs
         cues.add(new Cue(event + REVIEW_AFTER_MS, CueKind.REVIEW,
@@ -101,12 +102,12 @@ record Reviewing(Appeal appeal, BallTracking tracked) {
         cues.add(new Cue(verdictMs + CELEBRATE_AFTER_MS, CueKind.CELEBRATE, null, null));
 
         if (tracked == null) {
-            return new Staged(cues, Cameras.review(timeline, liveEnd, end), end, null);
+            return new Staged(cues, Cameras.review(timeline, finger, liveEnd, verdictMs, end), end, null);
         }
         int from = Math.max(timeline.releaseMs(),
                 (timeline.pitched() ? timeline.pitchMs() : timeline.batMs()) - TRACKING_FROM_MS);
         int until = tracked.projectedUntilMs(timeline.batMs()) + TRACKING_HELD_MS;
-        return new Staged(cues, Cameras.tracked(timeline, liveEnd, end, from, until), end,
+        return new Staged(cues, Cameras.tracked(timeline, finger, liveEnd, verdictMs, end, from, until), end,
                 tracked.tracking(timeline, appeal));
     }
 }

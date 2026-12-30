@@ -37,6 +37,19 @@ final class Cameras {
     /** How far into a celebration the live camera stays before the replay, or the cut to the celebration itself. */
     private static final int INTO_PARTY_MS = 500;
 
+    /**
+     * How long before an umpire's finger the picture cuts to them, which keeps the answer back a moment as television
+     * does, and how long it stays, to see it go up.
+     */
+    private static final int BEFORE_FINGER_MS = 300;
+    private static final int FINGER_SEEN_MS = 550;
+
+    /** How long a review's verdict is watched before the picture goes to those it pleased. */
+    private static final int VERDICT_SEEN_MS = 900;
+
+    /** A shot isn't cut into so as to leave less of it than this, which would only be a flicker. */
+    private static final int SHORTEST_SHOT_MS = 500;
+
     private static final double SLOW_MOTION = 0.3;
 
     private Cameras() {
@@ -97,6 +110,10 @@ final class Cameras {
             // The review films the rest
             case Scene.Pad _ -> shots.add(live(CameraKind.BEHIND_ARM, start, end));
         }
+        int finger = Cues.fingerMs(scene, timeline);
+        if (finger >= 0) {
+            decided(shots, finger);
+        }
         party.ifPresent(p -> shots.add(live(CameraKind.CELEBRATION, end, p.endMs())));
         return List.copyOf(shots);
     }
@@ -110,6 +127,35 @@ final class Cameras {
             case RAMP, REVERSE_SWEEP, SWITCH_HIT -> true;
             case FORWARD, BACK, DRIVE, CUT, PULL, SWEEP, LOFT, LEAVE, MISS -> false;
         };
+    }
+
+    /**
+     * Cuts from the live shot an umpire gives a decision in to the umpire, and back once it's given. That takes no
+     * longer to watch, as it's the same time seen from somewhere else.
+     */
+    private static void decided(List<CameraShot> shots, int fingerMs) {
+        for (int i = 0; i < shots.size(); i++) {
+            CameraShot shot = shots.get(i);
+            if (shot.replay() || shot.fromMs() >= fingerMs || shot.toMs() <= fingerMs) {
+                continue;
+            }
+            // A shot that has only just started is the umpire's from the start
+            int from = fingerMs - BEFORE_FINGER_MS;
+            boolean led = from - shot.fromMs() >= SHORTEST_SHOT_MS;
+            int to = fingerMs + FINGER_SEEN_MS;
+            boolean goesBack = shot.toMs() - to >= SHORTEST_SHOT_MS;
+            List<CameraShot> cut = new ArrayList<>();
+            if (led) {
+                cut.add(live(shot.kind(), shot.fromMs(), from));
+            }
+            cut.add(live(CameraKind.UMPIRE, led ? from : shot.fromMs(), goesBack ? to : shot.toMs()));
+            if (goesBack) {
+                cut.add(live(shot.kind(), to, shot.toMs()));
+            }
+            shots.remove(i);
+            shots.addAll(i, cut);
+            return;
+        }
     }
 
     private static void caught(List<CameraShot> shots, boolean edge, int start, int cut, int before, int event,
@@ -141,27 +187,40 @@ final class Cameras {
 
     /**
      * A reviewed ball whose second look is from side on: live until the review is asked for, then the ball again in
-     * slow motion, then the umpire's verdict.
+     * slow motion, then the umpire's verdict and whoever it pleased.
      *
+     * @param fingerMs  when the umpire first gave it out, or -1 if they didn't
      * @param liveEndMs when the picture leaves the middle for the replay, which is where it comes back to
+     * @param verdictMs when the umpire gives the verdict
      */
-    static List<CameraShot> review(Flight.Timeline timeline, int liveEndMs, int endMs) {
+    static List<CameraShot> review(Flight.Timeline timeline, int fingerMs, int liveEndMs, int verdictMs, int endMs) {
         int before = (timeline.pitched() ? timeline.pitchMs() : timeline.batMs() - 250) - 100;
-        return review(timeline, liveEndMs, endMs, replay(CameraKind.SIDE_ON, before, timeline.eventMs() + 300));
+        return review(timeline, fingerMs, liveEndMs, verdictMs, endMs,
+                replay(CameraKind.SIDE_ON, before, timeline.eventMs() + 300));
     }
 
     /**
      * A reviewed LBW whose second look is ball-tracking, over the span given.
      */
-    static List<CameraShot> tracked(Flight.Timeline timeline, int liveEndMs, int endMs, int trackingFromMs,
-                                    int trackingToMs) {
-        return review(timeline, liveEndMs, endMs, replay(CameraKind.TRACKING, trackingFromMs, trackingToMs));
+    static List<CameraShot> tracked(Flight.Timeline timeline, int fingerMs, int liveEndMs, int verdictMs, int endMs,
+                                    int trackingFromMs, int trackingToMs) {
+        return review(timeline, fingerMs, liveEndMs, verdictMs, endMs,
+                replay(CameraKind.TRACKING, trackingFromMs, trackingToMs));
     }
 
-    private static List<CameraShot> review(Flight.Timeline timeline, int liveEndMs, int endMs, CameraShot again) {
+    private static List<CameraShot> review(Flight.Timeline timeline, int fingerMs, int liveEndMs, int verdictMs,
+                                           int endMs, CameraShot again) {
         int start = Math.max(0, timeline.releaseMs() - RUN_UP_SHOWN_MS);
-        return List.of(live(CameraKind.BEHIND_ARM, start, liveEndMs), again,
-                live(CameraKind.BEHIND_ARM, liveEndMs, endMs));
+        List<CameraShot> shots = new ArrayList<>();
+        shots.add(live(CameraKind.BEHIND_ARM, start, liveEndMs));
+        if (fingerMs >= 0) {
+            decided(shots, fingerMs);
+        }
+        shots.add(again);
+        int seen = verdictMs + VERDICT_SEEN_MS;
+        shots.add(live(CameraKind.UMPIRE, liveEndMs, seen));
+        shots.add(live(CameraKind.CELEBRATION, seen, endMs));
+        return List.copyOf(shots);
     }
 
     private static CameraShot live(CameraKind kind, int fromMs, int toMs) {
