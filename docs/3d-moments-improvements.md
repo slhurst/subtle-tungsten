@@ -30,7 +30,7 @@ catch in the deep, the umpire's finger) are shot from too far away, or from behi
 | 2.2 The bowler runs in with the ball | Done | #573 |
 | 2.3 Heads follow the ball | Done | #588 |
 | 2.4 A batter who is out walks off | To do | |
-| 2.5 Nobody holds a pose dead still | To do | |
+| 2.5 Nobody holds a pose dead still | Done | #589 |
 | 2.6 The field walks in | To do | |
 | 2.7 A stump that is hit falls | To do | |
 | 3.1 Players don't all look alike | To do | |
@@ -301,3 +301,5 @@ twice). A bat's knock before the result is what the picture shows too, so it giv
   puts it in the fingers, for a caught ball as well as the bowler's.
 - **2.3.** A batter's feet have to turn as well as their head, or a ball hit behind them is out of sight. Which way round is
   taken from where the ball ends up, so that the head doesn't swing about as the ball goes by.
+- **2.5.** The swaying moves only the hips, the lean and the head. The hands stay where the pose has them, so a ball or a
+  bat is still met where the script has it.
