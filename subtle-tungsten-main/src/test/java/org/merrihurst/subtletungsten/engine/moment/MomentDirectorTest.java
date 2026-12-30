@@ -525,7 +525,7 @@ class MomentDirectorTest {
                 script.tracks().stream().map(Track::actor).toList());
         assertEquals(BOUNDARY_M, script.ground().boundaryM());
         assertEquals(End.A, script.end());
-        assertEquals(script.cues().getLast().t(), script.durationMs() - 900);
+        assertEquals(cue(script, CueKind.CELEBRATE).t(), script.durationMs() - 900);
     }
 
     @Test
@@ -1086,6 +1086,82 @@ class MomentDirectorTest {
         assertEquals(List.of(CameraKind.BEHIND_ARM, CameraKind.STUMP, CameraKind.CELEBRATION), cameras(five));
         assertTrue(five.shots().get(1).replay());
         assertEquals(five.shots().getFirst().toMs(), five.shots().getLast().fromMs());
+    }
+
+    @Test
+    void aBatterWhoIsOutWalksOffAwayFromTheCelebration() {
+        for (BallResult wicket : List.of(bowled(CHANNEL), caughtAt(Position.COVER), hitWicket(), stumped(),
+                result(0, WicketType.LBW, null, CHANNEL, Shot.NOWHERE))) {
+            MomentScript script = celebrated(wicket, Moment.Celebration.FIELDING_WIN);
+            assertWalksOff(script, "striker");
+            // They've had time to see what happened
+            Cue told = script.cues().stream().filter(c -> List.of(CueKind.FINGER, CueKind.CATCH, CueKind.STUMPS)
+                    .contains(c.kind())).reduce((_, last) -> last).orElseThrow();
+            assertTrue(cue(script, CueKind.WALK_OFF).t() > told.t() + 500);
+        }
+        // Whichever batter is run out, and only that one
+        for (boolean nonStrikerOut : List.of(false, true)) {
+            MomentScript script = celebrated(runOut(1, nonStrikerOut, null), Moment.Celebration.FIELDING_WIN);
+            assertWalksOff(script, nonStrikerOut ? "nonStriker" : "striker");
+            assertTrue(last(script, nonStrikerOut ? "striker" : "nonStriker").t() < script.durationMs());
+        }
+        MomentScript won = celebrated(single(), Moment.Celebration.BATTING_WIN);
+        assertTrue(has(won, CueKind.CELEBRATE));
+        assertFalse(has(won, CueKind.WALK_OFF), "nobody is out");
+        assertFalse(has(script(stumped(), QUICK), CueKind.WALK_OFF), "it's over before they'd go");
+    }
+
+    /** At a walk, to the side they're already on, and further from the middle of the pitch. */
+    private static void assertWalksOff(MomentScript script, String actor) {
+        assertEquals(actor, cue(script, CueKind.WALK_OFF).actor());
+        List<Keyframe> batter = track(script, actor).keyframes();
+        Keyframe from = batter.get(batter.size() - 2);
+        Keyframe to = batter.getLast();
+        assertEquals(cue(script, CueKind.WALK_OFF).t(), from.t());
+        assertEquals(script.durationMs(), to.t());
+        double metres = Math.hypot(to.x() - from.x(), to.z() - from.z());
+        assertEquals(1.4, metres / (to.t() - from.t()) * 1_000, 0.1);
+        assertTrue(Math.abs(to.x()) > Math.abs(from.x()) && Math.signum(to.x()) == Math.signum(from.x()));
+        assertTrue(Math.abs(to.z()) > Math.abs(from.z()));
+    }
+
+    @Test
+    void nobodyRunsThroughABatterToCelebrate() {
+        for (BallResult wicket : List.of(bowled(CHANNEL), caughtAt(Position.COVER), hitWicket(),
+                result(0, WicketType.CAUGHT, KEEPER, CHANNEL, new Shot(172, 19, true, null)))) {
+            MomentScript script = celebrated(wicket, Moment.Celebration.BOWLING_MILESTONE);
+            int from = cue(script, CueKind.CELEBRATE).t();
+            for (Track track : script.tracks()) {
+                if (List.of("ball", "bowler", "striker", "nonStriker").contains(track.actor())) {
+                    continue;
+                }
+                for (int ms = from; ms <= script.durationMs(); ms += 20) {
+                    for (String batter : List.of("striker", "nonStriker")) {
+                        double apart = apart(track.keyframes(), track(script, batter).keyframes(), ms);
+                        assertTrue(apart > 0.75, track.actor() + " is " + apart + "m from " + batter + " at " + ms);
+                    }
+                }
+            }
+        }
+    }
+
+    private static double apart(List<Keyframe> one, List<Keyframe> other, int ms) {
+        double[] a = place(one, ms);
+        double[] b = place(other, ms);
+        return Math.hypot(a[0] - b[0], a[1] - b[1]);
+    }
+
+    private static double[] place(List<Keyframe> track, int ms) {
+        for (int i = 1; i < track.size(); i++) {
+            Keyframe before = track.get(i - 1);
+            Keyframe after = track.get(i);
+            if (ms < after.t()) {
+                double gone = (double) (ms - before.t()) / (after.t() - before.t());
+                return new double[]{before.x() + (after.x() - before.x()) * gone,
+                        before.z() + (after.z() - before.z()) * gone};
+            }
+        }
+        return new double[]{track.getLast().x(), track.getLast().z()};
     }
 
     @Test
