@@ -7,6 +7,7 @@ import org.merrihurst.subtletungsten.engine.FieldPlacement;
 import org.merrihurst.subtletungsten.engine.moment.Moment;
 import org.merrihurst.subtletungsten.engine.moment.MomentBall;
 import org.merrihurst.subtletungsten.engine.moment.MomentDirector;
+import org.merrihurst.subtletungsten.model.Appeal;
 import org.merrihurst.subtletungsten.model.BallResult;
 import org.merrihurst.subtletungsten.model.MissedChance;
 import org.merrihurst.subtletungsten.model.WicketType;
@@ -37,14 +38,17 @@ import java.util.function.Function;
 import java.util.stream.IntStream;
 
 /**
- * Made-up balls of the kinds whose scripts are too involved to write out by hand on the development page: run outs,
- * stumpings, chances put down, milestones and results. The real director scripts them, so what the page shows is what
- * a match would send.
+ * The made-up balls of the development page, one of each kind worth looking at. The real director scripts them, so what
+ * the page shows is what a match would send.
  */
 final class DevMomentBalls {
 
     private static final Field FIELD = Field.of(Position.FIRST_SLIP, Position.SECOND_SLIP, Position.GULLY,
             Position.POINT, Position.COVER, Position.MID_OFF, Position.MID_ON, Position.MIDWICKET, Position.LONG_LEG);
+
+    /** The fields with somebody under the ball in the deep, for the kinds that need one. */
+    private static final Map<String, Field> FIELDS = Map.of("caughtDeep", withoutLongLeg(Position.DEEP_MIDWICKET),
+            "six", withoutLongLeg(Position.LONG_ON));
 
     private static final int RATING = 60;
     private static final int BOUNDARY_M = 64;
@@ -55,14 +59,18 @@ final class DevMomentBalls {
     /**
      * Who is in a made-up ball.
      */
-    private record Setup(Player striker, Player bowler, Team side) {
+    private record Setup(Player striker, Player bowler, Team side, Field field) {
 
         Player keeper() {
             return side.wicketkeeper();
         }
 
         Player at(Position position) {
-            return FieldPlacement.of(FIELD, side, bowler).players().get(position);
+            return placement().players().get(position);
+        }
+
+        FieldPlacement placement() {
+            return FieldPlacement.of(field, side, bowler);
         }
 
         /** A good-length ball outside off stump that moves a little. */
@@ -70,6 +78,31 @@ final class DevMomentBalls {
             PitchSpot landed = PitchSpot.forBatter(bowler.bowlingAttributes().style().isSpin() ? 4 : 7, 20,
                     striker.battingAttributes().hand());
             return new Trajectory(Angle.OVER_THE_WICKET, landed, landed, 6, -3, Bounce.TRUE);
+        }
+
+        /**
+         * A ball that comes back in off the pitch.
+         *
+         * @param fromStumpsM how far short of the stumps it lands
+         * @param offsideCm how far outside the middle stump it lands, towards the off side
+         * @param inCm      how far it then moves towards the leg side
+         * @param bounce    whether it does what its length promised
+         */
+        Trajectory in(double fromStumpsM, double offsideCm, double inCm, Bounce bounce) {
+            BattingHand hand = striker.battingAttributes().hand();
+            PitchSpot landed = PitchSpot.forBatter(fromStumpsM, offsideCm, hand);
+            return new Trajectory(Angle.OVER_THE_WICKET, landed, landed, 0, hand == BattingHand.LEFT ? -inCm : inCm,
+                    bounce);
+        }
+
+        /** An appeal for LBW that was reviewed. */
+        Made lbwReview(boolean givenOut, boolean out, int doubt, Trajectory trajectory) {
+            return review(new Appeal(WicketType.LBW, null, givenOut, out, doubt, reviewed(givenOut, out)), trajectory);
+        }
+
+        Made review(Appeal appeal, Trajectory trajectory) {
+            return new Made(new BallResult(0, false, striker, null).withTrajectory(trajectory).withShot(NOWHERE)
+                    .withAppeal(appeal));
         }
 
         BallResult ball(int runs, WicketType wicket, Player fielder, Shot shot) {
@@ -110,6 +143,27 @@ final class DevMomentBalls {
 
     private static Map<String, Function<Setup, Made>> kinds() {
         Map<String, Function<Setup, Made>> kinds = new LinkedHashMap<>();
+        kinds.put("bowled", s -> new Made(s.ball(0, WicketType.BOWLED, null, NOWHERE)
+                .withTrajectory(s.in(5.5, 22, 16, Bounce.TRUE))));
+        kinds.put("lbw", s -> new Made(s.ball(0, WicketType.LBW, null, NOWHERE)
+                .withTrajectory(s.in(4.5, 15, 12, Bounce.TRUE))));
+        kinds.put("caughtSlip", s -> new Made(s.ball(0, WicketType.CAUGHT, s.at(Position.SECOND_SLIP),
+                new Shot(Position.SECOND_SLIP.angle(), 27, true, Position.SECOND_SLIP))));
+        kinds.put("caughtDeep", s -> new Made(s.ball(0, WicketType.CAUGHT, s.at(Position.DEEP_MIDWICKET),
+                new Shot(-50, 88, true, Position.DEEP_MIDWICKET))));
+        kinds.put("caughtBehind", s -> new Made(s.ball(0, WicketType.CAUGHT, s.keeper(),
+                new Shot(174, 20, true, null))));
+        kinds.put("four", s -> new Made(s.ball(4, null, null, new Shot(76, 100, false, null))));
+        kinds.put("six", s -> new Made(s.ball(6, null, null, new Shot(-18, 118, true, null))));
+        // The ball-tracking tells whatever story gives the verdict, so each ball is one that leaves it only this one
+        kinds.put("reviewOut", s -> s.lbwReview(true, true, 30, s.in(4.5, 25, 20, Bounce.TRUE)));
+        kinds.put("reviewOverturned", s -> s.lbwReview(false, true, 80, s.in(4.5, 2, 0, Bounce.TRUE)));
+        kinds.put("reviewLeg", s -> s.lbwReview(true, false, 80, s.in(4.5, -20, -15, Bounce.TRUE)));
+        kinds.put("reviewOff", s -> s.lbwReview(true, false, 80, s.in(4.5, 60, 40, Bounce.TRUE)));
+        kinds.put("reviewMissing", s -> s.lbwReview(true, false, 80, s.in(7.5, 3, 1, Bounce.STEEP)));
+        kinds.put("reviewCall", s -> s.lbwReview(false, false, 80, s.in(4.5, 5, 2, Bounce.TRUE)));
+        kinds.put("reviewCatch", s -> s.review(new Appeal(WicketType.CAUGHT, s.keeper(), false, true, 80,
+                reviewed(false, true)), s.channel()));
         kinds.put("stumped", s -> new Made(s.ball(0, WicketType.STUMPED, s.keeper(), NOWHERE)));
         kinds.put("missedStumping", s -> new Made(s.missed(WicketType.STUMPED, s.keeper(), NOWHERE)));
         kinds.put("runOut", s -> new Made(s.runOut(0, false, s.at(Position.MIDWICKET)),
@@ -138,6 +192,15 @@ final class DevMomentBalls {
         kinds.put("switchHit", s -> new Made(s.ball(6, null, null,
                 new Shot(72, 118, true, null, ShotKind.SWITCH_HIT))));
         return kinds;
+    }
+
+    private static Field withoutLongLeg(Position instead) {
+        return Field.of(Position.FIRST_SLIP, Position.SECOND_SLIP, Position.GULLY, Position.POINT, Position.COVER,
+                Position.MID_OFF, Position.MID_ON, Position.MIDWICKET, instead);
+    }
+
+    private static Appeal.Status reviewed(boolean givenOut, boolean out) {
+        return givenOut == out ? Appeal.Status.UPHELD : Appeal.Status.OVERTURNED;
     }
 
     /**
@@ -183,13 +246,14 @@ final class DevMomentBalls {
                         i == 1)).toList());
         fielders.add(bowler);
         Setup setup = new Setup(new Player("Striker", new BattingAttributes(RATING, hand),
-                new BowlingAttributes(RATING)), bowler, new Team(fielders, "Fielders", 1, fielders.getFirst()));
+                new BowlingAttributes(RATING)), bowler, new Team(fielders, "Fielders", 1, fielders.getFirst()),
+                FIELDS.getOrDefault(kind, FIELD));
         Made made = maker.apply(setup);
         Optional<MomentScript> script = Optional.empty();
         // What the engine doesn't model is made up from the ball's numbers, so another ball is another throw
         for (int delivery = 1; delivery <= TRIES; delivery++) {
             script = MomentDirector.script(new MomentBall(made.result(), bowler, setup.keeper(),
-                    FieldPlacement.of(FIELD, setup.side(), bowler), End.A, rope, 1, 1, 1, delivery, made.celebration(),
+                    setup.placement(), End.A, rope, 1, 1, 1, delivery, made.celebration(),
                     category));
             boolean hit = script.orElseThrow().cues().stream()
                     .anyMatch(cue -> cue.kind() == CueKind.STUMPS && cue.actor() == null);
