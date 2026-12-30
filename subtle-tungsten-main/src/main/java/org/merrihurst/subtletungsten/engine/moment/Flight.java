@@ -131,7 +131,10 @@ record Flight(BallPath path, Timeline timeline, Stroke stroke, double correction
     /** As far as a ball that's fielded can have gone, which is short of the rope. */
     private static final int FIELDED_REACH = 96;
 
-    /** How long a boundary goes on after the rope, for the umpire to signal it. */
+    /**
+     * How long a boundary goes on after the rope, for the umpire to signal it: the arms take a third of a second to go up,
+     * and a four is waved across and back in most of another.
+     */
     private static final int SIGNAL_SEEN_MS = Cues.BOUNDARY_SIGNALLED_MS + 950;
 
     private static final double BAILS_M = 0.7;
