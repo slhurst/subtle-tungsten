@@ -43,9 +43,6 @@ final class Movement {
     /** How much longer the batters take to run through once a run out has been made than they took to run. */
     private static final double EASED_UP = 1.6;
 
-    /** How long before the ball is let go the field starts to walk in. */
-    private static final int WALK_IN_MS = 1_800;
-
     private static final double JOG_METRES_A_SECOND = 3.5;
 
     /** How fast a batter who is out walks off, and how long after they're told they stand there first. */
@@ -162,8 +159,8 @@ final class Movement {
      */
     private void walkIn(int releaseMs) {
         cast.walkingIn().forEach((fielder, from) -> {
-            if (releaseMs > WALK_IN_MS) {
-                to(fielder, releaseMs - WALK_IN_MS, from);
+            if (releaseMs > Cast.WALK_IN_MS) {
+                to(fielder, releaseMs - Cast.WALK_IN_MS, from);
             }
             to(fielder, releaseMs, cast.place(fielder));
         });
