@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.engine.moment;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.CameraShot;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Cue;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.CueKind;
+import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Signal;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Tracking;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Verdict;
 import org.merrihurst.subtletungsten.model.Appeal;
@@ -90,10 +91,9 @@ record Reviewing(Appeal appeal, BallTracking tracked) {
         List<Cue> cues = new ArrayList<>(live.stream().filter(cue -> cue.kind() != CueKind.APPEAL
                 && cue.kind() != CueKind.FINGER && cue.kind() != CueKind.CELEBRATE).toList());
         cues.add(new Cue(event + APPEAL_AFTER_MS, CueKind.APPEAL, null, null));
-        int finger = appeal.givenOut() ? event + DECISION_AFTER_MS : -1;
-        if (appeal.givenOut()) {
-            cues.add(new Cue(finger, CueKind.FINGER, Cast.UMPIRE, null));
-        }
+        int answerMs = event + DECISION_AFTER_MS;
+        cues.add(appeal.givenOut() ? new Cue(answerMs, CueKind.FINGER, Cast.UMPIRE, null)
+                : new Cue(answerMs, CueKind.SIGNAL, Cast.UMPIRE, Signal.NOT_OUT.name()));
         // The batter asks for their own; the fielding captain isn't known, so the bowler asks for theirs
         cues.add(new Cue(event + REVIEW_AFTER_MS, CueKind.REVIEW,
                 appeal.reviewer() == Appeal.Side.BATTING ? Cast.STRIKER : Cast.BOWLER, null));
@@ -102,12 +102,12 @@ record Reviewing(Appeal appeal, BallTracking tracked) {
         cues.add(new Cue(verdictMs + CELEBRATE_AFTER_MS, CueKind.CELEBRATE, null, null));
 
         if (tracked == null) {
-            return new Staged(cues, Cameras.review(timeline, finger, liveEnd, verdictMs, end), end, null);
+            return new Staged(cues, Cameras.review(timeline, answerMs, liveEnd, verdictMs, end), end, null);
         }
         int from = Math.max(timeline.releaseMs(),
                 (timeline.pitched() ? timeline.pitchMs() : timeline.batMs()) - TRACKING_FROM_MS);
         int until = tracked.projectedUntilMs(timeline.batMs()) + TRACKING_HELD_MS;
-        return new Staged(cues, Cameras.tracked(timeline, finger, liveEnd, verdictMs, end, from, until), end,
+        return new Staged(cues, Cameras.tracked(timeline, answerMs, liveEnd, verdictMs, end, from, until), end,
                 tracked.tracking(timeline, appeal));
     }
 }

@@ -75,7 +75,7 @@ export const CAMERAS = {
         }
         return { from: view.caught.from, at: [view.caught.x, 1.35, view.caught.z], fov: 30 };
     },
-    // Close on the umpire giving a decision, from in front, with the raised finger in the picture
+    // Close on the umpire giving a decision or a signal, from in front, with the raised finger in the picture
     UMPIRE: function (view, ball) {
         if (!view.umpire) {
             return CAMERAS.WIDE(view, ball);
@@ -332,10 +332,10 @@ export function viewOf(playing, shot, t) {
         const other = along(partner, t);
         pair = Math.hypot(one.x - other.x, one.z - other.z);
     }
-    // The decision this shot is of, which is a review's verdict once the ball has been looked at again
-    const finger = playing.cues.FINGER;
+    // The decision or the signal this shot is of, which is a review's verdict once the ball has been looked at again
+    const answer = playing.cues.FINGER || playing.cues.SIGNAL;
     const verdict = playing.cues.VERDICT;
-    const decision = verdict && (!finger || shot.toMs > verdict.t) ? verdict : finger;
+    const decision = verdict && (!answer || shot.toMs > verdict.t) ? verdict : answer;
     const through = clamp((t - shot.fromMs) / Math.max(1, shot.toMs - shot.fromMs));
     let season = null;
     if (playing.squad.length) {

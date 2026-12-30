@@ -48,7 +48,7 @@ class StrokesTest {
         Shot behind = new Shot(160, 28, true, null);
         Scene edge = new Scene.Caught("SECOND_SLIP", Vec.onGround(3, 20), true);
         assertEquals(Stroke.MISS, Strokes.of(new Scene.Bowled(), Shot.NOWHERE, Length.GOOD, false));
-        assertEquals(Stroke.MISS, Strokes.of(new Scene.Lbw(), Shot.NOWHERE, Length.GOOD, false));
+        assertEquals(Stroke.PADDED, Strokes.of(new Scene.Lbw(), Shot.NOWHERE, Length.GOOD, false));
         assertEquals(Stroke.FORWARD, Strokes.of(edge, behind, Length.GOOD, false));
         assertEquals(Stroke.BACK, Strokes.of(edge, behind, Length.SHORT, false));
     }
@@ -58,7 +58,8 @@ class StrokesTest {
         assertTrue(Strokes.forward(Stroke.DRIVE) && Strokes.forward(Stroke.SWEEP) && Strokes.forward(Stroke.LOFT)
                 && Strokes.forward(Stroke.FORWARD));
         assertFalse(Strokes.forward(Stroke.BACK) || Strokes.forward(Stroke.CUT) || Strokes.forward(Stroke.PULL)
-                || Strokes.forward(Stroke.LEAVE) || Strokes.forward(Stroke.MISS));
+                || Strokes.forward(Stroke.LEAVE) || Strokes.forward(Stroke.MISS)
+                || Strokes.forward(Stroke.PADDED));
     }
 
     @Test

@@ -293,7 +293,7 @@ class ReviewTrackingTest {
         // that contradicts where the ball pitched
         MomentScript out = script(lbw(false, true, 80, outsideLeg), QUICK);
         assertNull(out.tracking());
-        assertEquals(kinds(false, CameraKind.SIDE_ON),
+        assertEquals(kinds(CameraKind.SIDE_ON),
                 out.shots().stream().map(CameraShot::kind).toList());
         assertEquals("OUT", cue(out, CueKind.VERDICT).detail());
 
@@ -349,12 +349,11 @@ class ReviewTrackingTest {
     }
 
     /**
-     * @return a review's cameras: an umpire who gives it out at first is cut to as they do
+     * @return a review's cameras: the umpire is cut to as they first give it out or turn it down
      */
-    private static List<CameraKind> kinds(boolean givenOut, CameraKind again) {
-        return givenOut ? List.of(CameraKind.BEHIND_ARM, CameraKind.UMPIRE, CameraKind.BEHIND_ARM, again,
-                CameraKind.UMPIRE, CameraKind.CELEBRATION)
-                : List.of(CameraKind.BEHIND_ARM, again, CameraKind.UMPIRE, CameraKind.CELEBRATION);
+    private static List<CameraKind> kinds(CameraKind again) {
+        return List.of(CameraKind.BEHIND_ARM, CameraKind.UMPIRE, CameraKind.BEHIND_ARM, again,
+                CameraKind.UMPIRE, CameraKind.CELEBRATION);
     }
 
     @Test
@@ -367,12 +366,15 @@ class ReviewTrackingTest {
                     assertEquals(givenOut
                             ? List.of(CueKind.RELEASE, CueKind.PITCH, CueKind.BAT, CueKind.APPEAL, CueKind.FINGER,
                             CueKind.REVIEW, CueKind.VERDICT, CueKind.CELEBRATE)
-                            : List.of(CueKind.RELEASE, CueKind.PITCH, CueKind.BAT, CueKind.APPEAL, CueKind.REVIEW,
-                            CueKind.VERDICT, CueKind.CELEBRATE), kinds);
+                            : List.of(CueKind.RELEASE, CueKind.PITCH, CueKind.BAT, CueKind.APPEAL, CueKind.SIGNAL,
+                            CueKind.REVIEW, CueKind.VERDICT, CueKind.CELEBRATE), kinds);
                     for (int i = 1; i < script.cues().size(); i++) {
                         assertTrue(script.cues().get(i).t() >= script.cues().get(i - 1).t());
                     }
-                    assertEquals("MISS", cue(script, CueKind.BAT).detail());
+                    assertEquals("PADDED", cue(script, CueKind.BAT).detail());
+                    if (!givenOut) {
+                        assertEquals("NOT_OUT", cue(script, CueKind.SIGNAL).detail());
+                    }
                     // The side the decision went against asks
                     assertEquals(givenOut ? "striker" : "bowler", cue(script, CueKind.REVIEW).actor());
                     assertEquals("umpire", cue(script, CueKind.VERDICT).actor());
@@ -381,7 +383,7 @@ class ReviewTrackingTest {
                     assertTrue(script.cues().getLast().t() < script.durationMs());
 
                     List<CameraShot> shots = script.shots();
-                    assertEquals(kinds(givenOut, CameraKind.TRACKING), shots.stream().map(CameraShot::kind).toList());
+                    assertEquals(kinds(CameraKind.TRACKING), shots.stream().map(CameraShot::kind).toList());
                     int replay = shots.size() - 3;
                     for (int i = 0; i < shots.size(); i++) {
                         assertEquals(i == replay, shots.get(i).replay());
@@ -418,7 +420,7 @@ class ReviewTrackingTest {
                 MomentScript script = script(reviewed(WicketType.CAUGHT, givenOut, out, 50, RIGHT_HANDER,
                         MomentDirectorTest.CHANNEL), QUICK);
                 assertNull(script.tracking());
-                assertEquals(kinds(givenOut, CameraKind.SIDE_ON),
+                assertEquals(kinds(CameraKind.SIDE_ON),
                         script.shots().stream().map(CameraShot::kind).toList());
                 CameraShot again = script.shots().stream().filter(CameraShot::replay).findFirst().orElseThrow();
                 assertEquals(0.3, again.rate());

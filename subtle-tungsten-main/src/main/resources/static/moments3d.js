@@ -167,6 +167,7 @@ export function createStage(container) {
         fieldingShirt: new THREE.MeshLambertMaterial({ color: PLAIN.whites }),
         fieldingLegs: new THREE.MeshLambertMaterial({ color: PLAIN.whites }),
         gloves: new THREE.MeshLambertMaterial({ color: 0xc9762f }),
+        steel: new THREE.MeshLambertMaterial({ color: 0x7d848c }),
         coat: new THREE.MeshLambertMaterial({ color: 0xf6f6f2 }),
         hat: new THREE.MeshLambertMaterial({ color: 0xf1ead6 })
     };
@@ -175,7 +176,7 @@ export function createStage(container) {
         boots: colours.boots, cap: colours.fielding, dark: colours.dark, sponsor: colours.fieldingSponsor
     };
     const batterKit = Object.assign({}, fielderKit, {
-        shirt: colours.battingShirt, legs: colours.battingLegs, cap: colours.batting, sponsor: colours.battingSponsor, hat: "helmet", pads: colours.pads, gloves: colours.pads, bat: true,
+        shirt: colours.battingShirt, legs: colours.battingLegs, cap: colours.batting, sponsor: colours.battingSponsor, hat: "helmet", steel: colours.steel, pads: colours.pads, gloves: colours.pads, bat: true,
         sticker: PLAIN.batting, sleeves: true
     });
     const umpireKit = Object.assign({}, fielderKit, {

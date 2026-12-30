@@ -1,7 +1,7 @@
 // The 3D stage's figures (moments3d.js): the bat, and a jointed figure that is posed by where its hands and feet go.
 
 import * as THREE from "three";
-import { clamp, smooth, lerp, lerp3, add3, unit3 } from "./sums.js";
+import { clamp, smooth, lerp, lerp3, add3, length3, unit3 } from "./sums.js";
 import { mesh, shadow } from "./ground.js";
 
 // ---- The bat ----
@@ -103,6 +103,9 @@ export const BODY = {
 // stands on the grass and reaches what it reaches for, and a little narrower at the shoulders
 const WOMAN = { size: .93, shoulders: .9 };
 
+// How far round a helmet's opening goes to each side of straight ahead, in radians
+const FACE_OPEN = .95;
+
 const DOWN = new THREE.Vector3(0, -1, 0);
 const to = new THREE.Vector3();
 const pole = new THREE.Vector3();
@@ -113,6 +116,31 @@ const lower = new THREE.Quaternion();
 const tilt = new THREE.Euler(0, 0, 0, "YXZ");
 const basis = new THREE.Matrix4();
 const corner = new THREE.Vector3();
+
+// A left hand's batting glove closed round a handle that runs through its origin, with the top of the handle towards +y:
+// the back of the hand at +z, the fingers' padded rolls going round the other side, and the thumb down towards the blade.
+// A right hand's is its mirror image
+function buildFist(colour) {
+    const fist = new THREE.Group();
+    const back = new THREE.Mesh(new THREE.CapsuleGeometry(.036, .03, 4, 10), colour);
+    back.scale.set(1.1, 1, .6);
+    back.position.z = .032;
+    fist.add(back);
+    [-.037, -.012, .013, .038].forEach(function (y) {
+        const finger = new THREE.Mesh(new THREE.TorusGeometry(.029, .0135, 6, 12, Math.PI * 1.3), colour);
+        // Laid flat, with the gap in the ring on the wrist's side
+        finger.rotation.set(Math.PI / 2, 0, Math.PI * .85);
+        finger.scale.set(1, 1, .95);
+        finger.position.y = y;
+        fist.add(finger);
+    });
+    const thumb = new THREE.Mesh(new THREE.CapsuleGeometry(.014, .04, 4, 8), colour);
+    thumb.position.set(-.03, -.04, -.004);
+    thumb.rotation.x = .5;
+    fist.add(thumb);
+    fist.visible = false;
+    return fist;
+}
 
 // A figure standing at its origin and facing +z, with its left towards +x. Its body leans and turns from the hips,
 // and each arm and leg bends in the middle to put its hand or foot where a pose wants it. What it wears says who
@@ -159,16 +187,32 @@ export function buildFigure(scene, kit) {
         // Made twice: one on the head, and one to hold up when a milestone has it taken off
         const make = function () {
             const made = new THREE.Group();
-            const shell = new THREE.Mesh(new THREE.SphereGeometry(.128, 12, 10, 0, Math.PI * 2, 0, Math.PI * .62),
-                    kit.cap);
-            shell.position.y = .015;
-            made.add(shell);
+            // The shell is open at the front below the peak, where the face is, and comes down over the ears and neck
+            [[0, Math.PI * 2, 0, .46], [Math.PI / 2 + FACE_OPEN, 2 * (Math.PI - FACE_OPEN), .46, .22]]
+                    .forEach(function (band) {
+                        const shell = new THREE.Mesh(new THREE.SphereGeometry(.128, 16, 8, band[0], band[1],
+                                Math.PI * band[2], Math.PI * band[3]), kit.cap);
+                        shell.position.y = .015;
+                        made.add(shell);
+                    });
             const peak = new THREE.Mesh(new THREE.BoxGeometry(.2, .018, .1), kit.cap);
             peak.position.set(0, .03, .13);
             made.add(peak);
-            const grille = new THREE.Mesh(new THREE.BoxGeometry(.17, .09, .015), kit.dark);
-            grille.position.set(0, -.045, .125);
-            made.add(grille);
+            // The grille's bars, bent round the face from one side of the shell to the other, with the face seen
+            // between them, and the two that hold them together
+            [[-.018, .134], [-.05, .134], [-.082, .124]].forEach(function (bar) {
+                const across = new THREE.Mesh(new THREE.TorusGeometry(bar[1], .0045, 5, 14, 2 * FACE_OPEN + .3),
+                        kit.steel);
+                // A torus lies upright from +x round to +y, so it's laid flat with its middle to the front
+                across.rotation.set(Math.PI / 2, 0, Math.PI / 2 - FACE_OPEN - .15);
+                across.position.y = bar[0];
+                made.add(across);
+            });
+            [-.4, .4].forEach(function (round) {
+                const down = new THREE.Mesh(new THREE.CylinderGeometry(.004, .004, .068, 5), kit.steel);
+                down.position.set(Math.sin(round) * .131, -.05, Math.cos(round) * .131);
+                made.add(down);
+            });
             return made;
         };
         helmet = make();
@@ -202,12 +246,22 @@ export function buildFigure(scene, kit) {
         root.add(upper);
         return { upper: upper, lower: lowerPart, upperLength: upperLength, lowerLength: lowerLength };
     };
-    const arm = function () {
+    const arm = function (left) {
         const made = limb(BODY.upperArm, BODY.forearm, .05, kit.shirt, kit.sleeves ? kit.shirt : kit.skin);
         const hand = new THREE.Mesh(new THREE.SphereGeometry(kit.gloves ? .062 : .045, 8, 6),
                 kit.gloves || kit.skin);
         hand.position.y = -BODY.forearm;
         made.lower.add(hand);
+        made.hand = hand;
+        if (kit.bat) {
+            made.fist = buildFist(kit.gloves);
+            made.fist.scale.x = left ? 1 : -1;
+            root.add(made.fist);
+            // The glove's cuff, over the wrist
+            const cuff = new THREE.Mesh(new THREE.CylinderGeometry(.052, .044, .07, 10), kit.gloves);
+            cuff.position.y = -BODY.forearm + .035;
+            made.lower.add(cuff);
+        }
         return made;
     };
     const leg = function () {
@@ -225,7 +279,7 @@ export function buildFigure(scene, kit) {
         return made;
     };
     const figure = {
-        root: root, body: body, head: head, armL: arm(), armR: arm(), legL: leg(), legR: leg(), bat: null,
+        root: root, body: body, head: head, armL: arm(true), armR: arm(false), legL: leg(), legR: leg(), bat: null,
         handL: [0, 0, 0], handR: [0, 0, 0], heading: 0, mirror: 1, helmet: helmet, helmetOff: helmetOff,
         chest: chest, hair: hair, size: 1, shoulders: BODY.halfShoulders
     };
@@ -308,8 +362,6 @@ export function strike(figure, pose) {
     figure.body.position.set(pose.hip[0], pose.hip[1], pose.hip[2]);
     figure.body.quaternion.setFromEuler(tilt);
     figure.head.rotation.set(-pose.lean * .6, pose.look, 0);
-    let handL = pose.handL;
-    let handR = pose.handR;
     if (figure.bat) {
         const bat = pose.bat;
         const dir = unit3(bat.dir, [0, -1, 0]);
@@ -321,16 +373,95 @@ export function strike(figure, pose) {
         basis.set(side[0], -dir[0], face[0], 0, side[1], -dir[1], face[1], 0, side[2], -dir[2], face[2], 0,
                 0, 0, 0, 1);
         figure.bat.quaternion.setFromRotationMatrix(basis);
-        const top = add3(bat.grip, dir, -BAT.grip);
+        const both = clamp(bat.hands - 1);
+        const holds = heldAt(bat);
+        // A bat further off than the arms are long is brought in to them, so that a hand never lets go of it
+        const short = tooFar(pose, figure.shoulders, bat.grip, dir, holds, both > .5);
+        const grip = add3(bat.grip, short, 1);
+        const top = add3(grip, dir, -BAT.grip);
         figure.bat.position.set(top[0], top[1], top[2]);
         // The top hand is the one nearer the bowler in the stance, and the other lets go for a bat carried or raised
-        handL = bat.grip;
-        handR = lerp3(pose.handR, add3(bat.grip, dir, BAT.hands), clamp(bat.hands - 1));
+        const left = add3(grip, dir, holds[0]);
+        const right = add3(grip, dir, holds[1]);
+        const cos = Math.cos(pose.twist);
+        const sin = Math.sin(pose.twist);
+        // With both hands on the bat, the elbows are out to either side of the chest, whichever way that faces
+        const elbow = function (own, x, y, z) {
+            return lerp3(own, [x * cos + z * sin, y, z * cos - x * sin], both);
+        };
+        const elbowL = elbow(pose.elbowL, .75, -.45, .2);
+        const elbowR = elbow(pose.elbowR, -.75, -.45, .2);
+        const shoulderL = onBody(pose, figure.shoulders, BODY.shoulder);
+        const shoulderR = onBody(pose, -figure.shoulders, BODY.shoulder);
+        // As coaches have it, the back of the top hand looks to mid-off, half way between where the bat's face does and the
+        // off side, and the palms face each other, so the back of the bottom one looks the other way. For a batter who
+        // has changed hands the off side is the other one
+        const offSide = [dir[1] * face[2] - dir[2] * face[1], dir[2] * face[0] - dir[0] * face[2],
+            dir[0] * face[1] - dir[1] * face[0]];
+        const back = add3(offSide, face, 1 - 2 * (bat.changed || 0));
+        figure.handL = hold(figure.armL, shoulderL, left, elbowL, dir, back, 1);
+        figure.handR = hold(figure.armR, shoulderR, lerp3(pose.handR, right, both), elbowR, dir,
+                [-back[0], -back[1], -back[2]], both);
+    } else {
+        figure.handL = bend(figure.armL, onBody(pose, figure.shoulders, BODY.shoulder), pose.handL, pose.elbowL);
+        figure.handR = bend(figure.armR, onBody(pose, -figure.shoulders, BODY.shoulder), pose.handR, pose.elbowR);
     }
-    figure.handL = bend(figure.armL, onBody(pose, figure.shoulders, BODY.shoulder), handL, pose.elbowL);
-    figure.handR = bend(figure.armR, onBody(pose, -figure.shoulders, BODY.shoulder), handR, pose.elbowR);
-    bend(figure.legL, onBody(pose, BODY.halfHips, 0), pose.footL, [.15, .2, 1]);
-    bend(figure.legR, onBody(pose, -BODY.halfHips, 0), pose.footR, [-.15, .2, 1]);
+    bend(figure.legL, onBody(pose, BODY.halfHips, 0), pose.footL, pose.kneeL);
+    bend(figure.legR, onBody(pose, -BODY.halfHips, 0), pose.footR, pose.kneeR);
+}
+
+// How far down the handle from the grip the left hand and the right one are. The left is at the top of it, unless the
+// batter has changed hands
+function heldAt(bat) {
+    const changed = bat.changed || 0;
+    return [BAT.hands * changed, BAT.hands * (1 - changed)];
+}
+
+// How far from a shoulder a hand can hold a bat, with the arm not quite straight
+const HOLDS_WITHIN = BODY.upperArm + BODY.forearm + .02;
+
+// How far a bat has to be moved for each hand that is on it to reach it, as a vector
+function tooFar(pose, shoulders, grip, dir, holds, both) {
+    let moved = [0, 0, 0];
+    for (let i = 0; i < 4; i++) {
+        (both ? [1, -1] : [1]).forEach(function (side, hand) {
+            const shoulder = onBody(pose, side * shoulders, BODY.shoulder);
+            const at = add3(add3(grip, dir, holds[hand]), moved, 1);
+            const from = [shoulder[0] - at[0], shoulder[1] - at[1], shoulder[2] - at[2]];
+            const over = length3(from) - HOLDS_WITHIN;
+            if (over > 0) {
+                moved = add3(moved, unit3(from, [0, 1, 0]), over);
+            }
+        });
+    }
+    return moved;
+}
+
+// The same for a pose that isn't a figure's yet, with both hands on its bat
+export function outOfReach(pose) {
+    return tooFar(pose, BODY.halfShoulders, pose.bat.grip, unit3(pose.bat.dir, [0, -1, 0]), heldAt(pose.bat), true);
+}
+
+// Puts an arm's glove round a bat's handle at a place. An arm that isn't holding it, or only partly as it lets go, has its
+// open hand there instead. looks: which way the back of the hand looks, square to the handle
+function hold(arm, shoulder, place, towards, dir, looks, holding) {
+    const held = holding > .9;
+    arm.hand.visible = !held;
+    arm.fist.visible = held;
+    let hand = bend(arm, shoulder, place, towards);
+    if (held) {
+        // Where the forearm comes from is known only once the arm has been bent to the handle, which is as good as
+        const wrist = [-forearm.x, -forearm.y, -forearm.z];
+        hand = bend(arm, shoulder, add3(place, wrist, .05), towards);
+        const back = unit3(looks, [0, 0, 1]);
+        const up = [-dir[0], -dir[1], -dir[2]];
+        const side = [up[1] * back[2] - up[2] * back[1], up[2] * back[0] - up[0] * back[2],
+            up[0] * back[1] - up[1] * back[0]];
+        basis.set(side[0], up[0], back[0], 0, side[1], up[1], back[1], 0, side[2], up[2], back[2], 0, 0, 0, 0, 1);
+        arm.fist.quaternion.setFromRotationMatrix(basis);
+        arm.fist.position.set(place[0], place[1], place[2]);
+    }
+    return hand;
 }
 
 // A place on the ground, seen from where a figure stands and the way it faces, and measured by its size, so that a

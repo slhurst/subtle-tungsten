@@ -220,7 +220,7 @@ class MomentDirectorTest {
         assertTrue(atPad.z() < STUMPS_Z && atPad.z() > STUMPS_Z - 1.22, "in the crease, not " + atPad.z());
         assertTrue(Math.abs(atPad.x()) <= HALF_STUMPS_M);
         assertTrue(atPad.y() < 0.6);
-        assertEquals("MISS", cue(script, CueKind.BAT).detail());
+        assertEquals("PADDED", cue(script, CueKind.BAT).detail());
         assertTrue(cue(script, CueKind.APPEAL).t() > cue(script, CueKind.BAT).t());
         assertEquals("umpire", cue(script, CueKind.FINGER).actor());
         assertEquals(List.of(CameraKind.BEHIND_ARM, CameraKind.UMPIRE, CameraKind.SIDE_ON),
@@ -248,7 +248,7 @@ class MomentDirectorTest {
             }
         }
         // Nobody asks about these
-        for (BallResult plain : List.of(bowled(CHANNEL), hitWicket(), missedStumping(), six(), caughtAt(Position.COVER))) {
+        for (BallResult plain : List.of(bowled(CHANNEL), hitWicket(), missedStumping(), caughtAt(Position.COVER))) {
             assertTrue(script(plain, QUICK).shots().stream().noneMatch(shot -> shot.kind() == CameraKind.UMPIRE));
         }
     }
@@ -260,7 +260,8 @@ class MomentDirectorTest {
         assertTrue(ballAt(script, CueKind.ROPE).y() > 1, "still in the air over the rope");
         assertTrue(fromMiddle(last(script, "ball")) > BOUNDARY_M + 5);
         assertEquals("LOFT", cue(script, CueKind.BAT).detail());
-        assertEquals(List.of(CameraKind.BEHIND_ARM, CameraKind.FOLLOW_BALL, CameraKind.STUMP), cameras(script));
+        assertEquals(List.of(CameraKind.BEHIND_ARM, CameraKind.FOLLOW_BALL, CameraKind.UMPIRE, CameraKind.STUMP),
+                cameras(script));
     }
 
     @Test
@@ -298,7 +299,38 @@ class MomentDirectorTest {
         List<Keyframe> ball = track(script, "ball").keyframes();
         assertTrue(ball.stream().filter(k -> k.t() > cue(script, CueKind.BAT).t() + 400)
                 .allMatch(k -> k.y() <= Vec.BALL_RADIUS + MILLIMETRE));
-        assertEquals(CameraKind.WIDE, script.shots().getLast().kind());
+        assertEquals(List.of(CameraKind.BEHIND_ARM, CameraKind.WIDE, CameraKind.UMPIRE), cameras(script));
+    }
+
+    @Test
+    void umpireSignalsABoundaryOnceItHasReachedTheRope() {
+        for (BallResult boundary : List.of(four(false), four(true), six())) {
+            MomentScript script = script(boundary, QUICK);
+            Cue signal = cue(script, CueKind.SIGNAL);
+            assertEquals("umpire", signal.actor());
+            assertEquals(boundary.runs() == 6 ? "SIX" : "FOUR", signal.detail());
+            CameraShot umpire = script.shots().stream().filter(shot -> shot.kind() == CameraKind.UMPIRE).findFirst()
+                    .orElseThrow();
+            // The ball is seen over the rope first, and then the signal for long enough to read it
+            assertTrue(umpire.fromMs() > cue(script, CueKind.ROPE).t() && umpire.fromMs() <= signal.t());
+            assertTrue(umpire.toMs() >= signal.t() + 800 && umpire.toMs() <= script.durationMs());
+            // With something to celebrate it's signalled all the same, but that is what is filmed
+            MomentScript celebrated = celebrated(boundary, Moment.Celebration.BATTING_MILESTONE);
+            assertTrue(has(celebrated, CueKind.SIGNAL));
+            assertFalse(cameras(celebrated).contains(CameraKind.UMPIRE));
+        }
+        assertFalse(has(script(bowled(CHANNEL), QUICK), CueKind.SIGNAL));
+    }
+
+    @Test
+    void noBallIsCalledAsItIsBowled() {
+        MomentScript script = script(BallResult.extra(Extra.NO_BALL, 5, RIGHT_HANDER).withTrajectory(CHANNEL)
+                .withShot(new Shot(70, 100, false, null)), QUICK);
+        Cue called = cue(script, CueKind.NO_BALL);
+        assertEquals("umpire", called.actor());
+        assertTrue(called.t() > cue(script, CueKind.RELEASE).t() && called.t() < cue(script, CueKind.BAT).t());
+        assertEquals("FOUR", cue(script, CueKind.SIGNAL).detail());
+        assertFalse(has(script(four(false), QUICK), CueKind.NO_BALL));
     }
 
     @Test

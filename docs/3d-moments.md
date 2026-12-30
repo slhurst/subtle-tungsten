@@ -270,7 +270,7 @@ The script is what the Java and the JavaScript agree on, so its shape is fixed h
   and how its legs go are the page's to work out from how it's moving.
 - **`cues`** is a list of `Cue(t, kind, actor, detail)`, in order. `actor` and `detail` are `null` unless the kind
   has them: `BAT` has the stroke as its detail (`FORWARD`, `BACK`, `DRIVE`, `CUT`, `PULL`, `SWEEP`, `LOFT`, `RAMP`,
-  `REVERSE_SWEEP`, `SWITCH_HIT`, `LEAVE`, `MISS`) and is when the ball passes the bat, which for a ball that bowls the
+  `REVERSE_SWEEP`, `SWITCH_HIT`, `LEAVE`, `MISS`, and `PADDED` for a ball that hits the pad) and is when the ball passes the bat, which for a ball that bowls the
   batter is in front of the crease, before `STUMPS`; `CATCH` and `DROP` have the catcher as their actor (for a missed
   stumping, `keeper`), `FINGER` has the
   umpire, and `THROW`, the moment a fielder who has gathered the ball lets it go, has the thrower. `STUMPS` has no
@@ -279,7 +279,10 @@ The script is what the Java and the JavaScript agree on, so its shape is fixed h
   The wicket broken is the one at the end the ball is at (the sign of its `z`) at the cue. `CELEBRATE` has no actor
   or detail for a wicket's ordinary celebration; for an occasion its actor is `striker` (the batting side's) or
   `bowler` (the fielding side's) and its detail `MILESTONE` or `WIN`. `WALK_OFF` has
-  the batter who is out, whose track's last leg from then on is the walk; most scripts end before it. A script has at most one of each kind of cue.
+  the batter who is out, whose track's last leg from then on is the walk; most scripts end before it. `NO_BALL`, just after the release, has
+  the umpire who calls it, and `SIGNAL` the umpire who gives a signal other than out, which is its detail: `FOUR` or `SIX`
+  half a second after the `ROPE`, or `NOT_OUT` for an appeal turned down that is then reviewed. A script has at most
+  one of each kind of cue.
   A reviewed ball also has `REVIEW`, whose actor makes the T-sign (`striker` for the batting side, `bowler` for the
   fielding side, whose captain isn't known), and `VERDICT`, whose actor is the umpire and whose detail is `OUT` or
   `NOT_OUT`. Its `FINGER`, if it has one, is the decision on the field, which the review may take back, and its one
@@ -291,7 +294,7 @@ The script is what the Java and the JavaScript agree on, so its shape is fixed h
   slow-motion replay, and `replay` puts the tag up. What the user watches is the sum of the spans over their rates.
   Spans needn't follow on: two or three runs are too long to watch, so the middle of them is skipped. The kinds are
   `BEHIND_ARM`, `SIDE_ON`, `STUMP`, `FOLLOW_BALL`, `WIDE`, `CATCH`, which is close on where a ball in the field
-  is caught or put down, from the striker's side of it, `UMPIRE`, which is close on the umpire of the `FINGER`, or of the
+  is caught or put down, from the striker's side of it, `UMPIRE`, which is close on the umpire of the `FINGER` or the `SIGNAL`, or of the
   `VERDICT` for a shot that ends after it, and `CELEBRATION`, which is close on whoever the `CELEBRATE` cue
   is about. A page that doesn't know a kind films it `WIDE`. A season's moment uses `WIDE` and
   `CELEBRATION` only, and both are filmed about its side, not the pitch. A `TRACKING` shot is the ball-tracking
@@ -333,8 +336,12 @@ The script is what the Java and the JavaScript agree on, so its shape is fixed h
   The thrower of a `THROW` goes down to the ball as it reaches them and throws at the cue; a catcher who drops it
   puts their hands on their head; batters carry their bats as they run and stretch to ground them at the crease; and
   `SIDE_ON` is square of whichever end the wicket was broken at. Until the
-  ball is let go it is drawn in the bowler's hand, and after a `CATCH` in the catcher's, and a catch far from where the catcher stands is dived for. At `ROPE` the umpire
-  signals six if the ball is in the air and four if it isn't. A `SIDE_ON` shot of a ball that goes on behind the
+  ball is let go it is drawn in the bowler's hand, and after a `CATCH` in the catcher's, and a catch far from where the catcher stands is dived for. At a `SIGNAL` the umpire
+  puts both arms up for a six, waves one across for a four, or shakes their head, and at a `NO_BALL` holds an arm out. A
+  striker who is `PADDED` has the front pad where the ball is and the bat behind it, still coming down. One who plays a
+  `SWITCH_HIT` jumps round as the ball is let go and bats as a left-hander would (or a right-hander, for one who is left-handed), and for a `REVERSE_SWEEP`
+  the hands change places on the bat. Both hands always reach the bat: the body leans out after a ball that is too far
+  away, and the gloves are drawn round the handle. A `SIDE_ON` shot of a ball that goes on behind the
   wicket is filmed from in front of square, looking back at the catchers. For a catch or a drop there it looks
   between the striker and the catcher, turning a little with the ball, and goes further back until both fit, so that
   a catch at gully or a fourth slip isn't out of the side of the picture. The keeper watches a ball go past to the
@@ -375,7 +382,7 @@ The script is what the Java and the JavaScript agree on, so its shape is fixed h
   after. The score is on the picture because a scoreboard isn't always in sight: not in the full window, not when the
   picture covers it on a narrow screen, and in the highlights only the end of the match is.
 - **Sounds come off the cues.** `moments.js` triggers `momentCue` as the picture gets to each cue, and
-  `atmosphere.js` plays the bat on `BAT` (not for a `LEAVE` or a `MISS`), the stumps on `STUMPS`, a shout on `APPEAL`,
+  `atmosphere.js` plays the bat on `BAT` (not for a `LEAVE`, a `MISS` or a `PADDED`), the stumps on `STUMPS`, a shout on `APPEAL`,
   the crowd on the cue that settles the ball, and applause or a roar on a milestone's or a win's `CELEBRATE`. A
   replay in the script is silent, as each cue is told once. A ball watched as far as its result isn't sounded again
   when the page shows it; one that is skipped, or not watched, has the one sound it always had.

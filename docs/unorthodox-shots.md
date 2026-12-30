@@ -98,7 +98,8 @@ turned down, as how to play a ball is the batter's own decision (`player-minds.m
 
 The commentary names the shot before what came of it, the ground picture's caption names it too, and in 3D there are
 strokes for each (`RAMP`, `REVERSE_SWEEP`, `SWITCH_HIT`; `3d-moments.md`). One that goes for four or six is shown again in slow motion from beside the stumps, unless it also
-brings up a milestone or wins the match. One that missed is drawn as any miss is.
+brings up a milestone or wins the match. For a switch hit the batter jumps
+round and bats the other way, and for a reverse sweep their hands change places on the bat. One that missed is drawn as any miss is.
 
 ## Saving
 

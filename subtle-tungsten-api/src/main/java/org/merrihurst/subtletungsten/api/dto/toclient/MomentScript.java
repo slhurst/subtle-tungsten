@@ -350,14 +350,15 @@ public record MomentScript(int seed, int durationMs, End end, MomentGround groun
      *
      * @param t      milliseconds from the start of the script
      * @param actor  who it's about, for the kinds that have someone: the catcher of a {@link CueKind#CATCH} or
-     *               {@link CueKind#DROP}, the umpire of a {@link CueKind#FINGER} or a {@link CueKind#VERDICT}, whoever
+     *               {@link CueKind#DROP}, the umpire of a {@link CueKind#FINGER}, a {@link CueKind#VERDICT}, a
+     *               {@link CueKind#NO_BALL} or a {@link CueKind#SIGNAL}, whoever
      *               asks for a {@link CueKind#REVIEW}, the batter of a {@link CueKind#WALK_OFF}, the thrower of a {@link CueKind#THROW}, whoever broke the
      *               wicket of a {@link CueKind#STUMPS} that the ball didn't hit by itself, {@code striker} or
      *               {@code bowler} for a {@link CueKind#CELEBRATE} that is the batting or the fielding side's
      *               occasion, and the captain for a season's {@link CueKind#CELEBRATE} and for a
      *               {@link CueKind#TROPHY}; otherwise {@code null}
      * @param detail the {@link Stroke}'s name for a {@link CueKind#BAT}, the {@link Verdict}'s for a
-     *               {@link CueKind#VERDICT}, {@code MILESTONE} or {@code WIN} for a {@link CueKind#CELEBRATE}
+     *               {@link CueKind#VERDICT}, the {@link Signal}'s for a {@link CueKind#SIGNAL}, {@code MILESTONE} or {@code WIN} for a {@link CueKind#CELEBRATE}
      *               of one and {@code SEASON} for a season's, and {@code LEAGUE} or {@code CUP} for a
      *               {@link CueKind#TROPHY}; otherwise {@code null}
      */
@@ -371,6 +372,10 @@ public record MomentScript(int seed, int durationMs, End end, MomentGround groun
         /** A fielder who has gathered the ball lets it go at the stumps. */
         THROW,
         ROPE, APPEAL, FINGER, CELEBRATE,
+        /** The umpire calls a no-ball, with an arm out, as soon as the ball is let go. */
+        NO_BALL,
+        /** An umpire signals something other than out, which is the {@link Signal} in the detail. */
+        SIGNAL,
         /** A batter who is out sets off for the pavilion, which the last leg of their track is. */
         WALK_OFF,
         /** A side asks for the umpire's decision to be reviewed, with the T-sign. */
@@ -381,12 +386,21 @@ public record MomentScript(int seed, int durationMs, End end, MomentGround groun
         TROPHY
     }
 
+    /** What an umpire says with a {@link CueKind#SIGNAL}. */
+    public enum Signal {
+        FOUR, SIX,
+        /** An appeal turned down, with a shake of the head. */
+        NOT_OUT
+    }
+
     /** What the batter did with the bat, for a {@link CueKind#BAT}. */
     public enum Stroke {
         FORWARD, BACK, DRIVE, CUT, PULL, SWEEP, LOFT, LEAVE, MISS,
+        /** Beaten by a ball that hits the pad, with the bat still coming down behind it. */
+        PADDED,
         /** Helped up over the keeper's shoulder, to either side: a scoop to leg is a ramp too. */
         RAMP,
-        /** Swept to the off side with the bat turned over, the batter's hands staying as they were. */
+        /** Swept to the off side with the bat turned over, the batter's hands having changed places on it. */
         REVERSE_SWEEP,
         /** Swept to the off side by a batter who has turned round to bat with the other hand. */
         SWITCH_HIT
@@ -407,7 +421,7 @@ public record MomentScript(int seed, int durationMs, End end, MomentGround groun
         /** Close on where the ball is caught or put down in the field, from the striker's side of it. */
         CATCH,
         /**
-         * Close on the umpire of the {@link CueKind#FINGER}, or of the {@link CueKind#VERDICT} once that is nearer, from
+         * Close on the umpire of the {@link CueKind#FINGER} or the {@link CueKind#SIGNAL}, or of the {@link CueKind#VERDICT} once that is nearer, from
          * the wicket's side of them.
          */
         UMPIRE,
