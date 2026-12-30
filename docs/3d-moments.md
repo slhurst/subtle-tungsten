@@ -359,6 +359,11 @@ The script is what the Java and the JavaScript agree on, so its shape is fixed h
   and the score under it is the one before the ball; then the caption tells the outcome and the score is the one
   after. The score is on the picture because a scoreboard isn't always in sight: not in the full window, not when the
   picture covers it on a narrow screen, and in the highlights only the end of the match is.
+- **Sounds come off the cues.** `moments.js` triggers `momentCue` as the picture gets to each cue, and
+  `atmosphere.js` plays the bat on `BAT` (not for a `LEAVE` or a `MISS`), the stumps on `STUMPS`, a shout on `APPEAL`,
+  the crowd on the cue that settles the ball, and applause or a roar on a milestone's or a win's `CELEBRATE`. A
+  replay in the script is silent, as each cue is told once. A ball watched as far as its result isn't sounded again
+  when the page shows it; one that is skipped, or not watched, has the one sound it always had.
 - **When it can't.** If the stage doesn't load in a few seconds, there's no WebGL, the context is lost or `play`
   is refused, the ball is shown at once with its flourish, and the page doesn't try again until it's reloaded. It
   then tells the server `OFF`, so no more scripts are sent.
