@@ -4,7 +4,6 @@ import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.CameraKind;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Cue;
-import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.CameraKind;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.CueKind;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Judgement;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Keyframe;
