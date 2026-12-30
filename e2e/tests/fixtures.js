@@ -61,26 +61,27 @@ async function startT20(page, side) {
 }
 exports.startT20 = startT20;
 
-// Answers whatever stops play, one thing at a time, until an over has been bowled
+// Answers whatever stops play, one thing at a time, until an over has been bowled and the next is ready to be. A wicket off
+// the last ball still has something to ask once the over is up
 async function playAnOver(page) {
     const { expect } = base;
-    // What the user may be asked for, in the order to look for it. #sendBowler or #bowlNextOver is there according to
-    // whether the user's side is bowling
-    const asked = ["#resumePlay", "#acceptDecision", "#sendReplacement", "#sendBatter", "#sendBowler",
-        "#bowlNextOver"].map(function (selector) {
+    const ready = function (selector) {
         return page.locator(selector + ":visible:enabled");
-    });
+    };
+    // What the user may be asked for, in the order to look for it
+    const asked = ["#resumePlay", "#acceptDecision", "#sendReplacement", "#sendBatter"].map(ready);
+    // One or the other is there, according to whether the user's side is bowling
+    const nextOver = ready(":is(#sendBowler, #bowlNextOver)");
     await expect(async () => {
         const overs = parseFloat(await page.locator("#overs").textContent());
-        if (overs < 1) {
-            for (const button of asked) {
-                if (await button.count()) {
-                    await button.click({ timeout: 2000 });
-                    break;
-                }
+        for (const button of overs < 1 ? [...asked, nextOver] : asked) {
+            if (await button.count()) {
+                await button.click({ timeout: 2000 });
+                break;
             }
         }
         expect(overs).toBeGreaterThanOrEqual(1);
+        expect(await nextOver.count()).toBe(1);
     }).toPass({ timeout: 120000, intervals: [500] });
 }
 exports.playAnOver = playAnOver;
