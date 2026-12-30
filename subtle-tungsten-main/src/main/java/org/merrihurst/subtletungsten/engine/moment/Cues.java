@@ -13,6 +13,11 @@ import java.util.Optional;
  */
 final class Cues {
 
+    /** How long after the ball is done with an umpire gives each kind of dismissal that's theirs to give. */
+    private static final int LBW_GIVEN_MS = 1_300;
+    private static final int STUMPING_GIVEN_MS = 1_100;
+    private static final int RUN_OUT_GIVEN_MS = 800;
+
     private Cues() {
     }
 
@@ -39,12 +44,22 @@ final class Cues {
     static int fingerMs(Scene scene, Flight.Timeline timeline) {
         int event = timeline.eventMs();
         return switch (scene) {
-            // The umpire takes their time
-            case Scene.Lbw _ -> event + 1_300;
-            case Scene.Stumped stumped -> stumped.taken() ? event + 1_100 : -1;
-            case Scene.RunOut _ -> event + 800;
+            case Scene.Lbw _ -> event + LBW_GIVEN_MS;
+            case Scene.Stumped stumped -> stumped.taken() ? event + STUMPING_GIVEN_MS : -1;
+            case Scene.RunOut _ -> event + RUN_OUT_GIVEN_MS;
             case Scene.Bowled _, Scene.Caught _, Scene.HitWicket _, Scene.Boundary _, Scene.Played _, Scene.Dropped _,
                  Scene.Pad _ -> -1;
+        };
+    }
+
+    /**
+     * @return when a batter is told they're out, by the ball or by an umpire's finger, or -1 if nobody is
+     */
+    static int batterToldMs(Scene scene, Flight.Timeline timeline) {
+        return switch (scene) {
+            case Scene.Bowled _, Scene.Caught _, Scene.HitWicket _ -> timeline.eventMs();
+            case Scene.Lbw _, Scene.Stumped _, Scene.RunOut _ -> fingerMs(scene, timeline);
+            case Scene.Boundary _, Scene.Played _, Scene.Dropped _, Scene.Pad _ -> -1;
         };
     }
 
@@ -102,6 +117,16 @@ final class Cues {
         // The sort is stable, so cues at the same time stay in the order they were told in
         cues.sort(Comparator.comparingInt(Cue::t));
         return cues;
+    }
+
+    /**
+     * @return the cues with another among them, if there is one, in time order
+     */
+    static List<Cue> with(List<Cue> cues, Optional<Cue> another) {
+        List<Cue> all = new ArrayList<>(cues);
+        another.ifPresent(all::add);
+        all.sort(Comparator.comparingInt(Cue::t));
+        return all;
     }
 
     private static Cue cue(int ms, CueKind kind) {

@@ -29,7 +29,7 @@ catch in the deep, the umpire's finger) are shot from too far away, or from behi
 | 2.1 The crowd reacts | To do | |
 | 2.2 The bowler runs in with the ball | To do | |
 | 2.3 Heads follow the ball | To do | |
-| 2.4 A batter who is out walks off | To do | |
+| 2.4 A batter who is out walks off | Done | #577 |
 | 2.5 Nobody holds a pose dead still | To do | |
 | 2.6 The field walks in | To do | |
 | 2.7 A stump that is hit falls | To do | |
@@ -317,3 +317,6 @@ twice). A bat's knock before the result is what the picture shows too, so it giv
 - **3.4** A bowler running up is behind the umpire, so the picture can't be much narrower until the ball is let go, and
   closes in then. The bowler's umpire isn't one of those it's framed to, and can be cut off at the knees. The rough and
   the cracks still aren't drawn.
+- **2.4** The walk only shows in a moment with a celebration, as any other wicket's script is over about when the batter
+  would set off. A run out's batter can be told apart after all, by the end the wicket is broken at, so either one
+  walks. The page only had running legs, so it has a walking pose now, which a fielder walking in (2.6) can use.
