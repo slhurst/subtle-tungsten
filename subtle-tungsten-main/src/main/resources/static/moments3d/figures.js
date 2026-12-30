@@ -117,8 +117,9 @@ const tilt = new THREE.Euler(0, 0, 0, "YXZ");
 const basis = new THREE.Matrix4();
 const corner = new THREE.Vector3();
 
-// A batting glove closed round a handle that runs through its origin along y, with the wrist behind it at +z: the back
-// of the hand on that side, and the fingers' padded rolls going round the other
+// A left hand's batting glove closed round a handle that runs through its origin, with the top of the handle towards +y:
+// the back of the hand at +z, the fingers' padded rolls going round the other side, and the thumb down towards the blade.
+// A right hand's is its mirror image
 function buildFist(colour) {
     const fist = new THREE.Group();
     const back = new THREE.Mesh(new THREE.CapsuleGeometry(.036, .03, 4, 10), colour);
@@ -134,8 +135,8 @@ function buildFist(colour) {
         fist.add(finger);
     });
     const thumb = new THREE.Mesh(new THREE.CapsuleGeometry(.014, .04, 4, 8), colour);
-    thumb.position.set(-.034, .024, .006);
-    thumb.rotation.x = .9;
+    thumb.position.set(-.03, -.04, -.004);
+    thumb.rotation.x = .5;
     fist.add(thumb);
     fist.visible = false;
     return fist;
@@ -245,7 +246,7 @@ export function buildFigure(scene, kit) {
         root.add(upper);
         return { upper: upper, lower: lowerPart, upperLength: upperLength, lowerLength: lowerLength };
     };
-    const arm = function () {
+    const arm = function (left) {
         const made = limb(BODY.upperArm, BODY.forearm, .05, kit.shirt, kit.sleeves ? kit.shirt : kit.skin);
         const hand = new THREE.Mesh(new THREE.SphereGeometry(kit.gloves ? .062 : .045, 8, 6),
                 kit.gloves || kit.skin);
@@ -254,6 +255,7 @@ export function buildFigure(scene, kit) {
         made.hand = hand;
         if (kit.bat) {
             made.fist = buildFist(kit.gloves);
+            made.fist.scale.x = left ? 1 : -1;
             root.add(made.fist);
             // The glove's cuff, over the wrist
             const cuff = new THREE.Mesh(new THREE.CylinderGeometry(.052, .044, .07, 10), kit.gloves);
@@ -277,7 +279,7 @@ export function buildFigure(scene, kit) {
         return made;
     };
     const figure = {
-        root: root, body: body, head: head, armL: arm(), armR: arm(), legL: leg(), legR: leg(), bat: null,
+        root: root, body: body, head: head, armL: arm(true), armR: arm(false), legL: leg(), legR: leg(), bat: null,
         handL: [0, 0, 0], handR: [0, 0, 0], heading: 0, mirror: 1, helmet: helmet, helmetOff: helmetOff,
         chest: chest, hair: hair, size: 1, shoulders: BODY.halfShoulders
     };
@@ -391,8 +393,11 @@ export function strike(figure, pose) {
         const elbowR = elbow(pose.elbowR, -.75, -.45, .2);
         const shoulderL = onBody(pose, figure.shoulders, BODY.shoulder);
         const shoulderR = onBody(pose, -figure.shoulders, BODY.shoulder);
-        figure.handL = hold(figure.armL, shoulderL, left, elbowL, dir, 1);
-        figure.handR = hold(figure.armR, shoulderR, lerp3(pose.handR, right, both), elbowR, dir, both);
+        // The palms face each other, so the back of the top hand looks the way the bat's face does, and of the bottom one
+        // the other way
+        const looks = 1 - 2 * (bat.changed || 0);
+        figure.handL = hold(figure.armL, shoulderL, left, elbowL, dir, face, looks, 1);
+        figure.handR = hold(figure.armR, shoulderR, lerp3(pose.handR, right, both), elbowR, dir, face, -looks, both);
     } else {
         figure.handL = bend(figure.armL, onBody(pose, figure.shoulders, BODY.shoulder), pose.handL, pose.elbowL);
         figure.handR = bend(figure.armR, onBody(pose, -figure.shoulders, BODY.shoulder), pose.handR, pose.elbowR);
@@ -433,9 +438,9 @@ export function outOfReach(pose) {
     return tooFar(pose, BODY.halfShoulders, pose.bat.grip, unit3(pose.bat.dir, [0, -1, 0]), heldAt(pose.bat), true);
 }
 
-// Puts an arm's glove round a bat's handle at a place, with the wrist behind it on the side the forearm comes from. An arm
-// that isn't holding it, or only partly as it lets go, has its open hand there instead
-function hold(arm, shoulder, place, towards, dir, holding) {
+// Puts an arm's glove round a bat's handle at a place. An arm that isn't holding it, or only partly as it lets go, has its
+// open hand there instead. looks: whether the back of the hand looks the way the bat's face does (1) or the other (-1)
+function hold(arm, shoulder, place, towards, dir, face, looks, holding) {
     const held = holding > .9;
     arm.hand.visible = !held;
     arm.fist.visible = held;
@@ -445,7 +450,10 @@ function hold(arm, shoulder, place, towards, dir, holding) {
         const wrist = [-forearm.x, -forearm.y, -forearm.z];
         hand = bend(arm, shoulder, add3(place, wrist, .05), towards);
         const along = -(wrist[0] * dir[0] + wrist[1] * dir[1] + wrist[2] * dir[2]);
-        const back = unit3(add3(wrist, dir, along), [0, 0, 1]);
+        // Turned a little towards where the forearm comes from, as a wrist gives, but no more, or the hand would go round
+        // the handle as the arm moves
+        const back = unit3(add3([face[0] * looks, face[1] * looks, face[2] * looks], add3(wrist, dir, along), .45),
+                [0, 0, 1]);
         const up = [-dir[0], -dir[1], -dir[2]];
         const side = [up[1] * back[2] - up[2] * back[1], up[2] * back[0] - up[0] * back[2],
             up[0] * back[1] - up[1] * back[0]];
