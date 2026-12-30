@@ -2,14 +2,15 @@ package org.merrihurst.subtletungsten.simulate;
 
 import org.junit.jupiter.api.Test;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript;
-import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Cue;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.CameraKind;
+import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Cue;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.CueKind;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Judgement;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Keyframe;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Tracking;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Verdict;
 import org.merrihurst.subtletungsten.engine.FieldPlacement;
+import org.merrihurst.subtletungsten.engine.moment.Moment;
 import org.merrihurst.subtletungsten.engine.moment.MomentBall;
 import org.merrihurst.subtletungsten.engine.moment.MomentDirector;
 import org.merrihurst.subtletungsten.model.Appeal;
@@ -139,6 +140,7 @@ class SimulatedMomentsTest {
                         FieldPlacement.of(field, innings.getBowlingTeam(), bowler), End.of(over).opposite(),
                         MomentBall.DEFAULT_BOUNDARY_M, matchId, inningsNumber, over + 1, i + 1);
                 Optional<MomentDirector.Staged> staged = MomentDirector.stage(moment);
+                checkWatched(moment);
                 boolean wicket = ball.wicket() && !UNSCRIPTED.contains(ball.wicketType());
                 if (ball.wicket() && !wicket) {
                     assertTrue(staged.isEmpty(), ball.wicketType() + " has no script");
@@ -167,6 +169,28 @@ class SimulatedMomentsTest {
                 }
             }
             bowledBefore += balls.size();
+        }
+    }
+
+    /**
+     * Whatever a ball is the occasion for, it takes four to nine seconds to watch if anything is made of it, and never
+     * more, but for a review, which may take twelve.
+     */
+    private static void checkWatched(MomentBall ball) {
+        for (Moment.Celebration celebration : Moment.Celebration.values()) {
+            MomentDirector.script(ball.withMoment(new Moment(Moment.Kind.RESULT, Moment.MAX_WEIGHT, celebration)))
+                    .ifPresent(script -> {
+                        double watched = script.shots().stream()
+                                .mapToDouble(shot -> (shot.toMs() - shot.fromMs()) / shot.rate()).sum();
+                        boolean review = script.cues().stream().anyMatch(cue -> cue.kind() == CueKind.REVIEW);
+                        // A rounding error over is no longer to anybody watching
+                        assertTrue(watched <= (review ? 12_001 : 9_001), () -> "watched for " + watched + "ms, "
+                                + celebration + " " + script.shots());
+                        boolean more = script.shots().stream().anyMatch(shot -> shot.replay()
+                                || shot.kind() == CameraKind.CELEBRATION);
+                        assertTrue(!more || watched >= 4_000, () -> "watched for only " + watched + "ms, "
+                                + celebration + " " + script.shots());
+                    });
         }
     }
 

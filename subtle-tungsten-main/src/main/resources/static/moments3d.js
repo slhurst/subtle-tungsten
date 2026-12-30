@@ -38,6 +38,9 @@ const LIGHTS = {
 };
 const DUSK = { EVENING: 0xf0b888, NIGHT: 0x0a1226 };
 
+// How long the band takes to cross the picture, on either side of the cut to a replay that it covers
+const WIPE_MS = 200;
+
 // ---- The stage ----
 
 const RED_BALL = 0xb3171d;
@@ -129,6 +132,12 @@ export function createStage(container) {
     frameElement.appendChild(canvas);
     frameElement.appendChild(tag);
     frameElement.appendChild(overlay);
+    // The band that crosses the picture as it cuts to a replay
+    const wipe = document.createElement("div");
+    wipe.setAttribute("aria-hidden", "true");
+    wipe.style.cssText = "position:absolute;top:0;bottom:0;left:-30%;width:160%;display:none;pointer-events:none;"
+            + "background:linear-gradient(90deg,#fff 0 1.5%,#c22 1.5% 3.5%,#0c1a30 3.5% 96.5%,#c22 96.5% 98.5%,#fff 98.5%)";
+    frameElement.appendChild(wipe);
     container.appendChild(frameElement);
     // Sharp enough on a dense screen without drawing four times the pixels
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -655,18 +664,32 @@ export function createStage(container) {
         for (let i = 0; i < shots.length; i++) {
             const lasts = (shots[i].toMs - shots[i].fromMs) / shots[i].rate;
             if (watched < lasts) {
-                return { shot: shots[i], t: shots[i].fromMs + watched * shots[i].rate, more: true };
+                // How long ago the cut to a replay was, or how far off it is
+                const cut = i > 0 && shots[i].replay && !shots[i - 1].replay ? watched
+                        : i + 1 < shots.length && shots[i + 1].replay && !shots[i].replay ? watched - lasts : null;
+                return { shot: shots[i], t: shots[i].fromMs + watched * shots[i].rate, more: true, cut: cut };
             }
             watched -= lasts;
         }
         const last = shots[shots.length - 1] || { kind: "WIDE", fromMs: 0, toMs: playing.script.durationMs };
-        return { shot: last, t: last.toMs, more: false };
+        return { shot: last, t: last.toMs, more: false, cut: null };
+    }
+
+    // Puts the band where it is so long after the cut to a replay, or before it, or takes it away. It covers the whole
+    // picture as the picture changes
+    function cross(sinceMs) {
+        const crossing = sinceMs !== null && Math.abs(sinceMs) < WIPE_MS;
+        wipe.style.display = crossing ? "block" : "none";
+        if (crossing) {
+            wipe.style.transform = "translateX(" + (sinceMs / WIPE_MS * 100).toFixed(2) + "%) skewX(-12deg)";
+        }
     }
 
     // Shows the frame so long into watching a script, and gives back what after does
     function showAfter(playing, watched, options) {
         const now = after(playing, watched);
         show(playing, now.t, now.shot, options);
+        cross(options && options.camera ? null : now.cut);
         return now;
     }
 
@@ -709,7 +732,7 @@ export function createStage(container) {
         cancelAnimationFrame(request);
         request = 0;
         tag.style.display = "none";
-        panel.style.display = banner.style.display = "none";
+        panel.style.display = banner.style.display = wipe.style.display = "none";
         if (was) {
             if (error) {
                 was.reject(error);
