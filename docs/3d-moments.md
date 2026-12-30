@@ -328,7 +328,8 @@ The script is what the Java and the JavaScript agree on, so its shape is fixed h
 - **What the page makes of a script.** A `CELEBRATE` with no actor is the fielding side's when the script has a
   `STUMPS`, `CATCH` or `FINGER` cue, and otherwise the striker's, who raises the bat. For a `MILESTONE` the striker
   also takes the helmet off, or the bowler holds the ball up; for a `WIN` both batters, or all the fielders, have
-  their arms up. A wicket broken by hand loses its bails and is only knocked askew, and the ball stays in that hand.
+  their arms up. A stump the ball hits comes out of the ground and falls flat, or goes end over end, by the script's
+  seed. A wicket broken by hand loses its bails and is only knocked askew, and the ball stays in that hand.
   The thrower of a `THROW` goes down to the ball as it reaches them and throws at the cue; a catcher who drops it
   puts their hands on their head; batters carry their bats as they run and stretch to ground them at the crease; and
   `SIDE_ON` is square of whichever end the wicket was broken at. Until the
