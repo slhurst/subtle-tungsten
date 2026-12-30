@@ -1160,11 +1160,11 @@ class MomentDirectorTest {
     }
 
     @Test
-    void matchWonIsCelebratedByTheSideThatWonItFromAWideCamera() {
+    void matchWonIsCelebratedCloseToTheSideThatWonIt() {
         MomentScript chased = celebrated(single(), Moment.Celebration.BATTING_WIN);
         assertEquals("striker", cue(chased, CueKind.CELEBRATE).actor());
         assertEquals("WIN", cue(chased, CueKind.CELEBRATE).detail());
-        assertEquals(CameraKind.WIDE, chased.shots().getLast().kind());
+        assertEquals(CameraKind.CELEBRATION, chased.shots().getLast().kind());
         // The batters run to each other
         Keyframe striker = last(chased, "striker");
         Keyframe partner = last(chased, "nonStriker");
@@ -1174,7 +1174,7 @@ class MomentDirectorTest {
         MomentScript bowledOut = celebrated(bowled(CHANNEL), Moment.Celebration.FIELDING_WIN);
         assertEquals("bowler", cue(bowledOut, CueKind.CELEBRATE).actor());
         assertEquals("WIN", cue(bowledOut, CueKind.CELEBRATE).detail());
-        assertEquals(List.of(CameraKind.BEHIND_ARM, CameraKind.STUMP, CameraKind.WIDE), cameras(bowledOut));
+        assertEquals(List.of(CameraKind.BEHIND_ARM, CameraKind.STUMP, CameraKind.CELEBRATION), cameras(bowledOut));
 
         // The overs ran out with the batting side short
         MomentScript defended = celebrated(result(0, null, null, CHANNEL, Shot.NOWHERE),
