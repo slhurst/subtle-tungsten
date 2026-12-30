@@ -285,8 +285,9 @@ The script is what the Java and the JavaScript agree on, so its shape is fixed h
   `fromMs` to `toMs` at `rate` times real speed, so a second shot that goes back over the wicket at 0.3 is the
   slow-motion replay, and `replay` puts the tag up. What the user watches is the sum of the spans over their rates.
   Spans needn't follow on: two or three runs are too long to watch, so the middle of them is skipped. The kinds are
-  `BEHIND_ARM`, `SIDE_ON`, `STUMP`, `FOLLOW_BALL`, `WIDE` and `CELEBRATION`, which is close on whoever the
-  `CELEBRATE` cue is about. A page that doesn't know a kind films it `WIDE`. A season's moment uses `WIDE` and
+  `BEHIND_ARM`, `SIDE_ON`, `STUMP`, `FOLLOW_BALL`, `WIDE`, `CATCH`, which is close on where a ball in the field
+  is caught or put down, from the striker's side of it, and `CELEBRATION`, which is close on whoever the `CELEBRATE` cue
+  is about. A page that doesn't know a kind films it `WIDE`. A season's moment uses `WIDE` and
   `CELEBRATION` only, and both are filmed about its side, not the pitch. A `TRACKING` shot is the ball-tracking
   picture, in a script that has a `tracking`: its span starts a little before the ball pitches and ends after the
   last of the projected path.

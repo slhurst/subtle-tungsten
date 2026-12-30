@@ -2,14 +2,15 @@ package org.merrihurst.subtletungsten.engine.moment;
 
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.CameraKind;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.CameraShot;
+import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Stroke;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
 /**
- * How a moment is filmed: live from behind the bowler's arm, then wherever the ball goes, for a wicket again in slow
- * motion from another angle, and last of all whatever there is to celebrate.
+ * How a moment is filmed: live from behind the bowler's arm, then wherever the ball goes, for a wicket or a stroke worth
+ * seeing again in slow motion from another angle, and last of all whatever there is to celebrate.
  */
 final class Cameras {
 
@@ -20,6 +21,10 @@ final class Cameras {
     private static final int CUT_AFTER_MS = 150;
     /** How long a run out's replay goes on after the wicket is broken, before the batter short of it gets there. */
     private static final int RUN_OUT_SEEN_AFTER_MS = 120;
+
+    /** How much of a stroke worth seeing again is replayed, before the bat meets the ball and after. */
+    private static final int STROKE_SEEN_BEFORE_MS = 350;
+    private static final int STROKE_SEEN_AFTER_MS = 350;
 
     /** The longest the batters' running is watched without a cut, and how much of each end of it is kept. */
     private static final int LONGEST_RUNNING_MS = 4_500;
@@ -74,6 +79,12 @@ final class Cameras {
             case Scene.Boundary boundary -> {
                 shots.add(live(CameraKind.BEHIND_ARM, start, cut));
                 shots.add(live(boundary.six() ? CameraKind.FOLLOW_BALL : CameraKind.WIDE, cut, end));
+                // With something to celebrate, that is what the time is spent on
+                if (party.isEmpty() && (boundary.six() || unorthodox(flight.stroke()))) {
+                    int bat = timeline.batMs();
+                    shots.add(replay(CameraKind.STUMP, Math.max(before, bat - STROKE_SEEN_BEFORE_MS),
+                            bat + STROKE_SEEN_AFTER_MS));
+                }
             }
             case Scene.Played _ -> {
                 if (shotWentSomewhere) {
@@ -90,6 +101,17 @@ final class Cameras {
         return List.copyOf(shots);
     }
 
+    /**
+     * @return whether it's one of the strokes that aren't in the coaching book, which are worth a second look whatever
+     * they brought
+     */
+    private static boolean unorthodox(Stroke stroke) {
+        return switch (stroke) {
+            case RAMP, REVERSE_SWEEP, SWITCH_HIT -> true;
+            case FORWARD, BACK, DRIVE, CUT, PULL, SWEEP, LOFT, LEAVE, MISS -> false;
+        };
+    }
+
     private static void caught(List<CameraShot> shots, boolean edge, int start, int cut, int before, int event,
                                int end) {
         if (edge) {
@@ -98,7 +120,7 @@ final class Cameras {
         } else {
             shots.add(live(CameraKind.BEHIND_ARM, start, cut));
             shots.add(live(CameraKind.WIDE, cut, end));
-            shots.add(replay(CameraKind.FOLLOW_BALL, Math.max(cut, event - 500), event + 250));
+            shots.add(replay(CameraKind.CATCH, Math.max(cut, event - 500), event + 250));
         }
     }
 

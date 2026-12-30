@@ -65,6 +65,14 @@ export const CAMERAS = {
             fov: view.pair ? pairFov(view.pair, back) : 26
         };
     },
+    // Close on a catch in the field, or one put down, from the striker's side of it, so that the ball drops into the
+    // picture and the catcher fills a third of it, with room on either side for a dive
+    CATCH: function (view, ball) {
+        if (!view.caught) {
+            return CAMERAS.FOLLOW_BALL(view, ball);
+        }
+        return { from: view.caught.from, at: [view.caught.x, 1.35, view.caught.z], fov: 30 };
+    },
     // From behind the striker, away from where the ball ends up, looking under the ball so that the ground it is
     // flying over stays in the picture
     FOLLOW_BALL: function (view, ball) {
@@ -151,6 +159,37 @@ function besideTheCatch(view, ball) {
     };
 }
 
+// How far from a catch in the field its camera is, and how high
+const CATCH_FROM_M = 10;
+const CATCH_HEIGHT_M = 1.5;
+
+// Where a catch in the field is filmed from: a little to one hand of the line back to the striker, and further round for
+// one so close in that the striker would be in the way. It's to whichever hand leaves the clearer view of it
+function besideTheCatcher(playing, chance, at, striker) {
+    const back = Math.atan2(striker.x - at.x, striker.z - at.z);
+    const round = lerp(1.2, .35, smooth(8, 20, Math.hypot(striker.x - at.x, striker.z - at.z)));
+    const others = Object.keys(playing.tracks).filter(function (actor) {
+        return actor !== "ball" && actor !== chance.actor;
+    }).map(function (actor) {
+        return along(playing.tracks[actor], chance.t);
+    });
+    let best = null;
+    [1, -1].forEach(function (hand) {
+        const to = [Math.sin(back + hand * round), Math.cos(back + hand * round)];
+        // How far the nearest of the others is from the line of sight
+        const clear = others.reduce(function (nearest, other) {
+            const x = other.x - at.x;
+            const z = other.z - at.z;
+            const on = clamp((x * to[0] + z * to[1]) / CATCH_FROM_M) * CATCH_FROM_M;
+            return Math.min(nearest, Math.hypot(x - to[0] * on, z - to[1] * on));
+        }, 5);
+        if (!best || clear > best.clear) {
+            best = { clear: clear, from: [at.x + to[0] * CATCH_FROM_M, CATCH_HEIGHT_M, at.z + to[1] * CATCH_FROM_M] };
+        }
+    });
+    return best.from;
+}
+
 // What the cameras need to know of a script and a shot of it
 export function viewOf(playing, shot, t) {
     const striker = playing.tracks.striker ? along(playing.tracks.striker, 0) : { x: 0, z: CREASE_Z };
@@ -168,6 +207,9 @@ export function viewOf(playing, shot, t) {
     // Where a catch is taken or put down
     const chance = playing.cues.CATCH || playing.cues.DROP;
     const caught = chance && playing.ball ? along(playing.ball, chance.t) : null;
+    if (caught) {
+        caught.from = besideTheCatcher(playing, chance, caught, striker);
+    }
     const celebrant = playing.tracks[playing.wicket ? "bowler" : "striker"];
     let who = celebrant ? along(celebrant, shot.toMs) : striker;
     // Two batters who have won the match meet half way, so the picture is of the place between them, and has to be wide
