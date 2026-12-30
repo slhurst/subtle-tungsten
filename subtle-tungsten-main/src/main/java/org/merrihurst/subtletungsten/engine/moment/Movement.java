@@ -66,7 +66,7 @@ final class Movement {
         this.cast = cast;
         cast.actors().forEach(actor -> {
             moves.put(actor, new ArrayList<>());
-            to(actor, 0, cast.place(actor));
+            to(actor, 0, cast.walkingIn().getOrDefault(actor, cast.place(actor)));
         });
     }
 
@@ -87,6 +87,7 @@ final class Movement {
         Movement movement = new Movement(cast);
         Flight.Timeline timeline = flight.timeline();
         movement.to(Cast.BOWLER, timeline.releaseMs(), action.crease());
+        movement.walkIn(timeline.releaseMs());
         movement.batters(timeline, flight.stroke(), scene);
         if (flight.running() != null) {
             movement.running(flight.running(), timeline.eventMs());
@@ -150,6 +151,19 @@ final class Movement {
         party.ifPresent(movement::party);
         List<Track> tracks = movement.moves.entrySet().stream().map(move -> new Track(move.getKey(), move.getValue())).toList();
         return new Moves(tracks, walkOff);
+    }
+
+    /**
+     * The fielders who aren't close to the bat walk in with the bowler, and are still, where the field has them, as the
+     * ball is let go.
+     */
+    private void walkIn(int releaseMs) {
+        cast.walkingIn().forEach((fielder, from) -> {
+            if (releaseMs > Cast.WALK_IN_MS) {
+                to(fielder, releaseMs - Cast.WALK_IN_MS, from);
+            }
+            to(fielder, releaseMs, cast.place(fielder));
+        });
     }
 
     private void catcher(String catcher, Vec hands, Flight.Timeline timeline, boolean bowlerCatches) {
