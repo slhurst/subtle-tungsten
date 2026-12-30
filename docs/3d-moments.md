@@ -387,11 +387,13 @@ The script is what the Java and the JavaScript agree on, so its shape is fixed h
   with a handful of keyed poses blended between: run-up, delivery stride, forward and back strokes, a pull, a leave,
   a dive, a catch, an appeal, arms up. The bat and the batter's stance follow the striker's hand. A striker
   who is out doesn't hold the stroke: they stand up out of it with the bat hanging, and one whose wicket was broken
-  behind them (bowled, hit wicket) looks round at it first. A run out and a reviewed ball have no such reaction. A second or so
+  behind them (bowled, hit wicket, stumped) looks round at it first. A run out and a reviewed ball have no such reaction. A second or so
   after being told, whoever is out (a run out's either batter) walks off to their own side of the pitch, if the script
   lasts that long, which is mostly when there's something to celebrate; the fielders running in go round the batters.
   One whose dismissal was reviewed stays for the verdict. The fielders in the ring and the deep start a little further
   out than their places, walk in with the bowler and are in them, still, as the ball is let go.
+  Nobody holds a pose dead still: everyone breathes and shifts their weight, an appeal bounces, fists pump and a raised
+  bat is waved, each written from the time since its cue and out of step from one figure to the next by the seed.
 - **Settings.** Beside the sound toggle, remembered in `localStorage` as the replay speed is. The choices and their
   weights are rendered into the page from `MomentThreshold` (`InningsPage.MomentChoice`), so the JavaScript has no
   numbers of its own.
