@@ -124,6 +124,42 @@ function stretching(track, t) {
     return z * here.z > 0 ? smooth(2.5, 4.5, Math.abs(z)) * (1 - smooth(.3, 1.9, short)) * smooth(-1.2, -.5, short) : 0;
 }
 
+// How far a head turns from the shoulders to watch a ball, in radians, before the feet have to turn as well
+const HEAD_TURN = 1.2;
+
+// A pose with the head turned to the ball once it's hit, or gone past the bat, which is how batters and umpires watch
+// it. When it goes further round than a head turns, the feet bring the whole figure round after it, unless it's
+// running: then the head only looks over a shoulder. chest: the way the shoulders are left facing, which says which
+// way round is the short way to a ball that ends up behind the figure. amount: how much it is watching
+function watching(figure, playing, made, t, amount, speed, chest) {
+    const hit = playing.cues.BAT;
+    const ball = ballAt(playing, t);
+    if (!hit || !ball || t <= hit.t || amount <= 0) {
+        return made;
+    }
+    const place = seenBy(figure, ball);
+    // A ball at the figure's feet, or in the pads, gives it nowhere to look
+    const eyes = amount * smooth(hit.t, hit.t + 400, t) * smooth(.6, 2.5, Math.hypot(place[0], place[2]));
+    const keys = playing.ball.keys;
+    const ends = seenBy(figure, keys[keys.length - 1]);
+    // Taken from where the ball ends up, so that the head doesn't swing right round as it goes by behind
+    const settled = chest + turn(chest, Math.atan2(ends[0], ends[2]));
+    const way = settled + turn(settled, Math.atan2(place[0], place[2])) - made.twist;
+    const head = clamp(way, -HEAD_TURN, HEAD_TURN);
+    const standing = 1 - smooth(.8, 2, speed);
+    const feet = (way - head) * eyes * standing * smooth(hit.t + 100, hit.t + 1000, t);
+    figure.heading += feet * figure.mirror;
+    figure.root.rotation.y = figure.heading;
+    // Somebody running with the ball right behind them looks where they're going
+    const over = standing + (1 - standing) * (1 - smooth(1.6, 2.6, Math.abs(turn(0, way))));
+    return Object.assign({}, made, { look: lerp(made.look, head, eyes * over) });
+}
+
+// A pose with the head left looking the way it does in another, whatever each does with the shoulders
+function looking(pose, as) {
+    return Object.assign({}, pose, { look: clamp(as.look + as.twist, -HEAD_TURN, HEAD_TURN) - pose.twist });
+}
+
 // The bowler runs in as the track has it, and bowls so that the hand comes over as the script lets the ball go
 export function poseBowler(figure, playing, t) {
     const track = playing.tracks.bowler;
@@ -285,6 +321,11 @@ function leavingTowards(track, leaves, t, rest) {
             * smooth(leaves - 250, leaves + 450, t);
 }
 
+// How much a batter still has an eye on the ball, rather than on their way off
+function staying(leaves, t) {
+    return leaves === null ? 1 : 1 - smooth(leaves - 250, leaves + 300, t);
+}
+
 // A pose with the legs walking off laid over it
 function walkingOff(track, leaves, made, t) {
     if (leaves === null || t <= leaves) {
@@ -309,11 +350,11 @@ function beaten(made, playing, t) {
         return mix(made, down, smooth(0, 750, since));
     }
     const chest = [made.hip[0] * .4, 1.02, made.hip[2] + .2];
-    const looking = Object.assign({}, made, {
+    const round = Object.assign({}, made, {
         hip: [made.hip[0] * .6, .84, made.hip[2]], lean: .3, twist: -.5, look: -1.45,
         bat: { grip: chest, dir: [.2, -.97, .1], face: [.97, .2, 0], hands: 2 }
     });
-    return mix(mix(made, looking, smooth(0, 350, since)), down, smooth(920, 1570, since));
+    return mix(mix(made, round, smooth(0, 350, since)), down, smooth(920, 1570, since));
 }
 
 // The striker stands in the stance, picks the bat up as the ball is let go, and plays the stroke the script names
@@ -346,6 +387,7 @@ export function poseStriker(figure, playing, t) {
     figure.root.position.z = lerp(motion.where.z, track.keys[0].z, striding);
     let made = mix(STANCE, BACKLIFT, smooth(playing.released - 150, playing.released + 260, t));
     const cue = playing.cues.BAT;
+    let chest = 0;
     if (cue && playing.ball) {
         const ends = stroke(cue.detail, seenBy(figure, along(playing.ball, cue.t)), beatsInsideEdge(playing));
         const body = mix(made, ends[0], smooth(cue.t - 400, cue.t - 60, t));
@@ -353,18 +395,22 @@ export function poseStriker(figure, playing, t) {
         const down = Math.pow(clamp((t - cue.t + 240) / 240), 2);
         made = Object.assign({}, body, { bat: mixBat(made.bat, ends[0].bat, down) });
         made = mix(made, ends[1], smooth(cue.t, cue.t + 340, t));
+        chest = ends[1].twist;
     }
-    made = beaten(made, playing, t);
+    // One whose own wicket is broken looks round at that instead of at the ball
+    const cheer = celebrating(playing, t, motion.where, false);
+    const watches = playing.cues.STUMPS && dismissedAt(playing) !== null ? 0
+            : staying(leaves, t) * (1 - asking) * (1 - smooth(0, 450, cheer));
+    made = beaten(watching(figure, playing, made, t, watches, motion.speed, chest), playing, t);
     // Once the striker has run, the stroke is over and the bat is carried
-    made = mix(made, CARRYING, smooth(3, 5, motion.gone));
+    made = mix(made, looking(CARRYING, made), smooth(3, 5, motion.gone));
     made = walkingOff(track, leaves, made, t);
     const run = smooth(2, 4.5, motion.speed);
     if (run > 0) {
-        made = mix(made, carried(running(motion.gone / 2.5 * 2 * Math.PI, run)), run);
+        made = mix(made, looking(carried(running(motion.gone / 2.5 * 2 * Math.PI, run)), made), run);
     }
     made = mix(made, T_SIGN_WITH_BAT, asking);
     made = mix(made, STRETCHING, stretching(playing.tracks.striker, t));
-    const cheer = celebrating(playing, t, motion.where, false);
     const milestone = playing.party === "MILESTONE";
     if (cheer > 0) {
         const up = playing.party === "WIN" ? Object.assign(cheering(cheer), { bat: SALUTING.bat })
@@ -387,9 +433,10 @@ export function poseNonStriker(figure, playing, t) {
     const motion = place(figure, track, t, leavingTowards(track, leaves, t, 0), leaves === null ? 1.2 : 2);
     const run = smooth(leaves !== null && t > leaves ? 2 : .6, 4.5, motion.speed);
     let made = mix(CARRYING, carried(running(motion.gone / 2.5 * 2 * Math.PI, run)), smooth(0, .3, run));
+    const cheer = celebrating(playing, t, motion.where, false);
+    made = watching(figure, playing, made, t, staying(leaves, t) * (1 - smooth(0, 450, cheer)), motion.speed, 0);
     made = mix(made, STRETCHING, stretching(track, t));
     made = walkingOff(track, leaves, made, t);
-    const cheer = celebrating(playing, t, motion.where, false);
     if (cheer > 0 && playing.party === "WIN") {
         // The match is won, and both batters have their arms up
         const up = Object.assign(cheering(cheer), { bat: SALUTING.bat });
@@ -488,9 +535,15 @@ export function poseUmpire(figure, playing, actor, t) {
     const track = playing.tracks[actor];
     const here = along(track, t);
     const striker = playing.tracks.striker ? along(playing.tracks.striker, t) : { x: 0, z: CREASE_Z };
-    place(figure, track, t, actor === "umpire" ? 0 : towards(here, striker), .8);
-    let made = OFFICIATING;
+    const motion = place(figure, track, t, actor === "umpire" ? 0 : towards(here, striker), .8);
     const finger = playing.cues.FINGER;
+    const rope = playing.cues.ROPE;
+    // An umpire with something to say turns back to the middle to say it
+    const says = [finger, playing.cues.VERDICT, actor === "umpire" && rope ? { t: rope.t + 400 } : null];
+    const watches = says.reduce(function (least, cue) {
+        return cue && (cue.actor || actor) === actor ? Math.min(least, 1 - smooth(cue.t - 100, cue.t + 500, t)) : least;
+    }, 1);
+    let made = watching(figure, playing, OFFICIATING, t, watches, motion.speed, 0);
     if (finger && (finger.actor || "umpire") === actor) {
         // The finger comes down when the decision is sent to be looked at again
         const review = playing.cues.REVIEW;
@@ -512,7 +565,6 @@ export function poseUmpire(figure, playing, actor, t) {
                     * (1 - smooth(1250, 1600, since)));
         }
     }
-    const rope = playing.cues.ROPE;
     if (rope && actor === "umpire" && playing.ball) {
         const since = t - rope.t - 500;
         // Over the rope in the air is six, with both arms up, and along the ground four, with one waved across

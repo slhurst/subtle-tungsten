@@ -28,7 +28,7 @@ catch in the deep, the umpire's finger) are shot from too far away, or from behi
 | 1.4 The umpire's decision is seen from in front | Done | #582 |
 | 2.1 The crowd reacts | To do | |
 | 2.2 The bowler runs in with the ball | Done | #573 |
-| 2.3 Heads follow the ball | To do | |
+| 2.3 Heads follow the ball | Done | #588 |
 | 2.4 A batter who is out walks off | Done | #577 |
 | 2.5 Nobody holds a pose dead still | To do | |
 | 2.6 The field walks in | Done | #581 |
@@ -329,3 +329,5 @@ twice). A bat's knock before the result is what the picture shows too, so it giv
   never picked one, its players are made up.
 - **2.2.** A hand is as big as the ball, so a ball drawn at the middle of one can't be seen. `ballInHand` (`figures.js`)
   puts it in the fingers, for a caught ball as well as the bowler's.
+- **2.3.** A batter's feet have to turn as well as their head, or a ball hit behind them is out of sight. Which way round is
+  taken from where the ball ends up, so that the head doesn't swing about as the ball goes by.
