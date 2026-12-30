@@ -38,6 +38,15 @@ test("every kind of scene on the page has a test", async ({ page }) => {
     }), "add a new kind of scene to KINDS in moments.spec.js").toEqual(KINDS);
 });
 
+test("says so when there's no such kind of moment", async ({ page }) => {
+    for (const query of ["moment=googly&w=3", "moment=googly"]) {
+        await page.goto("/dev/moments?" + query);
+        await expect(page.locator("#status")).toContainText("can't be played");
+        await expect(page.locator("#status")).toContainText("googly");
+        await expect(page.locator("#stage img")).toHaveCount(0);
+    }
+});
+
 for (const kind of KINDS) {
     test(`draws ${kind}`, async ({ page }) => {
         // Early in the moment, and after its last shot, when any celebration and verdict are up

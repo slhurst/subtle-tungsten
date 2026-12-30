@@ -149,10 +149,9 @@ promotion. To look at its stage (`static/moments3d.js`) without playing until on
 ```
 
 Then open http://localhost:8080/dev/moments. It plays a made-up moment of each kind (bowled, LBW, three catches, a
-four, a six and the reviews) to a right- or left-hander, from a right- or left-arm bowler of pace or spin. The kinds
-that take running, a throw or a celebration (run outs, stumpings, hit wicket, drops, milestones and results) aren't
-written out in the page: it asks the server's director for its script of a made-up ball, at
-`/dev/moments/script/{kind}` (`DevMomentBalls`). A season's moments are the director's too, at
+four, a six, the reviews, run outs, milestones and so on) to a right- or left-hander, from a right- or left-arm bowler
+of pace or spin. The scripts are the server's director's, of made-up balls (`DevMomentBalls`), at
+`/dev/moments/script/{kind}`, so what is shown is what a match would send. A season's moments are the director's too, at
 `/dev/moments/season/{kind}`. The page and its script (`src/main/resources/dev/moments.js`) aren't served without the
 profile.
 
@@ -161,17 +160,17 @@ browser:
 
 | Parameter | Meaning |
 |---|---|
-| `moment` | `bowled`, `lbw`, `caughtSlip`, `caughtDeep`, `caughtBehind`, `four`, `six`, or a review: `reviewOut`, `reviewOverturned`, `reviewLeg`, `reviewOff`, `reviewMissing`, `reviewCall` or `reviewCatch`; or, from the director, `stumped`, `missedStumping`, `runOut`, `runOutDirect`, `runOutSecond`, `dropped`, `droppedSlip`, `hitWicket`, `fifty`, `hundred`, `fiveFor`, `winningRuns`, `finalWicket`, `ramp`, `reverseSweep` or `switchHit`; or a season's: `seasonLeague`, `seasonCup` or `seasonPromotion` |
+| `moment` | `bowled`, `lbw`, `caughtSlip`, `caughtDeep`, `caughtBehind`, `four`, `six`, or a review: `reviewOut`, `reviewOverturned`, `reviewLeg`, `reviewOff`, `reviewMissing`, `reviewCall` or `reviewCatch`; or `stumped`, `missedStumping`, `runOut`, `runOutDirect`, `runOutSecond`, `dropped`, `droppedSlip`, `hitWicket`, `fifty`, `hundred`, `fiveFor`, `winningRuns`, `finalWicket`, `ramp`, `reverseSweep` or `switchHit`; or a season's: `seasonLeague`, `seasonCup` or `seasonPromotion` |
 | `seed=1988` | Another of the same season's moment; an even one is in the evening |
-| `hand=left`, `arm=left`, `bowler=spin`, `wrist` or `medium` | A left-handed striker, a left-arm bowler, and the bowler's pace (`wrist` differs from `spin` only in the director's scripts, which give the bowler an action of their own) |
-| `name=Jones` | Who bowls the director's ball, as each bowler's action is their own |
-| `category=women` | A women's match: the players drawn as women, the ball a little smaller, and the director's balls bowled at women's speeds inside the women's rope |
+| `hand=left`, `arm=left`, `bowler=spin`, `wrist` or `medium` | A left-handed striker, a left-arm bowler, and the bowler's pace |
+| `name=Jones` | Who bowls the ball, as each bowler's action is their own |
+| `category=women` | A women's match: the players drawn as women, the ball a little smaller, and bowled at women's speeds inside the women's rope |
 | `w=3.5` | Shows the one frame that many seconds into watching the moment, as an image |
 | `t=2600` | Shows the frame at that time in the script, in milliseconds, as an image |
 | `camera=SIDE_ON` | Films everything with one camera: `BEHIND_ARM`, `SIDE_ON`, `STUMP`, `FOLLOW_BALL`, `WIDE`, `CELEBRATION` or, for an LBW review, `TRACKING` |
 | `from=3,1.1,8.2&at=0,0.8,8.9&fov=30` | Films everything from a camera placed anywhere, in metres |
 | `stroke=PULL` | Has the striker play that stroke, whatever the ball |
-| `reach=1.7` | Has the slip catch taken that far from the catcher, which makes it a dive |
+| `reach=1.7` | Has a catch taken that far from the catcher, which makes it a dive |
 | `ball=pink` | A day-night match's pink ball |
 | `salute=1` | Has the striker raise the bat after a six, which is the easiest place to look at the bat |
 | `played=1` | Plays the moment through, then shows its last frame and how it ended |
