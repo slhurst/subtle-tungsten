@@ -86,7 +86,7 @@ final class Cameras {
             // The review films the rest
             case Scene.Pad _ -> shots.add(live(CameraKind.BEHIND_ARM, start, end));
         }
-        party.ifPresent(p -> shots.add(live(p.win() ? CameraKind.WIDE : CameraKind.CELEBRATION, end, p.endMs())));
+        party.ifPresent(p -> shots.add(live(CameraKind.CELEBRATION, end, p.endMs())));
         return List.copyOf(shots);
     }
 
