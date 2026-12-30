@@ -36,7 +36,7 @@ catch in the deep, the umpire's finger) are shot from too far away, or from behi
 | 3.1 Players don't all look alike | To do | |
 | 3.2 A sky | To do | |
 | 3.3 Cameras that move, and a cut into a replay | Done | #586 |
-| 3.4 Behind the arm, framed to who's involved | To do | |
+| 3.4 Behind the arm, framed to who's involved | Done | #587 |
 | 4.1 Sounds on the cues | Done | #579 |
 | 4.2 Hold every moment to four to nine seconds | Done | #585 |
 
@@ -314,6 +314,9 @@ twice). A bat's knock before the result is what the picture shows too, so it giv
   aftermath, the run-up, and the start of the replay. An edge's replay is at most a second of the script.
 - **3.3** The band is HTML over the canvas, like the replay tag, and isn't drawn when one camera is asked for
   (`camera=`). Only the way into a replay has one, not the way out.
+- **3.4** A bowler running up is behind the umpire, so the picture can't be much narrower until the ball is let go, and
+  closes in then. The bowler's umpire isn't one of those it's framed to, and can be cut off at the knees. The rough and
+  the cracks still aren't drawn.
 - **2.4** The walk only shows in a moment with a celebration, as any other wicket's script is over about when the batter
   would set off. A run out's batter can be told apart after all, by the end the wicket is broken at, so either one
   walks. The page only had running legs, so it has a walking pose now, which a fielder walking in (2.6) can use.
