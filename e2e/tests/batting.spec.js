@@ -2,12 +2,20 @@
 // stays where it is
 const { test, expect, startT20, playAnOver } = require("./fixtures");
 
+// Where something is on the page, however far down it the page has been scrolled, as it is to choose a new batter
+function placeOf(locator) {
+    return locator.evaluate(function (element) {
+        const box = element.getBoundingClientRect();
+        return { x: box.x + window.scrollX, y: box.y + window.scrollY, width: box.width, height: box.height };
+    });
+}
+
 test("tells the batters how to play beside the button that bowls the over", async ({ page }) => {
     test.setTimeout(240000);
     await startT20(page, "batting");
     const bowl = page.locator("#batting #bowlNextOver");
     await expect(bowl).toBeEnabled();
-    const before = await bowl.boundingBox();
+    const before = await placeOf(bowl);
 
     await test.step("each batter has their own choice, by name", async () => {
         for (const role of ["striker", "nonStriker"]) {
@@ -31,6 +39,6 @@ test("tells the batters how to play beside the button that bowls the over", asyn
         await page.locator("#replaySpeed").selectOption("instant");
         await playAnOver(page);
         await expect(bowl).toBeEnabled();
-        expect(await bowl.boundingBox()).toEqual(before);
+        expect(await placeOf(bowl)).toEqual(before);
     });
 });
