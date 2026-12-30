@@ -334,7 +334,9 @@ The script is what the Java and the JavaScript agree on, so its shape is fixed h
   between the striker and the catcher, turning a little with the ball, and goes further back until both fit, so that
   a catch at gully or a fourth slip isn't out of the side of the picture. The keeper watches a ball go past to the
   slips over their shoulder, turning their feet only a little, their shoulders more and their head the rest, as
-  other fielders turn to face it. `STUMP` is low and close to the striker's stumps. `STUMP`,
+  other fielders turn to face it. `BEHIND_ARM`
+  closes in as the ball is let go, to no more than the bowler, the batters, the keeper and a catcher it sees take the
+  ball. `STUMP` is low and close to the striker's stumps. `STUMP`,
   `CELEBRATION` and `UMPIRE` move slowly in as their shot goes on, and a band crosses the picture as it cuts from a live
   shot to a replay, both from the time alone, so a single frame draws the same. In a script with a `VERDICT`, the
   `CELEBRATE` is the fielding side's if the verdict is `OUT` and
