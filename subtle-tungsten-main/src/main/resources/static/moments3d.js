@@ -18,7 +18,7 @@ import { STUMPS_Z, CREASE_Z, BALL_RADIUS, smooth, lerp, lerp3, unit3 } from "./m
 import { PLAIN, along, groundOf, kitsOf, prepare, ballAt, cheering } from "./moments3d/script.js";
 import { mesh, buildMiddle, colourOf, brandTexture, buildSurround, bounceCrowd, discard, buildStumps, poseWicket,
     shadow } from "./moments3d/ground.js";
-import { buildFigure, castAs, fromFigure } from "./moments3d/figures.js";
+import { buildFigure, castAs, fromFigure, ballInHand } from "./moments3d/figures.js";
 import { poseBowler, poseStriker, poseNonStriker, poseFielder, poseUmpire } from "./moments3d/actions.js";
 import { buildTrophy, CONFETTI, buildConfetti, flyConfetti, poseSquad } from "./moments3d/season.js";
 import { CAMERAS, viewOf } from "./moments3d/cameras.js";
@@ -208,6 +208,18 @@ export function createStage(container) {
         fielders.push(buildFigure(scene, fielderKit));
     }
 
+    // The materials of the skins and hairs there have been so far, by colour, as many players share each
+    const painted = {};
+    function paint(part, colour) {
+        if (!colour) {
+            return colours[part];
+        }
+        if (!painted[colour]) {
+            painted[colour] = new THREE.MeshLambertMaterial({ color: colour });
+        }
+        return painted[colour];
+    }
+
     // Whether the script's players are women, and how big its ball is against the one built, which is a men's
     let women = false;
     let ballSize = 1;
@@ -224,9 +236,7 @@ export function createStage(container) {
             season = { squad: [], trophies: { LEAGUE: buildTrophy("LEAGUE"), CUP: buildTrophy("CUP") },
                 confetti: buildConfetti(), dressed: null };
             for (let i = 0; i < 11; i++) {
-                const player = buildFigure(scene, squadKit);
-                castAs(player, women);
-                season.squad.push(player);
+                season.squad.push(buildFigure(scene, squadKit));
             }
             scene.add(season.trophies.LEAGUE);
             scene.add(season.trophies.CUP);
@@ -497,21 +507,32 @@ export function createStage(container) {
         // A script from before there were women's matches says nothing, and is a men's
         const cast = script.cast || {};
         women = cast.category === "WOMEN";
-        Object.keys(figures).forEach(function (actor) {
-            if (actor !== "umpire" && actor !== "squareLegUmpire") {
-                castAs(figures[actor], women);
-            }
-        });
-        fielders.forEach(function (fielder) {
-            castAs(fielder, women);
-        });
-        if (season) {
-            season.squad.forEach(function (player) {
-                castAs(player, women);
-            });
-        }
         ballSize = (cast.ballRadiusM || BALL_RADIUS) / BALL_RADIUS;
         return ground;
+    }
+
+    // Makes each figure whoever the script has it as. The umpires are always men
+    function castFigures(playing) {
+        const looks = playing.cast.looks || {};
+        Object.keys(figures).forEach(function (actor) {
+            const umpire = actor === "umpire" || actor === "squareLegUmpire";
+            castAs(figures[actor], women && !umpire, looks[actor], paint);
+        });
+        fielders.forEach(function (fielder, i) {
+            castAs(fielder, women, looks[playing.fielders[i]], paint);
+        });
+        if (playing.squad.length) {
+            seasonal().squad.forEach(function (player, i) {
+                castAs(player, women, looks[playing.squad[i]], paint);
+            });
+        }
+    }
+
+    // A script dressed, cast and ready to play
+    function ready(script, options) {
+        const playing = prepare(script, dress(script, options));
+        castFigures(playing);
+        return playing;
     }
 
     // Writes a side's sponsor on its shirts, or takes it off when it has none. The name is only drawn again when it
@@ -531,6 +552,11 @@ export function createStage(container) {
         }
         material.visible = !!said;
         material.needsUpdate = true;
+    }
+
+    // Part of the way from one place to another
+    function between(a, b, u) {
+        return { x: lerp(a.x, b.x, u), y: lerp(a.y, b.y, u), z: lerp(a.z, b.z, u) };
     }
 
     // Puts everything where it is at a time in the script, and films it
@@ -588,11 +614,18 @@ export function createStage(container) {
         const catcher = taken ? figures[taken.actor] || fielders[playing.fielders.indexOf(taken.actor)] : null;
         if (where && catcher && t > taken.t) {
             // Once it's caught the ball is in the catcher's hand, wherever that goes
-            const hand = fromFigure(catcher, catcher.handR);
-            const held = smooth(taken.t, taken.t + 120, t);
-            where = { x: lerp(where.x, hand.x, held), y: lerp(where.y, hand.y, held), z: lerp(where.z, hand.z, held) };
+            where = between(where, ballInHand(catcher), smooth(taken.t, taken.t + 120, t));
         }
-        ball.visible = ballShadow.visible = trail.visible = where !== null;
+        // What the cameras follow, which isn't the ball until it's let go
+        const followed = where || (playing.ball ? playing.ball.keys[0] : { x: 0, y: 1, z: 0 });
+        const carried = !where && !tracking && playing.ball && playing.tracks.bowler;
+        if (carried) {
+            // Until then it's in the bowler's hand, which comes to where the script lets it go from
+            const first = playing.ball.keys[0];
+            where = between(ballInHand(figures.bowler), first, smooth(first.t - 80, first.t, t));
+        }
+        ball.visible = ballShadow.visible = !!where;
+        trail.visible = !!where && !carried;
         if (tracking) {
             ballShadow.visible = trail.visible = false;
         }
@@ -611,8 +644,7 @@ export function createStage(container) {
 
         const chosen = options && options.camera;
         const view = chosen && chosen.from ? chosen
-                : (CAMERAS[chosen] || CAMERAS[shot.kind] || CAMERAS.WIDE)(viewOf(playing, shot, t),
-                        where || (playing.ball ? playing.ball.keys[0] : { x: 0, y: 1, z: 0 }));
+                : (CAMERAS[chosen] || CAMERAS[shot.kind] || CAMERAS.WIDE)(viewOf(playing, shot, t), followed);
         camera.position.fromArray(view.from);
         // A narrow picture keeps what a wide one shows from side to side, by seeing more above and below
         camera.fov = 2 * Math.atan(Math.tan(view.fov * Math.PI / 360) * Math.max(1, 1.6 / camera.aspect))
@@ -797,7 +829,7 @@ export function createStage(container) {
             return new Promise(function (resolve, reject) {
                 try {
                     current = {
-                        playing: prepare(script, dress(script, options)), watched: 0, last: null,
+                        playing: ready(script, options), watched: 0, last: null,
                         options: options || null, told: [],
                         resolve: resolve, reject: reject
                     };
@@ -816,7 +848,7 @@ export function createStage(container) {
             if (lost || disposed) {
                 return null;
             }
-            const playing = prepare(script, dress(script, options));
+            const playing = ready(script, options);
             resize();
             if (options && options.atMs !== undefined) {
                 const kind = CAMERAS[options.camera] ? options.camera : "WIDE";
@@ -844,6 +876,9 @@ export function createStage(container) {
             discard(scene);
             Object.keys(colours).forEach(function (name) {
                 colours[name].dispose();
+            });
+            Object.keys(painted).forEach(function (colour) {
+                painted[colour].dispose();
             });
             renderer.dispose();
             frameElement.remove();

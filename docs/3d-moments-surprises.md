@@ -52,7 +52,8 @@ Each of these behaves differently from what `3d-moments.md`, or real cricket, mi
 - **The occasion reaches `InningsView` through a `ScopedValue`** in `MatchService`, not through parameters.
 - **Stakes and crowd are worked out on every request**, with no cache.
 - **`MomentRule` takes the `Match`**, not only the innings, because only the match knows its last ball ended it.
-- **Player height doesn't exist**, so a bowler's release height follows their pace.
+- **Player height doesn't exist in the engine**, so a bowler's release height follows their pace and arm, and the
+  height `Looks` makes up from their name, within 4% of the usual.
 
 ## Not checked by eye
 

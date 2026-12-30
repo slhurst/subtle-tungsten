@@ -3,6 +3,7 @@ package org.merrihurst.subtletungsten.engine.moment;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.Kit;
 import org.merrihurst.subtletungsten.api.dto.toclient.MomentScript.MomentGround;
 
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -15,8 +16,10 @@ import java.util.Objects;
  * @param ground the ground in full, its sky and light included, because a season's moment comes with no match to
  *               take them from
  * @param kit    what the club's side wears
+ * @param side   the names of the club's players, the captain first, whose looks the side has. A side of fewer than
+ *               eleven is made up with players of no name
  */
-public record SeasonScene(Kind kind, int seed, MomentGround ground, Kit kit) {
+public record SeasonScene(Kind kind, int seed, MomentGround ground, Kit kit, List<String> side) {
 
     /** What a club did in a season that is worth a moment. */
     public enum Kind {
@@ -39,5 +42,20 @@ public record SeasonScene(Kind kind, int seed, MomentGround ground, Kit kit) {
         Objects.requireNonNull(kind, "kind");
         Objects.requireNonNull(ground, "ground");
         Objects.requireNonNull(kit, "kit");
+        side = List.copyOf(side);
+    }
+
+    /**
+     * A side none of whose names are known.
+     */
+    public SeasonScene(Kind kind, int seed, MomentGround ground, Kit kit) {
+        this(kind, seed, ground, kit, List.of());
+    }
+
+    /**
+     * @return the name of a member of the side, counting from 1, the captain
+     */
+    String player(int number) {
+        return number <= side.size() ? side.get(number - 1) : "Player " + number + " of " + seed;
     }
 }
