@@ -33,7 +33,7 @@ catch in the deep, the umpire's finger) are shot from too far away, or from behi
 | 2.5 Nobody holds a pose dead still | To do | |
 | 2.6 The field walks in | Done | #581 |
 | 2.7 A stump that is hit falls | To do | |
-| 3.1 Players don't all look alike | To do | |
+| 3.1 Players don't all look alike | Done | #584 |
 | 3.2 A sky | To do | |
 | 3.3 Cameras that move, and a cut into a replay | Done | #586 |
 | 3.4 Behind the arm, framed to who's involved | Done | #587 |
@@ -324,3 +324,6 @@ twice). A bat's knock before the result is what the picture shows too, so it giv
 - **4.1** The sounds have been checked to play without errors, but not by ear, which is worth doing.
 - **2.6** Who walks in is by the position's `Depth` and not by metres: the slips to a quick bowler stand as far from the
   bat as some of the ring.
+- **3.1** A ball already carries the non-striker (`BallResult.nonStriker`), so everyone but the umpires has a name to
+  be made up from. A season's side is the one the user last picked in one of the formats, captain first; if they've
+  never picked one, its players are made up.

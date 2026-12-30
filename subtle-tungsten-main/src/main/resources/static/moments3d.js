@@ -208,6 +208,18 @@ export function createStage(container) {
         fielders.push(buildFigure(scene, fielderKit));
     }
 
+    // The materials of the skins and hairs there have been so far, by colour, as many players share each
+    const painted = {};
+    function paint(part, colour) {
+        if (!colour) {
+            return colours[part];
+        }
+        if (!painted[colour]) {
+            painted[colour] = new THREE.MeshLambertMaterial({ color: colour });
+        }
+        return painted[colour];
+    }
+
     // Whether the script's players are women, and how big its ball is against the one built, which is a men's
     let women = false;
     let ballSize = 1;
@@ -224,9 +236,7 @@ export function createStage(container) {
             season = { squad: [], trophies: { LEAGUE: buildTrophy("LEAGUE"), CUP: buildTrophy("CUP") },
                 confetti: buildConfetti(), dressed: null };
             for (let i = 0; i < 11; i++) {
-                const player = buildFigure(scene, squadKit);
-                castAs(player, women);
-                season.squad.push(player);
+                season.squad.push(buildFigure(scene, squadKit));
             }
             scene.add(season.trophies.LEAGUE);
             scene.add(season.trophies.CUP);
@@ -496,21 +506,32 @@ export function createStage(container) {
         // A script from before there were women's matches says nothing, and is a men's
         const cast = script.cast || {};
         women = cast.category === "WOMEN";
-        Object.keys(figures).forEach(function (actor) {
-            if (actor !== "umpire" && actor !== "squareLegUmpire") {
-                castAs(figures[actor], women);
-            }
-        });
-        fielders.forEach(function (fielder) {
-            castAs(fielder, women);
-        });
-        if (season) {
-            season.squad.forEach(function (player) {
-                castAs(player, women);
-            });
-        }
         ballSize = (cast.ballRadiusM || BALL_RADIUS) / BALL_RADIUS;
         return ground;
+    }
+
+    // Makes each figure whoever the script has it as. The umpires are always men
+    function castFigures(playing) {
+        const looks = playing.cast.looks || {};
+        Object.keys(figures).forEach(function (actor) {
+            const umpire = actor === "umpire" || actor === "squareLegUmpire";
+            castAs(figures[actor], women && !umpire, looks[actor], paint);
+        });
+        fielders.forEach(function (fielder, i) {
+            castAs(fielder, women, looks[playing.fielders[i]], paint);
+        });
+        if (playing.squad.length) {
+            seasonal().squad.forEach(function (player, i) {
+                castAs(player, women, looks[playing.squad[i]], paint);
+            });
+        }
+    }
+
+    // A script dressed, cast and ready to play
+    function ready(script, options) {
+        const playing = prepare(script, dress(script, options));
+        castFigures(playing);
+        return playing;
     }
 
     // Writes a side's sponsor on its shirts, or takes it off when it has none. The name is only drawn again when it
@@ -796,7 +817,7 @@ export function createStage(container) {
             return new Promise(function (resolve, reject) {
                 try {
                     current = {
-                        playing: prepare(script, dress(script, options)), watched: 0, last: null,
+                        playing: ready(script, options), watched: 0, last: null,
                         options: options || null, told: [],
                         resolve: resolve, reject: reject
                     };
@@ -815,7 +836,7 @@ export function createStage(container) {
             if (lost || disposed) {
                 return null;
             }
-            const playing = prepare(script, dress(script, options));
+            const playing = ready(script, options);
             resize();
             if (options && options.atMs !== undefined) {
                 const kind = CAMERAS[options.camera] ? options.camera : "WIDE";
@@ -843,6 +864,9 @@ export function createStage(container) {
             discard(scene);
             Object.keys(colours).forEach(function (name) {
                 colours[name].dispose();
+            });
+            Object.keys(painted).forEach(function (colour) {
+                painted[colour].dispose();
             });
             renderer.dispose();
             frameElement.remove();
