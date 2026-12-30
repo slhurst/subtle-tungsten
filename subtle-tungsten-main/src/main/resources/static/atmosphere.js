@@ -2,6 +2,8 @@
 // sound. It only listens for the page's events, so play goes on the same without it:
 //   ballsShown(balls, from, to)  an over is shown up to index `to`, of which the balls from `from` are new
 //   ballsCaughtUp(balls)         an over is shown as it stands, without being replayed
+//   momentCue(ball, cue, settles)  a ball's moment, being watched in 3D, has got to a cue of its script. `settles` is
+//                                whether it's the one that shows the result
 //   fieldShown(field)            everything is shown, so the field is the one for the next ball
 
 // How long a flourish stays up on the scoreboard, in ms
@@ -57,6 +59,38 @@ function soundOf(ball, kind) {
     return kind;
 }
 
+// What the crowd alone makes of a ball, by the sound that has the bat or the stumps in it too
+var REACTIONS = { four: "cheer", six: "roar", wicket: "groan" };
+// The ball whose result has been heard in 3D, or null
+var heard = null;
+
+// The sounds of a cue in a ball's 3D moment. Nothing sounds of the result until the cue that settles it
+function soundsAt(ball, cue, settles) {
+    var sounds = [];
+    if (cue.kind === "BAT" && cue.detail !== "LEAVE" && cue.detail !== "MISS") {
+        sounds.push("bat");
+    } else if (cue.kind === "STUMPS") {
+        sounds.push("stumps");
+    } else if (cue.kind === "APPEAL") {
+        sounds.push("appeal");
+    } else if (cue.kind === "CELEBRATE" && cue.detail) {
+        // The celebration of a milestone or a win, and not only of the wicket
+        sounds.push(cue.detail === "WIN" ? "roar" : "applause");
+    }
+    var kind = flourishOf(ball);
+    if (settles && kind && cue.kind !== "CELEBRATE") {
+        sounds.push(REACTIONS[soundOf(ball, kind)]);
+    }
+    return sounds;
+}
+
+$(document).on("momentCue", function (e, ball, cue, settles) {
+    soundsAt(ball, cue, settles).forEach(sound.play);
+    if (settles) {
+        heard = ball;
+    }
+});
+
 // kind: as flourishOf gives it
 function showFlourish(ball, kind) {
     var scoreboard = $(".scoreboard");
@@ -81,11 +115,16 @@ $(document).on("ballsShown", function (e, balls, from, to) {
     drawGround(balls.slice(0, to));
     clearFlourish();
     var highlight = highlightOf(shown);
+    // Watched in 3D, it was heard as it was seen
+    var silent = shown.indexOf(heard) >= 0;
+    heard = null;
     if (highlight) {
         var kind = flourishOf(highlight);
         showFlourish(highlight, kind);
-        sound.play(soundOf(highlight, kind));
-    } else if (shown.some(function (ball) {
+        if (!silent) {
+            sound.play(soundOf(highlight, kind));
+        }
+    } else if (!silent && shown.some(function (ball) {
         // Wides and byes, e.g. 1wd or 4b, go past everything, so make no sound. A leg bye knocks off the body
         return ball.shot && !/(wd|\db)$/.test(ball.symbol);
     })) {
