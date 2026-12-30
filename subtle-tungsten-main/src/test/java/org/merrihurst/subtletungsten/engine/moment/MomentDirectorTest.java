@@ -531,6 +531,8 @@ class MomentDirectorTest {
                 double walked = fromBat(walk.getFirst()) - fromBat(place);
                 assertTrue(walked >= 0.5 && walked <= 2.5, fielder + " walked in " + walked + "m");
                 assertTrue(fromMiddle(walk.getFirst()) < BOUNDARY_M, fielder + " is over the rope");
+                Keyframe sets = walk.get(walk.size() - 2);
+                assertTrue(walked / (release - sets.t()) * 1_000 < 1.4, fielder + " walks and doesn't run");
             }
             assertEquals(1, track(script, "FIRST_SLIP").keyframes().size());
         }

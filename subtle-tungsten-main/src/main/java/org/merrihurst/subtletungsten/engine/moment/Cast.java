@@ -29,7 +29,9 @@ final class Cast {
     private static final int BACK_TO_FAST = 20;
     private static final int BACK_TO_MEDIUM = 14;
 
-    /** How far the fielders who aren't close to the bat walk in as the bowler runs up. */
+    /** How long before the ball is let go the field starts to walk in, unless the run-up is shorter. */
+    static final int WALK_IN_MS = 1_800;
+    /** How far the fielders who aren't close to the bat walk in, in that time. */
     private static final double WALK_IN_M = 2.4;
     /** How far inside the rope a fielder stays, and the shortest walk in worth making. */
     private static final double INSIDE_ROPE_M = 1;
@@ -59,13 +61,14 @@ final class Cast {
         fielders = field.positions().stream().map(Position::name).toList();
         field.positions().forEach(position -> places.put(position.name(), outfield.place(position)));
         field.positions().stream().filter(position -> position.depth() != Depth.CLOSE)
-                .forEach(position -> startDeeper(position.name(), outfield));
+                .forEach(position -> startDeeper(position.name(), outfield, action.releaseMs()));
     }
 
-    private void startDeeper(String fielder, Outfield outfield) {
+    private void startDeeper(String fielder, Outfield outfield, int releaseMs) {
         Vec place = place(fielder);
         double metres = Outfield.bat().groundDistanceTo(place);
-        double walked = Math.min(WALK_IN_M,
+        // A shorter run-up is a shorter walk, at the same pace
+        double walked = Math.min(WALK_IN_M * Math.min(1, (double) releaseMs / WALK_IN_MS),
                 outfield.ropeM(place) - INSIDE_ROPE_M - Math.hypot(place.x(), place.z()));
         if (walked >= SHORTEST_WALK_IN_M) {
             deeper.put(fielder, Outfield.bat().towards(place, 1 + walked / metres));

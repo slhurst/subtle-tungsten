@@ -448,7 +448,7 @@ export function poseFielder(figure, playing, actor, t, ball) {
     made = mix(made, running(motion.gone / 2.5 * 2 * Math.PI, run), smooth(0, .35, run));
 
     if (t < playing.released) {
-        // Walking in with the bowler, hands ready
+        // Walking in with the bowler, both hands kept ready where a walk would swing one
         const strolling = smooth(.2, 1, motion.speed);
         made = mix(made, Object.assign(walking(made, motion.gone / 1.4 * 2 * Math.PI), {
             lean: made.lean * .6, handR: made.handR
